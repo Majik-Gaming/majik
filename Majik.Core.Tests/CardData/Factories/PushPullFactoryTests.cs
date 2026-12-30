@@ -34,7 +34,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// ## Split-card modelling (CR 712 / CR 709)
 /// A split card is a single physical card with two halves; the caster picks a
 /// half on cast and casts only that half. The engine's v1 posture (same as
-/// Wear // Tear — see <see cref="WearTearFactoryTests"/>) gives each printed
+/// Wear // Tear — see Wear // Tear) gives each printed
 /// half its own <c>[CardName]</c>-dispatched factory:
 ///   * "Push" → <see cref="PushFactory"/> → Sorcery {1}{W/B} destroy-tapped.
 ///   * "Pull" → <see cref="PullFactory"/> → Sorcery {4}{B/R}{B/R} reanimate.

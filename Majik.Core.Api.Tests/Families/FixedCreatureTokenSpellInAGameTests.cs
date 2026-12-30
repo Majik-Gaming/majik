@@ -86,7 +86,8 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Selects(CardEntity card) => Costs.ContainsKey(card.Name) || NoManaCostWithSuspend(card)
+    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is { HasFusableSpellFaces: true }
+        || Costs.ContainsKey(card.Name) || NoManaCostWithSuspend(card)
         || SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage(card.Name)
         || SpellParagraphsInAGameTests.CreatesKnightsThenGrantsIndestructible(card.Name)
         || SpellParagraphsInAGameTests.CreatesTokensBeforeLooking(card)
@@ -140,7 +141,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         var reading = Assert.IsType<LineReading>(family.Read(row, printed));
         LineText.Prints(family.TryRender(reading)!, printed.RecordText, row).Should().BeTrue();
         family.Uncite(family.Cite(reading), row).Should().Be(reading);
-        NamedCardFactory.DefinitionOf(name)!.Faces[face.IsInset ? 1 : 0].Spell.Should().Be(family.DefineSpell(reading));
+        NamedCardFactory.DefinitionOf(name)!.Faces[face.IsInset || face.Half == Majik.Core.Game.SplitCardCast.Half.Right ? 1 : 0].Spell.Should().Be(family.DefineSpell(reading));
 
         if (NoManaCostWithSuspend(row))
         {

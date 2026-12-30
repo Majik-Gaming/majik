@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "WearTear", "name": "Wear // Tear",
+  "definition": {
+    "faces": [
+      {
+        "printed": {"name": "Wear", "manaCost": "{1}{R}", "types": ["Instant"]},
+        "abilities": [{"$type": "Keyword", "name": "Fuse"}],
+        "spell": {
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+          "targets": [{
+            "description": "target artifact",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+          }]
+        }
+      },
+      {
+        "printed": {"name": "Tear", "manaCost": "{W}", "types": ["Instant"]},
+        "spell": {
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+          "targets": [{
+            "description": "target enchantment",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+          }]
+        }
+      }
+    ],
+    "layout": "Split"
+  }
+}

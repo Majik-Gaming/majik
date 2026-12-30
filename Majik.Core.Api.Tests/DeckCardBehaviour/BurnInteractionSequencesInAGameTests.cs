@@ -750,9 +750,9 @@ public sealed class BurnInteractionSequencesInAGameTests
     {
         // CR 702.102: fuse, both halves from the hand for the combined cost {1}{R}{W}.
         var t = LiveTable.Create(
-            new Seat(Hand: ["Wear"], Battlefield: ["Mountain", "Mountain", "Plains"]),
+            new Seat(Hand: ["Wear // Tear"], Battlefield: ["Mountain", "Mountain", "Plains"]),
             new Seat(Battlefield: ["Mind Stone", "Blood Moon"]));
-        var card = t.In(t.Alice, ZoneType.Hand, "Wear");
+        var card = t.In(t.Alice, ZoneType.Hand, "Wear // Tear");
         var stone = t.In(t.Bob, ZoneType.Battlefield, "Mind Stone");
         var moon = t.In(t.Bob, ZoneType.Battlefield, "Blood Moon");
         t.PreferTargets.AddRange([stone.InstanceId, moon.InstanceId]);

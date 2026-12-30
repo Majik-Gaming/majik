@@ -1,0 +1,6 @@
+card	line	proved by	text
+Alive // Well	hash	7d0168fe23839e89	
+Alive // Well	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} // {W} Sorcery // Sorcery
+Alive // Well	1	family:fixed-creature-token-spell(Create a 3/3 green Centaur creature token.;fuse-face=Alive)	Alive: Create a 3/3 green Centaur creature token.
+Alive // Well	2	family:spell-instruction(counted;you gain 2 life for each creature you control;fuse-face=Well)	Well: You gain 2 life for each creature you control.
+Alive // Well	3	family:fuse(fuse)	Fuse

@@ -54,7 +54,7 @@ public readonly record struct TargetEffect(
     {
         if (ConditionedDamage(ctx, self, request) is { } damage)
             return new TargetEffect(TargetPolarity.Harmful, Damage: damage);
-        if (OfSlot(request.Effect, request.RequirementIndex) is { } effect)
+        if (OfSlot(request.Effect, request.InstructionSlot ?? request.RequirementIndex) is { } effect)
             return effect.UnreadDamage && request.EstimatedDamage > 0
                 ? effect with { Damage = request.EstimatedDamage } : effect;
         return ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self)) is { } cast
@@ -115,7 +115,7 @@ public readonly record struct TargetEffect(
         ArgumentNullException.ThrowIfNull(request);
         return effect is EffectDef.Modal modal && request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count
             ? (modal.Modes[mode].Effect, modal.Modes[mode].Targets.Count == 1 ? 0 : -1)
-            : (effect, slot);
+            : (effect, request.InstructionSlot ?? slot);
     }
 
     internal static (EffectDef? Effect, int Slot) PlayerInstruction(GameContext game, TargetRequest request)

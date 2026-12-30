@@ -40,7 +40,7 @@ public sealed class InstructionSpellInAGameTests
             && InstructionSpellFamily.PartitionOf(reading) == SearchInstructionRow.Name)
             return NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces.Any(face => face.Spell is not null) == true;
 
-        if (SplitCards.IsOrdinarySpellPair(card))
+        if (SplitCards.CanGenerateSpellPair(card))
             return NamedCardFactory.DeclaredDefinitionOf(card.Name) is { HasSplitSpellFaces: true };
 
         // The legacy control verb checks the object's type again before granting haste and P/T.

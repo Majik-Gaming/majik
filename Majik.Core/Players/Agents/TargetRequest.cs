@@ -113,6 +113,9 @@ public record TargetRequest(
     /// The rules never read it.</summary>
     public Majik.Core.Definitions.EffectDef? Effect { get; init; }
 
+    // A fused half's instruction has its own target numbering (Rule 702.102c).
+    internal int? InstructionSlot { get; init; }
+
     // An announcement-time estimate for the agent. Resolution evaluates the damage again.
     internal int EstimatedDamage { get; init; }
 

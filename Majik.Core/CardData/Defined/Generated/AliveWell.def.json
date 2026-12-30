@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "AliveWell", "name": "Alive // Well",
+  "definition": {
+    "faces": [
+      {
+        "printed": {"name": "Alive", "manaCost": "{3}{G}", "types": ["Sorcery"]},
+        "abilities": [{"$type": "Keyword", "name": "Fuse"}],
+        "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+          "colors": ["Green"], "subtypes": ["Centaur"], "keywords": []
+        }}
+      },
+      {
+        "printed": {"name": "Well", "manaCost": "{W}", "types": ["Sorcery"]},
+        "spell": {"effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "multiplier": 2
+        }}}
+      }
+    ],
+    "layout": "Split"
+  }
+}

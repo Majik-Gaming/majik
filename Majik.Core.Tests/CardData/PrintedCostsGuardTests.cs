@@ -274,10 +274,10 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
             // Unchecked with its reason (#3869).
             if (Unchecked.ContainsKey(e.Name)) continue;
             var composite = PrintedCharacteristics.IsComposite(e);
-            var split = SplitCards.IsOrdinarySpellPair(e);
+            var split = SplitCards.CanGenerateSpellPair(e);
             var typeLine = e.TypeLine ?? "";
             var diffs = new List<string>();
-            // Both types of an ordinary split spell pair apply in the library (CR 709.4).
+            // Both types of a split spell pair apply in the library (CR 709.4).
             var line = TypeLineParser.Parse(split ? string.Join(" ", e.Faces.Select(face => face.TypeLine))
                 : composite ? typeLine.Split(" // ")[0] : typeLine);
             if (split) CheckSplitPrint(c, e, diffs);

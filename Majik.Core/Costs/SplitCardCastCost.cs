@@ -47,8 +47,7 @@ public sealed class SplitCardCastCost : IFaceCastCost
     /// cost (CR 118.9a).</summary>
     public bool WithoutPayingManaCost { get; init; }
 
-    // A split card's halves share a type in every card the engine has; a
-    // fused cast is a sorcery-speed cast when either half is a sorcery.
+    // Rule 709.4d. A fused cast is a sorcery-speed cast when either half is a sorcery.
     public bool IsSorcerySpeed => Spec.Right.IsSorcery || (Fused && Spec.Left.IsSorcery);
 
     // CR 709.3 — a half is cast from any zone its card may be cast from; which

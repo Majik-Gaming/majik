@@ -39,8 +39,9 @@ public sealed class TargetCreatureGetsFamily()
             ? new LineReading(Name, $"{m.Groups[1].Value}/{m.Groups[2].Value}")
             : null;
 
-    protected override string? PrintLine(LineReading reading) =>
-        Parameters.IsMatch(reading.Parameters) ? $"Target creature gets {reading.Parameters} until end of turn." : null;
+    protected override string? PrintLine(LineReading reading) => Parameters.IsMatch(reading.Parameters)
+        ? $"{(reading.Rest is { } face ? face + ": " : "")}Target creature gets {reading.Parameters} until end of turn."
+        : null;
 
     public override SpellDef? DefineSpell(LineReading reading) =>
         reading.Family == Name && reading.Self is null

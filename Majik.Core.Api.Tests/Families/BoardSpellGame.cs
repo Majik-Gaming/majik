@@ -181,7 +181,7 @@ internal abstract class BoardSpellGame : SpellRowGame
         var family = InstructionSpellInAGameTests.Family;
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var printed = family.LinesOf(name);
-        if (SplitCards.IsOrdinarySpellPair(row))
+        if (SplitCards.CanGenerateSpellPair(row))
         {
             foreach (var half in printed.GroupBy(line => line.Reading.Rest).Where(half =>
                 half.Any(line => InstructionSpellFamily.PartitionOf(line.Reading) == Row)))

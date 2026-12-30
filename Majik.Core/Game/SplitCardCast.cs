@@ -121,11 +121,11 @@ public static class SplitCardCast
         var requests = new List<TargetRequest>(2);
         if (left.TargetRequests.Count == 1)
         {
-            requests.Add(left.TargetRequests[0] with { ModeIndex = (int)Half.Left });
+            requests.Add(RequestFor(left, Half.Left));
         }
         if (right.TargetRequests.Count == 1)
         {
-            requests.Add(right.TargetRequests[0] with { ModeIndex = (int)Half.Right });
+            requests.Add(RequestFor(right, Half.Right));
         }
 
         return new SpellDefinition(
@@ -149,6 +149,12 @@ public static class SplitCardCast
         {
             ProgramOrigin = FusedOrigin(left.ProgramOrigin, right.ProgramOrigin),
         };
+    }
+
+    private static TargetRequest RequestFor(SpellDefinition half, Half side)
+    {
+        var target = half.TargetRequests[0];
+        return target with { ModeIndex = (int)side, Effect = target.Effect ?? half.Effect, InstructionSlot = 0 };
     }
 
     private static SpellProgramOrigin? FusedOrigin(SpellProgramOrigin? left, SpellProgramOrigin? right)

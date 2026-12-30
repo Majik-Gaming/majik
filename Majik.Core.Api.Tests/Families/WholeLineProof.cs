@@ -34,6 +34,20 @@ public abstract class WholeLineProof<TFamily> : INodeProof<LineReading>
     /// <summary>A card of the kind the family reads the line on: the reading's render is read back from it.</summary>
     protected abstract CardEntity Host(LineReading node);
 
+    // The fixture's only proved spell paragraph is on the named half of a fused card.
+    private static CardEntity FusedFaceHost(string label, string rendered, string cost) => new()
+    {
+        Name = $"{label} // Other Half",
+        Layout = "split",
+        TypeLine = "Instant // Sorcery",
+        ScryfallKeywords = ["Fuse"],
+        Faces =
+        [
+            new(label, cost, "Instant", rendered[(label.Length + 2)..] + "\nFuse"),
+            new("Other Half", "{R}", "Sorcery", "Fuse"),
+        ],
+    };
+
     /// <summary>The scene the reading is played in: two seats and no commanders, unless the family reads more of the game.</summary>
     public virtual Scene NewScene() => new();
 
@@ -50,6 +64,8 @@ public abstract class WholeLineProof<TFamily> : INodeProof<LineReading>
     protected LineReading? Reread(LineReading node, string rendered)
     {
         var host = Host(node);
+        if (node is { FuseFace: true, Rest: { } face })
+            host = FusedFaceHost(face, rendered, host.Faces.FirstOrDefault()?.ManaCost ?? host.ManaCost ?? "{1}");
         if (host.OracleText is null && host.Faces.Count == 0)
             host = new CardEntity { Name = host.Name, TypeLine = host.TypeLine, OracleText = rendered, Layout = host.Layout };
         // The fixture supplies the actual spelling and face of a rendered self-reference.

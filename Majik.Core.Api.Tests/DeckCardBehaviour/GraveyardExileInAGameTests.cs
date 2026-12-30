@@ -104,9 +104,9 @@ public sealed class GraveyardExileInAGameTests
     public async Task RestInPeace_DestroyedByTear_IsExiled_AndTearGoesToTheGraveyard()
     {
         var t = LiveTable.Create(
-            new Seat(Hand: ["Wear"], Battlefield: ["Plains"]),
+            new Seat(Hand: ["Wear // Tear"], Battlefield: ["Plains"]),
             new Seat(Battlefield: ["Rest in Peace"]));
-        var card = t.In(t.Alice, ZoneType.Hand, "Wear");
+        var card = t.In(t.Alice, ZoneType.Hand, "Wear // Tear");
         var rip = t.In(t.Bob, ZoneType.Battlefield, "Rest in Peace");
         t.PreferTargets.Add(rip.InstanceId);
         var sent = false;

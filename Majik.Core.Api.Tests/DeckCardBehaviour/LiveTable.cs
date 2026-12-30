@@ -282,11 +282,16 @@ public sealed class LiveTable
 
     internal static LiveTable CreateWithRepository(ICardRepository cardRepo, params Seat[] seats) => Create(seats, cardRepo);
 
+    internal static LiveTable CreateWithDefinitions(
+        IReadOnlyDictionary<string, Majik.Core.Definitions.CardDefinition> definitions, params Seat[] seats) =>
+        Create(seats, definitions: definitions);
+
     internal static LiveTable CreatePrivate(PrivateGameRandomness randomness, Majik.Core.Game.KeyedIdSource ids, params Seat[] seats)
         => Create(seats, privateFactory: setup => GameFacade.CreatePrivate(setup, randomness, ids));
 
     private static LiveTable Create(Seat[] seats, ICardRepository? cardRepo = null,
-        Func<Func<Majik.Core.Game.GameSetup>, GameFacade>? privateFactory = null)
+        Func<Func<Majik.Core.Game.GameSetup>, GameFacade>? privateFactory = null,
+        IReadOnlyDictionary<string, Majik.Core.Definitions.CardDefinition>? definitions = null)
     {
         if (seats.Length < NodePilot.Table.RequestedSeats)
             seats = [.. seats, .. Enumerable.Repeat(new Seat(), NodePilot.Table.RequestedSeats - seats.Length)];
@@ -301,7 +306,11 @@ public sealed class LiveTable
             seats.Select((s, i) => new Majik.Core.Game.SeatSetup(names[i], Deck(s),
                 s.Sideboard?.Select(name => Shell(name, cards)).ToList())).ToList(),
             cards,
-            new Majik.Core.Game.GameOptions { Observers = LayerMatrix.LayerShadows.ForNewGame() });
+            new Majik.Core.Game.GameOptions
+            {
+                Observers = LayerMatrix.LayerShadows.ForNewGame(),
+                DefinitionOverrides = definitions,
+            });
         var facade = privateFactory is null ? GameFacade.Create(Setup()) : privateFactory(Setup);
         var t = new LiveTable(facade);
         for (var i = 0; i < seats.Length; i++) t.Place(facade.Seats[i], seats[i]);

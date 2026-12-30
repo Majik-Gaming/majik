@@ -80,9 +80,10 @@ public sealed class DestroyTargetFamily : WholeLineFamily, IAbilitySourceWriter,
     protected override string? PrintLine(LineReading reading)
     {
         if (IsPaidSacrifice(reading)) return ActivatedLine;
-        if (reading.Parameters == Permanent) return "Destroy target permanent.";
-        if (reading.Parameters == Nonland) return "Destroy target nonland permanent.";
-        return ExplicitTypes(reading.Parameters) is { } kinds ? $"Destroy target {PhraseOf(kinds)}." : null;
+        var clause = reading.Parameters == Permanent ? "Destroy target permanent."
+            : reading.Parameters == Nonland ? "Destroy target nonland permanent."
+            : ExplicitTypes(reading.Parameters) is { } kinds ? $"Destroy target {PhraseOf(kinds)}." : null;
+        return clause is not null && reading.Rest is { } face ? $"{face}: {clause}" : clause;
     }
 
     private static string PhraseOf(IReadOnlyList<string> kinds) =>

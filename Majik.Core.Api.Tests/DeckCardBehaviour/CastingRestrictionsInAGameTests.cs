@@ -114,7 +114,7 @@ public sealed class CastingRestrictionsInAGameTests
             new Seat(Hand: ["Wear // Tear"]));
 
         // Wear {1}{R} is 2; Tear {W} is 1; fused they are 3 (CR 709.3a, 709.4d).
-        seen.Bob.Of("Wear").Should().BeEquivalentTo("split-right", "fuse");
+        seen.Bob.Of("Wear // Tear").Should().BeEquivalentTo("split-right", "fuse");
     }
 
     [Fact]

@@ -137,6 +137,34 @@ public sealed partial class AnnouncedXHandCastInAGameTests
         found.Should().Be(ways);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AFusedCastFromHandCanResolveBothHalvesWithoutMana(int seats)
+    {
+        using var game = NewGame(seats);
+        var split = game.Place(game.Alice, "Wear // Tear", ZoneType.Hand);
+        var other = game.Players[^1];
+        var artifact = game.Place(other, "Mind Stone");
+        var enchantment = game.Place(other, "Glorious Anthem");
+        var casts = game.Record<SpellCastEvent>();
+
+        await Cast(game, game.Bob, 3);
+        game.Script(game.Alice).QueueFromHand(split);
+        game.Script(game.Alice).QueueMode(2);
+        game.Script(game.Alice).QueueTargets([artifact]);
+        game.Script(game.Alice).QueueTargets([enchantment]);
+        await ResolveTop(game, game.Alice);
+
+        var spell = (Majik.Core.Spells.Spell)casts.Last().Spell;
+        spell.Card.Should().BeSameAs(split);
+        spell.Card.Name.Should().Be("Wear // Tear");
+        spell.ManaSpent.Total.Should().Be(0);
+        await game.ResolveAsync();
+        artifact.Zone.Should().Be(ZoneType.Graveyard);
+        enchantment.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
     // CR 603.3, 118.9. "If no mana was spent to cast it" sees the free spell and not the one that let it be cast.
     [Theory]
     [InlineData(2, false)]

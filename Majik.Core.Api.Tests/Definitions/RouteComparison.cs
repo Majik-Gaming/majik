@@ -203,6 +203,21 @@ internal static partial class RouteComparison
                 });
             if (spell)
             {
+                if (SplitCards.Named(card) is { Fuse: true } split)
+                {
+                    foreach (var fused in new[] { false, true })
+                    {
+                        var way = fused ? "cast both halves" : "cast the right half";
+                        await Game(way, ZoneType.Hand, async (table, subject) =>
+                        {
+                            var action = new PriorityAction.CastSpell(subject, [],
+                                AlternativeCost: new SplitCardCastCost(split, fused));
+                            var done = await table.Game.ActAsync(table.Game.Alice, action);
+                            if (!done) problems.TryAdd(way, $"{way} did not play{where}");
+                            return done;
+                        });
+                    }
+                }
                 foreach (var (happens, act) in SpellGames)
                     await Game(happens, ZoneType.Hand, act);
                 // CR 702.34a — the ways the game offers to cast it from the graveyard (flashback).

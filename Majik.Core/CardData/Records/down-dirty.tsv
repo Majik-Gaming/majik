@@ -1,0 +1,6 @@
+card	line	proved by	text
+Down // Dirty	hash	b2565318f6513124	
+Down // Dirty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} // {2}{G} Sorcery // Sorcery
+Down // Dirty	1	family:spell-instruction(players-discard;target player discards two cards;fuse-face=Down)	Down: Target player discards two cards.
+Down // Dirty	2	family:graveyard-return-spell(hand;target card;fuse-face=Dirty)	Dirty: Return target card from your graveyard to your hand.
+Down // Dirty	3	family:fuse(fuse)	Fuse

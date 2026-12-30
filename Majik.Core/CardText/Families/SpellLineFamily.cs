@@ -153,7 +153,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         if (reading.Family != Name || (reading.Rest is { } label && !IsLineFragment(label))
             || Instruction(reading) is not { } words) return null;
         var fixture = new CardEntity { Name = reading.Self ?? Fixture, TypeLine = "Instant", ManaCost = "{X}" };
-        return ReadSpell(words, fixture) is { } read && Reading(read.Spell, words, read.Self, reading.Rest) == reading
+        return ReadSpell(words, fixture) is { } read && Reading(read.Spell, words, read.Self, reading.Rest) == reading with { FuseFace = false }
             ? read.Spell : null;
     }
 

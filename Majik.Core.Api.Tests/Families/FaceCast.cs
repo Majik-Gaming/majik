@@ -21,13 +21,13 @@ internal sealed record FaceCast(string Name, string? ManaCost, string Text, stri
 
     internal static FaceCast Front(CardEntity row) => IsAdventurer(row)
         ? Of(row.Faces[0], inset: false)
-        : SplitCards.IsOrdinarySpellPair(row) ? Of(row.Faces[0], inset: false) with { Half = SplitCardCast.Half.Left }
+        : SplitCards.CanGenerateSpellPair(row) ? Of(row.Faces[0], inset: false) with { Half = SplitCardCast.Half.Left }
         : new(row.Name, row.ManaCost, row.OracleText ?? "", row.TypeLine, false);
 
     internal static FaceCast Printing(CardEntity row, PrintedLine line) =>
         line.Face is null || row.Faces.Count != 2 || line.Face != row.Faces[1].Name ? Front(row)
         : IsAdventurer(row) ? Of(row.Faces[1], inset: true)
-        : SplitCards.IsOrdinarySpellPair(row) ? Of(row.Faces[1], inset: false) with { Half = SplitCardCast.Half.Right }
+        : SplitCards.CanGenerateSpellPair(row) ? Of(row.Faces[1], inset: false) with { Half = SplitCardCast.Half.Right }
         : Front(row);
 
     /// <summary>The cast of this face of <paramref name="card"/>.</summary>

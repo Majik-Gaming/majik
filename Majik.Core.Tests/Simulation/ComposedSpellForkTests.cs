@@ -220,7 +220,7 @@ public sealed class ComposedSpellForkTests
     public async Task FusedCopy_KeepsOneRetargetAndTheOtherTargetsOldIncarnation(bool retainCast)
     {
         using var live = new TestGame(carol: new());
-        var wear = live.Place(live.Alice, "Wear", ZoneType.Hand);
+        var wear = live.Place(live.Alice, "Wear // Tear", ZoneType.Hand);
         var twincast = live.Place(live.Bob, "Twincast", ZoneType.Hand);
         var artifact = live.Place(live.Bob, "Mind Stone");
         var replacement = live.Place(live.Carol, "Ornithopter");
@@ -379,7 +379,7 @@ public sealed class ComposedSpellForkTests
     public async Task SplitRightHalf_UsesOnlyItsOwnEffect()
     {
         using var live = new TestGame(carol: new());
-        var wear = live.Place(live.Alice, "Wear", ZoneType.Hand);
+        var wear = live.Place(live.Alice, "Wear // Tear", ZoneType.Hand);
         var artifact = live.Place(live.Bob, "Mind Stone");
         var enchantment = live.Place(live.Carol, "Blood Moon");
         live.AddMana(live.Alice, "W");

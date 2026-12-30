@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -35,7 +36,7 @@ public sealed class UnreadKeywordListGuardTests(ITestOutputHelper output)
         if (keywords.Count == 0) return read;
         foreach (var card in AbilityCatalog.Pool())
         {
-            foreach (var line in (card.OracleText ?? "").Split('\n'))
+            foreach (var line in KeywordLinesOf(card))
             {
                 if (line.StartsWith(card.Name, StringComparison.Ordinal)) continue;
                 // "Echo of the First Murder — When ..." is a name for the ability, not the keyword (CR 207.2d). A keyword's
@@ -48,6 +49,10 @@ public sealed class UnreadKeywordListGuardTests(ITestOutputHelper output)
 
         return read;
     }
+
+    private static IEnumerable<string> KeywordLinesOf(CardEntity card) =>
+        card.OracleText is { } text ? text.Split('\n')
+        : PrintedLines.Of(card).Where(line => line is { Number: > 0, Face: null }).Select(line => line.Text);
 
     private static bool BeginsWith(string line, string keyword)
     {
@@ -67,7 +72,7 @@ public sealed class UnreadKeywordListGuardTests(ITestOutputHelper output)
         if (filter.IsActive)
         {
             var lines = filter.Names.Select(EmbeddedCardRepository.Shared.GetByName).OfType<CardEntity>()
-                .SelectMany(card => (card.OracleText ?? "").Split('\n')
+                .SelectMany(card => KeywordLinesOf(card)
                     .Where(line => !line.StartsWith(card.Name, StringComparison.Ordinal))).ToArray();
             keywords = keywords.Where(name => lines.Any(line => BeginsWith(line, name))
                 || listed.Contains(name) && !bare.Contains(name));

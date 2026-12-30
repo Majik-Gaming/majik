@@ -141,8 +141,8 @@ public sealed class SplitAndAdventureCharacteristicsInAGameTests
 
     [Theory]
     [InlineData("Fire", new[] { "Island", "Island" }, "Cast Ice", "Ice")]
-    [InlineData("Wear", new[] { "Plains" }, "Cast Tear", "Tear")]
-    [InlineData("Wear", new[] { "Mountain", "Mountain", "Plains" }, "Cast Wear and Tear (fused)", "Wear // Tear")]
+    [InlineData("Wear // Tear", new[] { "Plains" }, "Cast Tear", "Tear")]
+    [InlineData("Wear // Tear", new[] { "Mountain", "Mountain", "Plains" }, "Cast Wear and Tear (fused)", "Wear // Tear")]
     [InlineData("Brazen Borrower", new[] { "Island", "Island" }, "Cast Petty Theft (adventure)", "Petty Theft")]
     public async Task TheStack_NamesTheSpellCast_ForBothSeats(string card, string[] lands, string label, string expected)
     {
@@ -200,9 +200,9 @@ public sealed class SplitAndAdventureCharacteristicsInAGameTests
     [Theory]
     [InlineData("Spell Snare", "Fire", new[] { "Island", "Island" }, "Cast Ice", true)]
     [InlineData("Spell Snare", "Brazen Borrower", new[] { "Island", "Island" }, "Cast Petty Theft (adventure)", true)]
-    [InlineData("Spell Snare", "Wear", new[] { "Plains" }, "Cast Tear", false)]
-    [InlineData("Spell Snare", "Wear", new[] { "Mountain", "Mountain", "Plains" }, "Cast Wear and Tear (fused)", false)]
-    [InlineData("Minor Misstep", "Wear", new[] { "Plains" }, "Cast Tear", true)]
+    [InlineData("Spell Snare", "Wear // Tear", new[] { "Plains" }, "Cast Tear", false)]
+    [InlineData("Spell Snare", "Wear // Tear", new[] { "Mountain", "Mountain", "Plains" }, "Cast Wear and Tear (fused)", false)]
+    [InlineData("Minor Misstep", "Wear // Tear", new[] { "Plains" }, "Cast Tear", true)]
     public async Task ManaValueCounterspells_ReadTheHalfCast(string counterName, string card, string[] lands, string label, bool counters)
     {
         var t = LiveTable.Create(new Seat(Hand: new[] { card }, Battlefield: lands),
@@ -241,7 +241,7 @@ public sealed class SplitAndAdventureCharacteristicsInAGameTests
     [Theory]
     [InlineData("Fire", new[] { "Mountain", "Mountain" }, "Cast Fire", "Red")]
     [InlineData("Fire", new[] { "Island", "Island" }, "Cast Ice", "Blue")]
-    [InlineData("Wear", new[] { "Mountain", "Mountain", "Plains" }, "Cast Wear and Tear (fused)", "White,Red")]
+    [InlineData("Wear // Tear", new[] { "Mountain", "Mountain", "Plains" }, "Cast Wear and Tear (fused)", "White,Red")]
     [InlineData("Brazen Borrower", new[] { "Island", "Island" }, "Cast Petty Theft (adventure)", "Blue")]
     public async Task OnTheStack_TheSpellHasItsOwnColours(string name, string[] lands, string label, string expected)
     {
@@ -294,7 +294,7 @@ public sealed class SplitAndAdventureCharacteristicsInAGameTests
     /// can be paid, and the tax is paid.</summary>
     [Theory]
     [InlineData("Fire", new[] { "Island", "Island" }, new[] { "Island", "Island", "Island" }, "Cast Ice")]
-    [InlineData("Wear", new[] { "Mountain", "Mountain", "Plains" }, new[] { "Mountain", "Mountain", "Plains", "Plains" }, "Cast Wear and Tear (fused)")]
+    [InlineData("Wear // Tear", new[] { "Mountain", "Mountain", "Plains" }, new[] { "Mountain", "Mountain", "Plains", "Plains" }, "Cast Wear and Tear (fused)")]
     [InlineData("Brazen Borrower", new[] { "Island", "Island" }, new[] { "Island", "Island", "Island" }, "Cast Petty Theft (adventure)")]
     public async Task ThaliaTaxes_SplitHalves_FusedCasts_AndAdventures(string card, string[] untaxedLands, string[] taxedLands, string label)
     {

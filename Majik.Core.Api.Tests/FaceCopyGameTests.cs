@@ -137,9 +137,9 @@ public sealed class FaceCopyGameTests
     [Fact]
     public async Task ACopyOfTheCounteredHalfKeepsItsFaceAfterTheOtherHalfIsCast()
     {
-        var t = LiveTable.Create(new Seat(Hand: ["Wear"], Battlefield: ["Plains", "Mountain", "Mountain"]),
+        var t = LiveTable.Create(new Seat(Hand: ["Wear // Tear"], Battlefield: ["Plains", "Mountain", "Mountain"]),
             new Seat(Hand: ["Remand"], Battlefield: ["Island", "Island", "Mind Stone", "Blood Moon"]));
-        var card = t.In(t.Alice, ZoneType.Hand, "Wear");
+        var card = t.In(t.Alice, ZoneType.Hand, "Wear // Tear");
         var remand = t.In(t.Bob, ZoneType.Hand, "Remand");
         var moon = t.In(t.Bob, ZoneType.Battlefield, "Blood Moon");
         var stone = t.In(t.Bob, ZoneType.Battlefield, "Mind Stone");

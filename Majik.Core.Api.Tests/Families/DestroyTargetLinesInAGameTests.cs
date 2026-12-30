@@ -1,4 +1,7 @@
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -71,6 +74,8 @@ public sealed class DestroyTargetLinesInAGameTests
     public static bool Plays(CardEntity card, PrintedLine line)
     {
         // A card whose paragraphs make one spell, this destruction first, is played whole (CR 608.2c).
+        if (SplitCards.IsFuseSpellPair(card))
+            return NamedCardFactory.DeclaredDefinitionOf(card.Name) is { HasFusableSpellFaces: true };
         if (SpellParagraphsInAGameTests.Composes(card.Name)) return true;
 
         if (!line.Text.StartsWith("Destroy target ", StringComparison.Ordinal))
@@ -97,6 +102,12 @@ public sealed class DestroyTargetLinesInAGameTests
     public async Task EveryDestroyTargetLine_DestroysAPermanentOfAPrintedKind_AndTargetsNoOther(string name)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (SplitCards.IsFuseSpellPair(row))
+        {
+            await FusedSplitSpellsInAGameTests.PlayWay(name, CastOptions.SplitLeftId);
+            await FusedSplitSpellsInAGameTests.PlayWay(name, CastOptions.SplitRightId);
+            return;
+        }
         var line = Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Subject;
         if (Family.Define(line.Reading) is not null)
         {

@@ -70,6 +70,9 @@ public static class SplitCards
     // Rule 702.102a. Scryfall repeats the card-wide keyword on both faces.
     internal static bool IsFuseSpellPair(CardEntity row) =>
         IsSpellPair(row) && row.ScryfallKeywords.Contains(FuseKeyword)
+        && row.Faces[0].Name != row.Faces[1].Name
+        && row.Name == $"{row.Faces[0].Name} // {row.Faces[1].Name}"
+        && row.Faces.All(face => !string.IsNullOrEmpty(face.ManaCost))
         && FuseMarkerCount(row.Faces[0]) == 1 && FuseMarkerCount(row.Faces[1]) == 1;
 
     internal static bool CanGenerateSpellPair(CardEntity row) =>
@@ -84,9 +87,6 @@ public static class SplitCards
     private static bool IsSpellPair(CardEntity row) =>
         row is { Layout: "split", Faces: [var left, var right] }
         && left.TypeLine is "Instant" or "Sorcery" && right.TypeLine is "Instant" or "Sorcery"
-        && !string.IsNullOrEmpty(left.ManaCost) && !string.IsNullOrEmpty(right.ManaCost)
-        && !string.IsNullOrWhiteSpace(left.OracleText) && !string.IsNullOrWhiteSpace(right.OracleText)
-        && left.Name != right.Name && row.Name == $"{left.Name} // {right.Name}"
         && !row.ScryfallKeywords.Contains("Aftermath");
 
     internal static FrozenDictionary<string, SplitCardSpec> BuildIndex(IEnumerable<CardEntity> rows)

@@ -61,7 +61,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Fuse</b> — casting BOTH halves from hand as one split spell is now
 ///   wired via <see cref="BeckCallFactory.BuildFusedDefinition"/> +
 ///   <see cref="Majik.Core.Game.SplitCardCast"/> /
-///   <see cref="Majik.Core.Costs.FuseAlternativeCost"/>. This single-half
+///   <see cref="Majik.Core.Costs.SplitCardCastCost"/>. This single-half
 ///   factory is unchanged: each half is still independently castable via its
 ///   own <c>[CardName]</c> factory.
 /// </summary>
