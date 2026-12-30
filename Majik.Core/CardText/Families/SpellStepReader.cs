@@ -32,6 +32,13 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         + @"|for each|equal to|all other|each other creature|the other|the rest)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Leans();
 
+    // "Each other creature you control" leaves out the creature an earlier step named (CR 608.2c). The group a line reads
+    // leaves out only its source, which is the spell, so the target would be changed twice.
+    internal static bool NamesOtherObjects(string words) => Others().IsMatch(words);
+
+    [GeneratedRegex(@"\b(?:an)?other\b(?! (?:player|opponent))", RegexOptions.IgnoreCase)]
+    private static partial Regex Others();
+
     public EffectDef? Read(Phrase words, IGrammar grammar)
     {
         if (LandSearchEffectFamily.ReadLibrary(words.Text) is { To: FoundLandsGo.TopAfterShuffle } top) return top;
@@ -46,7 +53,8 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
             && ReturnYouControlWords.Read(words, grammar) is { Count: 1, UpTo: false } chosen) return chosen;
         if (EndCombatStepWords.Read(words.Text) is { } ending) return ending;
         foreach (var row in SpellInstructionRow.All)
-            if ((row.JoinsSteps || row is TurnChangeSpellRow && (mayJoinTurnChanges || NamesADuration(words.Text)))
+            if ((row.JoinsSteps || row is TurnChangeSpellRow && (mayJoinTurnChanges || NamesADuration(words.Text))
+                    && !NamesOtherObjects(words.Text))
                 && row.Read(words, grammar) is { } listed
                 // A "where X is" bound at the end of a sentence would take the steps after it as its own words.
                 && (row.JoinsSteps || mayJoinTurnChanges || listed is not EffectDef.WhereX)) return listed;

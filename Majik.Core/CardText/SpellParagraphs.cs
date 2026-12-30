@@ -36,6 +36,8 @@ internal static class SpellParagraphs
         var steps = new List<EffectDef>(paragraphs.Count);
         var divides = false;
         var pumpFirst = false;
+        // The slot of the target an earlier paragraph changed and left where it is, which "that creature" may name.
+        int? changed = null;
         foreach (var (reading, spell) in paragraphs)
         {
             var family = families.FirstOrDefault(f => f.Name == reading.Family)
@@ -49,16 +51,20 @@ internal static class SpellParagraphs
                 // "Another target creature" is one no earlier paragraph chose (CR 601.2c), which no target slot says; on a
                 // permanent's ability the same words leave out only its source.
                 || spell.Targets.Any(target => target.Rules.NotItsSource)) return null;
+            // "Other creatures you control" leaves out what an earlier paragraph targeted, which the group does not say.
+            if (session.Targets.Count > 0 && SpellStepReader.NamesOtherObjects(words)) return null;
             var step = spell.Targets.Count == 0 ? spell.Effect : (family as ISpellParagraph)?.ReadIn(reading, face, session);
             if (step is null) return null;
             // A target's pump is composed only as the first paragraph, and no later one chooses a target of its own.
             var aimed = IsPumpParagraph(family) && spell.Targets.Count > 0;
             if (aimed && steps.Count > 0 || pumpFirst && spell.Targets.Count > 0) return null;
             pumpFirst |= aimed;
-            // "That creature" is the one creature an earlier paragraph targeted (CR 608.2c).
-            if (LeansOnATarget(spell) && !(session.Targets is [var sole]
+            // "That creature" is the one creature an earlier paragraph changed (CR 608.2c). One that was destroyed, exiled or
+            // returned is another object by now (CR 400.7), and after a token is made the words may mean the token.
+            if (LeansOnATarget(spell) && !(changed is 0 && session.Targets is [var sole]
                     && sole.Description.StartsWith("target creature", StringComparison.Ordinal)))
                 return null;
+            changed = step.ChangedTargetSlot ?? (LeansOnATarget(spell) || OrderedSteps.NamesNoObject(step) ? changed : null);
             if (step is EffectDef.DivideDamage)
             {
                 // The cast can store one division (CR 601.2d).

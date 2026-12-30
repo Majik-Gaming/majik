@@ -142,7 +142,8 @@ internal static partial class OrderedSteps
             // A step that is one only with the first target slot is none after another target.
             var said = WordsOf(from, to, named);
             var pronoun = earlier.Permanent is not null && reader.ReadsEarlierTargets ? Pronoun(said.Text) : null;
-            if ((pronoun is { } word && probes[(from, to, earlier, said.Referent)] is { } probed ? (probed, word)
+            // The probe of a step after two targets was asked about other slots, so it is not found and the step is read again.
+            if ((pronoun is { } word && probes.GetValueOrDefault((from, to, earlier, said.Referent)) is { } probed ? (probed, word)
                     : ReadStep(said, grammar, earlier, reader, AllowsConditional(from, to))) is not { } read) return null;
             // "It" is one object only while the spell has one target, a permanent (CR 608.2c).
             if (read.Subject is EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature
@@ -202,12 +203,14 @@ internal static partial class OrderedSteps
         public Subject After(EffectDef step)
         {
             var player = step.TargetPlayerSlot;
-            var permanent = step.ChangedTargetSlot
-                // A step that names no object leaves the pronoun as it was.
-                ?? (step is EffectDef.Draw or EffectDef.GainLife or EffectDef.LoseLife or EffectDef.LibraryLook ? Permanent : null);
+            var permanent = step.ChangedTargetSlot ?? (NamesNoObject(step) ? Permanent : null);
             return new Subject(IsYours(step), player, permanent);
         }
     }
+
+    /// <summary>Whether <paramref name="step"/> names no object, so that a later pronoun means what it meant before it.</summary>
+    internal static bool NamesNoObject(EffectDef step) =>
+        step is EffectDef.Draw or EffectDef.GainLife or EffectDef.LoseLife or EffectDef.LibraryLook;
 
     private static bool IsOnePermanent(IReadOnlyList<TargetSpec> targets, EffectDef.StepSubject word) =>
         targets is [{ Min: 1, Max: 1, Filter: ZoneSelector { Zone: ZoneType.Battlefield } } only]
