@@ -114,8 +114,9 @@ internal sealed partial class ExileGraveyardCardsEffectGame : TriggeredEffectGam
             foreach (var request in requests)
             {
                 Assert.All(decoys, decoy => Assert.DoesNotContain(decoy, request.LegalCandidates));
+                // "Your graveyard" is one graveyard already: only a choice among several players' graveyards says so.
                 if (count > 1)
-                    Assert.Equal((0, count, true), (request.MinTargets, request.MaxTargets, request.SameGraveyard));
+                    Assert.Equal((0, count, !words.OwnWords!.EndsWith("from your graveyard", StringComparison.Ordinal)), (request.MinTargets, request.MaxTargets, request.SameGraveyard));
             }
         }
     }

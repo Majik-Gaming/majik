@@ -79,6 +79,8 @@ internal sealed class ExileGraveyardRow : TriggerInstructionRow
 
     private static EffectDef? Read(Phrase phrase, Grammar.Session session, bool hasEvent)
     {
+        // Every step of every joined line is asked here: turn the others down before a string is built.
+        if (!phrase.Text.Contains("graveyard", StringComparison.Ordinal)) return null;
         var words = SliceInfo.Lower(phrase.Text);
         if (words == AllGraveyards || words == AllGraveyardCards)
             return new EffectDef.ExileFromGraveyards(new GraveyardCards.AllOf(DamagedPlayers.Each, words == AllGraveyardCards));
