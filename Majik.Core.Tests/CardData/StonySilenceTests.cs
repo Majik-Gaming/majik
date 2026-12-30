@@ -1,10 +1,9 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Events;
+using Majik.TestSupport;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
@@ -16,37 +15,28 @@ namespace Majik.Core.Tests.CardData;
 /// <summary>
 /// Tests for Stony Silence (Return to Ravnica, {1}{W}).
 ///
-/// CR 602.5c — "Activated abilities of artifacts can't be activated unless
-/// they're mana abilities."
-/// CR 605 — mana-ability exemption.
+/// CR 602.5 — "Activated abilities of artifacts can't be activated."
+/// CR 605.1a — mana abilities are activated abilities.
 ///
 /// Symmetric global variant of Karn the Great Creator's opponent-only
 /// artifact-activated suppression — both controllers' artifacts are gated.
 ///
-/// Shares the <see cref="ActivatedAbilityRestrictionsCollection"/> non-
-/// parallel xUnit collection with Pithing Needle, Karn the Great Creator,
-/// and the validator-side activation tests — the
-/// <see cref="ActivatedAbilityRestrictions"/> registry is process-global,
-/// and predicate restrictions can otherwise leak into concurrently-running
-/// suites that consult <see cref="ActionValidator.ValidateActivateAbility"/>.
+/// The restriction checks use the active game's store.
 /// </summary>
 [Collection(nameof(ActivatedAbilityRestrictionsCollection))]
 public class StonySilenceTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
-    private readonly EventBus _bus = new();
+    private readonly TestGame _game = new();
+    private readonly IDisposable _scope;
+    private Player _alice => _game.Alice;
+    private Player _bob => _game.Bob;
 
-    public StonySilenceTests()
-    {
-        // Defensive — ensure no other test left predicates behind.
-        ActivatedAbilityRestrictions.Clear();
-    }
+    public StonySilenceTests() => _scope = _game.Game.EnterScope();
 
     public void Dispose()
     {
-        // Registry is process-global; clear between tests.
-        ActivatedAbilityRestrictions.Clear();
+        _scope.Dispose();
+        _game.Dispose();
     }
 
     // -----------------------------------------------------------------------
@@ -56,7 +46,7 @@ public class StonySilenceTests : IDisposable
     [Fact]
     public void StonySilence_IsEnchantment_WithCorrectCost()
     {
-        var card = StonySilenceFactory.Create(_alice);
+        var card = (Enchantment)NamedCardFactory.Create("Stony Silence", _alice);
 
         card.Name.Should().Be("Stony Silence");
         card.ManaCost.Should().Be("{1}{W}");
@@ -82,15 +72,11 @@ public class StonySilenceTests : IDisposable
     [Fact]
     public void Static_BlocksOpponentsArtifactActivatedAbility_OnceOnBattlefield()
     {
-        var silence = StonySilenceFactory.Create(_alice, _bus);
-        silence.SetZone(ZoneType.Battlefield);
-        _bus.Publish(new CardMovedEvent(silence, ZoneType.Hand, ZoneType.Battlefield));
+        var silence = _game.Place(_alice, "Stony Silence");
 
         // Opponent's Walking Ballista — its {X} non-mana activated ability
         // must be suppressed.
-        var ballista = NamedCardFactory.Create("Walking Ballista", _bob);
-        ballista.SetController(_bob);
-        ((Card)ballista).SetZone(ZoneType.Battlefield);
+        var ballista = _game.Place(_bob, "Walking Ballista");
 
         var ping = new ActivatedAbility(ballista, _bob);
         ballista.AddAbility(ping);
@@ -110,13 +96,9 @@ public class StonySilenceTests : IDisposable
         // Stony Silence is symmetric — Alice's own Walking Ballista is also
         // gated. This is the printed-text behaviour and the key difference
         // versus Karn the Great Creator's opponent-only static.
-        var silence = StonySilenceFactory.Create(_alice, _bus);
-        silence.SetZone(ZoneType.Battlefield);
-        _bus.Publish(new CardMovedEvent(silence, ZoneType.Hand, ZoneType.Battlefield));
+        var silence = _game.Place(_alice, "Stony Silence");
 
-        var ballista = NamedCardFactory.Create("Walking Ballista", _alice);
-        ballista.SetController(_alice);
-        ((Card)ballista).SetZone(ZoneType.Battlefield);
+        var ballista = _game.Place(_alice, "Walking Ballista");
 
         var ping = new ActivatedAbility(ballista, _alice);
         ballista.AddAbility(ping);
@@ -127,28 +109,18 @@ public class StonySilenceTests : IDisposable
     }
 
     [Fact]
-    public void Static_DoesNotBlockArtifactManaAbility_Cr605Exemption()
+    public void Static_BlocksManaAbilitiesThroughTheManaActivationCheck()
     {
-        var silence = StonySilenceFactory.Create(_alice, _bus);
-        silence.SetZone(ZoneType.Battlefield);
-        _bus.Publish(new CardMovedEvent(silence, ZoneType.Hand, ZoneType.Battlefield));
+        var silence = _game.Place(_alice, "Stony Silence");
 
-        // Mox Opal's {T}: Add one mana of any color is a mana ability —
-        // CR 605 says "activated abilities" excludes mana abilities, so
-        // Stony Silence's printed text does NOT cover it.
-        var moxOpal = new Artifact("Mox Opal", "{0}");
-        moxOpal.SetOwner(_bob);
-        moxOpal.SetController(_bob);
-        moxOpal.SetZone(ZoneType.Battlefield);
+        var moxOpal = _game.Place(_bob, new Artifact("Mox Opal", "{0}"));
         var mana = new ManaAbility(moxOpal, _bob, ManaCost.Parse("W"));
 
-        // Mana abilities take a separate activator path (not ActionValidator).
-        // The registry's defensive guard is the right thing to assert at
-        // the unit level.
         ActivatedAbilityRestrictions.IsActivatedAbilityRestricted(
             new ManaAbilityShim(moxOpal, _bob, mana))
-            .Should().BeFalse(
-                "CR 605 — mana abilities are exempt from Stony Silence");
+            .Should().BeFalse("the ordinary activation check leaves mana abilities to their own check");
+        ActivatedAbilityRestrictions.IsManaAbilityRestricted(mana)
+            .Should().BeTrue("CR 605.1a: Stony Silence stops mana abilities of artifacts");
     }
 
     [Fact]
@@ -157,13 +129,9 @@ public class StonySilenceTests : IDisposable
         // Lurrus of the Dream-Den is a creature, not an artifact. Its
         // activated ability (the engine's stand-in here — a plain
         // ActivatedAbility on the card) must NOT be suppressed.
-        var silence = StonySilenceFactory.Create(_alice, _bus);
-        silence.SetZone(ZoneType.Battlefield);
-        _bus.Publish(new CardMovedEvent(silence, ZoneType.Hand, ZoneType.Battlefield));
+        var silence = _game.Place(_alice, "Stony Silence");
 
-        var lurrus = NamedCardFactory.Create("Lurrus of the Dream-Den", _bob);
-        lurrus.SetController(_bob);
-        ((Card)lurrus).SetZone(ZoneType.Battlefield);
+        var lurrus = _game.Place(_bob, "Lurrus of the Dream-Den");
         lurrus.HasType(CardType.Creature).Should().BeTrue();
         lurrus.HasType(CardType.Artifact).Should().BeFalse(
             "precondition — Lurrus is a creature, not an artifact");
@@ -179,22 +147,17 @@ public class StonySilenceTests : IDisposable
     [Fact]
     public void Static_LiftsWhenStonySilenceLeavesBattlefield()
     {
-        var silence = StonySilenceFactory.Create(_alice, _bus);
-        silence.SetZone(ZoneType.Battlefield);
-        _bus.Publish(new CardMovedEvent(silence, ZoneType.Hand, ZoneType.Battlefield));
+        var silence = _game.Place(_alice, "Stony Silence");
 
         // Sanity — static is in effect against Bob's Ballista.
-        var ballista = NamedCardFactory.Create("Walking Ballista", _bob);
-        ballista.SetController(_bob);
-        ((Card)ballista).SetZone(ZoneType.Battlefield);
+        var ballista = _game.Place(_bob, "Walking Ballista");
         var ping = new ActivatedAbility(ballista, _bob);
         ballista.AddAbility(ping);
         new ActionValidator().ValidateAction(new ActivateAbilityAction(ping, _bob))
             .IsValid.Should().BeFalse();
 
         // Stony Silence leaves the battlefield.
-        silence.SetZone(ZoneType.Graveyard);
-        _bus.Publish(new CardMovedEvent(silence, ZoneType.Battlefield, ZoneType.Graveyard));
+        _game.Leave(silence, ZoneType.Graveyard);
 
         // Activation legal again.
         new ActionValidator().ValidateAction(new ActivateAbilityAction(ping, _bob))

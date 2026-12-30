@@ -149,6 +149,12 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
                 A: ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Snow },
                 B: ObjectFilter.HasCardType { Type: CardType.Land },
             } => SnowLand,
+            ObjectFilter.And
+            {
+                A: ObjectFilter.HasCardType { Type: CardType.Land },
+                B: ObjectFilter.And(ObjectFilter.HasCardSubtype first, ObjectFilter.HasCardSubtype second),
+            } when LandSubtypes.All.Contains(first.Subtype) && LandSubtypes.All.Contains(second.Subtype) =>
+                LandSubtypeNoun(SubtypeNames.Printed(first.Subtype), SubtypeNames.Printed(second.Subtype)),
             ObjectFilter.HasColor color => $"a {color.Color.ToString().ToLowerInvariant()} permanent",
             _ => ComplexWords(filter),
         };
@@ -161,11 +167,18 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
         if (space < 0) return null;
         var article = noun[..space];
         var words = noun[(space + 1)..];
-        if (!words.Contains(' ')) return null;
+        var split = words.IndexOf(' ');
+        if (split < 0) return null;
+        if (SubtypeNames.TryParse(words[..split], out var first) && LandSubtypes.All.Contains(first)
+            && SubtypeNames.TryParse(words[(split + 1)..], out var second) && LandSubtypes.All.Contains(second)
+            && first != second && noun == LandSubtypeNoun(SubtypeNames.Printed(first), SubtypeNames.Printed(second)))
+            return ObjectFilter.Is(CardType.Land) & (ObjectFilter.Is(first) & ObjectFilter.Is(second));
         var each = article == "another" ? "each other " : "each ";
         return AffectedGroupFamily.ReadSweepGroup(each + words) is { Filter: ZoneSelector group, ManaValue: null }
             && ComplexWords(group.Filter) == noun ? group.Filter : null;
     }
+
+    private static string LandSubtypeNoun(string first, string second) => $"{SliceInfo.Article(first)} {first} {second}";
 
     private static string? ComplexWords(ObjectFilter filter)
     {

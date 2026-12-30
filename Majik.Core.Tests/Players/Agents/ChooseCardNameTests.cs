@@ -245,7 +245,7 @@ public class ChooseCardNameTests : IDisposable
         // A TestGame registers a script for each seat; this test has none.
         AgentRegistry.Remove(_alice);
         // No agent registered, no game → empty suggestion pool, empty name.
-        var needle = PithingNeedleFactory.Create(_alice);
+        var needle = NamedCardFactory.Create("Pithing Needle", _alice);
         _game.Enter(_alice, needle);
 
         ActivatedAbilityRestrictions.IsNameRestricted("Walking Ballista").Should().BeFalse();

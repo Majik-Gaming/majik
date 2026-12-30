@@ -466,7 +466,7 @@ public sealed partial class LostRegistrationsInAGameTests
         var ballista = PutBallista(game, game.Bob);
         Lose(game, bears);
         using (game.Game.EnterScope())
-            bears.AddBattlefieldRegistration(() => CursedTotemStaticEffect.Register(bears), given: true);
+            bears.AddBattlefieldRegistration(() => StaticActivationRestriction.Register(bears, StaticActivationRestriction.IsCreature, includeManaAbilities: true), given: true);
         Assert.False(await PingAsync(game, ballista));
     }
 
@@ -498,11 +498,12 @@ public sealed partial class LostRegistrationsInAGameTests
         using var game = new TestGame();
         game.SetTurn(game.Bob);
         var other = new object();
-        var needle = PithingNeedleFactory.Create(game.Alice, _ =>
+        var needle = (Permanent)game.Game.CreateCard(game.Alice, "Mind Stone")!;
+        new ChosenNameRestrictionLifecycle(needle, game.Alice, _ =>
         {
             Majik.Core.Rules.ActivatedAbilityRestrictions.AddNameRestriction(other, "Sol Ring");
             return "Walking Ballista";
-        }, game.Services.EventBus);
+        }, game.Services.EventBus).Attach();
         await game.EnterAsync(game.Alice, needle);
         var ballista = PutBallista(game, game.Bob);
         Assert.False(await PingAsync(game, ballista));
@@ -512,7 +513,7 @@ public sealed partial class LostRegistrationsInAGameTests
         Assert.True(Read(game, () => Majik.Core.Rules.ActivatedAbilityRestrictions.IsNameRestricted("Sol Ring")));
 
         var totem = (Permanent)game.Game.CreateCard(game.Alice, "Grizzly Bears")!;
-        new CursedTotemStaticEffect(totem, game.Services.EventBus).Attach();
+        new StaticActivationRestriction(totem, game.Services.EventBus, StaticActivationRestriction.IsCreature, includeManaAbilities: true).Attach();
         await game.EnterAsync(game.Alice, totem);
         Assert.False(await PingAsync(game, ballista));
         Lose(game, totem);

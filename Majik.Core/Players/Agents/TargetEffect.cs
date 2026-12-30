@@ -402,6 +402,10 @@ public readonly record struct TargetEffect(
     {
         LayerPart.PtModify { Delta: { Power: Quantity.Constant power, Toughness: Quantity.Constant toughness } } =>
             Weakens(power.Value, toughness.Value) ? TargetPolarity.Harmful : TargetPolarity.Beneficial,
+        // CR 305.6-7: one land type takes the land's own types and abilities. Several give it as many colors of mana,
+        // and added basic types take nothing away.
+        LayerPart.Type { Change: TypeChange.SetLandSubtypes { LandTypes.Length: 1 } } => TargetPolarity.Harmful,
+        LayerPart.Type { Change: TypeChange.SetLandSubtypes } => TargetPolarity.Beneficial,
         LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities } => TargetPolarity.Harmful,
         LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: var added } } =>
             added.Any(static a => a is AbilityDef.Keyword { Name: "Defender" }) ? TargetPolarity.Harmful : TargetPolarity.Beneficial,

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lingering Mirage	hash	2350960c8c141fc0	
+Lingering Mirage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Lingering Mirage	1	family:enchant-creature(land)	Enchant land
+Lingering Mirage	2	family:static-base-and-type(land attached set Island)	Enchanted land is an Island.
+Lingering Mirage	3	family:cycling({2})	Cycling {2}

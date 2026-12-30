@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nylea's Presence	hash	a726a7b69d011e43	
+Nylea's Presence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Nylea's Presence	1	family:enchant-creature(land)	Enchant land
+Nylea's Presence	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Nylea's Presence	3	family:static-base-and-type(land attached add every)	Enchanted land is every basic land type in addition to its other types.

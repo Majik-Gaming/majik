@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -10,7 +9,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="ThornspireVergeFactory"/>.
+/// Unit tests for Thornspire Verge.
 ///
 /// Thornspire Verge — Duskmourn: House of Horror, RG Verge cycle.
 /// Counterpart to Gloomlake Verge (UB), Wastewood Verge (GB),
@@ -46,7 +45,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_IsLand()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
 
         land.HasType(CardType.Land).Should().BeTrue();
     }
@@ -54,7 +53,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_NameIsCorrect()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
 
         land.Name.Should().Be("Thornspire Verge");
     }
@@ -62,7 +61,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_IsNotLegendary()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
 
         land.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
     }
@@ -70,7 +69,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_OwnerAndControllerAreSet()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
 
         land.Owner.Should().BeSameAs(_alice);
         land.Controller.Should().BeSameAs(_alice);
@@ -83,7 +82,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_HasExactlyTwoManaAbilities()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(2,
             "one for {R} and one for {G}");
@@ -92,7 +91,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_HasRedManaAbility()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.Red == 1 && m.ManaGenerated.Green == 0,
@@ -102,7 +101,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_HasGreenManaAbility()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.Green == 1 && m.ManaGenerated.Red == 0,
@@ -112,7 +111,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_RedManaAbility_ProducesOnlyRed()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
         var red = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Red == 1);
 
         red.ManaGenerated.Generic.Should().Be(0);
@@ -125,7 +124,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_GreenManaAbility_ProducesOnlyGreen()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
         var green = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Green == 1);
 
         green.ManaGenerated.Generic.Should().Be(0);
@@ -138,7 +137,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_HasNoTriggeredAbilities()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
 
         land.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
             "Thornspire Verge has no triggered abilities");
@@ -147,7 +146,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_HasNoNonManaActivatedAbilities()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
 
         land.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
             "Thornspire Verge has no non-mana activated abilities");
@@ -160,7 +159,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_RedAbility_CanActivate_WhenUntapped_NoMountainOrForest()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
         // No Mountain or Forest on battlefield — {R} is still legal.
         var red = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Red == 1);
 
@@ -171,7 +170,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_RedAbility_CanActivate_WhenUntapped_WithMountain()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
         var mountain = new Land("Mountain", subtypes: new[] { CardSubtype.Mountain });
         mountain.SetOwner(_alice);
         mountain.SetController(_alice);
@@ -189,7 +188,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_GreenAbility_CannotActivate_WhenNoMountainOrForest()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
         // Controller controls no Mountain or Forest — {G} is blocked.
         var green = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Green == 1);
 
@@ -200,7 +199,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_GreenAbility_CanActivate_WhenControllerHasMountain()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
         var mountain = new Land("Mountain", subtypes: new[] { CardSubtype.Mountain });
         mountain.SetOwner(_alice);
         mountain.SetController(_alice);
@@ -215,7 +214,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_GreenAbility_CanActivate_WhenControllerHasForest()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
         var forest = new Land("Forest", subtypes: new[] { CardSubtype.Forest });
         forest.SetOwner(_alice);
         forest.SetController(_alice);
@@ -230,7 +229,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_GreenAbility_CannotActivate_WhenIslandOnBattlefield_NotMountainOrForest()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
         var island = new Land("Island", subtypes: new[] { CardSubtype.Island });
         island.SetOwner(_alice);
         island.SetController(_alice);
@@ -249,7 +248,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_AfterActivatingRedAbility_GreenAbilityCannotActivate()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
         // Put a Forest on the battlefield so {G} would otherwise be legal.
         var forest = new Land("Forest", subtypes: new[] { CardSubtype.Forest });
         forest.SetOwner(_alice);
@@ -270,7 +269,7 @@ public class ThornspireVergeTests
     [Fact]
     public void ThornspireVerge_AfterActivatingGreenAbility_RedAbilityCannotActivate()
     {
-        var land = ThornspireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Thornspire Verge", _alice);
         var mountain = new Land("Mountain", subtypes: new[] { CardSubtype.Mountain });
         mountain.SetOwner(_alice);
         mountain.SetController(_alice);

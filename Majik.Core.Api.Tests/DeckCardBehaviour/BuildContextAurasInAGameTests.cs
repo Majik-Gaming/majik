@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -26,6 +27,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// cast or entered in a real game.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("registered effects follow changes in attachment and survive game forks with the right source and target")]
 public sealed class BuildContextAurasInAGameTests
 {
     private const string Seas = "Spreading Seas";

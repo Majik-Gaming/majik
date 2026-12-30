@@ -164,7 +164,6 @@ public static class UnimplementedCards
         ["Lurrus of the Dream-Den"] = new(4796, "Once during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard."),
         ["Mox Diamond"] = new(4796, "If this artifact would enter, you may discard a land card instead."),
         ["Nadu, Winged Wisdom"] = new(4796, "This ability triggers only twice each turn."),
-        ["Null Rod"] = new(4796, "Activated abilities of artifacts can't be activated."),
         ["Smoke"] = new(4796, "Players can't untap more than one creature during their untap steps."),
         ["Stasis"] = new(4796, "Players skip their untap steps."),
         ["Static Orb"] = new(4796, "players can't untap more than two permanents during their untap steps."),

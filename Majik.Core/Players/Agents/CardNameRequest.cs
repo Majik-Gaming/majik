@@ -17,4 +17,7 @@ public sealed record CardNameRequest(
     /// <summary>What a bot names when <see cref="Suggested"/> has nothing worth naming
     /// (<see cref="Majik.Core.CardData.CardNameChoice.WorthNaming"/>). A person is never shown it.</summary>
     public string BotDefault { get; init; } = string.Empty;
+
+    /// <summary>A legal fallback when naming a card is required (CR 201.4).</summary>
+    public string Default { get; init; } = string.Empty;
 }
