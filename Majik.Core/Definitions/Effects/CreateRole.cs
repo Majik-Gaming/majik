@@ -39,7 +39,7 @@ public abstract partial record EffectDef
             // The controller keeps one Role on a creature: the one already there goes (CR 704.5z).
             foreach (var old in creature.Attachments)
                 if (ReferenceEquals(old.Controller, game.Self) && CurrentCharacteristics.HasSubtype(old, CardSubtype.Role))
-                    gain -= old.GetEffectiveName() == Role.TokenName ? gain : Worth(old.GetEffectiveName(), creature);
+                    gain -= CardNames.Has(old, Role.TokenName) ? gain : CardNames.Of(old).Sum(name => Worth(name, creature));
             return mine ? gain : -gain;
         }
 

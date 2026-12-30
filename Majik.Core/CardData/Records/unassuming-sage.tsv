@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unassuming Sage	hash	b15d83b28b0e68ae	
+Unassuming Sage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Peasant Wizard 2/2
+Unassuming Sage	1	family:triggered(watched-event;When ~ enters^ you may pay {2}. If you do^ create a Sorcerer Role token attached to it.)	When this creature enters, you may pay {2}. If you do, create a Sorcerer Role token attached to it.

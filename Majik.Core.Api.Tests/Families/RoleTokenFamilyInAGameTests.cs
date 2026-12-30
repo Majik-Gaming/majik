@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -20,6 +21,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// its creature does (CR 704.5m, 111.7). The theories run over every Role of
 /// <see cref="PredefinedToken.All"/>, so one cannot be added without them.
 /// </summary>
+[OwnCardRows("The Role tokens' own abilities, one Role for each controller, copies and timing, which no printed-line game checks.")]
 public sealed class RoleTokenFamilyInAGameTests
 {
     public static TheoryData<string> Roles()
