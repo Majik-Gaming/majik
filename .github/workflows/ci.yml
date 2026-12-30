@@ -428,8 +428,6 @@ jobs:
         run: python3 scripts/banned-api-baseline.py --check
 
       - name: Test Majik.Core.Tests
-        env:
-          DOTNET_gcServer: '1'
         run: |
           SHARD_FILTER="$(python3 scripts/ci-shard.py filter Majik.Core.Tests '${{ matrix.shard }}')"
           dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj --no-build --configuration Release --verbosity normal \
@@ -445,8 +443,6 @@ jobs:
         # Majik.Core.Tests/CardData/SpellTemplates/TemplateTargetFilterAllowList.cs
         # or on a listed one that no longer occurs. Its own step so the
         # mismatch table (detailed logger) is readable in the log.
-        env:
-          DOTNET_gcServer: '1'
         run: |
           dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj --no-build --configuration Release \
             --filter "Category=Scanner" --logger "console;verbosity=detailed" \
@@ -555,10 +551,11 @@ jobs:
         # #6414: the Api tests do not pre-enumerate theories, so a whole theory is one
         # test case to --blame-hang and its rows share the inactivity limit. The longest
         # took 222 s here on 2026-12-16; 420 s still names a hang inside the job limit.
-        env:
-          DOTNET_gcServer: '1'
         run: |
           SHARD_FILTER="$(python3 scripts/ci-shard.py filter Majik.Core.Api.Tests '${{ matrix.shard }}')"
+          case '${{ matrix.shard }}' in
+            families|rest) export DOTNET_gcServer=1 ;;
+          esac
           dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release --verbosity normal \
             --filter "(Category!=Guard)&($SHARD_FILTER)" \
             --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none \
@@ -668,7 +665,6 @@ jobs:
         # fails on both. The mode is explicit: without MAJIK_GATE_ITEM_STATE=warn
         # a CI run is strict (#6206).
         env:
-          DOTNET_gcServer: '1'
           MAJIK_GATE_ITEM_STATE: warn
           MAJIK_GATE_WARNINGS: ${{ runner.temp }}/gate-warnings.txt
           MAJIK_GATE_GONE: ${{ runner.temp }}/gate-gone.txt
@@ -694,8 +690,6 @@ jobs:
       - name: Test Majik.Server.Tests
         id: server
         if: ${{ !cancelled() && steps.server-build.outcome == 'success' }}
-        env:
-          DOTNET_gcServer: '1'
         run: |
           dotnet test Majik.Server.Tests/Majik.Server.Tests.csproj --no-build --configuration Release --verbosity normal \
             --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
@@ -985,8 +979,6 @@ jobs:
       # run; its own guards leg reports near the end. The same test runs there too.
       - name: Per-card tables ([OwnCardRows])
         if: matrix.leg == 'tests'
-        env:
-          DOTNET_gcServer: '1'
         run: |
           dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release \
             --filter "FullyQualifiedName~WholeCardGuardTests.NoNewPerCardTableOfLinesAFamilyReads" \
@@ -994,8 +986,6 @@ jobs:
 
       - name: Test Majik.Bot.Tests
         if: matrix.leg == 'bot'
-        env:
-          DOTNET_gcServer: '1'
         run: |
           dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release --verbosity normal \
             --filter "Category!=FullGameGate" \
@@ -1010,6 +1000,7 @@ jobs:
         if: startsWith(matrix.leg, 'guards')
         env:
           GITHUB_TOKEN: ${{ github.token }} # as in the full-game gate job, for guards that read item states
+          MAJIK_CI_SERVER_GC: ${{ matrix.leg == 'guards-api-deck-cards' || matrix.leg == 'guards-core-engine' }}
         run: |
           # #6058: share the remaining budget between the Debug build and tests.
           # Leave two minutes for the summary, blame files and runner cleanup.
@@ -1028,7 +1019,10 @@ jobs:
             timeout --kill-after=20s "${left}s" bash -c '
               env -u GITHUB_TOKEN dotnet build "$1" --configuration Debug -p:Optimize=true --nologo -v quiet || exit 1
               shift
-              DOTNET_gcServer=1 tools/test-slot.sh --guards --no-build "$@" --configuration Debug \
+              if [[ $MAJIK_CI_SERVER_GC == true ]]; then
+                export DOTNET_gcServer=1
+              fi
+              tools/test-slot.sh --guards --no-build "$@" --configuration Debug \
                 --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none \
                 --logger trx --results-directory "$RUNNER_TEMP/trx" || exit 1
             ' bash "${{ matrix.build }}" ${{ matrix.guards }} || status=$?
