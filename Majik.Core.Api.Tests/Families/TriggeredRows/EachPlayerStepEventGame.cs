@@ -26,7 +26,7 @@ internal sealed class EachPlayerStepEventGame : TriggerEventGame
     {
         var step = head == Draw ? StepStateType.Draw : StepStateType.End;
         var active = game.Players.Last(player => player != you);
-        game.SetTurn(active);
+        if (game.Context().ActivePlayer != active) game.SetTurn(active);
         Action<int>? after = null;
         var looked = false;
         game.Script(active).QueuePriorityAt(step, _ =>

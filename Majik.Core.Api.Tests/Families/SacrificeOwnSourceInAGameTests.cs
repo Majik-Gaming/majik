@@ -2,8 +2,11 @@ using Majik.Core.CardData;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -346,6 +349,180 @@ public sealed class SacrificeOwnSourceInAGameTests
         if (name == "Arc Runner") Assert.Contains(attacks, attack => attack.Attacker == source);
         Assert.NotNull(result.Winner);
         Assert.Equal(4, result.Standing.Rows.Count);
+    }
+
+    [Theory]
+    [InlineData(false, "Murder", "1BB")]
+    [InlineData(true, "Murder", "1BB")]
+    [InlineData(false, "Lightning Bolt", "R")]
+    [InlineData(true, "Lightning Bolt", "R")]
+    [InlineData(false, "Giant Growth", "G")]
+    [InlineData(true, "Giant Growth", "G")]
+    public async Task BotsCompareFragileTargetsWithTheSpellsUsualTargets(bool client, string name, string mana)
+    {
+        using var game = new TestGame(bob: new TestSeat(Life: 3));
+        var fragile = game.Place(game.Bob, "Phantasmal Bear");
+        var large = game.Place(game.Bob, "Colossal Dreadmaw");
+        var ally = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        game.SetAgent(game.Alice, Bot(game.Alice, client, seed: 77));
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, mana);
+
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, fragile.Zone);
+        if (name == "Murder") Assert.Equal(ZoneType.Graveyard, large.Zone);
+        else if (name == "Lightning Bolt") Assert.True(game.Bob.HasLost);
+        else Assert.Equal(5, ally.GetEffectivePower());
+    }
+
+    [Theory]
+    [InlineData(false, "City of Traitors")]
+    [InlineData(true, "City of Traitors")]
+    [InlineData(false, "Glimmervoid")]
+    [InlineData(true, "Glimmervoid")]
+    [InlineData(false, "Thran Quarry")]
+    [InlineData(true, "Thran Quarry")]
+    public async Task BotsHoldTransientLandForAUseAndPlayItWhenItHasOne(bool client, string name)
+    {
+        TestSeat Seat() => new(Deck: ["Wastes", "Wastes", "Wastes"]);
+        using var game = new TestGame(alice: Seat(), bob: Seat());
+        var you = game.Alice;
+        var replaces = name == "City of Traitors";
+        var city = replaces ? game.Place(you, name) : null;
+        var land = game.Place(you, replaces ? "Mountain" : name, ZoneType.Hand);
+        game.SetAgent(you, Bot(you, client, seed: 82));
+
+        await game.RunTurnAsync(you);
+        Assert.Equal(ZoneType.Hand, land.Zone);
+        if (city is not null) Assert.Equal(ZoneType.Battlefield, city.Zone);
+
+        var spell = game.Place(you, replaces ? "Raging Goblin" : "Llanowar Elves", ZoneType.Hand);
+        await game.RunTurnAsync(you, turn: 3);
+        Assert.Equal(ZoneType.Battlefield, spell.Zone);
+        Assert.Equal(name == "Glimmervoid" ? ZoneType.Graveyard : ZoneType.Battlefield, land.Zone);
+        if (city is not null) Assert.Equal(ZoneType.Graveyard, city.Zone);
+    }
+
+    [Theory]
+    [InlineData(false, "Glimmervoid", "Ornithopter")]
+    [InlineData(true, "Glimmervoid", "Ornithopter")]
+    [InlineData(false, "Thran Quarry", "Grizzly Bears")]
+    [InlineData(true, "Thran Quarry", "Grizzly Bears")]
+    public async Task BotsPlayLandThatTheBoardKeepsThroughTheEndStep(bool client, string name, string support)
+    {
+        TestSeat Seat() => new(Deck: ["Wastes", "Wastes"]);
+        using var game = new TestGame(alice: Seat(), bob: Seat());
+        var you = game.Alice;
+        var land = game.Place(you, name, ZoneType.Hand);
+        game.Place(you, support);
+        game.SetAgent(you, Bot(you, client, seed: 82));
+        await game.RunTurnAsync(you);
+        Assert.Equal(ZoneType.Battlefield, land.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsAttackWithABouncingHastyCreatureAndHoldItAfterCombat(bool client)
+    {
+        TestSeat Seat() => new(Deck: ScenarioKit.Library);
+        using var game = new TestGame(alice: Seat(), bob: Seat());
+        var you = game.Alice;
+        var source = game.Place(you, "Viashino Sandstalker", ZoneType.Hand);
+        var attacks = game.Record<CreatureAttacksEvent>();
+        for (var i = 0; i < 3; i++) game.Place(you, "Mountain");
+        game.SetAgent(you, Bot(you, client, seed: 87));
+
+        game.SetTurn(you, StepStateType.PostCombatMain);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Hand, source.Zone);
+        await game.RunTurnAsync(you);
+        Assert.Contains(attacks, attack => attack.Attacker == source);
+        Assert.Equal(ZoneType.Hand, source.Zone);
+    }
+
+    [Theory]
+    [InlineData("Hellspark Elemental", "1R", false)]
+    [InlineData("Hellspark Elemental", "1R", true)]
+    [InlineData("Hell's Thunder", "1RR", false)]
+    [InlineData("Hell's Thunder", "4R", true)]
+    public async Task UnearthChangesWhereTheEndStepSacrificeGoes(string name, string mana, bool unearth)
+    {
+        using var game = Table(4);
+        var you = game.Alice;
+        var source = game.Place(you, name, unearth ? ZoneType.Graveyard : ZoneType.Hand);
+        game.SetTurn(you);
+        game.AddMana(you, mana);
+        if (unearth)
+            Assert.True(await game.ActivateAsync(you, Assert.Single(source.Abilities.OfType<IActivatedAbility>())));
+        else
+            Assert.True(await game.CastAsync(you, source));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, source.Zone);
+        var moves = game.Record<CardMovedEvent>();
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+        var firings = game.Record<StackObjectAddedEvent>();
+        if (unearth)
+            game.Script(you).QueueTriggerOrder(items => items.OrderBy(ability => ability is TriggeredAbility
+                { Definition.Effect: EffectDef.SacrificeSource }).ToArray());
+
+        await game.BeginStepAsync(StepStateType.End);
+
+        var destination = unearth ? ZoneType.Exile : ZoneType.Graveyard;
+        Assert.Equal(unearth ? 2 : 1, firings.Count(added =>
+            added.StackObject is TriggeredAbility trigger && trigger.Source == source));
+        Assert.Equal(destination, source.Zone);
+        Assert.Equal(destination, Assert.Single(moves, move => move.Card == source && move.FromZone == ZoneType.Battlefield).ToZone);
+        Assert.Single(sacrifices, sacrifice => sacrifice.SacrificedCard == source);
+    }
+
+    [Fact]
+    public async Task TheLossOfATemporaryArtifactPutsTheStateTriggerOnTheStackInCleanup()
+    {
+        var seat = new TestSeat(Deck: ["Wastes", "Wastes"]);
+        using var game = new TestGame(seat, seat, seat, dave: seat);
+        var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(TypeEffects.AddType(bears, CardType.Artifact, untilEndOfTurn: true));
+        var dragon = game.Place(game.Alice, "Covetous Dragon");
+        Assert.Empty(game.Services.Triggers.QueuedSince(0));
+        var steps = new List<StepStateType?>();
+        game.Services.EventBus.Subscribe<StackObjectAddedEvent>(added =>
+        {
+            if (added.StackObject is TriggeredAbility trigger && trigger.Source == dragon)
+                steps.Add(game.Context().CurrentPhase);
+        });
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(StepStateType.Cleanup, Assert.Single(steps));
+        Assert.Equal(ZoneType.Graveyard, dragon.Zone);
+    }
+
+    [Fact]
+    public async Task TheControllerOfAnEndOfCombatTriggerCannotSacrificeAStolenSource()
+    {
+        TestSeat Seat() => new(Deck: ScenarioKit.Library);
+        using var game = new TestGame(alice: Seat(), bob: Seat());
+        var source = (Permanent)game.Place(game.Alice, "Fog Elemental");
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+        var firings = game.Record<StackObjectAddedEvent>();
+        source.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(source, game.Bob)]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            source.ChangeController(game.Bob);
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Contains(firings, added => added.StackObject is DelayedTriggeredAbility trigger
+            && trigger.Source == source && trigger.Controller == game.Alice);
+        Assert.Same(game.Bob, source.Controller);
+        Assert.Equal(ZoneType.Battlefield, source.Zone);
+        Assert.Empty(sacrifices);
     }
 
     private static IPlayerAgent Bot(Player player, bool client, int seed) =>

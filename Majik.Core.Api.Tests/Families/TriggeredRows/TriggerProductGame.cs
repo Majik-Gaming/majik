@@ -256,6 +256,7 @@ internal static class TriggerProductGame
                     ? CardDefinition.Artifact(SourceName, "").WithSubtype(CardSubtype.Equipment)
                     : CardDefinition.Creature(SourceName, "", 2, 8))
             .WithAbility(Frame(head, words));
+        if (head == "When you control no other artifacts") card.WithType(Majik.Core.Cards.Types.CardType.Artifact);
         on.Prepare(card);
         PrepareObjectAmountSource(card, head, words);
         var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner), on.StartsIn(half));

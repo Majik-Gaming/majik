@@ -20,7 +20,7 @@ internal sealed class ControlStateEventGame : TriggerEventGame
 
     internal override string Id => "control-state";
     internal override IReadOnlyList<string> Heads => [NoIslands, NoOthers, Dwarf, SmallCreature,
-        "When you control no Swamps", "When you control no Forests", "When you control no artifacts",
+        "When you control no Swamps", "When you control no Forests", "When you control no artifacts", "When you control no lands",
         "When you control no other artifacts", "When you control no enchantments", "When you control no snow lands"];
     internal override ZoneType SourceStartsIn => ZoneType.Hand;
 
@@ -38,9 +38,15 @@ internal sealed class ControlStateEventGame : TriggerEventGame
             "When you control no Forests" => game.Place(you, "Forest"),
             "When you control no artifacts" or "When you control no other artifacts" => game.Place(you, "Sol Ring"),
             "When you control no enchantments" => game.Place(you, "Glorious Anthem"),
+            "When you control no lands" => game.Place(you, "Wastes"),
             "When you control no snow lands" => game.Place(you, "Snow-Covered Island"),
             _ => MatchingCreature(game, game.Players.First(seat => seat != you), head),
         };
+        if (head == SmallCreature)
+        {
+            var witness = CardDefinition.Creature("Fixture Toughness Three", "", 1, 3);
+            game.Place(you, (Card)DefinitionBuild.Build(witness.Build(), you));
+        }
         await game.EnterAsync(you, source);
         Assert.DoesNotContain(game.Services.Triggers.QueuedSince(0), firing => firing.Source == source);
         if (head is Dwarf or SmallCreature) enables.ChangeController(you);

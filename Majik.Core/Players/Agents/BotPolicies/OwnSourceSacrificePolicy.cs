@@ -22,8 +22,10 @@ internal sealed class HoldOwnSourceSacrificeCast() : CastHold(96, 96)
         foreach (var ability in card.Abilities)
         {
             if (ability is not TriggeredAbility { Definition: { Optional: false, If: null,
-                Effect: EffectDef.SacrificeSource, When: var when } }) continue;
-            if (when is TriggerDef.ControlState state && state.Condition.Holds(permanent, game.Self)) return true;
+                Effect: var effect, When: var when } }) continue;
+            if (effect is EffectDef.SacrificeSource && when is TriggerDef.ControlState state
+                && state.Condition.Holds(permanent, game.Self)) return true;
+            if (effect is not (EffectDef.SacrificeSource or EffectDef.ReturnSelfToOwnersHand)) continue;
             if (when is TriggerDef.EachPlayerStep { Step: StepStateType.End }
                 && (game.ActivePlayer != game.Self || !game.CanPrepareForCombat || !CombatAbilities.HasHaste(permanent)))
                 return true;
@@ -84,25 +86,14 @@ internal sealed class HoldOwnFragileTargetActivation() : ActivationCheck(245, 14
         || !HoldOwnSourceSacrificeCast.SoleRequiredAimIsFragile(game, source, request, spell: false);
 }
 
-internal sealed class OwnSourceSacrificeTargets() : TargetChoice(9, client: 9, strategy: 9)
+internal static class OwnSourceSacrificeTargets
 {
-    internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
-        ref object? aim, IEnumerable<object>? ranked)
-    {
-        if (request is not { MaxTargets: 1, CopyRetarget: null }) return null;
-        var spell = game.Stack.BeingCast.Any(cast => cast.Caster == self);
-        Permanent? best = null;
-        var worth = 0;
-        foreach (var candidate in request.LegalCandidates)
-        {
-            if (candidate is not Permanent p || p.Controller is not { } controller
-                || !ContextOpponents.AreOpposed(self, controller)
-                || !HoldOwnSourceSacrificeCast.SacrificeOnTarget(p, spell)) continue;
-            var value = SacrificeTradePolicy.CostOfGivingUp(p);
-            if (value <= worth) continue;
-            worth = value;
-            best = p;
-        }
-        return best is null ? null : [best];
-    }
+    internal static bool Removes(GameContext game, TargetRequest request, object candidate, TargetEffect effect) =>
+        request.CopyRetarget is null
+        && candidate is Permanent { Controller: { } controller } permanent
+        && ContextOpponents.AreOpposed(game.Self, controller)
+        && (effect.Polarity == TargetPolarity.Harmful
+            || effect.Polarity == TargetPolarity.Beneficial
+                && !request.LegalCandidates.Any(target => target is Permanent { Controller: var owner } && owner == game.Self))
+        && HoldOwnSourceSacrificeCast.SacrificeOnTarget(permanent, game.Stack.LatestCastBy(game.Self) is not null);
 }

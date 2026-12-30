@@ -15,6 +15,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 
@@ -772,6 +773,13 @@ internal sealed partial class SimpleActivationGame
             var filter = condition.AsFilter();
             var restore = condition.Holds(_source, _you) ? ConditionArrangement.Deny(_game, _you, _source, filter) : null;
             await CheckRejectedCondition();
+            if (condition is ConditionDef.YouControl { Filter: ObjectFilter.ToughnessCompared { AtLeast: true, Value: 4 } })
+            {
+                var below = CardDefinition.Creature("Fixture Toughness Three", "", 1, 3).Build();
+                var creature = _game.Place(_you, (Card)DefinitionBuild.Build(below, _you));
+                await CheckRejectedCondition();
+                _game.Leave(creature, ZoneType.Exile);
+            }
             restore?.Invoke();
             if (condition is ConditionDef.PlayerCount { Who: ConditionDef.CountSubject.You,
                 Measure: ConditionDef.CountMeasure.Hand, Comparison: ConditionDef.CountComparison.Exactly } hand)

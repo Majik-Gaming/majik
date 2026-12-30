@@ -5,6 +5,7 @@ using Majik.Core.Combat;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.ValueObjects;
@@ -56,6 +57,8 @@ internal static class ClientTargetRanking
         var scored = request.LegalCandidates
             .Select(c =>
             {
+                if (OwnSourceSacrificeTargets.Removes(ctx, request, c, effect))
+                    return (candidate: c, score: Score(c, self, new TargetEffect(TargetPolarity.Harmful), threat));
                 var score = Score(c, self, effect, threat) + CastJudge.CastTargetReward(helpfulCast, self, request, c);
                 if (effect.Returns is { } returns) score = ReturnScore(ctx, self, c, returns, score);
                 if (effect.Polarity == TargetPolarity.Beneficial && score < 0

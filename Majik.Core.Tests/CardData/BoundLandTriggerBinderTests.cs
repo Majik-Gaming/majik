@@ -6,6 +6,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Services;
+using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
@@ -66,19 +67,14 @@ public class BoundLandTriggerBinderTests
     }
 
     [Fact]
-    public void Glimmervoid_DoesNotSacrifice_WhenControllingAnArtifact()
+    public async Task Glimmervoid_DoesNotSacrifice_WhenControllingAnArtifact()
     {
-        var land = MakeLandShell("Glimmervoid");
-        _game.Place(_alice, land);
+        var land = _game.Place(_alice, "Glimmervoid");
+        _game.Place(_alice, new Artifact("Ornithopter", "{0}"));
 
-        var artifact = new Artifact("Ornithopter", "{0}");
-        _game.Place(_alice, artifact);
+        // CR 603.4: the condition must hold at the beginning of the end step to trigger.
+        await _game.BeginStepAsync(StepStateType.End);
 
-        var trig = BindTriggers(land).Single();
-        trig.CanBePutOnStack().Should().BeFalse("controller has an artifact — intervening if false");
-
-        // Even if resolved, the CR 603.4 re-check no-ops.
-        foreach (var e in trig.Effects) e.Execute();
         land.Zone.Should().Be(ZoneType.Battlefield, "not sacrificed while an artifact is controlled");
     }
 

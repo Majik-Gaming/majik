@@ -156,11 +156,12 @@ public sealed class PutCountersOnTargetWriterTests
     [InlineData("Whenever this creature enters or attacks, put a double strike counter on target creature.", "EntersOrAttacksSelf", "CounterType.DoubleStrike")]
     [InlineData("When this creature dies, put an indestructible counter on target creature.", "DiesSelf", "CounterType.Indestructible")]
     [InlineData("Whenever this creature attacks, put two first strike counters on target creature.", "AttacksSelf", "CounterType.FirstStrike")]
+    [InlineData("When this creature attacks, put a +1/+1 counter on target creature.", "AttacksSelf", "CounterType.PlusOnePlusOne")]
     public void EachTrigger_IsWrittenWithItsOwnRecordAndTheCountersName(string line, string trigger, string counter)
     {
         var row = Row("Zz Fixture Counter", text: line);
 
-        FileOf(row).Should().Contain($"new TriggerDef.{trigger}()").And.Contain(counter).And.NotContain(line);
+        FileOf(row).Should().Contain($"new TriggerDef.{trigger}(").And.Contain(counter).And.NotContain(line);
         Written(row).Definition.Faces[0].Abilities.Should().ContainSingle();
     }
 
@@ -168,7 +169,7 @@ public sealed class PutCountersOnTargetWriterTests
     [InlineData("Whenever this creature attacks, put a flying counter on target creature and you gain 1 life.")]
     [InlineData("Whenever this creature attacks or blocks, put a +1/+1 counter on target creature.")]
     [InlineData("When this creature dies or attacks, put a +1/+1 counter on target creature.")]
-    [InlineData("When this creature attacks, put a +1/+1 counter on target creature.")]
+    [InlineData("When this creature attacks, put a +1/+1 counter on target creature unless it has flying.")]
     [InlineData("Whenever this creature dies, put a +1/+1 counter on target creature.")]
     [InlineData("When this creature dies, put a decayed counter on target creature.")]
     [InlineData("When this creature dies, put a flying counters on target creature.")]

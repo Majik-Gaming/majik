@@ -77,12 +77,14 @@ public static class Triggers
         internal static readonly AttacksOrBlocks Instance = new(false);
         internal static readonly AttacksOrBlocks Blocks = new(true);
 
+        private readonly bool _onlyBlocks = onlyBlocks;
+
         public Type EventType => typeof(IAttackOrBlockDeclaration);
 
         public bool Matches(GameEvent e, ITriggeredAbility ability) =>
             ability is TriggeredAbility { Source: Permanent bearer } firing && e switch
             {
-                CreatureAttacksEvent attack => !onlyBlocks && ReferenceEquals(attack.Attacker, bearer),
+                CreatureAttacksEvent attack => !_onlyBlocks && ReferenceEquals(attack.Attacker, bearer),
                 BlockersDeclaredEvent declared => declared.Combat.DeclaredAsBlocker(bearer.Ref),
                 _ => false,
             } && Names(firing, bearer, bearer.Ref, filter: null);

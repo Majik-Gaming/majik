@@ -774,6 +774,7 @@ public sealed partial class ContinuousEffectsService
             _matchAfterDurations = null;
             match();
         }
+        CheckStateTriggers();
     }
 
     private void EndConditionalEffects()
@@ -1964,7 +1965,11 @@ public sealed partial class ContinuousEffectsService
     /// Characteristic mutations call this before returning. Installing or removing an
     /// ability itself changes the board, so another grant may need a further pass.
     /// </summary>
-    public void SyncAbilityGrants() => SyncAbilityGrants(GrantMutation.All);
+    public void SyncAbilityGrants()
+    {
+        SyncAbilityGrants(GrantMutation.All);
+        CheckStateTriggers();
+    }
 
     private void SyncAbilityGrants(GrantMutation changed)
     {

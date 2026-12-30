@@ -23,8 +23,10 @@ internal sealed class ReturnSelfInstructionGame : TriggerInstructionGame
         var stays = source.Zone;
         return times =>
         {
-            Assert.Equal(times > 0 ? ZoneType.Hand : stays, source.Zone);
-            if (times > 0)
+            // CR 400.7: a pending firing cannot return its departed source from exile.
+            var returns = times > 0 && stays == ZoneType.Battlefield;
+            Assert.Equal(returns ? ZoneType.Hand : stays, source.Zone);
+            if (returns)
             {
                 var hand = source.Owner!.Zones.Hand.GetCards();
                 // CR 704.5d. A token that moved to hand ceases to exist there.

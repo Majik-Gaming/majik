@@ -23,6 +23,7 @@ internal static class ConditionArrangement
         public bool OpposingController { get; set; }
         public ObjectFilter.WithCounters? Counters { get; set; }
         public int Power { get; set; } = 1;
+        public int Toughness { get; set; } = 1;
         public string? Keyword { get; set; }
     }
 
@@ -260,12 +261,12 @@ internal static class ConditionArrangement
         var builder = wanted.Types.Contains(CardType.Land) || wanted.Subtypes.Any(LandSubtypes.All.Contains) ? CardDefinition.Land(name)
             : wanted.Types.Contains(CardType.Planeswalker) || wanted.Subtypes.Any(SubtypeClasses.Planeswalkers.Contains)
                 ? CardDefinition.Planeswalker(name, cost, 3)
-            : wanted.Types.Contains(CardType.Creature) ? CardDefinition.Creature(name, cost, wanted.Power, 1)
+            : wanted.Types.Contains(CardType.Creature) ? CardDefinition.Creature(name, cost, wanted.Power, wanted.Toughness)
             : wanted.Subtypes.Any(ArtifactSubtypes.All.Contains) ? CardDefinition.Artifact(name, cost)
             : wanted.Subtypes.Any(SubtypeClasses.Enchantments.Contains) || wanted.Types.Contains(CardType.Enchantment)
                 ? CardDefinition.Enchantment(name, cost)
             : wanted.Types.Contains(CardType.Artifact) ? CardDefinition.Artifact(name, cost)
-            : CardDefinition.Creature(name, cost, wanted.Power, 1);
+            : CardDefinition.Creature(name, cost, wanted.Power, wanted.Toughness);
         if (wanted.Types.Contains(CardType.Creature) && wanted.Types.Contains(CardType.Artifact))
             builder.WithType(CardType.Artifact);
         if (wanted.Keyword is { } keyword) builder.WithKeyword(keyword);
@@ -320,6 +321,9 @@ internal static class ConditionArrangement
                 return true;
             case ObjectFilter.PowerCompared power:
                 wanted.Power = power.Value;
+                return false;
+            case ObjectFilter.ToughnessCompared toughness:
+                wanted.Toughness = toughness.Value;
                 return false;
             case ObjectFilter.WithKeyword keyword:
                 wanted.Keyword = keyword.Keyword;

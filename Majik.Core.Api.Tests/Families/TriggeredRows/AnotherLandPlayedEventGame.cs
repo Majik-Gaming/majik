@@ -10,6 +10,8 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class AnotherLandPlayedEventGame : TriggerEventGame
 {
+    internal const string PrintedHead = AnotherLandPlayedTriggerFamily.Printed;
+
     internal override string Id => "another-land-played";
     internal override IReadOnlyList<string> Heads => [AnotherLandPlayedTriggerFamily.Printed];
 

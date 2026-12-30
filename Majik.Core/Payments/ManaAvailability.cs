@@ -263,11 +263,12 @@ internal class ManaAvailability
     /// wrong colour; a Phyrexian symbol is its colour or 2 life (CR 107.4f).
     /// </summary>
     public ManaAffordability CanPayWithAnySource(ManaCost cost, ManaSpendContext spend, object? subject = null,
-        ICard? excludedSource = null, ManaPaymentResolver.SearchLimitStatus? limit = null)
+        ICard? excludedSource = null, ManaPaymentResolver.SearchLimitStatus? limit = null,
+        ManaCounts projectedMana = default)
     {
         ArgumentNullException.ThrowIfNull(cost);
         cost = cost.ForPaymentBy(_payer);
-        var pool = Pool.CountsFor(spend);
+        var pool = Pool.CountsFor(spend).Add(projectedMana);
         if (spend.ObjectCosts is not null) spend = spend.ReadEligibility(_payer);
         if (spend.HasReservations && !ManaPaymentState.Start(_payer).CanFinish(spend)) return ManaAffordability.Impossible;
         if (cost.PhyrexianPips.Count == 0 && pool.CanPay(cost)) return ManaAffordability.Payable;

@@ -55,8 +55,15 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
             }
             return;
         }
-        for (var i = 0; i < Spares; i++)
-            game.Script(you).QueueTargets([TriggerEventGame.Creature(game, you)]);
+        if (words.Contains("target creature token that entered", StringComparison.Ordinal))
+        {
+            var original = TriggerEventGame.Creature(game, you);
+            var token = Assert.Single(Majik.Core.Tokens.TokenFactory.CreateCopies(original, you, zones: game.Services.Zones));
+            for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([token]);
+        }
+        else
+            for (var i = 0; i < Spares; i++)
+                game.Script(you).QueueTargets([TriggerEventGame.Creature(game, you)]);
     }
 
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
