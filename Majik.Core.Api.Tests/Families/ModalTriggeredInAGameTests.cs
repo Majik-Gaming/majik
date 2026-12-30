@@ -34,7 +34,7 @@ public sealed partial class ModalTriggeredInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Selects(CardEntity card) => card.Name is Atsushi or Gargaroth;
+    public static bool Selects(CardEntity card) => card.Name is Atsushi or Gargaroth or Kavu;
 
     [Fact]
     public void TheOwnedParagraphReadsAndWritesTheWholeTypedTrigger()

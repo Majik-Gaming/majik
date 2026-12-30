@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TargetRequest"/> (CR 115.1a — optional target). On resolution
 ///   the chosen card's graveyard residency is rechecked (CR 608.2b) and it is
 ///   moved to its owner's Exile zone — same chosen-target graveyard-exile
-///   resolution as <see cref="SoulGuideLanternFactory"/>'s ETB exile. Choosing
+///   resolution as Soul-Guide Lantern's ETB exile. Choosing
 ///   no target (the "up to one" zero case) is a clean no-op.
 /// - <b>Begin-combat token (CR 508.1 — "At the beginning of combat on your
 ///   turn")</b> — wired as a <see cref="TriggeredAbility"/> over
@@ -78,7 +78,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Graveyard target prompt</b>: the chosen card is read from
 ///   <see cref="TriggeredAbility.ChosenTargets"/> set by the prompt pipeline /
 ///   tests; v1 has no bespoke agent-targeting beyond that (same posture as
-///   <see cref="SoulGuideLanternFactory"/>).
+///   Soul-Guide Lantern).
 /// </summary>
 [CardName("Lord Skitter, Sewer King")]
 public static class LordSkitterSewerKingFactory
@@ -190,7 +190,7 @@ public static class LordSkitterSewerKingFactory
     /// CR 608.2b — resolve the "exile up to one target card from an opponent's
     /// graveyard" effect. The chosen card (when one was chosen — "up to one"
     /// permits zero) must still be in a graveyard; it is moved to its owner's
-    /// Exile zone. Mirrors <see cref="SoulGuideLanternFactory"/>'s
+    /// Exile zone. Mirrors Soul-Guide Lantern's
     /// chosen-target graveyard exile.
     /// </summary>
     private static void ResolveExileTarget(TriggeredAbility? trigger)

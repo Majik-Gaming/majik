@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "RestlessCottage", "name": "Restless Cottage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{B}", "{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{B}{G}"}],
+        "effect": {"$type": "AnimateSelf", "power": 4, "toughness": 4, "subtypes": ["Horror"],
+          "colors": ["Black", "Green"], "keywords": [], "addedTypes": [], "replaceCreatureSubtypes": false,
+          "retainedType": "Land", "durationLast": true
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this land"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}},
+          {"effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}}, "join": "And"}
+        ]},
+        "targets": [{
+          "description": "up to one target card from a graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"},
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

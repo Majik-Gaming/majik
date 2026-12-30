@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cateran Slaver	hash	acedbcd0b4cecccd	
+Cateran Slaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Horror Mercenary 5/5
+Cateran Slaver	1	family:landwalk(swampwalk)	Swampwalk
+Cateran Slaver	2	family:simple-activation(search-library;{5}%2C {T}: Search your library for a Mercenary permanent card with mana value 5 or less%2C put it onto the battlefield%2C then shuffle.)	{5}, {T}: Search your library for a Mercenary permanent card with mana value 5 or less, put it onto the battlefield, then shuffle.
