@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gift of Wrath	hash	800670bcf1e1f567	
+Gift of Wrath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment — Aura
+Gift of Wrath	1	family:enchant-creature(artifact or creature)	Enchant artifact or creature
+Gift of Wrath	2	family:static-bonus(attachment-clause As long as enchanted permanent is a creature%2C it gets +2/+2 and has menace.)	As long as enchanted permanent is a creature, it gets +2/+2 and has menace.
+Gift of Wrath	3	family:triggered(watched-event;When ~ leaves the battlefield^ create a 2/2 red Spirit creature token with menace.)	When this Aura leaves the battlefield, create a 2/2 red Spirit creature token with menace.

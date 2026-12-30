@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hero's Heirloom	hash	290ca2e067859595	
+Hero's Heirloom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Hero's Heirloom	1	family:equipped-creature-gets(+2/+1)	Equipped creature gets +2/+1.
+Hero's Heirloom	2	family:static-bonus(attachment-clause As long as equipped creature is legendary%2C it has trample and haste.)	As long as equipped creature is legendary, it has trample and haste.
+Hero's Heirloom	3	family:equip({2})	Equip {2}

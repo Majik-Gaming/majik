@@ -1,0 +1,6 @@
+card	line	proved by	text
+Favorable Destiny	hash	23d23f895c6eb8af	
+Favorable Destiny	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Favorable Destiny	1	family:enchant-creature(creature)	Enchant creature
+Favorable Destiny	2	family:static-bonus(attachment-clause Enchanted creature gets +1/+2 as long as it's white.)	Enchanted creature gets +1/+2 as long as it's white.
+Favorable Destiny	3	family:static-bonus(attachment-clause Enchanted creature has shroud as long as its controller controls another creature.)	Enchanted creature has shroud as long as its controller controls another creature.

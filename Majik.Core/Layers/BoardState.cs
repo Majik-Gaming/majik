@@ -181,6 +181,9 @@ public sealed record BoardObject(
     ObjectCharacteristics Printed,
     Timestamp Timestamp)
 {
+    // A board view contains only visible battlefield objects (CR 702.26b–d).
+    internal bool IsPresentOnBattlefield => Zone == ZoneType.Battlefield;
+
     /// <summary>The counters on it (CR 122).</summary>
     public ImmutableArray<CounterOnObject> Counters { get; init; } = ImmutableArray<CounterOnObject>.Empty;
 

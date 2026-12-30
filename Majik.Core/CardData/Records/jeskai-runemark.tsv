@@ -1,0 +1,6 @@
+card	line	proved by	text
+Jeskai Runemark	hash	48b79c603316a7d9	
+Jeskai Runemark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Jeskai Runemark	1	family:enchant-creature(creature)	Enchant creature
+Jeskai Runemark	2	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.
+Jeskai Runemark	3	family:static-bonus(attachment-clause Enchanted creature has flying as long as you control a red or white permanent.)	Enchanted creature has flying as long as you control a red or white permanent.

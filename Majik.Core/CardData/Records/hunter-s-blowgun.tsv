@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hunter's Blowgun	hash	048b426d0caf7ddc	
+Hunter's Blowgun	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Hunter's Blowgun	1	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Hunter's Blowgun	2	family:static-bonus(attachment-clause Equipped creature has deathtouch during your turn. Otherwise%2C it has reach.)	Equipped creature has deathtouch during your turn. Otherwise, it has reach.
+Hunter's Blowgun	3	family:equip({2})	Equip {2}

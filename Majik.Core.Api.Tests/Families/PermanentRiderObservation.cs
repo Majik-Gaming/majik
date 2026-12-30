@@ -13,6 +13,8 @@ internal sealed partial record PermanentRiderObservation(string Subject, bool? T
 {
     internal bool Aims => Subject != "~";
     internal bool Opposing => Subject.Contains("opponent controls", StringComparison.Ordinal);
+    internal bool OwnCreature => Subject == "target creature you control";
+    internal bool TargetsCreature => OwnCreature || Subject == "target creature";
 
     [GeneratedRegex(@", then |\. (?:then )?| and (?=(?:it |that creature |put |tap |untap ))")]
     private static partial Regex Joins();

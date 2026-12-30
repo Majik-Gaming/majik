@@ -46,6 +46,7 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             _ when filter == ObjectFilter.PermanentCard => "ObjectFilter.PermanentCard",
             ObjectFilter.AnyObject => "ObjectFilter.Any",
             ObjectFilter.HasName n => $"ObjectFilter.Named({Self(n.Name)})",
+            ObjectFilter.AttachedToMatching item when Filter(item.Host) is { } host => $"new ObjectFilter.AttachedToMatching({host})",
             ObjectFilter.WithAttached w => Filter(w.Attachment) is { } worn ? $"ObjectFilter.HasAttached({worn})" : null,
             ObjectFilter.And(var left, var right) => Join(left, "&", right),
             ObjectFilter.Or(var left, var right) => Join(left, "|", right),
@@ -82,6 +83,14 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
             ObjectFilter.IsAttackingAlone when turnChangeFilters => "new ObjectFilter.IsAttackingAlone()",
             ObjectFilter.EnteredThisTurn entry => $"new ObjectFilter.EnteredThisTurn({(entry.SpellsOutBattlefield ? "true" : "false")})",
+            ObjectFilter.YouControlOne one when Filter(one.Matching) is { } matching => $"ObjectFilter.YouControlA({matching})",
+            ObjectFilter.YouControlSeveral many when Filter(many.Matching) is { } matching =>
+                $"ObjectFilter.YouControlAtLeast({DefinitionLiterals.Number(many.Count)}, {matching})",
+            ObjectFilter.AnyOnTheBattlefield any when Filter(any.Matching) is { } matching => $"ObjectFilter.OnTheBattlefield({matching})",
+            ObjectFilter.GraveyardQuantity count when Condition(count.Condition) is { } condition =>
+                $"new ObjectFilter.GraveyardQuantity({condition})",
+            ObjectFilter.ReadAsController other when Filter(other.Condition) is { } condition =>
+                $"new ObjectFilter.ReadAsController({condition})",
             ObjectFilter.SourceMatches source when Filter(source.Condition) is { } condition => $"new ObjectFilter.SourceMatches({condition})",
             ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
             ObjectFilter.IsTransformed or ObjectFilter.IsModified => TargetSpecSource.WriteFilter(filter),

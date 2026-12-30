@@ -46,6 +46,7 @@ internal static class CountedSizeGame
     {
         internal IReadOnlyList<CardSubtype> AddedLandTypes { get; init; } = [];
         internal IEnumerable<CardSubtype> Subtypes => Types(Row).Subtypes.Concat(AddedLandTypes);
+        internal string? GrantedKeyword { get; init; }
     }
 
     internal static async Task Play(string name, IReadOnlyList<FoundLine> lines)
@@ -177,6 +178,30 @@ internal static class CountedSizeGame
                 Holds($"{(yours ? "your" : "their")} {fixture} {where}{(onSource ? " on it" : onOther ? " on another" : "")}");
                 if (Total() == before) still++;
                 else raised++;
+            }
+        }
+        foreach (var keyword in counts.OfType<Quantity.CountOf>()
+            .SelectMany(count => KeywordsIn(count.Selector)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            foreach (var player in game.Players)
+            {
+                var creature = (Permanent)game.Place(player, "Hill Giant");
+                var fixture = new Put(creature, EmbeddedCardRepository.Shared.GetByName(creature.Name)!,
+                    player == game.Alice, ZoneType.Battlefield, false);
+                puts.Add(fixture);
+                Holds($"with {player.Name}'s creature without {keyword}");
+                var before = Total();
+                // CR 613.1f, 613.4a: changing the abilities changes the count immediately.
+                game.Services.Effects.Register(AbilityEffects.Grant(creature, keyword));
+                puts[^1] = fixture with { GrantedKeyword = keyword };
+                Holds($"after {player.Name}'s creature gains {keyword}");
+                if (Total() > before) raised++;
+                game.Services.Effects.Register(AbilityEffects.RemoveUntilEndOfTurn(creature, keyword));
+                puts[^1] = fixture;
+                Holds($"after {player.Name}'s creature loses {keyword}");
+                game.Services.Effects.ExpireEndOfTurn();
+                puts[^1] = fixture with { GrantedKeyword = keyword };
+                Holds($"after {player.Name}'s creature regains {keyword}");
             }
         }
         if (counts.Contains(Quantity.YourLife))
@@ -525,7 +550,8 @@ internal static class CountedSizeGame
             && (put.Zone == ZoneType.Graveyard ? put.Card.Owner : put.Card.Controller) is { IsInGame: true } other
             && ContextOpponents.AreOpposed(you, other),
         ObjectFilter.HasName(var name) => put.Row.Name == name,
-        ObjectFilter.WithKeyword(var keyword) => put.Row.ScryfallKeywords.Contains(keyword, StringComparer.OrdinalIgnoreCase),
+        ObjectFilter.WithKeyword(var keyword) => string.Equals(put.GrantedKeyword, keyword, StringComparison.OrdinalIgnoreCase)
+            || put.Row.ScryfallKeywords.Contains(keyword, StringComparer.OrdinalIgnoreCase),
         ObjectFilter.WithCounters(var counter, var atLeast) => counter is { } kind
             && put.Card is Permanent counted && counted.Counters.Count(kind) >= atLeast,
         ObjectFilter.NotTheSource => !put.IsSource,
@@ -599,6 +625,17 @@ internal static class CountedSizeGame
 
     private static IEnumerable<CardSubtype> SubtypesOf(Quantity count) =>
         count is Quantity.CountOf { Selector: ZoneSelector zone } ? SubtypesOfFilter(zone.Filter) : [];
+
+    private static IEnumerable<string> KeywordsIn(Selector selector) =>
+        selector is ZoneSelector { Zone: ZoneType.Battlefield } zone ? InFilter(zone.Filter) : [];
+
+    private static IEnumerable<string> InFilter(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And(var a, var b) => InFilter(a).Concat(InFilter(b)),
+        ObjectFilter.Or(var a, var b) => InFilter(a).Concat(InFilter(b)),
+        ObjectFilter.WithKeyword(var keyword) => [keyword],
+        _ => [],
+    };
 
     private static IEnumerable<CardSubtype> SubtypesOfFilter(ObjectFilter filter) => filter switch
     {

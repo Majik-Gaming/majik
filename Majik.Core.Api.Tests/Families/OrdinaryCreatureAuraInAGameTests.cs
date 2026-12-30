@@ -47,7 +47,7 @@ public sealed class OrdinaryCreatureAuraInAGameTests
             && printed[bonusIndex] is { Face: null } bonus
             && Enchant.Read(card, enchant) is not null
             && Bonus.Read(card, bonus) is { } reading
-            && StaticBonusFamily.Parse(reading.Parameters) is { IsGroup: false, Equipment: false } parts
+            && StaticBonusFamily.Parse(reading.Parameters) is { IsGroup: false, Equipment: false, AttachmentPrinted: null } parts
             && !parts.Keywords.Contains("flash")
             && (printed.Count == bonusIndex + 1 || EnchantedCreatureMakesTokens(card, printed[^1])
                 || Suspend.Read(card, printed[^1]) is not null && SuspendDefinitionsInAGameTests.Selects(card));

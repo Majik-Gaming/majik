@@ -1,0 +1,6 @@
+card	line	proved by	text
+Butcher's Cleaver	hash	7af3c71037e3dc8e	
+Butcher's Cleaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Butcher's Cleaver	1	family:equipped-creature-gets(+3/+0)	Equipped creature gets +3/+0.
+Butcher's Cleaver	2	family:static-bonus(attachment-clause As long as equipped creature is a Human%2C it has lifelink.)	As long as equipped creature is a Human, it has lifelink.
+Butcher's Cleaver	3	family:equip({3})	Equip {3}

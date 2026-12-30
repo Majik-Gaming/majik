@@ -228,6 +228,8 @@ internal static class PaymentCharacteristicStability
             ObjectFilter.Or(var first, var second) => ReadsDepartingObjects(first, you) || ReadsDepartingObjects(second, you),
             ObjectFilter.Not(var inner) => ReadsDepartingObjects(inner, you),
             ObjectFilter.ReadAs(var who, var inner) => ReadsDepartingObjects(inner, game.Players.FirstOrDefault(player => player.Ref == who)),
+            ObjectFilter.ReadAsController(var inner) => ReadsDepartingObjects(inner, null),
+            ObjectFilter.SourceMatches(var inner) => ReadsDepartingObjects(inner, you),
             ObjectFilter.YouControlOne(var inner) => DepartureCanMatch(inner, you, onlyYours: true) || ReadsDepartingObjects(inner, you),
             ObjectFilter.YouControlSeveral(_, var inner) => DepartureCanMatch(inner, you, onlyYours: true) || ReadsDepartingObjects(inner, you),
             ObjectFilter.AnyOnTheBattlefield(var inner) => DepartureCanMatch(inner, you) || ReadsDepartingObjects(inner, you),
@@ -235,7 +237,7 @@ internal static class PaymentCharacteristicStability
             ObjectFilter.DevotionBelow devotion => departures!.Any(card => ContributesDevotion(card, you, devotion)),
             // CR 601.2h. A departing card can add itself to the graveyard the filter counts.
             ObjectFilter.GraveyardQuantity count => SelectorVaries(count.Condition.Cards, null, you),
-            ObjectFilter.WithAttached or ObjectFilter.IsModified or ObjectFilter.IsTheAttachedHost
+            ObjectFilter.WithAttached or ObjectFilter.AttachedToMatching or ObjectFilter.IsModified or ObjectFilter.IsTheAttachedHost
                 or ObjectFilter.SourceIsAttached or ObjectFilter.SharesTypeWithHost => true,
             _ => false,
         };
