@@ -33,7 +33,7 @@ public sealed class CreatureTypeChoice
 
     /// <summary>Record <paramref name="name"/> for the object now entering
     /// (asked by the entering replacement, before or as the move commits).</summary>
-    public void Choose(string name) => Choose(name, default);
+    public void Choose(string name) => Choose(name, CopyGifts.CurrentStamp(_card));
 
     internal void Choose(string name, Layers.Timestamp copyEffect)
     {
@@ -143,8 +143,9 @@ public static class CreatureTypes
     internal static CardSubtype? WrittenOn(Card card) =>
         LinkedName(card) is { } name ? ToSubtype(name) : null;
 
-    /// <summary>CR 614.12 — write <paramref name="chosen"/> on that object.</summary>
-    internal static void Write(Card card, CardSubtype chosen) => card.ChoicesToWrite.CreatureType = chosen.ToString();
+    /// <summary>CR 614.12, 607.5a — a direct choice belongs to the current set of abilities.</summary>
+    internal static void Write(Card card, CardSubtype chosen) =>
+        new CreatureTypeChoice(card).Choose(chosen.ToString());
 
     /// <summary>The creature types written with a space (CR 205.3m: "Time
     /// Lord"); every other subtype is one word.</summary>

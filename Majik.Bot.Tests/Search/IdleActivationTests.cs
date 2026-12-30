@@ -6,6 +6,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -178,6 +179,24 @@ public class IdleActivationTests
         await game.RunTurnAsync(game.Alice);
         activations.Should().ContainSingle(e => ReferenceEquals(e.Ability.Source, wall));
         game.Bob.LifeTotal.Should().Be(16);
+    }
+
+    // The discarded spell is charged once: a shrink or a kill on the other side is worth it, a +1/+1 counter of the bot's own is not.
+    [Theory]
+    [InlineData("Hill Giant", true, 1)]
+    [InlineData("Grizzly Bears", true, 1)]
+    [InlineData("Wall of Omens", false, 0)]
+    public async Task Yawgmoth_DiscardsASpellToProliferateOnlyForRealWork(string creature, bool opposing, int discards)
+    {
+        using var game = new TestGame(seed: 3);
+        game.Place(game.Alice, "Yawgmoth, Thran Physician");
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, "Swamp");
+        var marked = (Permanent)game.Place(opposing ? game.Bob : game.Alice, creature);
+        marked.Counters.Add(opposing ? CounterType.MinusOneMinusOne : CounterType.PlusOnePlusOne);
+        game.Place(game.Alice, "Hill Giant", ZoneType.Hand);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 3));
+        await game.BeginStepAsync(StepStateType.End);
+        game.Alice.Zones.Graveyard.GetCards().Count(card => card.Name == "Hill Giant").Should().Be(discards);
     }
 
     [Fact]

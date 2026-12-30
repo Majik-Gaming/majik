@@ -1206,14 +1206,7 @@ public sealed partial class ContinuousEffectsService
         // and re-apply the counter delta on the returned clone.
         if (_effects.Count == 0)
         {
-            var printed = SettleCreatureTypes(SeedPrintedCharacteristics(permanent));
-            KeywordCounters.On(permanent).ApplyRest(printed);
-            ApplyCharacteristicDefiningPowerToughness(printed, permanent);
-            ApplyOwnPowerToughnessModifier(printed, permanent);
-            _cache[permanent] = (genAtEntry, printed);
-            var result = CloneLayered(printed, permanent);
-            ApplyCounterPostlude(result, permanent);
-            return result;
+            return KeepWithoutEffects(permanent, SeedPrintedCharacteristics(permanent), genAtEntry);
         }
 
         var chars = SeedPrintedCharacteristics(permanent, SelfGrantedKeywords(permanent));
@@ -1239,15 +1232,18 @@ public sealed partial class ContinuousEffectsService
             chars = ReseedAsCreatureRow(chars, permanent);
         }
 
+        // CR 613.1, 613.6. Every step below comes from this list, also the color and the base power that an effect
+        // of an earlier layer settles later. With nothing in it there is nothing to group or sort.
+        if (applicable.Count == 0) return KeepWithoutEffects(permanent, chars, genAtEntry);
+
         // CR 613.8 — group by layer, then dependency-sort within each group.
         // An effect with parts in layer 6 and a later layer is in both.
         var steps = applicable
             .Where(e => e.GrantsAbilitiesBeforeItsLayer)
             .Select(e => (Layer: (int)Layer.Abilities, Effect: e))
             .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)));
-        // CR 613.6. Include a local animation's later part even if layer 4 needed no dependency pass.
-        if (_orderedTypeEffects > 0 || typeLayer is not null
-            || applicable.Exists(static e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }))
+        // CR 613.6. A local attachment can continue in layer 5 or 7b without an ordered type pass.
+        if (applicable.Exists(static e => ContinuesInColor(e) || e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }))
             steps = steps.Concat(ColorContinuations(applicable))
                 .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
                 .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)));
@@ -1312,6 +1308,19 @@ public sealed partial class ContinuousEffectsService
         var computed = CloneLayered(chars, permanent);
         ApplyCounterPostlude(computed, permanent);
         return computed;
+    }
+
+    // The layered result of a permanent no continuous effect applies to: its own abilities and counters only.
+    private PermanentCharacteristics KeepWithoutEffects(Permanent permanent, PermanentCharacteristics chars, long generation)
+    {
+        var own = SettleCreatureTypes(chars);
+        KeywordCounters.On(permanent).ApplyRest(own);
+        ApplyCharacteristicDefiningPowerToughness(own, permanent);
+        ApplyOwnPowerToughnessModifier(own, permanent);
+        _cache[permanent] = (generation, own);
+        var result = CloneLayered(own, permanent);
+        ApplyCounterPostlude(result, permanent);
+        return result;
     }
 
     /// <summary>
@@ -2786,7 +2795,7 @@ public sealed partial class ContinuousEffectsService
         var typeLayer = TypeLayerAt(perm);
         var applicable = CharacteristicEffectsOn(perm, typeLayer, Layer.Color);
 
-        var byLayer = typeLayer is null
+        var byLayer = !applicable.Exists(ContinuesInColor)
             ? applicable.GroupBy(e => (int)e.Layer).OrderBy(g => g.Key)
             : applicable.Select(e => (Layer: (int)e.Layer, Effect: e)).Concat(ColorContinuations(applicable))
                 .GroupBy(step => step.Layer, step => step.Effect).OrderBy(g => g.Key);
@@ -2808,8 +2817,10 @@ public sealed partial class ContinuousEffectsService
     }
 
     // CR 613.6: a transformation reads its recipients in layer 4 and sets color in layer 5.
+    private static bool ContinuesInColor(ContinuousEffect effect) => effect is DefinedStaticEffect { HasLaterColor: true };
+
     private static IEnumerable<(int Layer, ContinuousEffect Effect)> ColorContinuations(IEnumerable<ContinuousEffect> effects) =>
-        effects.Where(e => e is DefinedStaticEffect { HasLaterColor: true }).Select(e => ((int)Layer.Color, e));
+        effects.Where(ContinuesInColor).Select(e => ((int)Layer.Color, e));
 
     /// <summary>
     /// CR 613.1a-d / 613.8 — the card types of <paramref name="perm"/> after the
