@@ -260,6 +260,138 @@ public sealed class BotTurnChangeActivationTests
         steps.Should().BeEmpty();
     }
 
+    private static async Task<List<string>> AnswersTo(string[] board, string[] hand, bool client, params (string Spell, string Mana, string? At)[] threats)
+    {
+        using var game = new TestGame(new TestSeat(Deck: Deck), new TestSeat(Deck: Deck));
+        foreach (var name in board) ((Permanent)game.Place(game.Alice, name)).ClearSummoningSickness();
+        foreach (var name in hand) game.Place(game.Alice, name, ZoneType.Hand);
+        game.SetTurn(game.Bob);
+        var used = new List<string>();
+        game.Services.EventBus.Subscribe<AbilityActivatedEvent>(e =>
+        {
+            if (e.Ability is not IManaAbility) used.Add(((ICard)e.Ability.Source).Name);
+        });
+        foreach (var (spell, mana, at) in threats)
+        {
+            game.AddMana(game.Bob, mana);
+            var target = at is null ? (object)game.Alice : game.Alice.Zones.Battlefield.GetCards().Single(card => card.Name == at);
+            (await game.CastAsync(game.Bob, game.Place(game.Bob, spell, ZoneType.Hand), target)).Should().BeTrue();
+        }
+        game.SetAgent(game.Alice, Bot(game, client));
+        await game.ResolveAsync();
+        used.AddRange(hand.Where(name => !Held(game, name)));
+        threats.Should().OnlyContain(t => t.At == null || game.Alice.Zones.Battlefield.GetCards().Any(card => card.Name == t.At), $"client: {client}");
+        return used;
+    }
+
+    // CR 608.2b: a creature with protection from the removal spell's color needs no second one.
+    [Theory]
+    [InlineData("Mother of Runes|Giver of Runes|Weathered Wayfarer", "")]
+    [InlineData("Benevolent Bodyguard|Moonlit Strider", "")]
+    [InlineData("Mother of Runes|Plains|Plains|Plains|Plains", "Gods Willing|Stave Off|Shelter")]
+    [InlineData("Plains|Plains|Plains|Plains|Plains", "Gods Willing|Stave Off|Shelter|Emerge Unscathed")]
+    public async Task OneThreatTakesOneProtection(string board, string hand)
+    {
+        foreach (var client in new[] { true, false })
+            (await AnswersTo([.. board.Split('|'), "Hill Giant"], hand.Split('|', StringSplitOptions.RemoveEmptyEntries), client,
+                ("Lightning Bolt", "{R}", "Hill Giant"))).Should().ContainSingle($"client: {client}");
+    }
+
+    // CR 702.16a: the color of the spell that aims at the creature, not of the one above it.
+    [Theory]
+    [InlineData("Mother of Runes", "")]
+    [InlineData("Plains", "Gods Willing")]
+    public async Task TheColorChosenAnswersTheSpellAimedAtTheCreature(string board, string hand)
+    {
+        foreach (var client in new[] { true, false })
+            (await AnswersTo([board, "Hill Giant"], hand.Split('|', StringSplitOptions.RemoveEmptyEntries), client,
+                ("Murder", "{1}{B}{B}", "Hill Giant"), ("Lightning Bolt", "{R}", null))).Should().ContainSingle($"client: {client}");
+    }
+
+    // CR 105.2c: no color answers a colorless spell, and colorless does where the card offers it.
+    [Theory]
+    [InlineData("Mother of Runes", false)]
+    [InlineData("Giver of Runes", true)]
+    public async Task AColorlessSpellIsAnsweredOnlyWithColorless(string card, bool answered)
+    {
+        foreach (var client in new[] { true, false })
+        {
+            using var game = new TestGame(new TestSeat(Deck: Deck), new TestSeat(Deck: Deck));
+            var source = (Permanent)game.Place(game.Alice, card);
+            source.ClearSummoningSickness();
+            var giant = game.Place(game.Alice, "Hill Giant");
+            game.SetAgent(game.Alice, Bot(game, client));
+            var steps = Activations(game, source);
+            game.SetTurn(game.Bob);
+            game.AddMana(game.Bob, "{7}");
+            (await game.CastAsync(game.Bob, game.Place(game.Bob, "Scour from Existence", ZoneType.Hand), giant)).Should().BeTrue();
+            await game.ResolveAsync();
+            steps.Should().HaveCount(answered ? 1 : 0, $"client: {client}");
+            giant.Zone.Should().Be(answered ? ZoneType.Battlefield : ZoneType.Exile);
+        }
+    }
+
+    // CR 702.16e: the color of the creature it fights, though the other creatures there have another; once, and only for a
+    // creature that would die.
+    [Theory]
+    [InlineData("Mother of Runes", "Hill Giant", 1)]
+    [InlineData("Mother of Runes", "Goblin Piker", 0)]
+    public async Task ACreatureLosingItsFightIsProtectedFromWhatItFights(string card, string attacker, int uses)
+    {
+        foreach (var client in new[] { true, false })
+        {
+            using var game = new TestGame(new TestSeat(Deck: Deck), new TestSeat(Deck: Deck));
+            var source = (Permanent)game.Place(game.Alice, card);
+            source.ClearSummoningSickness();
+            var centaur = (Permanent)game.Place(game.Alice, "Centaur Courser");
+            centaur.ClearSummoningSickness();
+            var red = (Permanent)game.Place(game.Bob, attacker);
+            red.ClearSummoningSickness();
+            foreach (var name in new[] { "Craw Wurm", "Craw Wurm" }) game.Place(game.Bob, name);
+            var bot = Bot(game, client);
+            game.Script(game.Bob).QueueAttackers(new CombatPlan([new AttackerDeclaration(red, game.Alice)]));
+            game.Script(game.Alice).QueueBlockers(new BlockPlan([new BlockerDeclaration(centaur, red)]));
+            var steps = Activations(game, source);
+            game.Services.EventBus.Subscribe<BlockersDeclaredEvent>(_ => game.SetAgent(game.Alice, bot));
+
+            await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: 2);
+
+            steps.Should().HaveCount(uses, $"client: {client}");
+            centaur.Zone.Should().Be(ZoneType.Battlefield);
+            centaur.MarkedDamage.Should().Be(0);
+        }
+    }
+
+    // CR 302.6, 508.1a: mana goes into a land that can attack, before the attack, and into none that would die to a blocker.
+    [Theory]
+    [InlineData("Kamahl, Fist of Krosa", null)]
+    [InlineData("Avalanche Caller", null)]
+    [InlineData("Llanowar Loamspeaker", null)]
+    [InlineData("Avalanche Caller", "Craw Wurm")]
+    [InlineData("Llanowar Loamspeaker", "Hill Giant")]
+    [InlineData("Balduvian Conjurer", "Hill Giant")]
+    public async Task ALandIsAnimatedOnlyForAnAttackItLivesThrough(string card, string? blocker)
+    {
+        foreach (var client in new[] { true, false })
+        {
+            using var game = new TestGame(new TestSeat(Deck: Deck), new TestSeat(Deck: Deck));
+            var source = (Permanent)game.Place(game.Alice, card);
+            string[] lands = ["Forest", "Forest", "Mountain", "Mountain", "Snow-Covered Island", "Snow-Covered Island"];
+            foreach (var name in lands) game.Place(game.Alice, name);
+            if (blocker is not null) game.Place(game.Bob, blocker);
+            foreach (var permanent in game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()) permanent.ClearSummoningSickness();
+            game.SetAgent(game.Alice, Bot(game, client));
+            var steps = Activations(game, source);
+
+            await game.RunTurnAsync(game.Alice);
+            await game.RunTurnAsync(game.Bob, 3);
+
+            steps.Should().OnlyContain(step => step == StepStateType.PreCombatMain || step == StepStateType.BeginningOfCombat, $"client: {client}");
+            if (blocker is not null) steps.Should().BeEmpty($"client: {client}");
+            else if (client && card != "Llanowar Loamspeaker") steps.Should().NotBeEmpty("the land attacks for free");
+        }
+    }
+
     // Nothing on the bot's side: no group boost, no sweep that kills nothing, no haste for nobody.
     [Theory]
     [InlineData("Trumpet Blast")]

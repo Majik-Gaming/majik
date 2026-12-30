@@ -33,9 +33,6 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.Protection;
 
-        // A spell does nothing for anyone unthreatened, so a bot keeps it (CR 702.16b).
-        public override CastMoment? DescribeCastMoment() => new(CastNeed.ThreatenedOwn, Who);
-
         /// <summary>What its controller chooses from.</summary>
         internal ImmutableArray<object> Options => Choice switch
         {
