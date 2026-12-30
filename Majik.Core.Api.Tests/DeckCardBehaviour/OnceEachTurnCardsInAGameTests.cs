@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
@@ -20,6 +21,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// (CR 400.7).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("the once a turn limit while the first is on the stack, in a later turn and on a new object (CR 602.5b, 400.7)")]
 public sealed class OnceEachTurnCardsInAGameTests
 {
     [Theory]
