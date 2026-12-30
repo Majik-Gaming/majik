@@ -1,15 +1,8 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Combat;
-using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
-using Majik.Core.Events;
-using Majik.Core.Players;
-using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
 
@@ -22,19 +15,15 @@ namespace Majik.Core.Tests.CardData;
 ///   - Identity (Artifact + Creature, Vehicle subtype, 3/3, {2}, owner/controller).
 ///   - NamedCardFactory dispatches via the [CardName] generator.
 ///   - Flying keyword marker is attached.
-///   - Loot trigger fires on attack (CR 508.1f) and on block
-///     (CR 509.1g) — draws 1 then discards 1.
-/// - Crew is proven in real games (CrewInAGameTests).
+/// Crew and the attack and block triggers are covered by the API combat games.
 /// </summary>
 public class SmugglersCopterTests
 {
-    private readonly TestGame _game = new();
-    private Player _alice => _game.Alice;
-
     [Fact]
     public void SmugglersCopter_Identity()
     {
-        var c = SmugglersCopterFactory.Create(_alice);
+        using var game = new TestGame();
+        var c = Assert.IsType<Artifact>(NamedCardFactory.Create("Smuggler's Copter", game.Alice));
 
         c.Name.Should().Be("Smuggler's Copter");
         c.HasType(CardType.Artifact).Should().BeTrue(
@@ -44,107 +33,19 @@ public class SmugglersCopterTests
         c.HasSubtype(CardSubtype.Vehicle).Should().BeTrue();
         c.PrintedPowerToughness.Should().Be((3, 3));
         c.ManaCost.Should().Be("{2}");
-        c.Owner.Should().BeSameAs(_alice);
-        c.Controller.Should().BeSameAs(_alice);
-    }
-
-    [Fact]
-    public void SmugglersCopter_DispatchesViaNamedCardFactory()
-    {
-        var c = NamedCardFactory.Create("Smuggler's Copter", _alice);
-
-        c.Should().BeOfType<Artifact>();
-        c.Name.Should().Be("Smuggler's Copter");
-        c.HasType(CardType.Artifact).Should().BeTrue();
-        c.HasSubtype(CardSubtype.Vehicle).Should().BeTrue();
+        c.Owner.Should().BeSameAs(game.Alice);
+        c.Controller.Should().BeSameAs(game.Alice);
     }
 
     [Fact]
     public void SmugglersCopter_HasFlyingKeyword()
     {
-        var c = SmugglersCopterFactory.Create(_alice);
+        using var game = new TestGame();
+        var c = Assert.IsType<Artifact>(NamedCardFactory.Create("Smuggler's Copter", game.Alice));
 
         c.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k => k.Keyword == "Flying",
                 "CR 702.9 — Flying keyword marker present for CombatAbilities.HasFlying");
     }
 
-    // -----------------------------------------------------------------------
-    // Loot trigger — attack leg (CR 508.1f)
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void SmugglersCopter_AttackTrigger_LootsOnce()
-    {
-        // Seed the library with 1 known top card and the hand with 1 known card.
-        SeedLibrary(_alice, "Top1", "Top2");
-        SeedHand(_alice, "Hand1");
-
-        var copter = SmugglersCopterFactory.Create(_alice);
-        _game.Place(_alice, copter);
-
-        var trigger = copter.Abilities.OfType<TriggeredAbility>().Single();
-        trigger.IsTriggered(new CreatureAttacksEvent(copter, _alice)).Should().BeTrue(
-            "attack leg matches CR 508.1f");
-
-        foreach (var e in trigger.Effects) e.Execute();
-
-        _alice.Zones.Hand.GetCards().Select(c => c.Name).Should().ContainSingle()
-            .Which.Should().Be("Top1",
-                "drew 1 (Top1), then discarded 1 (the original Hand1 is first in hand " +
-                "and is the deterministic discard pick — leaving Top1 in hand)");
-        _alice.Zones.Graveyard.GetCards().Select(c => c.Name).Should().Contain("Hand1");
-    }
-
-    // -----------------------------------------------------------------------
-    // Loot trigger — block leg (CR 509.1g)
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void SmugglersCopter_BlockTrigger_FiresOnDeclaredBlock()
-    {
-        var bob = _game.Bob;
-        var copter = SmugglersCopterFactory.Create(_alice);
-        _game.Place(_alice, copter);
-
-        // A combat with one attacker and one blocker (the copter).
-        var attackerCreature = new Creature("Bear", "1G", 2, 2)
-        {
-            Owner = bob,
-            Controller = bob,
-            HasSummoningSickness = false,
-        };
-        _game.Place(bob, attackerCreature);
-        var combat = LiveAttack.Declare(bob, _alice, attackerCreature);
-        LiveAttack.Block(copter, attackerCreature);
-
-        var trigger = copter.Abilities.OfType<TriggeredAbility>().Single();
-        trigger.IsTriggered(new BlockersDeclaredEvent(combat)).Should().BeTrue(
-            "block leg matches CR 509.1g — the copter is a declared blocker in " +
-            "this combat");
-    }
-
-    // -----------------------------------------------------------------------
-    // Helpers
-    // -----------------------------------------------------------------------
-
-    private static void SeedLibrary(Player p, params string[] names)
-    {
-        foreach (var n in names)
-        {
-            var card = new Instant(n, "1") { Owner = p };
-            p.Zones.Library.AddCard(card);
-            card.SetZone(ZoneType.Library);
-        }
-    }
-
-    private static void SeedHand(Player p, params string[] names)
-    {
-        foreach (var n in names)
-        {
-            var card = new Instant(n, "1") { Owner = p };
-            p.Zones.Hand.AddCard(card);
-            card.SetZone(ZoneType.Hand);
-        }
-    }
 }

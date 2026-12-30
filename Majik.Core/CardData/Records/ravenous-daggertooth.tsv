@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ravenous Daggertooth	hash	d42d9b74ee89a026	
+Ravenous Daggertooth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Dinosaur 3/2
+Ravenous Daggertooth	1	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ you gain 2 life.)	Enrage — Whenever this creature is dealt damage, you gain 2 life.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Siegehorn Ceratops	hash	54cffa9dc4ef1ab8	
+Siegehorn Ceratops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Dinosaur 2/2
+Siegehorn Ceratops	1	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ put two +1/+1 counters on it.)	Enrage — Whenever this creature is dealt damage, put two +1/+1 counters on it.

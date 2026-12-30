@@ -1,0 +1,4 @@
+card	line	proved by	text
+Needletooth Raptor	hash	5f02351822196379	
+Needletooth Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Dinosaur 2/2
+Needletooth Raptor	1	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ it deals 5 damage to target creature an opponent controls.)	Enrage — Whenever this creature is dealt damage, it deals 5 damage to target creature an opponent controls.

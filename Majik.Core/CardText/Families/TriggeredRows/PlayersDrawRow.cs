@@ -5,7 +5,7 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"Each player draws a card", "each player draws two cards", "each opponent draws a card": everybody named draws
-/// in turn order and nobody is targeted (CR 115.1, 121.2c).</summary>
+/// in turn order. A paired draw for you and a target opponent uses one target (CR 115.1, 121.2c, 608.2b).</summary>
 internal sealed class PlayersDrawRow : TriggerInstructionRow
 {
     private const string EachPlayer = "each player draws ";
@@ -29,20 +29,24 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.PlayersDraw { Who: not Drawers.TriggeringPlayer };
 
-    internal override bool Matches(EffectDef effect) => MatchesJoined(effect) || effect is EffectDef.PlayersDraw
+    internal override bool Matches(EffectDef effect) => MatchesJoined(effect) || IsPaired(effect) || effect is EffectDef.PlayersDraw
     {
         Who: Drawers.Each each, Count: QuantityDef.Fixed { Value: var cards }, CountedByDrawer: false, Additional: false,
     } && (each.Group == DamagedPlayers.Each ? cards is 1 or 2 : cards == 1);
 
+    private static bool IsPaired(EffectDef effect) => effect is EffectDef.PlayersDraw { Additional: false }
+        && PairedDrawPhrase.Render(effect, slot: 0) is not null;
+
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        MatchesJoined(effect) ? targets is [var target] && target == TargetSpec.Opponent() : base.Takes(effect, targets);
+        MatchesJoined(effect) || IsPaired(effect)
+            ? targets is [var target] && target == TargetSpec.Opponent() : base.Takes(effect, targets);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         var text = phrase.Text;
         if (text == EachOpponent)
             return new EffectDef.PlayersDraw(new Drawers.Each(DamagedPlayers.Opponents), QuantityDef.Of(1));
-        return ReadEach(text) ?? OpponentDraw.Read(phrase, session);
+        return ReadEach(text) ?? OpponentDraw.Read(phrase, session) ?? PairedDrawPhrase.Read(phrase, session);
     }
 
     private static EffectDef? ReadEach(string text) =>
@@ -54,6 +58,7 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
     {
         var draw = (EffectDef.PlayersDraw)effect;
         if (draw.Who is Drawers.Target) return OpponentDrawsSpellRow.Print(draw.Count);
+        if (draw.Who is Drawers.YouAnd) return PairedDrawPhrase.Render(draw, slot: 0);
         return draw.Who is Drawers.Each { Group: DamagedPlayers.Opponents }
             ? EachOpponent : EachPlayer + DrawnCards.Words(draw.Count);
     }

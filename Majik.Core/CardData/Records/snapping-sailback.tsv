@@ -1,0 +1,5 @@
+card	line	proved by	text
+Snapping Sailback	hash	11cafcdf8789bf6f	
+Snapping Sailback	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Dinosaur 4/4
+Snapping Sailback	1	family:flash(this)	Flash
+Snapping Sailback	2	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ put a +1/+1 counter on it.)	Enrage — Whenever this creature is dealt damage, put a +1/+1 counter on it.

@@ -34,16 +34,19 @@ internal sealed partial class SourcePumpInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        // CR 400.7: if the source left while the firing waited, it is no longer the permanent to change.
+        var stays = source.IsPresentOnBattlefield;
         if (CountedBoostWords.Of(words) is { } counted)
-            return (counted.Noun is "that creature's power" or "that spell's mana value" or "the amount of mana spent to cast that spell"
+        {
+            var check = (counted.Noun is "that creature's power" or "that spell's mana value" or "the amount of mana spent to cast that spell"
                 ? counted.Change(_eventAmount[game]) : counted.Change(game, you, source)).Watch(source);
+            return times => check(stays ? times : 0);
+        }
         var boost = FixedBoost().Match(words);
         Assert.True(boost.Success, words);
         var extraPower = int.Parse(boost.Groups[1].Value, CultureInfo.InvariantCulture);
         var extraToughness = int.Parse(boost.Groups[2].Value, CultureInfo.InvariantCulture);
         var (power, toughness) = (source.GetEffectivePower(), source.GetEffectiveToughness());
-        // CR 400.7: if the source left while the firing waited, it is no longer the permanent to change.
-        var stays = source.IsPresentOnBattlefield;
         return times =>
         {
             var pumps = stays ? times : 0;

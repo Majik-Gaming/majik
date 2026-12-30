@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SmugglersCopter", "name": "Smuggler's Copter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this Vehicle"},
+        "effect": {"$type": "DrawIfYouDoDiscard", "drawing": {"count": 1}, "discarding": {"count": 1}},
+        "optional": true
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 1, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}
