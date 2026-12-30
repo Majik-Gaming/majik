@@ -1,0 +1,6 @@
+card	line	proved by	text
+Marauding Dreadship	hash	f016365264914efd	
+Marauding Dreadship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Artifact — Vehicle 4/1
+Marauding Dreadship	1	family:combat-keyword(haste)	Haste
+Marauding Dreadship	2	family:triggered(watched-event;When ~ enters^ incubate 2.)	When this Vehicle enters, incubate 2.
+Marauding Dreadship	3	family:crew(2)	Crew 2

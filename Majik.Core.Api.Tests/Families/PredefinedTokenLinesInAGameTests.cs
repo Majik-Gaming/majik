@@ -86,7 +86,6 @@ public sealed class PredefinedTokenLinesInAGameTests
     /// starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Injector Crocodile"] = "#5391 a game builds it with no \"When this creature dies, incubate 3.\" trigger",
     };
 
     /// <summary>The family: the reader and the render are the engine's.</summary>

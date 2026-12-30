@@ -100,6 +100,10 @@ public sealed class TriggerProductInAGameTests
     [InlineData("Whenever one or more creatures attack", "create a 1/1 red Elemental creature token", true)]
     [InlineData("Whenever this creature enters or attacks", "create a 1/1 red Elemental creature token", true)]
     [InlineData("When this creature enters or dies", "create a 1/1 red Elemental creature token", true)]
+    // A Role token is an enchantment (CR 111.10): the first row shows the head reads at all.
+    [InlineData("Whenever an enchantment you control enters", "you gain 1 life", true)]
+    [InlineData("Whenever an enchantment you control enters", "create a Royal Role token attached to another target creature you control", false)]
+    [InlineData("Whenever another creature you control enters", "create a Royal Role token attached to another target creature you control", true)]
     public void ATokenNeedsAnEventItCannotMakeAgain(string head, string words, bool allowed) =>
         Assert.Equal(allowed, TriggerProductGame.TryFrame(head, words) is { } frame && TriggerProductGame.Allowed(frame));
 

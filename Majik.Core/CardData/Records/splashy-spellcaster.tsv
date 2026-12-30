@@ -1,0 +1,4 @@
+card	line	proved by	text
+Splashy Spellcaster	hash	4f8ff1e628b9f63c	
+Splashy Spellcaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Elemental Wizard 2/4
+Splashy Spellcaster	1	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ create a Sorcerer Role token attached to up to one other target creature you control.)	Whenever you cast an instant or sorcery spell, create a Sorcerer Role token attached to up to one other target creature you control.

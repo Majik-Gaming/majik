@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "InfectedDefector", "name": "Infected Defector",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Phyrexian", "Knight"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Incubate", "amount": 3}
+    }]
+  }]}
+}
