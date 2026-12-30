@@ -103,12 +103,15 @@ public static class SacrificeTradePolicy
         return CostOfGivingUp(permanent, SacrificeSituation.IsDoomed(permanent));
     }
 
-    private static int CostOfGivingUp(Permanent permanent, bool doomed)
+    internal static int CostOfGivingUpSpareLand(Permanent land) =>
+        CostOfGivingUp(land, SacrificeSituation.IsDoomed(land), spareLand: true);
+
+    private static int CostOfGivingUp(Permanent permanent, bool doomed, bool spareLand = false)
     {
         if (doomed) return 0;
         return CreatureSacrificeActivationPolicy.ReturnsWhenItDies(permanent)
             ? -CreatureSacrificeActivationPolicy.CounterBonus
-            : GiveUpValue(permanent) + SacrificeSituation.CombatWorth(permanent)
+            : GiveUpValue(permanent) - (spareLand ? ManaSourceValue : 0) + SacrificeSituation.CombatWorth(permanent)
                 - (int)Math.Min(int.MaxValue, TokenTriggerValue.DeathBatchPoints(permanent));
     }
 

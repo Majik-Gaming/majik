@@ -45,9 +45,8 @@ public static class ObjectCostActivationPolicy
 
     /// <summary>Whether the source is a land the seat still needs: without it, fewer lands are left than
     /// <see cref="LandsKept"/> or than the costliest card in hand asks for.</summary>
-    internal static bool NeedsTheLand(BotCostQuestion question)
+    internal static bool NeedsTheLand(Permanent source, Player self)
     {
-        var (source, self) = (question.Source, question.Self);
         if (!CurrentCharacteristics.HasType(source, CardType.Land)) return false;
         var needed = LandsKept;
         foreach (var card in self.Zones.Hand.GetCards())

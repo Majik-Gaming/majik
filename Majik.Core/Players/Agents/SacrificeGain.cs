@@ -210,7 +210,16 @@ public static class SacrificeGain
         var picks = cost.EligiblePermanents(payer).Take(cost.SacrificeCount).ToArray();
         if (picks.Length == 0 || picks.Length != cost.SacrificeCount) return false;
         var gain = benefit.ResolutionTradeValue(context) ?? OfResolution(benefit, context, picks[0]);
-        return gain > 0 && gain > picks.Sum(SacrificeTradePolicy.CostOfGivingUp)
+        if (gain <= 0) return false;
+        var spareLandForTutor = price is CostDef.SacrificeSelf
+            && benefit is EffectDef.SearchForLands { Zones: Zones.SearchZones.Library, To: FoundLandsGo.IntoYourHand, Intent: Cards.BotIntent.Tutor }
+            && CurrentCharacteristics.HasType(picks[0], CardType.Land)
+            && !ObjectCostActivationPolicy.NeedsTheLand(picks[0], payer);
+        var givesUp = spareLandForTutor ? SacrificeTradePolicy.CostOfGivingUpSpareLand(picks[0])
+            : picks.Sum(SacrificeTradePolicy.CostOfGivingUp);
+        // Choosing a card is worth a little more than drawing one, even with the library hidden (CR 400.2).
+        if (spareLandForTutor) gain++;
+        return gain > givesUp
             && (gain >= Win || !SacrificeSituation.OpensALethalAttack(payer, payer.Game?.Players ?? [payer], picks));
     }
 
