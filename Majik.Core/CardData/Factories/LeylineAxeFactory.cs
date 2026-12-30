@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -119,8 +120,7 @@ public static class LeylineAxeFactory
         // OpeningHandLeylineAlternativeCost subscriber scans hands for this
         // keyword on OpeningHandCheckEvent and prompts the agent to begin the
         // game with the Axe on the battlefield.
-        card.AddAbility(new KeywordAbility(
-            OpeningHandLeylineAlternativeCost.LeylineKeyword, card, owner));
+        card.AddAbility(new OpeningHandAbility(new OpeningHandActionDef(), card));
 
         // --------------------------------------------------------------
         // Static — "Equipped creature gets +1/+1 and has double strike and

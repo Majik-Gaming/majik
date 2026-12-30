@@ -182,6 +182,54 @@ public sealed class OpeningHandActionsInAGameTests
         t.Bob.Zones.Exile.Count.Should().Be(6, "each reveal made its own first-upkeep trigger (CR 603.7b)");
     }
 
+    [Theory]
+    [Validates(Devourer, 1)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DevourerOfDestiny_KeepsTheChosenCardOnTop_OrNone_AndExilesTheRest(bool keep)
+    {
+        var t = LiveTable.Create(new Seat(Hand: [Devourer]), new Seat());
+        List<Guid> looked = [];
+        var library = 0;
+        t.LibraryPickAnswer = p =>
+        {
+            looked = (p.Candidates ?? p.LibraryView)!.Select(card => card.InstanceId).ToList();
+            library = t.Alice.Zones.Library.Count;
+            return new ChooseLibraryPickCommand(keep ? looked[2] : null);
+        };
+
+        await t.RunAsync(_ => null);
+
+        t.Problems.Should().BeEmpty();
+        looked.Should().HaveCount(4);
+        t.Alice.Zones.Exile.GetCards().Select(card => card.InstanceId)
+            .Should().BeEquivalentTo(keep ? looked.Where(id => id != looked[2]) : looked);
+        t.Alice.Zones.Library.Count.Should().Be(library - (keep ? 3 : 4));
+        if (keep) t.Alice.Zones.Library.GetCards().First().InstanceId.Should().Be(looked[2]);
+    }
+
+    [Fact]
+    [Validates("Chancellor of the Tangle", 1)]
+    public async Task ChancellorOfTheTangle_AddsItsManaAtTheRevealersFirstMainPhaseOnly()
+    {
+        var t = LiveTable.Create(new Seat(), new Seat(Hand: ["Chancellor of the Tangle"]));
+        var seen = new SortedDictionary<int, int>();
+        var turn = 0;
+        Guid? active = null;
+        void Note()
+        {
+            if (active != t.Facade.ActivePlayerId) (active, turn) = (t.Facade.ActivePlayerId, turn + 1);
+            if (t.Facade.CurrentPhase == StepStateType.PreCombatMain && t.StackCount == 0)
+                seen[turn] = Math.Max(seen.GetValueOrDefault(turn), t.Bob.ManaPool.Green);
+        }
+
+        await t.RunAsync(_ => { Note(); return null; }, _ => { Note(); return null; }, maxTurns: 4);
+
+        t.Problems.Should().BeEmpty();
+        seen.Should().Equal(new SortedDictionary<int, int> { [1] = 0, [2] = 1, [3] = 0, [4] = 0 },
+            "Bob's first main phase of the game is in turn two, and the ability triggers once (CR 603.7b)");
+    }
+
     [Fact]
     [Validates(Devourer, 1)]
     public async Task ASaveBetweenTwoActions_ReplaysTheFirstAndLetsTheSecondBeAnsweredAnotherWay()

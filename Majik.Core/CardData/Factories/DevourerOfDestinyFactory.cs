@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -8,8 +9,8 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
-using Majik.Core.Zones;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -125,8 +126,9 @@ public static class DevourerOfDestinyFactory
         // the factory with KeywordAbility(RevealKeyword)" with no further
         // per-card wiring required.
         // ----------------------------------------------------------------
-        card.AddAbility(new KeywordAbility(
-            OpeningHandRevealLook4Trigger.RevealKeyword, card, owner));
+        card.AddAbility(new OpeningHandAbility(new OpeningHandActionDef(OpeningHandMoment.YourFirstUpkeep,
+            new EffectDef.LookAndDistribute(4, Seq.Of(EffectDef.LookDestination.Top))
+            { Remainder = EffectDef.LookRemainder.Exile, MayDecline = true }), card));
 
         // ----------------------------------------------------------------
         // Cast trigger — CR 603.6a / CR 603.10.

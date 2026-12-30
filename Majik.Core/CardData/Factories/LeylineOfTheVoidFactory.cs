@@ -1,7 +1,8 @@
-using Majik.Core.CardData;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -115,8 +116,7 @@ public static class LeylineOfTheVoidFactory
 
         // CR 702.95 — Leyline keyword marker. Scanned by
         // OpeningHandLeylineAlternativeCost on OpeningHandCheckEvent.
-        card.AddAbility(new KeywordAbility(
-            OpeningHandLeylineAlternativeCost.LeylineKeyword, card, owner));
+        card.AddAbility(new OpeningHandAbility(new OpeningHandActionDef(), card));
 
         if (replacements != null)
         {

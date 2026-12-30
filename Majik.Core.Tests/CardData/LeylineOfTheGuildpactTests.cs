@@ -1,12 +1,10 @@
 using FluentAssertions;
-using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Events;
-using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.ValueObjects;
@@ -65,14 +63,9 @@ public class LeylineOfTheGuildpactTests
     // ---- Clause (a): opening-hand Leyline alt-cost ----
 
     [Fact]
-    public void Leyline_CarriesOpeningHandLeylineKeyword()
-    {
-        var leyline = LeylineOfTheGuildpactFactory.Create(_alice);
-
-        leyline.Abilities.OfType<KeywordAbility>()
-            .Any(k => k.Keyword == OpeningHandLeylineAlternativeCost.LeylineKeyword)
-            .Should().BeTrue();
-    }
+    public void Leyline_CarriesOpeningHandLeylineAction() =>
+        LeylineOfTheGuildpactFactory.Create(_alice).Abilities.OfType<Majik.Core.Abilities.OpeningHandAbility>()
+            .Should().ContainSingle().Which.Action.Effect.Should().BeNull("it may begin the game on the battlefield (CR 103.6a)");
 
     // ---- Clause (b): lands are every basic land type ----
 

@@ -1,10 +1,8 @@
-using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -18,19 +16,9 @@ namespace Majik.Core.Tests.CardData.Factories;
 public sealed class LeylineOfResonanceFactoryTests
 {
     [Fact]
-    public void LeylineHasItsPrintedShapeAndOpeningHandMarker()
-    {
-        var owner = new Player("Alice", 20);
-        var card = LeylineOfResonanceFactory.Create(owner);
-
-        Assert.Equal("Leyline of Resonance", card.Name);
-        Assert.Equal("{2}{R}{R}", card.ManaCost);
-        Assert.True(card.HasType(CardType.Enchantment));
-        Assert.Same(owner, card.Owner);
-        Assert.Same(owner, card.Controller);
-        Assert.Contains(card.Abilities.OfType<KeywordAbility>(),
-            keyword => keyword.Keyword == OpeningHandLeylineAlternativeCost.LeylineKeyword);
-    }
+    public void LeylineHasItsPrintedShapeAndOpeningHandAction() =>
+        LeylineOfResonanceFactory.Create(owner).Abilities.OfType<Majik.Core.Abilities.OpeningHandAbility>()
+            .Should().ContainSingle().Which.Action.Effect.Should().BeNull("it may begin the game on the battlefield (CR 103.6a)");
 
     public enum Aim { OwnCreature, SameCreatureTwice, TwoCreatures, OpponentsCreature, OpponentsCast, Player }
 

@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -94,8 +95,7 @@ public static class LeylineOfCombustionFactory
         card.SetController(owner);
 
         // CR 702.95 — Leyline keyword marker.
-        card.AddAbility(new KeywordAbility(
-            OpeningHandLeylineAlternativeCost.LeylineKeyword, card, owner));
+        card.AddAbility(new OpeningHandAbility(new OpeningHandActionDef(), card));
 
         // ----------------------------------------------------------------
         // "Whenever you and/or at least one permanent you control becomes the

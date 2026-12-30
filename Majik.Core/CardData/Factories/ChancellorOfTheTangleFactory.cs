@@ -1,8 +1,10 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -53,18 +55,6 @@ public static class ChancellorOfTheTangleFactory
     public const int Power = 6;
     public const int Toughness = 7;
 
-    /// <summary>Mana added at the revealer's first main phase when this
-    /// card is revealed from the opening hand. Encoded as the suffix of
-    /// the <see cref="OpeningHandRevealAddManaTrigger.RevealKeywordPrefix"/>
-    /// marker.</summary>
-    public const string ManaProduced = "{G}";
-
-    /// <summary>Full keyword string used as the opening-hand reveal marker.
-    /// Stored as a constant so the factory and tests can reference it
-    /// without string-building.</summary>
-    public const string RevealMarkerKeyword =
-        OpeningHandRevealAddManaTrigger.RevealKeywordPrefix + ManaProduced;
-
     /// <summary>Construct Chancellor of the Tangle.</summary>
     /// <param name="owner">Card owner / initial controller.</param>
     public static Creature Create(Player owner)
@@ -82,16 +72,9 @@ public static class ChancellorOfTheTangleFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // ----------------------------------------------------------------
-        // Opening-hand reveal rider (CR 103.6 / CR 603.7):
-        //   "You may reveal this card from your opening hand. If you do,
-        //    at the beginning of your first main phase of the game, add {G}."
-        //
-        // The marker keyword encodes the mana payload as its suffix so
-        // the shared OpeningHandRevealAddManaTrigger subscriber can serve
-        // any future "reveal → add {X}" Chancellor without per-card wiring.
-        // ----------------------------------------------------------------
-        card.AddAbility(new KeywordAbility(RevealMarkerKeyword, card, owner));
+        // CR 103.6b, 603.7 — reveal, then {G} at your first main phase of the game.
+        card.AddAbility(new OpeningHandAbility(new OpeningHandActionDef(OpeningHandMoment.YourFirstMainPhase,
+            new EffectDef.AddMana(ManaColor.Green, new QuantityDef.Fixed(1))), card));
 
         // ----------------------------------------------------------------
         // Vigilance (CR 702.20) — attacker does not tap.
