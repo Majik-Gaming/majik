@@ -268,8 +268,7 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
     private static FaceDef RemoveAbilities(FaceDef face, Func<Layers.AbilityDef, int, bool> remove, SpellDef? spell)
     {
         var remaining = face.Abilities.Where((ability, index) => !remove(ability, index)).ToList();
-        var reads = remaining.OfType<FrameDef>().SelectMany(frame => frame.Reads).Concat(spell?.Effect.Links ?? [])
-            .Select(link => link.ReadsSlot).ToHashSet();
+        var reads = FaceDef.ReadSlots(remaining, spell).ToHashSet();
         // CR 607.2d still checks the link. Leave its slot declared so the game
         // can detect that the question and its answer have disappeared.
         foreach (var frame in face.Abilities.Where(remove).OfType<FrameDef>())
