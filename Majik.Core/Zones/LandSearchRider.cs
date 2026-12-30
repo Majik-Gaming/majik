@@ -241,7 +241,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
                     revealReason: null, shown, searchesLibrary, mayDecline,
                     qualified: JudgesDestination || Zones != SearchZones.Library
                         || Destination == FoundLandsGo.TappedBattlefieldThenHand,
-                    toBattlefield: JudgesDestination && !IntoHand && Destination != FoundLandsGo.IntoYourGraveyard)
+                    toBattlefield: JudgesDestination && !IntoHand)
                 .ConfigureAwait(false);
             if (searcher.HasLost) return null;
             if (pick is null) break;

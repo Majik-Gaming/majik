@@ -1,4 +1,8 @@
 using FluentAssertions;
+using Majik.Bot;
+using Majik.Core.Game.Offering;
+using Majik.Core.Players.Agents;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardText;
 using Majik.Core.Effects;
@@ -109,6 +113,89 @@ public sealed class ZonePermissionsAndSearchesInAGameTests
         found.Zone.Should().Be(ZoneType.Graveyard);
         revealed.Should().BeEmpty();
         shuffled.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Alice);
+    }
+
+    // A card bound for the graveyard isn't judged by what its finder could cast from a hand now.
+    [Theory]
+    [InlineData("Cynical Loner", false)]
+    [InlineData("Cynical Loner", true)]
+    [InlineData("Entomb", false)]
+    [InlineData("Entomb", true)]
+    public async Task EachBotPicksTheCardForTheGraveyardAsForAnySearch(string name, bool desktop)
+    {
+        using var game = new TestGame();
+        foreach (var land in new[] { "Swamp", "Swamp", "Swamp" }) game.Place(game.Alice, land);
+        var dear = game.Place(game.Alice, "Colossal Dreadmaw", ZoneType.Library);
+        game.Place(game.Alice, "Memnite", ZoneType.Library);
+        game.SetTurn(game.Alice);
+        if (name == "Entomb")
+        {
+            game.AddMana(game.Alice, "B");
+            (await game.CastAsync(game.Alice, game.Place(game.Alice, name, ZoneType.Hand))).Should().BeTrue();
+        }
+        else ((Permanent)game.Place(game.Alice, name)).Tap();
+        game.SetAgent(game.Alice, desktop
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 29))
+            : new HeuristicBotAgent());
+
+        if (name == "Entomb") await game.ResolveAsync();
+        else await game.BeginStepAsync(StepStateType.PostCombatMain);
+
+        dear.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 505.1b: a later main phase of the same turn is not the second one.
+    [Fact]
+    public async Task Survival_LooksOnlyAtTheSecondMainPhaseOfItsControllersTurn()
+    {
+        var seat = new TestSeat(Deck: ["Forest", "Forest", "Forest"]);
+        using var game = new TestGame(seat, seat);
+        var survivor = (Permanent)game.Place(game.Alice, "Cautious Survivor");
+        game.Services.Registries.AdditionalCombats.EnqueueAdditional(followedByMainPhase: true);
+        game.Services.Registries.AdditionalCombats.EnqueueAdditional(followedByMainPhase: true);
+        var mains = 0;
+        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
+        {
+            if (!survivor.IsTapped) survivor.Tap();
+            if (step.StepType == StepStateType.PostCombatMain) mains++;
+        });
+        var life = game.Alice.LifeTotal;
+
+        await game.RunTurnAsync(game.Alice);
+        mains.Should().BeGreaterThan(1);
+        await game.RunTurnAsync(game.Bob, 3);
+
+        game.Alice.LifeTotal.Should().Be(life + 2);
+    }
+
+    // CR 118.9, 601.2a: the spell being cast has left the hand, so it can't be the black card that pays for it.
+    [Fact]
+    public async Task Unmask_IsNotTheBlackCardThatPaysForIt()
+    {
+        using var game = new TestGame();
+        var unmask = game.Place(game.Alice, "Unmask", ZoneType.Hand);
+        game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        var taken = game.Place(game.Bob, "Grizzly Bears", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        Offers().Should().BeEmpty();
+        var paid = game.Place(game.Alice, "Duress", ZoneType.Hand);
+
+        var way = Offers().Should().ContainSingle().Which;
+        game.Script(game.Alice).QueueTargets([game.Bob]);
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(unmask, [], AlternativeCost: way.Alternative)
+            { PermissionOfferId = way.Id })).Should().BeTrue();
+        await game.ResolveAsync();
+
+        paid.Zone.Should().Be(ZoneType.Exile);
+        taken.Zone.Should().Be(ZoneType.Graveyard);
+
+        CastOption[] Offers()
+        {
+            var context = game.Context();
+            var dryRun = new OfferDryRun(context, game.Services.Effects);
+            return [.. CastOptions.Candidates(game.Alice, context).Where(way => ReferenceEquals(way.Card, unmask))
+                .Select(dryRun.Offer).OfType<CastOption>()];
+        }
     }
 
     [Theory]

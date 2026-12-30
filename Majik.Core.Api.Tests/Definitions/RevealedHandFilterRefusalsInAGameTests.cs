@@ -11,6 +11,35 @@ namespace Majik.Core.Api.Tests.GeneratedDefinitions;
 [OwnCardRows("A revealed hand is shown in full even where the printed filter finds no card.")]
 public sealed class RevealedHandFilterRefusalsInAGameTests
 {
+    // CR 709.4b, 202.3b, 202.3e, 205.2b, 712.8a, 715.4: a card in a hand has both halves' mana value, X is 0, a missing mana
+    // cost is 0, every one of its card types counts, and only its front face or its creature half is there.
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Inquisition of Kozilek", "B", "Fire // Ice", false)]
+    [InlineData("Appetite for Brains", "B", "Fire // Ice", true)]
+    [InlineData("Inquisition of Kozilek", "B", "Fireball", true)]
+    [InlineData("Inquisition of Kozilek", "B", "Ancestral Vision", true)]
+    [InlineData("Appetite for Brains", "B", "Ancestral Vision", false)]
+    [InlineData("Thoughtseize", "B", "Darksteel Citadel", false)]
+    [InlineData("Divest", "B", "Darksteel Citadel", true)]
+    [InlineData("Duress", "B", "Dryad Arbor", false)]
+    [InlineData("Ostracize", "B", "Dryad Arbor", true)]
+    [InlineData("Thoughtseize", "B", "Malakir Rebirth // Malakir Mire", true)]
+    [InlineData("Duress", "B", "Bonecrusher Giant // Stomp", false)]
+    public async Task TheFilterReadsTheCardAsItIsInAHand(string name, string mana, string held, bool taken)
+    {
+        using var game = new TestGame();
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        var card = game.Place(game.Bob, held, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, mana);
+
+        (await game.CastAsync(game.Alice, spell, game.Bob)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        (card.Zone != ZoneType.Hand).Should().Be(taken);
+    }
+
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [InlineData("Duress", "B", "Grizzly Bears", "Island")]
