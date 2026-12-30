@@ -262,7 +262,6 @@ Hollow Marauder	TriggerManager	Factory:owner/name/args	-	-
 Horror of the Broken Lands	ContinuousEffectsService	Factory:owner/name/args	-	-
 Horror of the Broken Lands	TriggerManager	Factory:owner/name/args	-	-
 Hugs, Grisly Guardian	TriggerManager	Factory:owner/name/args	-	-
-Hulking Raptor	TriggerManager	Factory:owner/name/args	-	-
 Hydroelectric Specimen	Stack	FrontFactory:owner/name/args	AzoriusLotusBelcher	-
 Hydroid Krasis	TriggerManager	Factory:owner/name/args	-	-
 Ice-Fang Coatl	ContinuousEffectsService	Factory:owner/name/args	SultaiMidrange	-
@@ -326,7 +325,6 @@ Lonis, Cryptozoologist	ZoneService	Factory:owner/name/args	-	-
 Lord Skitter, Sewer King	TriggerManager	Factory:owner/name/args	-	-
 Lord Skitter, Sewer King	ZoneService	Factory:owner/name/args	-	-
 Lotleth Troll	ReplacementBus	Factory:owner/name/args	-	-
-Lotus Cobra	TriggerManager	Factory:owner/name/args	-	-
 Lumbering Worldwagon	TriggerManager	Factory:owner/name/args	-	-
 Lumra, Bellow of the Woods	TriggerManager	Factory:owner/name/args	-	-
 Mabel, Heir to Cragflame	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect

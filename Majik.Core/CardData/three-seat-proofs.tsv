@@ -288,6 +288,7 @@ Faith Unbroken	2	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOppo
 Falkenrath Perforator	1	defending player	ThreeSeatDamageTriggerTests.FalkenrathPerforator_DamagesTheAttackedPlayer	Whenever this creature attacks, it deals 1 damage to defending player.
 Falkenrath Pit Fighter	1	an opponent	-	{1}{R}, Discard a card, Sacrifice a Vampire: Draw two cards. Activate only if an opponent lost life this turn.
 Famine	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Famine deals 3 damage to each creature and each player.
+Famished Foragers	1	an opponent	EntryManaThreeSeatTests.EntryAddsManaOnceTheThirdSeatAloneLostLife	When this creature enters, if an opponent lost life this turn, add {R}{R}{R}.
 Fanatic of the Harrowing	1	each player	ThreeSeatEachPlayerTests.FanaticOfTheHarrowing_EachPlayerDiscards_AndYouDraw	When this creature enters, each player discards a card. If you discarded a card this way, draw a card.
 Fast Forward	1	each opponent	AttackedOpponentsReductionThreeSeatTests.FastForwardDiscountsBothOpponentsAndGoadsBothSides	This spell costs {1} less to cast for each opponent you attacked this turn.
 Fast Forward	2	an opponent	AttackedOpponentsReductionThreeSeatTests.FastForwardDiscountsBothOpponentsAndGoadsBothSides	Goad all creatures your opponents control.
@@ -310,6 +311,7 @@ Firebrand Archer	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_Ea
 Firefist Adept	1	an opponent	ThreeSeatCountedDamageTests.EnteringCanDamageTheThirdSeatsCreature	When this creature enters, it deals X damage to target creature an opponent controls, where X is the number of Wizards you control.
 Firespitter Whelp	2	each opponent	ThreeSeatEachOpponentTests.WhelpDamagesBothOpponentsWhenTheThirdSeatCastsAnArtifact	Whenever you cast a noncreature or Dragon spell, this creature deals 1 damage to each opponent.
 Flame Rift	1	each player	ThreeSeatEachPlayerTests.ASpell_DamagesEachPlayer	Flame Rift deals 4 damage to each player.
+Flamecache Gecko	1	an opponent	EntryManaThreeSeatTests.EntryAddsManaOnceTheThirdSeatAloneLostLife	When this creature enters, if an opponent lost life this turn, add {B}{R}.
 Fleshless Gladiator	1	an opponent	ThreeSeatAnOpponentTests.FleshlessGladiator_ReturnsForThePoisonOfTheThirdSeatAlone	Corrupted — {2}{B}: Return this card from your graveyard to the battlefield tapped. You lose 1 life. Activate only if an opponent has three or more poison counters.
 Floodpits Drowner	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls and put a stun counter on it.
 Fogwalker	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls doesn't untap during its controller's next untap step.

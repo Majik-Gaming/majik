@@ -13,6 +13,7 @@ using Majik.Core.Game;
 using Majik.Core.Rules;
 using Majik.Core.Spells;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Players.Agents;
 
@@ -270,6 +271,11 @@ public static class SacrificeGain
         if (CastWayDef.RequiredOf(face) is null) return null;
         if (face.Spell is not { } spell)
             return card is Permanent permanent ? SacrificeTradePolicy.Value(permanent) : null;
+
+        // Added mana is worth the card it can pay for, on the scale of CardValue. A bot casts such a spell only for a
+        // follow-up (CastJudge.AddsManaForNothing), so here it is weighed against what it sacrifices.
+        if (spell.Effect is EffectDef.AddFixedMana added)
+            return ManaCost.Parse(added.Mana).TotalValue * 2;
 
         var change = spell.Effect.DescribeRecipientChange();
         if (change is { Helps: false, Who: Affected.Each group, Damage: > 0 } sweep)
