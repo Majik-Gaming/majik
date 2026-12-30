@@ -1,0 +1,4 @@
+card	line	proved by	text
+Keldon Berserker	hash	5a7c87d83de90f40	
+Keldon Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Soldier Berserker 2/3
+Keldon Berserker	1	family:triggered(watched-event;Whenever ~ attacks^ if you control no untapped lands^ it gets +3/+0 until end of turn.)	Whenever this creature attacks, if you control no untapped lands, it gets +3/+0 until end of turn.

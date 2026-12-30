@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gift of Paradise	hash	a8304eb32db421ce	
+Gift of Paradise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Gift of Paradise	1	family:enchant-creature(land)	Enchant land
+Gift of Paradise	2	family:enters-gain-life(3)	When this Aura enters, you gain 3 life.
+Gift of Paradise	3	family:quoted-mana-grant(Enchanted land has;{T}: Add two mana of any one color.)	Enchanted land has "{T}: Add two mana of any one color."

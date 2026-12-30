@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deathgrip	hash	a1d7ee8d4d4be98b	
+Deathgrip	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Enchantment
+Deathgrip	1	family:simple-activation(counter;{B}{B}: Counter target green spell.)	{B}{B}: Counter target green spell.

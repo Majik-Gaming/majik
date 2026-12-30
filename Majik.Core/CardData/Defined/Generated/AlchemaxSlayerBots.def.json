@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "AlchemaxSlayerBots", "name": "Alchemax Slayer-Bots",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Villain"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "PutCounters",
+            "who": {"$type": "Target", "slot": 0},
+            "counter": {"name": "Stun"},
+            "count": 1
+          },
+          "join": "And", "subject": "It"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]}}
+      }]
+    }]
+  }]}
+}

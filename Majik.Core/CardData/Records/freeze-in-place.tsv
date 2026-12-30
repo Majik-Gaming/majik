@@ -1,0 +1,4 @@
+card	line	proved by	text
+Freeze in Place	hash	a22070664dc3eb31	
+Freeze in Place	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Freeze in Place	1	family:ordered-steps-spell(tap target creature an opponent controls and put three stun counters on it. Scry 2)	Tap target creature an opponent controls and put three stun counters on it. Scry 2.

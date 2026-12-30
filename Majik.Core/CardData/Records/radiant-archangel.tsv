@@ -1,0 +1,5 @@
+card	line	proved by	text
+Radiant, Archangel	hash	20d38dbfdf2287af	
+Radiant, Archangel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Legendary Creature — Angel 3/3
+Radiant, Archangel	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Radiant, Archangel	2	family:self-count-bonus(+1/+1 other creature on the battlefield with flying)	Radiant gets +1/+1 for each other creature on the battlefield with flying.

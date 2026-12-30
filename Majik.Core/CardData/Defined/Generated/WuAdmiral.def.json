@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WuAdmiral", "name": "Wu Admiral",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "AnyOnTheBattlefield", "matching": {
+        "$type": "And",
+        "operands": ["ControlledByAnOpponent", {"$type": "HasCardSubtype", "subtype": "Island"}]
+      }}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

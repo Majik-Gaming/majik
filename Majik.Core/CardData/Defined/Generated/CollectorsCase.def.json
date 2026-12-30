@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "CollectorsCase", "name": "Collector's Case",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}},
+          {
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "Target", "slot": 0},
+              "counter": {"name": "Stun"},
+              "count": 2
+            },
+            "join": "And", "subject": "It"
+          }
+        ]},
+        "targets": [{
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{U}"}, "TapSelf"],
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{"description": "target creature"}]
+      }
+    ]
+  }]}
+}

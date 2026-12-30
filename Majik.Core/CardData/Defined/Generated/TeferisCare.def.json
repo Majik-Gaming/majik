@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "TeferisCare", "name": "Teferi's Care",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{W}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Enchantment"},
+            "count": 1, "noun": "an enchantment"
+          }
+        ],
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{U}{U}"}],
+        "effect": {"$type": "CounterSpell", "slot": 0},
+        "targets": [{
+          "description": "target enchantment spell",
+          "filter": {"$type": "SpellSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -222,7 +222,7 @@ public class OffspringTests
         var lasher = (Creature)_game.Place(_alice, "Splash Lasher", ZoneType.Hand);
         _game.PushSpell(_alice, lasher);
         _game.AddMana(_alice, mana);
-        var cost = SplashLasherFactory.BuildOffspringCost(lasher);
+        var cost = new OffspringAdditionalCost(lasher, ManaCost.Parse("{1}{U}"));
         TestPayments.PayCast(_alice, lasher, cost).Paid.Should().Be(expected == 1);
         _game.Script(_alice).QueueTargets([]);
         if (expected == 1) _game.Script(_alice).QueueTargets([]);

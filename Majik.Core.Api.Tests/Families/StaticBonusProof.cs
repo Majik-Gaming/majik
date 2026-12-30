@@ -32,6 +32,8 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     private const string SourceSubtype = "source subtype";
     private const string World = "world";
     private const string Played = "played";
+    private const string ControlReading = "control reading";
+    private const string ControlFailure = "control failure";
 
     private static readonly CardEntity Equipment = new() { Name = "Fixture Blade", TypeLine = "Artifact — Equipment" };
     private static readonly CardEntity Aura = new() { Name = "Fixture Charm", TypeLine = "Enchantment — Aura" };
@@ -51,7 +53,8 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         { IsGroup: true } parts => new CardEntity
         {
             Name = node.Self ?? GroupSource,
-            TypeLine = parts.GroupCondition is null ? "Enchantment" : "Creature — Human",
+            TypeLine = parts.GroupCondition is null || StaticControlInAGameTests.IsSoleCreature(parts.GroupCondition)
+                ? "Enchantment" : "Creature — Human",
             // CR 607.2d — a group of the chosen color or type is read only on a card that chooses one.
             OracleText = string.Concat(Choices(parts).Select(choice => $"As this enchantment enters, choose {choice.Words}.\n"))
                 + Family.TryRender(node),
@@ -71,6 +74,12 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
+        if (StaticBonusFamily.IsControlPair(node.Parameters)
+            || StaticControlInAGameTests.IsSoleCreature(StaticBonusFamily.Parse(node.Parameters)?.GroupCondition))
+        {
+            scene.Facts[ControlReading] = node;
+            return;
+        }
         var game = scene.Game;
         if (StaticBonusFamily.Parse(node.Parameters) is { Group: { } group } parts)
             scene.Facts[World] = new StaticBonusGroupWorld(game, scene.You, game.Bob,
@@ -90,6 +99,12 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     {
         var game = scene.Game;
         scene.Facts[Played] = node;
+        if (scene.Facts.GetValueOrDefault(ControlReading) is LineReading control)
+        {
+            scene.Facts[ControlFailure] = Xunit.Record.Exception(() =>
+                StaticControlInAGameTests.PlayReading(control, omitLine ? [] : Abilities(node)));
+            return;
+        }
         var parts = StaticBonusFamily.Parse(node.Parameters) ?? throw new NotSupportedException($"{node} is no reading of the family.");
         var definition = parts switch
         {
@@ -134,6 +149,11 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var played = (LineReading)scene.Facts[Played]!;
         played.Rest.Should().Be(node.Rest, "the reading preserves its printed ability word (CR 207.2c)");
         played.Self.Should().Be(node.Self, "the reading preserves how the line names its source (CR 201.5)");
+        if (scene.Facts.ContainsKey(ControlReading))
+        {
+            scene.Facts[ControlFailure].Should().BeNull("both sides of the printed bonus must play as written");
+            return;
+        }
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
         var game = scene.Game;
         var card = (Permanent)scene.Facts[Bearer]!;
@@ -376,7 +396,9 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         }
         if (parts.Group is not null)
         {
-            foreach (var mutant in GroupMutations(node, parts)) yield return mutant;
+            var mutations = StaticBonusFamily.IsControlPair(node.Parameters) || StaticControlInAGameTests.IsSoleCreature(parts.GroupCondition)
+                ? ControlMutations(node, parts) : GroupMutations(node, parts);
+            foreach (var mutant in mutations) yield return mutant;
             yield break;
         }
         if (parts.GroupSubtype is { } subtype && parts.Change is var (power, toughness))
@@ -473,6 +495,31 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         if (parts.Change is not null && parts.Keywords.IsEmpty)
             yield return node with { Parameters = Cite(subject, parts.Change, [extra]) };
         yield return node with { Parameters = Cite(parts.Equipment ? "enchanted" : "equipped", parts.Change, parts.Keywords) };
+    }
+
+    private static IEnumerable<LineReading> ControlMutations(LineReading node, StaticBonusFamily.Parts parts)
+    {
+        const string gets = " gets ";
+        var start = node.Parameters.IndexOf(gets, StringComparison.Ordinal) + gets.Length;
+        var end = node.Parameters.IndexOf(' ', start);
+        if (end < 0) end = node.Parameters.Length - 1;
+        var replacement = node.Parameters[start..end] == "+1/+1" ? "+0/+0" : "+1/+1";
+        yield return node with { Parameters = node.Parameters[..start] + replacement + node.Parameters[end..] };
+        foreach (var keyword in parts.Keywords)
+            yield return node with { Parameters = node.Parameters.Replace(keyword, "reach", StringComparison.Ordinal) };
+        if (StaticBonusFamily.IsControlPair(node.Parameters))
+        {
+            const string other = " other creatures you control";
+            const string all = " creatures you control";
+            var hasOther = node.Parameters.Contains(other, StringComparison.Ordinal);
+            yield return node with { Parameters = node.Parameters.Replace(hasOther ? other : all, hasOther ? all : other, StringComparison.Ordinal) };
+            // The group's own size is a second number, not the source's.
+            const string get = " get +";
+            if (node.Parameters.IndexOf(get, StringComparison.Ordinal) is >= 0 and var group)
+                yield return node with { Parameters = node.Parameters[..(group + get.Length)] + "9" + node.Parameters[(group + get.Length + 1)..] };
+        }
+        else
+            yield return node with { Parameters = node.Parameters.Replace("exactly one", "at least one", StringComparison.Ordinal) };
     }
 
     /// <summary>One number by one, a keyword dropped or added, and each term of the group dropped.</summary>

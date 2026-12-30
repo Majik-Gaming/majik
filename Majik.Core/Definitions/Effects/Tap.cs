@@ -20,6 +20,12 @@ public abstract partial record EffectDef
 
         internal override string? SelfWords => Who.SelfWords;
 
+        internal override Affected PermanentForFollowingStep() => Who;
+
+        internal override string PermanentStepWords(string subject, bool continues) => "tap " + subject;
+
+        internal override void ProjectBoundStep(ref Players.Agents.BoundStepWorth worth) => worth.Tap();
+
         // CR 603.5: "you may" is asked as the ability resolves.
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Who is Affected.Target && targets is [var target] ? "tap " + target.Description : null;

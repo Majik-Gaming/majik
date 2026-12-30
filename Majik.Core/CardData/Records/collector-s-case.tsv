@@ -1,0 +1,5 @@
+card	line	proved by	text
+Collector's Case	hash	aba42a53eb0a6365	
+Collector's Case	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact
+Collector's Case	1	family:triggered(watched-event;When ~ enters^ tap up to one target creature and put two stun counters on it.)	When this artifact enters, tap up to one target creature and put two stun counters on it.
+Collector's Case	2	family:pay-and-tap-target({3}{U};tap;creature)	{3}{U}, {T}: Tap target creature.

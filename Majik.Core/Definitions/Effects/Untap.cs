@@ -13,6 +13,12 @@ public abstract partial record EffectDef
     {
         internal override string? SelfWords => Who.SelfWords;
 
+        internal override Affected PermanentForFollowingStep() => Who;
+
+        internal override string PermanentStepWords(string subject, bool continues) => "untap " + subject;
+
+        internal override void ProjectBoundStep(ref Players.Agents.BoundStepWorth worth) => worth.Untap();
+
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: true, Temporary: true, LeavesTapped: false);
 
         // CR 603.5: "you may" is asked as the ability resolves.

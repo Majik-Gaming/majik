@@ -19,8 +19,10 @@ public sealed class TapTargetTemplate : ISpellTemplate
     // v1 stub taps ONE chosen target regardless of "up to N" wording —
     // multi-target lossy. The bound spell still resolves with the
     // load-bearing tap effect.
+    private const string OpponentQualifier = " an opponent controls";
+
     private static readonly Regex Pattern = new(
-        @"\btap\s+(?:(?:up\s+to\s+)?(?:one|two|three|four|five|six|seven|eight|nine|ten|x)\s+|one\s+or\s+two\s+)?target\s+(?:[\w-]+\s+)?(?<kind>permanent|creature|artifact|land|enchantment|planeswalker)s?\b(?!\s+without\s+flying)",
+        @"\btap\s+(?:(?:up\s+to\s+)?(?:one|two|three|four|five|six|seven|eight|nine|ten|x)\s+|one\s+or\s+two\s+)?target\s+(?:[\w-]+\s+)?(?<kind>permanent|creature|artifact|land|enchantment|planeswalker)s?\b(?!\s+without\s+flying)(?<opponent>\s+an\s+opponent\s+controls\b)?",
         RegexOptions.IgnoreCase);
 
     public int Priority => 50;
@@ -34,10 +36,19 @@ public sealed class TapTargetTemplate : ISpellTemplate
     {
         var m = Pattern.Match(oracleText);
         return m.Success
-            ? new Dictionary<string, string> { ["kind"] = m.Groups["kind"].Value }
+            ? new Dictionary<string, string>
+            {
+                ["kind"] = m.Groups["kind"].Value,
+                ["qualifier"] = m.Groups["opponent"].Success ? OpponentQualifier : ""
+            }
             : null;
     }
 
-    public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
-        ControlSpellFactory.TapTargetSpell(ctx.Resolver, $"target {@params["kind"]}");
+    public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx)
+    {
+        // Older compiled arguments only store the noun. The controller restriction is part of the target (CR 115.1a).
+        if (!@params.TryGetValue("qualifier", out var qualifier))
+            qualifier = Pattern.Match(ctx.RawText).Groups["opponent"].Success ? OpponentQualifier : "";
+        return ControlSpellFactory.TapTargetSpell(ctx.Resolver, $"target {@params["kind"]}{qualifier}");
+    }
 }

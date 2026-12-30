@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "KamiOfFalseHope", "name": "Kami of False Hope",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+      "effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}
+    }]
+  }]}
+}

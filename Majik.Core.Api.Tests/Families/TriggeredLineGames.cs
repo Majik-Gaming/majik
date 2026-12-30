@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -367,6 +368,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 CopiesForOriginalController = copy.Groups["controller"].Success,
             };
         }
+        if ((effect.Contains("that creature", StringComparison.OrdinalIgnoreCase)
+                || effect.EndsWith(" untap it", StringComparison.OrdinalIgnoreCase))
+            && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<PermanentRiderEffectGame>())
+                is { } bound) return bound;
         if (GrantAfterChange().Match(effect) is { Success: true, Index: > 0 } addsKeyword)
         {
             var putOn = Of($"{trigger}, {effect[..addsKeyword.Index]}.");
@@ -1509,8 +1514,8 @@ internal static partial class TriggeredLineGames
         var aura = source.GetEffectiveSubtypes().Contains(CardSubtype.Aura);
         if (!IsHost(words.Subject) && !aura
             && !IsAttachedDamage(words.Trigger)) return;
-        // CR 303.4c: an Aura that taps its host goes on one its enchant words allow, such as a creature without flying.
-        var host = aura && words.Own is TapHostEffectGame
+        // CR 303.4c: use a legal host when the Aura asks for a land or a creature with specific characteristics.
+        var host = aura && (words.Own is TapHostEffectGame || AuraEnchant.Printed(source)?.Description == "target land")
             ? board.Yours.First(p => AuraEnchant.CanEnchant(source, p))
             : board.Yours[0];
         source.AttachTo(host);
@@ -1795,10 +1800,13 @@ internal static partial class TriggeredLineGames
                     && permanent.ExiledBy(permanent.Ref).OfType<Permanent>().Any(card => card.HasType(CardType.Creature));
                 var (landPower, landToughness) = returnedLands > 0 && permanent.Controller == you
                     ? LandBonusPerLand(permanent.Name) : default;
+                var (tokenPower, tokenToughness) = words.Token is not null
+                    ? CountedSizeGame.NewTokenBonus(permanent,
+                        after.Keys.Where(token => token.IsToken && !moment.States.ContainsKey(token))) : default;
                 now2.Should().Be(takesASize
                     ? was with { Power = now2.Power, Toughness = now2.Toughness }
-                    : was with { Power = was.Power + grown + artifacts - returnedLands * landPower,
-                        Toughness = was.Toughness + grown - returnedLands * landToughness }, label);
+                    : was with { Power = was.Power + grown + artifacts + tokenPower - returnedLands * landPower,
+                        Toughness = was.Toughness + grown + tokenToughness - returnedLands * landToughness }, label);
                 continue;
             }
             var doubled = words.Doubler is not null && permanent.Controller == words.Doubler ? 2 : 1;

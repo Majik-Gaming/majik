@@ -33,7 +33,7 @@ public class UnimplementedCardsTests
         "Galvanic Blast",        // PartialTemplateBinds (c): a built-in deck card, bound in part
         "World Breaker",        // UnimplementedCards.Lines (#4021)
         "Fertile Ground",       // an Aura not proved (#4895)
-        "Abzan Kin-Guard",      // a vanilla shell with no factory
+        "Tomorrow, Azami's Familiar", // a vanilla shell with no factory
         "Old Thrush",           // NewCards (#4633): a new card with no definition, though Flying binds
         "Ragavan, Nimble Pilferer", // UnimplementedCards.CastWayKeywords (#4163, #4825): dash is never offered
         "Dwynen, Gilt-Leaf Daen", // UncalledOverloadLosses (#4885, #4887): built without its Elf bonus
@@ -182,7 +182,7 @@ public class UnimplementedCardsTests
         ["Galvanic Blast"] = "Part of its text is not supported yet: \"This spell deals 4 damage instead if you control three or more artifacts.\"",
         ["World Breaker"] = "Part of its text is not supported yet: \"{2}{C}, Sacrifice a land: Return this card from your graveyard to your hand.\"",
         ["Fertile Ground"] = "This Aura is not supported yet.",
-        ["Abzan Kin-Guard"] = "Its rules text is not supported yet.",
+        ["Tomorrow, Azami's Familiar"] = "Its rules text is not supported yet.",
         ["Old Thrush"] = "This card is new and not supported yet.",
         ["Ragavan, Nimble Pilferer"] = "Dash is not supported yet.",
         ["Dwynen, Gilt-Leaf Daen"] = "Part of this card is not supported yet: a continuous effect it prints is not applied.",

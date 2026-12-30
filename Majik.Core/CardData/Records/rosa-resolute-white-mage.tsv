@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rosa, Resolute White Mage	hash	86c7e1958e06c655	
+Rosa, Resolute White Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Noble Cleric 2/3
+Rosa, Resolute White Mage	1	family:combat-keyword(reach)	Reach
+Rosa, Resolute White Mage	2	family:triggered(watched-event;At the beginning of combat on your turn^ put a +1/+1 counter on target creature you control. It gains lifelink until end of turn.)	At the beginning of combat on your turn, put a +1/+1 counter on target creature you control. It gains lifelink until end of turn.

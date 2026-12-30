@@ -228,7 +228,8 @@ with the label `needs-agent` or `hold` is timed, except a draft and one the merg
 merge (a red or conflicted draft without `needs-agent` is timed too, below). The time runs from the first pass that saw the label on the head commit, or from the
 last comment written or edited since. After 45 minutes (`--quiet-after MINUTES`) the pass
 prints `<number> NEEDS-AGENT <label>, no activity for <m> min` and wakes, once for each
-head commit. It costs no extra GitHub call. Only
+head commit. A held head with an [approval](#approved-heads) is instead timed for 12 hours from the
+latest of its approval, `hold` and push, then wakes once. It costs no extra GitHub call. Only
 commits and comments count, so an agent that is running tests looks quiet: when woken for
 this, check the agent on the pull request and replace it only if it has stopped.
 
@@ -280,7 +281,8 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 
 | Event line (after the UTC time) | Meaning, and what the session does |
 | --- | --- |
-| `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft conflicts with main in <files>: its builder resolves (head <sha7>, built by <provider>)`: a real conflict or a refresh the watcher cannot do; tell the builder, once for each head. `draft conflicts with main and the watcher does not refresh it (<why>)`: a draft the watcher leaves alone (fork, auto-merge, queue entry, live review, ...); its builder refreshes it. `held head changed <old> -> <new>, notify reviewer and review again`: a push to a held pull request, tell its reviewer. `draft is green but client-contract is red`: read that log. `its text still says that the builder is at work, last commit <n> min ago`: see whether that builder [still runs](#builder-at-work) |
+| `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `hold, approved head <sha7> still waiting to land after <m> min`: see who lands it. `NEEDS-AGENT: <job> lost its machine again`, `...; GitHub did not confirm the retry` or `...; the retry has not finished after <m> min`: see that job. `draft conflicts with main in <files>: its builder resolves (head <sha7>, built by <provider>)`: a real conflict or a refresh the watcher cannot do; tell the builder, once for each head. `draft conflicts with main and the watcher does not refresh it (<why>)`: a draft the watcher leaves alone (fork, auto-merge, queue entry, live review, ...); its builder refreshes it. `held head changed <old> -> <new>, notify reviewer and review again`: a push to a held pull request, tell its reviewer. `draft is green but client-contract is red`: read that log. `its text still says that the builder is at work, last commit <n> min ago`: see whether that builder [still runs](#builder-at-work) |
+| `RERUN <number> <job> lost its machine` | Information only. The job got the shutdown message, or failed with no failed step, and the failed jobs of its ended run were started again, once per head and job. A retry not finished after an hour is woken for. A run whose jobs or logs cannot be read is tried three times |
 | `RED <number> <failed jobs> (<sha7>); built by <provider>` | A [required check failed](#red-drafts). Tell the builder or, for a held pull request out of draft, its reviewer. Start a fix agent if needed. Once per head |
 | `HUNG <number> <check> running <n> min (<sha7>)` | Verify the [overdue check](#hung-checks) is still running, then [cancel and rerun](../docs/reference/ci-and-merging.md) a hung small job |
 | `REFRESH <number> <what>` | Information only, nothing to do: a conflicted draft is `pending` (once per head and main, until that head is woken for or refreshed), `draft refreshed <old> -> <new>, waiting for CI`, `draft refresh refused: <why>` or `draft refresh discarded: <why>`. The first refresh the watcher publishes says so, and is to be watched and recorded on Majik-Gaming/majik#6178 |
@@ -319,7 +321,8 @@ call in 30 minutes, so a red is said up to 90 minutes after the run ends (later 
 **A report that runs after CI.** A workflow of `main` with a `schedule` trigger and the line
 `# pr-shepherd: say its runs after CI` (`ci-slow-legs.yml`) also has its `workflow_run` runs read, by one more REST call at
 most every 30 minutes. They count as its scheduled runs, so it is said by the same `SCHEDULED-RED` and `SCHEDULED-OK` events,
-up to an hour after the run ends.
+up to an hour after the run ends. Each job newly over 70% of its limit is named in the `SCHEDULED-RED` line, also while the
+report stays red: once said, its newest log is read by one more REST call at most once an hour.
 
 **Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never labelled or commented on, and refreshed only when they
 conflict with `main` (above).

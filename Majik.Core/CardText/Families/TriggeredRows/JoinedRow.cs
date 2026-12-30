@@ -25,6 +25,10 @@ internal sealed class JoinedRow : TriggerInstructionRow
     // A fourth step needs a row with games in a longer join (CR 608.2c).
     internal override bool Matches(EffectDef effect) => effect is EffectDef.Instructions joined
         && (IsCounterThenTokens(joined) || IsLifeThenOptionalReturn(joined)
+            || OrderedSteps.HasPermanentRider(joined)
+                && joined.Steps.Count is 2 or 3
+                && joined.Steps.All(step => OrderedSteps.ChangedPermanent(step) is Affected.ThisObject or Affected.Target
+                    || MayJoinIndependently(step))
             || joined.Steps.All(step => step is not EffectDef.ReturnFromGraveyard
                 && MayJoinIndependently(step, legacyOnly: joined.Steps.Count > 3)));
 
@@ -84,6 +88,10 @@ internal sealed class JoinedRow : TriggerInstructionRow
             return targets is [var target] && GraveyardTargetPhrase.Print(target)
                 == "up to one target creature card from your graveyard";
 
+        var joined = (EffectDef.Instructions)effect;
+        if (OrderedSteps.HasPermanentRider(joined))
+            return OrderedSteps.PermanentLayoutFits(joined, targets, step => MayJoinIndependently(step));
+
         EffectDef? targeted = null;
         foreach (var step in ((EffectDef.Instructions)effect).Steps)
         {
@@ -115,6 +123,8 @@ internal sealed class JoinedRow : TriggerInstructionRow
                 ?? (SourceCountersRow.IsMarkerPlacement(instruction) ? TriggerOffer.SourcePermanent : TriggerOffer.None);
             // An earlier step said what "it" is, not the event. The source still has to be a permanent (CR 400.7).
             if (it == Referent.Source) asks &= ~TriggerOffer.It;
+            if (OrderedSteps.HasPermanentRider(joined) && OrderedSteps.ChangedPermanent(step) is Affected.ThisObject)
+                asks |= TriggerOffer.SourcePermanent;
             needs |= asks;
             it = OrderedSteps.Antecedent(step, it);
         }

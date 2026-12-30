@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CryptolithRite", "name": "Cryptolith Rite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "StaticTapManaGrant",
+      "affected": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]},
+      "granted": {"outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    }]
+  }]}
+}

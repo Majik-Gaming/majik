@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Dawnstrider", "name": "Dawnstrider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Dryad", "Spellshaper"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Multani's Harmony	hash	4b91d981c355d266	
+Multani's Harmony	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Multani's Harmony	1	family:enchant-creature(creature)	Enchant creature
+Multani's Harmony	2	family:quoted-mana-grant(Enchanted creature has;{T}: Add one mana of any color.)	Enchanted creature has "{T}: Add one mana of any color."

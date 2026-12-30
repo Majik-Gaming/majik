@@ -23,7 +23,7 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [OwnCardRows("The spell asks for the smaller payment only when its caster controls the printed subtype.")]
-public sealed class ControlledSubtypePresenceReductionInAGameTests
+public sealed partial class ControlledSubtypePresenceReductionInAGameTests
 {
     private const string Lore = "Draconic Lore";
     private const string Epiphany = "Arcane Epiphany";
@@ -39,7 +39,7 @@ public sealed class ControlledSubtypePresenceReductionInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
     public static bool Plays(CardEntity card, PrintedLine line) =>
-        line.Number == 1 && card.Name is Lore or Epiphany or Lightning or Toss or Dispersal or Snare;
+        line.Number == 1 && card.Name is Lore or Epiphany or Lightning or Toss or Dispersal or Snare or Shell;
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
     {
@@ -53,6 +53,7 @@ public sealed class ControlledSubtypePresenceReductionInAGameTests
                 name, Wizard, "{3}{U}{U}", "{2}{U}{U}", "1"),
             Dispersal => games.ACounterCostsOneLessOnlyWithItsCastersPirate(),
             Snare => games.TheSnareDiscountCountsTheTwoConditionsIndependently(),
+            Shell => games.TheDiscountedRiderRequiresATurtleControlledByTheCaster(),
             _ => throw new InvalidOperationException($"No game gives {name} its subtype."),
         };
     });

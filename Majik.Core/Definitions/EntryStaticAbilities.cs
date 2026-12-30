@@ -6,21 +6,33 @@ using Majik.Core.Zones;
 namespace Majik.Core.Definitions;
 
 /// <summary>CR 614.12. The battlefield statics of a face and what they can write, compiled once for its entry.</summary>
-internal sealed record EntryStaticAbilities(ImmutableArray<AbilityDef.Static> Abilities, CharacteristicSet Writes)
+internal sealed record EntryStaticAbilities(ImmutableArray<AbilityDef.Static> Abilities, CharacteristicSet Writes, bool DefinesSize)
 {
+    /// <summary>Whether one of them can take toughness from its own source ("gets -X/-X, where X is ...").</summary>
+    internal bool LowersToughness { get; } = Changes(Abilities).Any(static delta => delta.Toughness?.CanBeNegative == true);
+
+    /// <summary>Whether the size is counted: a power or toughness of "*", or an own bonus or loss that is no fixed number.</summary>
+    internal bool CountsItsSize { get; } = DefinesSize || Changes(Abilities).Any(static delta =>
+        delta.Power is { Fixed: null } || delta.Toughness is { Fixed: null } || delta.Toughness?.CanBeNegative == true);
+
+    private static IEnumerable<PtFormula> Changes(ImmutableArray<AbilityDef.Static> abilities) =>
+        abilities.SelectMany(static ability => ability.Effect.Parts).OfType<LayerPart.PtModify>().Select(static part => part.Delta);
+
     internal static EntryStaticAbilities Of(Seq<AbilityDef> abilities)
     {
         ImmutableArray<AbilityDef.Static>.Builder? statics = null;
         var writes = CharacteristicSet.None;
+        var definesSize = false;
         foreach (var ability in abilities)
         {
             if (ability is AbilityDef.Static own) Add(own);
             if (ability is not FrameDef frame) continue;
             foreach (var conditional in frame.EntryStatics) Add(conditional);
+            definesSize |= frame.DefinesPower || frame.DefinesToughness;
             if (frame.DefinesPower) writes |= CharacteristicSet.Power;
             if (frame.DefinesToughness) writes |= CharacteristicSet.Toughness;
         }
-        return new(statics?.ToImmutable() ?? [], writes);
+        return new(statics?.ToImmutable() ?? [], writes, definesSize);
 
         void Add(AbilityDef.Static ability)
         {

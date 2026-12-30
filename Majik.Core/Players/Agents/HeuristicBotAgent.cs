@@ -126,6 +126,20 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         //    memo to avoid spinning on a rejected land.
         if (sorceryWindow && PickLandDrop(ctx) is { } landDrop)
         {
+            // A creature that counts the hand is cast before the land leaves it, when it would not live after (CR 704.5f).
+            if (LandPlayPreference.CardIn(landDrop) is { } leaving && !groupTapWindow
+                && ctx.Self.Zones.Hand.CardsView.Any(card => EntrySizePolicy.NeedsTheLandInHand(card, leaving, ctx.Self)))
+            {
+                var proposed = (_lastProposed, _lastProposedAlternative);
+                if (PickHighestPriorityCast(ctx, sorceryWindow) is { } first
+                    && EntrySizePolicy.NeedsTheLandInHand(first.Card, leaving, ctx.Self)
+                    && !BotLifePolicy.Refuses(first, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
+                {
+                    _aim = TargetChoice.CommittedAim(ctx, first, activation: false);
+                    return Task.FromResult<PriorityAction>(first);
+                }
+                (_lastProposed, _lastProposedAlternative) = proposed;
+            }
             return Task.FromResult<PriorityAction>(landDrop);
         }
 
@@ -217,7 +231,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         bool Accepts(ICard card, bool backFace) => !_failedThisTurn.Contains(card.InstanceId)
             && SeatCardView.Of(ctx.Self, card).MayKnowFace && LandPlay.WhyNot(card, ctx, backFace) is null
-            && (backFace || LandPlayPreference.Survives(card, ctx.Self));
+            && (backFace || LandPlayPreference.Survives(card, ctx.Self)) && LandPlayPreference.SparesCreatures(card, ctx.Self);
     }
 
     /// <summary>Score every castable spell across hand + graveyard, pick

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GreatDivideGuide", "name": "Great Divide Guide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Scout", "Ally"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "StaticTapManaGrant",
+      "affected": {"$type": "And", "operands": [
+        {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSubtype", "subtype": "Ally"}
+        ]},
+        "ControlledByYou"
+      ]},
+      "granted": {"outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    }]
+  }]}
+}

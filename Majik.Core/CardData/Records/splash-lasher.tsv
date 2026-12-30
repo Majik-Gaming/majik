@@ -1,5 +1,5 @@
 card	line	proved by	text
 Splash Lasher	hash	dbce23fe59a5e62a	
 Splash Lasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Frog Wizard 3/3
-Splash Lasher	1	CastOptionsInAGameTests.ThreePrintedOffspringCostsArePaidThroughTheClientOffer	Offspring {1}{U}
-Splash Lasher	2	-	When this creature enters, tap up to one target creature and put a stun counter on it.
+Splash Lasher	1	CastOptionsInAGameTests.ThreePrintedOffspringCostsArePaidThroughTheClientOffer, family:printed-offspring({1}{U})	Offspring {1}{U}
+Splash Lasher	2	family:triggered(watched-event;When ~ enters^ tap up to one target creature and put a stun counter on it.)	When this creature enters, tap up to one target creature and put a stun counter on it.

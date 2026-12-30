@@ -349,9 +349,31 @@ public sealed class FrameBuildContext
     /// </summary>
     internal void AddStatic(AbilityDef.Static ability)
     {
-        var layer = LayerOf(ability);
         var zone = ability.FunctionsIn is null ? ZoneType.Battlefield : ZoneType.Graveyard;
+        var build = BuildStatic(ability, zone);
         var requirement = Add(new StaticAbility());
+        WhileInZone(zone, Effects(source => [build.For(source)], requirement));
+    }
+
+    internal void AddStaticPair(StaticBonusPair pair)
+    {
+        var sourceBonus = BuildStatic(pair.SourceBonus, ZoneType.Battlefield);
+        var groupBonus = BuildStatic(pair.GroupBonus, ZoneType.Battlefield);
+        WhileOnBattlefield(pair, source => [sourceBonus.For(source), groupBonus.For(source)], requireAbility: true);
+    }
+
+    private readonly record struct StaticEffectBuild(ContinuousEffectDef Effect, Layer Layer, ZoneType Zone,
+        GrantedAbility? Granted, TriggeredAbilityDef? NamesGranter)
+    {
+        internal DefinedStaticEffect For(Permanent source) => new(Effect, Layer, source,
+            grant: Granted is null ? null
+                : new AbilityGrant(NamesGranter is null ? Granted : GrantedAbility.Triggered(NamesGranter, source)),
+            zone: Zone);
+    }
+
+    private StaticEffectBuild BuildStatic(AbilityDef.Static ability, ZoneType zone)
+    {
+        var layer = LayerOf(ability);
         // LayerOf has verified what is added: at most one quoted ability, beside the objects an attachment gives.
         var grants = ability.Effect.Parts.OfType<LayerPart.Abilities>()
             .Select(part => part.Change).OfType<AbilityChange.AddAbilities>()
@@ -374,10 +396,7 @@ public sealed class FrameBuildContext
             : new GrantedAbility(grants[0].Def, bearer => [.. grants.SelectMany(grant => grant.Build(bearer))]);
         // CR 201.5a. A quote that names its granter is given by this object, so its grant is made for it.
         var naming = granted?.Def as TriggeredAbilityDef is { NamesGranter: true } named ? named : null;
-        WhileInZone(zone, Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source,
-            grant: granted is null ? null
-                : new AbilityGrant(naming is null ? granted : GrantedAbility.Triggered(naming, source)),
-            zone: zone)], requirement));
+        return new(ability.Effect, layer, zone, granted, naming);
     }
 
     // A group can add creature types in layer 4, set a fixed base in 7b, or do both (CR 613.1d, 613.4b).
@@ -540,7 +559,13 @@ public sealed class FrameBuildContext
         // A counted noun asks nothing of layer 7 (CountNoun), so a layer 7c bonus may read it (CR 613.8a).
         static bool SupportsPt(Quantity? quantity) =>
             quantity is null or { Fixed: not null } or Quantity.GreatestCommanderManaValueOfYou
+                or Quantity.LifeOfYou
             || quantity is Quantity.Product(var each, _) && SupportsPt(each)
+            || quantity is Quantity.AtLeastZero(var clamped) && SupportsPt(clamped)
+            || quantity is Quantity.GreatestManaValueOf { Selector: ZoneSelector { Zone: Zones.ZoneType.Battlefield or Zones.ZoneType.Graveyard } maximum }
+                && LiveDefinition.SupportsStatic(maximum.Filter)
+            || quantity is Quantity.TotalManaValueOf { Selector: ZoneSelector { Zone: Zones.ZoneType.Battlefield } total }
+                && LiveDefinition.SupportsStatic(total.Filter)
             || quantity is not null && CardText.Families.CountNoun.Print(quantity, plural: false) is not null
             || quantity is Quantity.CountOf
             {

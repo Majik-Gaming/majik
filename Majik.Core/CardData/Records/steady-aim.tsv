@@ -1,0 +1,4 @@
+card	line	proved by	text
+Steady Aim	hash	f7d991bb3fbee6ff	
+Steady Aim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Steady Aim	1	family:ordered-steps-spell(untap target creature. It gets +1/+4 and gains reach until end of turn)	Untap target creature. It gets +1/+4 and gains reach until end of turn.

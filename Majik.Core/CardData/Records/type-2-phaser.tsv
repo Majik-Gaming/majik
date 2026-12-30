@@ -1,0 +1,6 @@
+card	line	proved by	text
+Type-2 Phaser	hash	fdcaee5d951b0453	
+Type-2 Phaser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Type-2 Phaser	1	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls and put a stun counter on it.)	When this Equipment enters, tap target creature an opponent controls and put a stun counter on it.
+Type-2 Phaser	2	family:equipped-creature-gets(+3/+0)	Equipped creature gets +3/+0.
+Type-2 Phaser	3	family:equip({3})	Equip {3}

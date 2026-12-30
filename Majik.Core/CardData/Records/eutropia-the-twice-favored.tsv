@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eutropia the Twice-Favored	hash	738e3dd41e3ffa46	
+Eutropia the Twice-Favored	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Legendary Creature — Human Wizard 2/2
+Eutropia the Twice-Favored	1	family:triggered(watched-event;Constellation — Whenever an enchantment you control enters^ put a +1/+1 counter on target creature. That creature gains flying until end of turn.)	Constellation — Whenever an enchantment you control enters, put a +1/+1 counter on target creature. That creature gains flying until end of turn.

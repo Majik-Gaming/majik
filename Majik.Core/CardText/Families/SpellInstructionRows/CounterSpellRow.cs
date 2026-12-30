@@ -11,13 +11,14 @@ namespace Majik.Core.CardText.Families.SpellInstructionRows;
 /// countered, and what else the card says happens either way (CR 608.2c, 701.6a).</summary>
 internal sealed class CounterSpellRow : SpellInstructionRow
 {
-    private const string Verb = "counter ";
+    private const string Verb = CounterInstructionRow.Verb;
     private const string Unless = " unless its controller pays ";
     private const string ExileClause = ". If that spell is countered this way, exile it instead of putting it into its owner's graveyard";
 
-    internal override string Id => "counter";
+    internal override string Id => CounterInstructionRow.Partition;
 
-    internal override bool Candidate(string paragraph) => paragraph.StartsWith("Counter target ", StringComparison.Ordinal);
+    internal override bool Candidate(string paragraph) =>
+        paragraph.StartsWith(CounterInstructionRow.TargetPrefix, StringComparison.OrdinalIgnoreCase);
 
     internal override bool ReadsLeaning(string paragraph) => Candidate(paragraph)
         && paragraph.EndsWith(ExileClause + ".", StringComparison.Ordinal);
@@ -33,7 +34,7 @@ internal sealed class CounterSpellRow : SpellInstructionRow
         var unless = noun.IndexOf(Unless, StringComparison.Ordinal);
         var destination = exile ? ZoneType.Exile : ZoneType.Graveyard;
         if (unless < 0)
-            return (exile ? StackTargetPhrase.ReadSpell(noun) : StackTargetPhrase.Read(noun)) is { } target
+            return exile && StackTargetPhrase.ReadSpell(noun) is { } target
                 ? new EffectDef.CounterSpell(grammar.DeclareTarget(target), destination) : null;
         var slot = grammar.Targets.Count;
         if (StackTargetPhrase.ReadSpell(noun[..unless]) is not { } spell
@@ -44,18 +45,17 @@ internal sealed class CounterSpellRow : SpellInstructionRow
             who: new Affected.StackTargetController(chosen), form: EffectDef.PaymentForm.Unless);
     }
 
-    internal static bool HasPaymentWords(string words) => words.StartsWith("counter target ", StringComparison.Ordinal)
+    internal static bool HasPaymentWords(string words) => words.StartsWith(CounterInstructionRow.TargetPrefix, StringComparison.Ordinal)
         && words.Contains(Unless, StringComparison.Ordinal);
 
     internal override bool Accepts(SpellDef spell) => Render(spell) is not null;
 
     internal override string? Render(SpellDef spell)
     {
-        if (spell.Effect is not (EffectDef.CounterSpell or EffectDef.MayPay { Otherwise: EffectDef.CounterSpell })
-            || spell.Targets is not [var target]
-            || StackTargetPhrase.Print(target) is not { } printed || StackTargetPhrase.Read(printed) != target)
+        if (spell.Effect is not (EffectDef.CounterSpell { Destination: ZoneType.Exile }
+                or EffectDef.MayPay { Otherwise: EffectDef.CounterSpell })
+            || spell.Targets is not [var target] || CounterInstructionRow.PrintTarget(target) is not { } subject)
             return null;
-        var subject = Verb + printed;
         var counter = spell.Effect as EffectDef.CounterSpell;
         if (spell.Effect is EffectDef.MayPay
             {

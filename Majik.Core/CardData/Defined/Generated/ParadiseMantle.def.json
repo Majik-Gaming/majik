@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ParadiseMantle", "name": "Paradise Mantle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{0}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "StaticTapManaGrant",
+        "affected": {"$type": "And", "operands": [
+          "IsTheAttachedHost",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]},
+        "granted": {"outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+      },
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

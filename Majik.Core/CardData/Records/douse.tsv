@@ -1,0 +1,4 @@
+card	line	proved by	text
+Douse	hash	d064487c9f30bb85	
+Douse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Douse	1	family:simple-activation(counter;{1}{U}: Counter target red spell.)	{1}{U}: Counter target red spell.

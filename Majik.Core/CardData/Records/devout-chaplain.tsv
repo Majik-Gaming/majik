@@ -1,0 +1,4 @@
+card	line	proved by	text
+Devout Chaplain	hash	73faa15cc9a837eb	
+Devout Chaplain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Cleric 2/2
+Devout Chaplain	1	family:targeted-removal-activation(exile;{T}%2C Tap two untapped Humans you control: Exile target artifact or enchantment.)	{T}, Tap two untapped Humans you control: Exile target artifact or enchantment.
