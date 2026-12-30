@@ -16,6 +16,8 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
     private readonly List<(Card Card, ZoneType? Destination, bool Tap, bool Counter)> objects = [];
     private readonly int lifeBefore = payer.LifeTotal;
     private int lifePaid;
+    // The board games announce this X too, so it does not matter whose answer the engine takes.
+    internal const int LifeX = BoardSpellGame.X;
 
     internal static string BattlefieldCard(string noun)
     {
@@ -49,7 +51,7 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
         CostDef.PutCounters => new(1, "Grizzly Bears", ZoneType.Battlefield, Counter: true),
         CostDef.ExileGraveyardCards exile => new(exile.Count, "Grizzly Bears", ZoneType.Graveyard, ZoneType.Exile),
         CostDef.RandomDiscard random => new(random.Count, "Forest", ZoneType.Hand, ZoneType.Graveyard),
-        CostDef.Life => null,
+        CostDef.Life or CostDef.LifeX => null,
         _ => throw new InvalidOperationException($"No game arrangement for {CastCostRows.Print(cost)}."),
     };
 
@@ -65,6 +67,11 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
     {
         if (cost is CostDef.Life life)
             lifePaid += life.Amount;
+        if (cost is CostDef.LifeX)
+        {
+            game.Script(payer).QueueX(LifeX);
+            lifePaid += LifeX;
+        }
         if (MaterialFor(cost) is not { } material) return;
         for (var i = 0; i < material.Count; i++)
         {

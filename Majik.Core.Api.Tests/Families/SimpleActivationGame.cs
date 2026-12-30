@@ -99,6 +99,9 @@ internal sealed partial record PrintedActivation(
 
     internal (string Words, string To)? Graveyard { get; init; }
 
+    /// <summary>The line's cards are drawn by each player, not by the controller alone.</summary>
+    internal bool EachPlayerDraws { get; init; }
+
     [GeneratedRegex(@"^(?<another>another )?target (?<noun>.+?)(?<who> you control| an opponent controls| you don't control)?(?<counter> with a counter on it)?$")]
     private static partial Regex Target();
     [GeneratedRegex(@"^You may put (?:a|an) (?<noun>.+) card(?<size> with total power and toughness 5 or less)? from your hand onto the battlefield(?<tapped> tapped)?$")]
@@ -133,7 +136,7 @@ internal sealed partial record PrintedActivation(
     [GeneratedRegex(@"^(?<who>Mill|Each player mills) (?<n>a|two|three|four|five) cards?$")]
     private static partial Regex Milling();
 
-    [GeneratedRegex(@"^Draw (?<n>a|two|three|four|five) cards?$")]
+    [GeneratedRegex(@"^(?<who>Draw|Each player draws) (?<n>a|two|three|four|five) cards?$")]
     private static partial Regex Draw();
 
     [GeneratedRegex(@"^You gain (?<n>[0-9]+) life$")]
@@ -302,6 +305,7 @@ internal sealed partial record PrintedActivation(
             TokenCount = tokenCount,
             PredefinedBatch = predefined,
             Reduction = ReadReduction(effect),
+            EachPlayerDraws = draws > 0 && instruction.StartsWith("Each player draws ", StringComparison.Ordinal),
             SharedInstruction = shared,
             Exiling = exiling,
         };
@@ -397,7 +401,7 @@ internal sealed partial class SimpleActivationGame
     internal void Arrange(bool withMana = true)
     {
         // Cards to draw, look at and mill; every seat where the words name every player.
-        foreach (var seat in _printed.EachPlayerMills ? _game.Players : [_you])
+        foreach (var seat in _printed.EachPlayerMills || _printed.EachPlayerDraws ? _game.Players : [_you])
             for (var i = 0; i < 8; i++) _game.Place(seat, "Island", ZoneType.Library);
         if (_printed.Noun is { } noun)
             for (var i = 0; i < 2; i++) _fodder.Add(Matching(noun, i));
@@ -898,7 +902,7 @@ internal sealed partial class SimpleActivationGame
             var (before, after) = (_before[seat], Look(seat));
             var yours = ReferenceEquals(seat, _you);
             var action = _printed.SharedInstruction?.Keyword;
-            var drawn = yours ? (draws ?? _printed.Draws) + (action?.Game.HandCards(action.Count, _libraries[seat]) ?? 0) : 0;
+            var drawn = yours || _printed.EachPlayerDraws ? (draws ?? _printed.Draws) + (action?.Game.HandCards(action.Count, _libraries[seat]) ?? 0) : 0;
             if (_observeInstruction is null)
                 after.Life.Should().Be(before.Life + (yours ? life ?? LifeGained : 0), $"the life of {seat.Name}");
             var afterOtherEffects = before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
@@ -1026,7 +1030,7 @@ internal sealed partial class SimpleActivationGame
             var milled = MillInstructionGame.ActivationCount(_printed, seat, _you, _instructionTarget as Player, before.Length);
             var instructionCards = ReferenceEquals(seat, _instructionPlayer ?? _you)
                 && _printed.SharedInstruction?.Keyword is { } action ? action.Game.LibraryCards(action.Count, before) : 0;
-            var drawn = Math.Min((yours ? draws : 0) + instructionCards, before.Length);
+            var drawn = Math.Min((yours || _printed.EachPlayerDraws ? draws : 0) + instructionCards, before.Length);
             var gone = drawn + surveilled + milled;
             var expected = before.Skip(gone + scried).Concat(before.Skip(gone).Take(scried));
             if (yours && !redirected && _printed.Graveyard is { } returning)

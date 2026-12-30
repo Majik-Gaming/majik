@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ShoalKraken", "name": "Shoal Kraken",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Kraken"], "power": 3, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Enchantment"}
+      },
+      "effect": {"$type": "DrawIfYouDoDiscard", "drawing": {"count": 1}, "discarding": {"count": 1}},
+      "optional": true, "word": "Constellation"
+    }]
+  }]}
+}

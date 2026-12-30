@@ -328,6 +328,9 @@ internal static class EarlierRecordCases
     internal sealed class EffectDefDrawCase : RecordCase<EffectDef.Draw>
     {
         protected override EffectDef.Draw Make() => new EffectDef.Draw(QuantityDef.Of(2));
+
+        internal override IEnumerable<object> Different() =>
+            [new EffectDef.Draw(QuantityDef.Of(1)), new EffectDef.Draw(QuantityDef.Of(2), NamesYou: true)];
     }
 
     internal sealed class EffectDefDiscardCase : RecordCase<EffectDef.Discard>

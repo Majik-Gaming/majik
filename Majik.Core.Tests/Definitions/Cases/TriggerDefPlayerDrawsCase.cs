@@ -11,6 +11,7 @@ internal sealed class TriggerDefPlayerDrawsCase : RecordCase<TriggerDef.PlayerDr
         new TriggerDef.PlayerDraws(TriggerPlayer.You, 2),
         new TriggerDef.PlayerDraws(TriggerPlayer.AnOpponent),
         new TriggerDef.PlayerDraws(TriggerPlayer.AnOpponent, 3),
+        new TriggerDef.PlayerDraws(TriggerPlayer.AnOpponent, exceptFirstInDrawStep: true),
     ];
 
     internal override IEnumerable<RefusedDefinition> Refused() =>
@@ -19,5 +20,7 @@ internal sealed class TriggerDefPlayerDrawsCase : RecordCase<TriggerDef.PlayerDr
         Refuse(() => new TriggerDef.PlayerDraws(TriggerPlayer.You, 1)),
         Refuse(() => new TriggerDef.PlayerDraws(TriggerPlayer.You, 6)),
         Refuse(() => new TriggerDef.PlayerDraws((TriggerPlayer)99)),
+        // The excepted draw has no number.
+        Refuse(() => new TriggerDef.PlayerDraws(TriggerPlayer.You, 2, exceptFirstInDrawStep: true)),
     ];
 }

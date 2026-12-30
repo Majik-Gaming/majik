@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "UnstoppablePlan", "name": "Unstoppable Plan",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "End"},
+      "effect": {"$type": "Untap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "And",
+        "operands": [
+          "AnyObject",
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "ControlledByYou"
+        ]
+      }}}}
+    }]
+  }]}
+}

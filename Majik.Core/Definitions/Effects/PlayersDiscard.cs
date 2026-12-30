@@ -27,6 +27,10 @@ public abstract partial record EffectDef
     public sealed record PlayersDiscard(Drawers Who, int Count, ObjectFilter? UnlessKind = null,
         DiscardAmount Amount = DiscardAmount.Fixed, bool AtRandom = false) : EffectDef
     {
+        internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;
+
+        internal override EffectDef? AboutTargetPlayer(int slot) => Who is Drawers.Target ? this with { Who = new Drawers.Target(slot) } : null;
+
         public int Count { get; } = Count >= 1 && (Amount == DiscardAmount.Fixed || Count == 1)
             ? Count : throw new ArgumentOutOfRangeException(nameof(Count));
 

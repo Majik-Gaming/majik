@@ -45,6 +45,7 @@ internal static class CastCostRows
             };
         if (part == "put a -1/-1 counter on a creature you control")
             return CostDef.PutCounters.OnControlledCreature(CounterType.MinusOneMinusOne, 1);
+        if (part == "pay X life") return new CostDef.LifeX();
         if (part.Length > "pay  life".Length && part.StartsWith("pay ", StringComparison.Ordinal) && part.EndsWith(" life", StringComparison.Ordinal)
             && int.TryParse(part.AsSpan(4, part.Length - 9), NumberStyles.None, CultureInfo.InvariantCulture, out var life)
             && life > 0)

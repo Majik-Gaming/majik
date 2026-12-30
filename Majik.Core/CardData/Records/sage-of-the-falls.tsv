@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sage of the Falls	hash	5cd7c7adf2152b6f	
+Sage of the Falls	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Merfolk Wizard 2/5
+Sage of the Falls	1	family:triggered(watched-event;Whenever ~ or another non-Human creature you control enters^ you may draw a card. If you do^ discard a card.)	Whenever this creature or another non-Human creature you control enters, you may draw a card. If you do, discard a card.

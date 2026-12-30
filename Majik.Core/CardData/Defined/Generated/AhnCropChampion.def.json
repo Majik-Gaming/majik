@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AhnCropChampion", "name": "Ahn-Crop Champion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ExertAsItAttacksDef", "whenYouDo": {
+      "when": {"$type": "Reflexive", "instruction": "untap all other creatures you control"},
+      "effect": {"$type": "Untap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "And",
+        "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou", "NotTheSource"]
+      }}}}
+    }}]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FlourishingFox", "name": "Flourishing Fox",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Creature"], "subtypes": ["Fox"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerCycles", "who": "You", "another": true},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}"}}
+    ]
+  }]}
+}

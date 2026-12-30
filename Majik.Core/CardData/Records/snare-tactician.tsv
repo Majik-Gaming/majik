@@ -1,0 +1,4 @@
+card	line	proved by	text
+Snare Tactician	hash	0131341963d4d60b	
+Snare Tactician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/3
+Snare Tactician	1	family:triggered(watched-event;Whenever you cycle a card^ tap target creature an opponent controls.)	Whenever you cycle a card, tap target creature an opponent controls.

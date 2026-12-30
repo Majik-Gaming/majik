@@ -170,9 +170,14 @@ public static class SpellDefinitionResolverFactory
 
         // CR 118.8, 118.9d: all ways of casting this face include its required payments.
         definition ??= Game.Casting.CastDefinitions.OrPermanent(card, null);
-        return definition is null ? null : definition with
+        if (definition is null) return null;
+        // CR 107.3a: an X that only the life paid sizes is announced with the cast and is no part of the mana.
+        var lifeX = cast.Costs.Any(cost => cost is CostDef.LifeX);
+        return definition with
         {
             AdditionalCosts = [.. definition.AdditionalCostsOrEmpty, .. cast.Costs.Select(cost => cost.AsAdditionalCost())],
+            HasVariableX = definition.HasVariableX || lifeX,
+            XInManaCost = !lifeX || definition.HasVariableX,
         };
     }
 

@@ -1005,6 +1005,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private static string PrintedAs(string keyword) => keyword switch
     {
         "Unblockable" => "can't be blocked",
+        "Uncounterable" => "can't be countered",
         "AttacksEachCombat" => "attacks each combat",
         "CantBlock" => "can't block",
         "CanBlockOnlyFlying" => "can block only creatures with flying",

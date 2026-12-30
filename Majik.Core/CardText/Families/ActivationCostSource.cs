@@ -14,6 +14,7 @@ internal static class ActivationCostSource
         if (cost is CostDef.Mana mana) return $"new CostDef.Mana({DefinitionLiterals.Literal(mana.Cost)})";
         if (cost is CostDef.Life life) return $"new CostDef.Life({DefinitionLiterals.Number(life.Amount)})";
         if (cost is CostDef.LifeForCommanderIdentity) return "new CostDef.LifeForCommanderIdentity()";
+        if (cost is CostDef.LifeX) return "new CostDef.LifeX()";
         if (cost is CostDef.TapSelf) return "new CostDef.TapSelf()";
         if (cost is CostDef.PutCounters put && ActivationCostRows.Placement.Accepts(put))
         {
