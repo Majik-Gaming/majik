@@ -157,6 +157,39 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
 
     // ── Triggers and recipients see all of it (CR 120.4, 603.2) ─────────
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LinkedDamageAffectsBothTargetsBeforePublishingEitherHit(bool fourSeats)
+    {
+        var extra = fourSeats ? new TestSeat() : null;
+        using var game = new TestGame(carol: extra, dave: extra);
+        var wall = Wall(game, game.Bob);
+        var seen = new List<(int, int)>();
+        game.Services.EventBus.Subscribe<DamageDealtEvent>(_ => seen.Add((game.Bob.LifeTotal, wall.MarkedDamage)));
+
+        await CastAsync(game, game.Alice, "Searing Blaze", "{R}{R}", game.Bob, wall);
+        await game.ResolveAsync();
+
+        Assert.Equal([(19, 1), (19, 1)], seen);
+    }
+
+    [Fact]
+    public async Task LinkedCreatureUsesTheWalkersControllerAsItLeft()
+    {
+        using var game = new TestGame();
+        var walker = (Permanent)await game.EnterAsync(game.Alice, "Karn Liberated");
+        var wall = Wall(game, game.Bob);
+        using (game.Game.EnterScope())
+            game.Services.Effects.Register(ControlEffects.Gain(walker, game.Bob));
+        await CastAsync(game, game.Alice, "Searing Blaze", "{R}{R}", walker, wall);
+        await CastAsync(game, game.Alice, "Beast Within", "{2}{G}", walker);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, walker.Zone);
+        Assert.Equal(1, wall.MarkedDamage);
+    }
+
     [Fact]
     public async Task AtTheFirstDamageEvent_EveryCreatureHasBeenDealtItsDamage()
     {

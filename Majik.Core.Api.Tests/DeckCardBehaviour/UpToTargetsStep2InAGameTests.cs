@@ -541,6 +541,28 @@ public sealed class DrakusethInAGameTests
 
     private static List<TargetRequest> Asked(TestGame game) => game.Script(game.Alice).TargetRequestsSeen;
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheFirstDamageEventSeesBothRecipientsDamaged(bool fourSeats)
+    {
+        var extra = fourSeats ? UpToGame.Seat() : null;
+        using var game = new TestGame(UpToGame.Seat(), UpToGame.Seat(), carol: extra, dave: extra);
+        var drakuseth = On(game, game.Alice, Drakuseth);
+        var first = On(game, game.Bob, "Colossal Dreadmaw");
+        var second = On(game, game.Bob, "Wall of Stone");
+        var seen = new List<(int, int)>();
+        game.Services.EventBus.Subscribe<DamageDealtEvent>(e =>
+        {
+            if (e.SourceCard == drakuseth && e.TargetCard is not null)
+                seen.Add((first.MarkedDamage, second.MarkedDamage));
+        });
+
+        await Attacks(game, drakuseth, [first], [second]);
+
+        seen.Should().Equal((4, 3), (4, 3));
+    }
+
     [Fact]
     [Validates(Drakuseth, 2)]
     public async Task Rule601_2c_FourToTheFirstTarget_AndThreeToEachOfTwoOthers()
