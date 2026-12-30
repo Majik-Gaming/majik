@@ -107,13 +107,9 @@ public sealed class EvokeLinesInAGameTests(ITestOutputHelper output)
         var commander = Assert.Single(game.CommandersOf(game.Bob));
         game.Services.Zones.MoveCard(commander, ZoneType.Command, ZoneType.Graveyard);
         var other = game.Place(game.Bob, "Opt", ZoneType.Graveyard);
-        var asked = false;
-        game.Script(game.Bob).OtherDeclarativeYesNoAnswer = question =>
-        {
-            if (!question.Contains("instead of your library", StringComparison.Ordinal)) return false;
-            asked = true;
-            return true;
-        };
+        var owner = game.Script(game.Bob);
+        owner.QueueYesNo(false); // Leave it in the graveyard until the library move.
+        owner.QueueYesNo(true);
         game.Script(game.Alice).OtherTargets = _ => [game.Bob];
         var card = game.Place(game.Alice, "Endurance", ZoneType.Hand);
         game.SetTurn(game.Alice);
@@ -121,7 +117,9 @@ public sealed class EvokeLinesInAGameTests(ITestOutputHelper output)
         Assert.True(await game.CastAsync(game.Alice, card));
         await game.ResolveAsync();
 
-        Assert.True(asked);
+        Assert.Collection(owner.YesNoAsked,
+            question => Assert.Contains("from your graveyard", question, StringComparison.Ordinal),
+            question => Assert.Contains("instead of your library", question, StringComparison.Ordinal));
         Assert.Equal(ZoneType.Command, commander.Zone);
         Assert.Equal(ZoneType.Library, other.Zone);
     }
