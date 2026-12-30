@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "PickYourPoison", "name": "Pick Your Poison",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Each opponent sacrifices an artifact of their choice.", "targets": [],
+          "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "HasCardType", "type": "Artifact"}}
+        },
+        {
+          "text": "Each opponent sacrifices an enchantment of their choice.", "targets": [],
+          "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "HasCardType", "type": "Enchantment"}}
+        },
+        {
+          "text": "Each opponent sacrifices a creature with flying of their choice.", "targets": [],
+          "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "flying"}
+          ]}}
+        }
+      ]
+    }}
+  }]}
+}

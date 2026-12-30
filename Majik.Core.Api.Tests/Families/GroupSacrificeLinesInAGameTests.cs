@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -10,7 +11,8 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>"Each opponent sacrifices a [kind] of their choice" (CR 101.4, 701.21a), mode by mode of the printed cards.</summary>
+/// <summary>"Each opponent sacrifices a [kind] of their choice" mode by mode of the printed cards, and "each player sacrifices
+/// all permanents they control that are one or more colors" (CR 101.4, 701.21a).</summary>
 public sealed class GroupSacrificeLinesInAGameTests
 {
     private const string Edict = "Sheoldred's Edict";
@@ -96,6 +98,75 @@ public sealed class GroupSacrificeLinesInAGameTests
         await Cast(game, Poison, 0, "G");
 
         myr.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 701.21a: the player who sacrifices chooses, and a sacrificed token is known as one (CR 111.7).
+    [Fact]
+    public async Task TheOpponentChoosesWhichCreatureToGiveUp()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var bears = Put(game, game.Bob, "Grizzly Bears");
+        var chosen = Put(game, game.Bob, "Hill Giant");
+        var token = Put(game, game.Bob, "token");
+        var sacrificed = game.Record<PermanentSacrificedEvent>();
+        game.Script(game.Bob).QueueChoice(offered => [chosen]);
+
+        await Cast(game, Edict, 0, "1B");
+
+        chosen.Zone.Should().Be(ZoneType.Graveyard);
+        bears.IsPresentOnBattlefield.Should().BeTrue();
+        token.IsPresentOnBattlefield.Should().BeTrue();
+        sacrificed.Should().ContainSingle().Which.Should().Match<PermanentSacrificedEvent>(
+            e => e.SacrificedCard == chosen && e.SacrificingPlayer == game.Bob && !e.WasToken);
+    }
+
+    // CR 101.4, 105.2, 701.21a: every permanent with a color, the caster's too; colorless ones and uncolored lands stay.
+    [Fact]
+    public async Task AllIsDustTakesEveryColoredPermanentOfEveryPlayer()
+    {
+        foreach (var seats in new[] { 2, 4 })
+        {
+            using var size = TestGame.AtLeastSeats(seats);
+            using var game = new TestGame();
+            game.SetTurn(game.Alice);
+            var colored = game.Players.SelectMany(player => new[] { "Grizzly Bears", "Glorious Anthem", "token" }
+                .Select(name => Put(game, player, name))).ToArray();
+            var colorless = game.Players.SelectMany(player => new[] { "Memnite", "Mind Stone", "Plains" }
+                .Select(name => Put(game, player, name))).ToArray();
+            var sacrificed = game.Record<PermanentSacrificedEvent>();
+
+            await CastAllIsDust(game);
+
+            colored.Should().OnlyContain(permanent => !permanent.IsPresentOnBattlefield);
+            colorless.Should().OnlyContain(permanent => permanent.IsPresentOnBattlefield);
+            sacrificed.Should().HaveCount(colored.Length);
+            sacrificed.Count(e => e.WasToken).Should().Be(seats);
+        }
+    }
+
+    // CR 603.10a: the permanents leave at once, so each one that watches for a death sees the others die.
+    [Fact]
+    public async Task AllIsDustsCreaturesDieTogether()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        Put(game, game.Alice, "Blood Artist");
+        game.Script(game.Alice).OtherTargets = _ => [game.Bob];
+        Put(game, game.Bob, "Grizzly Bears");
+
+        await CastAllIsDust(game);
+        await game.ResolveAsync();
+
+        game.Alice.LifeTotal.Should().Be(22, "Blood Artist sees its own death and the other");
+    }
+
+    private static async Task CastAllIsDust(TestGame game)
+    {
+        var card = game.Place(game.Alice, "All Is Dust", ZoneType.Hand);
+        game.AddMana(game.Alice, "7");
+        (await game.CastAsync(game.Alice, card)).Should().BeTrue();
+        await game.ResolveAsync();
     }
 
     private static async Task Cast(TestGame game, string name, int mode, string mana)
