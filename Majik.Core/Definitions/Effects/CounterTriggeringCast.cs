@@ -19,6 +19,9 @@ public abstract partial record EffectDef
         // The ability keeps the exact spell its event named, the same as a copy of it does.
         internal override bool NamesTriggeringCast => true;
 
+        internal override string CastInstructionOnStack(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            CardText.Families.CounterCastRow.Words;
+
         internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) => "new EffectDef.CounterTriggeringCast()";
 
         internal override ValueTask Resolve(EffectContext context)

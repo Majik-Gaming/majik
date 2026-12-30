@@ -205,6 +205,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// target artifact"; null for an instruction no trigger offers.</summary>
     internal virtual string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => null;
 
+    /// <summary>The action shown after a cast event on the stack (CR 113.3c, 603.1), when available.</summary>
+    internal virtual string? CastInstructionOnStack(IReadOnlyList<Targeting.TargetSpec> targets) => null;
+
     /// <summary>The same power, toughness or keyword change about <paramref name="who"/>: only the changes of
     /// <c>TurnChangeRows</c> have it.</summary>
     internal virtual EffectDef ChangeAbout(Affected who) =>
