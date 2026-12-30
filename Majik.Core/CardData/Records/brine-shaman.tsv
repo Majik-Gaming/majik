@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brine Shaman	hash	f724c814cefa5863	
+Brine Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Cleric Shaman 1/1
+Brine Shaman	1	family:pump-activation(target;{T}%2C Sacrifice a creature: Target creature gets +2/+2 until end of turn.)	{T}, Sacrifice a creature: Target creature gets +2/+2 until end of turn.
+Brine Shaman	2	family:simple-activation(counter;{1}{U}{U}%2C Sacrifice a creature: Counter target creature spell.)	{1}{U}{U}, Sacrifice a creature: Counter target creature spell.

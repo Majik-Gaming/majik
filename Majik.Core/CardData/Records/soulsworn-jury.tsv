@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soulsworn Jury	hash	c6ab410481f66e1b	
+Soulsworn Jury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spirit 1/4
+Soulsworn Jury	1	family:combat-keyword(defender)	Defender
+Soulsworn Jury	2	family:simple-activation(counter;{1}{U}%2C Sacrifice this creature: Counter target creature spell.)	{1}{U}, Sacrifice this creature: Counter target creature spell.

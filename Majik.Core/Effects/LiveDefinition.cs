@@ -289,7 +289,7 @@ internal static partial class LiveDefinition
             : AnyMatches(bearer.Attachments, f.Attachment, scope)),
         ObjectFilter.IsAttackingAlone => obj is Permanent attacker && CombatStatus.Of(attacker)?.IsAttackingAlone(attacker) == true,
         ObjectFilter.BlocksSource => obj is Permanent blocker && (scope.TargetSource ?? scope.Source?.Ref) is { } source
-            && CombatStatus.Of(blocker)?.AttackerRefsBlockedBy(blocker).Contains(source) == true,
+            && CombatStatus.Of(blocker)?.IsBlocking(blocker, source) == true,
         ObjectFilter.IsCommander => (obj.Controller ?? obj.Owner)?.Game?.Commanders.IsCommander(obj) == true,
         ObjectFilter.ExactPt f => obj is Permanent creature && creature.IsEffectivelyCreature()
             && creature.GetEffectivePower() == f.Power && creature.GetEffectiveToughness() == f.Toughness,

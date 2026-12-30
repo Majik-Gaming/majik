@@ -211,6 +211,8 @@ public sealed class EntersTriggerLookBackInventoryTests
             var result = await CounterThenCastInventoryGame.Play(name, leaveAtOnce);
             return (true, ZoneType.Hand.ToString(), result.Destination.ToString(), "", result.Destination == ZoneType.Exile);
         }
+        if (await CounterStackEffectGame.PlayForInventory(name, leaveAtOnce) is { } countered)
+            return (true, "waiting", countered ? "countered" : "waiting", "", false);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var oracle = SelfAsTilde(name, row.OracleText ?? "");
         // CR 603.2, 603.6a. Measure the entry before a separate trigger reacts to its draw or discard.

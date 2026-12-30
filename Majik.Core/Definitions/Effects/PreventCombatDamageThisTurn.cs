@@ -13,6 +13,9 @@ public abstract partial record EffectDef
     public sealed record PreventCombatDamageThisTurn(CardSubtype? ExceptSubtype) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Protection | BotIntent.CombatTrick;
+        internal override bool HasInstructionValue => ExceptSubtype is null;
+        internal override int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
+            Func<Permanent, bool>? givesUp) => Players.Agents.InteractionWorth.Fog(game, givesUp);
 
         // With a subtype excepted it may be cast in the caster's own attack.
         public override CastMoment? DescribeCastMoment() =>

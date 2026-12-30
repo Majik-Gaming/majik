@@ -47,7 +47,7 @@ internal sealed class TargetColorConditionSpellRow : SpellInstructionRow
         try
         {
             instruction = then is EffectDef.CounterSpell
-                ? new CounterSpellRow().Render(new SpellDef(spell.Targets, then))
+                ? CounterInstructionRow.PrintTarget(spell.Targets[0])
                 : EffectDef.Modal.CreateMode(spell.Targets, then).Text.TrimEnd('.');
         }
         catch (InvalidOperationException) { return null; }

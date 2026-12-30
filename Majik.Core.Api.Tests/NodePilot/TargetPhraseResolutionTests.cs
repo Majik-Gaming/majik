@@ -84,8 +84,11 @@ public sealed class TargetPhraseResolutionTests
         wrong.GetEffectivePower().Should().Be(2);
     }
 
-    [Fact]
-    public async Task ReturningToCombatDoesNotRestoreTheOriginalSourceObject_CR400_7()
+    // CR 608.2b, 608.2h: the source that left is judged as it last was, blocked or already out of combat (CR 506.4).
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 2)]
+    public async Task ReturningToCombatDoesNotRestoreTheOriginalSourceObject_CR400_7(bool leftCombatFirst, int power)
     {
         using var game = new TestGame();
         var source = Bearer(game, "Target creature blocking this creature");
@@ -97,15 +100,18 @@ public sealed class TargetPhraseResolutionTests
         (await game.ActivateAsync(game.Alice, ability, target)).Should().BeTrue();
 
         var chooser = new TargetChooser(game.Alice, source) { SourceObject = source.Ref };
+        if (leftCombatFirst)
+            using (game.Game.EnterScope()) source.RemoveFromCombat();
         ScenarioKit.Leave(game, source);
         game.Services.Zones.MoveCardTo(source, ZoneType.Battlefield);
         LiveAttack.Declare(game.Alice, game.Bob, source);
         LiveAttack.Block(target, source);
         Majik.Core.Game.SpellCastFlow.ModeUnavailableReasons(1, ability.TargetRequests, game.Context(game.Alice), chooser)
-            .Single().Should().NotBeNull("the later incarnation cannot supply a target for the original source's mode");
+            .Single().Should().Match<string?>(reason => reason == null != leftCombatFirst,
+                "the later incarnation cannot supply a target for the original source's mode");
         await game.ResolveAsync();
 
-        target.GetEffectivePower().Should().Be(2);
+        target.GetEffectivePower().Should().Be(power);
     }
 
     [Fact]

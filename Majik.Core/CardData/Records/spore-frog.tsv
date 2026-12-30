@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spore Frog	hash	de1ef87e4f0b2ad9	
+Spore Frog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Frog 1/1
+Spore Frog	1	family:simple-activation(prevent-combat-damage;Sacrifice this creature: Prevent all combat damage that would be dealt this turn.)	Sacrifice this creature: Prevent all combat damage that would be dealt this turn.

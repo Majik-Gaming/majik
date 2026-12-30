@@ -30,6 +30,9 @@ public abstract partial record EffectDef
             : writer.Using("Majik.Core.Zones", $"new EffectDef.CounterSpell({Slot}, ZoneType.{Destination})");
 
         internal override BotIntent Intent => BotIntent.Counter;
+        internal override bool HasInstructionValue => Destination == ZoneType.Graveyard;
+        internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
+            candidate is IStackObject target ? InteractionWorth.Counter(game, target) : null;
 
         internal override int? CastPaymentValue(Game.GameContext game, ICard card, Game.SpellDefinition spell)
         {

@@ -8,6 +8,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.StateMachine;
 using Majik.Core.Services;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -39,7 +40,10 @@ internal static partial class TargetedRemovalActivationGame
 
         internal bool Sorcery => Timing.Contains("as a sorcery", StringComparison.Ordinal);
 
-        internal bool SacrificesSource => ActivationCostGame.SacrificesSource(Costs);
+        internal ChosenCost? Counted => Costs.Select(PrintedActivation.ChosenOf).FirstOrDefault(cost => cost is
+            { Kind: "tap" or "sacrifice" });
+        internal bool SacrificesSource => Counted is not { Kind: "sacrifice" } && ActivationCostGame.SacrificesSource(Costs);
+        internal bool BlocksSource => Words.Contains(" blocking this creature", StringComparison.Ordinal);
 
         internal string? Fodder => ActivationCostGame.FodderNoun(Costs);
 
@@ -50,6 +54,8 @@ internal static partial class TargetedRemovalActivationGame
     /// <summary>What the printed target words name, among the permanents there are.</summary>
     internal static IReadOnlyList<Permanent> Named(TestGame game, Player you, Permanent source, string words)
     {
+        var blocksSource = words.Contains(" blocking this creature", StringComparison.Ordinal);
+        if (blocksSource) words = words.Replace(" blocking this creature", "", StringComparison.Ordinal);
         var another = words.StartsWith("another ", StringComparison.Ordinal);
         if (another) words = words["another ".Length..];
         if (words.StartsWith("up to one ", StringComparison.Ordinal)) words = words["up to one ".Length..];
@@ -61,6 +67,7 @@ internal static partial class TargetedRemovalActivationGame
         if (token) words = words[..^" token".Length];
         return [.. TargetedRemovalSpellGame.Named(game, you, words).Where(p =>
             (!another || !ReferenceEquals(p, source)) && (!yours || ReferenceEquals(p.Controller, you))
+            && (!blocksSource || game.Game.Combat?.BlockersOf(source).Contains(p) == true)
             && (!countered || p.Counters.HasAny) && (!token || p.IsToken))];
     }
 
@@ -118,7 +125,15 @@ internal static partial class TargetedRemovalActivationGame
         var foeTurn = printed.Timing.Length == 0;
         var foe = game.Players.First(p => !ReferenceEquals(p, you));
         game.SetTurn(you);
-        await TargetedRemovalSpellGame.Board(game, twist == Twist.YouAttack ? foe : you, foeTurn || printed.Combat);
+        await TargetedRemovalSpellGame.Board(game, twist == Twist.YouAttack ? foe : you, !printed.BlocksSource && (foeTurn || printed.Combat));
+        if (printed.BlocksSource)
+        {
+            game.SetTurn(you, StepStateType.DeclareBlockers);
+            var other = (Permanent)game.Place(you, "Grizzly Bears");
+            LiveAttack.Declare(you, foe, source, other);
+            LiveAttack.Block((Permanent)game.Place(foe, "Hill Giant"), source);
+            LiveAttack.Block((Permanent)game.Place(foe, "Grizzly Bears"), other);
+        }
         Extras(game, printed.Words);
         // CR 108.3: the owner and the controller are told apart by one permanent each way.
         if (printed.Words.EndsWith(" you own", StringComparison.Ordinal))
@@ -135,6 +150,9 @@ internal static partial class TargetedRemovalActivationGame
         var fodder = printed.Fodder is { } noun ? ActivationCostGame.Fodder(game, you, noun) : null;
         ICard? discard = printed.Costs.Contains("Discard a card") ? game.Place(you, "Forest", ZoneType.Hand) : null;
         var mana = ActivationCostGame.Mana(printed.Costs);
+        var chosen = printed.Counted is { } payment
+            ? Enumerable.Range(0, payment.Count).Select(i => TapNouns.Fodder(game, you, payment.Noun, i)).ToArray()
+            : [];
 
         var named = Named(game, you, source, printed.Words);
         named.Should().NotBeEmpty($"the board has something \"{printed.Words}\" names");
@@ -149,6 +167,7 @@ internal static partial class TargetedRemovalActivationGame
         {
             if (mana.Length > 0) ManaPayment.Add(game, you, ManaPayment.Pay(mana, 0, 0).Units);
             if (fodder is not null) game.Script(you).QueueChoice(_ => [fodder]);
+            if (chosen.Length > 0) game.Script(you).QueueChoice(candidates => [.. chosen.Where(candidates.Contains)]);
         }
 
         if (printed.Timing.Contains("sorcery", StringComparison.Ordinal)
@@ -179,8 +198,11 @@ internal static partial class TargetedRemovalActivationGame
 
         // CR 601.2h: the printed costs, and no other, are paid before anything resolves.
         you.ManaPool.Total.Should().Be(0, line);
-        untapped.Where(p => p.Zone == ZoneType.Battlefield && p.IsTapped).Select(p => p.Name).Should()
-            .BeEmpty($"the mana added pays \"{line}\" exactly, so nothing is tapped for more");
+        var paidByTapping = printed.Counted is { Kind: "tap" } ? chosen : [];
+        untapped.Where(p => p.Zone == ZoneType.Battlefield && p.IsTapped).Should()
+            .BeEquivalentTo(paidByTapping, "only the chosen permanents are tapped for the written cost");
+        if (printed.Counted is { Kind: "sacrifice" })
+            chosen.Should().OnlyContain(permanent => permanent.Zone == bin, "the chosen permanents have already paid");
         if (printed.SacrificesSource) source.Zone.Should().NotBe(ZoneType.Battlefield, "the source is sacrificed");
         else source.IsTapped.Should().Be(printed.Costs.Contains("{T}"), line);
         fodder?.Zone.Should().NotBe(ZoneType.Battlefield, "the chosen permanent is sacrificed");
@@ -204,12 +226,13 @@ internal static partial class TargetedRemovalActivationGame
         }
 
         await game.ResolveAsync();
+        // It blocked the source when that left, which is what counts for its ability (CR 608.2b, 608.2h).
         if (replaced && !picked.IsToken) picked.Zone.Should().Be(bin, line);
-        if (replaced && picked.IsToken) picked.Zone.Should().NotBe(ZoneType.Battlefield, line);
-        if (!replaced) Removed(picked, printed);
+        else if (replaced) picked.Zone.Should().NotBe(ZoneType.Battlefield, line);
+        else Removed(picked, printed);
 
         // Everything else stays, but an Aura that lost what it enchanted (CR 704.5m).
-        var paid = new[] { printed.SacrificesSource ? source : null, fodder };
+        var paid = new[] { printed.SacrificesSource ? source : null, fodder }.Concat(chosen);
         before.Where(p => !ReferenceEquals(p, picked) && !paid.Contains(p) && p.Zone != ZoneType.Battlefield
             && !p.HasSubtype(CardSubtype.Aura)).Select(p => p.Name).Should().BeEmpty(line);
     }

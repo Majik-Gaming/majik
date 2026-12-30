@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spore Flower	hash	7c8945bdedabe223	
+Spore Flower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Fungus 0/1
+Spore Flower	1	family:triggered(marker-counter;At the beginning of your upkeep^ put a spore counter on ~.)	At the beginning of your upkeep, put a spore counter on this creature.
+Spore Flower	2	family:simple-activation(prevent-combat-damage;Remove three spore counters from this creature: Prevent all combat damage that would be dealt this turn.)	Remove three spore counters from this creature: Prevent all combat damage that would be dealt this turn.
