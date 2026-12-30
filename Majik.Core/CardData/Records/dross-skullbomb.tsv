@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dross Skullbomb	hash	26ac91040a3ba791	
+Dross Skullbomb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Dross Skullbomb	1	family:sacrifice-source-fixed-draw({1};1;untapped;artifact)	{1}, Sacrifice this artifact: Draw a card.
+Dross Skullbomb	2	family:joined-activation(;{2}{B}%2C Sacrifice this artifact: Return target creature card from your graveyard to your hand. Draw a card. Activate only as a sorcery.)	{2}{B}, Sacrifice this artifact: Return target creature card from your graveyard to your hand. Draw a card. Activate only as a sorcery.

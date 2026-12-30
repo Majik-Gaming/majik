@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "HazelsNocturne", "name": "Hazel's Nocturne",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "to": "Hand"
+        }},
+        {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 2}, "join": "Sentence"},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+      ]},
+      "targets": [{
+        "description": "up to two target creature cards from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        },
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

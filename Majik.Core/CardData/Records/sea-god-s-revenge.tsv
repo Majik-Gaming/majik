@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sea God's Revenge	hash	b8518e9021c570f5	
+Sea God's Revenge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Sorcery
+Sea God's Revenge	1	family:ordered-steps-spell(return up to three target creatures your opponents control to their owners' hands. Scry 1)	Return up to three target creatures your opponents control to their owners' hands. Scry 1.

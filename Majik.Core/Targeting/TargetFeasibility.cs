@@ -66,8 +66,10 @@ public static class TargetFeasibility
             {
                 var mine = Candidates(requests[i]);
                 var theirs = Candidates(requests[other]);
-                if (mine.Count == 0)
+                if (mine.Count == 0 && requests[i].ReadsItsPhrase)
                     mine = TargetEvaluator.Candidates(requests[i].Spec with { Filter = requests[other].Spec.Filter }, ctx, who);
+                else if (!requests[i].ReadsItsPhrase && mine.Count < requests[i].MinTargets)
+                    return false;
                 var distinct = mine.Concat(theirs).Distinct(ReferenceEqualityComparer.Instance).Count();
                 if (distinct < requests[i].MinTargets + requests[other].MinTargets) return false;
             }

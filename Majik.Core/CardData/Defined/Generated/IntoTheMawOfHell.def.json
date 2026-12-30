@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "IntoTheMawOfHell", "name": "Into the Maw of Hell",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "DealDamage", "amount": 13, "recipient": {"$type": "Target", "slot": 1}},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "target land",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+        },
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }
+      ]
+    }
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Revive the Shire	hash	e121f0ca039b3dc8	
+Revive the Shire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Revive the Shire	1	family:ordered-steps-spell(return target permanent card from your graveyard to your hand. Create a Food token)	Return target permanent card from your graveyard to your hand. Create a Food token.

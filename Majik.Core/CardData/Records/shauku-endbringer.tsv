@@ -1,0 +1,7 @@
+card	line	proved by	text
+Shauku, Endbringer	hash	da96ccd894aeceba	
+Shauku, Endbringer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Legendary Creature — Vampire 5/5
+Shauku, Endbringer	1	family:combat-keyword(flying)	Flying
+Shauku, Endbringer	2	family:conditional-combat-restriction(attack-if;there's another creature on the battlefield)	Shauku can't attack if there's another creature on the battlefield.
+Shauku, Endbringer	3	family:triggered(watched-event;At the beginning of your upkeep^ you lose 3 life.)	At the beginning of your upkeep, you lose 3 life.
+Shauku, Endbringer	4	family:joined-activation(;{T}: Exile target creature and put a +1/+1 counter on Shauku.)	{T}: Exile target creature and put a +1/+1 counter on Shauku.

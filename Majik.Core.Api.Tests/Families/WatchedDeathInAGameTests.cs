@@ -293,6 +293,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     {
         if (TriggeredLineFamily.Frame(printed) is { } attachment && AttachSourceInstructionGame.MoveOf(attachment) is not null)
             return AttachSourceInstructionGame.PlayReading(game, printed, attachment, frame, sourceLeaves);
+        if (JoinedBoardTrigger.Read(TriggeredLineProof.Line(printed)) is { } joined)
+        {
+            var fixture = CardDefinition.Creature("Fixture Source", "", 2, 8);
+            if (joined.AimsAtAnArtifact) fixture.WithType(CardType.Artifact);
+            if (frame is not null) fixture.WithAbility(frame);
+            var source = DefinitionBuild.Build(fixture.Build(), game.Alice);
+            return joined.Play(game, game.Alice, () => (Permanent)game.Place(game.Alice, source),
+                () => (Permanent)game.Enter(game.Alice, source), sourceLeaves, doubled);
+        }
         if (ProductLine(printed) is { } product)
         {
             var fixture = product.ControlCondition == YouControlConditionGame.ExactlyOneCreature
@@ -651,6 +660,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
                     await AttachSourceInstructionGame.PlayCard(game, at, card, lines[i].Reading, attachment);
+                    continue;
+                }
+                if (JoinedBoardTrigger.Read(TriggeredLineProof.Line(lines[i].Reading)) is { } joined)
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await joined.Play(game, at.You, () => at.Put(card), () => TriggeredLineProofTests.Entry(game, at, card));
                     continue;
                 }
                 if (ProductLine(lines[i].Reading) is { } product)
