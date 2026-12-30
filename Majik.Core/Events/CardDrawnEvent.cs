@@ -24,6 +24,9 @@ public class CardDrawnEvent : GameEvent
     /// </summary>
     public int Ordinal { get; }
 
+    /// <summary>The first card the player drew in this draw step of theirs (CR 504.1), however it was drawn.</summary>
+    public bool FirstOfDrawStep { get; init; }
+
     public CardDrawnEvent(ICard card, Players.Player player, int ordinal)
         : base()
     {

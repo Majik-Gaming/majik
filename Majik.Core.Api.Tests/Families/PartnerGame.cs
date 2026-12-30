@@ -60,7 +60,7 @@ internal static class PartnerGame
         var (you, owner) = (table.You, table.Owner);
         // What a commander does as it enters is its other line's proof.
         game.Services.Triggers.AddAbilitySuppression(game, ability => ability is TriggeredAbility
-            { Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.EntersOrWatched } });
+            { Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.EntersOrWatched { Watched: TriggerDef.SpellCast } } });
         var pair = game.CommandersOf(owner);
         pair.Select(c => c.Name).Should().Equal(name, partner);
         pair.Should().OnlyContain(c => c.Zone == ZoneType.Command, "CR 903.6: both start in the command zone");

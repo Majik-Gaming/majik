@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "PricklyMarmoset", "name": "Prickly Marmoset",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Monkey"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerCycles", "who": "You"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

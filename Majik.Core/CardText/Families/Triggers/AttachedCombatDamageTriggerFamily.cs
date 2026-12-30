@@ -2,10 +2,10 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>The combat hit to a player by the attachment's host (CR 301.5f, 303.4m, 510.2).</summary>
+/// <summary>The damage to a player by the attachment's host (CR 120.3, 301.5f, 303.4m, 510.2): "combat" or any, and to
+/// a player or to an opponent.</summary>
 public sealed class AttachedCombatDamageTriggerFamily : INodeFamily<TriggerDef.AttachedCreatureHitsAPlayer>
 {
-    internal const string Suffix = " deals combat damage to a player";
     private const string Equipped = "equipped creature";
     private const string Enchanted = "enchanted creature";
     private const string Prefix = "Whenever ";
@@ -15,14 +15,29 @@ public sealed class AttachedCombatDamageTriggerFamily : INodeFamily<TriggerDef.A
     public Type NodeType => typeof(TriggerDef.AttachedCreatureHitsAPlayer);
     public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 301.5f", "CR 303.4m", "CR 510.2", "CR 603.3a");
 
-    public TriggerDef.AttachedCreatureHitsAPlayer? Read(Phrase phrase, IGrammar grammar) => phrase.Text switch
+    /// <summary>Every shape the family reads and prints.</summary>
+    internal static IEnumerable<TriggerDef.AttachedCreatureHitsAPlayer> Events()
     {
-        Prefix + Equipped + Suffix => new(Attachment.Equipped),
-        Prefix + Enchanted + Suffix => new(Attachment.Enchanted),
-        _ => null,
-    };
+        foreach (var attachment in (Attachment[])[Attachment.Equipped, Attachment.Enchanted])
+            foreach (var damage in (DealtDamage[])[DealtDamage.Combat, DealtDamage.Any])
+                foreach (var damaged in (TriggerPlayer[])[TriggerPlayer.APlayer, TriggerPlayer.AnOpponent])
+                    yield return new(attachment, damage, damaged);
+    }
 
-    internal static string Subject(Attachment attachment) => attachment == Attachment.Equipped ? Equipped : Enchanted;
+    public TriggerDef.AttachedCreatureHitsAPlayer? Read(Phrase phrase, IGrammar grammar)
+    {
+        var text = phrase.Text;
+        if (!text.StartsWith(Prefix, StringComparison.Ordinal) || !text.Contains(" damage to ", StringComparison.Ordinal))
+            return null;
+        foreach (var candidate in Events())
+            if (text == Prefix + WordsOf(candidate)) return candidate;
+        return null;
+    }
+
+    internal static string WordsOf(TriggerDef.AttachedCreatureHitsAPlayer node) =>
+        (node.Attachment == Attachment.Equipped ? Equipped : Enchanted)
+        + (node.Damage == DealtDamage.Combat ? " deals combat damage to " : " deals damage to ")
+        + (node.Damaged == TriggerPlayer.AnOpponent ? "an opponent" : "a player");
 
     public string Render(TriggerDef.AttachedCreatureHitsAPlayer node, IRenderer renderer) => Prefix + node.Words;
 }

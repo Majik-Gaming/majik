@@ -1,0 +1,5 @@
+card	line	proved by	text
+Murder of Crows	hash	f31d940237419cd7	
+Murder of Crows	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Bird 4/4
+Murder of Crows	1	family:combat-keyword(flying)	Flying
+Murder of Crows	2	family:triggered(watched-event;Whenever another creature dies^ you may draw a card. If you do^ discard a card.)	Whenever another creature dies, you may draw a card. If you do, discard a card.

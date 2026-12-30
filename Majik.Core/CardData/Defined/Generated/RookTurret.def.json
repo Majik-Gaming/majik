@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "RookTurret", "name": "Rook Turret",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Artifact"},
+          "another": true
+        },
+        "effect": {"$type": "DrawIfYouDoDiscard", "drawing": {"count": 1}, "discarding": {"count": 1}},
+        "optional": true
+      }
+    ]
+  }]}
+}

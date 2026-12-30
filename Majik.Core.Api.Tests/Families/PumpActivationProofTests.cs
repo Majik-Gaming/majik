@@ -148,12 +148,18 @@ public sealed partial class PumpActivationProofTests(ITestOutputHelper output)
 
     private static async Task PlayCard(string name, Variant variant)
     {
-        foreach (var reading in Family.LinesOf(name).Select(line => line.Reading).Distinct())
+        foreach (var (reading, text) in Family.LinesOf(name).Select(line => (line.Reading, line.Text)).Distinct())
         {
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
             var source = table.Put(name);
             var frame = PumpActivationFamily.From(reading)!;
+            // No fixed change to read off the definition: the amounts are read from the printed words.
+            if (TurnChangeRows.Of(frame.Effect) is null)
+            {
+                await PlayAnnouncedX(game, table.You, table.Foe, source, Ability(source, frame), frame, text);
+                continue;
+            }
             PumpBoard.Set(game, table.You, table.Foe);
             var run = new PumpGame(game, table.You, source, frame);
             run.PreparePayment();

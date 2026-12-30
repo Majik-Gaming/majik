@@ -65,10 +65,11 @@ public sealed class TargetCreatureGetsWriterTests
         Family.DefineSpell(read).Should().Be(Pump(power, toughness));
     }
 
-    // Sudden Strength's second paragraph is a second spell ability: it waits for #4625's step X.
+    // Sudden Strength draws after its pump: the two paragraphs are one spell, in printed order (CR 608.2c).
     [Fact]
-    public void ASecondSpellParagraph_IsStillRefused() =>
-        Refused(Pool("Sudden Strength")).Should().ContainSingle().Which.Should().Contain("a second spell ability");
+    public void ASecondSpellParagraphThatTargetsNothing_IsComposedAfterThePump() =>
+        DefinitionGenerator.Generate(Pool("Sudden Strength")).Card!.Definition.Faces[0].Spell!.Effect
+            .Should().BeOfType<EffectDef.Instructions>().Which.Steps.Should().HaveCount(2);
 
     [Theory]
     [InlineData("Target creature gets +X/+X until end of turn.")]

@@ -5,6 +5,7 @@ namespace Majik.Core.Tests.Definitions.Cases;
 internal sealed class FirstAttacksSelfCase : RecordCase<TriggerDef.FirstAttacksSelf>
 {
     protected override TriggerDef.FirstAttacksSelf Make() => new();
+    internal override IEnumerable<object> Different() => [new TriggerDef.FirstAttacksSelf("this creature")];
 }
 
 internal sealed class AttackingMostLifePlayerCase : RecordCase<ConditionDef.AttackingMostLifePlayer>

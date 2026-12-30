@@ -1,0 +1,36 @@
+# Cards that act when players draw or cycle, when a creature is exerted, that draw then discard, or that untap your lands now work.
+Ahn-Crop Crasher
+Champion of Rhonas
+Daring Saboteur
+Devoted Crop-Mate
+Drannith Healer
+Drannith Stinger
+Fleeting Aven
+Flourishing Fox
+Freyalise's Charm
+Insight
+Invigorating Boon
+Jeskai Elder
+Lamplighter of Selhoff
+Mindless Conscription
+Murder of Crows
+Niv-Mizzet, Parun
+Paradox Engine
+Prickly Marmoset
+Riddlesmith
+Rogue's Gloves
+Rook Turret
+Sage of the Falls
+Salvage Drone
+Shoal Kraken
+Skyswimmer Koi
+Snare Tactician
+Stadium Tidalmage
+Stoic Champion
+Temple Bell
+Transplant Theorist
+Unstoppable Plan
+Village Bell-Ringer
+Warped Researcher
+Wilderness Reclamation
+Windrider Wizard

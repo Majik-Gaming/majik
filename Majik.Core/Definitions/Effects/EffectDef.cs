@@ -221,4 +221,21 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The counter placement this is, with or without a follow-up that counts what it placed, or null: for bot
     /// activation choices.</summary>
     internal virtual PutCounters? CountersPlaced() => null;
+
+    /// <summary>The target slot of the player this is about, for a later step that names no subject (CR 608.2c).</summary>
+    internal virtual int? TargetPlayerSlot => null;
+
+    /// <summary>This instruction about the player of <paramref name="slot"/>; null where it is not about a target player.</summary>
+    internal virtual EffectDef? AboutTargetPlayer(int slot) => null;
+
+    /// <summary>The target slot whose permanent this changes and leaves where it is (CR 400.7), for a later "it".</summary>
+    internal virtual int? ChangedTargetSlot => null;
+
+    /// <summary>This change of the permanent of <paramref name="slot"/>, for "it" and "that creature"; null where a pronoun
+    /// does not carry it.</summary>
+    internal virtual EffectDef? OfEarlierTarget(int slot) => null;
+
+    /// <summary>The power and toughness change that takes an activation's announced X, with only what may stand beside it
+    /// (CR 107.3a); null where this is no such change.</summary>
+    internal virtual ModifyPt? AnnouncedPump() => null;
 }

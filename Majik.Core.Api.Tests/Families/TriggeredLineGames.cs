@@ -253,7 +253,13 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     private static int Number(Match match) =>
         int.Parse(match.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture);
 
-    [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters or is put into a graveyard from the battlefield|enters|attacks|dies"
+    private const string OtherPlayerCycles = "Whenever a player cycles a card";
+
+    private const string EntersAndJoined = @"When ~ enters and whenever "
+        + @"(?:an opponent draws a card except the first one they draw in each of their draw steps|you draw your third card each turn"
+        + @"|you cast [^,]+? spell(?: with mana value [^,]+)?)";
+
+    [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters or is put into a graveyard from the battlefield|enters|attacks for the first time each turn|attacks|dies"
         + @"|is put into a graveyard from the battlefield"
         + @"|deals combat damage to (?:a player|an opponent))"
         + @"|When you cycle this card"
@@ -262,12 +268,14 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|" + GraveyardDepartureEventGame.Head
         + @"|" + TriggeredLineGames.SacrificeHead + @"[^,]+"
         + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+| with mana value [^,]+)?"
-        + @"|When ~ enters and whenever you cast [^,]+? spell(?: with mana value [^,]+)?"
-        + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
+        + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card(?: except the first one they draw in each of their draw steps)?|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
+        + @"|" + EntersAndJoined
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
         + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
-        + @"|Whenever (?:enchanted|equipped) creature (?:attacks|deals combat damage to a player)"
+        + @"|Whenever (?:enchanted|equipped) creature (?:attacks|deals (?:combat )?damage to (?:a player|an opponent))"
+        + @"|" + OtherPlayerCycles
+        + @"|Whenever you cycle (?:a|another) card"
         + @"|When(?:ever)? [^,]+ becomes tapped"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|Whenever one or more goaded creatures attack"
@@ -285,7 +293,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?!each of up to X |.+ for each )(?<subject>.+)$")]
     private static partial Regex Puts();
 
-    [GeneratedRegex(@"^draw (?<n>a|two|three|four|five) cards?$")]
+    [GeneratedRegex(@"^(?:you )?draw (?<n>a|two|three|four|five) cards?$")]
     private static partial Regex Draw();
 
     [GeneratedRegex(@"^you (?<may>may )?gain (?<n>\d+) life$")]
@@ -1067,10 +1075,13 @@ internal static partial class TriggeredLineGames
         {
             case "When ~ enters":
                 return;
-            // CR 603.2: the entry was played above; the same ability triggers again for a cast.
-            case var joined when joined.StartsWith(EntersAndWhenever, StringComparison.Ordinal):
+            // CR 603.2: the entry was played above; the same ability triggers again for the other event.
+            case var joined when joined.StartsWith(EntersAndWhenever + "you cast ", StringComparison.Ordinal):
                 var second = words with { Trigger = "Whenever " + joined[EntersAndWhenever.Length..] };
                 await Cast(game, you, you, second, bearer, board, sourceLeaves);
+                return;
+            case var joined when joined.StartsWith(EntersAndWhenever, StringComparison.Ordinal):
+                await DrawsAfterEntry(game, you, foe, words, bearer, board, sourceLeaves);
                 return;
             case AttachedAttackEventGame.Equipped or AttachedAttackEventGame.Enchanted:
                 var host = board.Yours[0];
@@ -1080,7 +1091,7 @@ internal static partial class TriggeredLineGames
             case var tapHead when tapHead.EndsWith(" becomes tapped", StringComparison.Ordinal):
                 await PlayBecomesTapped(game, you, foe, words, bearer, board, sourceLeaves);
                 return;
-            case "Whenever ~ enters or attacks" or "Whenever ~ attacks":
+            case "Whenever ~ enters or attacks" or "Whenever ~ attacks" or "Whenever ~ attacks for the first time each turn":
                 await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves);
                 return;
             case WatchedEntersOrAttacksEventGame.Head:
@@ -1091,7 +1102,7 @@ internal static partial class TriggeredLineGames
                 if (!sourceLeaves)
                     await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, false, commander);
                 return;
-            case AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted:
+            case var attached when IsAttachedDamage(attached):
                 await Attack(game, you, foe, words, bearer, board, StepStateType.CombatDamage, sourceLeaves,
                     bearer.AttachedTo ?? throw new InvalidOperationException("The combat damage fixture needs an attached creature."));
                 return;
@@ -1106,6 +1117,14 @@ internal static partial class TriggeredLineGames
             case var expend when ExpendWords().Match(expend) is { Success: true } threshold:
                 await Expend(game, you, foe, words, bearer, board, int.Parse(threshold.Groups[1].Value,
                     System.Globalization.CultureInfo.InvariantCulture), sourceLeaves);
+                return;
+            case "Whenever a player cycles a card":
+                await Cycled(game, you, foe, words, bearer, board, sourceLeaves);
+                return;
+            case "Whenever you cycle a card" or "Whenever you cycle another card":
+                // CR 109.5: "you cycle" does not see another player's cycling.
+                await CyclesUnseen(game, foe);
+                await Cycled(game, you, you, words, bearer, board, sourceLeaves);
                 return;
             case LifeGainEventGame.Head:
                 await Happens(game, you, words, bearer, board, () => LifeGainEventGame.Gain(game, you, 5), sourceLeaves);
@@ -1163,13 +1182,21 @@ internal static partial class TriggeredLineGames
     [GeneratedRegex(@"^Whenever you expend (\d+)$")]
     private static partial Regex ExpendWords();
 
-    [GeneratedRegex(@"^Whenever (?<who>you draw|an opponent draws|a player draws) (?:a card|(?:your|their) (?<nth>\w+) card each turn)$")]
+    [GeneratedRegex(@"^Whenever (?<who>you draw|an opponent draws|a player draws) (?:a card(?<except> except the first one they draw in each of their draw steps)?|(?:your|their) (?<nth>\w+) card each turn)$")]
     private static partial Regex DrawHeads();
 
     // CR 121.1, 121.2: the drawer draws up to the card the words count, and no further.
     private static async Task Draw(TestGame game, Player drawer, Player you, TriggeredWords words, Permanent source, Board board,
         bool sourceLeaves, int nth)
     {
+        if (words.Trigger.Contains("except the first one they draw", StringComparison.Ordinal))
+        {
+            // The first card of the drawer's own draw step is not the event (CR 504.1).
+            game.Place(drawer, "Forest", ZoneType.Library);
+            game.SetTurn(drawer, StepStateType.Draw);
+            using (game.Game.EnterScope()) Majik.Core.Primitives.Fx.DrawCardsForTests(drawer, 1).Count.Should().Be(1);
+            game.Services.Triggers.PendingCount.Should().Be(0, "the draw step's first card is left out");
+        }
         game.SetTurn(you);
         for (var i = 0; i < nth; i++) game.Place(drawer, "Forest", ZoneType.Library);
         await Happens(game, you, words, source, board, () =>
@@ -1177,6 +1204,61 @@ internal static partial class TriggeredLineGames
             using var scope = game.Game.EnterScope();
             Majik.Core.Primitives.Fx.DrawCardsForTests(drawer, nth).Count.Should().Be(nth, "the cards are drawn");
         }, sourceLeaves);
+    }
+
+    private static async Task CyclesUnseen(TestGame game, Player other)
+    {
+        var card = game.Place(other, "Barren Moor", ZoneType.Hand);
+        game.Place(other, "Forest", ZoneType.Library);
+        KeywordLines.Give(game, other, "B");
+        game.SetTurn(other);
+        (await game.ActivateAsync(other, SelfCyclingInAGameTests.Cycling(card))).Should().BeTrue("the card is cycled");
+        game.Services.Triggers.PendingCount.Should().Be(0, "only your cycling is named");
+        await game.ResolveAsync();
+    }
+
+    // CR 702.29c, 603.2: the named player cycles a card; the ability resolves above the cycling one.
+    private static async Task Cycled(TestGame game, Player you, Player cycler, TriggeredWords words, Permanent source,
+        Board board, bool sourceLeaves)
+    {
+        var card = game.Place(cycler, "Barren Moor", ZoneType.Hand);
+        game.Place(cycler, "Forest", ZoneType.Library);
+        KeywordLines.Give(game, cycler, "B");
+        var targets = Chosen(words, board, source, you);
+        Target(game, you, words, targets, () => source);
+        if (words.Optional) game.Script(you).QueueYesNo(true);
+        game.SetTurn(you);
+        (await game.ActivateAsync(cycler, SelfCyclingInAGameTests.Cycling(card))).Should().BeTrue("the card is cycled");
+        await DefendingPlayerDamageInAGameTests.Announce(game, you);
+        if (sourceLeaves) Leave(game, source);
+        var before = Look(game, words, source, you, targets, [], board);
+        await SelfCyclingInAGameTests.ResolveNext(game, you);
+        Compare(game, you, words, before, Capture(game, words));
+        await game.ResolveAsync();
+    }
+
+    // CR 603.2, 603.6a: the entry was played above; now the other event of the same ability, with the draws before it that
+    // are not the ones it names.
+    private static async Task DrawsAfterEntry(TestGame game, Player you, Player foe, TriggeredWords words, Permanent source,
+        Board board, bool sourceLeaves)
+    {
+        var yours = words.Trigger.Contains("you draw", StringComparison.Ordinal);
+        var drawer = yours ? you : foe;
+        for (var i = 0; i < 5; i++) game.Place(drawer, "Forest", ZoneType.Library);
+        void Draws(int count)
+        {
+            using var scope = game.Game.EnterScope();
+            Majik.Core.Primitives.Fx.DrawCardsForTests(drawer, count).Count.Should().Be(count, "the cards are drawn");
+        }
+
+        // The first card of the drawer's own draw step, or their first two cards, are not the event.
+        game.SetTurn(drawer, yours ? StepStateType.PreCombatMain : StepStateType.Draw);
+        Draws(yours ? 2 : 1);
+        var none = Look(game, words, source, you, null, [], board);
+        await game.ResolveAsync();
+        Compare(game, you, words, none, Capture(game, words), firings: 0);
+        game.SetTurn(drawer, StepStateType.PreCombatMain);
+        await Happens(game, you, words, source, board, () => Draws(1), sourceLeaves);
     }
 
     private static async Task Cast(TestGame game, Player you, Player caster, TriggeredWords words, Permanent source, Board board, bool sourceLeaves)
@@ -1374,6 +1456,15 @@ internal static partial class TriggeredLineGames
         Compare(game, you, words, before, Capture(game, words));
     }
 
+    /// <summary>Whether the words name the damage the attached creature deals, combat or any (CR 120.3, 510.2).</summary>
+    internal static bool IsAttachedDamage(string trigger) =>
+        trigger is AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted
+            or AttachedDamageEventGame.Equipped or AttachedDamageEventGame.Enchanted
+            or AttachedDamageEventGame.AnOpponent or AttachedDamageEventGame.CombatToAnOpponent
+            or EnchantedCombatToAnOpponent;
+
+    private const string EnchantedCombatToAnOpponent = "Whenever enchanted creature deals combat damage to an opponent";
+
     private static readonly ConditionalWeakTable<Permanent, Permanent> Hosts = [];
 
     // CR 303.4, 301.5: what an Aura or an Equipment names as its host is what it is attached to.
@@ -1381,7 +1472,7 @@ internal static partial class TriggeredLineGames
     {
         var aura = source.GetEffectiveSubtypes().Contains(CardSubtype.Aura);
         if (!IsHost(words.Subject) && !aura
-            && words.Trigger is not (AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted)) return;
+            && !IsAttachedDamage(words.Trigger)) return;
         // CR 303.4c: an Aura that taps its host goes on one its enchant words allow, such as a creature without flying.
         var host = aura && words.Own is TapHostEffectGame
             ? board.Yours.First(p => AuraEnchant.CanEnchant(source, p))
@@ -1410,6 +1501,14 @@ internal static partial class TriggeredLineGames
             attackers.AddRange(step == StepStateType.CombatDamage && words.Counter is not null ? others.Take(2) : others);
         }
         game.SetTurn(you);
+        if (words.Trigger is AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted
+            or EnchantedCombatToAnOpponent)
+        {
+            // CR 120.3, 510.2: damage that is not combat damage is not the event.
+            using (game.Game.EnterScope()) Majik.Core.Primitives.Fx.DealDamageFrom(attacker, foe, 1);
+            await DefendingPlayerDamageInAGameTests.Announce(game, you);
+            game.Services.Stack.GetAll().Should().BeEmpty($"noncombat damage is not '{words.Trigger}'");
+        }
         DecisionLog? payments = null;
         if (!sourceLeaves && words.TapsToPay is { } tap && TapNouns.Names(tap.Noun, source))
         {

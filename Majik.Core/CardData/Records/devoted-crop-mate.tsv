@@ -1,0 +1,4 @@
+card	line	proved by	text
+Devoted Crop-Mate	hash	39ba0b7144e057ab	
+Devoted Crop-Mate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Warrior 3/2
+Devoted Crop-Mate	1	family:exert-as-it-attacks(return target creature card with mana value 2 or less from your graveyard to the battlefield)	You may exert this creature as it attacks. When you do, return target creature card with mana value 2 or less from your graveyard to the battlefield.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rook Turret	hash	540695d827581350	
+Rook Turret	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Artifact Creature — Construct 3/3
+Rook Turret	1	family:combat-keyword(flying)	Flying
+Rook Turret	2	family:triggered(watched-event;Whenever another artifact you control enters^ you may draw a card. If you do^ discard a card.)	Whenever another artifact you control enters, you may draw a card. If you do, discard a card.

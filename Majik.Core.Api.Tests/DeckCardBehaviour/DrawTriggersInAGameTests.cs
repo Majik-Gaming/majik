@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -22,6 +23,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
+[OwnCardRows("who draws after a change of controller, copies and replaced draws while draw triggers are pending")]
 public sealed class DrawTriggersInAGameTests
 {
     private const string Mastermind = "Faerie Mastermind";

@@ -8,7 +8,7 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record TriggerDef
 {
-    /// <summary>"When this creature enters and whenever [you cast a spell ...]": one ability with two events
+    /// <summary>"When this creature enters and whenever [a player draws a card ..., you cast a spell ...]": one ability with two events
     /// (CR 603.2), which triggers once for each event of either kind. It hands an instruction only what both events
     /// supply.</summary>
     public sealed record EntersOrWatched : TriggerDef
@@ -16,8 +16,8 @@ public abstract partial record TriggerDef
         public EntersOrWatched(TriggerDef watched, string? printedReference = null)
         {
             // The events whose games play the joined form.
-            if (watched is not SpellCast { Who: TriggerPlayer.You })
-                throw new ArgumentException("The joined form watches your casts.", nameof(watched));
+            if (watched is not (PlayerDraws or SpellCast { Who: TriggerPlayer.You }))
+                throw new ArgumentException("The joined form watches draws and your casts.", nameof(watched));
             Watched = watched;
             PrintedReference = printedReference;
         }
