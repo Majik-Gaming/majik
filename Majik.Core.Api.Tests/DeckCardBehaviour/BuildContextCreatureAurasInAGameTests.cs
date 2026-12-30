@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -25,6 +26,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// leaves (CR 611.3a, 400.7). Every Aura is cast or entered in a real game.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("what happens to each Aura's effect as it, its host or its controller leaves, changes hands or is copied")]
 public sealed class BuildContextCreatureAurasInAGameTests
 {
     private const string Cartouche = "Cartouche of Solidarity";
