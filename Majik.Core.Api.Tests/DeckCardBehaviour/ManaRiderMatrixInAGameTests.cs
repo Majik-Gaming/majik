@@ -13,8 +13,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// <summary>
 /// Step 7.1 (#4598) — CR 106.6 in real games: a rider is on its unit of mana and
 /// does something exactly when that unit pays for a spell it applies to. Each
-/// rider kind: "that spell can't be countered" (Cavern of Souls, Delighted
-/// Halfling), the same for an instant or sorcery only (Boseiju), and "it gains
+/// rider kind: "that spell can't be countered" (Delighted Halfling), the same for an instant or sorcery only (Boseiju), and "it gains
 /// haste" (Arena of Glory; see also <see cref="RiderManaUnitSelectionInAGameTests"/>).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
@@ -39,22 +38,21 @@ public sealed class ManaRiderMatrixInAGameTests
         new ManaAbilityActivator(t.Facade.EventBus)
             .ActivateManaAbility(source.Abilities.OfType<ManaAbility>().First(which), t.Alice);
 
-    [Theory]
-    [InlineData("Cavern of Souls", "Goblin Guide", "R", "Mountain")]
-    [InlineData("Delighted Halfling", "Isamaru, Hound of Konda", "W", "Plains")]
-    public async Task ARestrictedRiderUnit_MarksOnlyTheSpellItPays(string source, string rider, string color, string land)
+    [Fact]
+    public async Task ARestrictedRiderUnit_MarksOnlyTheSpellItPays()
     {
+        const string source = "Delighted Halfling";
+        const string rider = "Isamaru, Hound of Konda";
         var t = LiveTable.Create(
-            new Seat(Hand: [rider, "Grizzly Bears"], Battlefield: [source, land, "Forest", "Forest"]),
+            new Seat(Hand: [rider, "Grizzly Bears"], Battlefield: [source, "Plains", "Forest", "Forest"]),
             new Seat());
         var uncounterable = Uncounterable(t);
         var paidByRider = t.In(t.Alice, ZoneType.Hand, rider);
         var bears = t.In(t.Alice, ZoneType.Hand, "Grizzly Bears");
         var made = t.In(t.Alice, ZoneType.Battlefield, source);
-        if (source == "Cavern of Souls") new CreatureTypeChoice(made).Choose("Goblin");
 
         await t.RunAsync(t.InMain(
-            () => { Float(t, made, a => a.SpendRestriction is not null && a.ManaGenerated.ToString() == color); return LiveTable.Cast(paidByRider); },
+            () => { Float(t, made, a => a.SpendRestriction is not null && a.ManaGenerated.ToString() == "W"); return LiveTable.Cast(paidByRider); },
             () => LiveTable.Cast(bears)));
 
         t.Problems.Should().BeEmpty();

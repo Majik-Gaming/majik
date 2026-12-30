@@ -21,6 +21,7 @@ public sealed class SpellCostReductionFamilyWriterTests
     [Theory]
     [InlineData("Dragonspeaker Shaman", "2;Dragon", "new CostSpellFilter.Subtype(CardSubtype.Dragon)")]
     [InlineData("Enthusiastic Mechanaut", "1;artifact", "new CostSpellFilter.Type(CardType.Artifact)")]
+    [InlineData("Cloud Key", "1;of the chosen type", "new CostSpellFilter.ChosenType()")]
     [InlineData("Sapphire Medallion", "1;blue", "new CostSpellFilter.Color(ManaColor.Blue)")]
     [InlineData("Goreclaw, Terror of Qal Sisma", "2;creature with power 4 or greater",
         "new CostSpellFilter.CreaturePower(new ObjectFilter.PowerCompared(4, AtLeast: true))")]
@@ -163,7 +164,9 @@ public sealed class SpellCostReductionFamilyWriterTests
             frame with { Condition = CostCondition.OutsideCastersTurn },
             frame with { Operation = CostOperation.Increase },
             frame with { Filter = null },
-            frame with { Filter = new CostSpellFilter.ChosenType() },
+            frame with { Filter = new CostSpellFilter.Any() },
+            Frame(0, new CostSpellFilter.ChosenType()),
+            Frame(1, new CostSpellFilter.ChosenType(), eachSpell: true),
             frame with { Filter = new CostSpellFilter.Supertype(CardSupertype.Legendary) },
             frame with { SourceParagraph = new FaceParagraph(1, "Dragon spells you cast cost {1} less to cast.") },
             frame with { PrintedKeyword = CostKeyword.Affinity },

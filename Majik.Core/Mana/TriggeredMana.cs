@@ -108,7 +108,7 @@ internal static class TriggeredMana
         Array.Fill(previous, -1);
         for (var i = 0; compact && i < firings.Count; ++i)
         {
-            if (firings[i].Options.Count == 1 || firings[i].Rider != null) continue;
+            if (firings[i].Options.Count == 1 || firings[i].HasSideEffect) continue;
             for (var j = i - 1; j >= 0; j--)
                 if (Interchangeable(firings[i], firings[j])) { previous[i] = j; break; }
         }
@@ -142,7 +142,7 @@ internal static class TriggeredMana
     }
 
     private static bool Interchangeable(ManaFiring a, ManaFiring b) =>
-        b.Rider is null && a.Card?.Name == b.Card?.Name && a.Recipient == b.Recipient && a.Chooser == b.Chooser
+        !b.HasSideEffect && a.Card?.Name == b.Card?.Name && a.Recipient == b.Recipient && a.Chooser == b.Chooser
         && a.Restriction == b.Restriction && a.Duration == b.Duration && a.Options.SequenceEqual(b.Options);
 
     private static IReadOnlyList<ManaFiring> AfterAddition(ManaFiring firing, ManaCost output) =>
@@ -298,6 +298,17 @@ internal static class TriggeredMana
             snow: ManaUnit.IsSnowSource(firing.Card, firing.Recipient.Game, firing.Source),
             treasure: ManaUnit.IsTreasureSource(firing.Card, firing.Source), producer: firing.Card);
         var added = AfterAddition(firing, output);
+        if (firing.Damage is { } damage)
+        {
+            // CR 605.4a: damage is part of this resolution. A replacement can change
+            // the result beyond what cancelling the payment can restore.
+            var replacements = firing.Recipient.Game?.Services.Replacements;
+            var mayReplaceDamage = replacements is not null && (replacements.Has<Effects.DamageIntent>()
+                || replacements.Has<Effects.LifeLossIntent>() || replacements.Has<Effects.LifeGainIntent>()
+                || replacements.Has<Effects.PlayerCounterAddIntent>());
+            Primitives.Fx.DealDamageFrom(damage.Source, firing.Recipient, damage.Amount);
+            if (mayReplaceDamage) retain?.Invoke();
+        }
         if (firing.Rider?.Invoke() == false) retain?.Invoke();
         return added;
     }

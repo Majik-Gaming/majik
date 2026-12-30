@@ -31,7 +31,7 @@ public sealed class RevealOrEntersTappedWriterTests
     }
 
     [Theory]
-    [InlineData("As this land enters, you may reveal an Elf card from your hand. If you don't, this land enters tapped.")]
+    [InlineData("As this land enters, you may reveal a Floop card from your hand. If you don't, this land enters tapped.")]
     [InlineData("As this land enters, you may reveal a Mountain card from your hand. If you don't, this land enters tapped.")]
     [InlineData("As this land enters, you may reveal a Forest or Forest card from your hand. If you don't, this land enters tapped.")]
     [InlineData("As this land enters, you may reveal a Island or Swamp card from your hand. If you don't, this land enters tapped.")]
@@ -40,6 +40,17 @@ public sealed class RevealOrEntersTappedWriterTests
     [InlineData("As this land enters, you may reveal a Mountain or Forest card from your hand.")]
     public void ANearMiss_IsNotRead(string text) =>
         Family.Read(Row("Zz Fixture Land", "Land", text, cost: null, power: null, toughness: null), text).Should().BeNull();
+
+    [Fact]
+    public void OneCreatureTypeIsReadAndWritten()
+    {
+        var text = Line("an Elf");
+        var card = Written(Row("Zz Fixture Land", "Land", text, cost: null, power: null, toughness: null));
+        card.Definition.Faces[0].Abilities.Should().ContainSingle()
+            .Which.Should().Be(new RevealOrEntersTappedDef(Seq.Of(CardSubtype.Elf)));
+        DefinitionSource.Write(card).Should().Contain(
+            "WithAbility(new RevealOrEntersTappedDef(Seq.Of(CardSubtype.Elf)))");
+    }
 
     [Fact]
     public void TheLineOnACardThatIsNoLand_IsNotRead() =>

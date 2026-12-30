@@ -18,7 +18,7 @@ namespace Majik.Core.CardText.Families;
 /// words are read and printed by <see cref="CostModifierFamily"/>, the one parser of these words, so the family adds the
 /// line, the proof and the generator form and not a second grammar. The frame is the <see cref="CostModifierDef"/> the
 /// shared calculation (<c>CostReduction.GetEffectiveCost</c>) already runs. A line that reduces the cost of every player's
-/// spells, a face-down creature spell specifically, a count of what was cast, a chosen type or a duration is not this
+/// spells, a face-down creature spell specifically, a count of what was cast or a duration is not this
 /// family's (Majik-Gaming/majik#6547, later steps and own items).
 /// </remarks>
 public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWriter
@@ -128,7 +128,7 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         // The whole of the frame: a frame with a source paragraph, a pip, an amount or a keyword is not this line, and a filter
-        // the line has no words for (a chosen type, a supertype) is none of this family's.
+        // the line has no words for (such as a supertype) is none of this family's.
         if (ability is not CostModifierDef { Filter: { } filter } frame) return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal);
         if (SourceOf(filter, namespaces) is not { } written
@@ -142,7 +142,7 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
 
     // The chosen type has a sentence of its own, which the other filters' words do not print.
     internal static bool UsesEstablishedForm(CostModifierDef frame, CostSpellFilter filter) =>
-        filter is CostSpellFilter.ChosenType ? frame == Frame(frame.Generic, filter, eachSpell: false) :
+        filter is CostSpellFilter.ChosenType ? frame.Generic > 0 && frame == Frame(frame.Generic, filter, eachSpell: false) :
         frame == Frame(frame.Generic, filter, frame.EachSpell)
         && FrameOf($"{frame.Generic.ToString(CultureInfo.InvariantCulture)};{(frame.EachSpell ? Each : "")}{CostModifierFamily.Print(filter)}", out _) == frame;
 

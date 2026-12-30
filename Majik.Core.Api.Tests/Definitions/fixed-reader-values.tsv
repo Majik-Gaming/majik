@@ -38,7 +38,6 @@ self-keyword-grant	color	red	protection
 standing-zone-play	number	three	threshold
 static-combat-draw-animation	creature type	Elemental	template
 static-combat-draw-animation	number	4, 4/4	template
-tapped-for-mana	number	one	amount
 targeted-damage	color	blue, white	filter
 triggered/attack-artifact-mana-value	number	0	partition
 triggered/attack-subtype-tokens-then-damage	color	red	partition
