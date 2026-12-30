@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SpectralCloak", "name": "Spectral Cloak",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "Not", "a": "IsTappedNow"}
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Shroud"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

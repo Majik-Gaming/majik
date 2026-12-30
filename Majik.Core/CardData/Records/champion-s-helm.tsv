@@ -1,0 +1,6 @@
+card	line	proved by	text
+Champion's Helm	hash	16726bd10cba05ed	
+Champion's Helm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Champion's Helm	1	family:equipped-creature-gets(+2/+2)	Equipped creature gets +2/+2.
+Champion's Helm	2	family:static-bonus(attachment-clause As long as equipped creature is legendary%2C it has hexproof.)	As long as equipped creature is legendary, it has hexproof.
+Champion's Helm	3	family:equip({1})	Equip {1}

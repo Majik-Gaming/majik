@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hope Against Hope	hash	66f607267380a6a9	
+Hope Against Hope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Hope Against Hope	1	family:enchant-creature(creature)	Enchant creature
+Hope Against Hope	2	family:static-count-bonus(enchanted +1/+1; creature you control)	Enchanted creature gets +1/+1 for each creature you control.
+Hope Against Hope	3	family:static-bonus(attachment-clause As long as enchanted creature is a Human%2C it has first strike.)	As long as enchanted creature is a Human, it has first strike.

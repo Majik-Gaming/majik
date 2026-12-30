@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "TahngarthsRage", "name": "Tahngarth's Rage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "StaticAttachedBonuses", "bonuses": [
+        {"effect": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject", "IsAttackingNow"
+          ]}},
+          "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 0}}],
+          "duration": "WhileAbilityExistsDuration"
+        }},
+        {"effect": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "Not", "a": "IsAttackingNow"}
+          ]}},
+          "parts": [{"$type": "PtModify", "delta": {"power": -2, "toughness": -1}}],
+          "duration": "WhileAbilityExistsDuration"
+        }}
+      ]}
+    ]
+  }]}
+}
