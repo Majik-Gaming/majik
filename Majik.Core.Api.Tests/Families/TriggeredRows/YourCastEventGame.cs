@@ -160,15 +160,20 @@ internal static class CastSpells
     internal const int CountersForManaValue = 3;
     private const string WithManaValue = " spell with mana value ";
 
-    // CR 202.3: the last mana value that meets the head, and the first that does not.
-    private static (Spell Match, Spell Miss) OfManaValue(string test) => test switch
+    // CR 202.3: a spell at the head's last mana value that meets it, and one at the first that does not. The card types
+    // the head asks for are on both.
+    private static (Spell Match, Spell Miss) OfManaValue(string kind, string test)
     {
-        "3 or less" => (Of("{2}{R}", CardType.Instant), Of("{3}{R}", CardType.Instant)),
-        "5 or greater" => (Of("{4}{U}", CardType.Instant), Of("{3}{U}", CardType.Instant)),
-        "equal to the number of charge counters on this creature" =>
-            (Of("{2}{R}", CardType.Instant), Of("{3}{R}", CardType.Instant)),
-        _ => throw new InvalidOperationException("The games have no spells for the mana value: " + test),
-    };
+        var type = kind.EndsWith(" creature", StringComparison.Ordinal) ? CardType.Creature
+            : kind.EndsWith("artifact", StringComparison.Ordinal) ? CardType.Artifact : CardType.Instant;
+        CardSubtype[] subtypes = kind.Contains("Eldrazi", StringComparison.Ordinal) ? [CardSubtype.Eldrazi] : [];
+        var words = test.Split(' ');
+        var (match, miss) = words[0] == "equal" ? (CountersForManaValue, CountersForManaValue + 1)
+            : words[^1] == "less" ? (Number(words[0]), Number(words[0]) + 1) : (Number(words[0]), Number(words[0]) - 1);
+        return (new Spell($"{{{match}}}", type, subtypes), new Spell($"{{{miss}}}", type, subtypes));
+
+        static int Number(string digits) => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     /// <summary>The spells of a cast head.</summary>
     internal static (Spell? Match, Spell? Miss) Of(string head)
@@ -176,7 +181,7 @@ internal static class CastSpells
         if (head.EndsWith("spell with one or more targets", StringComparison.Ordinal))
             return (Trick with { Cost = "{1}{R}", TargetsPlayer = true }, Trick);
         var manaValue = head.IndexOf(WithManaValue, StringComparison.Ordinal);
-        if (manaValue >= 0) return OfManaValue(head[(manaValue + WithManaValue.Length)..]);
+        if (manaValue >= 0) return OfManaValue(head[..manaValue], head[(manaValue + WithManaValue.Length)..]);
         var start = head.IndexOf(" cast", StringComparison.Ordinal) + " cast".Length;
         var tail = CastAtTargetGame.IsTargetingHead(head) ? head.IndexOf(CastAtTargetGame.Targeting, StringComparison.Ordinal) : head.Length;
         var kind = head[(head.IndexOf(' ', start) + 1)..(tail - " spell".Length)];

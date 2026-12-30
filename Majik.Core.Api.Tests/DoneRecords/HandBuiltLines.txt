@@ -23,7 +23,6 @@ Caged Sun: line 2
 Caged Sun: line 3
 Cavern of Souls: line 1
 Cavern of Souls: line 3
-Chalice of the Void: line 2
 Channel: line 1
 Char-Rumbler: line 2
 Chief Engineer: line 1
@@ -60,7 +59,6 @@ Dredger's Insight: line 2
 Drogskol Reinforcements: line 2
 Drogskol Reinforcements: line 3
 Dross Hopper: line 1
-Eidolon of the Great Revel: line 1
 Endurance: line 3
 Engineered Explosives: line 2
 Eye of Ugin: line 2
@@ -196,7 +194,6 @@ Tifa, Martial Artist: line 2
 Titania, Proud Pummeler: line 3
 Toxic Deluge: line 1
 Toxic Deluge: line 2
-Up the Beanstalk: line 1
 Urza's Mine: line 1
 Urza's Power Plant: line 1
 Urza's Tower: line 1

@@ -260,7 +260,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever you expend \d+"
         + @"|" + LifeGainEventGame.Head
         + @"|" + TriggeredLineGames.SacrificeHead + @"[^,]+"
-        + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+)?"
+        + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+| with mana value [^,]+)?"
+        + @"|When ~ enters and whenever you cast [^,]+? spell(?: with mana value [^,]+)?"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
@@ -1059,6 +1060,11 @@ internal static partial class TriggeredLineGames
         {
             case "When ~ enters":
                 return;
+            // CR 603.2: the entry was played above; the same ability triggers again for a cast.
+            case var joined when joined.StartsWith(EntersAndWhenever, StringComparison.Ordinal):
+                var second = words with { Trigger = "Whenever " + joined[EntersAndWhenever.Length..] };
+                await Cast(game, you, you, second, bearer, Board.Of(game, you, foe), sourceLeaves);
+                return;
             case AttachedAttackEventGame.Equipped or AttachedAttackEventGame.Enchanted:
                 var host = board.Yours[0];
                 bearer.AttachTo(host);
@@ -1134,6 +1140,8 @@ internal static partial class TriggeredLineGames
         }
     }
 
+    private const string EntersAndWhenever = "When ~ enters and whenever ";
+
     [GeneratedRegex(@"^Whenever you expend (\d+)$")]
     private static partial Regex ExpendWords();
 
@@ -1183,6 +1191,9 @@ internal static partial class TriggeredLineGames
         }
 
         if (NoManaSpentConditionGame.IsWording(words.If)) match = match with { Cost = "{0}", Pool = null };
+        // CR 603.2: the number of counters is the one the source has as the spell is cast.
+        if (words.Trigger.EndsWith("counters on ~", StringComparison.Ordinal))
+            source.Counters.Add(CounterType.Charge, CastSpells.CountersForManaValue);
         var card = CastSpells.Hold(game, caster, match);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var libraryTop = words.Own is ThatPlayerDrawEffectGame
@@ -1218,7 +1229,10 @@ internal static partial class TriggeredLineGames
             before = Look(game, words, source, you, targets, [], board);
             game.Script(caster).QueuePriorityAt(step, _ =>
             {
-                card.Zone.Should().Be(ZoneType.Stack, "the trigger resolves over the spell that caused it");
+                if (words.Own is CounterCastEffectGame)
+                    card.Zone.Should().Be(ZoneType.Graveyard, "the spell that caused it is countered (CR 701.6a)");
+                else
+                    card.Zone.Should().Be(ZoneType.Stack, "the trigger resolves over the spell that caused it");
                 after = Capture(game, words);
                 return PriorityAction.Pass;
             });

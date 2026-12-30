@@ -1,5 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Definitions;
+using Majik.Core.Simulation;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -56,6 +58,9 @@ internal static class PartnerGame
         using var game = Table.New(variant, ScenarioKit.Library, commanders: commanders);
         var table = Table.Of(game);
         var (you, owner) = (table.You, table.Owner);
+        // What a commander does as it enters is its other line's proof.
+        game.Services.Triggers.AddAbilitySuppression(game, ability => ability is TriggeredAbility
+            { Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.EntersOrWatched } });
         var pair = game.CommandersOf(owner);
         pair.Select(c => c.Name).Should().Equal(name, partner);
         pair.Should().OnlyContain(c => c.Zone == ZoneType.Command, "CR 903.6: both start in the command zone");
