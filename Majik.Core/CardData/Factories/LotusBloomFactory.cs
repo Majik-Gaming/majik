@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   its controller's battlefield to its owner's graveyard.
 /// - CR 605.1 — the ability is still a mana ability (no stack); the
 ///   sacrifice cost rides the activation as part of the cost. Same shape
-///   as <see cref="LotusPetalFactory"/> but produces three mana of the
+///   as Lotus Petal but produces three mana of the
 ///   chosen colour (3 × Petal output, single-colour per activation).
 /// - Suspend 3—{0} surfaced via <see cref="BuildSuspendCost"/> →
 ///   <see cref="SuspendAlternativeCost"/> (3 time counters, mana cost {0}).

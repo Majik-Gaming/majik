@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Analogue
 /// The "destroy target land" front half is the
-/// <see cref="StoneRainFactory"/> / <see cref="CleansingWildfireFactory"/>
+/// <see cref="StoneRainFactory"/> / Cleansing Wildfire
 /// primitive — a single 1..1 "target land" <see cref="TargetRequest"/> whose
 /// gatherer enumerates every land permanent across all players, resolved by
 /// moving the chosen land to its owner's graveyard (CR 701.7b; an illegal
@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// The back half is the "search your library for a Forest card, put it onto
 /// the battlefield tapped, then shuffle" tutor — the same put-onto-battlefield-
 /// tapped + post-search-shuffle resolution as
-/// <see cref="CleansingWildfireFactory"/>'s compensation search, but here:
+/// Cleansing Wildfire's compensation search, but here:
 ///   - the searcher is the CASTER (not the destroyed land's controller),
 ///   - the search is MANDATORY (no "may"), and
 ///   - the predicate is "a Forest card" — i.e. any library card carrying the

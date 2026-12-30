@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## References
 /// - Attacking-only targeting: <see cref="RazorgrassAmbushFactory"/>.
 /// - Single-target white relocation + lifegain (power-vs-toughness aside):
-///   <see cref="SwordsToPlowsharesFactory"/>.
+///   Swords to Plowshares.
 /// </summary>
 [CardName("Condemn")]
 public static class CondemnFactory

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ConsignToThePit", "name": "Consign to the Pit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "DealDamage", "amount": 2, "recipient": "ChosenPlayer",
+          "printedSource": "Consign to the Pit"
+        },
+        "noun": "Creature"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

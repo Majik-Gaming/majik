@@ -10,7 +10,7 @@ Badgermole Cub	2	YawgmothRemainingLinesInAGameTests.BadgermoleCub_TappingACreatu
 Bake into a Pie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Instant
 Bake into a Pie	1	PredefinedTokenCardsInAGameTests.BakeIntoAPie_DestroysTheCreature_AndItsCasterGetsTheFood, family:ordered-steps-spell(destroy target creature. Create a Food token)	Destroy target creature. Create a Food token.
 Beast Within	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
-Beast Within	1	CommanderDeckCardsInAGameTests.BeastWithin_DestroysTheTargetPermanent_AndItsControllerCreatesABeast, CommanderDeckCardsInAGameTests.BeastWithin_OnAnIndestructiblePermanent_StillGivesItsControllerABeast, CommanderDeckCardsInAGameTests.BeastWithin_TheToken_IsAGreenBeastCreature	Destroy target permanent. Its controller creates a 3/3 green Beast creature token.
+Beast Within	1	CommanderDeckCardsInAGameTests.BeastWithin_DestroysTheTargetPermanent_AndItsControllerCreatesABeast, CommanderDeckCardsInAGameTests.BeastWithin_OnAnIndestructiblePermanent_StillGivesItsControllerABeast, CommanderDeckCardsInAGameTests.BeastWithin_TheToken_IsAGreenBeastCreature, family:target-controller-spell(creature-tokens;destroy target permanent. Its controller creates a 3/3 green Beast creature token)	Destroy target permanent. Its controller creates a 3/3 green Beast creature token.
 Bloodstained Mire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Bloodstained Mire	1	DeckLandLinesInAGameTests.AFetchLand_DoesNotFindALandOfAnotherType, DeckLandLinesInAGameTests.AFetchLand_PaysOneLife_SacrificesItself_AndPutsALandOfItsTypesOntoTheBattlefieldUntapped, family:fetch-land(Swamp or Mountain)	{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.
 Boseiju, Who Endures	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
@@ -111,7 +111,7 @@ Misty Rainforest	1	DeckLandLinesInAGameTests.AFetchLand_DoesNotFindALandOfAnothe
 Mystical Tutor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
 Mystical Tutor	1	PoolWideningCardsInAGameTests.ATutor_PutsTheCardTheControllerPicksOnTop, PoolWideningCardsInAGameTests.ATutor_ThatFindsNothing_StillShuffles, family:land-search-spell(top;instant or sorcery;it;that card)	Search your library for an instant or sorcery card, reveal it, then shuffle and put that card on top.
 Nature's Claim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
-Nature's Claim	1	FactorySpellsInAGameTests.NaturesClaim_DestroysAnArtifactOrEnchantment_AndItsControllerGainsFour	Destroy target artifact or enchantment. Its controller gains 4 life.
+Nature's Claim	1	FactorySpellsInAGameTests.NaturesClaim_DestroysAnArtifactOrEnchantment_AndItsControllerGainsFour, family:target-controller-spell(gains-life;destroy target artifact or enchantment. Its controller gains 4 life)	Destroy target artifact or enchantment. Its controller gains 4 life.
 Negate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
 Negate	1	family:spell-instruction(counter;counter target noncreature spell)	Counter target noncreature spell.
 Opt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
@@ -218,9 +218,9 @@ Vampiric Tutor	1	PoolWideningCardsInAGameTests.ATutor_PutsTheCardTheControllerPi
 Verdant Catacombs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Verdant Catacombs	1	DeckLandLinesInAGameTests.AFetchLand_DoesNotFindALandOfAnotherType, DeckLandLinesInAGameTests.AFetchLand_PaysOneLife_SacrificesItself_AndPutsALandOfItsTypesOntoTheBattlefieldUntapped, family:fetch-land(Swamp or Forest)	{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle.
 Walking Ballista	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{X} Artifact Creature — Construct 0/0
-Walking Ballista	1	EldraziTronCreaturesInAGameTests.WalkingBallista_CastForX_EntersWithXCounters_AndIsAnXByXCreature, EldraziTronCreaturesInAGameTests.WalkingBallista_CastForZero_EntersWithNoCounters_AndDiesAsAZeroZero	This creature enters with X +1/+1 counters on it.
-Walking Ballista	2	EldraziTronCreaturesInAGameTests.WalkingBallista_FourMana_PutsACounterOnIt_OnlyWhenFourCanBePaid	{4}: Put a +1/+1 counter on this creature.
-Walking Ballista	3	EldraziTronCreaturesInAGameTests.WalkingBallista_RemovingACounter_DealsOneDamageToAnyTarget_AndAtZeroCountersItDies	Remove a +1/+1 counter from this creature: It deals 1 damage to any target.
+Walking Ballista	1	EldraziTronCreaturesInAGameTests.WalkingBallista_CastForX_EntersWithXCounters_AndIsAnXByXCreature, EldraziTronCreaturesInAGameTests.WalkingBallista_CastForZero_EntersWithNoCounters_AndDiesAsAZeroZero, family:own-entry-counters(;;;;X;+1/+1;it;)	This creature enters with X +1/+1 counters on it.
+Walking Ballista	2	EldraziTronCreaturesInAGameTests.WalkingBallista_FourMana_PutsACounterOnIt_OnlyWhenFourCanBePaid, family:put-counters-activation({4};1;this)	{4}: Put a +1/+1 counter on this creature.
+Walking Ballista	3	EldraziTronCreaturesInAGameTests.WalkingBallista_RemovingACounter_DealsOneDamageToAnyTarget_AndAtZeroCountersItDies, family:targeted-damage-activation(any-target;Remove a +1/+1 counter from this creature: It deals 1 damage to any target.)	Remove a +1/+1 counter from this creature: It deals 1 damage to any target.
 Wary Watchdog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Dog 3/1
 Wary Watchdog	1	family:surveil(you;1;this enters or dies)	When this creature enters or dies, surveil 1.
 Wastes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Basic Land

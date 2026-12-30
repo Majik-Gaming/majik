@@ -272,6 +272,7 @@ public partial class ThreeSeatAnOpponentControlsTests
 
     [Theory]
     [ThreeSeatCase("Assassin's Trophy", 1, An, "BG", "Grizzly Bears", Hit.Destroyed)]
+    [ThreeSeatCase("Price of Freedom", 1, An, "1R", "Mind Stone", Hit.Destroyed)]
     [ThreeSeatCase("Feed the Swarm", 1, An, "1B", "Grizzly Bears", Hit.Destroyed)]
     [ThreeSeatCase("Into the Flood Maw", 2, An, "U", "Grizzly Bears", Hit.Returned)]
     [ThreeSeatCase("Stern Dismissal", 1, An, "U", "Grizzly Bears", Hit.Returned)]
@@ -281,6 +282,7 @@ public partial class ThreeSeatAnOpponentControlsTests
         var each = GiveEach(permanent);
         var spell = _game.Place(Alice, card, ZoneType.Hand);
         _game.AddMana(Alice, mana);
+        _game.Place(Alice, "Plains", ZoneType.Library); // For a spell that also draws (CR 704.5b).
         _game.Script(Carol).QueueYesNo(false);
 
         (await _game.CastAsync(Alice, spell, each[Carol])).Should().BeTrue($"{card} is cast");

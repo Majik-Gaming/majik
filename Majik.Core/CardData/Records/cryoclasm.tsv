@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cryoclasm	hash	754d54815a478689	
+Cryoclasm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Cryoclasm	1	family:target-controller-spell(damage;destroy target Plains or Island. Cryoclasm deals 3 damage to that land's controller)	Destroy target Plains or Island. Cryoclasm deals 3 damage to that land's controller.

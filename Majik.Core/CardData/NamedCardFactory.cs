@@ -137,6 +137,8 @@ public static partial class NamedCardFactory
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Name required", nameof(name));
         if (owner == null) throw new ArgumentNullException(nameof(owner));
 
+        // CR 201.6: an alternate name has no effect on the game; the card it names is built.
+        name = CardNameAliases.Resolve(name);
         if (effects is not null) _ = Catalog;
         var withEffects = effects is null ? null : CreateGeneratedWithEffects(name, owner, effects);
         var card = withEffects ?? CreateGenerated(name, owner) ?? new Card(name, "");

@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardData.Factories;
@@ -40,7 +41,7 @@ public class SorcerySpeedActivationTests
     [Fact]
     public void WalkingBallista_PutCounterAbility_HasNoTimingRestriction()
     {
-        var ballista = _game.Place(_alice, WalkingBallistaFactory.Create(_alice));
+        var ballista = _game.Place(_alice, NamedCardFactory.Create("Walking Ballista", _alice));
         var putCounter = ballista.Abilities.OfType<IActivatedAbility>()
             .First(a => a.Costs.OfType<Majik.Core.Costs.ManaCostCost>().Any());
 

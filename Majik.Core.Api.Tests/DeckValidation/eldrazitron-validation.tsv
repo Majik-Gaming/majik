@@ -47,9 +47,9 @@ Urza's Power Plant	1	EldraziTronLandsInAGameTests.Tron_TheThreeLandsAlone_PaySev
 Urza's Tower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Urza's Tower
 Urza's Tower	1	EldraziTronLandsInAGameTests.Tron_TheThreeLandsAlone_PaySevenMana_AndTwoOfThemDoNot, EldraziTronLandsInAGameTests.UrzasTower_MakesThreeWithBothOtherTronLands_OneOtherwise	{T}: Add {C}. If you control an Urza's Mine and an Urza's Power-Plant, add {C}{C}{C} instead.
 Walking Ballista	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{X} Artifact Creature — Construct 0/0
-Walking Ballista	1	EldraziTronCreaturesInAGameTests.WalkingBallista_CastForX_EntersWithXCounters_AndIsAnXByXCreature, EldraziTronCreaturesInAGameTests.WalkingBallista_CastForZero_EntersWithNoCounters_AndDiesAsAZeroZero	This creature enters with X +1/+1 counters on it.
-Walking Ballista	2	EldraziTronCreaturesInAGameTests.WalkingBallista_FourMana_PutsACounterOnIt_OnlyWhenFourCanBePaid	{4}: Put a +1/+1 counter on this creature.
-Walking Ballista	3	EldraziTronCreaturesInAGameTests.WalkingBallista_RemovingACounter_DealsOneDamageToAnyTarget_AndAtZeroCountersItDies	Remove a +1/+1 counter from this creature: It deals 1 damage to any target.
+Walking Ballista	1	EldraziTronCreaturesInAGameTests.WalkingBallista_CastForX_EntersWithXCounters_AndIsAnXByXCreature, EldraziTronCreaturesInAGameTests.WalkingBallista_CastForZero_EntersWithNoCounters_AndDiesAsAZeroZero, family:own-entry-counters(;;;;X;+1/+1;it;)	This creature enters with X +1/+1 counters on it.
+Walking Ballista	2	EldraziTronCreaturesInAGameTests.WalkingBallista_FourMana_PutsACounterOnIt_OnlyWhenFourCanBePaid, family:put-counters-activation({4};1;this)	{4}: Put a +1/+1 counter on this creature.
+Walking Ballista	3	EldraziTronCreaturesInAGameTests.WalkingBallista_RemovingACounter_DealsOneDamageToAnyTarget_AndAtZeroCountersItDies, family:targeted-damage-activation(any-target;Remove a +1/+1 counter from this creature: It deals 1 damage to any target.)	Remove a +1/+1 counter from this creature: It deals 1 damage to any target.
 Wastes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Basic Land
 Wastes	1	EldraziTronLandsInAGameTests.Wastes_TapsForOneColorless_AndNoColoredMana, family:tap-for-mana(C)	{T}: Add {C}.
 All Is Dust	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Kindred Sorcery — Eldrazi

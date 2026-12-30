@@ -1,4 +1,4 @@
 card	line	proved by	text
 Generous Gift	hash	3fb08e87fe8a5193	
-Generous Gift	0	-	{2}{W} Instant
-Generous Gift	1	-	Destroy target permanent. Its controller creates a 3/3 green Elephant creature token.
+Generous Gift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Generous Gift	1	family:target-controller-spell(creature-tokens;destroy target permanent. Its controller creates a 3/3 green Elephant creature token)	Destroy target permanent. Its controller creates a 3/3 green Elephant creature token.
