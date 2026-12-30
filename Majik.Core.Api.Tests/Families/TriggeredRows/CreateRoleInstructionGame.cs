@@ -19,10 +19,12 @@ internal sealed class CreateRoleInstructionGame : TriggerInstructionGame
         "create a Young Hero Role token attached to up to one target creature you control",
     ];
 
-    /// <summary>The events that leave one creature on the battlefield for "it" to be.</summary>
+    /// <summary>The events that supply a battlefield creature for "it". The attached damage rows supply the attachment
+    /// as the source and use its bearer only to match the hit (CR 301.5f, 303.4m).</summary>
     private static readonly string[] NamesACreature =
     [
-        "attached-combat-damage", "becomes-tapped", "each-step", "entry", "self-attack", "self-attack-with-another-bearer",
+        "becomes-tapped", "each-step", "enters-or-watched", "entry", "first-attack", "self-attack",
+        "self-attack-with-another-bearer",
         "self-cast", "self-combat-damage", "self-entry", "self-entry-or-attack", "self-evolves", "your-first-main-phase",
     ];
 
