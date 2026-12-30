@@ -1,0 +1,6 @@
+card	line	proved by	text
+Snow Devil	hash	4300c26836f19918	
+Snow Devil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Snow Devil	1	family:enchant-creature(creature)	Enchant creature
+Snow Devil	2	family:static-bonus(enchanted flying)	Enchanted creature has flying.
+Snow Devil	3	family:static-bonus(attachment-clause Enchanted creature has first strike as long as it's blocking and you control a snow land.)	Enchanted creature has first strike as long as it's blocking and you control a snow land.

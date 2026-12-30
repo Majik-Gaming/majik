@@ -75,7 +75,9 @@ public abstract partial record ObjectFilter
         Or(var left, var right) => left.ReadsEntryHistory || right.ReadsEntryHistory,
         Not(var inner) => inner.ReadsEntryHistory,
         WithAttached(var filter) => filter.ReadsEntryHistory,
+        AttachedToMatching(var host) => host.ReadsEntryHistory,
         ReadAs(_, var filter) => filter.ReadsEntryHistory,
+        ReadAsController(var filter) => filter.ReadsEntryHistory,
         YouControlOne(var filter) => filter.ReadsEntryHistory,
         YouControlSeveral(_, var filter) => filter.ReadsEntryHistory,
         AnyOnTheBattlefield(var filter) => filter.ReadsEntryHistory,
@@ -91,6 +93,7 @@ public abstract partial record ObjectFilter
         Or(var first, var second) => first.CanProjectMana && second.CanProjectMana,
         Not(var inner) => inner.CanProjectMana,
         WithAttached(var filter) => filter.CanProjectMana,
+        AttachedToMatching(var host) => host.CanProjectMana,
         SourceMatches(var filter) => filter.CanProjectMana,
         ExiledWithIt(var filter) => filter.CanProjectMana,
         YouControlOne(var filter) => filter.CanProjectMana,
@@ -98,6 +101,7 @@ public abstract partial record ObjectFilter
         AnyOnTheBattlefield(var filter) => filter.CanProjectMana,
         GraveyardQuantity count => count.Condition.Cards.CanProjectMana,
         ReadAs(var player, var filter) => player != PlayerRef.DefendingPlayer && filter.CanProjectMana,
+        ReadAsController(var filter) => filter.CanProjectMana,
         _ => true,
     };
 

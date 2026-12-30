@@ -81,16 +81,24 @@ public sealed class NoFullPassInsideAPassGuardTests
             .Concat([("a count of legends", Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardSupertype.Legendary))))]);
 
     // Two creatures and a source; the effect is read while each of them is computed.
-    private static int NestedPasses(Func<Permanent, ContinuousEffect> effect, bool checkHistoric = false, bool opponentsTurn = false)
+    private static int NestedPasses(Func<Permanent, ContinuousEffect> effect, bool checkHistoric = false, bool opponentsTurn = false,
+        bool checkAttachment = false)
     {
         using var game = new TestGame();
         if (opponentsTurn) game.SetTurn(game.Bob);
+        game.Bob.LoseLife(1);
         var first = game.Place(game.Alice, new Creature("First", "1G", 2, 2, supertypes: [CardSupertype.Legendary]));
         var second = game.Place(game.Bob, new Creature("Second", "1R", 3, 3));
         var third = game.Place(game.Alice, new Creature("Third", "1G", 1, 1));
         game.Place(game.Alice, new Land("Snow Land", [CardSupertype.Snow]));
         var effects = game.Services.Effects;
         var permanents = new List<Permanent> { first, second, third };
+        if (checkAttachment)
+        {
+            var blade = game.Place(game.Alice, new Artifact("Blade", "{2}"));
+            blade.AttachTo(first);
+            permanents.Add(blade);
+        }
         if (checkHistoric)
         {
             permanents.Add(game.Place(game.Alice, new Artifact("Artifact", "{2}")));
@@ -112,14 +120,16 @@ public sealed class NoFullPassInsideAPassGuardTests
         FilterCases()
             .Select(c => (c.Name, Attempt(source => new DefinedStaticEffect(
                 ContinuousEffectDefOf(Selector.Permanents(c.Filter)), Layer.PT_Modify, source),
-                checkHistoric: c.Filter is ObjectFilter.IsHistoricObject, opponentsTurn: c.Filter is ObjectFilter.InAnotherTurn)))
+                checkHistoric: c.Filter is ObjectFilter.IsHistoricObject, opponentsTurn: c.Filter is ObjectFilter.InAnotherTurn,
+                checkAttachment: c.Filter is ObjectFilter.AttachedToMatching)))
             .Concat(QuantityCases().Select(c => (c.Name, Attempt(source => new DefinedStaticEffect(
                 ContinuousEffectDef.Of(Selector.Source,
                     new LayerPart.PtModify(new PtFormula(c.Quantity, 0))), Layer.PT_Modify, source)))));
 
-    private static int? Attempt(Func<Permanent, ContinuousEffect> effect, bool checkHistoric = false, bool opponentsTurn = false)
+    private static int? Attempt(Func<Permanent, ContinuousEffect> effect, bool checkHistoric = false, bool opponentsTurn = false,
+        bool checkAttachment = false)
     {
-        try { return NestedPasses(effect, checkHistoric, opponentsTurn); }
+        try { return NestedPasses(effect, checkHistoric, opponentsTurn, checkAttachment); }
         catch (NotSupportedException) { return null; }
     }
 
