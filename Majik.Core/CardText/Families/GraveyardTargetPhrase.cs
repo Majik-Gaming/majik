@@ -29,6 +29,20 @@ internal static class GraveyardTargetPhrase
 
     internal static TargetSpec UpToOnePermanent { get; } = Describe(new(PermanentCards, 0, 1, NoRules));
 
+    internal const string UpToOneAnyGraveyardWords = "up to one " + AnyGraveyardWords;
+
+    internal static TargetSpec UpToOneGraveyardCard { get; } =
+        AnyGraveyardCard with { Min = 0, Description = UpToOneAnyGraveyardWords };
+
+    /// <summary>"target card from a graveyard" or "up to one target card from a graveyard": one card of any player's
+    /// graveyard (CR 115.1, 115.6, 404.2), or null for other words.</summary>
+    internal static TargetSpec? ReadOfAnyGraveyard(string phrase) => phrase switch
+    {
+        AnyGraveyardWords => AnyGraveyardCard,
+        UpToOneAnyGraveyardWords => UpToOneGraveyardCard,
+        _ => null,
+    };
+
     private static ObjectFilter PermanentTypes()
     {
         var types = CurrentCharacteristics.PermanentCardTypes;

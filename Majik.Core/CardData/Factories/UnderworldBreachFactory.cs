@@ -25,8 +25,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "exile N other cards from your graveyard" rider. The
 ///   <see cref="Majik.Core.Players.Agents.EscapeAltCostProbe.DefaultLookup"/>
 ///   consults <see cref="Card.RuntimeEscapeCost"/> so the granted escape
-///   surfaces to the bot's alt-cost enumeration alongside the printed-
-///   escape ship list. The cast itself routes through the normal Escape
+///   surfaces to the bot's alt-cost enumeration alongside a printed escape. The cast itself routes through the normal Escape
 ///   pipeline (<see cref="Majik.Core.Costs.EscapeAlternativeCost"/> +
 ///   <see cref="Majik.Core.Game.SpellCastFlow"/>) — Underworld Breach
 ///   reuses the primitive, it does not duplicate it.

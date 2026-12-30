@@ -312,6 +312,11 @@ internal sealed partial class PrintedModeOutcome
         {
             Pick(words["Target ".Length..^CantBeBlocked.Length], picks, offered, ref slot)!.Keywords.Add("unblockable");
         }
+        else if (words == "Exile up to one target card from a graveyard")
+        {
+            // Any player's graveyard (CR 404.2); the board picks one card.
+            Pick(AnyGraveyardCard, picks, offered, ref slot)!.Zone = ZoneType.Exile;
+        }
         else if (Regrowth().Match(words) is { Success: true } back)
         {
             var card = Pick(back.Groups["what"].Value + back.Groups["bound"].Value + " card in your graveyard", picks, offered, ref slot)!;
@@ -489,6 +494,8 @@ internal sealed partial class PrintedModeOutcome
         return true;
     }
 
+    private const string AnyGraveyardCard = "card from a graveyard";
+
     private const string CantBeBlocked = " can't be blocked this turn";
 
     /// <summary>No creature of another player may block it (CR 509.1b).</summary>
@@ -520,9 +527,12 @@ internal sealed partial class PrintedModeOutcome
     {
         const string Grave = " card in your graveyard";
         var inGraveyard = phrase.EndsWith(Grave, StringComparison.Ordinal);
-        var named = inGraveyard
+        var named = phrase == AnyGraveyardCard ? []
+            : inGraveyard
             ? [.. _rows.Where(row => row is { Announced: ZoneType.Graveyard, Live: not null } && row.Owner == You && Names(phrase[..^Grave.Length], row))]
             : _rows.Where(row => row is { Announced: ZoneType.Battlefield, Live: not null } && Names(phrase, row)).ToList();
+        if (phrase == AnyGraveyardCard)
+            named = _rows.Where(row => row is { Announced: ZoneType.Graveyard, Live: not null }).ToList();
         var expected = named.Select(row => row.Live!).ToList();
         if (phrase.Contains("player", StringComparison.Ordinal)) expected.AddRange(_game.Players);
         offered[slot].Should().BeEquivalentTo(expected, options => options.ComparingByValue<object>(),

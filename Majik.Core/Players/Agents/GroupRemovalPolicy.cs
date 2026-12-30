@@ -69,10 +69,10 @@ public static class GroupRemovalPolicy
         var leaving = group.Foreseen(activation, game)
             .Where(p => !destroys || !CombatAbilities.HasIndestructible(p))
             .ToHashSet();
-        if (frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)) leaving.Add(source);
+        if (frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.ExileSelf)) leaving.Add(source);
 
         // The source is counted once, among what leaves, however it goes.
-        var paid = frame.Costs.Where(cost => cost is not CostDef.SacrificeSelf).Sum(cost => cost.PointsGivenUp(source));
+        var paid = frame.Costs.Where(cost => cost is not (CostDef.SacrificeSelf or CostDef.ExileSelf)).Sum(cost => cost.PointsGivenUp(source));
         return Favourable(leaving, game, paid);
     }
 
