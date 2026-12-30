@@ -43,7 +43,20 @@ The same guard runs `DoneRecords/ConstructedTriggers.cs` on each complete card. 
 - **A trigger with no typed program** (a factory's closure) is found by replay: a cited game, or a case of the family's per-card theory that names the card, must fail an assertion with that trigger alone resolving to nothing. A line that names several events ("enters or dies", "and whenever") needs that evidence **for each event**: the replay silences only the firings for one event at a time (`DoneRecords/LineEvents.cs`), whether one registration watches them all or there is one for each. Separate trigger sentences also need distinct evidence (CR 603.11). Quoted abilities belong to the object receiving them. When an entry effect attaches the source to a creature it puts onto the battlefield and sets up that creature's sacrifice on departure, the sacrifice is delayed (CR 603.7a). The cited game covers it without requiring a separate registration on the original card. A condition inside a factory's closure is not compared, so its games must include the near misses (CR 603.4, #6444).
 - **Keywords**: a marker for each printed occurrence, with the card as source, its owner as controller and the printed number; prowess, exalted, melee, bushido, soulshift, storm, undying, living weapon and evoke also need their `KeywordProgram` trigger, bound as the keyword and value build it, so two printed prowess need two of each; changeling is checked by the card's creature types; "Equip [cost]" by `EquipActivatedAbility` with that mana cost, the class's own target and no restriction or cost provider of the card's. A generated cycling frame also needs its own hand activation with the printed price, the tagged self-discard and its resolution: one draw for plain cycling, or a search with the printed quality for typecycling.
 - **Two installations of one line** fail ("installed twice").
-- A keyword or line a later item compares is counted as not compared, by name and item (`LaterKeywords`); a keyword in no list fails.
+- A keyword or line a later item compares is counted as not compared, by name and item. A keyword in no list fails.
+
+The constructed comparison uses `Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv`. Add an independent
+`constructed.trigger | Cascade | true` row for a triggered keyword outside `KeywordTriggers` or a
+`constructed.activation | Crew | true` row for a battlefield activation whose registration must stay with its keyword.
+The `constructed.later` group records the deferred comparison and its issue, as in
+`constructed.later | Flashback | null | #6320`. Use tabs between fields.
+
+For keyword enforcement in player snapshots, an existing mechanism takes one row in
+`Majik.Core/Abilities/keyword-enforcement.tsv` and a real-game `[ProvesKeywordMechanism]` test.
+For example, `Flying | combat | 70` uses tabs between keyword, mechanism and rank. Rows are stored by keyword
+and presented by rank within the mechanism, with ordinal keyword order for ties. Names supplied by
+`KeywordTriggers` begin the trigger mechanism's row automatically. The production inventory is embedded in
+the engine assembly.
 
 A game that cannot tell two of a card's triggers apart is too weak: give each line a game that asserts only its own outcome.
 

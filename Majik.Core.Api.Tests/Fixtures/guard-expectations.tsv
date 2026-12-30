@@ -1,3 +1,32 @@
+constructed.activation	Crew	true
+constructed.activation	Fortify	true
+constructed.activation	Level up	true
+constructed.activation	Outlast	true
+constructed.activation	Reconfigure	true
+constructed.activation	Saddle	true
+constructed.activation	Station	true
+constructed.later	Affinity	null	#6320
+constructed.later	Assist	null	#6320
+constructed.later	Bloodthirst	null	#6321
+constructed.later	Channel	null	#6319
+constructed.later	Convoke	null	#6320
+constructed.later	Cycling	null	#6319
+constructed.later	Delve	null	#6320
+constructed.later	Embalm	null	#6319
+constructed.later	Enchant	null	#6321
+constructed.later	Eternalize	null	#6319
+constructed.later	Flashback	null	#6320
+constructed.later	Improvise	null	#6320
+constructed.later	Madness	null	#6321
+constructed.later	Protection	null	#6321
+constructed.later	Scavenge	null	#6319
+constructed.later	Transmute	null	#6319
+constructed.later	Unearth	null	#6319
+constructed.trigger	Cascade	true
+constructed.trigger	Demonstrate	true
+constructed.trigger	Evoke	true
+constructed.trigger	Living weapon	true
+constructed.trigger	Storm	true
 tap.activated	Adaptive Gemguard	[["Memnite"],[],"Battlefield",false,10]
 tap.activated	Altar Golem	[["Memnite","Memnite","Memnite","Memnite"],["Memnite","Memnite","Memnite"],"Battlefield",false,20]
 tap.activated	Ancestor's Prophet	[["Woodland Changeling","Woodland Changeling","Woodland Changeling","Woodland Changeling"],["Woodland Changeling","Woodland Changeling","Woodland Changeling"],"Battlefield",false,30]
