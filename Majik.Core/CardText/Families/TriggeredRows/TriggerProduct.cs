@@ -108,6 +108,9 @@ internal enum TriggerOffer
 
     /// <summary>The card types of the chosen spell face when it was cast (CR 205.2a, 601.2i).</summary>
     CastSpellTypes = 2097152,
+
+    /// <summary>The card object created by a discard (CR 400.7, 701.9a).</summary>
+    DiscardedCard = 1 << 31,
 }
 
 internal enum TriggerAmountKind : byte

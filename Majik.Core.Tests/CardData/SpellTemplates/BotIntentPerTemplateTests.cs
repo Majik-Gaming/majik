@@ -374,10 +374,6 @@ public class BotIntentPerTemplateTests
     public class Bespoke
     {
         [Fact]
-        public void ThoughtseizePattern_Discard() =>
-            IntentOf(new ThoughtseizePatternTemplate()).Should().Be(BotIntent.Discard);
-
-        [Fact]
         public void RevealHandThenDiscard_Discard() =>
             IntentOf(new RevealHandThenDiscardTemplate()).Should().Be(BotIntent.Discard);
 

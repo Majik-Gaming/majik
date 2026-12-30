@@ -29,8 +29,8 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Back face (Pelakka Caverns):
 ///   Land. "This land enters tapped." "{T}: Add {B}."
 ///
-/// The front face blends <see cref="DespiseFactory"/>'s "target opponent"
-/// reveal-and-choose-discard shape with <see cref="InquisitionOfKozilekFactory"/>'s
+/// The front face blends Despise's "target opponent"
+/// reveal-and-choose-discard shape with Inquisition of Kozilek's
 /// mana-value gate (here, mana value 3 OR GREATER, all card types, no life
 /// cost). The MDFC structure mirrors <see cref="MalakirRebirthFactory"/> /
 /// <see cref="MalakirMireFactory"/>.

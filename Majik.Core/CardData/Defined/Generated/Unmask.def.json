@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Unmask", "name": "Unmask",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Exile a black card from your hand", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "ExileFromHand", "count": 1,
+        "filter": {"color": "Black"},
+        "words": "exile a black card from your hand"
+      }]
+    }}],
+    "spell": {
+      "effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+        "quality": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+        "to": "Discard"
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

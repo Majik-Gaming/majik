@@ -15,7 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed partial class QualifiedLibrarySearchObserver
 {
     [GeneratedRegex(@"^(?:(?:you may )?search your library|(?<each>each (?:player|opponent)) may search their library) for "
-        + @"(?:an? |(?<several>up to two ))(?<quality>[A-Za-z -]+?) cards?(?: or (?:an? )?[A-Za-z -]+? card)?"
+        + @"(?:an? |(?<several>up to two ))(?:(?<quality>[A-Za-z -]+?) )?cards?(?: or (?:an? )?[A-Za-z -]+? card)?"
         + @"(?: with mana value (?<bound>X|[0-9]+) or less)?, (?<move>reveal |put ).+?, then shuffle\.?$", RegexOptions.IgnoreCase)]
     private static partial Regex Printed();
 
@@ -45,12 +45,14 @@ internal sealed partial class QualifiedLibrarySearchObserver
             ?? throw new InvalidOperationException($"No witness has the qualities in '{words}'.");
         _count = printed.Groups["several"].Success ? 2 : 1;
         _destination = printed.Groups["move"].Value.Equals("reveal ", StringComparison.OrdinalIgnoreCase)
-            ? ZoneType.Hand : ZoneType.Battlefield;
+            ? ZoneType.Hand : words.Contains("into your graveyard", StringComparison.OrdinalIgnoreCase)
+                ? ZoneType.Graveyard : ZoneType.Battlefield;
         _tapped = words.Contains("battlefield tapped", StringComparison.OrdinalIgnoreCase);
     }
 
     internal static bool Reads(string words) => (words.StartsWith("search your library for ", StringComparison.OrdinalIgnoreCase)
-            || words.StartsWith("each ", StringComparison.OrdinalIgnoreCase))
+            || words.StartsWith("each ", StringComparison.OrdinalIgnoreCase)
+            || words.StartsWith("you may search your library for ", StringComparison.OrdinalIgnoreCase))
         && Printed().IsMatch(words);
 
     internal static IEnumerable<string> LibraryWitnesses(string oracle, bool revealOnly = false)
@@ -73,7 +75,7 @@ internal sealed partial class QualifiedLibrarySearchObserver
 
     // "Instant or sorcery": either one.
     private static bool Fits(CardEntity card, string quality) =>
-        quality.Split(" or ").Any(one => one.Split(' ').All(word => Describes(card, word)));
+        quality.Length == 0 || quality.Split(" or ").Any(one => one.Split(' ').All(word => Describes(card, word)));
 
     /// <summary>Whether the named card has every printed quality the search asks for.</summary>
     internal bool Finds(string name) => Fits(EmbeddedCardRepository.Shared.GetByName(name)!, _quality);
@@ -139,7 +141,7 @@ internal sealed partial class QualifiedLibrarySearchObserver
             if (e.ArrivedCard.Owner != player || e.ArrivedCard.Name != _witness
                 || e.FromZone != ZoneType.Library || e.ToZone != _destination) return;
             if (_destination == ZoneType.Hand) ordered &= shown > arrived;
-            else ordered &= e.ArrivedCard is Permanent permanent && permanent.IsTapped == EntersTapped(game, player, permanent);
+            else if (_destination == ZoneType.Battlefield) ordered &= e.ArrivedCard is Permanent permanent && permanent.IsTapped == EntersTapped(game, player, permanent);
             arrived++;
         });
         game.Services.EventBus.Subscribe<LibraryShuffledEvent>(e =>

@@ -12,7 +12,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Shape tests for <see cref="ContainmentConstructFactory"/>. What its discard trigger does is proved in real
+/// Shape tests for Containment Construct. What its discard trigger does is proved in real
 /// games (<c>PerCardDiscardTriggersInAGameTests</c>).
 /// </summary>
 public class ContainmentConstructTests

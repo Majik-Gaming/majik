@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///        as <c>Opt</c> / <see cref="BrainstormFactory"/>.
 /// - <b>Illegal target</b> (CR 608.2b): a single illegal target makes the
 ///   whole spell do nothing — including the cantrip draw. Parity with
-///   <see cref="ThoughtseizeFactory"/>'s fizzle guard.
+///   Thoughtseize's fizzle guard.
 /// - <b>Self-target</b>: "target player" may be the caster (CR 115.3); the
 ///   look-at-own-hand is legal and the cantrip still draws.
 ///

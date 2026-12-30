@@ -49,6 +49,9 @@ public enum Referent
     /// <summary>The source after its own death, "it" being the source as it last existed (CR 113.7a, 608.2h). Only damage
     /// reads "it" then; the permanent is gone, so nothing changes it (CR 400.7).</summary>
     DepartedSource,
+
+    /// <summary>The object the discard made (CR 400.7, 701.9a).</summary>
+    DiscardedCard,
 }
 
 /// <summary>What a triggered ability watches for (CR 603.1), as data.</summary>

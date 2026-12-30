@@ -446,6 +446,8 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
                 var c = (ChooseOne<ICard>)d;
                 // Everything revealed is shown; only the options may be taken.
                 var shown = asked ? c.Shown! : c.Shown ?? c.Options;
+                if (cx.Intent == BotIntent.HandHate && Agent is ICastJudgingAgent)
+                    return As<TAnswer, ICard?>(Task.FromResult(c.Options.MaxBy(CurrentCharacteristics.ManaValue)));
                 return As<TAnswer, ICard?>(
                     Agent.ChooseFromRevealedAsync(view, shown, c.Options, c.Optional, cx.Prompt, ct));
             }

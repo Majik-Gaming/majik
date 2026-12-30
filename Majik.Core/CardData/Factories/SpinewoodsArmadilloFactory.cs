@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// <c>Majik.Core/CardData/Cards/spinewoods-armadillo.json</c> via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built through
 /// <see cref="CardDefinitionFactory"/>. Same fully-declarative posture as
-/// <see cref="BoseijuFactory"/> (whose Channel ability is also
+/// Boseiju, Who Endures (whose Channel ability is also
 /// <c>{1}{G}</c> + <c>discard_self</c> in JSON).
 ///
 /// ## Implemented (v1)

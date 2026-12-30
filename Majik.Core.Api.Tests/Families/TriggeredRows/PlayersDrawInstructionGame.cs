@@ -19,13 +19,19 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
             : null;
 
     internal override IReadOnlyList<string> Words =>
-        ["each player draws a card", "each player draws two cards", "each opponent draws a card"];
+        ["each player draws a card", "each player draws two cards", "each opponent draws a card", "target opponent draws a card"];
 
-    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) => _heads.Add(game, head);
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        _heads.Add(game, head);
+        if (!words.StartsWith("target ", StringComparison.Ordinal)) return;
+        for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([Opponents(game, you)[0]]);
+    }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var before = game.Players.Select(seat => (seat, seat.Zones.Hand.GetCards().Count())).ToArray();
+        var target = words.StartsWith("target ", StringComparison.Ordinal) ? Opponents(game, you)[0] : null;
         var cards = Number(words);
         var everyone = words.StartsWith("each player", StringComparison.Ordinal);
         // Two cards to each other opponent are their second card of the turn: each of those is a trigger of its own.
@@ -35,7 +41,7 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
         return times =>
         {
             foreach (var (seat, hand) in before)
-                Assert.Equal(hand + (everyone || seat != you ? times * (1 + more) * cards : 0), seat.Zones.Hand.GetCards().Count());
+                Assert.Equal(hand + (everyone || (target is null ? seat != you : seat == target) ? times * (1 + more) * cards : 0), seat.Zones.Hand.GetCards().Count());
         };
     }
 }

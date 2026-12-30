@@ -489,6 +489,7 @@ internal sealed partial class SimpleActivationGame
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
         }
+        ArrangeSearchOrPlay();
         if (_printed.Exiling is { } exiling) _instructionTarget = exiling.Arrange(_game, _you);
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
@@ -874,6 +875,12 @@ internal sealed partial class SimpleActivationGame
     internal void Check(int? draws = null, int? life = null, int? seen = null, bool exiled = false, bool redirected = false,
         ZoneType returnedTo = ZoneType.Hand, int tokens = 1)
     {
+        if (_checkSearchOrPlay is { } check)
+        {
+            CheckPaid();
+            check();
+            return;
+        }
         _activated.Should().BeTrue(_line);
         _sorcery.Should().Be(_printed.SorcerySpeed);
         if (_printed.SharedInstruction is { GrantsChosenProtection: true } granted)

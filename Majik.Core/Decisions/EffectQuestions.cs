@@ -397,15 +397,15 @@ internal static class EffectQuestions
     /// <summary>One of <paramref name="eligible"/> among the cards revealed.</summary>
     public static Task<ICard?> FromRevealedAsync(
         this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<ICard> revealed,
-        IReadOnlyList<ICard> eligible, bool optional, string label, CancellationToken ct = default) =>
-        FromRevealedAsync(decisions, player, view, revealed, eligible, optional, label, casting: null, ct);
+        IReadOnlyList<ICard> eligible, bool optional, string label, CancellationToken ct = default, BotIntent intent = BotIntent.None) =>
+        FromRevealedAsync(decisions, player, view, revealed, eligible, optional, label, casting: null, ct, intent);
 
     internal static Task<ICard?> FromRevealedAsync(
         this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<ICard> revealed,
-        IReadOnlyList<ICard> eligible, bool optional, string label, Game.EffectCast? casting, CancellationToken ct) =>
+        IReadOnlyList<ICard> eligible, bool optional, string label, Game.EffectCast? casting, CancellationToken ct, BotIntent intent = BotIntent.None) =>
         decisions.Ask(
             new ChooseOne<ICard>(
-                player, new DecisionContext(DecisionReason.FromRevealed, label) { View = view, Casting = casting }, eligible, optional)
+                player, new DecisionContext(DecisionReason.FromRevealed, label) { View = view, Casting = casting, Intent = intent }, eligible, optional)
             {
                 Shown = revealed,
             },
