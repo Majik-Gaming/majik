@@ -165,7 +165,6 @@ public sealed class ProtectionQualityGuardTests
         ["Rules/PlayerStaticAbilities.cs"] = "a player's protection grants, read by the predicate",
         ["Rules/Targetability.cs"] = "the targetability predicate (#5299): parses \"hexproof from\" qualities in the same vocabulary; protection itself it asks of Protection.IsProtectedFrom",
         ["CardData/KeywordBinder.cs"] = "binds printed protection from the card data, skipping qualities already bound",
-        ["CardText/Families/IntrinsicColorProtectionFamily.cs"] = "reads printed color qualities into typed frames; it makes no game decisions",
         ["Definitions/ProtectionGrantDef.cs"] = "binds the printed quality a definition grants; game decisions still use the predicate",
         ["CardData/Parsing/PrintedKeywordLines.cs"] = "keeps a comma-separated protection quality list inside its printed keyword",
         ["Abilities/KeywordGrants.cs"] = "the names of the keywords a grant may give, 'Protection from red' among them; it reads no quality of a permanent",

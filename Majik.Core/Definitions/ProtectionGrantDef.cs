@@ -22,6 +22,9 @@ public sealed record ProtectionGrantDef : AbilityDef
 
     internal static ProtectionGrantDef? Read(string text) => ReadQuality(text) is { } quality ? new(text, quality) : null;
 
+    /// <summary>The words the card view shows for a protection, in the printed spelling.</summary>
+    internal static string Marker(string quality) => $"Protection from {quality}";
+
     // CR 702.16h–j. Each color, all colors and everything are distinct printed forms.
     private static ProtectionQuality? ReadQuality(string text) =>
         !string.IsNullOrWhiteSpace(text) && text == text.Trim() && text.Any(char.IsLetter)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Midnight Duelist	hash	894d92a1a5cc0ee9	
+Midnight Duelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Soldier 1/2
+Midnight Duelist	1	family:intrinsic-color-protection(Vampires)	Protection from Vampires

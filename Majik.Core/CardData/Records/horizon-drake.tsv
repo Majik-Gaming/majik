@@ -1,0 +1,4 @@
+card	line	proved by	text
+Horizon Drake	hash	241c2515cdb0d0af	
+Horizon Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Drake 3/1
+Horizon Drake	1	family:intrinsic-color-protection(flying;lands)	Flying, protection from lands

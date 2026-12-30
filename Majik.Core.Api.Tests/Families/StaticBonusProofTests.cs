@@ -349,6 +349,14 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     private static IEnumerable<AbilityDef> WithExtraGrant(LineReading node)
     {
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
+        // A line with a "can't" clause takes no keyword: the keyword goes into the part of its size.
+        if (parts.Restriction is not null)
+        {
+            var printed = Printed(node).ToArray();
+            var sized = ((AbilityDef.Static)printed[0]).Effect;
+            return [new AbilityDef.Static(ContinuousEffectDef.Of(sized.Affects,
+                sized.Parts[0], new LayerPart.Abilities(AbilityChange.AddKeywords("Flying")))), .. printed.Skip(1)];
+        }
         if (!parts.IsGroup && parts.AttachmentCondition is null) return new StaticBonusFamily().Define(WithAnotherKeyword(node))!;
         var current = (AbilityDef.Static)Printed(node).Single();
         // No effect both reads abilities and changes them (CR 613.8): a group held to a keyword gets a change instead.

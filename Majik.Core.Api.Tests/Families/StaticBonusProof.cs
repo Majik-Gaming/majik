@@ -182,8 +182,9 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             card.AttachedTo.Should().BeSameAs(host, "the card is on the creature it gives the line to");
             Stats(host).Should().Be((3 + power, 5 + toughness), "the creature the card is on gets exactly the change");
             ExpectProtection(host, parts, true, "the attached creature alone gains each protection");
-            Keywords(host).Should().Equal(parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal),
-                "the creature has the printed keywords and no other");
+            ExpectWard(host, parts, true, "the attached creature alone gains the ward");
+            Keywords(host).Should().Equal(Shown(parts), "the creature has the printed keywords and no other");
+            ExpectRestriction(game, host, parts, true, "the attached creature has the printed restriction");
         }
         foreach (var other in new[] { Beside, Theirs })
         {
@@ -191,20 +192,27 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             Stats(creature).Should().Be((3, 5), "only the creature the card is on (CR 301.5c, 303.4)");
             Keywords(creature).Should().BeEmpty("only the creature the card is on");
             ExpectProtection(creature, parts, false, "the Equipment is on another creature");
+            ExpectWard(creature, parts, false, "the card is on another creature");
+            ExpectRestriction(game, creature, parts, false, "only the creature the card is on");
         }
 
         // The card the build made is the line and nothing else: one static ability, and one effect that has the printed
         // parts and no other.
         var abilities = card.Abilities.Select(a => a is KeywordAbility k ? k.Keyword : a.GetType().Name).ToList();
-        abilities.Should().Equal(parts.Equipment ? ["StaticAbility"] : ["Enchant creature", "StaticAbility"],
+        var statics = Enumerable.Repeat("StaticAbility", parts.Restriction is null ? 1 : 2);
+        abilities.Should().Equal(parts.Equipment ? statics : statics.Prepend("Enchant creature"),
             "the card has the ability the line prints and no other");
-        var effect = game.Services.Effects.RegisteredEffects.OfType<DefinedStaticEffect>().Where(e => e.Anchor == card)
-            .Should().ContainSingle("the line is one static effect").Subject;
+        var effects = game.Services.Effects.RegisteredEffects.OfType<DefinedStaticEffect>().Where(e => e.Anchor == card).ToList();
+        effects.Should().HaveCount(statics.Count(), "each ability of the line is one static effect");
+        // A restriction is its own ability, the one the restriction line alone would be (CR 508.1c, 509.1b).
+        var effect = effects.Should().ContainSingle(e => e.Def.Parts.OfType<LayerPart.PtModify>().Any() || e.Def.Parts.OfType<LayerPart.Abilities>().Any())
+            .Subject;
         effect.Def.Affects.Should().Be(StaticClause.Affects(Selector.AttachedTo, parts.AttachmentCondition));
         effect.Def.Duration.Should().Be(DurationDef.WhileAbilityExists);
         var expected = new List<string>();
         if (parts.Change is { } c) expected.Add($"change {c.Power}/{c.Toughness}");
-        if (!parts.Keywords.IsEmpty) expected.Add($"keywords {string.Join(",", parts.Keywords.Select(k => k.ToLowerInvariant()))}");
+        if (!parts.Keywords.IsEmpty)
+            expected.Add($"keywords {string.Join(",", parts.Keywords.Select(k => ProtectionOf(k) is null ? k.ToLowerInvariant() : k))}");
         if (!parts.Protections.IsDefaultOrEmpty)
             expected.Add($"protection {string.Join(",", parts.Protections.Select(p => p.Text))}");
         effect.Def.Parts.Select(Describe).Should().Equal(expected, "the effect has the printed parts, in order, and no other");
@@ -270,15 +278,72 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: [ProtectionGrantDef first, ProtectionGrantDef second] } } =>
             $"protection {first.Text},{second.Text}",
         LayerPart.Abilities { Change: AbilityChange.AddAbilities add } =>
-            $"keywords {string.Join(",", add.Added.Select(a => a is AbilityDef.Keyword { Value: null } k ? k.Name.ToLowerInvariant() : $"<{a}>"))}",
+            $"keywords {string.Join(",", add.Added.Select(Item))}",
         _ => $"<{part}>",
     };
 
+    private static string Item(AbilityDef given) => given switch
+    {
+        AbilityDef.Keyword { Value: null } k => k.Name.ToLowerInvariant(),
+        AbilityDef.Keyword { Name: "Ward", Value: { } amount } => $"ward {{{amount}}}",
+        ProtectionGrantDef protection => $"protection from {protection.Text}",
+        _ => $"<{given}>",
+    };
+
+    private static ProtectionGrantDef? ProtectionOf(string item) =>
+        item.StartsWith("protection from ", StringComparison.Ordinal)
+            ? ProtectionGrantDef.Read(item["protection from ".Length..]) : null;
+
+    private static int? WardOf(string item) =>
+        item.StartsWith("ward {", StringComparison.Ordinal)
+            ? int.Parse(item["ward {".Length..^1], System.Globalization.CultureInfo.InvariantCulture) : null;
+
+    /// <summary>The printed items a creature shows as keywords: protection is its own ability (CR 702.16).</summary>
+    internal static IEnumerable<string> Shown(StaticBonusFamily.Parts parts) =>
+        parts.Keywords.Where(k => ProtectionOf(k) is null)
+            .Select(k => WardOf(k) is null ? k.ToLowerInvariant() : "ward").Order(StringComparer.Ordinal);
+
     internal static void ExpectProtection(Permanent creature, StaticBonusFamily.Parts parts, bool has, string because)
     {
-        if (parts.Protections.IsDefaultOrEmpty) return;
-        var expected = has ? parts.Protections.Select(p => p.Quality) : [];
+        var printed = (parts.Protections.IsDefaultOrEmpty ? [] : parts.Protections.AsEnumerable())
+            .Concat(parts.Keywords.Select(ProtectionOf).OfType<ProtectionGrantDef>()).ToList();
+        if (printed.Count == 0) return;
+        var expected = has ? printed.Select(p => p.Quality) : [];
         creature.Abilities.OfType<ProtectionAbility>().Select(p => p.Qualities.Single()).Should().Equal(expected, because);
+    }
+
+    // CR 702.21a: the price of the ward is the printed one.
+    internal static void ExpectWard(Permanent creature, StaticBonusFamily.Parts parts, bool has, string because)
+    {
+        var printed = parts.Keywords.Select(WardOf).OfType<int>().ToList();
+        if (printed.Count == 0) return;
+        creature.Abilities.OfType<KeywordAbility>().Where(k => k.Keyword == "Ward").Select(k => k.Arg)
+            .Should().Equal(has ? printed.Cast<int?>() : [], because);
+    }
+
+    // CR 508.1c, 509.1b: asked of the offer and of the judge of a declaration, beside a creature of another player.
+    internal static void ExpectRestriction(TestGame game, Permanent creature, StaticBonusFamily.Parts parts, bool has, string because)
+    {
+        if (parts.Restriction is not { } cant) return;
+        // A creature already there is asked, so the game keeps what it had.
+        var fixture = game.Players.Where(p => !ReferenceEquals(p, creature.Controller))
+            .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
+            .FirstOrDefault(c => c.Name == StaticBonusLinesInAGameTests.Host && c.Attachments.Count == 0);
+        var placed = fixture is null;
+        fixture ??= (Permanent)game.Place(game.Players.First(p => !ReferenceEquals(p, creature.Controller)),
+            StaticBonusLinesInAGameTests.Host);
+        using (game.Game.EnterScope())
+        {
+            fixture.ClearSummoningSickness();
+            creature.ClearSummoningSickness();
+            ConditionalCombatRestrictionInAGameTests.CanBlock(game, creature, fixture)
+                .Should().Be(!has || cant == "be blocked", because);
+            ConditionalCombatRestrictionInAGameTests.CanBlock(game, fixture, creature)
+                .Should().Be(!has || cant != "be blocked", because);
+            ConditionalCombatRestrictionInAGameTests.CanAttack(game, creature)
+                .Should().Be(!has || cant != "attack or block", because);
+        }
+        if (placed) ScenarioKit.Leave(game, fixture);
     }
 
     internal static (int Power, int Toughness) Stats(Permanent creature) =>
@@ -349,6 +414,20 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             yield break;
         }
         var subject = parts.Equipment ? "equipped" : "enchanted";
+        if (parts is { Restriction: { } restriction, Change: var (rp, rt) })
+        {
+            var other = restriction == "be blocked" ? "block" : "be blocked";
+            var size = $"{Signed(rp)}/{Signed(rt)}";
+            foreach (var mutant in new[]
+            {
+                $"{subject} {Signed(rp + 1)}/{Signed(rt)}; can't {restriction}",
+                $"{subject} {Signed(rp)}/{Signed(rt + 1)}; can't {restriction}",
+                $"{subject} {size}; can't {other}",
+                $"{subject} {size}",
+            })
+                if (StaticBonusFamily.Parse(mutant) is not null) yield return node with { Parameters = mutant };
+            yield break;
+        }
         string Cite(string who, (int, int)? change, IEnumerable<string> keywords)
         {
             var words = new List<string> { who };
@@ -371,6 +450,14 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             var swapped = parts.Keywords.SetItem(i, parts.Keywords[i] == "flying" ? "reach" : "flying");
             if (swapped.Distinct().Count() == swapped.Length)
                 yield return node with { Parameters = Cite(subject, parts.Change, swapped) };
+        }
+        for (var i = 0; i < parts.Keywords.Length; i++)
+        {
+            var item = parts.Keywords[i];
+            var changed = WardOf(item) is { } price ? $"ward {{{price + 1}}}"
+                : ProtectionOf(item) is { } quality ? $"protection from {(quality.Text == "white" ? "blue" : "white")}" : null;
+            if (changed is not null)
+                yield return node with { Parameters = Cite(subject, parts.Change, parts.Keywords.SetItem(i, changed)) };
         }
         var extra = parts.Keywords.Contains("flying") ? "reach" : "flying";
         yield return node with { Parameters = Cite(subject, parts.Change, parts.Keywords.Add(extra)) };

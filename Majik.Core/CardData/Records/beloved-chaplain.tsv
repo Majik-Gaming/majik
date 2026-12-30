@@ -1,0 +1,4 @@
+card	line	proved by	text
+Beloved Chaplain	hash	55f5c98b9e8f05b8	
+Beloved Chaplain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 1/1
+Beloved Chaplain	1	family:intrinsic-color-protection(creatures)	Protection from creatures

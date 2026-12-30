@@ -1,0 +1,4 @@
+card	line	proved by	text
+Commander Eesha	hash	92bb226e832e334a	
+Commander Eesha	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Legendary Creature — Bird Soldier 2/4
+Commander Eesha	1	family:intrinsic-color-protection(flying;creatures)	Flying, protection from creatures

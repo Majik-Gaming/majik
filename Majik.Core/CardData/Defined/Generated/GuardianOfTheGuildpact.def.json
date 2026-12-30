@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GuardianOfTheGuildpact", "name": "Guardian of the Guildpact",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "ProtectionDef", "text": "monocolored"}]
+  }]}
+}
