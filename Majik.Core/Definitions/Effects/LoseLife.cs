@@ -74,6 +74,8 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => Who == LifeLosers.You ? BotIntent.None : BotIntent.Burn;
 
+        internal override bool IsOnlyARider => Who == LifeLosers.You;
+
         public override RecipientChange? DescribeRecipientChange() => Who == LifeLosers.Target
             ? new(new Affected.Target(Slot), Helps: false, Temporary: false)
             : null;

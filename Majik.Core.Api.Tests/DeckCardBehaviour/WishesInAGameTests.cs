@@ -26,6 +26,8 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// is the person's. Karn, the Great Creator's -2 also reaches face-up exile (EldraziTronKarnInAGameTests).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("what a wish may take from outside the game, in which format, and what a countered, "
+    + "declined, saved or copied one does")]
 public sealed class WishesInAGameTests
 {
     private static readonly EmbeddedCardRepository Repo = new();
@@ -83,7 +85,8 @@ public sealed class WishesInAGameTests
     [InlineData("Death Wish", "{1}{B}{B}", CardType.Sorcery, ManaColor.Black)]
     public void AWishIsThePrintedCard(string name, string cost, CardType type, ManaColor color)
     {
-        var owner = new Player("Alice", 20);
+        using var game = new TestGame();
+        var owner = game.Alice;
 
         var card = NamedCardFactory.Create(name, owner);
 

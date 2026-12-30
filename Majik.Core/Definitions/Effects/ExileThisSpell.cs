@@ -10,6 +10,8 @@ public abstract partial record EffectDef
     {
         internal override string SelfWords => PrintedReference;
 
+        internal override bool IsOnlyARider => true;
+
         internal override ValueTask Resolve(EffectContext context)
         {
             context.SourceCard?.MarkExileOnResolution();

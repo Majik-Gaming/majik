@@ -22,13 +22,13 @@ internal static class OutsideCardPolicy
         var colors = new HashSet<ManaColor>();
         foreach (var card in chooser.Zones.Battlefield.CardsView)
         {
-            if (card is not Permanent permanent || !permanent.HasType(CardType.Land)) continue;
+            if (card is not Permanent permanent || !CurrentCharacteristics.HasType(permanent, CardType.Land)) continue;
             lands++;
             foreach (var ability in EffectiveManaAbilities.For(permanent, chooser.Game?.Services.Effects, chooser))
                 AddColors(ability.ManaGenerated, colors);
         }
 
-        var wantsLand = lands < ShortOfLands && !chooser.Zones.Hand.CardsView.Any(card => card.HasType(CardType.Land));
+        var wantsLand = lands < ShortOfLands && !chooser.Zones.Hand.CardsView.Any(card => CurrentCharacteristics.HasType(card, CardType.Land));
         var best = candidates[0];
         var bestRank = -1;
         foreach (var card in candidates)
@@ -42,13 +42,13 @@ internal static class OutsideCardPolicy
 
     private static int Rank(Player chooser, ICard card, bool wantsLand, int lands, HashSet<ManaColor> colors)
     {
-        if (card.HasType(CardType.Land)) return wantsLand ? 4 : 0;
+        if (CurrentCharacteristics.HasType(card, CardType.Land)) return wantsLand ? 4 : 0;
         // CR 202.1b — a card with no mana cost cannot be cast for one.
         if (card is not Card { ManaCost.Length: > 0 } spell) return 1;
         // An X of 0 does nothing for these: it must be able to pay for one.
         var cost = spell.ManaCostValue.WithX(1);
         if (PaymentContext.For(chooser).Search.CanAfford(chooser, cost, card)) return 3;
-        return cost.TotalValue <= lands + 1 && Makes(colors, cost) ? 2 : 1;
+        return cost.CheapestTotal <= lands + 1 && Makes(colors, cost) ? 2 : 1;
     }
 
     private static void AddColors(ManaCost made, HashSet<ManaColor> colors)

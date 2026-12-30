@@ -15,6 +15,8 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => BotIntent.Tutor;
 
+        internal override WishTutorEffect OnlyTakesFromOutside => Wish();
+
         /// <summary>The cards this may take, as the chooser is asked for them.</summary>
         internal WishTutorEffect Wish() => new(
             card => Quality is null || CardKindPhrase.Matches(Quality, card),

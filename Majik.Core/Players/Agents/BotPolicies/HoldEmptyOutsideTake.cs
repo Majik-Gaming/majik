@@ -1,4 +1,3 @@
-using Majik.Core.Definitions;
 using Majik.Core.Game;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
@@ -11,11 +10,5 @@ internal sealed class HoldEmptyOutsideTake() : CastHold(89)
         => cast.Definition is { } spell && GainsNothing(spell, cast.Self);
 
     internal static bool GainsNothing(SpellDefinition spell, Player self) =>
-        (spell.Effect switch
-        {
-            EffectDef.TakeFromOutsideTheGame alone => alone,
-            EffectDef.Instructions { Steps: [EffectDef.TakeFromOutsideTheGame first, ..] steps }
-                when steps.Skip(1).All(step => step is EffectDef.ExileThisSpell or EffectDef.LoseLife) => first,
-            _ => null,
-        }) is { } take && take.Wish().Candidates(self).Count == 0;
+        spell.Effect?.OnlyTakesFromOutside is { } take && take.Candidates(self).Count == 0;
 }
