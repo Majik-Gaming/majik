@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SejiriSteppe", "name": "Sejiri Steppe",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land"},
+        "effect": {"$type": "GainChosenProtection", "who": {"$type": "Target", "slot": 0}, "choice": "Color"},
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}"]}
+    ]
+  }]}
+}

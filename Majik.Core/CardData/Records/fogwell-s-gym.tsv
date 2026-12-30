@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fogwell's Gym	hash	3e76676b85c1893b	
+Fogwell's Gym	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Fogwell's Gym	1	family:tap-for-mana-and-damage(R;1)	{T}: Add {R}. This land deals 1 damage to you.
+Fogwell's Gym	2	family:simple-activation(draw;{2}{R}%2C {T}%2C Discard a card: Draw a card.)	{2}{R}, {T}, Discard a card: Draw a card.

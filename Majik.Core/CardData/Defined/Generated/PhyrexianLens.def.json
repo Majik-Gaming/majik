@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "PhyrexianLens", "name": "Phyrexian Lens",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "materialCost": {"$type": "Life", "amount": 1}
+    }]
+  }]}
+}

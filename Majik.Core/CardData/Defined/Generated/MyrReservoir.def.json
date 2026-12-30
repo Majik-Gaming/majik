@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "MyrReservoir", "name": "Myr Reservoir",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}{C}"],
+        "spendOnly": {
+          "spells": {"$type": "Subtype", "value": "Myr"},
+          "abilitiesOf": {"$type": "Subtype", "value": "Myr"},
+          "words": "cast Myr spells or activate abilities of Myr"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+        "targets": [{
+          "description": "target Myr card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardSubtype", "subtype": "Myr"}
+            ]},
+            "zone": "Graveyard"
+          }
+        }]
+      }
+    ]
+  }]}
+}

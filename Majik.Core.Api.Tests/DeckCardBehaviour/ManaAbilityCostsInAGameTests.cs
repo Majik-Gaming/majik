@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
@@ -15,6 +16,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// cards, a remote seat.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("what a remote seat's mana prompt lists, auto-pays and refuses for each kind of price")]
 public sealed class ManaAbilityCostsInAGameTests
 {
     [Fact]

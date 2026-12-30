@@ -526,6 +526,10 @@ public sealed partial class ManaPaymentResolver
         var depthLimit = int.MaxValue;
         var ordinals = new Dictionary<object, int>();
         var restrictions = new Dictionary<SpendRestriction, int>();
+        // A search writes one key for each position it reaches, so they share these.
+        var keyText = new StringBuilder();
+        var keyIds = new List<int>();
+        var keyUnits = new List<(int Kind, int Restriction, bool Snow)>();
         var filters = groups.SelectMany(g => g.Abilities).Where(a => a.ExtraCost?.Mana is { IsZero: false }).ToArray();
         var filterSpends = filters.Select(a => ManaSpendContext.ForAbilityCost(a.Source as ICard)).Distinct().ToArray();
         var priceLimit = filters.Select(a => a.ExtraCost!.Mana!.MaximumManaPayment).DefaultIfEmpty(0).Max();
@@ -943,7 +947,8 @@ public sealed partial class ManaPaymentResolver
                 exhausted = orderedStates >= orderedLimit ? "state budget" : "depth budget";
                 return;
             }
-            var key = knownKey ?? ResourceKey(state);
+            var resources = knownKey ?? ResourceKey(state);
+            var key = preserveSpending ? $"{resources}:{Spending()}" : resources;
             if (failed.TryGetValue(key, out var seen) && seen <= path.Count || !active.Add(key)) return;
             // This limits the memo's memory. Once full, keep searching with
             // the entries already stored so no legal payment is discarded.
@@ -992,12 +997,12 @@ public sealed partial class ManaPaymentResolver
                     // usable pool. Clamping the count also bounds a loop
                     // that only produces unusable surplus.
                     var nextKey = stillRequired ? null : ResourceKey(next);
-                    if (nextKey == key) continue;
+                    if (nextKey == resources) continue;
                     if (stillRequired) pending[source]--;
                     path.Add(step);
-                    // Pending required uses and spending rank depend on the
-                    // step just added. Otherwise the key was already computed.
-                    Visit(next, preserveSpending ? null : nextKey);
+                    // Pending required uses depend on the step just added.
+                    // Otherwise the key was already computed.
+                    Visit(next, nextKey);
                     path.RemoveAt(path.Count - 1);
                     if (stillRequired) pending[source]++;
                 }
@@ -1050,9 +1055,10 @@ public sealed partial class ManaPaymentResolver
             return false;
         }
 
+        // One position's resources. Visit adds what the steps so far spent, which the state does not hold.
         string ResourceKey(ManaPaymentState state)
         {
-            var key = new StringBuilder();
+            var key = keyText.Clear();
             key.Append(state.HasPaidResource).Append('/').Append(state.HasUnprojectedMana)
                 .Append('/').Append(state.Life).Append('/').Append(state.Damage).Append('/').Append(state.Energy)
                 .Append('/').Append(state.UncertainDamage).Append(':');
@@ -1071,21 +1077,29 @@ public sealed partial class ManaPaymentResolver
             foreach (var line in state.UsedThisTurn.OrderBy(line => Ordinal(line.Item1)).ThenBy(line => line.Item2, StringComparer.Ordinal))
                 key.Append(Ordinal(line.Item1)).Append('/').Append(line.Item2).Append(',');
             key.Append(':');
-            foreach (var group in state.Pool.Units.GroupBy(u => (Kind(u), Restriction(u.Restriction), u.Snow))
-                         .OrderBy(group => group.Key.Item1).ThenBy(group => group.Key.Item2).ThenBy(group => group.Key.Snow))
-                key.Append(group.Key.Item1).Append('/').Append(group.Key.Item2).Append(group.Key.Snow ? "s" : "").Append('/')
-                    .Append(Math.Min(reserve, group.Count())).Append(',');
+            keyUnits.Clear();
+            foreach (var unit in state.Pool.Units) keyUnits.Add((Kind(unit), Restriction(unit.Restriction), unit.Snow));
+            keyUnits.Sort();
+            for (int first = 0, end; first < keyUnits.Count; first = end)
+            {
+                var (kind, restriction, snow) = keyUnits[first];
+                for (end = first + 1; end < keyUnits.Count && keyUnits[end] == keyUnits[first];) end++;
+                key.Append(kind).Append('/').Append(restriction).Append(snow ? "s" : "").Append('/')
+                    .Append(Math.Min(reserve, end - first)).Append(',');
+            }
             key.Append(':');
             if (everySource || required >= 0)
                 foreach (var count in pending.Values) key.Append(count).Append(',');
-            if (preserveSpending) key.Append(':').Append(Spending());
             return key.ToString();
 
             void WriteObjectCounts(IEnumerable<ICard> objects)
             {
+                keyIds.Clear();
+                foreach (var card in objects) keyIds.Add(Ordinal(card));
+                keyIds.Sort();
                 var last = -1;
                 var count = 0;
-                foreach (var id in objects.Select(Ordinal).Order())
+                foreach (var id in keyIds)
                 {
                     if (id != last)
                     {

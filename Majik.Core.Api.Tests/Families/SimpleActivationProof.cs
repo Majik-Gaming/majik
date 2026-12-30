@@ -267,6 +267,19 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == "regenerate")
             yield return With(costs + ": Regenerate all creatures.");
+        else if (partition == "gain-type")
+            yield return With(costs + (effect.Contains("becomes an artifact", StringComparison.Ordinal)
+                ? effect.Replace("becomes an artifact", "becomes an enchantment", StringComparison.Ordinal)
+                : effect.Replace("becomes an enchantment", "becomes an artifact", StringComparison.Ordinal)));
+        else if (partition == "chosen-protection")
+            // Another list to choose from (CR 702.16a).
+            yield return With(costs + (effect.Contains(" or from the color", StringComparison.Ordinal)
+                ? Regex.Replace(effect, "from (?:colorless|artifacts) or from the color", "from the color")
+                : effect.Replace("from the color", "from colorless or from the color", StringComparison.Ordinal)));
+        else if (partition == "animate-permanent")
+            yield return With(costs + Regex.Replace(effect, @"\d+(?=/)", power => $"{int.Parse(power.Value) + 1}"));
+        else if (partition == SimpleInstructionRows.AdditionalBlock)
+            yield return With(costs + ": Regenerate this creature.", "regenerate");
         else if (partition == "players-discard")
             yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)
                 ? effect.Replace(" a card", " two cards", StringComparison.Ordinal)

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "GrandColiseum", "name": "Grand Coliseum",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "damageToController": 1}
+    ]
+  }]}
+}

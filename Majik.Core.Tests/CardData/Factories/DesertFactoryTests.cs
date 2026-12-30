@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Shares the {C} Desert mana shape of <see cref="HostileDesertFactory"/> /
 /// Sunscorched Desert, plus a {T} pinger restricted to a single target
 /// attacking creature — the same any/target-creature + Fx.DealDamageAny damage
-/// shape as <see cref="BarbarianRingFactory"/>'s sacrifice ability, narrowed to
+/// shape as Barbarian Ring's sacrifice ability, narrowed to
 /// a target attacking creature. The "Activate only during the end of combat
 /// step" timing restriction (CR 602.5b) follows Barbarian Ring's threshold
 /// posture: a public predicate (<see cref="DesertFactory.IsEndOfCombatStep"/>)

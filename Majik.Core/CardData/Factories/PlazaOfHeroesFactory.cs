@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>Majik.Core/CardData/Cards/plaza-of-heroes.json</c> via
 ///   <see cref="CardDefinitionFactory"/>. Same JSON-identity posture as
 ///   <see cref="ForbiddenOrchardFactory"/> /
-///   <see cref="DelightedHalflingFactory"/>; the any-colour fan-out and the
+///   Delighted Halfling; the any-colour fan-out and the
 ///   activated protection ability are attached in C# because the data-only
 ///   schema can't express them.
 /// - <b>{T}: Add {C}</b> — vanilla unrestricted <see cref="ManaAbility"/>
@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   legendary spell.</b> — five <see cref="ManaAbility"/> instances (one per
 ///   WUBRG), each stamped with a shared "legendary spell"
 ///   <see cref="SpendRestriction"/> (CR 205.4a / 106.4). Identical posture to
-///   <see cref="DelightedHalflingFactory"/>'s legendary-only mana — the
+///   Delighted Halfling's legendary-only mana — the
 ///   payment-gate enforcement (filtering tagged pool entries off a
 ///   non-legendary cost) is deferred until <see cref="ManaPool"/> grows
 ///   per-slot tags; today the restriction is observational metadata on the

@@ -240,37 +240,6 @@ public class LandActivatedAbilityBinderPipelineTests
     }
 
     // ======================================================================
-    // 5a. DAMAGE to each opponent — Ramunap Ruins
-    // ======================================================================
-
-    private const string RamunapRuinsOracle =
-        "{T}: Add {C}.\n" +
-        "{T}, Pay 1 life: Add {R}.\n" +
-        "{2}{R}{R}, {T}, Sacrifice a Desert: This land deals 2 damage to each opponent.";
-
-    [Fact]
-    public async Task Prod_RamunapRuins_Deals2ToEachOpponent()
-    {
-        var repo = new FakeCardRepo();
-        repo.Add("Ramunap Ruins", "Land — Desert", oracleText: RamunapRuinsOracle, colors: "");
-        var land = new Land("Ramunap Ruins", null, null);
-
-        var (facade, live) = BuildThroughProd(land, repo);
-        OnBattlefield(facade, land);
-
-        var bobLifeBefore = facade.Bob.LifeTotal;
-        var aliceLifeBefore = facade.Alice.LifeTotal;
-
-        var ability = live.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.Costs.OfType<ManaCostCost>().Any());
-        foreach (var e in ability.Effects)
-            await e.ExecuteAsync(ResolutionContext.For(facade.Alice, null, Ctx(facade), null));
-
-        facade.Bob.LifeTotal.Should().Be(bobLifeBefore - 2, "the opponent takes 2 damage");
-        facade.Alice.LifeTotal.Should().Be(aliceLifeBefore, "the controller is not an opponent of themselves");
-    }
-
-    // ======================================================================
     // 5a-bis. NON-SELF TYPED SACRIFICE COST — Ramunap Ruins "Sacrifice a Desert"
     //
     // Ramunap Ruins' damage ability's printed cost is "{2}{R}{R}, {T},
@@ -347,49 +316,6 @@ public class LandActivatedAbilityBinderPipelineTests
             await e.ExecuteAsync(ResolutionContext.For(facade.Alice, null, Ctx(facade), null));
 
         facade.Alice.LifeTotal.Should().Be(lifeBefore + 1);
-    }
-
-    // ======================================================================
-    // 5c. DAMAGE to any target — Barbarian Ring (Threshold ability-word prefix)
-    // ======================================================================
-
-    private const string BarbarianRingOracle =
-        "{T}: Add {R}. This land deals 1 damage to you.\n" +
-        "Threshold — {R}, {T}, Sacrifice this land: It deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard.";
-
-    /// <summary>#3981 — Barbarian Ring is built by its definition in prod (its
-    /// text binding dropped the mana line's damage and the threshold gate), so
-    /// the live card is the factory's, not the shell this test passed in. With
-    /// threshold the ability hits the agent's pick; its real-game proofs are in
-    /// <c>DeckLandLinesInAGameTests</c>.</summary>
-    [Fact]
-    public void Prod_BarbarianRing_DealsDamageToAgentChosenTarget()
-    {
-        var repo = new FakeCardRepo();
-        repo.Add("Barbarian Ring", "Land", oracleText: BarbarianRingOracle, colors: "R");
-        var shell = new Land("Barbarian Ring", null, null);
-
-        var (facade, _) = BuildThroughProd(shell, repo);
-        var live = (Land)facade.Alice.Zones.Library.GetCards().First(c => c.Name == "Barbarian Ring");
-        live.Should().NotBeSameAs(shell, "a land in LandsBuiltByDefinition is built by its factory");
-        OnBattlefield(facade, live);
-        foreach (var filler in facade.Alice.Zones.Library.GetCards().Where(c => c.Name == "Forest").Take(7).ToList())
-        {
-            facade.Place(facade.Alice, filler, ZoneType.Graveyard);
-        }
-
-        var bobLifeBefore = facade.Bob.LifeTotal;
-        var ability = live.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.TargetRequests.Count > 0);
-        ability.TargetRequests.Should().ContainSingle()
-            .Which.Description.Should().Be("any target");
-
-        var agent = new ScriptedAgent();
-        agent.QueueTargets(new object[] { facade.Bob });
-        CollectAndExecute(ability, Ctx(facade), agent);
-
-        facade.Bob.LifeTotal.Should().Be(bobLifeBefore - 2,
-            "with threshold, 'deals 2 damage to any target' hits the agent's pick");
     }
 
     // ======================================================================

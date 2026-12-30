@@ -72,7 +72,7 @@ namespace Majik.Core.CardData.Factories;
 ///   accepts generic mana for colorless slots (same posture as Eldrazi
 ///   Temple's colorless-only rider — the engine-wide colorless-only
 ///   payment gate is pending the per-slot provenance work flagged in
-///   `EldraziTempleFactory`).
+///   Eldrazi Temple).
 /// </summary>
 [CardName("Endbringer")]
 public static class EndbringerFactory

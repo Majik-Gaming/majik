@@ -838,6 +838,7 @@ public sealed partial class CharacteristicsInAGameTests
         // Equip reminder text does not make a target for a spell with Convoke (CR 702.51a).
         var rulesText = System.Text.RegularExpressions.Regex.Replace(text, @"\([^)]*\)", "");
         var fodder = rulesText.Contains("target creature you control", StringComparison.OrdinalIgnoreCase)
+            || rulesText.Contains("Target artifact or creature you control", StringComparison.Ordinal)
             || costs.Length == 0 && text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
             || text.Contains("Enchant creature you control", StringComparison.Ordinal) || combat
             ? new[] { "Memnite" }

@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -2901,7 +2902,7 @@ public class AgathasSoulCauldronTests
         // Mother of Runes is OWNED BY BOB (the opponent) and sits in his
         // graveyard for the Cauldron to imprint. Its "you control"-scoped
         // ability is RebindSafe, so it flows through the PRIMARY RebindTo path.
-        var mother = MotherOfRunesFactory.Create(bob);
+        var mother = (Creature)NamedCardFactory.Create("Mother of Runes", bob);
         _game.Place(bob, mother, ZoneType.Graveyard);
         mother.Abilities.OfType<ActivatedAbility>()
             .Single(a => a is not IManaAbility).RebindSafe.Should().BeTrue();
@@ -4627,7 +4628,7 @@ public class AgathasSoulCauldronTests
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
-        var mother = MotherOfRunesFactory.Create(alice);
+        var mother = (Creature)NamedCardFactory.Create("Mother of Runes", alice);
         var realAbilities = mother.Abilities.OfType<ActivatedAbility>()
             .Where(a => a is not IManaAbility)
             .ToList();
@@ -4678,7 +4679,7 @@ public class AgathasSoulCauldronTests
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
-        var mother = MotherOfRunesFactory.Create(alice);
+        var mother = (Creature)NamedCardFactory.Create("Mother of Runes", alice);
         _game.Place(alice, mother, ZoneType.Library);
         zones.MoveCard(mother, ZoneType.Library, ZoneType.Battlefield, alice);
         mother.ActiveEffects = effects;
@@ -7577,8 +7578,8 @@ public class AgathasSoulCauldronTests
     // captures the authoring controller — so re-sourcing it onto a bearer
     // controlled by a DIFFERENT player (Agatha's grant, CR 707.2 / 613.1f)
     // re-scopes "you control" to the NEW controller's board. This is the
-    // reusable primitive the specific MotherOfRunesFactory slice (#2987) only
-    // proved for the bespoke factory; here it must hold on the reconstructable
+    // reusable primitive the specific Mother of Runes slice (#2987) only
+    // proved for that one card; here it must hold on the reconstructable
     // path Agatha actually uses for arbitrary imprinted cards.
     [Fact]
     public void OracleBinder_ProtectionGrant_RehomesYouControlGathererToBearersController()

@@ -105,7 +105,7 @@ internal static class GeneratedDataReview
             PrintedLines.Of(row).Any(line => ZoneKeywords.ReadKeywords(row, line.Text)?.Contains(zone.AsPrinted()) == true),
         (GraveyardCreatureKeywordGrantDef, nameof(GraveyardCreatureKeywordGrantDef.KeywordName))
             or (KickedEntryCountersDef, nameof(KickedEntryCountersDef.GrantedKeyword))
-            or (EffectDef.CreateCreatureTokens or EffectDef.AnimateSelf, "Keywords")
+            or (EffectDef.CreateCreatureTokens or EffectDef.AnimateSelf or EffectDef.AnimatePermanent, "Keywords")
             or (CopyExceptionsDef, nameof(CopyExceptionsDef.AddKeywords))
             or (RuleEffects.StaticAttackRule, nameof(RuleEffects.StaticAttackRule.GrantedKeywordName))
             or (EffectDef.BecomeCreatureForm, nameof(EffectDef.BecomeCreatureForm.Keyword))
@@ -137,6 +137,8 @@ internal static class GeneratedDataReview
         (EffectDef.CreateCreatureTokens, nameof(EffectDef.CreateCreatureTokens.Named)) => IsPrintedTokenName(row, text),
         (EffectDef.Vote, nameof(EffectDef.Vote.Options)) or (QuantityDef.VotesFor, nameof(QuantityDef.VotesFor.Option)) =>
             IsPrintedVoteWord(row, text),
+        (SpendOnlyDef, nameof(SpendOnlyDef.Words)) => PrintedLines.Of(row).Any(line =>
+            SpendLimitPhrase.Split(line.Text, out _, out var words) && SpendLimitPhrase.Read(words)?.Only.Words == text),
         (Affected.TriggeringPermanent, "PrintedReference") or (CopiedObject.TriggeringPermanent, "Words") => EventNoun(text, "that "),
         (EffectDef.DoesNotUntapNextStep, nameof(EffectDef.DoesNotUntapNextStep.Subject)) =>
             text is "it" or "they" || EventNoun(text, "that ") || EventNoun(text, "those ") || Source(row, text, scope, token),

@@ -1,0 +1,5 @@
+card	line	proved by	text
+La Forge, Perceptive Engineer	hash	1edfeb906c5b10ec	
+La Forge, Perceptive Engineer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Legendary Creature — Human Artificer 1/4
+La Forge, Perceptive Engineer	1	family:combat-keyword(vigilance)	Vigilance
+La Forge, Perceptive Engineer	2	family:pay-and-tap-for-mana(;U;tap;;cast an artifact spell)	{T}: Add {U}. Spend this mana only to cast an artifact spell.

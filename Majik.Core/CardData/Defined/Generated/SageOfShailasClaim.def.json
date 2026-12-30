@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SageOfShailasClaim", "name": "Sage of Shaila's Claim",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainEnergy", "amount": 3}
+    }]
+  }]}
+}

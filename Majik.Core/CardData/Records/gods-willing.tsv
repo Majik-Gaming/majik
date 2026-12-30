@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gods Willing	hash	1ac008b40ec4dac5	
+Gods Willing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Gods Willing	1	family:spell-instruction(chosen-protection;target creature you control gains protection from the color of your choice until end of turn)	Target creature you control gains protection from the color of your choice until end of turn.
+Gods Willing	2	family:scry(you;1)	Scry 1.

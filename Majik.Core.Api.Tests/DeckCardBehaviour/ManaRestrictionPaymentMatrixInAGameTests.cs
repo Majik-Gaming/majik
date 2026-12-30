@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
@@ -22,11 +24,13 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[OwnCardRows("every kind of payment a spending limit does not name is refused its mana, floating or not")]
 public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper output)
 {
     /// <summary>Copies of each source that make two or more restricted mana
     /// while its unrestricted lines make at most one: a {2} cost is payable
-    /// only if restricted mana pays it.</summary>
+    /// only if restricted mana pays it. A source its line family plays takes
+    /// the count from its printed lines (<see cref="CopiesOf"/>).</summary>
     private static readonly IReadOnlyDictionary<string, int> Copies = new Dictionary<string, int>(StringComparer.Ordinal)
     {
         ["Ancient Ziggurat"] = 2,
@@ -60,12 +64,41 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
         return data;
     }
 
+    /// <summary>The sources whose words name no ability of the Sword: "activate an ability" and an artifact's abilities do.</summary>
+    public static TheoryData<string> SourcesNotNamingTheEquip()
+    {
+        var data = new TheoryData<string>();
+        foreach (var name in ManaSpendRestrictionsInAGameTests.Inventory())
+        {
+            if (!NamesTheEquip.IsMatch(Text(name))) data.Add(name);
+        }
+
+        return data;
+    }
+
+    private static readonly Regex NamesTheEquip =
+        new(@"activate an ability\.|abilities of artifacts\.|ability of an artifact source\.");
+
+    private static string Text(string name) => EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!;
+
+    // One copy beside an unrestricted line, which would pay the {2} with a second copy, and of a legend (CR 704.5j).
+    private static int CopiesOf(string source) => Copies.TryGetValue(source, out var copies) ? copies
+        : EmbeddedCardRepository.Shared.GetByName(source)!.TypeLine.Contains("Legendary", StringComparison.Ordinal)
+            || Text(source).Split('\n').Any(line => line.Contains(": Add ", StringComparison.Ordinal)
+                && !line.Contains("Spend this mana only", StringComparison.Ordinal)) ? 1 : 2;
+
     private static string[] Board(string source, params string[] others) =>
-        [.. Enumerable.Repeat(source, Copies[source]), .. (source == "Snowfall" ? new[] { "Snow-Covered Island" } : []),
+        [.. Enumerable.Repeat(source, CopiesOf(source)), .. (source == "Snowfall" ? new[] { "Snow-Covered Island" } : []),
             .. (source == Orb ? new[] { "Forest" } : []), .. others];
 
-    private static string[] Fuel(string source) =>
-        source == "Castle Garenbrig" ? ["Forest", "Forest", "Forest", "Forest"] : [];
+    // What pays the restricted line's own mana price, where no restricted line is free of one.
+    private static string[] Fuel(string source)
+    {
+        if (source == "Castle Garenbrig") return ["Forest", "Forest", "Forest", "Forest"];
+        if (Copies.ContainsKey(source)) return [];
+        var limited = Text(source).Split('\n').Where(line => line.Contains("Spend this mana only", StringComparison.Ordinal));
+        return limited.All(line => line.StartsWith("{1}, {T}: Add ", StringComparison.Ordinal)) ? ["Forest"] : [];
+    }
 
     private static ActivatedAbility NonMana(ICard card) =>
         card.Abilities.OfType<ActivatedAbility>().Single();
@@ -97,12 +130,17 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
     }
 
     [Fact]
-    public void EveryRestrictedSource_IsInTheMatrix() =>
-        Copies.Keys.Should().BeEquivalentTo(ManaSpendRestrictionsInAGameTests.Inventory(),
-            "a new source of restricted mana joins the payment matrix");
+    public void EveryRestrictedSource_IsInTheMatrix()
+    {
+        var inventory = ManaSpendRestrictionsInAGameTests.Inventory();
+
+        Copies.Keys.Should().BeSubsetOf(inventory, "a row names a source in the class");
+        inventory.Where(n => !Copies.ContainsKey(n) && !ManaSpendRestrictionsInAGameTests.PlayedByItsFamily(n)).Should()
+            .BeEmpty("a new source of restricted mana joins the payment matrix");
+    }
 
     [Theory]
-    [MemberData(nameof(Sources))]
+    [MemberData(nameof(SourcesNotNamingTheEquip))]
     public async Task AnAbilityTheSentenceDoesNotName_IsNotPaidFromTheSource(string source)
     {
         // Two Havens can pay {2} with unrestricted colorless mana. Equip {1}{R}
@@ -132,7 +170,7 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
     }
 
     [Theory]
-    [MemberData(nameof(Sources))]
+    [MemberData(nameof(SourcesNotNamingTheEquip))]
     public async Task RestrictedManaAlreadyFloating_DoesNotPayAnAbilityTheSentenceDoesNotName(string source)
     {
         // The Island's {U} is the only unrestricted mana floating: {2} is

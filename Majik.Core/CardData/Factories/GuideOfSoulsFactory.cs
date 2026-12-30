@@ -62,7 +62,7 @@ namespace Majik.Core.CardData.Factories;
 ///   CannotBlock rider.
 /// - <b>Single-arg dispatcher path</b> attaches the ETB trigger
 ///   structurally (no <see cref="TriggerManager"/> registration, same
-///   posture as <see cref="AetherHubFactory.Create(Player)"/>) and the
+///   posture as Aether Hub) and the
 ///   activated ability. The energy cost gate is always live — energy
 ///   is on <see cref="Player"/> (player-scoped resource) so the
 ///   activation check works cleanly without external runtime services;
@@ -76,7 +76,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TriggerManager"/>. Tests fire the trigger by invoking
 ///   the effect directly. A 2-arg
 ///   <c>Create(owner, eventBus, triggers)</c> overload (mirroring
-///   <see cref="AetherHubFactory.Create(Player, TriggerManager?)"/>)
+///   Aether Hub)
 ///   is not shipped here because the dispatcher path is the production
 ///   single-card construction site; bus-driven firing follows the same
 ///   pattern when needed.
@@ -234,52 +234,4 @@ public static class GuideOfSoulsFactory
 
         return card;
     }
-}
-
-/// <summary>
-/// Activation cost that spends N energy from the activating player's
-/// player-scoped <see cref="Player.EnergyCounters"/> ledger (CR 106.13).
-/// Sibling of
-/// <see cref="SacrificeAClueCost"/> — kept private-to-Guide for now
-/// because Aether Hub's mana ability uses
-/// <see cref="ManaAbility"/>'s inline <c>additionalCostPayer</c> rather
-/// than an <see cref="ICost"/>; once a second activated-ability energy
-/// cost ships, this can move up to <c>Majik.Core/Costs/</c>.
-/// </summary>
-public sealed class PayEnergyCost : ICost
-{
-    private readonly int _amount;
-
-    public PayEnergyCost(int amount)
-    {
-        if (amount < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(amount), "Energy amount cannot be negative.");
-        }
-        _amount = amount;
-    }
-
-    public int Amount => _amount;
-
-    public string Description => $"Pay {string.Concat(Enumerable.Repeat("{E}", _amount))}";
-
-    public bool CanPay(Player player)
-    {
-        if (player == null) return false;
-        // CR 119.4 — players can't pay a resource they don't have.
-        return player.EnergyCounters >= _amount;
-    }
-
-    public void Pay(Player player)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        if (!player.PayEnergy(_amount))
-        {
-            throw new InvalidOperationException(
-                $"Cannot pay {_amount} energy: controller has {player.EnergyCounters}.");
-        }
-    }
-
-    /// <inheritdoc/>
-    public bool SpendsOtherPermanent(object source) => false;
 }
