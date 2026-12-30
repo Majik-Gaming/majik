@@ -1,0 +1,4 @@
+card	line	proved by	text
+Emperor Crocodile	hash	6f90c71152319c8b	
+Emperor Crocodile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Crocodile 5/5
+Emperor Crocodile	1	family:triggered(watched-event;When you control no other creatures^ sacrifice ~.)	When you control no other creatures, sacrifice this creature.

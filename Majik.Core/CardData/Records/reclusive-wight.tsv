@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reclusive Wight	hash	8ca5d7a0ca088219	
+Reclusive Wight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie Minion 4/4
+Reclusive Wight	1	family:triggered(watched-event;At the beginning of your upkeep^ if you control another nonland permanent^ sacrifice ~.)	At the beginning of your upkeep, if you control another nonland permanent, sacrifice this creature.

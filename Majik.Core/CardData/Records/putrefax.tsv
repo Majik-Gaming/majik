@@ -1,0 +1,6 @@
+card	line	proved by	text
+Putrefax	hash	f3ce85bbb2b3b656	
+Putrefax	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Phyrexian Horror 5/3
+Putrefax	1	family:combat-keyword(trample;haste)	Trample, haste
+Putrefax	2	family:infect(this)	Infect
+Putrefax	3	family:triggered(watched-event;At the beginning of the end step^ sacrifice ~.)	At the beginning of the end step, sacrifice this creature.

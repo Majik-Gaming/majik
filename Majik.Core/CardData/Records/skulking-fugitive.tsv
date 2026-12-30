@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skulking Fugitive	hash	067992f287b84f7c	
+Skulking Fugitive	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Horror Mercenary 3/4
+Skulking Fugitive	1	family:triggered(watched-event;When ~ becomes the target of a spell or ability^ sacrifice it.)	When this creature becomes the target of a spell or ability, sacrifice it.

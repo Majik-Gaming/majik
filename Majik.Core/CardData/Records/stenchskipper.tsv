@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stenchskipper	hash	78da8114346ad5ea	
+Stenchskipper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Elemental 6/5
+Stenchskipper	1	family:combat-keyword(flying)	Flying
+Stenchskipper	2	family:triggered(watched-event;At the beginning of the end step^ if you control no Goblins^ sacrifice ~.)	At the beginning of the end step, if you control no Goblins, sacrifice this creature.

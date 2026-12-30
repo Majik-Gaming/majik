@@ -1,5 +1,5 @@
 card	line	proved by	text
 Spark Elemental	hash	ed07262179760440	
-Spark Elemental	0	-	{R} Creature — Elemental 3/1
+Spark Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Elemental 3/1
 Spark Elemental	1	family:combat-keyword(trample;haste)	Trample, haste
-Spark Elemental	2	-	At the beginning of the end step, sacrifice this creature.
+Spark Elemental	2	family:triggered(watched-event;At the beginning of the end step^ sacrifice ~.)	At the beginning of the end step, sacrifice this creature.

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "StrawGolem", "name": "Straw Golem",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent",
+        "spell": {"$type": "Type", "value": "Creature"},
+        "nth": null, "targetsAtCast": "None", "saysWhen": true
+      },
+      "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+    }]
+  }]}
+}

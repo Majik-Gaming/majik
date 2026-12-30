@@ -21,7 +21,8 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     internal static StaticBearerPolicy? For(GameContext game, TargetRequest? request)
     {
         if (request is null || request.CopyRetarget is not null) return null;
-        return Of(request.EquipSource ?? game.Stack.LatestCastBy(game.Self)?.Card, game.Self);
+        // An ability aimed while an Aura waits on the stack is not that Aura.
+        return Of(request.EquipSource ?? (request.SourceIsSpell == false ? null : game.Stack.LatestCastBy(game.Self)?.Card), game.Self);
     }
 
     internal static StaticBearerPolicy? Of(ICard? card, Player you)
@@ -84,9 +85,14 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
             var displacedSide = ContextOpponents.AreOpposed(you, displacedController) ? -1 : 1;
             value += displacedSide * (Dies(displaced, -oldToughness) ? Death(displaced) : Weight(-oldPower, -oldToughness, -oldSkills));
         }
-        // Of two opposing creatures it harms alike, the stronger one; a creature of its own it helps as much comes first.
-        return value * 100 - (opposed && value > 0 ? 75 - Math.Clamp(bearer.GetEffectivePower(), 0, 25) : 0);
+        return opposed && value > 0 ? Harm(value, bearer) : value * 100;
     }
+
+    /// <summary>The opposing creature that is sacrificed when it becomes the target dies, whatever the bonus is (CR 603.2, 701.21a).</summary>
+    internal static double ScoreOfRemoving(Permanent bearer) => Harm(-Death(bearer), bearer);
+
+    // Of two opposing creatures it harms alike, the stronger one; a creature of its own it helps as much comes first.
+    private static double Harm(int value, Permanent bearer) => value * 100 - (75 - Math.Clamp(bearer.GetEffectivePower(), 0, 25));
 
     // More than any bonus, and the more the bigger the creature is.
     private static int Death(Permanent bearer) => -20 - Math.Max(0, bearer.GetEffectivePower()) - Math.Max(0, bearer.GetEffectiveToughness());

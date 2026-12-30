@@ -7,7 +7,7 @@ namespace Majik.Core.CardText.Families;
 internal sealed class AttacksOrBlocksSelfRow : TriggerEventRow
 {
     internal override string Id => "self-attacks-or-blocks";
-    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.AttacksOrBlocksSelf;
+    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.AttacksOrBlocksSelf { SaysWhen: false };
     internal override bool RoutesThroughWatchedProduct => true;
     internal override bool AcceptsCondition(ConditionDef? condition) => condition is null;
 

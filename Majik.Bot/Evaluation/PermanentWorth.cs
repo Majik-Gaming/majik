@@ -56,6 +56,8 @@ internal static class PermanentWorth
         foreach (var ability in card.Abilities)
         {
             if (entered && ability is ITriggeredAbility { Condition.FiresOnlyOnOwnEntry: true }) continue;
+            // One that only sacrifices the permanent is its price, not something it does (CR 701.21a).
+            if (ability is TriggeredAbility { DefinedEffect: EffectDef.SacrificeSource }) continue;
             if (ability is KeywordAbility keyword)
             {
                 does |= !CastingOnly.Contains(keyword.Keyword);

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ThranQuarry", "name": "Thran Quarry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "End", "wording": "The"},
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this land"}},
+        "if": {"$type": "YouControlNone", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

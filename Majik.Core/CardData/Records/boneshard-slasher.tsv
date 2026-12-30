@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boneshard Slasher	hash	45dec9afa2163e6a	
+Boneshard Slasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Horror 1/1
+Boneshard Slasher	1	family:combat-keyword(flying)	Flying
+Boneshard Slasher	2	family:conditional-self-static(first;+2/+2;;there are seven or more cards in your graveyard;When this creature becomes the target of a spell or ability%2C sacrifice it.)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +2/+2 and has "When this creature becomes the target of a spell or ability, sacrifice it."

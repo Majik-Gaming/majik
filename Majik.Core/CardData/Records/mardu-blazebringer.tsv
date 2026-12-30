@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mardu Blazebringer	hash	9f985e4b92a025c9	
+Mardu Blazebringer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Ogre Warrior 4/4
+Mardu Blazebringer	1	family:triggered(watched-event;When ~ attacks or blocks^ sacrifice it at end of combat.)	When this creature attacks or blocks, sacrifice it at end of combat.
