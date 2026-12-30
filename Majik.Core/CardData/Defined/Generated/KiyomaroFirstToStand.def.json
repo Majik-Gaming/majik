@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "KiyomaroFirstToStand", "name": "Kiyomaro, First to Stand",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "supertypes": ["Legendary"],
+      "printedPower": "*", "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": "OwnedByTheController",
+          "zone": "Hand"
+        }},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Hand"
+        }}
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "PlayerCount", "condition": {
+          "who": "You", "measure": "Hand", "comparison": "AtLeast", "count": 4
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Vigilance"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageDealtSelf", "printedReference": "Kiyomaro"},
+        "effect": {"$type": "GainLife", "amount": 7},
+        "if": {"$type": "PlayerCount", "who": "You", "measure": "Hand", "comparison": "AtLeast", "count": 7}
+      }
+    ]
+  }]}
+}

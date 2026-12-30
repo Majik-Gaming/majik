@@ -46,7 +46,7 @@ internal static class TableAttacks
 
         foreach (var (opponent, _) in ranked)
         {
-            if (KillingAttack(opponent, free.Where(a => MayAttack(a, opponent)), memo, pump) is not { } killers) continue;
+            if (KillingAttack(self, opponent, free.Where(a => MayAttack(a, opponent)), memo, pump) is not { } killers) continue;
             declared.AddRange(killers.Select(a => (a, opponent)));
             free.RemoveAll(killers.Contains);
             finished.Add(opponent);
@@ -105,12 +105,15 @@ internal static class TableAttacks
     /// when they cannot.
     /// </summary>
     private static List<Permanent>? KillingAttack(
-        Player defender, IEnumerable<Permanent> attackers, BlockLegalityMemo memo, AttackerPumpForecast? pump)
+        Player self, Player defender, IEnumerable<Permanent> attackers, BlockLegalityMemo memo, AttackerPumpForecast? pump)
     {
         var blockers = UntappedCreatures(defender);
         var attack = new List<Permanent>();
+        var forecastsTriggers = DamageEventCombatRisk.CanMatter(self);
         foreach (var attacker in attackers.OrderByDescending(OpponentThreat.AttackDamage))
         {
+            // Finishing one opponent at the table leaves damage triggers to resolve (CR 510.3a).
+            if (forecastsTriggers && DamageEventCombatRisk.KeepsAttackerHome(self, attacker, blockers)) continue;
             attack.Add(attacker);
             if (KillsThroughBlocks(defender, attack, attack, blockers, memo, pump)) return attack;
         }

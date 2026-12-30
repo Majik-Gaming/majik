@@ -29,6 +29,7 @@ internal sealed class DamageDealtSelfEventGame : TriggerEventGame
         var victim = Creature(game, foe);
         var combat = head == CombatHead;
         DamageFunnel.Deal(foe, 1, other, combat);
+        if (combat) DamageFunnel.Deal(foe, 1, source);
         using (DamageFunnel.Simultaneously())
         {
             DamageFunnel.Deal(victim, 2, source, combat);

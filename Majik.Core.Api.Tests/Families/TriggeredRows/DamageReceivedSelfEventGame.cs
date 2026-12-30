@@ -32,9 +32,12 @@ internal sealed class DamageReceivedSelfEventGame : TriggerEventGame
         var opponent = game.Players.Last(seat => seat != you);
         var dealer = Creature(game, opponent);
         var otherRecipient = Creature(game, you);
+        // The line proof sets up its own damage trigger. Keep the hit nonlethal when possible so
+        // separate printed death triggers do not enter this fixture's observation (CR 704.5g).
+        var damage = Math.Clamp(source.GetEffectiveToughness() - 1, 1, 5);
         using (DamageFunnel.Simultaneously())
         {
-            DamageFunnel.Deal(source, 5, dealer, combat: head == CombatHead);
+            DamageFunnel.Deal(source, damage, dealer, combat: head == CombatHead);
             DamageFunnel.Deal(otherRecipient, 1, dealer);
         }
 

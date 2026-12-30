@@ -5,6 +5,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Random;

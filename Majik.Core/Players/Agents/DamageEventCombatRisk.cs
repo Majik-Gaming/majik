@@ -5,7 +5,6 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
-using Majik.Core.Game;
 
 namespace Majik.Core.Players.Agents;
 
@@ -16,8 +15,8 @@ internal static class DamageEventCombatRisk
         seat.Game?.Services.Triggers.HasCountedDamageListeners == true;
 
     internal static bool KillsLastOpponent(Player you, Player defender, int damage) =>
-        damage >= defender.LifeTotal && !defender.HasLost && ContextOpponents.AreOpposed(you, defender)
-        && !GamePlayersRegistry.OpponentsOf(you).Any(other => !other.HasLost && other != defender);
+        damage >= defender.LifeTotal && defender.IsInGame && ContextOpponents.AreOpposed(you, defender)
+        && you.Game is { } game && !ContextOpponents.Of(game.Players, you).Any(other => other != defender);
 
     internal static bool KeepsAttackerHome(Player you, Permanent attacker, IReadOnlyList<Permanent> defenders)
     {

@@ -15,9 +15,10 @@ internal sealed class DamageDealtSelfRow : WatchedTriggerEventRow<TriggerDef.Dam
         | TriggerOffer.Once | TriggerOffer.NewToken | (trigger is TriggerDef.DamageDealtSelf { CombatOnly: true }
             ? TriggerOffer.CombatDamageDealtAmount : TriggerOffer.DamageDealtAmount);
 
+    // CR 104.4b, 120.7: a target named as the dealer could also be this ability's source.
     internal override bool Repeats(TriggerDef trigger, EffectDef effect) =>
         trigger is TriggerDef.DamageDealtSelf { CombatOnly: false }
-        && effect.IncludesDamage(static damage => damage.Dealer is null);
+        && effect.IncludesDamage(static damage => damage.Dealer is null or Affected.Target);
 
     protected override string SourceIn(TriggerDef.DamageDealtSelf trigger, DefinitionSourceWriter writer) =>
         $"new TriggerDef.DamageDealtSelf({writer.Self(trigger.PrintedReference)}{(trigger.CombatOnly ? ", CombatOnly: true" : "")})";

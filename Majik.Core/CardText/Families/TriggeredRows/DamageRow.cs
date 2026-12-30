@@ -116,8 +116,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true } }
             || trigger is TriggerDef.EachUpkeep { NamesEachPlayer: true })
-        && (effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent, Amount: QuantityDef.TriggeringCombatDamage }
-            || trigger is TriggerDef.AttachedCreatureHitsAPlayer)
+        && (effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent } damage
+            || (trigger is TriggerDef.AttachedCreatureHitsAPlayer) == (damage.Amount is QuantityDef.TriggeringCombatDamage))
         && (effect is not EffectDef.DealDamage { Amount: QuantityDef.SourcePower or QuantityDef.SourceToughness }
             || trigger is not (TriggerDef.SelfCast or TriggerDef.SelfCycles));
 

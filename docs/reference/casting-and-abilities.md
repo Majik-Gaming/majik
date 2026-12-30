@@ -964,6 +964,10 @@ Each firing carries its own amount through target choice and resolution. “That
 to the kind of event the trigger supplies. The firing retains its controller and source identity even when
 lethal damage removes that source before the trigger goes on the stack (CR 113.7a, 603.3a, 608.2h).
 
+When an attachment watches its creature hit a player, the firing also retains the creature if the instruction
+has it deal that damage. The damaged player identifies whose creatures the instruction can affect. The trigger
+belongs to the attachment's controller (CR 301.5f, 303.4m, 603.3a, 608.2h).
+
 ### Targeting a commander with an activated grant
 
 A target described as "commander" checks the game's commander designation on the permanent and uses the normal target-incarnation recheck when the ability resolves (CR 903.3, 400.7, 608.2b). Witch's Clinic pays mana and taps through the activation frame. Its lifelink grant follows the chosen battlefield object until cleanup (CR 602.2, 702.15, 514.2).

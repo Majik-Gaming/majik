@@ -816,8 +816,6 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     : line.Replace("tap another untapped ", "tap an untapped ", StringComparison.Ordinal)
                         .Replace("another ", "a ", StringComparison.Ordinal),
                 line.Replace("other ", "", StringComparison.Ordinal),
-                line.Replace("that much damage to each player", "that much damage to you", StringComparison.Ordinal),
-                line.Replace("that much damage to each creature that player controls", "that much damage to that player", StringComparison.Ordinal),
                 line.Replace("may have other attacking creatures get", "may have other creatures you control get", StringComparison.Ordinal),
                 Regex.Replace(line, @"tap X untapped [^.]+ you control", "tap X untapped creatures you control"),
                 line.Replace("gets +X/+0", "gets +1/+0", StringComparison.Ordinal),

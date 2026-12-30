@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Primitives;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -51,6 +52,33 @@ public sealed class CapturedDamageAndLifeThreeSeatTests
         DamageFunnel.Deal(maniac, 2, dealer);
         await game.ResolveAsync();
         Assert.Equal(new[] { 24, 18, 16 }, game.Players.Select(seat => seat.LifeTotal));
+    }
+
+    [Fact]
+    [ThreeSeatProof("Angel of Deliverance", 2, OpponentWordings.AnOpponent)]
+    public async Task ADeliriumDamageTriggerCanExileEitherOpponentsCreature()
+    {
+        using var game = new TestGame(carol: new());
+        var angel = game.Place(game.Alice, "Angel of Deliverance");
+        var own = game.Place(game.Alice, "Grizzly Bears");
+        var bobs = game.Place(game.Bob, "Grizzly Bears");
+        var carols = game.Place(game.Carol, "Grizzly Bears");
+        foreach (var name in new[] { "Forest", "Opt", "Mind Stone", "Glorious Anthem" })
+            game.Place(game.Alice, name, ZoneType.Graveyard);
+
+        game.Script(game.Alice).QueueTargetChoice(request =>
+        {
+            Assert.Contains(bobs, request.LegalCandidates);
+            Assert.Contains(carols, request.LegalCandidates);
+            Assert.DoesNotContain(own, request.LegalCandidates);
+            return [carols];
+        });
+        DamageFunnel.Deal(game.Bob, 2, angel);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Exile, carols.Zone);
+        Assert.Equal(ZoneType.Battlefield, bobs.Zone);
+        Assert.Equal(ZoneType.Battlefield, own.Zone);
     }
 
     [Fact]

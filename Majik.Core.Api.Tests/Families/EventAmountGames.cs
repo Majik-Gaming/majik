@@ -65,6 +65,10 @@ public sealed class EventAmountGames
         LifeGainEventGame.Gain(game, game.Alice, 4);
         Assert.Empty(game.Services.Triggers.WaitingOrDelayed);
         game.Leave(lockout, ZoneType.Exile);
+        LifeGainEventGame.Gain(game, game.Bob, 2);
+        using (game.Game.EnterScope()) game.Alice.LoseLife(1);
+        LifeGainEventGame.Gain(game, game.Alice, 0);
+        Assert.Empty(game.Services.Triggers.WaitingOrDelayed);
         game.Place(game.Alice, "Boon Reflection");
 
         LifeGainEventGame.Gain(game, game.Alice, 4);
@@ -72,14 +76,18 @@ public sealed class EventAmountGames
         var firings = game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>()
             .Where(firing => firing.Source == bond).ToArray();
         Assert.Equal(new int?[] { 8, 2 }, firings.Select(firing => firing.TriggeringAmount));
-        game.Script(game.Alice).QueueTargets([game.Bob]);
-        game.Script(game.Alice).QueueTargets([game.Players[^1]]);
+        foreach (var opponent in new[] { game.Bob, game.Players[^1] })
+            game.Script(game.Alice).QueueTargetChoice(request =>
+            {
+                Assert.DoesNotContain(game.Alice, request.LegalCandidates);
+                return [opponent];
+            });
         await game.ResolveAsync();
 
-        Assert.Equal(30, game.Alice.LifeTotal);
-        if (seats == 2) Assert.Equal(10, game.Bob.LifeTotal);
+        Assert.Equal(29, game.Alice.LifeTotal);
+        if (seats == 2) Assert.Equal(12, game.Bob.LifeTotal);
         else
-            Assert.Equal(new[] { 12, 18 }, new[] { game.Bob.LifeTotal, game.Players[^1].LifeTotal }.Order());
+            Assert.Equal([2, 8], new[] { 22 - game.Bob.LifeTotal, 20 - game.Players[^1].LifeTotal }.Order());
     }
 
     [Fact]
@@ -245,8 +253,33 @@ public sealed class EventAmountGames
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsTakeLethalCombatWhenJackalPupCouldTrigger(bool desktop)
+    {
+        using var game = Table(2);
+        var you = game.Alice;
+        var pup = (Permanent)game.Place(you, "Jackal Pup");
+        var dragon = (Permanent)game.Place(you, "Shivan Dragon");
+        game.Place(game.Bob, "Llanowar Elves");
+        you.LifeTotal = 1;
+        game.Bob.LifeTotal = 5;
+        pup.ClearSummoningSickness();
+        dragon.ClearSummoningSickness();
+        game.SetTurn(you);
+        IPlayerAgent bot = desktop ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent();
+        var request = new AttackRequest(you, [pup, dragon], game.Players, game.Services.Effects, game.Services.AttackRestrictions);
+
+        var plan = await bot.DeclareAttackersAsync(game.Context(you).Declaring(request), request.Eligible);
+
+        Assert.Contains(plan.Attackers, attack => attack.Attacker == dragon && attack.DefendingPlayerOrPlaneswalker == game.Bob);
+    }
+
+    [Theory]
     [InlineData(false, 2, true)]
     [InlineData(true, 2, true)]
+    [InlineData(false, 3, false)]
+    [InlineData(true, 3, false)]
     [InlineData(false, 4, false)]
     [InlineData(true, 4, false)]
     public async Task BothBotsAccountForWhenCombatEndsBeforeDamageTriggers(bool desktop, int seats, bool attacksWithReaver)
@@ -312,6 +345,14 @@ public sealed class EventAmountGames
         Assert.Equal(3, DamageEventCombatRisk.ForBlock(you, swine, attacker));
         var plan = await bot.DeclareAttackersAsync(game.Context(you).Declaring(request), request.Eligible);
         Assert.Empty(plan.Attackers);
+
+        game.Bob.LifeTotal = 3;
+        var largerAttacker = (Permanent)game.Place(you, "Hill Giant");
+        using (game.Game.EnterScope()) largerAttacker.Counters.Add(Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
+        LiveAttack.Declare(you, game.Bob, largerAttacker);
+        IPlayerAgent blockingBot = desktop ? BotSeat.Create(game.Bob, "Midrange", seed: 1) : new HeuristicBotAgent();
+        var blocks = await blockingBot.DeclareBlockersAsync(game.Context(game.Bob), [largerAttacker], [swine]);
+        Assert.Empty(blocks.Blockers);
     }
 
     [Theory]
@@ -368,7 +409,7 @@ public sealed class EventAmountGames
     private static TestGame Table(int seats)
     {
         var seat = new TestSeat(Deck: ScenarioKit.Library);
-        return new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null);
+        return new TestGame(seat, seat, seats >= 3 ? seat : null, dave: seats == 4 ? seat : null);
     }
 
     private static Permanent Generated(TestGame game, string name)

@@ -32,7 +32,13 @@ internal sealed class DrawInstructionGame : TriggerInstructionGame
             game.Place(you, "Forest", Majik.Core.Zones.ZoneType.Hand);
     }
 
-    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words) => Watch(game, you, source, words, checkDamageQuestion: at.NoDamageAmount(head) is null);
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
+        Watch(game, you, source, words, checkDamageQuestion: false);
+
+    private static Action<int> Watch(TestGame game, Player you, Permanent source, string words, bool checkDamageQuestion)
     {
         var before = game.Players.Select(seat => (seat, seat.Zones.Hand.GetCards().Count())).ToArray();
         var eventAmount = words.EndsWith("that many cards", StringComparison.Ordinal);
@@ -41,7 +47,7 @@ internal sealed class DrawInstructionGame : TriggerInstructionGame
             .Where(firing => firing.Source == source)
             .Sum(firing => firing.TriggeringAmount ?? throw new InvalidOperationException("The event must supply an amount.")) : Number(words);
         if (eventAmount) Assert.True(amount > 0);
-        var optional = eventAmount && words.StartsWith("you may ", StringComparison.Ordinal);
+        var optional = checkDamageQuestion && eventAmount && words.StartsWith("you may ", StringComparison.Ordinal);
         var asked = game.Script(you).YesNoAsked.Count;
         var questions = optional ? game.Services.Stack.GetAll().OfType<TriggeredAbility>()
             .Concat(game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>())
