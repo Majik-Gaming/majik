@@ -19,6 +19,13 @@ internal sealed class OrderedLibraryPicksEffectGame : TriggeredEffectGame
     private const string DrawThree = "draw three cards, then put two cards from your hand on top of your library "
         + "in any order";
 
+    // Mill-then-take wordings the product's instruction game plays by its watch, though it prints others.
+    private static readonly string[] Mills =
+    [
+        "mill three cards. You may put a permanent card from among them into your hand",
+        "mill three cards, then you may put an artifact or land card from among the milled cards into your hand",
+    ];
+
     private static readonly ConditionalWeakTable<TestGame, Watching> Games = [];
 
     internal override string Id => "ordered-library-picks";
@@ -56,7 +63,8 @@ internal sealed class OrderedLibraryPicksEffectGame : TriggeredEffectGame
         Snapshot was, Snapshot now, int firings) => Games.GetOrCreateValue(game).Happened!(firings);
 
     private static TriggerInstructionGame? Played(string effect) => TriggerInstructionGame.All.SingleOrDefault(game =>
-        game is MillThenTakeInstructionGame or RevealTopAndPlaceInstructionGame && game.Words.Contains(effect));
+        game is MillThenTakeInstructionGame && (game.Words.Contains(effect) || Mills.Contains(effect))
+        || game is RevealTopAndPlaceInstructionGame && game.Words.Contains(effect));
 
     private static Action<int> WatchRevealFour(TestGame game, Player you)
     {

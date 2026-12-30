@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -12,6 +13,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests;
 
+[OwnCardRows("which price each card offers and takes in hand and under a play permission")]
 public sealed partial class UnpricedPlayPermissionInAGameTests
 {
     private const string Dragon = SecondEffectAuditTests.Dragon;

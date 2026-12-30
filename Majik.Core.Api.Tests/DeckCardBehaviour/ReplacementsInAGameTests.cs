@@ -133,11 +133,11 @@ public sealed class ReplacementsInAGameTests
     }
 
     [Fact]
-    public async Task RestInPeace_DredgersInsight_TheMilledCardsAreExiled_AndNoneCanBePicked()
+    public async Task RestInPeace_DredgersInsight_TheMilledCardsAreExiled_AndOneMayStillBePicked()
     {
-        // Mill 4 into an exiling graveyard: the cards were not milled
-        // (CR 701.13a, 614.6), so none of them can be put into the hand
-        // "from among the milled cards", and none is in two zones.
+        // Mill 4 into an exiling graveyard: the milled cards are found in
+        // exile, a public zone (CR 701.17c, 614.6), so one of them can be put
+        // into the hand "from among the milled cards", and none is in two zones.
         var t = LiveTable.Create(
             new Seat(Hand: ["Dredger's Insight"], Battlefield: ["Forest", "Forest", "Rest in Peace"]),
             new Seat());
@@ -147,8 +147,8 @@ public sealed class ReplacementsInAGameTests
 
         t.Problems.Should().BeEmpty();
         insight.Zone.Should().Be(ZoneType.Battlefield);
-        t.Alice.Zones.Exile.Count.Should().Be(4, "Rest in Peace exiled the four cards instead");
-        t.Alice.Zones.Hand.Count.Should().Be(hand - 1, "no milled card reached the graveyard to be picked");
+        t.Alice.Zones.Exile.Count.Should().Be(3, "Rest in Peace exiled the four cards instead, and one was taken");
+        t.Alice.Zones.Hand.Count.Should().Be(hand, "the Insight left the hand and a milled card joined it");
         var all = new[] { ZoneType.Hand, ZoneType.Library, ZoneType.Graveyard, ZoneType.Exile, ZoneType.Battlefield }
             .SelectMany(z => t.Alice.Zones.GetZone(z).GetCards()).ToList();
         all.Should().OnlyHaveUniqueItems("a card is in one zone (CR 400.1)");
