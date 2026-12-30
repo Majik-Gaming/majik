@@ -30,6 +30,7 @@ merges main into such a pull request after each push to main (#4897).
 
 import collections
 import fnmatch
+import functools
 import glob
 import importlib.util
 import os
@@ -304,10 +305,18 @@ def table_blobs(refs):
 
 
 def report_worse(base, ours, theirs):
+    proof_revisions = tuple(dict.fromkeys((theirs, base)))
 
+    @functools.lru_cache(maxsize=None)
+    def has_records(revision):
+        # In the self-test both revisions are the empty tree. Skip each card's
+        # git grep when that revision cannot have a record for any card.
+        return bool(git("ls-tree", revision, "--", RECORDS))
+
+    @functools.lru_cache(maxsize=None)
     def playable(card):
         # On main or at the merge base: a card only the branch plays is new.
-        return proved_at(theirs, card) or proved_at(base, card)
+        return any(has_records(rev) and proved_at(rev, card) for rev in proof_revisions)
 
     tables = []
     rows = [r for r in list_rows() if r[3] not in NOT_ROWS and r[2] != "-"]
