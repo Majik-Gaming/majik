@@ -31,6 +31,10 @@ public abstract partial record EffectDef
                     attachedTo: host)
                 : ValueTask.CompletedTask;
 
+        // A price for a Role on a creature that has left buys nothing (CR 303.4i, 400.7).
+        internal override RecipientChange? DescribePaymentBenefit() =>
+            new(Host, Helps: Role != PredefinedToken.CursedRole, Temporary: false);
+
         internal override int? InstructionTargetValue(GameContext game, object candidate)
         {
             if (candidate is not Permanent creature || !creature.IsEffectivelyCreature()) return null;
@@ -47,8 +51,9 @@ public abstract partial record EffectDef
         // on the larger creature.
         private static int Worth(string role, Permanent creature) => role switch
         {
-            // CR 613.4b: the base becomes 1/1, so it loses or gains what the printed base has; counters and pumps stay.
-            "Cursed" => creature.PrintedPowerToughness is var (power, toughness) ? 2 - power - toughness : 0,
+            // CR 604.3, 613.4b: the base becomes 1/1, so it loses or gains what its own base is, a counted one too; counters
+            // and pumps stay.
+            "Cursed" => creature.OwnPowerAndToughness() is var (power, toughness) ? 2 - power - toughness : 0,
             // "... if its toughness is 3 or less".
             "Young Hero" => creature.GetEffectiveToughness() <= 3 ? 100 + creature.GetEffectivePower() : 1,
             _ => 100 + creature.GetEffectivePower(),
