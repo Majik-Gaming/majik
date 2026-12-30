@@ -277,7 +277,7 @@ public sealed partial class StaticGrantLinesInAGameTests
         game.SetTurn(you);
         bearer.HasSummoningSickness = false;
         var had = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken).ToHashSet();
-        var ability = bearer.Abilities.OfType<ActivatedAbility>().Single();
+        var ability = bearer.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Which;
         (await game.ActivateAsync(you, ability)).Should().BeTrue();
         await game.ResolveAsync();
         var made = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken && !had.Contains(p)).ToArray();
