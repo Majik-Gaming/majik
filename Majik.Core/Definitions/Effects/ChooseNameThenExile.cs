@@ -60,7 +60,8 @@ public abstract partial record EffectDef
             // Even with no matches the searcher can see the zones they are entitled to search (CR 701.23a–b).
             while (moves.Count < (AtMost ?? int.MaxValue) && (moves.Count == 0 || candidates.Count > 0))
             {
-                var pick = await LibrarySearch.PromptOnlyAsync(resolution, chooser, candidates, $"{name} to exile",
+                var pick = await LibrarySearch.PromptOnlyAsync(resolution, chooser, candidates,
+                    AtMost is { } most ? $"{name} to exile ({moves.Count + 1} of up to {most})" : $"{name} to exile",
                     revealReason: null, shown, searchesLibrary: limit > 0, mayDecline: true, qualified: true)
                     .ConfigureAwait(false);
                 if (target.HasLost || chooser.HasLost) return;

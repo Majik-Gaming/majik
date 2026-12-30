@@ -71,6 +71,23 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData("Skewer the Critics", "\"mana\": \"{R}\"", "\"mana\": \"{1}{R}\"")]
+    [InlineData("Endurance", "\"color\": \"Green\"", "\"color\": \"Blue\"")]
+    public void AKeywordPriceKeepsOnlyItsPrintedCost(string name, string printed, string changed)
+    {
+        var row = WriterTestKit.Pool(name);
+        var fresh = WriterTestKit.Written(row);
+        var text = System.Text.Encoding.UTF8.GetString(DefinitionText.Write(fresh.ClassName, fresh.Definition));
+        var edited = text.Replace(printed, changed, StringComparison.Ordinal);
+        Assert.NotEqual(text, edited);
+        var decoded = DefinitionText.Read(System.Text.Encoding.UTF8.GetBytes(edited), fresh.ClassName, row.Name);
+
+        Assert.Empty(GeneratedDataReview.Problems(row, fresh.Definition));
+        Assert.Contains("PrintedAlternativeCostSpec.Words",
+            Assert.Single(GeneratedDataReview.Problems(row, decoded)), StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("Flying")]
     [InlineData("CR 702.9: flying")]
     public void DataRejectsTextInTheStoredOracleField(string text)
