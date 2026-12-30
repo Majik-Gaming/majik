@@ -74,7 +74,6 @@ public sealed class ConditionalLandManaInAGameTests(ITestOutputHelper output)
         {
             using var floor = TestGame.AtLeastSeats(seats);
             using var game = new TestGame(playersGame: true);
-            game.Place(game.Bob, "Sol Ring");
             var land = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
             Assert.True(await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land)));
             Assert.Equal(ZoneType.Battlefield, land.Zone);
@@ -93,13 +92,14 @@ public sealed class ConditionalLandManaInAGameTests(ITestOutputHelper output)
                 Assert.True(game.Alice.ManaPool.CanPay(ManaCost.Parse(verge.Plain)));
                 Assert.True(land.IsTapped);
                 land.Untap();
-                foreach (var subtype in new[] { verge.First, verge.Second })
+                foreach (var (subtype, produced) in new[] { (verge.First, 1), (verge.Second, 2) })
                 {
-                    var witness = Witness(game, game.Alice, subtype);
+                    var witness = subtype == verge.First ? Witness(game, game.Alice, subtype) : Witness(game, game.Alice);
+                    if (subtype == verge.Second) game.Services.Effects.Register(TypeEffects.AddSubtype(witness, subtype));
                     var before = game.Alice.ManaPool.Total;
                     Assert.True(await Tap(game, game.Alice, land, gated));
                     Assert.Equal(before + 1, game.Alice.ManaPool.Total);
-                    Assert.True(game.Alice.ManaPool.CanPay(ManaCost.Parse(verge.Gated)));
+                    Assert.True(game.Alice.ManaPool.CanPay(ManaCost.Parse(new string(verge.Gated[0], produced))));
                     Assert.False(basic.CanActivate());
                     game.Leave(witness, ZoneType.Exile);
                     land.Untap();
@@ -116,7 +116,8 @@ public sealed class ConditionalLandManaInAGameTests(ITestOutputHelper output)
                 Assert.True(await Tap(game, game.Alice, land, ability));
                 Assert.Equal(1, game.Alice.ManaPool.Colorless);
                 land.Untap();
-                var witness = Witness(game, game.Alice, CardSubtype.Urzas, first, second);
+                var witness = Witness(game, game.Alice, CardSubtype.Urzas, first);
+                game.Services.Effects.Register(TypeEffects.AddSubtype(witness, second));
                 Assert.True(await Tap(game, game.Alice, land, ability));
                 Assert.Equal(1 + amount, game.Alice.ManaPool.Colorless);
                 game.Leave(witness, ZoneType.Exile);
