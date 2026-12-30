@@ -150,7 +150,8 @@ internal static class GeneratedDataReview
         (TriggerDef or Affected.ThisObject or CopiedObject.ThisObject or ConditionDef.SelfHasFewerCounters
             or QuantityDef.SourcePower or QuantityDef.SourceCounters or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters
             or CombatDamagedPlayerSelector or CostDef.SacrificeSelf or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCopy
-            or EffectDef.BecomeCopyOfTriggeringPermanent or EffectDef.BecomeCreatureForm, "PrintedReference")
+            or EffectDef.BecomeCopyOfTriggeringPermanent or EffectDef.BecomeCreatureForm or EffectDef.ExileThisSpell,
+            "PrintedReference")
             or (DurationDef.Conditional, "SourceWords") or (Affected.Each, nameof(Affected.Each.SourceReference)) => Source(row, text, scope, token),
         _ => false,
     };

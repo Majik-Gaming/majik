@@ -162,6 +162,7 @@ public sealed class OrderedStepsTests
     [InlineData("Return a creature you control to its owner's hand, then destroy all creatures.")]
     [InlineData("Destroy target creature. You gain 3 life.")]
     [InlineData("Destroy target creature. Draw a card.")]
+    [InlineData("Destroy target creature. Exile Fixture.")]
     [InlineData("Fixture deals 3 damage to target creature. Draw a card.")]
     [InlineData("Destroy all creatures. You draw two cards.")]
     [InlineData("Fixture deals 3 damage to any target and you gain 3 life.")]
@@ -191,7 +192,6 @@ public sealed class OrderedStepsTests
     [InlineData("You may destroy target creature. If you do, you lose 3 life.")]
     [InlineData("Fixture deals X damage to any target and you gain X life.")]
     [InlineData("Target player loses 2 life. Destroy target creature.")]
-    [InlineData("Destroy target creature. Exile Fixture.")]
     // No card prints these beside another step, so no game plays the joining.
     [InlineData("Target creature can't block this turn. Draw a card.")]
     [InlineData("Untap target creature. Draw a card.")]

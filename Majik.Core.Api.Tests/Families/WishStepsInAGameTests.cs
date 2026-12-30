@@ -19,10 +19,9 @@ internal static class WishStepsInAGameTests
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var text = row.OracleText!;
-        TestSeat Seat(int life = 20) => new(Life: life, Deck: [.. Enumerable.Repeat("Swamp", 8)]);
+        using var game = NodePilot.Table.New(deck: [.. Enumerable.Repeat("Swamp", 8)], atLeast: seats);
         // CR 107.1a: half of 17 is 9, rounded up.
-        using var game = new TestGame(alice: Seat(17), bob: Seat(),
-            carol: seats > 2 ? Seat() : null, dave: seats > 3 ? Seat() : null);
+        game.Alice.LifeTotal = 17;
         var takes = text.Contains("outside the game", StringComparison.Ordinal);
         var (eligible, other) = TakeFromOutsideTheGameSpellGame.CardsFor(text);
         var outside = takes
