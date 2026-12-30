@@ -95,9 +95,9 @@ public sealed class SplitAndAdventureCastsInAGameTests
     [Fact]
     public async Task WearTear_Fused_DestroysTheArtifactAndTheEnchantment()
     {
-        var t = LiveTable.Create(new Seat(Hand: new[] { "Wear" }, Battlefield: new[] { "Mountain", "Mountain", "Plains" }),
+        var t = LiveTable.Create(new Seat(Hand: new[] { "Wear // Tear" }, Battlefield: new[] { "Mountain", "Mountain", "Plains" }),
             new Seat(Battlefield: new[] { "Mind Stone", "Blood Moon" }));
-        var card = t.In(t.Alice, ZoneType.Hand, "Wear");
+        var card = t.In(t.Alice, ZoneType.Hand, "Wear // Tear");
         var stone = t.In(t.Bob, ZoneType.Battlefield, "Mind Stone");
         var moon = t.In(t.Bob, ZoneType.Battlefield, "Blood Moon");
         t.PreferTargets.AddRange(new[] { stone.InstanceId, moon.InstanceId });

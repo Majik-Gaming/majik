@@ -54,6 +54,8 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
     private static Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words, bool fixture,
         string victim = "Ancient Brontodon")
     {
+        if (words.Contains(LinkedDamageSpellRow.Landfall, StringComparison.Ordinal))
+            return LinkedDamageSpellGame.LinkedBoard(game, casters, foe, landfall: game.Players.Count != 4);
         var subject = words.IndexOf(" deals ", StringComparison.Ordinal);
         var name = subject > 0 ? words[..subject] : "Fixture";
         var label = name.IndexOf(" — ", StringComparison.Ordinal);

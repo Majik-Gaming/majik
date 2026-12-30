@@ -30,6 +30,7 @@ internal sealed class YourCastEventGame : TriggerEventGame
             CopyTriggeringCastInAGameTests.Head,
             "Whenever a player casts a spell with mana value 3 or less",
             "Whenever you cast a spell with mana value 5 or greater",
+            "Whenever you cast a colorless spell with mana value 7 or greater",
             "Whenever a player casts a spell with mana value equal to the number of charge counters on this creature",
             .. OrdinalCastGame.Heads];
 
@@ -126,6 +127,7 @@ internal static class CastSpells
     private static readonly IReadOnlyDictionary<string, Spell> LineKinds = new Dictionary<string, Spell>(StringComparer.Ordinal)
     {
         ["a planeswalker"] = new("{1}{U}{U}", CardType.Planeswalker, [], Pool: "Jace Beleren"),
+        ["a Bolas planeswalker"] = new("{4}{U}{B}{B}{R}", CardType.Planeswalker, [CardSubtype.Bolas], Pool: "Nicol Bolas, Planeswalker"),
         ["a black permanent"] = Of("{1}{B}", CardType.Creature, CardSubtype.Bear),
         ["a blue permanent"] = Of("{1}{U}", CardType.Creature, CardSubtype.Bear),
         ["a green permanent"] = Bear,

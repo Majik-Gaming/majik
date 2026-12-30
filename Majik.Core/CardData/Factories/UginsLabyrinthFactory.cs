@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///       <see cref="BotIntent.CheatIntoPlay"/> gates the "you may" (CR 117.x);
 ///       agent-less callers default to YES (the upside branch — doubling the
 ///       land's mana — is strictly beneficial; mirrors the auto-accept
-///       posture of <see cref="SanctumOfUginFactory"/> / MentorOfTheMeek).
+///       posture of Sanctum of Ugin / MentorOfTheMeek).
 ///     - <see cref="IPlayerAgent.ChooseFromHandAsync"/> picks which eligible
 ///       card to exile; the candidate list is pre-filtered to colorless
 ///       (CR 105 — <c>CardColors.GetColors(c).Count == 0</c>) cards with
@@ -227,7 +227,7 @@ public static class UginsLabyrinthFactory
     /// <summary>
     /// CR 202.3 — mana value of a card derived from its printed mana cost.
     /// The <see cref="ICard"/> interface exposes the cost as a string only,
-    /// so parse it (same approach <see cref="SanctumOfUginFactory"/> uses for
+    /// so parse it (same approach Sanctum of Ugin uses for
     /// its spell-cast filter). Empty cost ⇒ mana value 0.
     /// </summary>
     private static int ManaValueOf(ICard card)

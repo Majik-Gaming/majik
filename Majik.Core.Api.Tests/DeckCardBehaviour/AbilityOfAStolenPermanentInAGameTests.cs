@@ -242,6 +242,9 @@ public sealed class AbilityOfAStolenPermanentInAGameTests
         (sanctum.Zone, found.Zone).Should().Be(takenBack
             ? (ZoneType.Battlefield, ZoneType.Library)
             : (ZoneType.Graveyard, ZoneType.Hand));
+        t.Script(t.Bob).LibraryPicksSeen.Should().HaveCount(takenBack ? 0 : 1);
+        t.Alice.Zones.Graveyard.CardsView.Contains(sanctum).Should().Be(!takenBack);
+        t.Bob.Zones.Graveyard.CardsView.Should().NotContain(sanctum);
     }
 
     /// <summary>Curiosity's "you may draw" is the player who controlled the Aura when it triggered.</summary>

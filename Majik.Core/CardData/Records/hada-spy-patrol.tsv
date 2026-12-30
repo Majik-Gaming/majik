@@ -1,0 +1,11 @@
+card	line	proved by	text
+Hada Spy Patrol	hash	253ef3a0d5263053	
+Hada Spy Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Rogue 1/1
+Hada Spy Patrol	1	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters, family:level-up({2}{U})	Level up {2}{U}
+Hada Spy Patrol	2	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 1-2
+Hada Spy Patrol	3	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	2/2
+Hada Spy Patrol	4	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	This creature can't be blocked.
+Hada Spy Patrol	5	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 3+
+Hada Spy Patrol	6	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	3/3
+Hada Spy Patrol	7	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	Shroud
+Hada Spy Patrol	8	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	This creature can't be blocked.

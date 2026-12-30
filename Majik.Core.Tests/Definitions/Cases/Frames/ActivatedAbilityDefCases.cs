@@ -25,7 +25,10 @@ internal static class ActivatedAbilityDefCases
                 : Station.Is(frame)
                     // CR 702.184a: a station line is a keyword line too.
                     ? Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(k => k.Keyword, Station.Keyword), Activation(frame))
-                    : Shown<BuiltAbility>.Of(Activation(frame));
+                    : LevelUp.CostOf(frame) is not null
+                        ? Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(k => k.Keyword, LevelUp.Keyword),
+                            Activation(frame))
+                        : Shown<BuiltAbility>.Of(Activation(frame));
 
         protected override Shown<CopySighting> OnACopy(ActivatedAbilityDef frame) =>
             CrewPower(frame) is null

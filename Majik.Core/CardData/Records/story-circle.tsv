@@ -1,0 +1,5 @@
+card	line	proved by	text
+Story Circle	hash	dae5e4ce0abed31d	
+Story Circle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment
+Story Circle	1	family:as-enters-choice(a color;this enchantment)	As this enchantment enters, choose a color.
+Story Circle	2	family:chosen-source-shield-activation(;{W}: The next time a source of your choice of the chosen color would deal damage to you this turn%2C prevent that damage.)	{W}: The next time a source of your choice of the chosen color would deal damage to you this turn, prevent that damage.

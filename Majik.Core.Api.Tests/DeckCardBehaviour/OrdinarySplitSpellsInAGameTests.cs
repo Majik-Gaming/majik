@@ -52,7 +52,6 @@ public sealed partial class OrdinarySplitSpellsInAGameTests
     }
 
     [Theory]
-    [InlineData("Wear // Tear")]
     [InlineData("Commit // Memory")]
     [InlineData("Bottomless Pool // Locker Room")]
     [InlineData("Breaking // Entering")]

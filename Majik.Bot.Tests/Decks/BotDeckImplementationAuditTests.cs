@@ -57,12 +57,8 @@ public class BotDeckImplementationAuditTests
     private static readonly HashSet<string> TriggerHeuristicAllowlist =
         new(StringComparer.Ordinal)
         {
-            // The "Whenever this creature becomes the target of a spell an
-            // opponent controls, counter that spell unless its controller
-            // discards a card" line is the templated wording of the WARD
-            // keyword (CR 702.21), implemented by RealitySmasherFactory as a
-            // KeywordAbility("Ward") + a bound WardEffect — not a separate
-            // unimplemented triggered ability. Heuristic false positive.
+            // Its targeting line is one triggered ability of the shared definition. The heuristic takes the words for the
+            // Ward keyword (CR 702.21a), which the card does not have.
             "Reality Smasher",
         };
 

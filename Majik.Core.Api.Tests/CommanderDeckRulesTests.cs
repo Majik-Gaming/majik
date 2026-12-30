@@ -133,6 +133,9 @@ public class CommanderDeckRulesTests
     [InlineData(Parhelion, "Plains", "Archangel Avacyn // Avacyn, the Purifier", "{W}{R}")]
     // CR 903.4d: an adventure's cost.
     [InlineData(Krrik, "Swamp", "Callous Sell-Sword // Burn Together", "{B}{R}")]
+    // Rule 903.4. Both halves contribute to a split card's identity.
+    [InlineData(Ragavan, "Mountain", "Wear // Tear", "{W}{R}")]
+    [InlineData(Parhelion, "Plains", "Wear // Tear", "{W}{R}")]
     public void ACardOutsideTheCommandersIdentityIsRefused(string commander, string land, string card, string identity)
     {
         var problem = Check(Deck(commander, [new(card, 1)], land)).Should().ContainSingle().Subject;

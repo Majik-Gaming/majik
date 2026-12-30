@@ -101,6 +101,7 @@ internal static class LegalActionEnumerator
                 // An adventure, a half or a back face: judged as the spell it announces, not as the card.
                 case PriorityAction.CastSpell cast when CastJudge.CastsAFace(cast):
                     if (!CastJudge.AsAnnounced(ctx, cast, view => BotAimsIt(cast, self, view)
+                        && !CastHold.Any(ClientBotPolicies.CastHoldList.Client, new(view, self, cast.Card, cast.AlternativeCost, cast.AdditionalCosts))
                         && !IsEmptyCast(view, self, cast, pools ??= new()))) continue;
                     break;
                 case PriorityAction.CastSpell cast:

@@ -129,7 +129,7 @@ public class Stack
     // CR 608.2n: the resolving object is popped before its instructions run, but stays on the
     // stack until its last step. A spell that moved its own card has left already, and so has what a
     // player who left the game controlled (CR 800.4a).
-    private IStackObject? ResolvingStillOnStack =>
+    internal IStackObject? ResolvingStillOnStack =>
         ResolvingExiled || CurrentlyResolving is { Controller.HasLost: true } or Spell { IsCopy: false, Card.Zone: not Zones.ZoneType.Stack }
             ? null : CurrentlyResolving;
 
@@ -577,6 +577,7 @@ public class Stack
                 Effects: [ActivatedAbilityDef.BoundEffect] }
             or { Definition: ActivatedAbilityDef
                     { Targets.Count: 0, Effect: EffectDef.ReturnCostCard or EffectDef.PutOwnedCommander
+                        or EffectDef.PutCounters { Who: Affected.ThisObject }
                         or EffectDef.Instructions { Steps.Count: 2 or 3 } },
                 Effects: [ActivatedAbilityDef.BoundEffect] }
             or { Definition: ActivatedAbilityDef
@@ -586,7 +587,10 @@ public class Stack
                     },
                 Effects: [ActivatedAbilityDef.BoundEffect] }
             or { Definition: CyclingDef,
-                Effects: [ActivatedAbilityDef.BoundEffect or Keywords.TypedCyclingFactory.SearchEffect] };
+                Effects: [ActivatedAbilityDef.BoundEffect or Keywords.TypedCyclingFactory.SearchEffect] }
+            // The fork offers its own wish or sacrifice. A sacrifice's reflexive target is chosen afterwards (CR 603.12).
+            or { Effects: [ActivatedAbilityDef.BoundEffect
+                { Node: EffectDef.TakeFromOutsideTheGame or EffectDef.WhenYouDo { Action: EffectDef.SacrificeOne } }] };
 
     internal static Spell RestoreSpell(Spell original, ICard card, Player controller,
         IReadOnlyDictionary<Player, Player> players, SimRebinder rebinder) =>

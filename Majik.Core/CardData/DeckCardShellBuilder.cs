@@ -48,6 +48,8 @@ public static class DeckCardShellBuilder
         var row = entity.Faces.Count == 0 ? print.Faces[0].Printed : SeedFaces.Printed(SeedFaces.RowFace(entity));
         if (print.Layout == Majik.Core.Definitions.Layout.Flip)
             row = print.Faces[0].Printed;
+        else if (print.Layout == Majik.Core.Definitions.Layout.Split && entity.Faces.Count == 0)
+            row = print.Faces[0].Printed with { Name = print.Name };
         else if (print.Faces.Count > 1 && print.Layout != Majik.Core.Definitions.Layout.Split)
             row = print.Faces[0].Printed with { Name = entity.Name };
         var card = Shell(row, PickPrimaryType(row.Types), requireStats: false);

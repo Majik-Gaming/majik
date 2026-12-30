@@ -177,7 +177,8 @@ public static partial class CastJudge
         return TargetPoolDefaults.HasOpposingStackTarget(definition, game)
             // CR 608.2b, 608.2g: what is resolving now, an opponent's included, is gone before the spell resolves.
             && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)
-            && !OnlyReachesTheWrongSide(definition, card, game);
+            && !OnlyReachesTheWrongSide(definition, card, game)
+            && !definition.HasIdleHalf(half => !WorthMaking(game, card, alternative, free, half));
     }
 
     /// <summary>Hold a standalone group tap until it can change combat.</summary>
@@ -272,8 +273,7 @@ public static partial class CastJudge
                     && dry.Inspect(existing) is not null)) continue;
                 if (As(game, card, way.Alternative, way.BackFace == true, way.Additional,
                     view => WorthMaking(view, card, way.Alternative, free: false)
-                        && (future.Definition.Effect?.CardsTakenFromLibrary(new LibraryTakeProbe(self, card, future.X ?? 0, view, [self]), self) ?? 0)
-                            <= self.Zones.Library.Count))
+                        && future.Definition.Effect?.EmptiesLibrary(new LibraryTakeProbe(self, card, future.X ?? 0, view, [self]), self) != true))
                     return true;
             }
         }
@@ -336,7 +336,10 @@ public static partial class CastJudge
             var others = TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(self, card, SourceIsSpell: true))
                 .Where(candidate => IsOf(candidate, self) == false).ToList();
             if (others.Count == 0) continue;
-            toll ??= WardPricePolicy.Toll.ForCast(game, card, alternative, additional, withoutPayingManaCost);
+            // CR 601.2f-h: the printed additional costs are paid before the ward asks, like the offered ones.
+            toll ??= WardPricePolicy.Toll.ForCast(game, card, alternative,
+                definition.AdditionalCostsOrEmpty is { Count: > 0 } printed ? [.. printed.Union(additional ?? [])] : additional,
+                withoutPayingManaCost);
             if (others.TrueForAll(toll.IsOutOfReach)) return false;
         }
         return true;
@@ -490,7 +493,7 @@ public static partial class CastJudge
         if (card is Permanent entrant && TurnChangePolicy.HelpsOnEntry(frame, entrant, game) is { } helps) return helps;
 
         var probe = new LibraryTakeProbe(game.Self, card, X: 0, game, [game.Self]);
-        if (frame.Effect.CardsTakenFromLibrary(probe, game.Self) > game.Self.Zones.Library.Count) return false;
+        if (frame.Effect.EmptiesLibrary(probe, game.Self)) return false;
 
         if (!HandRedrawPolicy.WorthDoing(game, card, frame.Effect, frame.Targets, entering: true)) return false;
         var chooser = new TargetChooser(game.Self, card);

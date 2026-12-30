@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -16,6 +17,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// non-legendary spell's generic mana only.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("automatic mana payment taps ordinary sources and preserves the sacrifice source")]
 public sealed class AutoPayForOrdinarySourcesInAGameTests
 {
     [Theory]

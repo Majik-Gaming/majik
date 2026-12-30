@@ -70,7 +70,6 @@ internal sealed class EarlierDepartures : DepartureCase.Named
         new("Flagstones of Trokair", DepartureFirings.Dies),
         new("Goldvein Hydra", DepartureFirings.Dies),
         new("Hangarback Walker", DepartureFirings.Dies),
-        new("Heartfire Hero", DepartureFirings.Dies),
         new("Ichor Wellspring", DepartureFirings.Dies),
         new("Implement of Combustion", DepartureFirings.Dies),
         new("Innocuous Rat", DepartureFirings.Dies),

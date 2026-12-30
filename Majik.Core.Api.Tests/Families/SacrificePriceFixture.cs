@@ -99,5 +99,8 @@ internal static partial class SacrificePriceFixture
         if (changed != line) yield return changed;
         changed = line.Replace("sacrifice it. If you do", "sacrifice a creature. If you do", StringComparison.Ordinal);
         if (changed != line) yield return changed;
+        changed = line.Replace("sacrifice this creature. If you do", "sacrifice another creature. If you do", StringComparison.Ordinal)
+            .Replace("sacrifice this land. If you do", "sacrifice a land. If you do", StringComparison.Ordinal);
+        if (changed != line) yield return changed;
     }
 }

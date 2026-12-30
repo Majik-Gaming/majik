@@ -36,7 +36,8 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
         var picks = Picks(words);
         // "an opponent controls" in the head is the only side watched beside yours; the victims take the other one.
         var owner = words.Contains("opponent controls", StringComparison.Ordinal)
-            || !head.Contains("an opponent controls", StringComparison.Ordinal)
+            || !(head.Contains("an opponent controls", StringComparison.Ordinal)
+                || head.Contains("an opponent's graveyard", StringComparison.Ordinal))
             ? game.Players.First(seat => seat != you) : you;
         var victims = Enumerable.Range(0, Spares * picks).Select(_ => words.Contains("target white creature", StringComparison.Ordinal)
             ? (Permanent)game.Place(owner, DefinitionBuild.Build(CardDefinition.Creature("Fixture White Creature", "{W}", 1, 4).Build(), owner))
