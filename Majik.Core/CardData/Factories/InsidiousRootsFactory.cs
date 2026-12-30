@@ -52,9 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="EventTriggerCondition{T}"/> over
 ///   <see cref="Majik.Core.Events.CardMovedEvent"/> with the predicate
 ///   "FromZone == Graveyard &amp;&amp; moved card's owner == this trigger's
-///   controller &amp;&amp; card is a Creature" — byte-identical to the
-///   <c>card_leaves_your_graveyard</c> JSON trigger (cardTypes [Creature])
-///   that Dredger's Insight uses, but with a bespoke effect body. The "one or
+///   controller &amp;&amp; card is a Creature", with a bespoke effect body. The "one or
 ///   more … cards" wording (CR 603.2c) is a
 ///   <see cref="BatchedTriggerCondition"/>: one event moving several creature
 ///   cards out of the graveyard triggers it once. On resolution: (1) create a 0/1 green Plant
@@ -127,8 +125,7 @@ public static class InsidiousRootsFactory
         //  0/1 green Plant creature token, then put a +1/+1 counter on each
         //  Plant you control." (CR 603.2 — leaves-the-zone trigger.)
         //
-        // Predicate mirrors the card_leaves_your_graveyard JSON trigger
-        // (cardTypes [Creature]) used by Dredger's Insight: a CardMovedEvent
+        // A CardMovedEvent
         // FROM the graveyard, of a card the trigger's controller owns, that is
         // a Creature card. CR 603.2c "one or more": batched, one trigger per event.
         // ----------------------------------------------------------------

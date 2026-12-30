@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "MatterReshaper", "name": "Matter Reshaper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{C}", "types": ["Creature"], "subtypes": ["Eldrazi"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "RevealTopAndPlace", "who": "You", "what": "PermanentCard",
+        "matched": "Battlefield", "otherwise": "Hand", "maximumManaValue": 3, "mayPut": true
+      }
+    }]
+  }]}
+}

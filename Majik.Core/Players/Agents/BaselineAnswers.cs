@@ -370,7 +370,10 @@ public static class BaselineAnswers
         if (want == 0) return Array.Empty<ICard>();
 
         var req = new ChoiceRequest(
-            ChoiceKind.OrderedPickN, "choose and order from hand",
+            ChoiceKind.OrderedPickN,
+            // CR 401.4: the first of the answer ends on top.
+            want == 1 ? "Choose a card to put on top of your library"
+                : "Choose cards to put on top of your library, the first on top",
             Min: want, Max: want,
             Candidates: pool.Cast<object>().ToList(),
             Intent: intent, Optional: false);

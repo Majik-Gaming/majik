@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GoblinGuide", "name": "Goblin Guide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin", "Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "RevealTopAndPlace", "who": "DefendingPlayer",
+          "what": {"$type": "Type", "value": "Land"},
+          "matched": "Hand"
+        }
+      }
+    ]
+  }]}
+}
