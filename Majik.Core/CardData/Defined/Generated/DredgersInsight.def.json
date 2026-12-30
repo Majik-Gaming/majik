@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "DredgersInsight", "name": "Dredger's Insight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourGraveyardDepartures", "types": ["Artifact", "Creature"]},
+        "effect": {"$type": "GainLife", "amount": 1}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "MillThenTake", "count": 4,
+          "what": {"$type": "Either",
+            "left": {"$type": "Either",
+              "left": {"$type": "Type", "value": "Artifact"},
+              "right": {"$type": "Type", "value": "Creature"},
+              "usesAnd": false
+            },
+            "right": {"$type": "Type", "value": "Land"},
+            "usesAnd": false
+          },
+          "called": "TheMilledCards"
+        }
+      }
+    ]
+  }]}
+}

@@ -24,10 +24,14 @@ namespace Majik.Core.CardText.Families;
 /// <see cref="GrantedAbility.WorksFromItsMarker"/> that <see cref="GrantedKeywordFamily"/> reads), or both, joined by
 /// "and has". A list prints as the rules print it: "A", "A and B", "A, B, and C". The reading prints back as the line,
 /// word for word. An Equipment's power and toughness change can also come with a pair of protection qualities
-/// (CR 702.16g).</para>
+/// (CR 702.16g). Beside its plain keywords an attached creature can be given ward with a generic price (CR 702.21a)
+/// and protection from one quality, and a change can come with "can't block", "can't be blocked" or "can't attack or
+/// block" (CR 508.1c, 509.1b), the restriction <see cref="StaticCombatRestrictionFamily"/> reads. A group can be given
+/// exalted: each instance triggers by itself (CR 702.83a, 702.83b).</para>
 /// <para>Left unread: "Equipped creature gets +N/+M." (<see cref="EquippedCreatureGetsFamily"/> reads that exact line);
-/// a keyword that needs a number, an ability object or a trigger of its own (ward, melee, exalted, prowess,
-/// flanking: step 6 of #3842); a quoted ability (step 4); a computed bonus ("for each"); other protection shapes,
+/// another keyword that needs a number, an ability object or a trigger of its own (melee, prowess, myriad, flanking:
+/// step 6 of #3842); a ward with another price; a quoted ability (step 4); a computed bonus ("for each"); other
+/// protection shapes,
 /// an unknown rider, a group held to power or toughness, keywords
 /// for a group held to a keyword (CR 613.8), other
 /// attachments (later steps of #3842); and a line that is no whole line of the card.</para>
@@ -52,11 +56,11 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     private const string Enchanted = "enchanted";
 
     private static readonly Regex Shape = new(
-        @"^(?<subject>Equipped|Enchanted) creature (?:gets (?<power>[+-]\d+)/(?<toughness>[+-]\d+)(?: and has (?<gets>[A-Za-z0-9 ,\-]+))?|has (?<has>[a-z ,]+))\.$",
+        @"^(?<subject>Equipped|Enchanted) creature (?:gets (?<power>[+-]\d+)/(?<toughness>[+-]\d+)(?: and has (?<gets>[A-Za-z0-9 ,{}\-]+)| and can't (?<cant>block|be blocked|attack or block))?|has (?<has>[A-Za-z0-9 ,{}\-]+))\.$",
         RegexOptions.CultureInvariant);
 
     private static readonly Regex Parameters = new(
-        @"^(?<subject>equipped|enchanted|creatures-you-control|other-creatures-you-control|attacking-creatures-you-control)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[A-Za-z0-9 \-]+(?:\|[A-Za-z0-9 \-]+)*))?$",
+        @"^(?<subject>equipped|enchanted|creatures-you-control|other-creatures-you-control|attacking-creatures-you-control)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[A-Za-z0-9 {}\-]+(?:\|[A-Za-z0-9 {}\-]+)*))?(?:; can't (?<cant>block|be blocked|attack or block))?$",
         RegexOptions.CultureInvariant);
 
     internal const string FamilyName = "static-bonus";
@@ -85,6 +89,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         internal ObjectFilter? AttachmentCondition { get; init; }
         internal string? AttachmentPrinted { get; init; }
         internal ObjectFilter? GroupCondition { get; init; }
+        /// <summary>What the attached creature can't do, in the line's words.</summary>
+        internal string? Restriction { get; init; }
         internal bool Equipment => Subject == Equipped;
         internal bool IsGroup => Subject is Controlled or OtherControlled or Attacking or Of or TurnHexproof;
         internal bool AttackingOnly => Subject == Attacking;
@@ -142,12 +148,19 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (!card.TypeLine.Contains(equipment ? "Equipment" : "Aura", StringComparison.Ordinal)) return null;
 
         var keywordText = m.Groups["gets"].Success ? m.Groups["gets"].Value : m.Groups["has"].Success ? m.Groups["has"].Value : null;
-        if (equipment && m.Groups["power"].Success && keywordText?.StartsWith(ProtectionFrom, StringComparison.Ordinal) == true)
+        if (m.Groups["cant"].Success)
+        {
+            var (pt, restriction) = ((Number(m.Groups["power"].Value), Number(m.Groups["toughness"].Value)), m.Groups["cant"].Value);
+            var restricted = new LineReading(Name, $"{Cite(equipment ? Equipped : Enchanted, pt, [])}; can't {restriction}");
+            return PrintLine(restricted) == line ? restricted : null;
+        }
+        if (equipment && m.Groups["power"].Success && keywordText?.StartsWith(ProtectionFrom, StringComparison.Ordinal) == true
+            && keywordText.Contains(AndFrom, StringComparison.Ordinal))
             return ReadProtection(line, m.Groups["power"].Value, m.Groups["toughness"].Value, keywordText);
         ImmutableArray<string> keywords = [];
         if (keywordText is not null)
         {
-            if (KeywordsOf(keywordText) is not { } read) return null;
+            if (KeywordsOf(keywordText, IsAttachedKeyword) is not { } read) return null;
             keywords = read;
         }
         (int, int)? change = m.Groups["power"].Success
@@ -182,6 +195,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (!parts.Protections.IsDefaultOrEmpty && parts.Change is { } protectedPt)
             return $"Equipped creature gets {Signed(protectedPt.Power)}/{Signed(protectedPt.Toughness)} and has {ProtectionFrom}{parts.Protections[0].Text}{AndFrom}{parts.Protections[1].Text}.";
         var subject = parts.Equipment ? "Equipped creature" : "Enchanted creature";
+        if (parts is { Restriction: { } restriction, Change: { } restricted })
+            return $"{subject} gets {AttachedNumbers(reading, restricted)} and can't {restriction}.";
         var keywords = parts.Keywords.IsEmpty ? null : $"has {List(parts.Keywords)}";
         return (parts.Change, keywords) switch
         {
@@ -197,18 +212,24 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     public override Seq<AbilityDef>? Define(LineReading reading)
     {
         if (TryRender(reading) is null || Parse(reading.Parameters) is not { } parts) return null;
-        return Seq.Of<AbilityDef>(parts switch
+        AbilityDef ability = parts switch
         {
             { Subject: TurnHexproof } => new AbilityDef.Static(GroupEffect(TurnGroup(parts), null, ["Hexproof"])),
             { Group: { } any } => new AbilityDef.Static(GroupEffect(any, parts.Change, parts.Keywords.Select(SliceInfo.Sentence), parts.GroupCondition)),
             { GroupSubtype: { } subtype, Change: { } change } => new AbilityDef.Static(GroupPtEffect(subtype, change, parts.ExcludesSource)),
             { IsGroup: true, Change: { } change } => new AbilityDef.Static(ControlledPtEffect(change)),
             { IsGroup: true } => GroupKeyword(SliceInfo.Sentence(parts.Keywords[0]), parts.Subject),
+            { Restriction: { } restriction, Change: { } change } => new AbilityDef.Static(Effect(change, [])),
             { Protections.IsDefaultOrEmpty: false, Change: { } change } =>
                 new AbilityDef.Static(ProtectionEffect(change, parts.Protections)),
             _ => new AbilityDef.Static(Effect(parts.Change, parts.Keywords.Select(SliceInfo.Sentence), parts.AttachmentCondition)),
-        });
+        };
+        // The restriction is the ability the restriction line alone would be (CR 508.1c, 509.1b).
+        return parts.Restriction is { } cant ? Seq.Of(ability, Restriction(parts.Subject, cant)!) : Seq.Of(ability);
     }
+
+    private static AbilityDef? Restriction(string subject, string clause) => StaticCombatRestrictionFamily.FrameFor(
+        subject == Equipped ? "Equipped creature" : "Enchanted creature", clause);
 
     // A named factory can install the same printed static ability alongside its other abilities.
     internal static void Bind(FrameBuildContext context, (int Power, int Toughness) change, IEnumerable<string> keywords) =>
@@ -221,7 +242,9 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         List<LayerPart> parts = [];
         if (change is { } c) parts.Add(new LayerPart.PtModify(PtFormula.Of(c.Power, c.Toughness)));
         var names = keywords.ToArray();
-        if (names.Length > 0) parts.Add(new LayerPart.Abilities(AbilityChange.AddKeywords(names)));
+        if (names.Length > 0)
+            parts.Add(new LayerPart.Abilities(names.Any(NeedsItsOwnRecord)
+                ? AbilityChange.Add([.. names.Select(Given)]) : AbilityChange.AddKeywords(names)));
         return ContinuousEffectDef.Of(StaticClause.Affects(Selector.AttachedTo, condition), [.. parts]);
     }
 
@@ -238,12 +261,14 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         var change = written.Change is { } c
             ? $"\n            new LayerPart.PtModify(PtFormula.Of({DefinitionLiterals.Number(c.Power)}, {DefinitionLiterals.Number(c.Toughness)})),"
             : "";
-        var keywords = string.Join(", ", written.Keywords.Select(DefinitionLiterals.Literal));
+        var abilities = written.Keywords.Any(NeedsItsOwnRecord)
+            ? $"Add({string.Join(", ", written.Keywords.Select(GivenSource))})"
+            : $"AddKeywords({string.Join(", ", written.Keywords.Select(DefinitionLiterals.Literal))})";
         return AbilitySourceCall.Needing(
             "WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo,"
             + change
-            + $"\n            new LayerPart.Abilities(AbilityChange.AddKeywords({keywords})))))",
-            "Majik.Core.Layers", "Majik.Core.Targeting");
+            + $"\n            new LayerPart.Abilities(AbilityChange.{abilities}))))",
+            "Majik.Core.Definitions", "Majik.Core.Layers", "Majik.Core.Targeting");
     }
 
     // Exactly the effect Define makes from some reading, with keywords: an ability the line does not print, another
@@ -262,10 +287,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
                     change = (p.Value, t.Value);
                     break;
                 case LayerPart.Abilities { Change: AbilityChange.AddAbilities add } when keywords.IsEmpty:
-                    if (add.Added.IsDefaultOrEmpty || add.Added.Any(a => a is not AbilityDef.Keyword { Value: null } k
-                            || !IsReadKeyword(SliceInfo.Lower(k.Name)) || !k.Equals(new AbilityDef.Keyword(k.Name))))
-                        return null;
-                    keywords = [.. add.Added.Select(a => ((AbilityDef.Keyword)a).Name)];
+                    if (add.Added.IsDefaultOrEmpty || add.Added.Any(a => ItemOf(a) is null)) return null;
+                    keywords = [.. add.Added.Select(a => ItemOf(a)!)];
                     if (keywords.Distinct(StringComparer.Ordinal).Count() != keywords.Length) return null;
                     break;
                 default:
@@ -293,8 +316,9 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     internal static bool IsReadKeyword(string printed) =>
         GrantedKeywordFamily.IsPlain(printed) && GrantedAbility.WorksFromItsMarker(SliceInfo.Sentence(printed));
 
-    internal static ImmutableArray<string>? KeywordsOf(string list)
+    internal static ImmutableArray<string>? KeywordsOf(string list, Func<string, bool>? reads = null)
     {
+        reads ??= IsReadKeyword;
         string[] items;
         if (list.Contains(", and ", StringComparison.Ordinal))
         {
@@ -303,7 +327,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
             items = [.. heads[..^1], heads[^1]["and ".Length..]];
         }
         else items = list.Contains(" and ", StringComparison.Ordinal) ? list.Split(" and ", StringSplitOptions.None) : [list];
-        if (items.Any(item => !IsReadKeyword(item)) || items.Distinct(StringComparer.Ordinal).Count() != items.Length) return null;
+        if (items.Any(item => !reads(item)) || items.Distinct(StringComparer.Ordinal).Count() != items.Length) return null;
         return [.. items];
     }
 
@@ -353,20 +377,22 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (Parameters.Match(parameters) is not { Success: true } m) return null;
         (int, int)? change = m.Groups["power"].Success ? (Number(m.Groups["power"].Value), Number(m.Groups["toughness"].Value)) : null;
         ImmutableArray<string> keywords = [];
+        var subject = m.Groups["subject"].Value;
+        var attached = subject is Equipped or Enchanted;
         if (m.Groups["keywords"].Success)
         {
             var text = m.Groups["keywords"].Value;
-            if (m.Groups["subject"].Value == Equipped && change is not null
-                && text.StartsWith(ProtectionFrom, StringComparison.Ordinal))
-            {
-                var pair = ReadPair(text[ProtectionFrom.Length..], "|");
-                return pair.IsDefault ? null : new Parts(Equipped, change, [], Protections: pair);
-            }
+            if (subject == Equipped && change is not null && text.StartsWith(ProtectionFrom, StringComparison.Ordinal)
+                && ReadPair(text[ProtectionFrom.Length..], "|") is { IsDefault: false } pair)
+                return new Parts(Equipped, change, [], Protections: pair);
             var items = text.Split('|');
-            if (items.Any(item => !IsReadKeyword(item)) || items.Distinct(StringComparer.Ordinal).Count() != items.Length) return null;
+            if (items.Any(item => !(attached ? IsAttachedKeyword(item) : IsGroupKeyword(item)))
+                || items.Distinct(StringComparer.Ordinal).Count() != items.Length) return null;
             keywords = [.. items];
         }
-        var subject = m.Groups["subject"].Value;
+        if (m.Groups["cant"].Success)
+            return attached && change is not null && keywords.IsEmpty && Restriction(subject, m.Groups["cant"].Value) is not null
+                ? new Parts(subject, change, []) { Restriction = m.Groups["cant"].Value } : null;
         var parts = new Parts(subject, change, keywords, ExcludesSource: subject == OtherControlled);
         // A group takes one keyword, or (every creature you control only) a change that is not a penalty.
         if (parts.IsGroup)

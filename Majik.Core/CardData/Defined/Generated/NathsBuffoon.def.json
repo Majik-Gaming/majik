@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "NathsBuffoon", "name": "Nath's Buffoon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ProtectionDef", "text": "Elves"}]
+  }]}
+}

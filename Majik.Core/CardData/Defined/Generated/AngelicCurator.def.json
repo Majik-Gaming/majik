@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AngelicCurator", "name": "Angelic Curator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Angel", "Spirit"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "ProtectionDef", "text": "artifacts"}]
+  }]}
+}

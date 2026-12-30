@@ -3,7 +3,6 @@ hand-add	CardData/Adventures/AdventureState.cs	1
 hand-add	CardData/Definitions/CardDefRuntime.cs	2
 hand-add	CardData/Factories/BalaGedRecoveryFactory.cs	1
 hand-add	CardData/Factories/CodexShredderFactory.cs	1
-hand-add	CardData/Factories/CoilingOracleFactory.cs	1
 hand-add	CardData/Factories/ColossalSkyturtleFactory.cs	1
 hand-add	CardData/Factories/CuriousCadaverFactory.cs	1
 hand-add	CardData/Factories/DarkConfidantFactory.cs	1

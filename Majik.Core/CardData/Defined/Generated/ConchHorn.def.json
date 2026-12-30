@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ConchHorn", "name": "Conch Horn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+      ],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 2}},
+        {"effect": {"$type": "PutFromHandOnTop", "count": 1}, "join": "CommaThen"}
+      ]}
+    }]
+  }]}
+}

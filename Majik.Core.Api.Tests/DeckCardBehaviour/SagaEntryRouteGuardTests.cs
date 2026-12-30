@@ -35,7 +35,6 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     private static readonly IReadOnlyDictionary<string, string> HarmlessSites = new Dictionary<string, string>
     {
         ["GreenSunsZenithFactory"] = "the fallback with no zone service, outside any game",
-        ["MatterReshaperFactory"] = "the fallback with no zone service, outside any game",
         ["VeteranExplorerFactory"] = "moves basic lands only",
         ["WhirOfInventionFactory"] = "the fallback with no zone service, outside any game",
     };

@@ -34,7 +34,7 @@ public sealed partial class StaticBonusFamily
         };
         if (group is null) return null;
         var keyword = line[(verb + Have.Length)..^1];
-        if (!IsReadKeyword(keyword) || AffectedGroupFamily.ReadDeclarationGroup(subject) != Group(group))
+        if (!IsGroupKeyword(keyword) || AffectedGroupFamily.ReadDeclarationGroup(subject) != Group(group))
             return null;
         var reading = new LineReading(Name, Cite(group, null, [keyword]));
         return PrintLine(reading) == line ? reading : null;

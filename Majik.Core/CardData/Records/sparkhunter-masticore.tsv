@@ -1,0 +1,7 @@
+card	line	proved by	text
+Sparkhunter Masticore	hash	90e30cca7182f432	
+Sparkhunter Masticore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Masticore 3/4
+Sparkhunter Masticore	1	family:printed-sacrifice-cost(discard a card)	As an additional cost to cast this spell, discard a card.
+Sparkhunter Masticore	2	family:intrinsic-color-protection(planeswalkers)	Protection from planeswalkers
+Sparkhunter Masticore	3	family:targeted-damage-activation(permanent;{1}: This creature deals 1 damage to target planeswalker.)	{1}: This creature deals 1 damage to target planeswalker.
+Sparkhunter Masticore	4	family:self-keyword-grant({3};Indestructible)	{3}: This creature gains indestructible until end of turn.

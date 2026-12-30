@@ -33,6 +33,23 @@ internal sealed class FixedMonstrosityDefCase : FrameCase<FixedMonstrosityDef>
         Shown<CopySighting>.Of(new CopySighting(CopyReadings.OwnActivatedAbilities, frame.Activation));
 }
 
+internal sealed class ProtectionDefCase : FrameCase<ProtectionDef>
+{
+    protected override ProtectionDef Make() => new("Demons");
+    internal override IEnumerable<object> Different() => [new ProtectionDef("Dragons")];
+    internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => new ProtectionDef("red"))];
+
+    private static readonly CopyReading Protection = new("its own protection",
+        (copy, _) => copy.EffectiveAbilities.OfType<ProtectionAbility>().Select(ability => (object?)ability.Quality));
+
+    protected override Shown<BuiltAbility> Built(ProtectionDef frame) => Shown<BuiltAbility>.Of(
+        BuiltAbility.Of<KeywordAbility>(ability => ability.Keyword, $"Protection from {frame.Text}"),
+        BuiltAbility.Of<ProtectionAbility>(ability => ability.Quality, frame.Text.ToLowerInvariant()));
+
+    protected override Shown<CopySighting> OnACopy(ProtectionDef frame) =>
+        Shown<CopySighting>.Of(new CopySighting(Protection, frame.Text.ToLowerInvariant()));
+}
+
 internal sealed class ColorProtectionDefCase : FrameCase<ColorProtectionDef>
 {
     protected override ColorProtectionDef Make() => new(ManaColor.White);

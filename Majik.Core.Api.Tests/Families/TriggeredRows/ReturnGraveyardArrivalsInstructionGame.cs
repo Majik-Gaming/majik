@@ -27,6 +27,9 @@ internal sealed class ReturnGraveyardArrivalsInstructionGame : TriggerInstructio
     // or amount from the triggering event, so every event fixture can play it.
     internal override string? ExcludedByEvent(TriggerEventGame at, string head, string words) => null;
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is GraveyardDepartureEventGame ? "CR 603.2: taking a card out of the graveyard triggers it again." : null;
+
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         var recent = game.Place(you, "Hill Giant", ZoneType.Graveyard);

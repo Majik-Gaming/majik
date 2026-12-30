@@ -14,8 +14,10 @@ namespace Majik.Core.Api.Tests;
 [Trait("Category", "Guard")]
 public sealed partial class AnyOrderGuardTests
 {
-    // The cards from a hand onto the top of the library: MoveTogetherInAGameTests.
-    private static readonly string[] FromHand = ["Brainstorm", "Jace, the Mind Sculptor"];
+    // The cards from a hand onto the top of the library: MoveTogetherInAGameTests, and for Brainstone, Brainsurge and
+    // Riverwise Augur OrderedLibraryPicksReleasedInAGameTests.
+    private static readonly string[] FromHand =
+        ["Brainstone", "Brainstorm", "Brainsurge", "Jace, the Mind Sculptor", "Riverwise Augur"];
 
     [GeneratedRegex(@"\([^)]*\)")]
     private static partial Regex Reminder();

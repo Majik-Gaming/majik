@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brainsurge	hash	9571a45f6ffad0a3	
+Brainsurge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Brainsurge	1	family:ordered-steps-spell(draw four cards; then put two cards from your hand on top of your library in any order)	Draw four cards, then put two cards from your hand on top of your library in any order.

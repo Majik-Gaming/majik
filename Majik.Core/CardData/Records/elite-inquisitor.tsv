@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elite Inquisitor	hash	1fb5df7ecc31dfde	
+Elite Inquisitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Human Soldier 2/2
+Elite Inquisitor	1	family:combat-keyword(first strike;vigilance)	First strike, vigilance
+Elite Inquisitor	2	family:intrinsic-color-protection(Vampires;Werewolves;Zombies)	Protection from Vampires, from Werewolves, and from Zombies

@@ -249,9 +249,9 @@ public sealed partial class CombatKeywordLinesInAGameTests
     // ── the keywords ────────────────────────────────────────────────────
 
     /// <summary>CR 702.9b on a card with protection from colors: the blockers have no color, so only flying decides.</summary>
-    internal static async Task FliesPastColorless(string name)
+    internal static async Task FliesPastColorless(string name, string ground = "Memnite", string flier = "Ornithopter")
     {
-        foreach (var blockerName in new[] { "Memnite", "Ornithopter" })
+        foreach (var blockerName in new[] { ground, flier })
         {
             // The refused block is a contained fault: the only one.
             using var refusals = EngineDiagnostics.Collect();
@@ -261,8 +261,8 @@ public sealed partial class CombatKeywordLinesInAGameTests
             var blocker = Other(g, Foe(g), blockerName);
             var fought = await Fight(g, You(g), WithAttackCompany(g, card), (blocker, card));
             fought.Attacked(card).Should().BeTrue($"{name} attacks");
-            refusals.Faults.Should().HaveCount(blockerName == "Memnite" ? 1 : 0);
-            if (blockerName == "Memnite")
+            refusals.Faults.Should().HaveCount(blockerName == ground ? 1 : 0);
+            if (blockerName == ground)
             {
                 fought.AcknowledgeFlyingRefusal(Foe(g), blockerName, card.Name);
                 fought.Blocks.Should().BeEmpty($"{name} has flying (CR 702.9b)");

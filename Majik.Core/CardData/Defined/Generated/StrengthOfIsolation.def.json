@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "StrengthOfIsolation", "name": "Strength of Isolation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 1, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "ProtectionGrantDef",
+            "text": "black"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{W}"}}
+    ]
+  }]}
+}
