@@ -20,6 +20,9 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
     internal const string CreatureWords = "another creature you control";
     internal const string CardTypeWords = "artifact, creature, enchantment, instant, or sorcery";
 
+    // A citation's parameters hold no comma, so the printed list of types is named.
+    private const string CardTypeParameter = "a card type";
+
     // "Creatures of the chosen type your opponents control get -1/-1.": the chosen type is one to hurt.
     private const string HurtsTheChosenType = "of the chosen type your opponents control get -";
 
@@ -49,7 +52,7 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
         if (what == CardTypeWords && self != "this artifact") return null;
         // These two read their choice line together with the line that uses it.
         if (what == CreatureTypeWords && ReadWithItsUse(card, text)) return null;
-        return new LineReading(Name, $"{what};{self}");
+        return new LineReading(Name, $"{(what == CardTypeWords ? CardTypeParameter : what)};{self}");
     }
 
     /// <summary>CR 607.2d: a line that reads "the chosen ..." is read only where exactly one line of its card chooses it.</summary>
@@ -68,7 +71,8 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
             && PrintedLines.Of(card).Any(line => line.Text == LinkedCreatureTypeLibraryFamily.ReduceCost);
 
     private static (string What, string Self)? Parse(LineReading reading) =>
-        reading is { Family: FamilyName, Self: null, Rest: null } && reading.Parameters.Split(';') is [var what, var self]
+        reading is { Family: FamilyName, Self: null, Rest: null } && reading.Parameters.Split(';') is [var token, var self]
+        && (token == CardTypeParameter ? CardTypeWords : token) is var what
         && Shape().IsMatch($"As {self} enters, choose {what}.") && (what != CardTypeWords || self == "this artifact")
             ? (what, self) : null;
 

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -30,7 +31,7 @@ internal static class LiveBinding
     /// restriction is also opened so its predicate and captured filter are checked together.</summary>
     private static readonly Type[] OpenedInstalled =
         [typeof(IAbility), typeof(ICost), typeof(ManaRider), typeof(WardEffect), typeof(IReplacementEffect),
-            typeof(CreatureTypeChoice), typeof(ObjectCostSelection), typeof(PermanentNoun)];
+            typeof(CreatureTypeChoice), typeof(ColorChoice), typeof(ObjectCostSelection), typeof(PermanentNoun)];
 
     private static bool IsInstalledObject(Type type) => Array.Exists(OpenedInstalled, opened => opened.IsAssignableFrom(type))
         // The read a mana line asks the game (CR 106.7): its source, scope and the closure that evaluates it.

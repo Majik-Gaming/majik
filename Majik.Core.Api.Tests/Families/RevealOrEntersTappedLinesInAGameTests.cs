@@ -6,6 +6,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -56,6 +57,17 @@ public sealed class RevealOrEntersTappedLinesInAGameTests
         !FamilyCards.HandWritten(card.Name)
         || Family.Read(card, line) is { } read && read.Parameters.Contains(" or ", StringComparison.Ordinal)
             && !read.Parameters.EndsWith(" or control", StringComparison.Ordinal);
+
+    // A whole card's game is the theory of its wording: one type shown, or one of two.
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+    {
+        var games = new RevealOrEntersTappedLinesInAGameTests();
+        var parameters = Family.LinesOf(name).Single().Reading.Parameters;
+        return parameters.Contains(" or ", StringComparison.Ordinal)
+                && !parameters.EndsWith(" or control", StringComparison.Ordinal)
+            ? games.HoweverItEnters_TheRevealIsAsked_AndHonoured(name)
+            : games.ShowingACardOfTheType_LetsItEnterUntapped(name);
+    });
 
     private static readonly Dictionary<string, string> CardOfType = new(StringComparer.Ordinal)
     {

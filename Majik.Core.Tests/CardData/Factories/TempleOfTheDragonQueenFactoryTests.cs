@@ -60,6 +60,22 @@ public class TempleOfTheDragonQueenFactoryTests
             .Be((expected.White, expected.Blue, expected.Black, expected.Red, expected.Green, 1));
     }
 
+    // CR 614.12 — a move nothing waits on still has the controller choose, and the mana is of that color.
+    [Fact]
+    public async Task Temple_ChoosesItsColor_OnAMoveThatDoesNotWait()
+    {
+        using var game = new TestGame();
+        game.Script(game.Alice).QueueChoice(_ => [ManaColor.Blue]);
+        var land = (Permanent)game.Enter(game.Alice, Temple);
+        land.Untap();
+        game.SetTurn(game.Alice);
+
+        var ability = land.Abilities.OfType<ManaAbility>().Single();
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(land, ability))).Should().BeTrue();
+
+        (game.Alice.ManaPool.Blue, game.Alice.ManaPool.Total).Should().Be((1, 1));
+    }
+
     [Fact]
     public async Task Temple_EntersTapped_WhenNoDragonRevealed_AndNoDragonControlled()
     {

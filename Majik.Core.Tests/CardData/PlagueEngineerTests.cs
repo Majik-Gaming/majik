@@ -98,6 +98,19 @@ public class PlagueEngineerTests
         goblin.GetEffectiveToughness().Should().Be(1);
     }
 
+    // CR 614.12 — a move nothing waits on (a return from a graveyard, say) still has its controller choose.
+    [Fact]
+    public void PlagueEngineer_ChoosesItsType_OnAMoveThatDoesNotWait()
+    {
+        using var game = new TestGame();
+        var goblin = Goblin(game, game.Bob);
+        game.Script(game.Alice).QueueChoice(options => [options.Single(o => o.ToString() == "Goblin")]);
+
+        game.Enter(game.Alice, "Plague Engineer");
+
+        goblin.GetEffectivePower().Should().Be(1);
+    }
+
     [Fact]
     public async Task PlagueEngineer_DoesNotDebuff_ControllersOwnGoblin()
     {

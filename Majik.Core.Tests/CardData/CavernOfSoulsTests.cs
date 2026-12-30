@@ -5,6 +5,7 @@ using Majik.Core.Effects;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -84,6 +85,20 @@ public class CavernOfSoulsTests
     // -----------------------------------------------------------------------
     // Mana abilities
     // -----------------------------------------------------------------------
+
+    // CR 607.2d — each Cavern's type is the one chosen as that Cavern entered.
+    [Fact]
+    public async Task CavernOfSouls_ChosenTypeIsPerCard()
+    {
+        using var game = new TestGame();
+        game.Script(game.Alice).QueueChoice(options => [options.Single(o => o.ToString() == "Goblin")]);
+        var first = await game.EnterAsync(game.Alice, "Cavern of Souls");
+        game.Script(game.Alice).QueueChoice(options => [options.Single(o => o.ToString() == "Elf")]);
+        var second = await game.EnterAsync(game.Alice, "Cavern of Souls");
+
+        CreatureTypes.ChosenSubtypeFor(first).Should().Be(CardSubtype.Goblin);
+        CreatureTypes.ChosenSubtypeFor(second).Should().Be(CardSubtype.Elf);
+    }
 
     [Fact]
     public void CavernOfSouls_HasSixManaAbilities()

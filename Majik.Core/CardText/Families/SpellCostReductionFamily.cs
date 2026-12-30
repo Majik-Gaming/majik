@@ -132,8 +132,7 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
         if (ability is not CostModifierDef { Filter: { } filter } frame) return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal);
         if (SourceOf(filter, namespaces) is not { } written
-            || !(filter is CostSpellFilter.ChosenType ? frame == Frame(frame.Generic, filter, eachSpell: false)
-                : UsesEstablishedForm(frame, filter)))
+            || !UsesEstablishedForm(frame, filter))
             return null;
         return AbilitySourceCall.Needing(
             "WithAbility(new CostModifierDef(ModifierLifetime.Battlefield, AffectedCaster.Controller, CostCondition.Always,\n"
@@ -141,7 +140,9 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
             [.. namespaces]);
     }
 
+    // The chosen type has a sentence of its own, which the other filters' words do not print.
     internal static bool UsesEstablishedForm(CostModifierDef frame, CostSpellFilter filter) =>
+        filter is CostSpellFilter.ChosenType ? frame == Frame(frame.Generic, filter, eachSpell: false) :
         frame == Frame(frame.Generic, filter, frame.EachSpell)
         && FrameOf($"{frame.Generic.ToString(CultureInfo.InvariantCulture)};{(frame.EachSpell ? Each : "")}{CostModifierFamily.Print(filter)}", out _) == frame;
 

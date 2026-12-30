@@ -1,7 +1,7 @@
 family	partition	scenario	result	games	exclusions
-tap-for-mana	chosen color	Baseline	missing	-	-
-tap-for-mana	chosen color	ControlChange	missing	-	-
-tap-for-mana	chosen color	LastKnownInformation	missing	-	-
-tap-for-mana	chosen color	ThreeSeats	missing	-	-
-tap-for-mana	chosen color	Replacement	missing	-	-
-tap-for-mana	chosen color	Copy	missing	-	-
+tap-for-mana	chosen color	Baseline	passed	TapForManaProofTests.Baseline_EveryReadingMakesExactlyItsOptions_OneActivationEach	-
+tap-for-mana	chosen color	ControlChange	passed	TapForManaProofTests.ControlChange_TheControllerAndNotTheOwnerGetsTheMana	-
+tap-for-mana	chosen color	LastKnownInformation	excluded	-	CR 605.3b: unrestricted mana is made immediately and does not read its source when spent
+tap-for-mana	chosen color	ThreeSeats	passed	TapForManaProofTests.ThreeSeats_OnlyTheThirdSeatGetsTheMana	-
+tap-for-mana	chosen color	Replacement	passed	TapForManaProofTests.Replacement_TheColourChosenAsItEnteredIsReplaced	-
+tap-for-mana	chosen color	Copy	passed	TapForManaProofTests.Copy_ATokenCopysControllerGetsTheMana	-

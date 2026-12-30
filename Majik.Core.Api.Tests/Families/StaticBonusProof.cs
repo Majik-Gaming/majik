@@ -52,11 +52,16 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         {
             Name = node.Self ?? GroupSource,
             TypeLine = parts.GroupCondition is null ? "Enchantment" : "Creature — Human",
-            OracleText = Family.TryRender(node),
+            // CR 607.2d — a group of the chosen color or type is read only on a card that chooses one.
+            OracleText = string.Concat(Choices(parts).Select(choice => $"As this enchantment enters, choose {choice.Words}.\n"))
+                + Family.TryRender(node),
         },
         { Equipment: true } => Equipment,
         _ => Aura,
     };
+
+    private static IReadOnlyList<(string Words, AbilityDef Setter)> Choices(StaticBonusFamily.Parts parts) =>
+        parts.Group is { } group ? StaticBonusGroupWorld.Choices([group.Filter]) : [];
 
     public override string PartitionOf(LineReading node) => StaticBonusFamily.PartitionOf(node) ?? "";
 
@@ -98,7 +103,11 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         };
         if (!omitLine)
             foreach (var ability in Abilities(node)) definition.WithAbility(ability);
-        var card = game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition.Build(), scene.You));
+        var chooses = Choices(StaticBonusFamily.Parse(((LineReading)scene.Facts[Played]!).Parameters)!);
+        foreach (var choice in chooses) definition.WithAbility(choice.Setter);
+        var built = (Permanent)DefinitionBuild.Build(definition.Build(), scene.You);
+        if (chooses.Count > 0) StaticBonusGroupWorld.Choose(game, scene.You);
+        var card = chooses.Count > 0 ? game.Enter(scene.You, built) : game.Place(scene.You, built);
         using var scope = game.Game.EnterScope();
         var creature = (Permanent)scene.Facts[Attached]!;
         if (!parts.IsGroup) card.AttachTo(creature);

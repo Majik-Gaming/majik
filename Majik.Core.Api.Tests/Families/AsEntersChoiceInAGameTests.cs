@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -24,6 +25,10 @@ public sealed class AsEntersChoiceInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    // A whole card's game asks the question on the real card; the line that reads the answer has its own family's game.
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new AsEntersChoiceInAGameTests().EveryClaimAsksAsItEntersAndKeepsTheAnswer(name));
 
     // A card with a hand-written factory asks in its own code; only a card built from its definition is this family's.
     public static bool Plays(CardEntity card, PrintedLine line) => !FamilyCards.HandWritten(card.Name);

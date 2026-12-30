@@ -44,6 +44,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         if (ReanimationAuraCardGames.Reanimates(row)) return ReanimationAuraCardGames.PlayEnchantLine(name);
         if (StaticCountBonusInAGameTests.Enchants(row)) return StaticCountBonusInAGameTests.CastAura(row, 2);
         if (StaticDoesNotUntapProofTests.Enchants(row)) return StaticDoesNotUntapProofTests.CastAura(row);
+        if (EnchantsALand(row)) return PlayLandAura(row);
         throw new InvalidOperationException($"No enchant game targets what {name} enchants.");
     });
 
@@ -54,7 +55,8 @@ public sealed class AttachedCombatRestrictionInAGameTests
         || ControllerAuraCardsInAGameTests.Selects(card)
         || ReanimationAuraCardGames.Reanimates(card)
         || StaticCountBonusInAGameTests.Enchants(card)
-        || StaticDoesNotUntapProofTests.Enchants(card);
+        || StaticDoesNotUntapProofTests.Enchants(card)
+        || EnchantsALand(card);
 
     internal static bool IsProvedHere(string name) => name is "Aqueous Form" or "Bound in Silence" or "Cloak of Mists" or "Detained by Legionnaires"
         or "Invisibility" or "Luminous Bonds" or "Pious Interdiction" or "Seeker"
@@ -70,6 +72,43 @@ public sealed class AttachedCombatRestrictionInAGameTests
     private static bool SupportsOnEntry(string name) =>
         EmbeddedCardRepository.Shared.GetByName(name) is { } row
         && PrintedLines.Of(row).Any(line => line.Text.StartsWith("When this Aura enters, support ", StringComparison.Ordinal));
+
+    private const string EnchantForest = "Enchant Forest";
+
+    private static bool EnchantsALand(CardEntity card) => NamedCardFactory.DefinitionOf(card.Name) is not null
+        && PrintedLines.Of(card).Any(line => line.Text is "Enchant land" or EnchantForest);
+
+    [Theory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Utopia Sprawl")]
+    [InlineData("Market Festival")]
+    public Task ALandAura_EnchantsItsLandAndNothingElse(string name) =>
+        PlayLandAura(EmbeddedCardRepository.Shared.GetByName(name)!);
+
+    // CR 303.4a, 303.4c, 702.5a: cast on such a land, never on anything else, and gone when the land is.
+    private static async Task PlayLandAura(CardEntity row)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var forest = (Permanent)game.Place(you, "Forest");
+        var swamp = (Permanent)game.Place(you, "Swamp");
+        var bear = (Permanent)game.Place(you, "Grizzly Bears");
+        var aura = (Permanent)game.Place(you, row.Name, ZoneType.Hand);
+        var forestOnly = PrintedLines.Of(row).Any(line => line.Text == EnchantForest);
+        Assert.Equal(!forestOnly, AuraEnchant.CanEnchant(aura, swamp));
+        Assert.False(AuraEnchant.CanEnchant(aura, bear));
+
+        game.AddMana(you, row.ManaCost!.Replace("{", "").Replace("}", ""));
+        game.Script(you).QueueTargets([forest]);
+        game.Script(you).QueueChoice(_ => [ManaColor.Green]);
+        Assert.True(await game.CastAsync(you, aura));
+        await game.ResolveAsync();
+        Assert.Same(forest, aura.AttachedTo);
+
+        game.Leave(forest, ZoneType.Graveyard);
+        game.CheckStateBasedActions();
+        Assert.Equal(ZoneType.Graveyard, aura.Zone);
+    }
 
     [Fact]
     public void AnAuraWithAnotherProvedLineCanUseTheEnchantGame()

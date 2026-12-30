@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
@@ -36,6 +37,29 @@ internal sealed class StaticBonusGroupWorld
         ObjectFilter? Condition = null);
 
     internal Permanent? Source { get; set; }
+
+    // CR 607.2d — what a source that chooses as it enters is answered with in these games.
+    private const ManaColor ChosenColor = ManaColor.Black;
+    private const CardSubtype ChosenType = CardSubtype.Goblin;
+    private static readonly ObjectFilter OfChosenColor = new ObjectFilter.HasChosenColor();
+    private static readonly ObjectFilter OfChosenType = new ObjectFilter.HasChosenCreatureType();
+
+    /// <summary>The choice lines a group of these words needs on its card: the printed line and the definition.</summary>
+    internal static IReadOnlyList<(string Words, AbilityDef Setter)> Choices(IEnumerable<ObjectFilter> filters)
+    {
+        var all = filters.ToList();
+        var choices = new List<(string, AbilityDef)>();
+        if (all.Any(filter => StaticBonusFamily.GroupTerms.Has(filter, OfChosenColor)))
+            choices.Add(("a color", AsEntersChoiceDef.OfColor()));
+        if (all.Any(filter => StaticBonusFamily.GroupTerms.Has(filter, OfChosenType)))
+            choices.Add(("a creature type", new AsEntersChoiceDef()));
+        return choices;
+    }
+
+    /// <summary>Queues <paramref name="chooser"/>'s answer to the source's next as-enters choice (CR 614.12).</summary>
+    internal static void Choose(TestGame game, Player chooser) => game.Script(chooser).QueueChoice(options =>
+        options.Any(option => option is ManaColor) ? [ChosenColor]
+            : [options.Single(option => option.ToString() == ChosenType.ToString())]);
 
     internal IReadOnlyList<ObjectFilter> Conditions => [.. _lines.Select(line => line.Condition).OfType<ObjectFilter>().Distinct()];
 
@@ -148,7 +172,10 @@ internal sealed class StaticBonusGroupWorld
         var colours = terms.Where(t => t.Value).Select(t => t.Key).OfType<ObjectFilter.HasColor>().Select(c => c.Color).ToList();
         if (terms.TryGetValue(ObjectFilter.Multicolored, out var multicolored) && multicolored)
             colours.AddRange([ManaColor.White, ManaColor.Blue]);
-        if (terms.Keys.OfType<ObjectFilter.HasColor>().Any() || terms.ContainsKey(ObjectFilter.Multicolored))
+        if (terms.TryGetValue(OfChosenColor, out var chosen) && chosen)
+            colours.Add(ChosenColor);
+        if (terms.Keys.OfType<ObjectFilter.HasColor>().Any() || terms.ContainsKey(ObjectFilter.Multicolored)
+            || terms.ContainsKey(OfChosenColor))
         {
             if (colours.Count == 0)
                 colours.Add(new[] { ManaColor.Blue, ManaColor.Black, ManaColor.Red, ManaColor.Green }
@@ -158,7 +185,7 @@ internal sealed class StaticBonusGroupWorld
 
         // A permanent that is no creature keeps a creature type as a kindred one (CR 205.3d, 308.2).
         if (terms.Any(t => t.Key is ObjectFilter.HasCardType { Type: CardType.Creature } && !t.Value)
-            && terms.Any(t => t.Key is ObjectFilter.HasCardSubtype && t.Value))
+            && terms.Any(t => (t.Key is ObjectFilter.HasCardSubtype || t.Key == OfChosenType) && t.Value))
             effects.Register(TypeEffects.AddType(permanent, CardType.Kindred));
         foreach (var (term, on) in terms)
         {
@@ -169,6 +196,7 @@ internal sealed class StaticBonusGroupWorld
                 continue;
             }
             if (!on) continue;
+            if (term == OfChosenType) effects.Register(TypeEffects.AddSubtype(permanent, ChosenType));
             switch (term)
             {
                 case ObjectFilter.HasCardType t: effects.Register(TypeEffects.AddType(permanent, t.Type)); break;

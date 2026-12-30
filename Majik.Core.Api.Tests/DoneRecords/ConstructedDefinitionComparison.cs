@@ -330,6 +330,9 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
             (TappedForManaAbility watcher, TappedForManaAbility installed) => watcher.Watched is not null
                 && watcher.Watched.Equals(installed.Watched)
                 && ReferenceEquals(installed.Source, card) && ReferenceEquals(installed.Controller, card.Owner),
+            // It holds only its source: the color it reads is the one chosen as that source entered (CR 607.2d).
+            (ManaAddedAbility, ManaAddedAbility installed) =>
+                ReferenceEquals(installed.Source, card) && ReferenceEquals(installed.Controller, card.Owner),
             (TriggeredAbility trigger, TriggeredAbility installed) => LiveBinding.Difference(trigger, installed) is null,
             (ConditionalSelfGrant { IsUnderOwnSymbol: true, ChargeThreshold: not null, Ability: TriggeredAbility } grant,
                 ConditionalSelfGrant installed) => LiveBinding.SameStationTriggerGrant(grant, installed),

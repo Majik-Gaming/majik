@@ -62,7 +62,8 @@ internal sealed class TappedForManaAbility(object source, Player controller,
     private bool ReadsOnlyTapFacts { get; init; }
 
     /// <summary>What <see cref="Watching"/> was asked to watch, as values, so two such abilities can be compared.</summary>
-    internal (ObjectFilter What, bool AnyPlayer, bool ColorlessOnly, string? Bonus)? Watched { get; private init; }
+    /// <remarks><c>Attached</c> is what the enchanted land's tap adds: the listed mana, or "the chosen color".</remarks>
+    internal (ObjectFilter What, bool AnyPlayer, bool ColorlessOnly, string? Bonus, int Damage, string? Attached)? Watched { get; private init; }
 
     internal static TappedForManaAbility ForController(object source, Player controller,
         CardType type, bool onlyTokens = false, ManaCost? bonus = null) =>
@@ -90,7 +91,7 @@ internal sealed class TappedForManaAbility(object source, Player controller,
             Scope = anyPlayer ? TapScope.Any : TapScope.Controller,
             ReadsOnlyTapFacts = damage == 0,
             DealsDamagePerLandTap = damage > 0 && what.Equals(ObjectFilter.Is(CardType.Land)),
-            Watched = damage == 0 ? (what, anyPlayer, colorlessOnly, bonus?.ToBraceString()) : null,
+            Watched = (what, anyPlayer, colorlessOnly, bonus?.ToBraceString(), damage, null),
         };
     }
 
@@ -114,7 +115,11 @@ internal sealed class TappedForManaAbility(object source, Player controller,
         {
             Scope = TapScope.AttachedLand,
             ReadsOnlyTapFacts = true,
+            Watched = OnTheEnchantedLand(string.Join(",", options.Select(option => option.ToBraceString()))),
         };
+
+    private static (ObjectFilter, bool, bool, string?, int, string?) OnTheEnchantedLand(string adds) =>
+        (ObjectFilter.Is(CardType.Land), true, false, null, 0, adds);
 
     internal static TappedForManaAbility ForAttachedLand(object source, Player controller,
         Func<TriggeredManaAbility, ManaProduction, IReadOnlyList<ManaCost>> outputs) =>
@@ -127,6 +132,7 @@ internal sealed class TappedForManaAbility(object source, Player controller,
         {
             Scope = TapScope.AttachedLand,
             ReadsOnlyTapFacts = true,
+            Watched = OnTheEnchantedLand("the chosen color"),
         };
 
     internal static TappedForManaAbility ForLandSubtype(object source, Player controller, CardSubtype subtype,
