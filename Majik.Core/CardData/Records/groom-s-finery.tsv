@@ -1,0 +1,5 @@
+card	line	proved by	text
+Groom's Finery	hash	920eddb968e4fa76	
+Groom's Finery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact — Equipment
+Groom's Finery	1	family:static-bonus(attachment-clause Equipped creature gets +2/+0. It gets an additional +0/+2 and has deathtouch as long as an Equipment named Bride's Gown is attached to a creature you control.)	Equipped creature gets +2/+0. It gets an additional +0/+2 and has deathtouch as long as an Equipment named Bride's Gown is attached to a creature you control.
+Groom's Finery	2	family:equip({2})	Equip {2}

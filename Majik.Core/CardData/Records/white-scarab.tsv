@@ -1,0 +1,6 @@
+card	line	proved by	text
+White Scarab	hash	f8e1eb86fa503ea7	
+White Scarab	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+White Scarab	1	family:enchant-creature(creature)	Enchant creature
+White Scarab	2	family:static-combat-restriction(Enchanted creature;be blocked by white creatures)	Enchanted creature can't be blocked by white creatures.
+White Scarab	3	family:static-bonus(attachment-clause Enchanted creature gets +2/+2 as long as an opponent controls a white permanent.)	Enchanted creature gets +2/+2 as long as an opponent controls a white permanent.

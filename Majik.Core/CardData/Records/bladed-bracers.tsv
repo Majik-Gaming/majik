@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bladed Bracers	hash	01bf3cb7ee9c2b27	
+Bladed Bracers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Bladed Bracers	1	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Bladed Bracers	2	family:static-bonus(attachment-clause As long as equipped creature is a Human or an Angel%2C it has vigilance.)	As long as equipped creature is a Human or an Angel, it has vigilance.
+Bladed Bracers	3	family:equip({2})	Equip {2}

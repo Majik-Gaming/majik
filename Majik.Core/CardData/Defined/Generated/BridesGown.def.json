@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "BridesGown", "name": "Bride's Gown",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "StaticAttachedBonuses", "bonuses": [
+        {"effect": {
+          "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+          "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+          "duration": "WhileAbilityExistsDuration"
+        }},
+        {"effect": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "SourceMatches", "condition": {"$type": "AnyOnTheBattlefield", "matching": {
+              "$type": "And",
+              "operands": [
+                {"$type": "HasCardSubtype", "subtype": "Equipment"},
+                {"$type": "And", "operands": [
+                  {"$type": "HasName", "name": "Groom's Finery"},
+                  {"$type": "AttachedToMatching", "host": {"$type": "And", "operands": [
+                    {"$type": "HasCardType", "type": "Creature"},
+                    "ControlledByYou"
+                  ]}}
+                ]}
+              ]
+            }}}
+          ]}},
+          "parts": [
+            {"$type": "PtModify", "delta": {"power": 0, "toughness": 2}},
+            {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+              "name": "First strike"
+            }]}}
+          ],
+          "duration": "WhileAbilityExistsDuration"
+        }}
+      ]},
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}
