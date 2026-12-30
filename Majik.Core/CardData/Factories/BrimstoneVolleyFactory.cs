@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   When no <see cref="TurnState"/> is wired (shape / dispatcher tests)
 ///   Morbid is treated as inactive (base 3-damage clause applies) — same
 ///   posture as <see cref="TragicSlipFactory"/> and
-///   <see cref="FatalPushFactory"/>.
+///   Fatal Push.
 /// - Damage = Morbid ? <see cref="MorbidDamage"/> (5) :
 ///   <see cref="BaseDamage"/> (3).
 /// </summary>

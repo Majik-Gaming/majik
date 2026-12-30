@@ -147,6 +147,11 @@ public sealed partial class SpellParagraphsInAGameTests
             using var table = TestGame.AtLeastSeats(seats);
             await AdditionalLandPlaySpellInAGameTests.PlayPermission(name);
         }
+        else if (lines is [var pumps, "Investigate." or "Create a Clue token."] && Pumps(pumps))
+        {
+            await PumpsThenMakesAClue(name, seats, pumps, leaves: false);
+            await PumpsThenMakesAClue(name, seats, pumps, leaves: true);
+        }
         else if (lines is [var firstAction, "Investigate."] && ActsThenInvestigates(firstAction))
         {
             await ActsThenInvestigates(name, seats, firstAction);
@@ -170,7 +175,8 @@ public sealed partial class SpellParagraphsInAGameTests
         }
         else if (ResolvesWithGraveyardCount(name, seats, lines) is { } graveyardGame) await graveyardGame;
         else if (Spells[name].Effect is EffectDef.InsteadIf
-            or EffectDef.Instructions { Steps: [EffectDef.Destroy, EffectDef.Conditional { Then: EffectDef.GainLife }] })
+            or EffectDef.Instructions { Steps: [EffectDef.Destroy, EffectDef.Conditional { Then: EffectDef.GainLife }] }
+            or EffectDef.Instructions { Steps: [EffectDef.Sequence, EffectDef.Conditional { Then: EffectDef.GrantKeywords }] })
             await SpellRowGame.For(ConditionedSpellRow.Name).PlayCard(name, Variant.Plain, seats: seats);
         else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
     }
@@ -603,15 +609,17 @@ public sealed partial class SpellParagraphsInAGameTests
             var shielded = board.Chosen is [Permanent chosen] && instruction.StartsWith("Regenerate", StringComparison.Ordinal)
                 ? chosen : null;
             var played = false;
+            // CR 608.2b: these words name the caster's own, which the controller of a copy does not control.
+            var onlyTheCasters = targetsOwnBlocker || instruction.Contains(" you control", StringComparison.Ordinal)
+                && (ReturnsWhatItExiles(instruction) || instruction.Contains(" gains protection from ", StringComparison.Ordinal));
             return new([.. board.Chosen], board.Named,
                 () => board.CheckAtResolution?.Invoke()
                     ?? (!played && shielded is { HasRegenerationShield: true } || board.Observe() == board.Expected),
                 // A permanent exiled and returned is a new object to the spell that resolves second (CR 400.7); a
                 // copier's controller has no creature its words name.
-                TargetsAreTheCasters: targetsOwnBlocker
-                    || ReturnsWhatItExiles(instruction) && instruction.Contains(" you control", StringComparison.Ordinal),
+                TargetsAreTheCasters: onlyTheCasters,
                 // A countered entry has left the stack: the other of a copy and its original has no legal target.
-                TargetsStay: !targetsOwnBlocker && !instruction.StartsWith("Return", StringComparison.Ordinal)
+                TargetsStay: !onlyTheCasters && !instruction.StartsWith("Return", StringComparison.Ordinal)
                     && !ReturnsWhatItExiles(instruction)
                     && !instruction.StartsWith("Counter", StringComparison.Ordinal))
             {
@@ -620,6 +628,18 @@ public sealed partial class SpellParagraphsInAGameTests
                     played = true;
                     await board.Then();
                 },
+                SeenOnlyAfterwards = casters is { Count: > 1 },
+            };
+        }
+
+        // A pump of one paragraph has the turn-change row's board.
+        if (Pumps(instruction))
+        {
+            var board = BoardSpellGame.OfRow("turn-change", SliceInfo.Lower(instruction.TrimEnd('.')))
+                (game, casters ?? [you], game.Players.First(p => !ReferenceEquals(p, you)));
+            return new([.. board.Chosen], board.Named, () => board.Observe() == board.Expected, TargetsStay: true)
+            {
+                Then = board.Then,
                 SeenOnlyAfterwards = casters is { Count: > 1 },
             };
         }

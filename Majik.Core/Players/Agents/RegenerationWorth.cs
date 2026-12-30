@@ -32,7 +32,7 @@ internal static class RegenerationWorth
             bool Hits(Affected who) =>
                 who is Affected.ThisObject && entry is ActivatedAbility ability && ability.Source == permanent
                 || who is Affected.Target && OntoTheStack.TargetsOf(entry).Contains(permanent)
-                || who is Affected.Each each && each.Includes(permanent, entry.Controller);
+                || who is Affected.Each each && each.IncludesFor(entry, permanent);
         }
 
         if (game.Combat is not { BlockersDeclared: true, CombatDamageDealt: false } combat

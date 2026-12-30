@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stave Off	hash	0835158790f9c8eb	
+Stave Off	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Stave Off	1	family:spell-instruction(chosen-protection;target creature gains protection from the color of your choice until end of turn)	Target creature gains protection from the color of your choice until end of turn.

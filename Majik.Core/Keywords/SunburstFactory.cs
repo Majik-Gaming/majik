@@ -27,6 +27,8 @@ namespace Majik.Core.Keywords;
 /// </summary>
 public static class SunburstFactory
 {
+    internal const string Keyword = "Sunburst";
+
     /// <summary>
     /// Attach the "Sunburst" keyword marker (value only) and return the
     /// enters-with-counters replacement, which the caller registers on a bus.
@@ -42,7 +44,7 @@ public static class SunburstFactory
             ?? throw new InvalidOperationException("Sunburst source must have an owner.");
         var controller = source.Controller ?? owner;
 
-        source.AddAbility(new KeywordAbility("Sunburst", source, controller));
+        source.AddAbility(new KeywordAbility(Keyword, source, controller));
         return Replacement(source);
     }
 

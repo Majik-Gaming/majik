@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// here — the JSON <c>AbilityDefinition</c> schema doesn't express a
 /// big-creature-cast trigger nor a power-scaled spend-restricted mana ability
 /// (same posture as <see cref="MarwynTheNurturerFactory"/> /
-/// <see cref="AncientZigguratFactory"/>).
+/// Ancient Ziggurat).
 ///
 /// ## Implemented (v1)
 ///
@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ### "{T}: Add X mana of any one color, where X is Helga's power. …" (CR 605.1 / 107.1b)
 /// Five <see cref="ManaAbility"/> instances (one per WUBRG), the "any one color"
-/// modelling used by <see cref="AncientZigguratFactory"/> / Cavern of Souls. Each
+/// modelling used by Ancient Ziggurat / Cavern of Souls. Each
 /// is wired via the dynamic <c>Func&lt;ManaCost&gt;</c> generator overload so it
 /// reads Helga's CURRENT power (<see cref="Creature.GetPower"/> — base 1 + +1/+1
 /// counters + continuous P/T effects, CR 122.6 / CR 613) at activation (CR 605.1 —

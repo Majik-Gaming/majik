@@ -39,7 +39,8 @@ internal sealed class JoinedRow : TriggerInstructionRow
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         !IsLifeThenOptionalReturn(effect)
-        || trigger is TriggerDef.AttachedCreatureHitsAPlayer { Attachment: Attachment.Equipped } && condition is null;
+        || trigger is TriggerDef.AttachedCreatureHitsAPlayer
+            { Attachment: Attachment.Equipped, Damage: DealtDamage.Combat, Damaged: TriggerPlayer.APlayer } && condition is null;
 
     // CR 608.2c: count the same marker after placing it. Other joins keep their independent steps.
     internal static bool IsCounterThenTokens(EffectDef effect) => effect is EffectDef.Instructions

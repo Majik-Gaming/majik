@@ -39,7 +39,8 @@ internal static class ActivationRestrictionText
         var rest = string.Join(AndOnly, clauses.Where((_, i) => i != at));
         if (rest.Contains(IfPrefix, StringComparison.Ordinal)) return null;
         var plain = rest.Length == 0 ? TimingDef.AnyTime : Read(rest);
-        if (plain is null || ConditionPhrases.Condition(clauses[at][IfPrefix.Length..], card) is not { } condition) return null;
+        if (plain is null || ConditionPhrases.Condition(clauses[at][IfPrefix.Length..], card, asActivationRestriction: true)
+            is not { } condition) return null;
         return TimingDef.Of(plain.Window, plain.Limit, condition, conditionFirst: at == 0);
     }
 

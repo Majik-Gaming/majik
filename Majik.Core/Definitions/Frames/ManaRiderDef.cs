@@ -25,6 +25,13 @@ public abstract record ManaRiderDef : IDefinitionData
     /// <summary>The rider for the mana <paramref name="source"/> makes, as <see cref="ManaAbility.Rider"/>.</summary>
     internal abstract ManaRider Build(Permanent source);
 
+    /// <summary>"and that spell can't be countered" (CR 106.6, 701.6): the spell this mana pays for is marked as it
+    /// is cast. The mana's restriction says which spells that can be.</summary>
+    public sealed record SpellCantBeCountered : ManaRiderDef
+    {
+        internal override ManaRider Build(Permanent source) => ManaRider.SpellCantBeCountered;
+    }
+
     /// <summary>CR 106.6, 400.7a, 702.10. The paid creature spell of this type gains haste until end of turn.</summary>
     public sealed record HasteForCreatureSubtype(CardSubtype Subtype) : ManaRiderDef
     {

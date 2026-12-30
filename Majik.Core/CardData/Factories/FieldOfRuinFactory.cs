@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///     - <see cref="ManaCostCost"/> {1}
 ///     - <see cref="AdditionalCost.Tap"/>
 ///     - Self-sacrifice performed inside the resolution closure (mirrors
-///       <see cref="WastelandFactory"/>'s posture while
+///       Wasteland's posture while
 ///       <see cref="AdditionalCost.Sacrifice"/>'s zone-move primitive is
 ///       still a stub).
 ///   A 1..1 <see cref="TargetRequest"/> declares "target nonbasic land

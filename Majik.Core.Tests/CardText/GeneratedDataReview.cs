@@ -105,7 +105,7 @@ internal static class GeneratedDataReview
             PrintedLines.Of(row).Any(line => ZoneKeywords.ReadKeywords(row, line.Text)?.Contains(zone.AsPrinted()) == true),
         (GraveyardCreatureKeywordGrantDef, nameof(GraveyardCreatureKeywordGrantDef.KeywordName))
             or (KickedEntryCountersDef, nameof(KickedEntryCountersDef.GrantedKeyword))
-            or (EffectDef.CreateCreatureTokens or EffectDef.AnimateSelf, "Keywords")
+            or (EffectDef.CreateCreatureTokens or EffectDef.AnimateSelf or EffectDef.AnimatePermanent, "Keywords")
             or (CopyExceptionsDef, nameof(CopyExceptionsDef.AddKeywords))
             or (RuleEffects.StaticAttackRule, nameof(RuleEffects.StaticAttackRule.GrantedKeywordName))
             or (EffectDef.BecomeCreatureForm, nameof(EffectDef.BecomeCreatureForm.Keyword))
@@ -137,19 +137,25 @@ internal static class GeneratedDataReview
         (EffectDef.CreateCreatureTokens, nameof(EffectDef.CreateCreatureTokens.Named)) => IsPrintedTokenName(row, text),
         (EffectDef.Vote, nameof(EffectDef.Vote.Options)) or (QuantityDef.VotesFor, nameof(QuantityDef.VotesFor.Option)) =>
             IsPrintedVoteWord(row, text),
+        (SpendOnlyDef, nameof(SpendOnlyDef.Words)) => PrintedLines.Of(row).Any(line =>
+            SpendLimitPhrase.Split(line.Text, out _, out var words) && SpendLimitPhrase.Read(words)?.Only.Words == text),
         (Affected.TriggeringPermanent, "PrintedReference") or (CopiedObject.TriggeringPermanent, "Words") => EventNoun(text, "that "),
         (EffectDef.DoesNotUntapNextStep, nameof(EffectDef.DoesNotUntapNextStep.Subject)) =>
             text is "it" or "they" || EventNoun(text, "that ") || EventNoun(text, "those ") || Source(row, text, scope, token),
         (EffectDef.DealDamage, nameof(EffectDef.DealDamage.PrintedSource)) =>
             text == SelfReference.Mark || Source(row, text, scope, token),
         (ConditionDef.SourceEnteredThisTurn, nameof(ConditionDef.SourceEnteredThisTurn.Subject)) => Source(row, text, scope, token),
+        // A linked "when you do" prints the instruction the card itself prints.
+        (TriggerDef.Reflexive, nameof(TriggerDef.Reflexive.Instruction)) =>
+            PrintedLines.Of(row).Any(line => line.Text.Contains(text, StringComparison.Ordinal)),
+        (TriggerDef.BecomesTapped, nameof(TriggerDef.BecomesTapped.Attached)) => IsHostReference(text),
         (CostDef.PutCounters { Recipient: CounterRecipient.ControlledCreature } put, "PrintedReference") =>
             AdditionalCostSentence.Find(row.OracleText) is { } clause && CastCostRows.ReadRequired(clause).Contains(put),
         (TriggerDef or Affected.ThisObject or CopiedObject.ThisObject or ConditionDef.SelfHasFewerCounters
             or QuantityDef.SourcePower or QuantityDef.SourceCounters or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters
             or CombatDamagedPlayerSelector or CostDef.SacrificeSelf or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCopy
             or EffectDef.BecomeCopyOfTriggeringPermanent or EffectDef.BecomeCreatureForm, "PrintedReference")
-            or (DurationDef.Conditional, "SourceWords") => Source(row, text, scope, token),
+            or (DurationDef.Conditional, "SourceWords") or (Affected.Each, nameof(Affected.Each.SourceReference)) => Source(row, text, scope, token),
         _ => false,
     };
 

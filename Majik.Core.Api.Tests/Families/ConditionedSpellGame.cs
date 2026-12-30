@@ -12,6 +12,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -30,19 +31,28 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
     internal override Board ArrangeFixture(Scene scene, string words) =>
         Arrange(scene.Game, [scene.You], scene.Game.Bob, words, fixture: true);
 
+    // CR 601.2c, 608.2c: "that creature" is the target of an earlier paragraph. Alone on a fixture, the spell declares it.
+    internal override Task PlaySpell(SpellDef? spell, Scene scene) => base.PlaySpell(
+        spell is not null && SpellParagraphs.LeansOnATarget(spell)
+            ? new SpellDef(Seq.Of(TargetSpec.Creature()), spell.Effect) : spell, scene);
+
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words) =>
         Arrange(game, casters, foe, words, fixture: false);
 
     private protected override Board ArrangePrinted(TestGame game, IReadOnlyList<Player> casters, Player foe,
         CardEntity card, string words)
     {
-        var board = Arrange(game, casters, foe, words);
+        // CR 601.2c: the card's own first paragraph says what the spell targets.
+        var victim = card.OracleText?.StartsWith("Destroy target artifact or enchantment.", StringComparison.Ordinal) == true
+            ? "Ornithopter" : "Ancient Brontodon";
+        var board = Arrange(game, casters, foe, words, fixture: false, victim);
         // CR 601.2c: the separate damage paragraph announces a target even when the graveyard rider won't apply.
         if (!SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium(card.Name)) return board;
         return board with { Chosen = [Put(game, foe, "Ancient Brontodon")] };
     }
 
-    private static Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words, bool fixture)
+    private static Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words, bool fixture,
+        string victim = "Ancient Brontodon")
     {
         var subject = words.IndexOf(" deals ", StringComparison.Ordinal);
         var name = subject > 0 ? words[..subject] : "Fixture";
@@ -59,6 +69,18 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
         {
             var riders = words.Split(ConditionedSpellRow.BasisSeparator);
             return AddManaSpellGame.Held(game, casters, AddManaSpellGame.Printed(enabled ? riders[^1] : riders[0]));
+        }
+
+        // Revolt: a permanent of each caster's leaves first.
+        if (enabled && condition is ConditionDef.CountAtLeast
+            { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.Departures } })
+            foreach (var caster in casters.Distinct()) game.Leave(game.Place(caster, "Ornithopter"), ZoneType.Graveyard);
+
+        // The target's mana value of 4 is within the raised bound only.
+        if (words.StartsWith("Destroy target creature if it has mana value ", StringComparison.Ordinal))
+        {
+            var giant = Put(game, foe, "Hill Giant");
+            return new(() => ((Permanent)giant).IsPresentOnBattlefield.ToString(), (!enabled).ToString()) { Chosen = [giant] };
         }
 
         if (words.Contains("search your library", StringComparison.OrdinalIgnoreCase))
@@ -114,7 +136,18 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
                 string.Join("/", casters.Distinct().Select(caster => enabled ? count * casters.Count(one => one == caster) : 0)));
         }
 
-        var target = Put(game, foe, "Ancient Brontodon");
+        // CR 601.2c, 608.2c: the paragraph before chose the creature and gave it +1/+0 and first strike.
+        if (words.EndsWith("that creature gains double strike until end of turn", StringComparison.OrdinalIgnoreCase))
+        {
+            var pumped = (Permanent)Put(game, foe, "Grizzly Bears");
+            // The fixture plays this paragraph alone.
+            var before = fixture ? "2 False" : $"{2 + casters.Count} True";
+            return new(() => $"{pumped.GetEffectivePower()} {CombatAbilities.HasKeyword(pumped, "First strike")} "
+                + $"{CombatAbilities.HasKeyword(pumped, "Double strike")}", $"{before} {enabled}")
+            { Chosen = [pumped] };
+        }
+
+        var target = Put(game, foe, victim);
         if (GainsLife(words))
         {
             var before = casters.Distinct().Sum(caster => caster.LifeTotal);

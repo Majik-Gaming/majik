@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DrannithStinger", "name": "Drannith Stinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerCycles", "who": "You", "another": true},
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+          "printedSource": "this creature"
+        }
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}"}}
+    ]
+  }]}
+}

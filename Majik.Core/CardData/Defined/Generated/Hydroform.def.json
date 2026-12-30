@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Hydroform", "name": "Hydroform",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "AnimatePermanent",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 3, "toughness": 3, "subtypes": ["Elemental"], "colors": [], "keywords": ["Flying"]
+      },
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }
+  }]}
+}

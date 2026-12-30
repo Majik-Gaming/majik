@@ -2,9 +2,12 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
+using Majik.Core.Rules;
+using Majik.Core.ValueObjects;
 using Majik.TestSupport;
 using Xunit;
 
@@ -37,14 +40,44 @@ internal sealed partial record InstructionGame(string Words)
     internal DiscardInstructionGame? Discarding => DiscardInstructionGame.Read(Words);
 
     internal FixedKeywordWords? Keyword => FixedKeywordWords.Read(Words);
+    private const string GainsProtection = " gains protection from ";
+
+    [GeneratedRegex(@"(?i:target) (?<noun>.+?) gains protection from (?<quality>[a-z ]*?the color) of your choice until end of turn$")]
+    private static partial Regex ChosenProtectionWords();
+
+    [GeneratedRegex(@"(?i:target) (?<noun>.+?) becomes (?<type>an artifact|an enchantment) in addition to its other types until end of turn$")]
+    private static partial Regex TypeGainWords();
+
+    [GeneratedRegex(@"(?i:target) (?<noun>[a-z ]*?land[a-z ]*?) becomes a (?<p>\d+)/(?<t>\d+) [^.]*?creature(?: with (?<with>[a-z ,]+?))? until end of turn$")]
+    private static partial Regex LandAnimationWords();
+
+    internal bool GrantsChosenProtection => ChosenProtectionWords().IsMatch(Words);
+    /// <summary>The five colors, and one more where the words add colorless or artifacts to them (CR 702.16a).</summary>
+    internal int ProtectionChoices => ChosenProtectionWords().Match(Words).Groups["quality"].Value == "the color" ? 5 : 6;
+    internal bool AnimatesLand => LandAnimationWords().IsMatch(Words);
+    internal bool AddsABlock => Words.Equals("This creature can block an additional creature this turn", StringComparison.OrdinalIgnoreCase);
+
     internal string? PermanentTarget => Keyword?.Target ?? (
-        Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null);
+        ChosenProtectionWords().Match(Words) is { Success: true } protection ? protection.Groups["noun"].Value
+        // A permanent that is not an artifact yet, so that becoming one is seen.
+        : TypeGainWords().Match(Words) is { Success: true } gained
+            ? gained.Groups["noun"].Value is "permanent" or "nonland permanent" ? "creature" : gained.Groups["noun"].Value
+        : LandAnimationWords().Match(Words) is { Success: true } animation ? animation.Groups["noun"].Value
+        : Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null);
+
+    // The color every game picks, and the one that must then protect (CR 702.16a).
+    internal static void QueueColor(TestGame game, Player you) =>
+        game.Script(you).QueueChoice(options => [.. options.Where(option => option.ToString() == "Red")]);
 
     internal static InstructionGame? Read(string words) => words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase)
         || !words.StartsWith("you ", StringComparison.OrdinalIgnoreCase) && GainWords().IsMatch(words)
         || LossWords().IsMatch(words) || DamageWords().IsMatch(words) || FixedKeywordWords.Read(words) is not null
         || PredefinedTokenWords.Read(words) is not null || QualifiedLibrarySearchObserver.Reads(words)
-        || words.Contains(" damage", StringComparison.Ordinal) && CountDamageWords.Read(words) is not null ? new(words) : null;
+        || words.Contains(" damage", StringComparison.Ordinal) && CountDamageWords.Read(words) is not null
+        || words.Contains(GainsProtection, StringComparison.Ordinal) && ChosenProtectionWords().IsMatch(words)
+        || words.Contains(" becomes ", StringComparison.Ordinal) && (TypeGainWords().IsMatch(words) || LandAnimationWords().IsMatch(words))
+        || words.Equals("This creature can block an additional creature this turn", StringComparison.OrdinalIgnoreCase)
+            ? new(words) : null;
 
     internal static Player Opponent(TestGame game, Player you) => game.Players.Last(seat => seat != you);
 
@@ -106,6 +139,45 @@ internal sealed partial record InstructionGame(string Words)
                     hits.Select(CountDamageWords.FromPacket).Order(StringComparer.Ordinal));
                 Assert.All(hits, hit => Assert.Same(source, hit.SourceCard));
             };
+        }
+        if (GrantsChosenProtection)
+        {
+            var target = Assert.IsAssignableFrom<Permanent>(chosen);
+            Assert.False(Protection.HasProtectionFromColor(target, ManaColor.Red));
+            return times => Assert.Equal(times > 0, Protection.HasProtectionFromColor(target, ManaColor.Red));
+        }
+        if (TypeGainWords().Match(Words) is { Success: true } gain)
+        {
+            var type = gain.Groups["type"].Value.EndsWith("artifact", StringComparison.Ordinal) ? CardType.Artifact : CardType.Enchantment;
+            var target = Assert.IsAssignableFrom<Permanent>(chosen);
+            var kept = CurrentCharacteristics.Types(target).ToArray();
+            Assert.DoesNotContain(type, kept);
+            // CR 205.1b: it keeps what it was.
+            return times =>
+            {
+                Assert.Equal(times > 0, CurrentCharacteristics.HasType(target, type));
+                Assert.All(kept, was => Assert.True(CurrentCharacteristics.HasType(target, was)));
+            };
+        }
+        if (LandAnimationWords().Match(Words) is { Success: true } animated)
+        {
+            var target = Assert.IsAssignableFrom<Permanent>(chosen);
+            Assert.False(CurrentCharacteristics.HasType(target, CardType.Creature));
+            return times =>
+            {
+                Assert.Equal(times > 0, CurrentCharacteristics.HasType(target, CardType.Creature));
+                Assert.True(CurrentCharacteristics.HasType(target, CardType.Land));
+                if (times == 0) return;
+                Assert.Equal(int.Parse(animated.Groups["p"].ValueSpan, CultureInfo.InvariantCulture), target.GetEffectivePower());
+                Assert.Equal(int.Parse(animated.Groups["t"].ValueSpan, CultureInfo.InvariantCulture), target.GetEffectiveToughness());
+                if (animated.Groups["with"].Value is "haste") Assert.True(Combat.CombatAbilities.HasHaste(target));
+            };
+        }
+        if (AddsABlock)
+        {
+            var blocker = source!;
+            var before = game.Services.Effects.BlockingCapacity(blocker);
+            return times => Assert.Equal(before + times, game.Services.Effects.BlockingCapacity(blocker));
         }
         if (Keyword is { } action) return action.Watch(game, you, source, chosen);
         if (PredefinedTokenWords.Read(Words) is { } tokens) return tokens.Watch(game, you);

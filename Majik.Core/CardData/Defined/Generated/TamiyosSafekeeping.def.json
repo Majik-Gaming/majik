@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "TamiyosSafekeeping", "name": "Tamiyo's Safekeeping",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Hexproof"}, {"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        }},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target permanent you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject", "ControlledByYou"
+        ]}}
+      }]
+    }
+  }]}
+}

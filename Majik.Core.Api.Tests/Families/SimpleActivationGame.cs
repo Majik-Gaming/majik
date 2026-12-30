@@ -23,20 +23,54 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>
 /// The group of "all [other] [colour] [nouns]", read here from the words: card type nouns and at most one colour.
 /// </summary>
-internal sealed record PrintedGroup(bool Exiles, bool Other, bool Black, IReadOnlyList<string> Nouns)
+internal sealed partial record PrintedGroup(bool Exiles, bool Other, bool Black, IReadOnlyList<string> Nouns)
 {
     private static readonly string[] Types = ["artifacts", "creatures", "enchantments", "lands"];
 
+    private const string DamagedByIt = " whose controller was dealt combat damage by this creature this turn";
+
+    [GeneratedRegex(@" with mana value (?:(?<n>X|[0-9]+) or less|(?<x>X)|equal to the number of (?<counter>[a-z]+) counters on this [a-z]+)$")]
+    private static partial Regex Bounding();
+
+    /// <summary>The mana value the words ask for: "exactly" or "at most" a number, which is the announced X ("X"), the
+    /// source's counters of a kind, or printed.</summary>
+    internal (bool Exactly, string Number, string? Counter)? Bound { get; init; }
+
+    /// <summary>Only the permanents of players this creature dealt combat damage (CR 120.3, 510.2).</summary>
+    internal bool Damaged { get; init; }
+
+    internal bool Nonland { get; init; }
+
+    /// <summary>The X the games announce, and the counters they put on the source.</summary>
+    internal const int Value = 2;
+
+    internal bool Admits(int manaValue) => Bound is not { } bound || (bound.Number is { Length: > 0 } n && n != "X"
+        ? manaValue <= int.Parse(n, CultureInfo.InvariantCulture) : bound.Exactly ? manaValue == Value : manaValue <= Value);
+
     internal static PrintedGroup Of(string verb, string words)
     {
-        words = words["all ".Length..];
+        var damaged = words.EndsWith(DamagedByIt, StringComparison.Ordinal);
+        if (damaged) words = words[..^DamagedByIt.Length];
+        (bool, string, string?)? bound = null;
+        if (Bounding().Match(words) is { Success: true } m)
+        {
+            bound = m.Groups["x"].Success ? (true, "X", null)
+                : m.Groups["counter"].Success ? (true, "", m.Groups["counter"].Value)
+                : (false, m.Groups["n"].Value, null);
+            words = words[..m.Index];
+        }
+        words = words[(words.IndexOf(' ') + 1)..];
+        if (words is "nonland permanent")
+            return new PrintedGroup(verb == "Exile", false, false, ["artifacts", "creatures", "enchantments"])
+                { Bound = bound, Damaged = damaged, Nonland = true };
         var other = words.StartsWith("other ", StringComparison.Ordinal);
         if (other) words = words["other ".Length..];
         var black = words.StartsWith("black ", StringComparison.Ordinal);
         if (black) words = words["black ".Length..];
-        var nouns = words.Split([", and ", " and ", ", "], StringSplitOptions.None);
+        var nouns = words.Split([", and ", " and ", ", "], StringSplitOptions.None)
+            .Select(noun => Types.Contains(noun) ? noun : noun + "s").ToArray();
         if (nouns.Except(Types).Any()) throw new ArgumentException($"'{words}' is no group these games know.", nameof(words));
-        return new PrintedGroup(verb == "Exile", other, black, nouns);
+        return new PrintedGroup(verb == "Exile", other, black, nouns) { Bound = bound, Damaged = damaged };
     }
 }
 
@@ -62,12 +96,15 @@ internal sealed partial record PrintedActivation(
 
     internal (string Words, string To)? Graveyard { get; init; }
 
+    /// <summary>The line's cards are drawn by each player, not by the controller alone.</summary>
+    internal bool EachPlayerDraws { get; init; }
+
     [GeneratedRegex(@"^(?<another>another )?target (?<noun>.+?)(?<who> you control| an opponent controls| you don't control)?(?<counter> with a counter on it)?$")]
     private static partial Regex Target();
     [GeneratedRegex(@"^You may put (?:a|an) (?<noun>.+) card(?<size> with total power and toughness 5 or less)? from your hand onto the battlefield(?<tapped> tapped)?$")]
     private static partial Regex PuttingFromHand();
 
-    [GeneratedRegex(@"^(?<verb>Destroy|Exile) (?<group>all .+)$")]
+    [GeneratedRegex(@"^(?<verb>Destroy|Exile) (?<group>(all|each) .+)$")]
     private static partial Regex Removing();
 
     /// <summary>The words of a tap or an untap of targets.</summary>
@@ -96,7 +133,7 @@ internal sealed partial record PrintedActivation(
     [GeneratedRegex(@"^(?<who>Mill|Each player mills) (?<n>a|two|three|four|five) cards?$")]
     private static partial Regex Milling();
 
-    [GeneratedRegex(@"^Draw (?<n>a|two|three|four|five) cards?$")]
+    [GeneratedRegex(@"^(?<who>Draw|Each player draws) (?<n>a|two|three|four|five) cards?$")]
     private static partial Regex Draw();
 
     [GeneratedRegex(@"^You gain (?<n>[0-9]+) life$")]
@@ -257,6 +294,7 @@ internal sealed partial record PrintedActivation(
             TokenCount = tokenCount,
             PredefinedBatch = predefined,
             Reduction = ReadReduction(effect),
+            EachPlayerDraws = draws > 0 && instruction.StartsWith("Each player draws ", StringComparison.Ordinal),
             SharedInstruction = shared,
         };
     }
@@ -279,8 +317,13 @@ internal sealed partial class SimpleActivationGame
         ("Darksteel Myr", "artifacts creatures", false, true), ("Forest", "lands", false, false),
     ];
 
+    // Beside them for a line with a mana value: one of 3 and one of 4.
+    private static readonly (string Name, string Types, bool Black, bool Indestructible)[] Beyond =
+        [("Glorious Anthem", "enchantments", false, false), ("Hill Giant", "creatures", false, false)];
+
     private readonly List<(Player Seat, Permanent Permanent, bool Leaves)> _victims = [];
     private bool _sourceLeaves;
+    private int _protectionsOffered;
     private Card? _held;
     private Card? _commander;
     private IReadOnlyList<Card> _eligible = [];
@@ -321,6 +364,9 @@ internal sealed partial class SimpleActivationGame
 
     internal PrintedActivation Printed => _printed;
 
+    // A group with a mana value takes another X, so that the board holds both sides of the bound.
+    private int AnnouncedX => _printed.Removal?.Bound is null ? 3 : PrintedGroup.Value;
+
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
     private ObjectRef _sourceBeforePayment;
@@ -343,7 +389,7 @@ internal sealed partial class SimpleActivationGame
     internal void Arrange(bool withMana = true)
     {
         // Cards to draw, look at and mill; every seat where the words name every player.
-        foreach (var seat in _printed.EachPlayerMills ? _game.Players : [_you])
+        foreach (var seat in _printed.EachPlayerMills || _printed.EachPlayerDraws ? _game.Players : [_you])
             for (var i = 0; i < 8; i++) _game.Place(seat, "Island", ZoneType.Library);
         if (_printed.Noun is { } noun)
             for (var i = 0; i < 2; i++) _fodder.Add(Matching(noun, i));
@@ -371,7 +417,7 @@ internal sealed partial class SimpleActivationGame
                 _game.Place(_you, "Island");
             }
         }
-        var payableMana = ArrangeReducedPrice().Replace("{X}", "{3}", StringComparison.Ordinal);
+        var payableMana = ArrangeReducedPrice().Replace("{X}", $"{{{AnnouncedX}}}", StringComparison.Ordinal);
         if (withMana && payableMana.Length > 0) ManaPayment.Add(_game, _you, ManaPayment.Pay(payableMana, 0, 0).Units);
         _source.ClearSummoningSickness();
         if (_printed.SharedInstruction is { UntapsSource: true } && !_printed.TapsSource) _source.Tap();
@@ -501,15 +547,27 @@ internal sealed partial class SimpleActivationGame
     private void ArrangeGroup(PrintedGroup removal)
     {
         bool Takes(IEnumerable<string> types, bool black, bool indestructible) =>
-            types.Intersect(removal.Nouns).Any() && (black || !removal.Black) && (removal.Exiles || !indestructible);
+            types.Intersect(removal.Nouns).Any() && !(removal.Nonland && types.Contains("lands"))
+            && (black || !removal.Black) && (removal.Exiles || !indestructible);
+        var damaged = removal.Damaged ? _game.Players.First(p => !ReferenceEquals(p, _you)) : null;
         foreach (var seat in _game.Players)
-            foreach (var (name, types, black, indestructible) in Board)
-                _victims.Add((seat, _game.Place(seat, name) is Permanent placed ? placed : throw new InvalidOperationException(name),
-                    Takes(types.Split(' '), black, indestructible)));
+            foreach (var (name, types, black, indestructible) in removal.Bound is null ? Board : Board.Concat(Beyond))
+            {
+                var placed = _game.Place(seat, name) as Permanent ?? throw new InvalidOperationException(name);
+                _victims.Add((seat, placed, Takes(types.Split(' '), black, indestructible)
+                    && removal.Admits(placed.GetEffectiveManaValue()) && (damaged is null || ReferenceEquals(seat, damaged))));
+            }
+        if (removal.Bound?.Counter is { } word)
+            using (_game.Game.EnterScope())
+                Majik.Core.Services.CountersService.Add(_source, ActivationCostGame.CounterOf(word), PrintedGroup.Value);
+        if (damaged is not null)
+            using (_game.Game.EnterScope())
+                Majik.Core.Effects.DamageFunnel.Deal(damaged, 1, _source, combat: true);
         var own = new[] { (CardType.Artifact, "artifacts"), (CardType.Creature, "creatures"),
             (CardType.Enchantment, "enchantments"), (CardType.Land, "lands") }
             .Where(type => _source.HasType(type.Item1)).Select(type => type.Item2);
-        _sourceLeaves = !removal.Other && !_printed.SacrificesSource && Takes(own, black: false, indestructible: false);
+        _sourceLeaves = !removal.Other && !_printed.SacrificesSource && !removal.Damaged
+            && removal.Admits(_source.GetEffectiveManaValue()) && Takes(own, black: false, indestructible: false);
     }
 
     /// <summary>How many permanents the words take off the battlefield as the ability resolves.</summary>
@@ -544,7 +602,7 @@ internal sealed partial class SimpleActivationGame
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.CopyNextInstantOrSorcery });
         if (_printed.Copies is not null)
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.BecomeCopy });
-        if (_printed.SharedInstruction is not null)
+        if (_printed.SharedInstruction is { AddsABlock: false })
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame
                 && InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation,
                     TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It) is not null
@@ -555,7 +613,7 @@ internal sealed partial class SimpleActivationGame
                 or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap
                 or EffectDef.Untap
                 or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand
-                or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut } frame
+                or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut or EffectDef.BlockCapacityThisTurn } frame
             && (_printed.Taps is not { } tap || frame.Targets is [var target] && target.Max == tap.Count)
             && Render(frame) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
@@ -575,16 +633,8 @@ internal sealed partial class SimpleActivationGame
         }
     }
 
-    // Use the same targets and costs in every window. A missing answer could
-    // otherwise look like a refusal of an activation with legal targets.
-    private void QueueAnswers()
+    private void QueueChosenCost()
     {
-        if (_fodder.Count > 0)
-            _game.Script(_you).QueueChoice(candidates =>
-            {
-                _offered = [.. candidates];
-                return [_fodder[0]];
-            });
         if (_printed.Chosen is { } counted)
         {
             // Asked once for all of them, or once for each: every answer picks from the chosen ones.
@@ -597,6 +647,24 @@ internal sealed partial class SimpleActivationGame
                     return [.. picks];
                 });
         }
+    }
+
+    // Use the same targets and costs in every window. A missing answer could
+    // otherwise look like a refusal of an activation with legal targets.
+    private void QueueAnswers()
+    {
+        // The costs are asked for in the order they are printed (CR 601.2h).
+        var chosenFirst = _printed.Chosen is not null
+            && _line.IndexOf("Discard a card", StringComparison.Ordinal) is var discard and >= 0
+            && discard < _line.IndexOf("Sacrifice ", StringComparison.Ordinal);
+        if (chosenFirst) QueueChosenCost();
+        if (_fodder.Count > 0)
+            _game.Script(_you).QueueChoice(candidates =>
+            {
+                _offered = [.. candidates];
+                return [_fodder[0]];
+            });
+        if (!chosenFirst) QueueChosenCost();
         QueueFighters();
         if (_instructionTarget is ActivationTurnChangeBoard board)
         {
@@ -677,7 +745,7 @@ internal sealed partial class SimpleActivationGame
                 condition.Holds(_source, _you).Should().BeFalse(_line);
                 if (checkOffer) IsOffered().Should().BeFalse(_line);
                 QueueAnswers();
-                if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(3);
+                if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(AnnouncedX);
                 await ConditionArrangement.RefusesActivation(_game, _you, _source, ability, _line);
                 _game.Script(_you).DiscardQueuedAnswers();
             }
@@ -693,7 +761,7 @@ internal sealed partial class SimpleActivationGame
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) await CheckTimingAsync(ability);
         if (target is not null) _game.Script(_you).QueueTargets([target]);
         QueueAnswers();
-        if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(3);
+        if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(AnnouncedX);
         if (_instructionTarget is not ActivationTurnChangeBoard)
             _observeInstruction = _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget);
         var tapped = _game.Record<PermanentTappedEvent>();
@@ -727,6 +795,13 @@ internal sealed partial class SimpleActivationGame
         _usedUp = ability.IsUsedUpOnTurn(_game.Context(_you).TurnNumber);
         _game.Script(_you).DiscardQueuedAnswers();
         if (_activated) QualifiedLibrarySearchObserver.Queue(_game, _you, _searchWitnesses);
+        // CR 608.2d: asked as the ability resolves.
+        if (_activated && _printed.SharedInstruction is { GrantsChosenProtection: true })
+            _game.Script(_you).QueueChoice(options =>
+            {
+                _protectionsOffered = options.Count;
+                return [.. options.Where(option => option.ToString() == "Red")];
+            });
         _sourceZone = _source.Zone;
         if (_taps.Length > 0 && _activated)
         {
@@ -784,6 +859,8 @@ internal sealed partial class SimpleActivationGame
     {
         _activated.Should().BeTrue(_line);
         _sorcery.Should().Be(_printed.SorcerySpeed);
+        if (_printed.SharedInstruction is { GrantsChosenProtection: true } granted)
+            _protectionsOffered.Should().Be(granted.ProtectionChoices, _line);
         _usedUp.Should().Be(_printed.OnceEachTurn, "the turn's one use is spent only where the words limit it (CR 602.5b)");
         // The mana is in the pool already: only {T} and a tap cost tap anything.
         _tapped.Should().BeEquivalentTo(ExpectedTaps());
@@ -808,7 +885,7 @@ internal sealed partial class SimpleActivationGame
             var (before, after) = (_before[seat], Look(seat));
             var yours = ReferenceEquals(seat, _you);
             var action = _printed.SharedInstruction?.Keyword;
-            var drawn = yours ? (draws ?? _printed.Draws) + (action?.Game.HandCards(action.Count, _libraries[seat]) ?? 0) : 0;
+            var drawn = yours || _printed.EachPlayerDraws ? (draws ?? _printed.Draws) + (action?.Game.HandCards(action.Count, _libraries[seat]) ?? 0) : 0;
             if (_observeInstruction is null)
                 after.Life.Should().Be(before.Life + (yours ? life ?? LifeGained : 0), $"the life of {seat.Name}");
             var afterOtherEffects = before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
@@ -936,7 +1013,7 @@ internal sealed partial class SimpleActivationGame
             var milled = MillInstructionGame.ActivationCount(_printed, seat, _you, _instructionTarget as Player, before.Length);
             var instructionCards = ReferenceEquals(seat, _instructionPlayer ?? _you)
                 && _printed.SharedInstruction?.Keyword is { } action ? action.Game.LibraryCards(action.Count, before) : 0;
-            var drawn = Math.Min((yours ? draws : 0) + instructionCards, before.Length);
+            var drawn = Math.Min((yours || _printed.EachPlayerDraws ? draws : 0) + instructionCards, before.Length);
             var gone = drawn + surveilled + milled;
             var expected = before.Skip(gone + scried).Concat(before.Skip(gone).Take(scried));
             if (yours && !redirected && _printed.Graveyard is { } returning)
@@ -979,7 +1056,9 @@ internal sealed partial class SimpleActivationGame
                 seat.LifeTotal.Should().Be(_before[seat].Life + (ReferenceEquals(seat, _you) ? LifeGained : 0), $"the life of {seat.Name}");
         else
         {
-            var sourceNoLongerExists = sourceLeft && _printed.SharedInstruction?.LibraryMove is { HasTarget: false };
+            // CR 400.7: an instruction about the source finds nothing once the source has left.
+            var sourceNoLongerExists = sourceLeft && (_printed.SharedInstruction?.LibraryMove is { HasTarget: false }
+                || _printed.SharedInstruction?.AddsABlock == true);
             _observeInstruction(sourceNoLongerExists ? 0 : 1);
         }
         CheckLibraries(_printed.Draws);

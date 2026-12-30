@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "CormelaGlamourThief", "name": "Cormela, Glamour Thief",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{B}{R}", "types": ["Creature"], "subtypes": ["Vampire", "Rogue"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TapManaDef", "outputs": ["{U}{B}{R}"],
+        "price": {"cost": "{1}"},
+        "spendOnly": {
+          "spells": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "words": "cast instant and/or sorcery spells"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Cormela"},
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+        "targets": [{
+          "description": "up to one target instant or sorcery card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Instant"},
+                {"$type": "HasCardType", "type": "Sorcery"}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          },
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

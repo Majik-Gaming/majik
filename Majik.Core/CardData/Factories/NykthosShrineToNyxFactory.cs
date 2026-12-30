@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// CR 605.1a — a mana ability (produces mana, no target, doesn't use the
 /// stack). Modelled as a dynamic <see cref="ManaAbility"/> using the
 /// <c>Func&lt;ManaCost&gt; manaGenerator</c> + <c>additionalCostPayer</c>
-/// overload, exactly as <see cref="CabalCoffersFactory"/> models
+/// overload, exactly as Cabal Coffers models
 /// "{2},{T}: Add {B} for each Swamp you control":
 /// <list type="number">
 ///   <item><see cref="ManaAbility"/> checks and pays the declared {2}

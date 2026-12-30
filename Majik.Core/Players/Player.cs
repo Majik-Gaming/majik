@@ -148,11 +148,13 @@ public class Player
     {
         var (life, lost, gained, damaged) = (LifeTotal, LifeLostThisTurn, LifeGainedThisTurn, _damageIncidentsThisTurn);
         var (poison, energy, drawn, pool) = (PoisonCounters, EnergyCounters, CardsDrawnThisTurn, _manaPool);
+        var drewInDrawStep = _drewInDrawStep;
         var counters = _otherCounters.ToList();
         return () =>
         {
             (LifeTotal, LifeLostThisTurn, LifeGainedThisTurn, _damageIncidentsThisTurn) = (life, lost, gained, damaged);
             (PoisonCounters, EnergyCounters, CardsDrawnThisTurn, _manaPool) = (poison, energy, drawn, pool);
+            _drewInDrawStep = drewInDrawStep;
             _otherCounters.Clear();
             foreach (var (type, count) in counters) _otherCounters[type] = count;
             Game?.Services.Effects.PoolChanged();
@@ -284,6 +286,21 @@ public class Player
 
     /// <summary>Count one card drawn this turn.</summary>
     internal void RecordCardDrawn() => CardsDrawnThisTurn++;
+
+    // The draw step of this player's own in which they last drew (TurnState.ChoiceStep counts the steps).
+    private int? _drewInDrawStep;
+
+    /// <summary>Count a card drawn now against the draw step: true when it is the first this player draws in this
+    /// draw step of theirs (CR 504.1). Another player's draw step is not theirs, and an added one counts anew.</summary>
+    internal bool RecordDrawStepDraw()
+    {
+        if (Game is not { CurrentStep: Majik.Core.StateMachine.StepStateType.Draw } game
+            || !ReferenceEquals(game.Services.Effects.ActivePlayer, this)) return false;
+        var step = game.Services.TurnState.ChoiceStep;
+        if (_drewInDrawStep == step) return false;
+        _drewInDrawStep = step;
+        return true;
+    }
 
     // ── Floating cost reductions (CR 601.2f, 611.2) ────────────────────────
 
@@ -1151,6 +1168,7 @@ public class Player
         clone.InstantAndSorcerySpellsCastThisTurn = InstantAndSorcerySpellsCastThisTurn;
         clone.ManaSpentOnSpellsThisTurn = ManaSpentOnSpellsThisTurn;
         clone.CardsDrawnThisTurn = CardsDrawnThisTurn;
+        clone._drewInDrawStep = _drewInDrawStep;
         // The reductions read only the card and caster they are asked about.
         clone._spellCostReductions.AddRange(_spellCostReductions);
         clone._damageIncidentsThisTurn = _damageIncidentsThisTurn;

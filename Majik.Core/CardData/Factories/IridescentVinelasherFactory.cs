@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>. Offspring and the landfall trigger
 /// are layered on here — the JSON <c>AbilityDefinition</c> schema expresses
 /// neither the Offspring keyword/ETB nor a landfall trigger (same posture as
-/// <see cref="HiredClawFactory"/> / Plated Geopede).
+/// Hired Claw / Plated Geopede).
 ///
 /// ## Offspring {2} (CR 702.175)
 ///
@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 /// self-pump landfall creatures, this one carries a 1..1 "target opponent"
 /// <see cref="TargetRequest"/> (CR 115.1) and on resolution deals 1 damage to a
 /// target opponent (CR 119.3) via <see cref="Fx.DealDamage"/> — the same
-/// target-opponent damage shape as <see cref="HiredClawFactory"/>'s attack
+/// target-opponent damage shape as Hired Claw's attack
 /// trigger. The target is read off the trigger's
 /// <see cref="TriggeredAbility.ChosenTargets"/> (the prod async trigger-drain
 /// prompts the controller's agent), falling back to the first live opponent off

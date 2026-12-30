@@ -235,6 +235,8 @@ public sealed class ModalSpellInAGameTests
         }
         if (chosen.Any(mode => mode.Text.Contains("multicolored permanent", StringComparison.Ordinal)))
             game.Place(game.Bob, "Watchwolf");
+        if (chosen.Any(mode => mode.Text.Contains("nonbasic land", StringComparison.Ordinal)))
+            game.Place(game.Bob, "Karakas");
         if (words.Any(word => word.StartsWith(PrintedModeOutcome.CreatureSearch, StringComparison.Ordinal)))
         {
             var creature = game.Alice.Zones.Library.CardsView.Single(card => card.Name == "Grizzly Bears");

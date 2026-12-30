@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Vivify", "name": "Vivify",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "AnimatePermanent",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 3, "toughness": 3, "subtypes": [], "colors": [], "keywords": []
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }
+  }]}
+}

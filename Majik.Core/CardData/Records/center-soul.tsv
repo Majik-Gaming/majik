@@ -1,0 +1,5 @@
+card	line	proved by	text
+Center Soul	hash	7597e4de7ad31cfd	
+Center Soul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Center Soul	1	family:spell-instruction(chosen-protection;target creature you control gains protection from the color of your choice until end of turn)	Target creature you control gains protection from the color of your choice until end of turn.
+Center Soul	2	family:rebound(1)	Rebound

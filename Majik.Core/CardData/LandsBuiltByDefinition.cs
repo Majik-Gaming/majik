@@ -28,11 +28,8 @@ public static class LandsBuiltByDefinition
     /// <summary>The land names, ordinal.</summary>
     public static readonly IReadOnlySet<string> Names = new HashSet<string>(StringComparer.Ordinal)
     {
-        "Barbarian Ring",
         "Blast Zone",
         "Blinkmoth Well",
-        "Cabal Coffers",
-        "Cabal Stronghold",
         "Castle Embereth",
         "Cephalid Coliseum",
         "Cori Mountain Monastery",
@@ -48,10 +45,8 @@ public static class LandsBuiltByDefinition
         "Hanweir Battlements",
         "Idyllic Grange",
         "Ifnir Deadlands",
-        "Kessig Wolf Run",
         "Lupinflower Village",
         "Maestros Theater",
-        "Mikokoro, Center of the Sea",
         "Minamo, School at Water's Edge",
         "Mirrodin's Core",
         "Mirrorpool",

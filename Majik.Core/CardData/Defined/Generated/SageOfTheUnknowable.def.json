@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SageOfTheUnknowable", "name": "Sage of the Unknowable",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 0, "toughness": 4
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"],
+      "spendOnly": {
+        "spells": {"$type": "Color", "value": "Colorless"},
+        "anyAbility": true, "words": "cast a colorless spell or to activate an ability"
+      }
+    }]
+  }]}
+}

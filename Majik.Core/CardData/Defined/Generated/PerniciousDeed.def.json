@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "PerniciousDeed", "name": "Pernicious Deed",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{X}"},
+        {"$type": "SacrificeSelf", "printedReference": "this enchantment"}
+      ],
+      "effect": {"$type": "Destroy", "who": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}},
+        "distributive": true,
+        "manaValue": {"value": "X", "atLeast": false}
+      }}
+    }]
+  }]}
+}

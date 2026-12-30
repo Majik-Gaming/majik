@@ -6,5 +6,10 @@ internal sealed class TriggerDefAttachedCreatureHitsAPlayerCase : RecordCase<Tri
 {
     protected override TriggerDef.AttachedCreatureHitsAPlayer Make() => new(Attachment.Enchanted);
 
-    internal override IEnumerable<object> Different() => [new TriggerDef.AttachedCreatureHitsAPlayer(Attachment.Equipped)];
+    internal override IEnumerable<object> Different() =>
+    [
+        new TriggerDef.AttachedCreatureHitsAPlayer(Attachment.Equipped),
+        new TriggerDef.AttachedCreatureHitsAPlayer(Attachment.Enchanted, DealtDamage.Any),
+        new TriggerDef.AttachedCreatureHitsAPlayer(Attachment.Enchanted, damaged: TriggerPlayer.AnOpponent),
+    ];
 }

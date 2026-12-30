@@ -436,7 +436,8 @@ public static class Fx
             if (wasShown) HandReveals.KeepRevealed(card);
             player.RecordCardDrawn();
             receipt?.Record(player);
-            EventBusRegistry.Get(player)?.Publish(new CardDrawnEvent(card, player, player.CardsDrawnThisTurn));
+            var first = player.RecordDrawStepDraw();
+            EventBusRegistry.Get(player)?.Publish(new CardDrawnEvent(card, player, player.CardsDrawnThisTurn) { FirstOfDrawStep = first });
             (drawn ??= []).Add(card);
         }
         return true;

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Salvage Drone	hash	f42d37b486a77b33	
+Salvage Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Eldrazi Drone 1/1
+Salvage Drone	1	family:devoid(devoid)	Devoid
+Salvage Drone	2	family:triggered-keyword(Ingest)	Ingest
+Salvage Drone	3	family:triggered(watched-event;When ~ dies^ you may draw a card. If you do^ discard a card.)	When this creature dies, you may draw a card. If you do, discard a card.

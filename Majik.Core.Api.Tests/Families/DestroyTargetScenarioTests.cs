@@ -161,7 +161,10 @@ public sealed class DestroyTargetScenarioTests(ITestOutputHelper output)
             if (!replacement) ownerGraveyard.CardsView.Should().Contain(victim);
         }
         bystander.Zone.Should().Be(ZoneType.Battlefield);
-        game.Players.Should().OnlyContain(player => player.LifeTotal == 20);
+        // CR 608.2c: a revolt rider pays whoever resolved the spell that destroyed a permanent of theirs.
+        var rider = scenario switch { Scenario.ControlChange => you, Scenario.Copy => game.Bob, _ => null };
+        foreach (var player in game.Players)
+            player.LifeTotal.Should().Be(20 + (player == rider ? DestroyTargetLinesInAGameTests.RevoltLife(row) : 0));
         game.Services.Stack.GetAll().Should().BeEmpty();
     }
 }

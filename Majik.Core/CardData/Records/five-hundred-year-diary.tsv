@@ -1,0 +1,6 @@
+card	line	proved by	text
+Five Hundred Year Diary	hash	8169d1061f601478	
+Five Hundred Year Diary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Artifact — Book Clue
+Five Hundred Year Diary	1	family:enters-tapped(name)	Five Hundred Year Diary enters tapped.
+Five Hundred Year Diary	2	family:pay-and-tap-for-mana(;{U} for each Clue you control;tap;)	{T}: Add {U} for each Clue you control.
+Five Hundred Year Diary	3	family:sacrifice-source-fixed-draw({2};1;untapped;named)	{2}, Sacrifice Five Hundred Year Diary: Draw a card.

@@ -12,7 +12,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="HorizonLandCycleFactory"/>.
+/// Unit tests for the horizon lands.
 ///
 /// Covers:
 /// - Card identity (name, Land type, non-legendary)

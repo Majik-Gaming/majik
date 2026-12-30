@@ -150,6 +150,7 @@ public class EffectContext
                 AttachmentState = sourceView?.Status,
                 LastNames = (sourceView as ObjectSnapshot)?.Names,
                 SourceHasLeft = SourceHasLeft,
+                SourceObject = _resolution.SourceObject,
                 Entering = _resolution.SourceIsEntering ? SourceCard : null,
             };
         }

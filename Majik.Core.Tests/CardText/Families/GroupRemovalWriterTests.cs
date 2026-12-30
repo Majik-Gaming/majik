@@ -128,6 +128,7 @@ public sealed class GroupRemovalWriterTests
     [InlineData("Destroy all creatures named Grizzly Bears.")]
     [InlineData("Destroy all creatures without protection from red.")]
     [InlineData("Destroy all creatures that are enchanted and tapped.")]
+    [InlineData("Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact.")]
     [InlineData("Destroy all cards.")]
     [InlineData("Exile all graveyards.")]
     [InlineData("Destroy all.")]

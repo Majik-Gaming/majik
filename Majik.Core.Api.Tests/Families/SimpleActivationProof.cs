@@ -25,7 +25,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
     [GeneratedRegex(@"(?<verb>Mill|mills) (?<n>a card|[a-z]+ cards)")]
     private static partial Regex Milled();
 
-    [GeneratedRegex(@": (?<verb>Destroy|Exile) (?<group>all [^.]+)\.")]
+    [GeneratedRegex(@": (?<verb>Destroy|Exile) (?<group>(all|each) [^.]+)\.")]
     private static partial Regex Removed();
 
     public override string PartitionOf(LineReading node) => Family.PartitionOf(node);
@@ -267,10 +267,31 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == "regenerate")
             yield return With(costs + ": Regenerate all creatures.");
+        else if (partition == "gain-type")
+            yield return With(costs + (effect.Contains("becomes an artifact", StringComparison.Ordinal)
+                ? effect.Replace("becomes an artifact", "becomes an enchantment", StringComparison.Ordinal)
+                : effect.Replace("becomes an enchantment", "becomes an artifact", StringComparison.Ordinal)));
+        else if (partition == "chosen-protection")
+            // Another list to choose from (CR 702.16a).
+            yield return With(costs + (effect.Contains(" or from the color", StringComparison.Ordinal)
+                ? Regex.Replace(effect, "from (?:colorless|artifacts) or from the color", "from the color")
+                : effect.Replace("from the color", "from colorless or from the color", StringComparison.Ordinal)));
+        else if (partition == "animate-permanent")
+            yield return With(costs + Regex.Replace(effect, @"\d+(?=/)", power => $"{int.Parse(power.Value) + 1}"));
+        else if (partition == SimpleInstructionRows.AdditionalBlock)
+            yield return With(costs + ": Regenerate this creature.", "regenerate");
         else if (partition == "players-discard")
             yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)
                 ? effect.Replace(" a card", " two cards", StringComparison.Ordinal)
                 : Regex.Replace(effect, @"\b(?:two|three|four|five) cards\b", "a card")));
+        else if (partition == "players-draw")
+        {
+            yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)
+                ? effect.Replace(" a card", " two cards", StringComparison.Ordinal)
+                : effect.Replace(" two cards", " a card", StringComparison.Ordinal)));
+            // Another reading of who draws (CR 109.5).
+            yield return With(costs + effect.Replace("Each player draws", "Draw", StringComparison.Ordinal), SimpleInstructionRows.Draw);
+        }
         else if (partition == "predefined-tokens")
         {
             var end = effect.IndexOf('.');
@@ -302,6 +323,15 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + effect.Replace(removed.Value, $": {(destroys ? "Exile" : "Destroy")} {group}.", StringComparison.Ordinal),
                 destroys ? SimpleInstructionRows.ExileGroup : SimpleInstructionRows.DestroyGroup);
             yield return With(costs + effect.Replace(removed.Value, $": {verb} all lands.", StringComparison.Ordinal));
+            // Each part of a narrower group left out or said another way.
+            foreach (var (said, other) in new[]
+            {
+                (" whose controller was dealt combat damage by this creature this turn", ""),
+                (" with mana value X or less", " with mana value X"), (" with mana value X", " with mana value X or less"),
+                (" with mana value equal to the number of ", " with power equal to the number of "),
+            })
+                if (group.Contains(said, StringComparison.Ordinal))
+                    yield return With(costs + effect.Replace(said, other, StringComparison.Ordinal));
         }
         else
         {

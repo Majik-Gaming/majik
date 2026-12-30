@@ -113,6 +113,10 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "regenerate")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "chosen-protection")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "gain-type")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "animate-permanent")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.AdditionalBlock)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -518,6 +522,10 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "damage")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "regenerate")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "chosen-protection")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "gain-type")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "animate-permanent")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = SimpleInstructionRows.AdditionalBlock)]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 
@@ -526,22 +534,37 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     public Task EveryCardShortOfEachCost() =>
         ScenarioSweep.Run("short of a cost", Family.PlayedCards(), Variant.Plain, Short, output);
 
-    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate")]
+    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"),
+        InlineData("chosen-protection"), InlineData("gain-type"), InlineData("animate-permanent"), InlineData(SimpleInstructionRows.AdditionalBlock)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "regenerate")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "chosen-protection")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "gain-type")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "animate-permanent")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = SimpleInstructionRows.AdditionalBlock)]
     public Task SharedInstructionUnderAnotherController(string row) => Sweep(row, Variant.ControlChange);
 
-    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate")]
+    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"),
+        InlineData("chosen-protection"), InlineData("gain-type"), InlineData("animate-permanent"), InlineData(SimpleInstructionRows.AdditionalBlock)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "regenerate")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "chosen-protection")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "gain-type")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "animate-permanent")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = SimpleInstructionRows.AdditionalBlock)]
     public Task SharedInstructionAtThreeSeats(string row) => Sweep(row, Variant.ThreeSeats);
 
-    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate")]
+    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"),
+        InlineData("chosen-protection"), InlineData("gain-type"), InlineData("animate-permanent"), InlineData(SimpleInstructionRows.AdditionalBlock)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "regenerate")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "chosen-protection")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "gain-type")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "animate-permanent")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = SimpleInstructionRows.AdditionalBlock)]
     public Task SharedInstructionAsATokenCopy(string row) => Sweep(row, Variant.Copy);
 
     private Task Sweep(string partition, Variant variant) => Proof.Sweep(partition, variant, PlayCard, output);
@@ -626,7 +649,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             var removes = printed.Removal is not null;
             if (printed.Draws > 0)
                 game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
-                    (intent, _) => intent.Player == table.You, (_, _) => { replaced++; return null; }));
+                    (intent, _) => intent.Player == table.You || printed.EachPlayerDraws,
+                    (_, _) => { replaced++; return null; }));
             else if (printed.Life > 0 || printed.Counted is not null)
                 await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
             else if (printed.ReturnsSelf || printed.Returns is not null || printed.Tokens is not null
@@ -695,7 +719,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 run.Check(tokens: 2);
                 continue;
             }
-            replaced.Should().Be(printed.Graveyard is not null ? run.PickCount : printed.Draws > 0 ? printed.Draws : removes ? run.Leaving : looked > 0 || returns || fromHand || printed.CommanderDestination is not null ? 1 : 0);
+            replaced.Should().Be(printed.Graveyard is not null ? run.PickCount : printed.Draws > 0 ? printed.Draws * (printed.EachPlayerDraws ? game.Players.Count : 1) : removes ? run.Leaving : looked > 0 || returns || fromHand || printed.CommanderDestination is not null ? 1 : 0);
             run.Check(draws: 0, life: 2 * run.LifeGained, seen: looked > 0 ? looked + 1 : null, exiled: mills,
                 redirected: removes || fromHand || printed.Graveyard is not null || printed.CommanderDestination is not null,
                 returnedTo: returns ? ZoneType.Exile : ZoneType.Hand);

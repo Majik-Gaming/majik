@@ -254,29 +254,30 @@ public class DroppedRunCoverageTests(ITestOutputHelper output)
 
     /// <summary>
     /// #4887 (seen in #4839) — "gains protection from the color of your choice"
-    /// was bound by a stub template that asked for no color and granted a
+    /// was once bound by a stub template that asked for no color and granted a
     /// protection with no quality, which protects from nothing (CR 702.16a).
-    /// The template is gone, so in a real game these spells are not cast,
-    /// alone (Center Soul, Emerge Unscathed) or as a clause of a longer text
-    /// (Gods Willing, Shelter), until the color is chosen and the protection
-    /// applies.
+    /// These spells now ask for the color as they resolve, alone (Center Soul,
+    /// Emerge Unscathed) or as a clause of a longer text (Gods Willing, Shelter),
+    /// and the creature has protection from that color.
     /// </summary>
     [Theory]
     [InlineData("Center Soul")]
     [InlineData("Emerge Unscathed")]
     [InlineData("Gods Willing")]
     [InlineData("Shelter")]
-    public async Task ASpellThatWouldProtectFromNothing_IsNotCast(string name)
+    public async Task ASpellThatProtectsFromAChosenColor_ProtectsFromThatColor(string name)
     {
         using var game = new TestGame();
-        var bears = game.Place(game.Alice, "Grizzly Bears");
+        var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var spell = game.Place(game.Alice, name, ZoneType.Hand);
         game.SetTurn(game.Alice);
         game.AddMana(game.Alice, "WW");
+        game.Script(game.Alice).QueueChoice(options => [.. options.Where(option => option.ToString() == "Red")]);
 
-        (await game.CastAsync(game.Alice, spell, bears)).Should().BeFalse(name);
-        spell.Zone.Should().Be(ZoneType.Hand);
-        game.Services.Stack.Count.Should().Be(0);
+        (await game.CastAsync(game.Alice, spell, bears)).Should().BeTrue(name);
+        await game.ResolveAsync();
+
+        bears.Abilities.OfType<ProtectionAbility>().Select(ability => ability.Quality).Should().Equal(["red"], name);
     }
 
     private static readonly Regex GrantsKeywords = new(

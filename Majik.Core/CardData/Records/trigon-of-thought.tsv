@@ -1,0 +1,6 @@
+card	line	proved by	text
+Trigon of Thought	hash	7624fcfdfe9ed993	
+Trigon of Thought	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Trigon of Thought	1	family:own-entry-counters(;;;;three;charge;it;)	This artifact enters with three charge counters on it.
+Trigon of Thought	2	family:put-counters-activation({U}{U}%2C {T};1 charge;this)	{U}{U}, {T}: Put a charge counter on this artifact.
+Trigon of Thought	3	family:simple-activation(draw;{2}%2C {T}%2C Remove a charge counter from this artifact: Draw a card.)	{2}, {T}, Remove a charge counter from this artifact: Draw a card.

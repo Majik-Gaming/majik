@@ -176,7 +176,7 @@ public sealed class BuildOriginInAGameTests
     [Theory]
     [InlineData("Star Pupil", true, false)]
     [InlineData("Dauntless Bodyguard", true, false)]
-    [InlineData("Orcish Bowmasters", false, true)]
+    [InlineData("Bloodsoaked Champion", false, true)]
     public async Task ACloneThatEntersAsACopy_RegistersWhatTheCopiedCardRegisters_AsItsOwn(string copied, bool replacements, bool handlers)
     {
         using var game = new TestGame();

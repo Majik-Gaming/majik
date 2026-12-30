@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "FiliAndKiliJoyous", "name": "Fíli and Kíli, Joyous",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Dwarf", "Bard"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TapManaDef", "outputs": ["{R}{R}"],
+        "spendOnly": {
+          "spells": {"$type": "Either",
+            "left": {"$type": "Either",
+              "left": {"$type": "Subtype", "value": "Dwarf"},
+              "right": {"$type": "Subtype", "value": "Equipment"},
+              "usesAnd": true
+            },
+            "right": {"$type": "Subtype", "value": "Saga"},
+            "usesAnd": true
+          },
+          "words": "cast Dwarf, Equipment, and Saga spells"
+        }
+      }
+    ]
+  }]}
+}

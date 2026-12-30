@@ -79,7 +79,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Live player enumeration</b>: no <c>Player.Opponents</c>/all-players
-///   accessor exists at v1 (same gap as <see cref="HiredClawFactory"/>), so the
+///   accessor exists at v1 (same gap as Hired Claw), so the
 ///   "a player lost 4+ life this turn" intervening-if reads the player set
 ///   through <paramref name="playerResolver"/>. Without a resolver the
 ///   intervening-if is false (the trigger resolves to a no-op).

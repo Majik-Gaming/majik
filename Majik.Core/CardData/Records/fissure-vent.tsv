@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fissure Vent	hash	8cbb2e985b7ab9ba	
+Fissure Vent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+Fissure Vent	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;destroy-target~Destroy target artifact|targeted-removal-spell~Destroy target nonbasic land)	Choose one or both — • Destroy target artifact. • Destroy target nonbasic land.
