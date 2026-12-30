@@ -28,7 +28,6 @@ Chalice of the Void: line 2
 Channel: line 1
 Char-Rumbler: line 2
 Chief Engineer: line 1
-Cling to Dust: line 1
 Cloud Key: line 1
 Cloud Key: line 2
 Combat Celebrant: line 1
@@ -95,7 +94,6 @@ Grist, the Hunger Tide: line 4
 Harbinger of the Seas: line 1
 Heartfire Hero: line 1
 Heartfire Hero: line 2
-Heritage Reclamation: line 1
 Hired Claw: line 2
 Hostile Investigator: line 1
 Hostile Investigator: line 2
@@ -168,14 +166,9 @@ Ratchet Bomb: line 2
 Reality Smasher: line 2
 Reckless Lackey: line 2
 Relentless Hunter: line 1
-Relic of Progenitus: line 1
-Relic of Progenitus: line 2
-Rest in Peace: line 1
 Sarkhan, Dragon Ascendant: line 1
 Sarkhan, Dragon Ascendant: line 2
 Satyr Wayfinder: line 1
-Scavenger Grounds: line 2
-Scavenging Ooze: line 1
 Sea's Claim: line 2
 Searing Blaze: line 1
 Searing Blaze: line 2
@@ -185,8 +178,6 @@ Skyhunter Strike Force: line 3
 Sleep: line 1
 Smash to Smithereens: line 1
 Snakeskin Veil: line 1
-Soul-Guide Lantern: line 1
-Soul-Guide Lantern: line 2
 Spirit Mantle: line 2
 Splinter Twin: line 2
 Spreading Seas: line 3
@@ -201,7 +192,6 @@ Tameshi, Reality Architect: line 1
 Tameshi, Reality Architect: line 2
 Tamiyo's Safekeeping: line 1
 Tasigur, the Golden Fang: line 2
-Territorial Kavu: line 2
 Tezzeret's Touch: line 2
 Tezzeret's Touch: line 3
 The Mycosynth Gardens: line 3

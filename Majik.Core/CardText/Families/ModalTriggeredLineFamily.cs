@@ -142,10 +142,23 @@ public sealed class ModalTriggeredLineFamily : WholeLineFamily, IAbilitySourceWr
             } frame || !HasSupportedModes(frame.When, modal))
             return null;
 
+        // An attack trigger's modes are a fixed table: the call that builds the frame from their names writes it.
+        if (frame.When is TriggerDef.AttacksSelf { PrintedReference: { } self })
+            return AbilitySourceCall.Needing($"WithAbility(ModalTriggeredLineFamily.AttackChoiceOf("
+                + $"{DefinitionLiterals.Literal(IdOf(modal.Modes[0]))}, {DefinitionLiterals.Literal(IdOf(modal.Modes[1]))}, "
+                + $"{DefinitionLiterals.Literal(self)}))", "Majik.Core.CardText.Families");
+
         var writer = new DefinitionSourceWriter(cardName);
-        return TriggeredLineFamily.SourceOf(frame, writer, targetedModes: frame.When is TriggerDef.AttacksSelf) is { } source
+        return TriggeredLineFamily.SourceOf(frame, writer) is { } source
             ? AbilitySourceCall.Needing($"WithAbility({source})", [.. writer.Namespaces]) : null;
     }
+
+    private static string IdOf(ModeDef mode) => Array.Find(AttackModes, known => known.Mode == mode)!.Id;
+
+    /// <summary>The attack trigger whose controller chooses one of the two named modes, as written into source.</summary>
+    public static TriggeredAbilityDef AttackChoiceOf(string first, string second, string self) =>
+        AttackFrame($"{AttackChoice}{first};{second}", self)
+        ?? throw new ArgumentException($"No attack choice of '{first}' and '{second}'.", nameof(first));
 
     private static bool HasSupportedModes(TriggerDef trigger, EffectDef.Modal modal) => trigger switch
     {

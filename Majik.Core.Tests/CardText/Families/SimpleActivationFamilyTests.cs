@@ -171,7 +171,6 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("{T}: Destroy all creatures. Draw a card.")]
     [InlineData("{T}: Destroy all creatures and you gain 1 life.")]
     [InlineData("{T}: Destroy target creature.")]
-    [InlineData("{T}: Exile all graveyards.")]
     [InlineData("{T}: Mill X cards.")]
     [InlineData("{T}: Target player mills two cards, then you gain 1 life.")]
     [InlineData("{T}: Mill a card, then you gain 1 life.")]

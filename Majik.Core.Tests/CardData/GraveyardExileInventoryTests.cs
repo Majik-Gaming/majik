@@ -71,7 +71,9 @@ public sealed class GraveyardExileInventoryTests
         var card = game.Game.CreateCard(owner, name);
         game.Place(owner, card, ZoneType.Library);
 
-        GraveyardExileBinder.BoundClause(card).Should().NotBeNull($"{name} has the printed replacement");
+        // A definition card carries the replacement as its own data: only a card built from its text is bound.
+        if (card is not Majik.Core.Cards.Card { Definition: not null })
+            GraveyardExileBinder.BoundClause(card).Should().NotBeNull($"{name} has the printed replacement");
         var inLibrary = ExileReplacements(s, card);
         inLibrary.Should().Be(0, "it applies only while on the battlefield (CR 614.12)");
 

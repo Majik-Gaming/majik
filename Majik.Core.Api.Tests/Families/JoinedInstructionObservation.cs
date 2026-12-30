@@ -74,6 +74,7 @@ internal sealed partial class JoinedInstructionObservation
         if (TokenWords.Of(char.ToUpperInvariant(printed[0]) + printed[1..]) is { } creature)
             return new("token", creature.Count, Token: creature);
         if (words == "investigate") return new("token", 1, Detail: "Clue Token");
+        if (words == "exile all graveyards") return new("bury", 1);
         return words is "destroy target land" or "destroy target creature" ? new("destroy", 1, words[8..]) : null;
     }
 
@@ -159,6 +160,10 @@ internal sealed partial class JoinedInstructionObservation
                 trace.Add(new("destroy", target, 1));
         });
 
+        // Whole graveyards go: one card in each shows it (CR 404.2, 701.13a).
+        var buried = _parts.Any(part => part.Kind == "bury")
+            ? game.Players.Select(seat => game.Place(seat, "Grizzly Bears", ZoneType.Graveyard)).ToArray() : [];
+
         // Snapshot the hand after paying the costs, before observing the resolution.
         var hand = you.Zones.Hand.Count;
         var expected = new List<Trace>();
@@ -180,6 +185,8 @@ internal sealed partial class JoinedInstructionObservation
                     if (recipient is { IsPresentOnBattlefield: true })
                         expected.Add(new("counter", recipient, part.Count, part.Detail));
                     break;
+                case "bury":
+                    break;
                 case "destroy":
                     if (target is not null) expected.Add(new("destroy", target, 1));
                     break;
@@ -195,6 +202,7 @@ internal sealed partial class JoinedInstructionObservation
         return firings =>
         {
             Assert.Equal(Enumerable.Range(0, firings).SelectMany(_ => expected), trace);
+            Assert.All(buried, card => Assert.Equal(firings == 0 ? ZoneType.Graveyard : ZoneType.Exile, card.Zone));
             var next = 0;
             foreach (var part in Enumerable.Range(0, firings).SelectMany(_ => _parts).Where(part => part.Kind == "token"))
                 for (var i = 0; i < part.Count * tokenMultiplier; i++)

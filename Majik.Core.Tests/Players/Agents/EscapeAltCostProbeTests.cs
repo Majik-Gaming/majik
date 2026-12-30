@@ -20,6 +20,8 @@ namespace Majik.Core.Tests.Players.Agents;
 /// </summary>
 public class EscapeAltCostProbeTests
 {
+    private const string Phlage = "Phlage, Titan of Fire's Fury";
+
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
     private Player _bob => _game.Bob;
@@ -28,7 +30,7 @@ public class EscapeAltCostProbeTests
     [Fact]
     public void CandidatesFor_InGraveyard_SufficientOthers_EmitsCandidate()
     {
-        var phlage = InGrave(_alice, new Creature("Phlage, Titan of Fire's Fury", "{2}{R}{W}", 4, 4));
+        var phlage = _game.Place(_alice, Phlage, ZoneType.Graveyard);
         // Phlage's Escape rider is 5 OTHER cards.
         for (int i = 0; i < 5; i++) InGrave(_alice, new Instant($"F{i}", "{1}"));
 
@@ -44,9 +46,7 @@ public class EscapeAltCostProbeTests
     public void CandidatesFor_InHand_NoCandidates()
     {
         // Phlage in hand, not graveyard — Escape not legal (CR 702.138a).
-        var phlage = new Creature("Phlage, Titan of Fire's Fury", "{2}{R}{W}", 4, 4);
-        phlage.SetOwner(_alice);
-        _game.Place(_alice, phlage, ZoneType.Hand);
+        var phlage = _game.Place(_alice, Phlage, ZoneType.Hand);
 
         var probe = new EscapeAltCostProbe(EscapeAltCostProbe.DefaultLookup);
         probe.CandidatesFor(phlage, _alice, Ctx()).Should().BeEmpty();
@@ -56,7 +56,7 @@ public class EscapeAltCostProbeTests
     public void CandidatesFor_InsufficientOthers_NoCandidates()
     {
         // Phlage + only 2 others → pre-filter skips, needs 5 others.
-        var phlage = InGrave(_alice, new Creature("Phlage, Titan of Fire's Fury", "{2}{R}{W}", 4, 4));
+        var phlage = _game.Place(_alice, Phlage, ZoneType.Graveyard);
         InGrave(_alice, new Instant("F1", "{1}"));
         InGrave(_alice, new Instant("F2", "{1}"));
 
@@ -67,7 +67,7 @@ public class EscapeAltCostProbeTests
     [Fact]
     public void CandidatesFor_OpponentGraveyard_NoCandidates()
     {
-        var phlage = InGrave(_bob, new Creature("Phlage, Titan of Fire's Fury", "{2}{R}{W}", 4, 4));
+        var phlage = _game.Place(_bob, Phlage, ZoneType.Graveyard);
         for (int i = 0; i < 5; i++) InGrave(_bob, new Instant($"F{i}", "{1}"));
 
         var probe = new EscapeAltCostProbe(EscapeAltCostProbe.DefaultLookup);
@@ -91,18 +91,20 @@ public class EscapeAltCostProbeTests
         probe.CandidatesFor(random, _alice, Ctx()).Should().BeEmpty();
     }
 
-    [Fact]
-    public void DefaultLookup_KnowsTheFourShipListCards()
+    [Theory]
+    [InlineData("Uro, Titan of Nature's Wrath", "{G}{G}{U}{U}", 5)]
+    [InlineData(Phlage, "{R}{R}{W}{W}", 5)]
+    [InlineData("Phoenix of Ash", "{2}{R}{R}", 3)]
+    [InlineData("Kroxa, Titan of Death's Hunger", "{B}{B}{R}{R}", 5)]
+    [InlineData("Cling to Dust", "{3}{B}", 5)]
+    public void DefaultLookup_ReadsThePrintedPriceTheCardWasBuiltWith(string name, string cost, int others)
     {
-        // Identity table sanity-check — descriptor counts match Scryfall.
-        EscapeAltCostProbe.DefaultLookup(
-            new Creature("Uro, Titan of Nature's Wrath", "{1}{G}{U}", 6, 6))!.Value.ExileCount.Should().Be(5);
-        EscapeAltCostProbe.DefaultLookup(
-            new Creature("Phlage, Titan of Fire's Fury", "{2}{R}{W}", 4, 4))!.Value.ExileCount.Should().Be(5);
-        EscapeAltCostProbe.DefaultLookup(
-            new Creature("Phoenix of Ash", "{2}{R}{R}", 3, 2))!.Value.ExileCount.Should().Be(4);
-        EscapeAltCostProbe.DefaultLookup(
-            new Instant("Cling to Dust", "{B}"))!.Value.ExileCount.Should().Be(5);
+        var card = _game.Place(_alice, name, ZoneType.Graveyard);
+
+        var found = EscapeAltCostProbe.DefaultLookup(card)!.Value;
+
+        found.EscapeManaCost.ToBraceString().Should().Be(cost);
+        found.ExileCount.Should().Be(others);
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -16,6 +17,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Cards exiled from graveyards by the shared instructions, read from their printed lines and played in games
 /// (CR 404.2, 608.2b, 701.13a).</summary>
+[OwnCardRows("the generator writes each replaced card, and one card's two outcomes by what it exiled")]
 public sealed class ExileFromGraveyardsInAGameTests
 {
     // The card as the generator writes it from its printed lines, beside whatever else is registered for it.

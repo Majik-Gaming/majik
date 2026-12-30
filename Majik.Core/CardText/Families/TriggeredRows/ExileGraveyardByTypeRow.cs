@@ -34,14 +34,11 @@ internal sealed class ExileGraveyardByTypeRow : TriggerInstructionRow
         ? IsStep(both.Steps[0]) && IsStep(both.Steps[1])
         : IsStep(effect);
 
-    private static bool IsStep(EffectDef effect) => effect switch
-    {
-        EffectDef.GainLife { Who: null or Drawers.You, Amount: QuantityDef.Fixed { Value: > 0 } } => true,
-        EffectDef.Draw { Count: QuantityDef.Fixed { Value: >= 1 and <= 3 } } => true,
-        EffectDef.PutCounters { Who: Affected.ThisObject, Count: > 0 } put => put.Counter == CounterType.PlusOnePlusOne,
-        EffectDef.LoseLife { Who: LifeLosers.EachOpponent, Amount: QuantityDef.Fixed { Value: > 0 } } => true,
-        _ => false,
-    };
+    private static bool IsStep(EffectDef effect) =>
+        effect is EffectDef.GainLife { Who: null or Drawers.You, Amount: QuantityDef.Fixed { Value: > 0 } }
+            or EffectDef.Draw { Count: QuantityDef.Fixed { Value: >= 1 and <= 3 } }
+            or EffectDef.LoseLife { Who: LifeLosers.EachOpponent, Amount: QuantityDef.Fixed { Value: > 0 } }
+        || effect is EffectDef.PutCounters { Who: Affected.ThisObject, Count: > 0 } put && put.Counter == CounterType.PlusOnePlusOne;
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         targets is [var target] && target == GraveyardTargetPhrase.AnyGraveyardCard;

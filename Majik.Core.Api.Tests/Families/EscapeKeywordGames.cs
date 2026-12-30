@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -18,16 +19,24 @@ namespace Majik.Core.Api.Tests.Families;
 /// its printed cost with exactly the printed number of other cards exiled from its owner's graveyard, and resolves.
 /// </summary>
 [PlaysFamily(EscapeKeywordFamily.FamilyName)]
+[Trait("Category", "Guard")]
 public sealed class EscapeKeywordGames
 {
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>
+    {
+        ["Sentinel's Eyes"] = "#4895: the card is refused until its text as an Aura is proved in a game.",
+    };
 
     public static TheoryData<string> Cards() => FamilyRegistry.LineFamily(EscapeKeywordFamily.FamilyName).Cards();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(Play, canPlay: name => !NotYet.ContainsKey(name));
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public async Task EveryClaimedCard_IsCastForItsEscapeCost(string name)
+    public Task EveryClaimedCard_IsCastForItsEscapeCost(string name) => Play(name);
+
+    private static async Task Play(string name)
     {
         using var game = new TestGame();
         var (you, foe) = (game.Alice, game.Bob);

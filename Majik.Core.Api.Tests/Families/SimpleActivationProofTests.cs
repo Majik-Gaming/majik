@@ -35,6 +35,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     private const string ReturnSelf = SimpleInstructionRows.ReturnSelf;
     private const string ReturnTarget = SimpleInstructionRows.ReturnTarget;
     private const string Destroy = SimpleInstructionRows.DestroyGroup;
+    private const string ExileCard = "exile-graveyard";
+    private const string ExileByType = "exile-graveyard-by-type";
     private const string Exile = SimpleInstructionRows.ExileGroup;
     private const string TapTarget = SimpleInstructionRows.TapTarget;
     private const string UntapTarget = SimpleInstructionRows.UntapTarget;
@@ -113,6 +115,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "regenerate")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ExileCard)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ExileByType)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -518,6 +522,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "damage")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "regenerate")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ExileCard)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ExileByType)]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 
@@ -526,23 +532,53 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     public Task EveryCardShortOfEachCost() =>
         ScenarioSweep.Run("short of a cost", Family.PlayedCards(), Variant.Plain, Short, output);
 
-    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate")]
+    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"), InlineData(ExileCard), InlineData(ExileByType)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "regenerate")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ExileCard)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ExileByType)]
     public Task SharedInstructionUnderAnotherController(string row) => Sweep(row, Variant.ControlChange);
 
-    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate")]
+    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"), InlineData(ExileCard), InlineData(ExileByType)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "regenerate")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ExileCard)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ExileByType)]
     public Task SharedInstructionAtThreeSeats(string row) => Sweep(row, Variant.ThreeSeats);
 
-    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate")]
+    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"), InlineData(ExileCard), InlineData(ExileByType)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "regenerate")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = ExileCard)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = ExileByType)]
     public Task SharedInstructionAsATokenCopy(string row) => Sweep(row, Variant.Copy);
+
+    // CR 119.3, 614.1: the gain that follows the exile is doubled.
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = ExileByType)]
+    public Task EveryExileByTypeCardWithTheGainReplaced() => Proof.Sweep(ExileByType, Variant.Plain, GainDoubled, output);
+
+    private static async Task GainDoubled(string name, Variant variant)
+    {
+        foreach (var line in LinesOf(name).Where(line => line.Contains("you gain 1 life", StringComparison.Ordinal)))
+        {
+            var (game, table, source) = Open(name, variant);
+            using var opened = game;
+            await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
+            var run = new SimpleActivationGame(game, table.You, source, line);
+            run.Arrange();
+            var life = table.You.LifeTotal;
+            (await run.ActivateAsync(run.Ability()!)).Should().BeTrue(line);
+            await game.ResolveAsync();
+            table.You.LifeTotal.Should().Be(life + 2, line);
+            source.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1, line);
+            game.Players.SelectMany(player => player.Zones.Exile.GetCards()).Should().ContainSingle(line);
+        }
+    }
 
     private Task Sweep(string partition, Variant variant) => Proof.Sweep(partition, variant, PlayCard, output);
 

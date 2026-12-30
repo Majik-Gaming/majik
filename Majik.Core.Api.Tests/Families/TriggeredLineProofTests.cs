@@ -518,7 +518,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         DragonstormEntryInAGameTests.PlaysLine(card, line) && WatchedDeathInAGameTests.PlaysLine(card, line)
         && WholeHandRedrawEffectGame.PlaysLine(card, line) && QuotedCreatureTokenEffectGame.PlaysLine(card, line)
         && PlayersDiscardEffectGame.PlaysLine(card, line) && QualifiedLibrarySearchEffectGame.PlaysLine(card, line)
-        && MillTriggeredEffectGame.PlaysLine(card, line) && GainLifeInstructionGame.PlaysLine(card, line);
+        && MillTriggeredEffectGame.PlaysLine(card, line) && GainLifeInstructionGame.PlaysLine(card, line)
+        && ExileGraveyardCardsEffectGame.PlaysLine(card, line);
 
     // ── Baseline ────────────────────────────────────────────────────────
 

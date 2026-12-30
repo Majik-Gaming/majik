@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Majik.Core.CardData;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -20,6 +20,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// the printed words say. Once the source has left, everything goes to the graveyard again.
 /// </summary>
 [PlaysFamily(GraveyardExileReplacementFamily.FamilyName)]
+[Trait("Category", "Guard")]
 public sealed class GraveyardExileReplacementGames
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
@@ -28,15 +29,18 @@ public sealed class GraveyardExileReplacementGames
 
     public static TheoryData<string> Cards() => Family.Cards();
 
+    public static IPlaysLine LineGame => CardLineGame.OfCard(Play);
+
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public async Task EveryClaimedCard_ExilesExactlyWhatItsWordsName(string name)
+    public Task EveryClaimedCard_ExilesExactlyWhatItsWordsName(string name) => Play(name);
+
+    private static async Task Play(string name)
     {
         using var game = new TestGame();
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var reading = Family.LinesOf(name).Single().Reading;
         var said = (GraveyardExileDef)Family.Define(reading)!.Value.Single();
         var source = (Permanent)game.Place(you, name);
@@ -74,7 +78,6 @@ public sealed class GraveyardExileReplacementGames
         var after = game.Place(foe, "Grizzly Bears");
         game.Leave(after, ZoneType.Graveyard);
         after.Zone.Should().Be(ZoneType.Graveyard, $"{name} has left the battlefield (CR 614.12)");
-        _ = row;
     }
 
     private static void Move(TestGame game, ICard card, ZoneType from)
