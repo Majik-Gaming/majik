@@ -108,23 +108,33 @@ public sealed class OrderedLibraryPicksInAGameTests
     }
 
     // CR 401.4: the question tells the player which of the cards ends on top.
-    [Theory]
-    [InlineData("Brainstorm", new[] { "Island" }, "Choose cards to put on top of your library, the first on top")]
-    [InlineData("Conch Horn", new[] { "Island", "Island", "Island" }, "Choose a card to put on top of your library")]
-    public async Task ThePlayerIsToldWhichCardEndsOnTop(string name, string[] lands, string words)
+    [Fact]
+    public async Task BrainstormAsksForTheCardsAndSaysTheFirstEndsOnTop()
     {
-        var t = LiveTable.Create(name == "Brainstorm"
-            ? new Seat(Hand: [name], Battlefield: lands)
-            : new Seat(Battlefield: [name, .. lands]), new Seat());
+        var t = LiveTable.Create(new Seat(Hand: ["Brainstorm"], Battlefield: ["Island"]), new Seat());
+        var card = t.In(t.Alice, ZoneType.Hand, "Brainstorm");
 
-        var card = t.In(t.Alice, name == "Brainstorm" ? ZoneType.Hand : ZoneType.Battlefield, name);
+        await t.RunAsync(t.InMain(() => LiveTable.Cast(card)), maxTurns: 1);
 
-        await t.RunAsync(t.InMain(() => name == "Brainstorm" ? LiveTable.Cast(card)
-            : new ActivateAbilityCommand(card.InstanceId, card.Abilities.OfType<IActivatedAbility>().Single().Id)), maxTurns: 1);
+        Assert.Equal("Choose cards to put on top of your library, the first on top", OrderQuestion(t));
+    }
 
+    [Fact]
+    public async Task ConchHornAsksForTheOneCardToPutOnTop()
+    {
+        var t = LiveTable.Create(new Seat(Battlefield: ["Conch Horn", "Island"]), new Seat());
+        var card = t.In(t.Alice, ZoneType.Battlefield, "Conch Horn");
+        var ability = card.Abilities.OfType<IActivatedAbility>().Single();
+
+        await t.RunAsync(t.InMain(() => new ActivateAbilityCommand(card.InstanceId, ability.Id)), maxTurns: 1);
+
+        Assert.Equal("Choose a card to put on top of your library", OrderQuestion(t));
+    }
+
+    private static string? OrderQuestion(LiveTable t)
+    {
         Assert.Empty(t.Problems);
-        var prompt = Assert.Single(t.Prompts, asked => asked.ChoiceView?.Kind == nameof(ChoiceKind.OrderedPickN));
-        Assert.Equal(words, prompt.Label);
+        return Assert.Single(t.Prompts, asked => asked.ChoiceView?.Kind == nameof(ChoiceKind.OrderedPickN)).Label;
     }
 
     // ── Goblin Guide ────────────────────────────────────────────────────
@@ -282,18 +292,32 @@ public sealed class OrderedLibraryPicksInAGameTests
         Assert.Equal([cards[1]], game.Alice.Zones.Library.CardsView);
     }
 
-    // CR 303.4f, 303.4g, 608.2d: a card that can't be put onto the battlefield was not put there, so it goes to the hand.
+    // CR 303.4f, 303.4g, 608.2d: an Aura with nothing to enchant was not put onto the battlefield, so it goes to the hand.
     [Theory]
-    [InlineData("Pacifism", null, false, ZoneType.Hand)]
-    [InlineData("Pacifism", "Grizzly Bears", false, ZoneType.Battlefield)]
-    [InlineData("Grizzly Bears", null, true, ZoneType.Hand)]
-    [InlineData("Forest", null, true, ZoneType.Battlefield)]
-    public async Task ACardMatterReshaperCannotPutOntoTheBattlefieldGoesToTheHand(
-        string top, string? host, bool cage, ZoneType to)
+    [InlineData(true, ZoneType.Battlefield)]
+    [InlineData(false, ZoneType.Hand)]
+    public async Task MatterReshaperPutsAnAuraIntoTheHandWhenThereIsNothingToEnchant(bool creature, ZoneType to)
     {
         using var game = New(2);
-        if (host is not null) game.Place(game.Bob, host);
-        if (cage) game.Place(game.Bob, "Grafdigger's Cage");
+        if (creature) game.Place(game.Bob, "Grizzly Bears");
+
+        await FindsWithReshaper(game, "Pacifism", to);
+    }
+
+    // CR 608.2d: a creature card in a library can't enter under Grafdigger's Cage, and a land card can.
+    [Theory]
+    [InlineData(true, ZoneType.Hand)]
+    [InlineData(false, ZoneType.Battlefield)]
+    public async Task MatterReshaperPutsACreatureCardIntoTheHandUnderGrafdiggersCage(bool creature, ZoneType to)
+    {
+        using var game = New(2);
+        game.Place(game.Bob, "Grafdigger's Cage");
+
+        await FindsWithReshaper(game, creature ? "Grizzly Bears" : "Forest", to);
+    }
+
+    private static async Task FindsWithReshaper(TestGame game, string top, ZoneType to)
+    {
         var reshaper = (Permanent)game.Place(game.Alice, Reshaper);
         var cards = Library(game, game.Alice, top, "Island");
         game.Script(game.Alice).QueueYesNo(true);
