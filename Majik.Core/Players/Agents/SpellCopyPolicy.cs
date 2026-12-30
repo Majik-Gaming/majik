@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -155,7 +156,12 @@ public static partial class SpellCopyPolicy
         GameContext ctx, Player self, TargetRequest request, SpellCopyRetarget copy,
         Func<object, TargetEffect, double> scoreFor, out IReadOnlyList<(object candidate, double score)> scored)
     {
-        var effect = TargetEffect.OfSpell(copy.Card, request, request.PrintedSlot ?? copy.Slot, copy.SlotCount);
+        var slot = request.PrintedSlot ?? copy.Slot;
+        var effect = TargetEffect.OfSpell(copy.Card, request, slot, copy.SlotCount);
+        // CR 707.10c, 608.2c. There is no cast in progress. Judge both the retained target and alternatives
+        // by the copied mode, including any condition on the target.
+        var (instruction, _) = TargetEffect.InstructionOf(request.Effect ?? TargetEffect.PrintedEffect(copy.Card), request, slot);
+        var condition = (instruction as EffectDef.Conditional)?.Condition as ConditionDef.TargetIs;
         var doubling = DoubleCountersPolicy.Aimed(request, copy.Slot);
         if (doubling is null && effect.Polarity == TargetPolarity.Unknown)
         {
@@ -168,6 +174,8 @@ public static partial class SpellCopyPolicy
             .Where(spell => ReferenceEquals(spell.Controller, self) && spell.Card.Name == copy.Card.Name).ToArray();
         double Value(object o)
         {
+            if (condition is not null && !condition.Admits(o, new LiveScope(null, self, self.Game?.Services.Effects), self))
+                return 0;
             if (doubling is not null) return DoubleCountersPolicy.Value(o, self, doubling.Counter);
             var score = scoreFor(o, effect);
             return score > 0 && IsDealtWith(o, effect, onTheStack) ? 0 : score;

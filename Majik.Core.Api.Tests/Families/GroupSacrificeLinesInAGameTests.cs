@@ -42,11 +42,15 @@ public sealed class GroupSacrificeLinesInAGameTests
             var theirs = game.Players.Where(player => player != game.Alice)
                 .Select(player => (Taken: Put(game, player, taken), Left: Put(game, player, left))).ToArray();
             var mine = Put(game, game.Alice, taken);
+            var sacrifices = game.Record<PermanentSacrificedEvent>();
 
             await Cast(game, card, mode, mana);
 
+            sacrifices.Should().HaveCount(theirs.Length);
             foreach (var (gone, kept) in theirs)
             {
+                sacrifices.Should().ContainSingle(e => e.SacrificedCard == gone
+                    && e.SacrificingPlayer == gone.Owner && e.WasToken == (taken == "token"));
                 gone.IsPresentOnBattlefield.Should().BeFalse($"{card} mode {mode} at {seats} seats takes {taken}");
                 kept.IsPresentOnBattlefield.Should().BeTrue($"{card} mode {mode} at {seats} seats leaves {left}");
             }
