@@ -21,6 +21,8 @@ public sealed class SpellCastValueTriggersInAGameTests
     private const string Eidolon = "Eidolon of the Great Revel";
     private const string Beanstalk = "Up the Beanstalk";
     private const string Firewalker = "Kor Firewalker";
+    private const string Bishop = "Bygone Bishop";
+    private const string Bauble = "Vexing Bauble";
 
     private static Permanent ChaliceAt(TestGame game, Player owner, int counters)
     {
@@ -270,6 +272,96 @@ public sealed class SpellCastValueTriggersInAGameTests
 
         game.Alice.LifeTotal.Should().Be(20);
     }
+
+    // CR 109.5, 111.10, 202.3: your creature spell of mana value 3 or less makes a Clue; nothing else does.
+    [Theory]
+    [InlineData("Alice", "Grizzly Bears", "1G", 1)]
+    [InlineData("Alice", "Hill Giant", "3R", 0)]
+    [InlineData("Alice", "Llanowar Elves", "G", 1)]
+    [InlineData("Bob", "Grizzly Bears", "1G", 0)]
+    public async Task Bishop_InvestigatesForYourSmallCreatureSpell(string caster, string name, string mana, int clues)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, Bishop);
+        var player = caster == "Alice" ? game.Alice : game.Bob;
+        var creature = InHand(game, player, name, mana);
+        game.SetTurn(player);
+
+        (await game.CastAsync(player, creature)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        Clues(game.Alice).Should().Be(clues);
+    }
+
+    [Fact]
+    public async Task Bishop_IgnoresASpellThatIsNoCreature()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, Bishop);
+        var shock = InHand(game, game.Alice, "Shock", "R");
+
+        (await game.CastAsync(game.Alice, shock, game.Bob)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        Clues(game.Alice).Should().Be(0);
+    }
+
+    // CR 202.3e: Walking Ballista for X = 2 has mana value 4 on the stack.
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 0)]
+    public async Task Bishop_CountsTheAnnouncedX(int x, int clues)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, Bishop);
+        var ballista = InHand(game, game.Alice, "Walking Ballista", (2 * x).ToString());
+        game.Script(game.Alice).QueueX(x);
+
+        (await game.CastAsync(game.Alice, ballista)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        Clues(game.Alice).Should().Be(clues);
+    }
+
+    // CR 603.4, 701.6a: a spell for which no mana was spent is countered, whoever cast it.
+    [Theory]
+    [InlineData("Alice", "Memnite", "", true)]
+    [InlineData("Bob", "Memnite", "", true)]
+    [InlineData("Bob", "Grizzly Bears", "1G", false)]
+    public async Task Bauble_CountersASpellForWhichNoManaWasSpent(string caster, string name, string mana, bool countered)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, Bauble);
+        var player = caster == "Alice" ? game.Alice : game.Bob;
+        var creature = InHand(game, player, name, mana);
+        game.SetTurn(player);
+
+        (await game.CastAsync(player, creature)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        creature.Zone.Should().Be(countered ? ZoneType.Graveyard : ZoneType.Battlefield);
+    }
+
+    // CR 107.4f: 2 life for the Phyrexian symbol is not mana.
+    [Theory]
+    [InlineData("G", 4)]
+    [InlineData("", 2)]
+    public async Task Bauble_CountersASpellPaidWithLifeAlone(string mana, int power)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, Bauble);
+        var bear = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        var growth = InHand(game, game.Bob, "Mutagenic Growth", mana);
+        game.SetTurn(game.Bob);
+
+        (await game.CastAsync(game.Bob, growth, bear)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        bear.Power.Should().Be(power);
+    }
+
+    private static int Clues(Player player) =>
+        player.Zones.Battlefield.GetCards().Count(c => c.HasSubtype(CardSubtype.Clue));
 
     // CR 113.6: the ability works from the battlefield alone.
     [Fact]
