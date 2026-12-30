@@ -1,0 +1,5 @@
+card	line	proved by	text
+Towering Gibbon	hash	52acc7e3318ad3aa	
+Towering Gibbon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Ape */4
+Towering Gibbon	1	family:combat-keyword(reach)	Reach
+Towering Gibbon	2	family:counted-size(power the greatest mana value among creatures you control)	Towering Gibbon's power is equal to the greatest mana value among creatures you control.

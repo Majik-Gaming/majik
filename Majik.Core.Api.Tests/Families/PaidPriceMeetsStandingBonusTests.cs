@@ -270,6 +270,36 @@ public sealed class PaidPriceMeetsStandingBonusTests
         }
     }
 
+    // CR 601.2g-h: mana is made before a price is paid, so the defender that is sacrificed still counts for the mana.
+    // The automatic payment alone finds it, and nothing is offered when one defender fewer makes too little.
+    [Theory]
+    [InlineData("Overgrown Battlement;Overgrown Battlement", true)]
+    [InlineData("Overgrown Battlement;Wall of Vines;Forest;Forest", true)]
+    [InlineData("Overgrown Battlement;Grizzly Bears;Forest;Forest", false)]
+    public async Task ADefenderSacrificedForThePriceStillCountsForItsMana(string board, bool offered)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        {
+            using var floor = TestGame.AtLeastSeats(seats);
+            using var game = new TestGame();
+            foreach (var name in board.Split(';')) ((Permanent)game.Place(game.Alice, name)).ClearSummoningSickness();
+            game.Place(game.Players[^1], "Wall of Vines");
+            var found = game.Place(game.Alice, "Llanowar Elves", ZoneType.Library);
+            var spell = game.Place(game.Alice, "Natural Order", ZoneType.Hand);
+            game.Script(game.Alice).QueueLibraryPick(cards => cards.Single(card => card == found));
+            var before = game.Alice.Zones.Battlefield.Count;
+
+            var offers = Offers(game, spell);
+            Assert.Equal(offered, offers.Length > 0);
+            if (!offered) continue;
+            Assert.True(await game.ActAsync(game.Alice, Action(offers[0])), string.Join(" ", game.Script(game.Alice).ActionsReversed));
+            Assert.Equal(before - 1, game.Alice.Zones.Battlefield.Count);
+            Assert.True(game.Alice.ManaPool.IsEmpty);
+            await game.ResolveAsync();
+            Assert.Equal(ZoneType.Battlefield, found.Zone);
+        }
+    }
+
     // CR 602.1b, 602.5: the condition is asked as the ability is activated, never again.
     [Theory, InlineData(2), InlineData(4)]
     public async Task LibraryOfAlexandriaDrawsAfterBazaarChangedTheHand(int seats)

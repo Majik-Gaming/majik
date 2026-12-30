@@ -273,12 +273,15 @@ internal sealed class ManaCharacteristics
     {
         Quantity.Sum(var first, var second) => QuantityReadsUnknown(first, source, you) || QuantityReadsUnknown(second, source, you),
         Quantity.Negated(var inner) => QuantityReadsUnknown(inner, source, you),
+        Quantity.AtLeastZero(var inner) => QuantityReadsUnknown(inner, source, you),
         Quantity.Product(var each, _) => QuantityReadsUnknown(each, source, you),
         Quantity.BasicLandTypesOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.Subtypes),
         Quantity.CountOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.None),
         Quantity.CardTypesOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.Types),
         Quantity.ManaValuesOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.ManaCost),
         Quantity.DistinctOf q => SelectedFactsUnknown(q.Selector, source, you, q.MeasuredCharacteristics),
+        Quantity.GreatestManaValueOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.ManaCost),
+        Quantity.TotalManaValueOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.ManaCost),
         Quantity.GreatestPowerOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.Types | CharacteristicSet.Power),
         Quantity.GreatestCommanderManaValueOfYou => View.Board.Objects.Any(obj => obj.Commander
             && (you is null || obj.Owner == you) && !IsKnown(obj.Ref, CharacteristicSet.ManaCost)),

@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// the two triggered abilities are layered on here (the NamedCardFactory path
 /// does not run <see cref="Majik.Core.CardData.Parsing.KeywordBinder"/>, so
 /// attach inline — same posture as <see cref="FloodpitsDrownerFactory"/> /
-/// <see cref="NighthawkScavengerFactory"/>).
+/// Nighthawk Scavenger).
 ///
 /// ## Implemented (v1)
 /// - <b>2/3 Creature — Zombie Assassin, {2}{B}</b>, owner / controller wired.

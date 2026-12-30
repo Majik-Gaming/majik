@@ -6,6 +6,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.LayerMatrix;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
@@ -83,6 +84,7 @@ public sealed class EveryVehicleInThePoolTests
 
             foreach (var (entity, card) in placed)
             {
+                CountedSizeGame.BalanceLifePenalty(entity, card);
                 var crew = card.Abilities.OfType<ActivatedAbility>()
                     .FirstOrDefault(a => a.Label?.StartsWith("Crew ", StringComparison.Ordinal) == true);
                 if (crew is null) { withoutCrew.Add(entity.Name); continue; }
