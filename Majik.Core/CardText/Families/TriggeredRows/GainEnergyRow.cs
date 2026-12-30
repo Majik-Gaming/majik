@@ -7,8 +7,6 @@ internal sealed class GainEnergyRow : TriggerInstructionRow
 {
     internal override string Id => "gain-energy";
 
-    internal override bool UsesOnlyController => true;
-
     internal override bool Records(EffectDef effect) => effect is EffectDef.GainEnergy;
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.GainEnergy { Amount: > 0 };
