@@ -1,7 +1,11 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -64,19 +68,26 @@ public sealed class ManaSpellsAndTriggersInAGameTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(2, false)]
-    [InlineData(4, false)]
-    [InlineData(2, true)]
-    public async Task ACopyAddsItsManaForTheCopysController(int seats, bool ownCopy)
+    [InlineData(2, false, Ritual, "{B}", ManaColor.Black, 3)]
+    [InlineData(4, false, Ritual, "{B}", ManaColor.Black, 3)]
+    [InlineData(2, true, Ritual, "{B}", ManaColor.Black, 3)]
+    [InlineData(2, true, Song, "{R}{C}{C}", ManaColor.Red, 5)]
+    [InlineData(2, true, "Pyretic Ritual", "{R}{C}", ManaColor.Red, 3)]
+    public async Task ACopyAddsItsManaForTheCopysController(int seats, bool ownCopy, string name, string price,
+        ManaColor color, int amount)
     {
         using var game = Table(seats);
         var copier = ownCopy ? game.Alice : game.Players.Last();
-        await ScenarioKit.Cast(game, game.Alice, Ritual, "{B}");
+        await ScenarioKit.Cast(game, game.Alice, name, price);
         await ScenarioKit.Cast(game, copier, ScenarioKit.SpellCopier, "{R}{R}", game.Services.Stack.Top!);
         await game.ResolveAsync();
 
-        copier.ManaPool.Total.Should().Be(ownCopy ? 6 : 3);
-        game.Alice.ManaPool.Total.Should().Be(ownCopy ? 6 : 3);
+        foreach (var player in game.Players)
+        {
+            var copies = (player == game.Alice ? 1 : 0) + (player == copier ? 1 : 0);
+            player.ManaPool.Total.Should().Be(copies * amount);
+            player.ManaPool.CountsFor(ManaSpendContext.None)[color].Should().Be(copies * amount);
+        }
     }
 
     [Theory]
@@ -130,13 +141,48 @@ public sealed class ManaSpellsAndTriggersInAGameTests(ITestOutputHelper output)
     {
         using var game = new TestGame();
         game.Place(game.Alice, "Swamp");
+        game.Place(game.Alice, "Swamp");
         var ritual = game.Place(game.Alice, Ritual, ZoneType.Hand);
-        var rats = game.Place(game.Alice, "Mind Sludge", ZoneType.Hand); // {4}{B}
+        var removal = game.Place(game.Alice, "Murder", ZoneType.Hand); // {1}{B}{B}
+        var target = game.Place(game.Bob, "Grizzly Bears");
 
-        (await game.CastAsync(game.Alice, rats, game.Bob)).Should().BeFalse();
+        (await game.CastAsync(game.Alice, removal, target)).Should().BeFalse();
 
         ritual.Zone.Should().Be(ZoneType.Hand);
         game.Alice.ManaPool.Total.Should().Be(0);
+        (await game.CastAsync(game.Alice, ritual)).Should().BeTrue();
+        (await game.CastAsync(game.Alice, removal, target)).Should().BeFalse();
+        await game.ResolveAsync();
+        (await game.CastAsync(game.Alice, removal, target)).Should().BeTrue();
+        await game.ResolveAsync();
+        target.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Fact]
+    public async Task ThePendingLandfallTriggerCannotPayForAResponse()
+    {
+        var table = LiveTable.Create(new(Hand: ["Swamp", Ritual, "Opt"], Battlefield: [Cobra]), new());
+        using var facade = table.Facade;
+        var swamp = table.In(table.Alice, ZoneType.Hand, "Swamp");
+        var ritual = table.In(table.Alice, ZoneType.Hand, Ritual);
+        var opt = table.In(table.Alice, ZoneType.Hand, "Opt");
+        var offers = table.InMain(() => new PlayLandCommand(swamp.InstanceId));
+        var responded = false;
+        await table.RunAsync(prompt =>
+        {
+            if (responded || table.StackCount != 1) return offers(prompt);
+            // CR 605.1b, 605.5b. The Swamp pays for Ritual. The pending choice cannot pay for Opt.
+            prompt.LegalActions!.CastableCardIds.Should().Contain(ritual.InstanceId).And.NotContain(opt.InstanceId);
+            responded = true;
+            return LiveTable.Cast(ritual);
+        });
+
+        table.Problems.Should().BeEmpty();
+        responded.Should().BeTrue();
+        var payment = table.Prompts.Single(p => p.ManaPayment is not null).ManaPayment!;
+        payment.PayableSources!.Select(source => source.PermanentId).Should().Equal(swamp.InstanceId);
+        table.Prompts.FindIndex(p => p.Label == $"{Cobra}: mana color")
+            .Should().BeGreaterThan(table.Prompts.FindIndex(p => p.ManaPayment is not null));
     }
 
     [Theory]
@@ -356,6 +402,133 @@ public sealed class ManaSpellsAndTriggersInAGameTests(ITestOutputHelper output)
 
         (await Bot(game.Alice, seat).ChoosePriorityActionAsync(game.Context(game.Alice)))
             .Should().Be(PriorityAction.Pass);
+    }
+
+    [Fact]
+    public async Task AGraveyardEmptiedInResponseChangesTheRitual()
+    {
+        using var game = Table(4);
+        for (var i = 0; i < 7; i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        await ScenarioKit.Cast(game, game.Alice, "Cabal Ritual", "{B}{C}");
+        // CR 608.2c, 608.2n. The spell is still on the stack as it counts.
+        using (game.Game.EnterScope())
+            foreach (var card in game.Alice.Zones.Graveyard.GetCards().ToList())
+                game.Services.Zones.MoveCard(card, ZoneType.Graveyard, ZoneType.Exile);
+
+        await game.ResolveAsync();
+
+        game.Alice.ManaPool.Black.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task TheDeathTriggerResolvesBeforeTheSpellThatCostTheCreature()
+    {
+        using var game = Table(4);
+        var creature = game.Place(game.Alice, "Cathodion");
+        var amounts = new List<int>();
+        game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(
+            _ => amounts.Add(game.Alice.ManaPool.Total));
+
+        await ScenarioKit.Cast(game, game.Alice, "Culling the Weak", "{B}");
+        creature.Zone.Should().Be(ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        amounts.Should().Equal(3, 7); // CR 601.2h, 603.3.
+        game.Alice.ManaPool.Colorless.Should().Be(3);
+        game.Alice.ManaPool.Black.Should().Be(4);
+    }
+
+    [Theory]
+    [InlineData(Seat.EngineBot)]
+    [InlineData(Seat.ClientBot)]
+    public async Task ABotTapsOnlyForTheMissingMana(Seat seat)
+    {
+        using var game = Table(4);
+        var first = (Permanent)game.Place(game.Alice, "Swamp");
+        var second = (Permanent)game.Place(game.Alice, "Swamp");
+        game.AddMana(game.Alice, "{B}");
+        var spell = game.Place(game.Alice, "Walking Corpse", ZoneType.Hand);
+        game.SetAgent(game.Alice, Bot(game.Alice, seat));
+
+        await game.ResolveAsync();
+
+        spell.Zone.Should().Be(ZoneType.Battlefield);
+        first.IsTapped.Should().NotBe(second.IsTapped);
+        game.Alice.ManaPool.Total.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AnUnseatedControllerKeepsTheDefaultColor()
+    {
+        using var game = new TestGame();
+        using var scope = game.Game.EnterScope();
+        var source = game.Place(game.Alice, Cobra);
+        var trigger = source.Abilities.OfType<TriggeredAbility>().Single();
+        game.Services.Decisions.Unseat(game.Alice);
+        AgentRegistry.Remove(game.Alice);
+        var resolution = new ResolutionContext(game.Alice, null, game.Context(game.Alice), []);
+        resolution.Decisions.IsSeated(game.Alice).Should().BeFalse();
+
+        await trigger.DefinedEffect!.Resolve(new EffectContext(resolution, source));
+
+        game.Alice.ManaPool.Green.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(Seat.EngineBot, "Gurmag Angler")]
+    [InlineData(Seat.ClientBot, "Gurmag Angler")]
+    [InlineData(Seat.EngineBot, "Scatter the Seeds")]
+    [InlineData(Seat.ClientBot, "Scatter the Seeds")]
+    [InlineData(Seat.EngineBot, "Grave Titan")]
+    [InlineData(Seat.ClientBot, "Grave Titan")]
+    public async Task ABotCanFinishPayingWithDelveConvokeOrASecondRitual(Seat seat, string name)
+    {
+        using var game = Table(4);
+        var alice = game.Alice;
+        game.Place(alice, "Swamp");
+        game.Place(alice, Ritual, ZoneType.Hand);
+        switch (name)
+        {
+            case "Gurmag Angler": // {6}{B}, four cards for delve (CR 702.66a).
+                for (var i = 0; i < 4; i++) game.Place(alice, "Forest", ZoneType.Graveyard);
+                break;
+            case "Scatter the Seeds": // {3}{G}{G}, the Bears pay both green symbols (CR 702.51a).
+                for (var i = 0; i < 2; i++) game.Place(alice, "Grizzly Bears");
+                break;
+            default: // {4}{B}{B}, two Swamps and two Rituals make six.
+                game.Place(alice, "Swamp");
+                game.Place(alice, Ritual, ZoneType.Hand);
+                break;
+        }
+        var spell = game.Place(alice, name, ZoneType.Hand);
+        game.SetAgent(alice, Bot(alice, seat));
+        var casts = game.Record<SpellCastEvent>();
+
+        await game.ResolveAsync();
+
+        // Delve can exile the Ritual itself (CR 702.66a). Check the casts in order.
+        casts.Select(c => c.Spell.Card.Name).Should().Equal(name == "Grave Titan"
+            ? new[] { Ritual, Ritual, name } : new[] { Ritual, name });
+        spell.Zone.Should().Be(name == "Scatter the Seeds" ? ZoneType.Graveyard : ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData(Seat.EngineBot, "Matter Reshaper")]
+    [InlineData(Seat.ClientBot, "Matter Reshaper")]
+    [InlineData(Seat.EngineBot, "Murder")]
+    [InlineData(Seat.ClientBot, "Murder")]
+    public async Task ABotHoldsTheRitualForAMissingColorlessSymbolOrTarget(Seat seat, string name)
+    {
+        using var game = Table(4);
+        game.Place(game.Alice, "Swamp");
+        var ritual = game.Place(game.Alice, Ritual, ZoneType.Hand);
+        // Three black cannot pay {2}{C} (CR 107.4c) or give Murder a target (CR 601.2c).
+        game.Place(game.Alice, name, ZoneType.Hand);
+        game.SetAgent(game.Alice, Bot(game.Alice, seat));
+
+        await game.ResolveAsync();
+
+        ritual.Zone.Should().Be(ZoneType.Hand);
     }
 
     [Theory]

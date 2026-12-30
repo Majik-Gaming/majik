@@ -26,13 +26,14 @@ internal sealed class OfferDryRun
     private readonly PaymentContext _payer;
 
     /// <param name="self">The player asked about, when not <c>ctx.Self</c>.</param>
-    public OfferDryRun(GameContext ctx, ContinuousEffectsService? layers, Player? self = null)
+    /// <param name="mana">An optional forecast after an earlier payment, for a bot considering its next cast.</param>
+    public OfferDryRun(GameContext ctx, ContinuousEffectsService? layers, Player? self = null, ManaAvailability? mana = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         _ctx = ctx;
         _self = self ?? ctx.Self;
         _payer = layers is null ? PaymentContext.For(_self) : new PaymentContext(_self, layers, _self.Bus);
-        Mana = new ManaAvailability(_payer);
+        Mana = mana ?? new ManaAvailability(_payer);
     }
 
     /// <summary>The mana the player could make now.</summary>
