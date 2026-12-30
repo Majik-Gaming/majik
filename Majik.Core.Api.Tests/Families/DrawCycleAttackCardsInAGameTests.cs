@@ -116,14 +116,23 @@ public sealed class DrawCycleAttackCardsInAGameTests
         var yours = (Creature)game.Place(you, "Grizzly Bears");
         var theirs = (Creature)game.Place(game.Bob, "Grizzly Bears");
         aurelia.ClearSummoningSickness();
-        game.SetTurn(you);
-        yours.Tap();
-        theirs.Tap();
+        yours.ClearSummoningSickness();
+
+        // Another creature's attack is none of hers.
+        game.Script(you).QueueAttackers(Attack(game, "Grizzly Bears"));
+        await game.RunTurnAsync(you);
+        Assert.Equal(1, game.Services.TurnState.CombatPhasesThisTurn);
+
         var looked = false;
         game.Script(you).QueueAttackers(Attack(game, "Aurelia, the Warleader"));
         game.Script(you).QueueAttackers(Attack(game, "Aurelia, the Warleader"));
         // The first priority of the combat has the trigger waiting; the next one comes once it has resolved.
-        game.Script(you).QueuePriorityAt(StepStateType.DeclareAttackers, _ => PriorityAction.Pass);
+        game.Script(you).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            yours.Tap();
+            theirs.Tap();
+            return PriorityAction.Pass;
+        });
         game.Script(you).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
         {
             Assert.False(yours.IsTapped);
@@ -132,7 +141,7 @@ public sealed class DrawCycleAttackCardsInAGameTests
             return PriorityAction.Pass;
         });
 
-        await game.RunTurnAsync(you);
+        await game.RunTurnAsync(you, turn: 4);
 
         // The added combat's attack is not the first of the turn, so it adds none.
         Assert.True(looked);
@@ -141,7 +150,7 @@ public sealed class DrawCycleAttackCardsInAGameTests
         game.Script(you).QueueAttackers(Attack(game, "Aurelia, the Warleader"));
         game.Script(you).QueueAttackers(Attack(game, "Aurelia, the Warleader"));
 
-        await game.RunTurnAsync(you, turn: 3);
+        await game.RunTurnAsync(you, turn: 6);
 
         Assert.Equal(2, game.Services.TurnState.CombatPhasesThisTurn);
     }
@@ -234,6 +243,8 @@ public sealed class DrawCycleAttackCardsInAGameTests
         using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
         var you = game.Alice;
         game.Place(you, "Lightning Rift");
+        // One in the graveyard watches nothing (CR 113.6).
+        game.Place(you, "Lightning Rift", ZoneType.Graveyard);
         game.SetTurn(you);
 
         foreach (var (actor, name, mana) in new[] { (you, "Barren Moor", "B"), (you, "Ash Barrens", "C"), (game.Bob, "Barren Moor", "B") })
