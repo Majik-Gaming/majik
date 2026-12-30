@@ -93,6 +93,7 @@ public abstract class WholeLineProof<TFamily> : INodeProof<LineReading>
         yield return node with { Family = other };
         yield return node with { Self = node.Self is null ? WholeLineFamily.OwnName : null };
         yield return node with { Rest = node.Rest is null ? "x" : null };
+        if (node.FuseFace) yield return node with { FuseFace = false };
     }
 
     /// <summary>The cards of the family's per-card games with a line whose reading is in <paramref name="partition"/>.</summary>

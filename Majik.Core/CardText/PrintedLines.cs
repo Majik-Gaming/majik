@@ -102,7 +102,6 @@ public static class PrintedLines
 
             return _hasFuseKeyword == card.ScryfallKeywords.Contains(SplitCards.FuseKeyword);
         }
-
     }
 
     internal static bool IsClass(string? typeLine) => typeLine?.Contains("Class", StringComparison.Ordinal) == true;

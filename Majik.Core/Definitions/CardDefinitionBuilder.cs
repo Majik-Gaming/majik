@@ -81,8 +81,8 @@ public sealed partial record CardDefinition
         && IsSpellHalf(left) && IsSpellHalf(right);
 
     // Rule 702.102a. The first face stores the one card-wide keyword.
-    internal bool HasFuseKeyword => HasSplitSpellFaces
-        && Faces[0].Abilities.Any(static ability => ability is AbilityDef.Keyword { Name: Game.SplitCards.FuseKeyword });
+    internal bool HasFuseKeyword => Faces.Any(static face => face.Abilities.Any(
+        static ability => ability is AbilityDef.Keyword { Name: Game.SplitCards.FuseKeyword }));
 
     // The shared fused target layout has one slot per half. Per-half special costs
     // and modal announcements need their own composition before they can be enabled.

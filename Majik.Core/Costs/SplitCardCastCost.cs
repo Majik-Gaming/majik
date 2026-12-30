@@ -59,14 +59,15 @@ public sealed class SplitCardCastCost : IFaceCastCost
 
     // An effect can cast a split card that another player owns (CR 608.2g, 709.3).
     public bool ConditionsHold(ICard card, Player caster) =>
-        card is not null && caster is not null && Spec.Is(card) && (!Fused || Spec.Fuse);
+        card is not null && caster is not null && Spec.Is(card) && (!Fused || CastFaces.HasFuseCastRoute(Spec, card));
 
     /// <inheritdoc/>
     public SpellFace? Face(ICard card) => Fused ? Spec.FusedFace : Spec.RightFace;
 
     public SpellDefinition? Definition(ICard card, Player caster, GameContext ctx)
     {
-        if (!CastFaces.HasSplitCastRoute(Spec, card) || ctx.SpellDefinitions is not { } definitions) return null;
+        var available = Fused ? CastFaces.HasFuseCastRoute(Spec, card) : CastFaces.HasSplitCastRoute(Spec, card);
+        if (!available || ctx.SpellDefinitions is not { } definitions) return null;
         var right = BindHalf(SplitCardCast.Half.Right);
         if (!Fused || right is null) return right;
         var left = BindHalf(SplitCardCast.Half.Left);

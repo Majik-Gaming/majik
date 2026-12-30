@@ -358,9 +358,10 @@ internal static class ConstructedTriggers
                     else if (name == SplitCards.FuseKeyword)
                     {
                         // Rule 702.102a: the physical card installs the fused cast way.
-                        if (SplitCards.For(card) is { Fuse: true } pair && CastFaces.HasSplitCastRoute(pair, card))
+                        if (SplitCards.For(card) is not { } pair || !CastFaces.HasFuseCastRoute(pair, card))
+                            Report("the split card does not install its fused cast way");
+                        else if (card.Definition is not { HasFusableSpellFaces: true } || Marker(name, value))
                             Count(found.Compared, $"keyword: {name}");
-                        else Report("the split card does not install its fused cast way");
                     }
                     else if (name == "Spectacle")
                     {

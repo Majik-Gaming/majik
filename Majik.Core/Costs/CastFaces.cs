@@ -33,11 +33,17 @@ public static class CastFaces
     internal static bool HasSplitCastRoute(SplitCardSpec split, ICard? card = null)
     {
         if (split.Aftermath) return false;
-        var definition = (card as Card)?.Definition ?? NamedCardFactory.DeclaredDefinitionOf(split.Name);
-        if (definition is { HasSplitSpellFaces: true })
-            return !split.Fuse || definition.HasFusableSpellFaces;
-        return NamedSpellDefinitions.TryGet(split.Left.Name, out _) && NamedSpellDefinitions.TryGet(split.Right.Name, out _);
+        return SplitDefinition(split, card) is { HasSplitSpellFaces: true }
+            || NamedSpellDefinitions.TryGet(split.Left.Name, out _) && NamedSpellDefinitions.TryGet(split.Right.Name, out _);
     }
+
+    // CR 702.102a. A built definition must supply the keyword to offer both halves.
+    internal static bool HasFuseCastRoute(SplitCardSpec split, ICard card) =>
+        split.Fuse && !split.Aftermath && (SplitDefinition(split, card) is { HasSplitSpellFaces: true } definition
+            ? definition.HasFusableSpellFaces : HasSplitCastRoute(split, card));
+
+    private static Definitions.CardDefinition? SplitDefinition(SplitCardSpec split, ICard? card) =>
+        (card as Card)?.Definition ?? NamedCardFactory.DeclaredDefinitionOf(split.Name);
 
     /// <summary>CR 712.6 — the face a modal double-faced card's back-face cast
     /// puts on the stack, or null when the card has no castable back face.</summary>

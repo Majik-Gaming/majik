@@ -1,6 +1,7 @@
 using Majik.Bot;
-using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -17,6 +18,7 @@ using Spell = Majik.Core.Spells.Spell;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -27,7 +29,6 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "DeckCardBehaviour")]
 [PlaysFamily(FuseKeywordFamily.FamilyName)]
-[CatalogOwner(typeof(FuseKeywordFamily))]
 [OwnCardRows("Independent prices and results for each way of casting the released fused pairs.")]
 public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? output = null)
 {
@@ -38,8 +39,7 @@ public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? outp
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static IPlaysLine LineGame => CardLineGame.OfCard(
-        name => new FusedSplitSpellsInAGameTests().AllThreeWaysPayAndResolve(name));
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayWay(name, CastOptions.FuseId));
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
         NamedCardFactory.DeclaredDefinitionOf(card.Name) is { HasFusableSpellFaces: true };
@@ -62,11 +62,12 @@ public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? outp
 
     internal static async Task PlayWay(string name, string way)
     {
-        using var game = new TestGame();
+        using var game = new TestGame(playersGame: true);
+        Table.Count();
         var you = game.Alice;
         var foe = game.Players[^1];
         var card = game.Place(you, name, ZoneType.Hand);
-        Assert.True(card.Definition?.HasFusableSpellFaces);
+        Assert.True(card.Definition?.HasSplitSpellFaces);
         var left = way != CastOptions.SplitRightId;
         var right = way != CastOptions.SplitLeftId;
         var first = game.Place(you, "Grizzly Bears");
@@ -158,10 +159,11 @@ public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? outp
     }
 
     [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public async Task RemainingLegalTargetsResolveIndependently(bool removeLeft, bool removeRight)
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public async Task RemainingLegalTargetsResolveIndependently(bool removeLeft, bool removeRight, bool simultaneous)
     {
         using var game = new TestGame(carol: new(), dave: new());
         var artifact = game.Place(game.Carol, "Mind Stone");
@@ -174,13 +176,96 @@ public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? outp
         var fuse = new SplitCardCastCost(SplitCards.For(card)!, fused: true);
 
         Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: fuse)));
-        if (removeLeft) game.Leave(artifact, ZoneType.Exile);
-        if (removeRight) game.Leave(enchantment, ZoneType.Exile);
+        if (simultaneous)
+        {
+            using var scope = game.Game.EnterScope();
+            await game.Services.Zones.MoveCardsToAsync(
+                [new ZoneMove(artifact, ZoneType.Exile), new ZoneMove(enchantment, ZoneType.Exile)],
+                ResolutionContext.For(game.Alice, game.Script(game.Alice), game.Context(), chosenTargets: null));
+        }
+        else
+        {
+            if (removeLeft) game.Leave(artifact, ZoneType.Exile);
+            if (removeRight) game.Leave(enchantment, ZoneType.Exile);
+        }
         await game.ResolveAsync();
 
         Assert.Equal(removeLeft ? ZoneType.Exile : ZoneType.Graveyard, artifact.Zone);
         Assert.Equal(removeRight ? ZoneType.Exile : ZoneType.Graveyard, enchantment.Zone);
         Assert.Single(moves, move => ReferenceEquals(move.Card, card) && move.ToZone == ZoneType.Graveyard);
+    }
+
+    [Fact]
+    public async Task WearDestroysASharedArtifactEnchantmentTargetOnlyOnce()
+    {
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, Wear, ZoneType.Hand);
+        var target = game.Place(game.Bob, "Whip of Erebos");
+        var moves = game.Record<CardMovedEvent>();
+        game.AddMana(game.Alice, "1RW");
+        game.Script(game.Alice).QueueTargets([target]);
+        game.Script(game.Alice).QueueTargets([target]);
+        var fused = new SplitCardCastCost(SplitCards.For(card)!, fused: true);
+
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: fused)));
+        await game.ResolveAsync();
+
+        Assert.Single(moves, move => ReferenceEquals(move.Card, target) && move.ToZone == ZoneType.Graveyard);
+        Assert.Equal(ZoneType.Graveyard, card.Zone);
+    }
+
+    [Fact]
+    public async Task AGraveyardReplacementExilesBothTargetsAndOnePhysicalSpell()
+    {
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, Wear, ZoneType.Hand);
+        var artifact = game.Place(game.Bob, "Mind Stone");
+        var enchantment = game.Place(game.Bob, "Glorious Anthem");
+        game.Place(game.Bob, "Rest in Peace");
+        var moves = game.Record<CardMovedEvent>();
+        game.AddMana(game.Alice, "1RW");
+        game.Script(game.Alice).QueueTargets([artifact]);
+        game.Script(game.Alice).QueueTargets([enchantment]);
+        var fused = new SplitCardCastCost(SplitCards.For(card)!, fused: true);
+
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: fused)));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Exile, artifact.Zone);
+        Assert.Equal(ZoneType.Exile, enchantment.Zone);
+        Assert.Single(moves, move => ReferenceEquals(move.Card, card) && move.ToZone == ZoneType.Exile);
+    }
+
+    [Fact]
+    public async Task TearStillResolvesWhenTheArtifactOwnerConcedes()
+    {
+        var table = LiveTable.Create(new Seat(Hand: [Wear], Battlefield: ["Mountain", "Mountain", "Plains"]),
+            new Seat(Battlefield: ["Mind Stone"]), new Seat(Battlefield: ["Glorious Anthem"]), new Seat());
+        using var facade = table.Facade;
+        var card = table.In(table.Alice, ZoneType.Hand, Wear);
+        var artifact = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Mind Stone");
+        var enchantment = table.In(table.Carol, ZoneType.Battlefield, "Glorious Anthem");
+        table.PreferTargets.AddRange([artifact.InstanceId, enchantment.InstanceId]);
+        Task? concession = null;
+        table.CancelPrompt = prompt =>
+        {
+            if (concession is not null || prompt.PlayerId != table.Bob.Id
+                || facade.LiveStack.Top is not Spell spell || !ReferenceEquals(spell.Card, card))
+                return false;
+            concession = facade.ConcedeAsync(table.Bob.Id);
+            return true;
+        };
+
+        var cast = false;
+        await table.RunAsync(prompt => OrdinarySplitSpellsInAGameTests.Offer(prompt, card, "fuse", ref cast));
+
+        Assert.NotNull(concession);
+        await concession.WaitAsync(HangGuard.Bound);
+        Assert.Empty(table.Problems);
+        Assert.True(cast && table.Bob.HasLost);
+        Assert.False(artifact.IsPresentOnBattlefield);
+        Assert.Equal(ZoneType.Graveyard, enchantment.Zone);
+        Assert.Equal(ZoneType.Graveyard, card.Zone);
     }
 
     [Theory]
@@ -312,6 +397,37 @@ public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? outp
         });
         Assert.Equal(before, StateFingerprint.Of(game.Game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
         output?.WriteLine($"{candidatesPerHalf} candidates per half, {samples.ObservedBytes} bytes for the priority offer");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnUntargetedHalfKeepsItsEmptySlotAndStillResolves(bool leftUntargeted)
+    {
+        var printed = DefinitionGenerator.GenerateReplacing(EmbeddedCardRepository.Shared.GetByName(Wear)!).Card!.Definition;
+        var left = printed.Faces[0];
+        var right = printed.Faces[1];
+        var gain = new SpellDef(default, new EffectDef.GainLife(new QuantityDef.Fixed(2)));
+        var faces = leftUntargeted ? Seq.Of(new FaceDef(left.Printed, left.Abilities, gain), right)
+            : Seq.Of(left, new FaceDef(right.Printed, right.Abilities, gain));
+        var definition = new CardDefinition(Wear, Layout.Split, faces);
+        using var game = new TestGame(definitions: new Dictionary<string, CardDefinition> { [Wear] = definition });
+        var card = game.Place(game.Alice, Wear, ZoneType.Hand);
+        var target = game.Place(game.Bob, leftUntargeted ? "Glorious Anthem" : "Mind Stone");
+        game.AddMana(game.Alice, "1RW");
+        game.Script(game.Alice).QueueTargets([target]);
+        var fused = new SplitCardCastCost(SplitCards.For(card)!, fused: true);
+
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: fused)));
+        var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
+        Assert.NotNull(spell.AnnouncedTargets);
+        Assert.Equal(2, spell.AnnouncedTargets.Count);
+        Assert.Empty(spell.AnnouncedTargets[leftUntargeted ? 0 : 1]);
+        Assert.Same(target, Assert.Single(spell.AnnouncedTargets[leftUntargeted ? 1 : 0]));
+
+        await game.ResolveAsync();
+        Assert.Equal(22, game.Alice.LifeTotal);
+        Assert.Equal(ZoneType.Graveyard, target.Zone);
     }
 
     [Fact]

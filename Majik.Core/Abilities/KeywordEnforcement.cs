@@ -48,7 +48,7 @@ public static class KeywordEnforcement
         [ProtectionRule] = "a ProtectionAbility with every printed quality, read by Rules/Protection for damage, blocking, targeting and attaching (CR 702.16)",
         [CyclingAbility] = "an activated ability whose cost discards the card for cycling, offered from the hand (CR 702.29)",
         [EquipAbility] = "an equip activated ability that attaches the Equipment (CR 702.6)",
-        [CastOption] = "the printed flashback, suspend, spectacle or escape cost the cast options are built from, on a spell the game can cast (CR 702.34, 702.62, 702.137, 702.138)",
+        [CastOption] = "the printed cost or fused cast way used by the cast options, on a spell the game can cast (CR 702.34, 702.62, 702.102, 702.137, 702.138)",
         [ReboundReplacement] = "a resolving hand cast is exiled and creates an optional cast at the next upkeep (CR 702.88)",
         [NinjutsuAbility] = "an activated ability of the card in the hand whose cost returns an unblocked attacking creature and which puts the card onto the battlefield tapped and attacking (CR 702.49)",
         [ZoneAbility] = "an activated ability of the card in its owner's hand or graveyard, built from the keyword line and tagged with the keyword and its zone (transmute CR 702.53, reinforce 702.77, unearth 702.84, scavenge 702.97, embalm 702.128, eternalize 702.129; CR 113.6)",
@@ -123,7 +123,7 @@ public static class KeywordEnforcement
         [ProtectionRule] = ["Protection"],
         [CyclingAbility] = ["Cycling"],
         [EquipAbility] = ["Equip"],
-        [CastOption] = ["Flashback", "Suspend", "Spectacle", "Escape", "Harmonize"],
+        [CastOption] = ["Flashback", Game.SplitCards.FuseKeyword, "Suspend", "Spectacle", "Escape", "Harmonize"],
         [ReboundReplacement] = [Keywords.Rebound.Keyword],
         [CrewOrSaddleAbility] = ["Crew", "Saddle"],
         [NinjutsuAbility] = ["Ninjutsu"],
@@ -190,6 +190,8 @@ public static class KeywordEnforcement
                 : Cards.Changeling.IsEveryCreatureType(card),
             // #3963 ruling — a cast option on a spell the game cannot cast
             // (no spell definition, #3836 / #4076) is never offered: not proven.
+            CastOption when family.Equals(Game.SplitCards.FuseKeyword, StringComparison.OrdinalIgnoreCase) =>
+                Game.SplitCards.For(card) is { } pair && CastFaces.HasFuseCastRoute(pair, card),
             CastOption => Majik.Core.Game.SpellSupport.HasADefinitionInAGame(card) && family.ToLowerInvariant() switch
             {
                 "flashback" => PrintedCastCosts.Flashback(card) is not null,

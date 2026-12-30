@@ -6,7 +6,7 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Game;
 
 /// <summary>
-/// CR 712 (split cards) + CR 702.102 (Fuse) — the declarative split-card cast
+/// Rules 709 and 702.102 — the declarative split-card cast
 /// surface. A split card has two faces (halves) printed on one card; the
 /// caster picks WHICH half/halves to cast:
 ///
@@ -23,10 +23,8 @@ namespace Majik.Core.Game;
 ///
 /// <para>
 /// This helper composes the existing single-half <see cref="SpellDefinition"/>s
-/// (each produced by the per-half factory, e.g. Wear / Tear) into the cast the
-/// chosen mode demands. The single-half casts are returned unchanged (the
-/// engine already handles a single-half cast — it is just an ordinary spell);
-/// the FUSED cast is the new surface:
+/// from a generated pair or the legacy resolver. Each single-half cast uses
+/// its own spell definition. The fused cast combines both definitions:
 /// </para>
 ///
 /// <para>
@@ -44,9 +42,7 @@ namespace Majik.Core.Game;
 /// <para>
 /// The combined cost is surfaced via <see cref="FuseCost"/> — the field-wise
 /// sum of both halves' printed costs (CR 702.102b) — which the caller passes to
-/// the cast flow as the spell's effective cost. Both halves are still
-/// independently castable via their own <c>[CardName]</c> factories; this
-/// surface adds the previously-missing "both halves as one spell" line.
+/// the cast flow as the spell's effective cost.
 /// </para>
 /// </summary>
 public static class SplitCardCast
@@ -104,9 +100,7 @@ public static class SplitCardCast
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
 
-        // CR 709.3 — a split half is single-target or untargeted; the fused
-        // target-collection path keys ONE slot per half by mode index, so a
-        // half with more than one request can't be re-slotted unambiguously.
+        // Rule 702.102c. This composition gives each half one slot for its own target request.
         if (left.TargetRequests.Count > 1 || right.TargetRequests.Count > 1)
         {
             throw new ArgumentException(

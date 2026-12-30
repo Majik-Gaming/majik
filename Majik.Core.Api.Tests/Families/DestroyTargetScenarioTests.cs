@@ -26,7 +26,9 @@ public sealed class DestroyTargetScenarioTests(ITestOutputHelper output)
     public static TheoryData<string> Readings()
     {
         var data = new TheoryData<string>();
-        foreach (var reading in new DestroyTargetProof().PoolReadings) data.Add(reading.Parameters);
+        var family = DestroyTargetLinesInAGameTests.Family;
+        foreach (var citation in new DestroyTargetProof().PoolReadings.Select(family.Cite).Distinct(StringComparer.Ordinal))
+            data.Add(citation);
         return data;
     }
 
@@ -34,8 +36,9 @@ public sealed class DestroyTargetScenarioTests(ITestOutputHelper output)
     [MemberData(nameof(Readings))]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Spell)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Sacrifice)]
-    public Task Baseline_EachReadingUsesExactlyItsPrintedTargets(string parameters) =>
-        ProofRunner.For(new DestroyTargetProof()).Baseline(new LineReading("destroy-target", parameters));
+    public Task Baseline_EachReadingUsesExactlyItsPrintedTargets(string citation) =>
+        ProofRunner.For(new DestroyTargetProof()).Baseline(
+            Assert.IsType<LineReading>(DestroyTargetLinesInAGameTests.Family.Uncite(citation)));
 
     [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
@@ -82,23 +85,32 @@ public sealed class DestroyTargetScenarioTests(ITestOutputHelper output)
     {
         var proof = new DestroyTargetProof();
         foreach (var partition in new[] { Spell, Sacrifice })
-            await proof.Sweep(partition, Variant.Plain, (name, _) => Play(name, scenario), output);
+            await proof.Sweep(partition, Variant.Plain, (name, _) => Play(name, partition, scenario), output);
     }
 
-    private static async Task Play(string name, Scenario scenario)
+    private static async Task Play(string name, string partition, Scenario scenario)
     {
-        var family = DestroyTargetLinesInAGameTests.Family;
-        var line = family.LinesOf(name).Should().ContainSingle().Which;
+        foreach (var line in DestroyTargetLinesInAGameTests.Family.LinesOf(name)
+            .Where(line => DestroyTargetFamily.PartitionOf(line.Reading) == partition))
+            await Play(line, scenario);
+    }
+
+    private static async Task Play(FoundLine line, Scenario scenario)
+    {
+        var name = line.Card;
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var printed = PrintedLines.Of(row).Single(printed => printed.Number == line.Line);
+        var face = line.Reading.FuseFace ? FaceCast.Printing(row, printed) : null;
         var activation = DestroyTargetProof.IsActivation(line.Reading);
-        var kind = activation ? "artifact" : DestroyTargetLinesInAGameTests.Kinds(line.Text["Destroy target ".Length..^1])![0];
+        var kind = activation ? "artifact" : DestroyTargetLinesInAGameTests.Kinds(printed.Text["Destroy target ".Length..^1])![0];
         // A card that draws after destroying needs cards to draw, at whichever seat resolves it.
         var seat = new TestSeat(Deck: ScenarioKit.Library);
         using var game = new TestGame(seat, seat, scenario == Scenario.ThreeSeats ? seat : null);
         var you = scenario == Scenario.ThreeSeats ? game.Carol : game.Alice;
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         if (!activation && CascadeKeywordProofTests.ReadsCascade(row)) CascadeKeywordProofTests.DeclineOffers(game.Script(you));
         // A sorcery needs its caster's main phase (CR 307.1). An instant or activation can use another seat's turn.
-        game.SetTurn(activation || LineText.IsA(row, "Instant") ? game.Bob : you);
+        var instant = face is not null ? face.TypeLine == "Instant" : LineText.IsA(row, "Instant");
+        game.SetTurn(activation || instant ? game.Bob : you);
         var replacement = scenario == Scenario.Replacement;
         if (replacement)
         {
@@ -117,7 +129,10 @@ public sealed class DestroyTargetScenarioTests(ITestOutputHelper output)
         var sacrifices = game.Record<PermanentSacrificedEvent>();
 
         var payment = activation ? null : ScenarioKit.SupplyPrintedCastCosts(game, you, row);
-        (await DestroyTargetProof.Use(game, you, source, victim, activation)).Should().BeTrue(name);
+        if (face is not null) game.AddMana(you, FaceCast.PoolMana(face.ManaCost));
+        var cast = face is not null ? await face.CastAsync(game, you, source, victim)
+            : await DestroyTargetProof.Use(game, you, source, victim, activation);
+        cast.Should().BeTrue(printed.RecordText);
         if (payment is not null) payment.Zone.Should().Be(replacement ? ZoneType.Exile : ZoneType.Graveyard);
         victim.Zone.Should().Be(ZoneType.Battlefield);
         switch (scenario)

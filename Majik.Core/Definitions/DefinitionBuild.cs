@@ -96,8 +96,7 @@ public static class DefinitionBuild
         var split = definition.Layout == Layout.Split ? SplitCards.Named(definition.Name) : null;
         if (definition.Layout == Layout.Split && (!definition.HasSplitSpellFaces
             || split is { Aftermath: true }
-            || split is { Fuse: true } && !definition.HasFusableSpellFaces
-            || split is not { Fuse: true } && definition.HasFuseKeyword))
+            || definition.HasFuseKeyword && (split is not { Fuse: true } || !definition.HasFusableSpellFaces)))
             throw new NotSupportedException($"{definition.Name}: the split definition has unsupported halves or cast ways.");
         if (definition.Layout == Layout.Meld ? definition.Meld?.Includes(definition.Name) != true : definition.Meld is not null)
             throw new NotSupportedException(
@@ -222,6 +221,7 @@ public static class DefinitionBuild
                 // Rule 702.102a. The split cast route consumes the card-wide keyword.
                 case AbilityDef.Keyword { Name: SplitCards.FuseKeyword, Value: null }
                     when definition.Layout == Layout.Split:
+                    if (markers) frames.Add(new KeywordAbility(SplitCards.FuseKeyword, card, owner));
                     break;
                 // CR 702.88a. The typed marker is read as the instant or sorcery resolves.
                 case AbilityDef.Keyword { Name: Rebound.Keyword, Value: null }

@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
@@ -120,6 +121,7 @@ public sealed class WearTearValidationTests
 
     [Fact]
     [Validates("Wear // Tear", 3)]
+    [ProvesKeywordMechanism(KeywordEnforcement.CastOption, "Wear // Tear", "Fuse")]
     public async Task Fuse_CastsBothHalvesForTheTotalCost()
     {
         var t = Table(["Mountain", "Mountain", "Plains"], ["Mind Stone", "Blood Moon"]);

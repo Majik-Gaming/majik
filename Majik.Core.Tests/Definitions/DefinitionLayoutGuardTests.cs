@@ -58,7 +58,8 @@ public sealed partial class DefinitionLayoutGuardTests
     [InlineData("Wear // Tear", "Wear // Tear (Split)")]
     [InlineData("Grizzly Bears", null)]
     public void ACardWhoseOtherFaceIsOutOfReach_WouldBeNamed(string card, string? named) =>
-        Incomplete([EmbeddedCardRepository.Shared.GetByName(card)!.Print]).Should().BeEquivalentTo(named is null ? [] : [named]);
+        Incomplete([SeedFaces.Read(EmbeddedCardRepository.Shared.GetByName(card)!, authored: null)])
+            .Should().BeEquivalentTo(named is null ? [] : [named]);
 
     [Fact]
     public void AnAdventurerCard_WithAnInsetSpell_IsPlayedWhole()

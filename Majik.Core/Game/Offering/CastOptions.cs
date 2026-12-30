@@ -611,7 +611,7 @@ internal static class CastOptions
                 $"Cast {split.Left.Name}", Alternative: null, Additional: null);
             yield return new CastOption(SplitRightId, card, ZoneType.Hand, SplitHalfKind, split.Right.Cost,
                 $"Cast {split.Right.Name}", new SplitCardCastCost(split, fused: false), Additional: null);
-            if (split.Fuse && card.Zone == ZoneType.Hand)
+            if (card.Zone == ZoneType.Hand && CastFaces.HasFuseCastRoute(split, card))
             {
                 yield return new CastOption(FuseId, card, ZoneType.Hand, FuseKind, split.FusedCost,
                     $"Cast {split.Left.Name} and {split.Right.Name} (fused)", new SplitCardCastCost(split, fused: true), Additional: null);
