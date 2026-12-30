@@ -26,9 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// A split card is a single physical card with two halves; the caster picks
 /// one half on cast and casts only that half (CR 709.3). v1 models each
-/// printed half as its own <c>[CardName]</c>-dispatched factory — the same
-/// minimal posture used for Wear // Tear (Wear // Tear /
-/// Wear // Tear). The combined seed row <c>"Beck // Call"</c>
+/// printed half as its own <c>[CardName]</c>-dispatched factory. The combined seed row <c>"Beck // Call"</c>
 /// flips <c>IsImplemented</c> via the front-face check in
 /// <see cref="EmbeddedCardRepository"/> because the front half <c>"Beck"</c>
 /// is in the <see cref="ImplementedCardNames"/> registry;

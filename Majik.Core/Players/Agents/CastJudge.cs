@@ -177,7 +177,8 @@ public static partial class CastJudge
         return TargetPoolDefaults.HasOpposingStackTarget(definition, game)
             // CR 608.2b, 608.2g: what is resolving now, an opponent's included, is gone before the spell resolves.
             && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)
-            && !OnlyReachesTheWrongSide(definition, card, game);
+            && !OnlyReachesTheWrongSide(definition, card, game)
+            && !definition.HasIdleHalf(half => !WorthMaking(game, card, alternative, free, half));
     }
 
     /// <summary>Hold a standalone group tap until it can change combat.</summary>

@@ -369,6 +369,70 @@ public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? outp
         if (enchantment is not null) Assert.Equal(ZoneType.Graveyard, enchantment.Zone);
     }
 
+    // Rule 702.102c. A half that could only hurt the bot, or help an opponent, isn't paid for beside a useful one.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsReturnACardWithoutDiscardingTheirOwnHand(bool client)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var card = game.Place(game.Alice, Down, ZoneType.Hand);
+        var kept = new[] { game.Place(game.Alice, "Colossal Dreadmaw", ZoneType.Hand), game.Place(game.Alice, "Craw Wurm", ZoneType.Hand) };
+        var best = game.Place(game.Alice, "Serra Angel", ZoneType.Graveyard);
+        game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        game.AddMana(game.Alice, "5BG");
+        var agent = Bot(client, game);
+
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await agent.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        Assert.Same(card, cast.Card);
+        Assert.False(Assert.IsType<SplitCardCastCost>(cast.AlternativeCost).Fused);
+        Assert.True(await game.ActAsync(game.Alice, cast));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Hand, best.Zone);
+        Assert.All(kept, other => Assert.Equal(ZoneType.Hand, other.Zone));
+    }
+
+    // Rule 608.2g. The same judge answers for a spell that something lets the bot cast as it resolves.
+    [Fact]
+    public void AFreeFusedCastIsJudgedHalfByHalf()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var card = game.Place(game.Alice, Down, ZoneType.Hand);
+        game.Place(game.Alice, "Craw Wurm", ZoneType.Hand);
+        game.Place(game.Alice, "Serra Angel", ZoneType.Graveyard);
+        bool Worth() => CastJudge.WouldCast(game.Context(game.Alice).Casting(card,
+            new SplitCardCastCost(SplitCards.For(card)!, fused: true).Definition(card, game.Alice, game.Context(game.Alice))), card);
+
+        Assert.False(Worth());
+        game.Place(game.Carol, "Forest", ZoneType.Hand);
+        Assert.True(Worth());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsDoNotPayToProtectAnOpponentsOnlyCreature(bool client)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var card = game.Place(game.Alice, "Protect // Serve", ZoneType.Hand);
+        game.Place(game.Carol, "Serra Angel");
+        game.AddMana(game.Alice, "3WU");
+
+        var action = await Bot(client, game).ChoosePriorityActionAsync(game.Context(game.Alice));
+        Assert.False(action is PriorityAction.CastSpell { AlternativeCost: SplitCardCastCost { Fused: true } });
+        Assert.False(action is PriorityAction.CastSpell { Card: var cast, AlternativeCost: null } && cast == card);
+    }
+
+    private static IPlayerAgent Bot(bool client, TestGame game)
+    {
+        IPlayerAgent agent = client
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false))
+            : new HeuristicBotAgent();
+        game.SetAgent(game.Alice, agent);
+        return agent;
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
