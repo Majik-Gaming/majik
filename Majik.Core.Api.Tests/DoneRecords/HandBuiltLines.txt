@@ -4,8 +4,6 @@ Atog: line 1
 Aven Trooper: line 2
 Bloodthrone Vampire: line 1
 Boa Constrictor: line 1
-Bridge from Below: line 1
-Bridge from Below: line 2
 Cackling Witch: line 1
 Channel: line 1
 Char-Rumbler: line 2
@@ -24,10 +22,6 @@ Grist, the Hunger Tide: line 1
 Grist, the Hunger Tide: line 2
 Grist, the Hunger Tide: line 3
 Grist, the Hunger Tide: line 4
-Heartfire Hero: line 1
-Heartfire Hero: line 2
-Hostile Investigator: line 1
-Hostile Investigator: line 2
 Joraga Treespeaker: line 3
 Joraga Treespeaker: line 4
 Joraga Treespeaker: line 5
@@ -41,7 +35,6 @@ Krosan Archer: line 2
 Mana Vapors: line 1
 Megatog: line 1
 Misstep: line 1
-Reality Smasher: line 2
 Relentless Hunter: line 1
 Sarkhan, Dragon Ascendant: line 1
 Sarkhan, Dragon Ascendant: line 2

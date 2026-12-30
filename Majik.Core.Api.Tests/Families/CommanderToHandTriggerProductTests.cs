@@ -27,7 +27,8 @@ public sealed class CommanderToHandTriggerProductTests
             using var game = new TestGame(
                 alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library),
                 carol: new(Deck: ScenarioKit.Library), dave: new(Deck: ScenarioKit.Library));
-            var controller = eventId == "self-cycles" ? game.Alice : game.Bob;
+            // A card in a graveyard has no controller. "You" is its owner (CR 108.4, 109.5).
+            var controller = at is SelfCyclesEventGame or OwnerGraveyardDepartureEventGame ? game.Alice : game.Bob;
             await TriggerProductGame.Play(game, game.Alice, controller, at, head, instruction, words, half: half);
         }
     }

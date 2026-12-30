@@ -96,6 +96,12 @@ internal enum TriggerOffer : long
     /// <summary>The life actually gained from this source, after replacements (CR 119.9, 614.6).</summary>
     LifeGainAmount = Amount | (1L << 33),
 
+    /// <summary>The source is the same card in the graveyard (CR 400.7, 603.4).</summary>
+    SourceGraveyard = 1L << 34,
+
+    /// <summary>The exact spell whose choice of targets fired this ability (CR 115.7, 707.10c).</summary>
+    TargetingSpell = 1L << 35,
+
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,
@@ -148,8 +154,13 @@ internal abstract class TriggerEventRow : ITriggeredPartition
 
     internal virtual ZoneType FunctionsIn => ZoneType.Battlefield;
 
+    internal virtual bool RoutesThroughWatchedProduct => false;
+
+    internal virtual string? SourceIn(TriggerDef trigger, DefinitionSourceWriter writer) => null;
+
     /// <summary>Whether this event's row has proved the instruction.</summary>
     internal virtual bool AcceptsInstruction(EffectDef effect) => true;
+    internal virtual bool AcceptsCondition(ConditionDef? condition) => true;
 
     /// <summary>No other reader of the family has this event: every frame whose effect is an instruction row's record is the
     /// product's, proved or not.</summary>
@@ -387,6 +398,7 @@ internal static class TriggerProduct
                 || words.Contains("that much damage to " + DamageRow.OtherOpponents, StringComparison.Ordinal)
                 ? AmountKind(offers) : TriggerAmountKind.None,
             HasExactCast = (offers & TriggerOffer.ExactCast) != 0,
+            HasTargetingSpell = (offers & TriggerOffer.TargetingSpell) != 0,
             HasAnnouncedCastCharacteristics = trigger is TriggerDef.SpellCast
                 { TargetsAtCast: not TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount },
         };
@@ -438,7 +450,7 @@ internal static class TriggerProduct
     {
         targets ??= [];
         var controllerOnly = then.UsesControllerAlone(effect);
-        if ((!controllerOnly && !on.AcceptsInstruction(effect)) || !then.Takes(effect, targets)
+        if (!on.AcceptsCondition(condition) || (!controllerOnly && !on.AcceptsInstruction(effect)) || !then.Takes(effect, targets)
             || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect, targets)) return false;
         var offers = OffersOf(on, trigger);
         if (condition is not null && Asks(on, trigger, condition))

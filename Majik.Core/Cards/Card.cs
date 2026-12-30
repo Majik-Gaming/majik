@@ -108,6 +108,16 @@ public partial class Card : ICard
 
     internal void NoteAttackedOnTurn(int turn) => CurrentObject.AttackedOnTurn = turn;
 
+    internal TargetingTurn? TargetsOnTurn(int turn) =>
+        _object?.Targeted is { } targeting && targeting.Turn == turn ? targeting : null;
+
+    internal void NoteTargetedOnTurn(int turn, Guid actor)
+    {
+        var targeting = TargetsOnTurn(turn);
+        if (targeting is null) CurrentObject.Targeted = new(turn, [actor]);
+        else if (!targeting.Actors.Contains(actor)) CurrentObject.Targeted = targeting with { Actors = targeting.Actors.Add(actor) };
+    }
+
     /// <summary>CR 122.1 — this card is in exile with a void counter on it
     /// (Dauthi Voidwalker).</summary>
     internal bool HasVoidCounter => _object?.Exile?.VoidCounter ?? false;

@@ -82,7 +82,6 @@ BounceLandCycleFactory
 BragoKingEternalFactory
 BrainFreezeFactory
 BrainMaggotFactory
-BridgeFromBelowFactory
 BrightglassGearhulkFactory
 BrimazKingOfOreskosFactory
 BringerOfTheLastGiftFactory
@@ -485,7 +484,6 @@ RazorgrassFieldFactory
 RazorkinHordecallerFactory
 RazorvergeThicketFactory
 RazzleDazzlerFactory
-RealitySmasherFactory
 RecklessBushwhackerFactory
 RecklessLackeyFactory
 ReckonerBankbusterFactory

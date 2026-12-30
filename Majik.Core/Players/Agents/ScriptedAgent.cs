@@ -54,7 +54,7 @@ public sealed class ScriptedAgent : IPlayerAgent
 
     private readonly Queue<PriorityAction> _priorityActions = new();
     private readonly Queue<MulliganDecision> _mulligans = new();
-    private readonly Queue<IReadOnlyList<object>> _targets = new();
+    private readonly Queue<Func<TargetRequest, IReadOnlyList<object>>> _targets = new();
     private readonly Queue<int> _xValues = new();
     private readonly Queue<int> _modes = new();
     private readonly Queue<IReadOnlyList<int>> _modeSets = new();
@@ -96,7 +96,19 @@ public sealed class ScriptedAgent : IPlayerAgent
     public void QueueMulligan(MulliganDecision d) => _mulligans.Enqueue(d);
     public void QueueCardsToBottom(Func<IReadOnlyList<ICard>, IReadOnlyList<ICard>> chooser)
         => _bottomChoices.Enqueue(chooser);
-    public void QueueTargets(IReadOnlyList<object> targets) => _targets.Enqueue(targets);
+    public void QueueTargets(IReadOnlyList<object> targets) => QueueTargetChoice(_ => targets);
+
+    /// <summary>Answer a target prompt using the legal candidates it presents.</summary>
+    public void QueueTargetChoice(Func<TargetRequest, IReadOnlyList<object>> choose) => _targets.Enqueue(choose);
+
+    /// <summary>Answer the next target prompt before the target choices already queued.</summary>
+    public void QueueNextTargets(IReadOnlyList<object> targets)
+    {
+        var queued = _targets.Count;
+        QueueTargets(targets);
+        for (var i = 0; i < queued; i++) _targets.Enqueue(_targets.Dequeue());
+    }
+
     public void QueueX(int x) => _xValues.Enqueue(x);
 
     /// <summary>Drop the answers queued for targets, X and the choices of a battlefield pick, a hand pick and a pick from a list, so a refused
@@ -263,7 +275,7 @@ public sealed class ScriptedAgent : IPlayerAgent
         TargetRequestsSeen.Add(request);
         return Task.FromResult(_targets.Count == 0 && OtherTargets is { } other
             ? other(request)
-            : Pop(_targets, "targets"));
+            : Pop(_targets, "targets")(request));
     }
 
     public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)
