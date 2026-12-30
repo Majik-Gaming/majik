@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shattered Dreams	hash	098bf25fc4df6e3c	
+Shattered Dreams	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Shattered Dreams	1	family:spell-instruction(revealed-hand;target opponent reveals their hand. You choose an artifact card from it. That player discards that card)	Target opponent reveals their hand. You choose an artifact card from it. That player discards that card.

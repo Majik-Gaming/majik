@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gaea's Gift	hash	fd179b3c5d4da684	
+Gaea's Gift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Gaea's Gift	1	family:ordered-steps-spell(put a +1/+1 counter on target creature you control. It gains reach; trample; hexproof; and indestructible until end of turn)	Put a +1/+1 counter on target creature you control. It gains reach, trample, hexproof, and indestructible until end of turn.

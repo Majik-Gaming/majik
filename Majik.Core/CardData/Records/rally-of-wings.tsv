@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rally of Wings	hash	dae51c9b81da1959	
+Rally of Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Rally of Wings	1	family:ordered-steps-spell(untap all creatures you control. Creatures you control with flying get +2/+2 until end of turn)	Untap all creatures you control. Creatures you control with flying get +2/+2 until end of turn.

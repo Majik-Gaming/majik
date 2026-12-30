@@ -215,10 +215,14 @@ public sealed class EntersTriggerLookBackInventoryTests
             return (true, "waiting", countered ? "countered" : "waiting", "", false);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var oracle = SelfAsTilde(name, row.OracleText ?? "");
-        // CR 603.2, 603.6a. The ongoing draw trigger can fire only in the game where this source stayed.
-        // Measure the entry itself before that separate mill trigger is put on the stack.
-        var separateMill = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities
-            .OfType<TriggeredAbilityDef>().Any(frame => frame is { When: TriggerDef.PlayerDraws, Effect: EffectDef.Mill }) == true;
+        // CR 603.2, 603.6a. Measure the entry before a separate trigger reacts to its draw or discard.
+        var triggers = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.OfType<TriggeredAbilityDef>().ToArray() ?? [];
+        var separateMill = triggers.Any(frame => frame is { When: TriggerDef.PlayerDraws, Effect: EffectDef.Mill });
+        var separateDiscard = triggers.Any(frame => frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.PlayersDiscard })
+            && triggers.Any(frame => frame.When is TriggerDef.PlayerDiscards);
+        var hasSeparateTrigger = separateMill || separateDiscard;
+        var needsOpponentLifeLoss = Regex.IsMatch(oracle, EntersSelf + ", if an opponent lost life this turn,", EntersSelf.Options);
+        var needsLifeGain = Regex.IsMatch(oracle, EntersSelf + ", if you gained life this turn,", EntersSelf.Options);
         var simpleDiscard = Regex.IsMatch(oracle, EntersSelf + @", (?:each player discards|discard) a card\.", EntersSelf.Options)
             || separateMill && Regex.IsMatch(oracle, EntersSelf + @", draw a card, then discard a card\.", EntersSelf.Options);
         var randomDiscard = Regex.IsMatch(oracle, EntersSelf + @", discard a card at random\.", EntersSelf.Options);
@@ -314,6 +318,8 @@ public sealed class EntersTriggerLookBackInventoryTests
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Hand, "Lightning Bolt").InstanceId);
         if (returnsColoredCreature)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Stinkweed Imp").InstanceId);
+        if (needsLifeGain && oracle.Contains("return up to one target creature card from your graveyard", StringComparison.Ordinal))
+            t.PreferTargets.Add(t.In(t.Alice, ZoneType.Graveyard, "Grizzly Bears").InstanceId);
         if (needsExtraTarget)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Universal Automaton").InstanceId);
         if (kicked || tapsHost)
@@ -329,7 +335,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             after = Snapshot(t, card, kicked, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
             newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
         }
-        if (separateMill)
+        if (hasSeparateTrigger)
             t.Facade.EventBus.Subscribe<StackObjectResolvedEvent>(e =>
             {
                 if (e.StackObject is TriggeredAbility { Source: var source, Definition.When: TriggerDef.EntersSelf }
@@ -351,6 +357,12 @@ public sealed class EntersTriggerLookBackInventoryTests
         var steps = t.InMain(
             () =>
             {
+                // CR 603.4. Establish the same turn history before the permanent enters in both games.
+                using (t.Facade.Game.EnterScope())
+                {
+                    if (needsOpponentLifeLoss) t.Bob.LoseLife(1);
+                    if (needsLifeGain) t.Alice.GainLife(1);
+                }
                 // CR 400.7. A card the return can find must move from the battlefield during this turn.
                 if (oracle.Contains("if you control no tapped lands, draw a card.", StringComparison.Ordinal))
                     using (t.Facade.Game.EnterScope())
@@ -373,7 +385,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             },
             () =>
             {
-                if (!separateMill) TakeAfter();
+                if (!hasSeparateTrigger) TakeAfter();
                 return null;
             });
         GameCommand? Alice(PromptDto p)

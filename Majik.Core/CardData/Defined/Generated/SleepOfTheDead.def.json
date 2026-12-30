@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SleepOfTheDead", "name": "Sleep of the Dead",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "EscapeDef", "cost": "{2}{U}", "others": 3}],
+    "spell": {
+      "effect": {"$type": "DoesNotUntapNextStep",
+        "who": {"$type": "Target", "slot": 0},
+        "subject": "it", "tapFirst": true
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

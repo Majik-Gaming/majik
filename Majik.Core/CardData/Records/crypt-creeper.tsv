@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crypt Creeper	hash	a3e8e14475be75e0	
+Crypt Creeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie 2/1
+Crypt Creeper	1	family:simple-activation(exile-graveyard;Sacrifice this creature: Exile target card from a graveyard.)	Sacrifice this creature: Exile target card from a graveyard.

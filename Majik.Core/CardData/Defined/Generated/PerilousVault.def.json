@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PerilousVault", "name": "Perilous Vault",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{5}"},
+        "TapSelf",
+        {"$type": "ExileSelf", "printedReference": "this artifact"}
+      ],
+      "effect": {"$type": "Exile", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "And",
+        "operands": ["AnyObject", {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}]
+      }}}}
+    }]
+  }]}
+}

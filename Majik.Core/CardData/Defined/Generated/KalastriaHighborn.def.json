@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "KalastriaHighborn", "name": "Kalastria Highborn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "HasCardSubtype", "subtype": "Vampire"},
+        "to": "Dies", "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{B}"},
+        "then": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "Target", "amount": 2}},
+          {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+        ]}
+      },
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

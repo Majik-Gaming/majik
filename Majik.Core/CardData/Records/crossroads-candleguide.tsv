@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crossroads Candleguide	hash	d00ef13e8f27f6c5	
+Crossroads Candleguide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Scarecrow 3/4
+Crossroads Candleguide	1	family:triggered(watched-event;When ~ enters^ exile up to one target card from a graveyard.)	When this creature enters, exile up to one target card from a graveyard.
+Crossroads Candleguide	2	family:pay-and-tap-for-mana({2};any color;;)	{2}: Add one mana of any color.

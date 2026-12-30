@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bond of Discipline	hash	fe3acbca98f7db7f	
+Bond of Discipline	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Sorcery
+Bond of Discipline	1	family:ordered-steps-spell(tap all creatures your opponents control. Creatures you control gain lifelink until end of turn)	Tap all creatures your opponents control. Creatures you control gain lifelink until end of turn.

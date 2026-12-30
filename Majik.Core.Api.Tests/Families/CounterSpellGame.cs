@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -56,7 +56,8 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         legal.Should().NotBeEmpty($"no sample spell is one that \"{words}\" names");
         if (words.Contains(" unless ", StringComparison.Ordinal)) game.Script(foe).QueueYesNo(false);
         var countered = game.Record<SpellCounteredEvent>();
-        return new(() => string.Join(", ", countered.Where(e => e.Reason != SpellCounterReason.AllTargetsIllegal)
+        return new(() => string.Join(", ", countered.Where(e => e.Reason != SpellCounterReason.AllTargetsIllegal
+                && e.CounteredSpell is Spell spell && spells.Contains(spell))
             .Select(e => Label((Spell)e.CounteredSpell, exiles))), exiles ? $"{legal[0].Card.Name}: Exile" : legal[0].Card.Name)
         {
             Chosen = [legal[0]], Named = [.. legal],

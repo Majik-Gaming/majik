@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arbaaz Mir	hash	d890b8407e75400d	
+Arbaaz Mir	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Legendary Creature — Human Assassin 2/2
+Arbaaz Mir	1	family:triggered(watched-event;Whenever ~ or another nontoken historic permanent you control enters^ ~ deals 1 damage to each opponent and you gain 1 life.)	Whenever Arbaaz Mir or another nontoken historic permanent you control enters, Arbaaz Mir deals 1 damage to each opponent and you gain 1 life.

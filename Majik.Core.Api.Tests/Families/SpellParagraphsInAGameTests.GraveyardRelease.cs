@@ -1,9 +1,12 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Events;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Keywords;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -16,6 +19,12 @@ public sealed partial class SpellParagraphsInAGameTests
     private const string Knights = "Create four 2/2 white Knight creature tokens with vigilance.";
     private const string IndestructibleWithMastery = "Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, creatures you control gain indestructible until end of turn.";
     private const string ExileIfDelirious = "Delirium — If there are four or more card types among cards in your graveyard, exile the top card of your library. You may play it until the end of your next turn.";
+
+    [GeneratedRegex(@"^Counter target spell unless its controller pays (?<cost>\{\d+\})\.$")]
+    private static partial Regex CounterTax();
+
+    [GeneratedRegex(@"^Spell mastery — If there are (?<count>two|three|four) or more instant and/or sorcery cards in your graveyard, scry (?<scry>\d+)\.$")]
+    private static partial Regex MasteryScry();
 
     internal static bool CreatesKnightsThenGrantsIndestructible(string name) => Composes(name)
         && Lines(name).Select(line => line.Text).ToArray() is [Knights, IndestructibleWithMastery];
@@ -32,8 +41,51 @@ public sealed partial class SpellParagraphsInAGameTests
             MakesKnightsBeforeGrantingIndestructible(name, seats),
         [var damage, ExileIfDelirious]
             when damage.EndsWith(" deals 6 damage to target creature.", StringComparison.Ordinal) => BurnsThenExilesTop(name, seats),
+        [var counter, var mastery] when CounterTax().Match(counter) is { Success: true } tax
+            && MasteryScry().Match(mastery) is { Success: true } look =>
+            CountersBeforeMastery(name, seats, tax.Groups["cost"].Value,
+                look.Groups["count"].Value switch { "two" => 2, "three" => 3, _ => 4 },
+                int.Parse(look.Groups["scry"].Value, CultureInfo.InvariantCulture)),
         _ => null,
     };
+
+    private static async Task CountersBeforeMastery(string name, int seats, string tax, int threshold, int scry)
+    {
+        await Play(pay: true, enough: true);
+        await Play(pay: false, enough: false);
+        await Play(pay: false, enough: true);
+        await Play(pay: false, enough: true, leaves: true);
+        await Play(pay: false, enough: true, ownSpell: true);
+
+        async Task Play(bool pay, bool enough, bool leaves = false, bool ownSpell = false)
+        {
+            using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+            var caster = game.Alice;
+            var payer = ownSpell ? caster : game.Players[^1];
+            for (var index = 1; index < threshold; index++)
+                game.Place(caster, "Opt", ZoneType.Graveyard);
+            game.Place(caster, "Forest", ZoneType.Graveyard);
+            game.Place(game.Bob, "Divination", ZoneType.Graveyard);
+            var bait = await ScenarioKit.Cast(game, payer, "Lightning Bolt", "R", game.Bob);
+            var target = game.Services.Stack.Top!;
+            if (pay || ownSpell) game.AddMana(payer, FaceCast.PoolMana(tax));
+            game.Script(payer).QueueYesNo(pay);
+            var scries = game.Record<KeywordActionEvent>();
+            var hits = game.Record<DamageDealtEvent>();
+
+            await ScenarioKit.Cast(game, caster, name, Row(name).ManaCost!, target);
+            // CR 608.2c: the graveyard check happens here, after the counter instruction, and never counts this spell.
+            if (enough && !ownSpell) game.Place(caster, "Divination", ZoneType.Graveyard);
+            if (leaves) await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", target);
+            await game.ResolveAsync();
+
+            Assert.Equal(pay ? 3 : 0, hits.Sum(hit => hit.Amount));
+            Assert.Equal(ZoneType.Graveyard, bait.Zone);
+            Assert.Equal(enough && !leaves ? scry : 0,
+                scries.Where(a => a.Player == caster && a.Action == KeywordActionFamilies.Scry).Sum(a => a.Amount));
+            if (pay) Assert.True(payer.ManaPool.IsEmpty);
+        }
+    }
 
     private static async Task BurnsThenExilesTop(string name, int seats)
     {

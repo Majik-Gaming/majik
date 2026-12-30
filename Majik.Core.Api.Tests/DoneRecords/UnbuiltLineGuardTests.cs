@@ -40,10 +40,8 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
 {
     /// <summary>Shrink-only: words of a text-built card that change nothing when changed, and how the card still does
     /// what they say. Nothing is listed for a part that has no effect: such a card is fixed or refused.</summary>
-    private static readonly Dictionary<string, string> ReadAnotherWay = new(StringComparer.Ordinal)
-    {
-        ["Bone Dragon: without \"other\""] = "the cost never offers the card itself (ExileGraveyardCardsCost's \"another\"): ACardIsNotExiledForItsOwnReturn",
-    };
+    private static readonly IReadOnlyDictionary<string, string> ReadAnotherWay =
+        GuardExpectations.Reasons("unbuilt.read");
 
     /// <summary>Shrink-only (HandBuiltLines.txt): the lines built in code whose only proof is the card's own game,
     /// which nothing compares part by part. No line joins it: <see cref="TheHandBuiltLines_OnlyShrink"/>.</summary>
@@ -81,10 +79,39 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
 
     private static readonly string[] BareKeywords =
     [
-        "Flying", "Vigilance", "Trample", "Haste", "Reach", "Deathtouch", "Lifelink", "Menace", "First strike",
-        "Double strike", "Defender", "Flash", "Indestructible", "Hexproof", "Infect", "Wither", "Prowess", "Convoke",
-        "Changeling", "Shroud", "Exalted", "Devoid", "Fear", "Intimidate", "Shadow", "Flanking", "Undying", "Persist",
-        "Unleash", "Riot", "Melee", "Skulk", "Horsemanship",
+        "Changeling",
+        "Convoke",
+        "Deathtouch",
+        "Defender",
+        "Devoid",
+        "Double strike",
+        "Exalted",
+        "Fear",
+        "First strike",
+        "Flanking",
+        "Flash",
+        "Flying",
+        "Haste",
+        "Hexproof",
+        "Horsemanship",
+        "Indestructible",
+        "Infect",
+        "Intimidate",
+        "Lifelink",
+        "Melee",
+        "Menace",
+        "Persist",
+        "Prowess",
+        "Reach",
+        "Riot",
+        "Shadow",
+        "Shroud",
+        "Skulk",
+        "Trample",
+        "Undying",
+        "Unleash",
+        "Vigilance",
+        "Wither",
     ];
 
     private static bool IsBareKeywordLine(string line) =>
@@ -388,14 +415,18 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
                 return types;
             },
             _ => { });
+        const string rowExample = """unbuilt.read | Bone Dragon: without "other" | null | why the words still work""";
+        GuardExpectations.OnlyShrinks("unbuilt.read", ReadAnotherWay,
+            "Majik.Core.Api.Tests/DoneRecords/UnbuiltLineGuardTests.cs", nameof(ReadAnotherWay), rowExample);
         unread.AddRange(found.Order(StringComparer.Ordinal));
         problems.AddRange(unread.Where(entry => !ReadAnotherWay.ContainsKey(entry))
-            .Select(entry => $"read from the text, and nothing reads this word or part of it: {entry}"));
+            .Select(entry => $"read from the text, and nothing reads this word or part of it: {entry}. {GuardExpectations.Format("unbuilt.read", rowExample)}"));
 
         problems.AddRange(uncounted);
         // A list only shrinks: an entry nothing needs is removed.
         var stale = ReadAnotherWay.Keys.Except(unread).ToList();
-        problems.AddRange(stale.Where(ListedEntry).Select(entry => $"{entry}: listed, and no longer needed"));
+        problems.AddRange(stale.Where(ListedEntry).Select(entry =>
+            $"{entry}: listed, and no longer needed. {GuardExpectations.Format("unbuilt.read", rowExample)}"));
         var notByPart = ownGame.SelectMany(card => card.Value
                 .Where(line => handDefined.Contains(card.Key) || (builtInCode.TryGetValue(card.Key, out var inCode) && inCode.Contains(line)))
                 .Select(line => $"{card.Key}: line {line}"))

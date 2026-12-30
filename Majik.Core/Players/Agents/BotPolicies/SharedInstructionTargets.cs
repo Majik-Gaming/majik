@@ -1,3 +1,4 @@
+using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 
@@ -9,6 +10,8 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         ref object? aim, IEnumerable<object>? ranked)
     {
         if (request.MaxTargets != 1) return null;
+        if (request.MinTargets == 0 && request.CopyRetarget is null
+            && PickOptionalCounterBesideHandReveal(game, self, request) is { } counters) return counters;
         var (effect, _) = TargetEffect.InstructionOf(request.Effect, request, request.RequirementIndex);
         if (request.Effect is EffectDef.Instructions { HasInstructionValue: true } joined) effect = joined;
         else if (request.LegalCandidates is [Player, ..] && effect is null or EffectDef.Sequence)
@@ -39,5 +42,25 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         if (request.MinTargets == 0 && bestValue <= (effect is EffectDef.Instructions optional
                 ? SequenceWorth.Of(optional, game, null, null) : 0)) return [];
         return best is null || bestValue == 0 && effect is EffectDef.Regenerate or EffectDef.RestrictCombat ? null : [best];
+    }
+
+    private static IReadOnlyList<object>? PickOptionalCounterBesideHandReveal(GameContext game, Player self, TargetRequest request)
+    {
+        var (effect, slot) = TargetEffect.PlayerInstruction(game, request);
+        if (effect is not EffectDef.Sequence sequence || !sequence.Steps.Any(step => step is EffectDef.ChooseFromRevealedHand)
+            || sequence.Steps.OfType<EffectDef.PutCounters>().FirstOrDefault(step =>
+                step.Who is Affected.Target { JoinedSource: null } target && target.Slot == slot) is not { } counters)
+            return null;
+
+        Permanent? best = null;
+        var worth = 0;
+        foreach (var permanent in request.LegalCandidates.OfType<Permanent>())
+        {
+            var value = CounterPlacementWorth.Project(permanent, self, counters);
+            if (value <= worth) continue;
+            worth = value;
+            best = permanent;
+        }
+        return best is null ? [] : [best];
     }
 }

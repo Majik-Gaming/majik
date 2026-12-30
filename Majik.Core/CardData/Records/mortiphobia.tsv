@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mortiphobia	hash	2de5ee37c4858032	
+Mortiphobia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment
+Mortiphobia	1	family:simple-activation(exile-graveyard;{1}{B}%2C Discard a card: Exile target card from a graveyard.)	{1}{B}, Discard a card: Exile target card from a graveyard.
+Mortiphobia	2	family:simple-activation(exile-graveyard;{1}{B}%2C Sacrifice this enchantment: Exile target card from a graveyard.)	{1}{B}, Sacrifice this enchantment: Exile target card from a graveyard.
