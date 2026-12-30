@@ -1,0 +1,6 @@
+card	line	proved by	text
+Instruments of War	hash	6c205058dc4c97c4	
+Instruments of War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Instruments of War	1	family:flash(this)	Flash
+Instruments of War	2	family:as-enters-choice(a creature type;this artifact)	As this artifact enters, choose a creature type.
+Instruments of War	3	family:static-bonus(group-clause Creatures you control of the chosen type get +1/+1.)	Creatures you control of the chosen type get +1/+1.

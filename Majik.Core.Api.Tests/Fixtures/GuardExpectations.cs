@@ -15,22 +15,27 @@ internal static class GuardExpectations
 
     // A row of a group no guard reads would be a check nobody runs.
     private static readonly FrozenSet<string> Groups =
-        FrozenSet.Create(StringComparer.Ordinal, "tap.activated", "tap.mana", "unbuilt.read", "unproven.deck", "unproven.cast");
+        FrozenSet.Create(StringComparer.Ordinal, "tap.activated", "tap.mana", "unbuilt.read", "unproven.deck", "unproven.cast",
+            "constructed.trigger", "constructed.later", "constructed.activation");
 
     private static string AnyRow => Format(string.Join(", ", Groups.Order(StringComparer.Ordinal)),
         "unproven.cast | Memory Deluge | null | #4076")
         + " The fields are group, key, JSON value and, for a null value only, the reason.";
 
     private static readonly Lazy<ILookup<string, Row>> Working = new(() =>
-        Read(Ratchet.Working.Read(Path) ?? throw new InvalidOperationException($"Missing {Path}.")));
+        Read(Ratchet.Working.Read(Path) ?? throw new InvalidOperationException($"Missing {Path}. {AnyRow}")));
 
     internal static IEnumerable<Row> Rows(string group) => Working.Value[group];
 
     internal static string Format(string group, string example) =>
         $"{Path}, group {group}. Row: {example} (use tabs between fields).";
 
-    internal static IReadOnlyDictionary<string, string> Reasons(string group, Func<string, string>? key = null) =>
-        Reasons(Rows(group), group, key);
+    internal static IReadOnlyDictionary<string, string> Reasons(string group, Func<string, string>? key = null,
+        StringComparer? comparer = null) =>
+        Reasons(Rows(group), group, key, comparer ?? StringComparer.Ordinal);
+
+    internal static IReadOnlySet<string> Membership(string group, StringComparer comparer) =>
+        Rows(group).Select(row => row.Key).ToFrozenSet(comparer);
 
     internal static void OnlyShrinks(string group, IReadOnlyDictionary<string, string> working,
         string legacyFile, string legacyMember, string example, Func<string, string>? key = null)
@@ -38,7 +43,8 @@ internal static class GuardExpectations
         var rises = Ratchet.Rises(group, tree =>
         {
             if (tree.Read(Path) is { } text)
-                return Reasons(Read(text)[group], group, key).Keys.ToDictionary(key => key, _ => 1, StringComparer.Ordinal);
+                return Reasons(Read(text)[group], group, key, StringComparer.Ordinal).Keys
+                    .ToDictionary(key => key, _ => 1, StringComparer.Ordinal);
 
             // Until the migration is on main, compare the full key and reason from the actual old source.
             var old = LegacyReasons(tree.Read(legacyFile), legacyFile, legacyMember);
@@ -49,13 +55,14 @@ internal static class GuardExpectations
         Assert.True(rises.Count == 0, $"{Format(group, example)} {string.Join(Environment.NewLine, rises)}");
     }
 
-    private static FrozenDictionary<string, string> Reasons(IEnumerable<Row> rows, string group, Func<string, string>? key) =>
+    private static FrozenDictionary<string, string> Reasons(IEnumerable<Row> rows, string group, Func<string, string>? key,
+        StringComparer comparer) =>
         rows.ToFrozenDictionary(row => key?.Invoke(row.Key) ?? row.Key, row =>
         {
             if (row.Value.ValueKind != JsonValueKind.Null || string.IsNullOrWhiteSpace(row.Reason))
                 throw new InvalidOperationException($"{group}/{row.Key} needs a valid key, null payload and a reason. {AnyRow}");
             return row.Reason;
-        }, StringComparer.Ordinal);
+        }, comparer);
 
     internal static (string First, string Second) Pair(string key)
     {
@@ -72,6 +79,7 @@ internal static class GuardExpectations
     internal static ILookup<string, Row> Read(string text)
     {
         var keys = new HashSet<(string Group, string Key)>();
+        var constructedKeys = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var rows = new List<(string Group, Row Row)>();
         foreach (var fields in Ratchet.Rows(text))
         {
@@ -82,7 +90,10 @@ internal static class GuardExpectations
             try
             {
                 using var value = JsonDocument.Parse(fields[2]);
-                rows.Add((fields[0], new(fields[1], value.RootElement.Clone(), fields.Length == 4 ? fields[3] : null)));
+                var row = new Row(fields[1], value.RootElement.Clone(), fields.Length == 4 ? fields[3] : null);
+                if (fields[0].StartsWith("constructed.", StringComparison.Ordinal))
+                    ValidateConstructed(fields[0], row, constructedKeys);
+                rows.Add((fields[0], row));
             }
             catch (JsonException exception)
             {
@@ -90,6 +101,23 @@ internal static class GuardExpectations
             }
         }
         return rows.ToLookup(entry => entry.Group, entry => entry.Row, StringComparer.Ordinal);
+    }
+
+    private static void ValidateConstructed(string group, Row row, Dictionary<string, HashSet<string>> keys)
+    {
+        if (!keys.TryGetValue(group, out var names))
+            keys.Add(group, names = new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        var needsReason = group == "constructed.later";
+        var valid = needsReason
+            ? row.Value.ValueKind == JsonValueKind.Null && !string.IsNullOrWhiteSpace(row.Reason)
+            : row.Value.ValueKind == JsonValueKind.True && row.Reason is null;
+        if (!valid || !names.Add(row.Key))
+        {
+            var example = needsReason ? "constructed.later | Flashback | null | #6320"
+                : group == "constructed.trigger" ? "constructed.trigger | Cascade | true"
+                : "constructed.activation | Crew | true";
+            throw new InvalidOperationException($"Invalid or duplicate {group}/{row.Key}. {Format(group, example)}");
+        }
     }
 
     private static Dictionary<string, string> LegacyReasons(string? text, string file, string member)

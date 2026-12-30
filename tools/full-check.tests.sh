@@ -337,13 +337,15 @@ counted='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.CountedAmount
 catalog='FullyQualifiedName=Majik.Core.Api.Tests.Catalog.CatalogFactGuardTests.TheCatalog_IsCurrent'
 mutants='FullyQualifiedName=Majik.Core.Api.Tests.Families.FamilyMutantCountTests.EveryFamily_GeneratesAtLeastTheMutantsItDid_AndMutatesEveryField'
 taps='FullyQualifiedName=Majik.Core.Api.Tests.TapCostClassGuardTests.EveryImplementedCardWithATapCostIsListed'
+keywords='FullyQualifiedName=Majik.Core.Api.Tests.DeckValidation.UnprovenKeywordsGuardTests.EveryKeywordInEveryRow_HasARealGameTest_OnACardItEnforces'
+constructed='FullyQualifiedName=Majik.Core.Api.Tests.DoneRecords.ConstructedLineGuardTests.EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild'
 offers='FullyQualifiedName=Majik.Core.Api.Tests.Families.TriggerOfferGuardTests.EveryOfferHasADistinctValue'
 pips='FullyQualifiedName=Majik.Core.Api.Tests.OnePipRuleGuardTests.NoAffordabilityBound_ReadsTheManaValue'
 mkdir -p Majik.Core Majik.Core.Api.Tests Majik.DefinitionPack
 echo "$project" >Majik.Core/Majik.Core.csproj
 echo "$project" >Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
 echo "$project" >Majik.DefinitionPack/Majik.DefinitionPack.csproj
-dotnet sln Fixture.sln add Majik.Core.Api.Tests Majik.DefinitionPack >/dev/null
+dotnet sln Fixture.sln add Majik.Core Majik.Core.Api.Tests Majik.DefinitionPack >/dev/null
 git add -A
 git -c user.name=test -c user.email=test@example.invalid commit -q -m guards
 git update-ref refs/remotes/origin/main HEAD
@@ -368,6 +370,29 @@ check "the Api test checks per-card tables and guard traits in one run" "$tables
 check "the guards reuse the changed Api test project's graph output" 1 "$(grep -c . "$work/guard-builds")"
 check "an unrelated Api test leaves out the payment preference guard" 0 "$(guard_run "$payment")"
 rm Majik.Core.Api.Tests/NewGuardTests.cs
+
+mkdir -p Majik.Core/Abilities Majik.Core.Api.Tests/Fixtures
+keyword_table=Majik.Core/Abilities/keyword-enforcement.tsv
+echo 'keyword row' >"$keyword_table"
+check "a production keyword table edit can fail the proof guard" 1 "$(guard_run "$keywords")"
+check "the production keyword table selects the proof guard" "$tables|$keywords" "$(cat "$work/guard-calls")"
+check "the production keyword table builds the reader and tests in one graph" 1 "$(grep -c 'build.slnf' "$work/guard-builds")"
+rm "$keyword_table"
+
+guard_table=Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv
+printf 'constructed.later\tFlashback\tnull\t#1\n' >"$guard_table"
+git add "$guard_table"
+git -c user.name=test -c user.email=test@example.invalid commit -q -m expectations
+git update-ref refs/remotes/origin/main HEAD
+printf 'tap.mana\tCard\ttrue\n' >>"$guard_table"
+check "a tap board leaves out the comparison of every card" 0 "$(guard_run "$constructed")"
+check "and runs the per-card tables alone" "$tables" "$(cat "$work/guard-calls")"
+: >"$guard_table"
+check "a removed constructed row can fail the comparison" 1 "$(guard_run "$constructed")"
+printf 'constructed.trigger\tCascade\ttrue\n' >>"$guard_table"
+check "a constructed row can fail the constructed comparison" 1 "$(guard_run "$constructed")"
+check "the constructed row selects the comparison" "$tables|$constructed" "$(cat "$work/guard-calls")"
+git checkout -q -- "$guard_table"
 
 # Run the inventory for edits to the reader, its input, and the inventory test.
 for path in Majik.Core/Payments/Payment.cs Majik.Core/Definitions/Amount.cs \
@@ -457,9 +482,12 @@ echo '// new test' >Majik.Core.Api.Tests/NewGuardTests.cs
 echo '// offers' >"$offer_file"
 echo '// reads' >Majik.Bot/pick.cs
 echo '// payment preference' >Majik.Core.Api.Tests/PaymentPreferenceGuardTests.cs
+echo 'keyword row' >"$keyword_table"
+printf 'constructed.trigger\tCascade\ttrue\n' >>"$guard_table"
 guard_run >/dev/null
 all=$(cat "$work/guard-calls")
-check "a record, a test and a bot change select every guard" "$tables|$payment|$traits|$sagas|$stars|$taps|$counted|$catalog|$mutants|$offers|$pips" "$all"
+check "changes to every guard input select all guards" \
+    "$tables|$payment|$traits|$sagas|$stars|$taps|$keywords|$constructed|$counted|$catalog|$mutants|$offers|$pips" "$all"
 # A guard added to the script and not selected above would be checked by nothing.
 check "and no guard the script names is left out of that" \
     "$(grep -cE '^ +(add_guard |guards\+=\()[A-Za-z]' "$root/tools/full-check.sh")" "$(tr '|' '\n' <<<"$all" | grep -c .)"
@@ -469,6 +497,8 @@ check "a renamed guard method is named" "$renamed" "$(undeclared "FullyQualified
 moved=Majik.Core.Api.Tests.Moved.GuardTraitTests.EveryGuardClass_CarriesTheGuardTrait
 check "a guard of another namespace is named" "$moved" "$(undeclared "FullyQualifiedName=$moved")"
 rm Majik.Core/CardData/Records/card.tsv Majik.Core.Api.Tests/NewGuardTests.cs Majik.Core.Api.Tests/PaymentPreferenceGuardTests.cs Majik.Bot/pick.cs "$offer_file"
+rm "$keyword_table"
+git checkout -q -- "$guard_table"
 
 # Two worktrees can request a graph for the same project at the same time.
 # This uses the build and guard stand-ins above.

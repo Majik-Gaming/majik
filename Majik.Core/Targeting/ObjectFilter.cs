@@ -781,11 +781,8 @@ public abstract partial record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
-            foreach (var index in scope.View.Board.ExistingBattlefield())
-            {
-                var attached = scope.View.Board.Objects[index];
-                if (attached.AttachedTo == obj.Ref && Attachment.Matches(scope, attached, scope.View.Row(index))) return true;
-            }
+            foreach (var index in scope.View.Board.AttachmentsOf(obj.Ref))
+                if (Attachment.Matches(scope, scope.View.Board.Objects[index], scope.View.Row(index))) return true;
             return false;
         }
 

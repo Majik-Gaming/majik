@@ -2,7 +2,7 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
-internal enum StaticStatusKind { Attacking, NeitherAttackingNorBlocking, OtherTurn }
+internal enum StaticStatusKind { Attacking, NeitherAttackingNorBlocking, OtherTurn, Modified }
 
 public abstract partial record ConditionDef
 {
@@ -14,6 +14,7 @@ public abstract partial record ConditionDef
         {
             StaticStatusKind.Attacking => ObjectFilter.Attacking,
             StaticStatusKind.NeitherAttackingNorBlocking => !(ObjectFilter.Attacking | new ObjectFilter.Blocking()),
+            StaticStatusKind.Modified => ObjectFilter.Modified,
             _ => new ObjectFilter.InAnotherTurn(),
         };
     }

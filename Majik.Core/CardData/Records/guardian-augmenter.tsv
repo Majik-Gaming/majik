@@ -1,0 +1,6 @@
+card	line	proved by	text
+Guardian Augmenter	hash	870e6ad4a7a70f42	
+Guardian Augmenter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Troll Wizard 2/2
+Guardian Augmenter	1	family:flash(this)	Flash
+Guardian Augmenter	2	family:static-bonus(group-clause Commander creatures you control get +2/+2.)	Commander creatures you control get +2/+2.
+Guardian Augmenter	3	family:static-bonus(group-clause Commanders you control have hexproof.)	Commanders you control have hexproof.

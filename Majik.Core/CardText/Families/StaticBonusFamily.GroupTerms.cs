@@ -24,7 +24,8 @@ public sealed partial class StaticBonusFamily
             ObjectFilter.Or(var a, var b) => Reads(a, grantsKeywords) && Reads(b, grantsKeywords),
             ObjectFilter.Not(var a) => Reads(a, grantsKeywords),
             ObjectFilter.WithKeyword => !grantsKeywords,
-            ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Aura } } => true,
+            ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Aura or CardSubtype.Equipment } }
+                or ObjectFilter.IsTappedNow or ObjectFilter.IsModified or ObjectFilter.IsCommander => true,
             ObjectFilter.HasCardType or ObjectFilter.HasCardSupertype or ObjectFilter.HasCardSubtype
                 or ObjectFilter.IsHistoricObject
                 or ObjectFilter.HasColor or ObjectFilter.IsAToken or ObjectFilter.NotTheSource

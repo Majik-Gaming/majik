@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "DalakosCrafterOfWonders", "name": "Dalakos, Crafter of Wonders",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature"], "subtypes": ["Merfolk", "Artificer"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}{C}"],
+        "spendOnly": {
+          "spells": {"$type": "Type", "value": "Artifact"},
+          "abilitiesOf": {"$type": "Type", "value": "Artifact"},
+          "words": "cast artifact spells or activate abilities of artifacts"
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Equipment"}},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Flying"},
+          {"$type": "Keyword", "name": "Haste"}
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -85,7 +85,13 @@ internal static partial class StaticClause
                 { Filter: ObjectFilter.HasCardType { Type: CardType.Creature } } one) return null;
             condition = one.AsFilter();
         }
-        else if (guard is { } when && (condition = ReadGroupCondition(when.Words)) is null) return null;
+        else if (guard is { } when)
+        {
+            if (when.Placement == Placement.Last && each && RecipientStatus(when.Words) is { } status)
+                filter &= status;
+            else if ((condition = ReadGroupCondition(when.Words)) is null)
+                return null;
+        }
 
         var also = match.Groups["also"].Value;
         var bonus = PrintBonus(size?.ToString(), keywords, plural: !each, additional: match.Groups["additional"].Success);

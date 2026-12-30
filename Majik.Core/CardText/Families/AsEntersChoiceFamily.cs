@@ -31,6 +31,7 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
     private static readonly AsEntersChoiceDef Color = AsEntersChoiceDef.OfColor();
     private static readonly AsEntersChoiceDef Type = new();
     private static readonly AsEntersChoiceDef HurtType = new() { AgainstOpponents = true };
+    private static readonly AsEntersChoiceDef HurtEverywhere = new() { AgainstOpponents = true, HurtsOwnCreatures = true };
 
     public AsEntersChoiceFamily() : base(FamilyName, "CR 105.4", "CR 205.2a", "CR 205.3m", "CR 607.2d", "CR 614.1c", "CR 614.12") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=353010826" };
@@ -92,10 +93,18 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
     };
 
     // The bots rank the opponents' types first where the chosen type is hurt (Rule 607.2d: the card's other line says so).
-    public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading) =>
-        Parse(reading)?.What == CreatureTypeWords
-        && PrintedLines.Of(card).Any(line => line.Text.Contains(HurtsTheChosenType, StringComparison.Ordinal))
-            ? Seq.Of<AbilityDef>(HurtType) : Define(reading);
+    public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading)
+    {
+        if (Parse(reading)?.What != CreatureTypeWords) return Define(reading);
+        foreach (var line in PrintedLines.Of(card))
+        {
+            if (line.Text.Contains(HurtsTheChosenType, StringComparison.Ordinal)) return Seq.Of<AbilityDef>(HurtType);
+            if (line.Text.StartsWith("All creatures of the chosen type get -", StringComparison.Ordinal)
+                && StaticClause.ReadGroupBonus(line.Text) is { Size.Values.Toughness: < 0 })
+                return Seq.Of<AbilityDef>(HurtEverywhere);
+        }
+        return Seq.Of<AbilityDef>(Type);
+    }
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
@@ -103,6 +112,8 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
         if (choice == CardName) return new("WithAbility(AsEntersChoiceDef.OfCardName())");
         if (choice == Color) return new("WithAbility(AsEntersChoiceDef.OfColor())");
         if (choice == HurtType) return new("WithAbility(new AsEntersChoiceDef() { AgainstOpponents = true })");
+        if (choice == HurtEverywhere)
+            return new("WithAbility(new AsEntersChoiceDef() { AgainstOpponents = true, HurtsOwnCreatures = true })");
         if (choice == AffectedLinkedFamily.Setter)
             return AbilitySourceCall.Needing(
                 "WithAbility(new AsEntersChoiceDef(ChoiceSlot.Creature, ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl "

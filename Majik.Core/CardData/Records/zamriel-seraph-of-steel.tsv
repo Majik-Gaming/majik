@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zamriel, Seraph of Steel	hash	97e1bc0f2f979e12	
+Zamriel, Seraph of Steel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Legendary Creature — Angel 3/4
+Zamriel, Seraph of Steel	1	family:combat-keyword(flying)	Flying
+Zamriel, Seraph of Steel	2	family:static-bonus(group-clause During your turn%2C equipped creatures you control have indestructible.)	During your turn, equipped creatures you control have indestructible.
