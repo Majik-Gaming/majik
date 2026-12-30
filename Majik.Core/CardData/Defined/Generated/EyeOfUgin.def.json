@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "EyeOfUgin", "name": "Eye of Ugin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 2,
+        "filter": {"$type": "Both",
+          "left": {"$type": "Color", "value": "Colorless"},
+          "right": {"$type": "Subtype", "value": "Eldrazi"}
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{7}"}, "TapSelf"],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "Or", "operands": [
+              {"$type": "HasColor", "color": "White"},
+              {"$type": "HasColor", "color": "Blue"},
+              {"$type": "HasColor", "color": "Black"},
+              {"$type": "HasColor", "color": "Red"},
+              {"$type": "HasColor", "color": "Green"}
+            ]}},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "to": "IntoYourHand"
+        }
+      }
+    ]
+  }]}
+}

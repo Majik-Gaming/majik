@@ -162,6 +162,7 @@ internal static class LandSearchSource
     /// </summary>
     internal static string? Sought(EffectDef.SearchForLands search)
     {
+        if (search.ManaValue is not null || search.Searchers != LibrarySearchers.You || search.SecondArticle) return null;
         var quality = Quality(search.Finds);
         if (quality is null && search.To == FoundLandsGo.TopAfterShuffle)
             quality = search.Finds == ObjectFilter.Any ? "card" : LibrarySearchQuality.Words(search.Finds);
@@ -219,6 +220,13 @@ internal static class LandSearchSource
         return LandQuality.Words(finds) is null ? null : finds;
     }
 
+    /// <summary>The C# of the effect with its mana value bound, which names a quantity of its own.</summary>
+    internal static string WithBound(string effect, string value, bool atLeast)
+    {
+        var member = $"ManaValue = new ManaValueBound({value}, AtLeast: {(atLeast ? "true" : "false")})";
+        return effect.EndsWith(" }", StringComparison.Ordinal) ? $"{effect[..^2]}, {member} }}" : $"{effect} {{ {member} }}";
+    }
+
     /// <summary>The C# of the effect, or null when a filter or a condition of it has no spelling.</summary>
     internal static string? Effect(EffectDef.SearchForLands search, DefinitionSourceWriter? writer = null)
     {
@@ -243,6 +251,8 @@ internal static class LandSearchSource
         if (search.ConditionalShuffle) set.Add("ConditionalShuffle = true");
         if (search.GraveyardFirst) set.Add("GraveyardFirst = true");
         if (search.ThenPutInHand) set.Add("ThenPutInHand = true");
+        if (search.Searchers != LibrarySearchers.You) set.Add($"Searchers = LibrarySearchers.{search.Searchers}");
+        if (search.SecondArticle) set.Add("SecondArticle = true");
         var rest = set.Count == 0 ? "" : $" {{ {string.Join(", ", set)} }}";
         return $"new EffectDef.SearchForLands({finds}, FoundLandsGo.{search.To}){rest}";
     }

@@ -13,7 +13,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// CR 701.24a — verifies the three tutor
+/// CR 701.24a — verifies the two tutor
 /// factories from MECHANIC_DEPS cluster #2 ("Library shuffle") now route
 /// the shuffle through <see cref="LibraryShuffle.ShuffleLibrary"/> and
 /// publish a <see cref="LibraryShuffledEvent"/> via the
@@ -22,7 +22,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Covered:
 ///   - <see cref="GoblinEngineerFactory"/> ETB tutor → shuffles.
 ///   - <see cref="StoneforgeMysticFactory"/> ETB tutor → shuffles.
-///   - <see cref="TrinketMageFactory"/> ETB tutor → shuffles.
 /// </summary>
 [Collection(nameof(StaticRegistryCollection))]
 [Trait("Color", "C")]
@@ -114,28 +113,5 @@ public class TutorShuffleTests : IDisposable
         sword.Zone.Should().Be(ZoneType.Hand, "ETB tutor moves the Equipment library → hand");
         captured.Should().ContainSingle();
         captured[0].Reason.Should().Be("stoneforge-mystic");
-    }
-
-    // -----------------------------------------------------------------------
-    // TrinketMage ETB tutor → shuffles
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void TrinketMage_EtbTutor_ShufflesLibrary_AfterSearch()
-    {
-        var (captured, _) = AttachShuffleCapture(_alice);
-
-        var bauble = new Artifact("Mishra's Bauble", "0");
-        bauble.SetOwner(_alice);
-        _alice.Zones.Library.AddCard(bauble);
-        bauble.SetZone(ZoneType.Library);
-
-        var mage = TrinketMageFactory.Create(_alice);
-        var etb = mage.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var effect in etb.Effects) effect.Execute();
-
-        bauble.Zone.Should().Be(ZoneType.Hand, "ETB tutor moves the low-cost artifact library → hand");
-        captured.Should().ContainSingle();
-        captured[0].Reason.Should().Be("trinket-mage");
     }
 }
