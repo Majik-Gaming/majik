@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Trample</b> — wired as a <see cref="KeywordAbility"/> marker so the
 ///   combat-damage-assignment code (CR 702.19) reads it the same way it
 ///   reads every other printed Trample creature (mirrors
-///   <see cref="BallLightningFactory"/>).
+///   Ball Lightning).
 ///
 /// - <b>"Discard a creature card: Put a +1/+1 counter on this creature."</b>
 ///   — activated ability (CR 602.1). The sole activation cost is a

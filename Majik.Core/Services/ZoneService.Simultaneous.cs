@@ -792,6 +792,7 @@ public partial class ZoneService
         if (Triggers is { } triggers)
         {
             foreach (var occurrence in announcements) triggers.RegisterArrival(occurrence.Moved);
+            effects?.CheckStateTriggers();
             foreach (var occurrence in announcements) triggers.MatchArrivals(occurrence.Moved, occurrence.Sacrifice);
             triggers.ChooseDelayedOccurrences(announcements);
         }

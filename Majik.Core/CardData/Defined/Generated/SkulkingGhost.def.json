@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SkulkingGhost", "name": "Skulking Ghost",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+          "who": "APlayer", "saysWhen": true
+        },
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}}
+      }
+    ]
+  }]}
+}

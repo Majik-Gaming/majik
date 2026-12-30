@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Glitterfang", "name": "Glitterfang",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "End", "wording": "The"},
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+      }
+    ]
+  }]}
+}

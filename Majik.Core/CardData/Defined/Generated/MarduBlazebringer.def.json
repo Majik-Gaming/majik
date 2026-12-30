@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "MarduBlazebringer", "name": "Mardu Blazebringer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Warrior"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature", "saysWhen": true},
+      "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}, "atEndOfCombat": true}
+    }]
+  }]}
+}

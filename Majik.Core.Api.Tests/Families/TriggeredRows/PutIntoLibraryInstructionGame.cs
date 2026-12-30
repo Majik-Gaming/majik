@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -22,11 +23,7 @@ internal sealed class PutIntoLibraryInstructionGame : TriggerInstructionGame
     {
         var move = LibraryMoveObserver.Read(words)!;
         move.Stock(game, you);
-        if (!move.HasTarget)
-        {
-            _targets.AddOrUpdate(game, [source]);
-            return;
-        }
+        if (!move.HasTarget) return;
 
         if (!move.Subject.EndsWith(" graveyard", StringComparison.Ordinal))
         {
@@ -39,6 +36,13 @@ internal sealed class PutIntoLibraryInstructionGame : TriggerInstructionGame
         foreach (var card in targets) game.Script(you).QueueTargets([card]);
     }
 
-    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
-        LibraryMoveObserver.Read(words)!.Watch(game, _targets.GetValue(game, _ => [source]));
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        var move = LibraryMoveObserver.Read(words)!;
+        if (move.HasTarget) return move.Watch(game, _targets.GetValue(game, _ =>
+            throw new InvalidOperationException("No library targets were arranged.")));
+        // CR 400.7, 701.24c: the source can already be gone while its owner's library is still shuffled.
+        var available = source.IsPresentOnBattlefield || source.Zone == ZoneType.Graveyard;
+        return move.Watch(game, available ? [source] : [], source.Owner);
+    }
 }

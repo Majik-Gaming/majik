@@ -1,0 +1,5 @@
+card	line	proved by	text
+Viashino Sandstalker	hash	05215e94177f73cc	
+Viashino Sandstalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Lizard Warrior 4/2
+Viashino Sandstalker	1	family:combat-keyword(haste)	Haste
+Viashino Sandstalker	2	family:triggered(watched-event;At the beginning of the end step^ return ~ to its owner's hand.)	At the beginning of the end step, return this creature to its owner's hand.

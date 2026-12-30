@@ -1,0 +1,4 @@
+card	line	proved by	text
+Straw Golem	hash	99a60c487593fdf2	
+Straw Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact Creature — Golem 2/3
+Straw Golem	1	family:triggered(watched-event;When an opponent casts a creature spell^ sacrifice ~.)	When an opponent casts a creature spell, sacrifice this creature.

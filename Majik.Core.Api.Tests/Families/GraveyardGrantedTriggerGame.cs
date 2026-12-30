@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
@@ -13,6 +14,18 @@ internal static class GraveyardGrantedTriggerGame
         Action afterEvent, bool fires = true)
     {
         var foe = game.Players.First(player => player != you);
+        if (printed is { When: TriggerDef.BecomesTarget, Effect: EffectDef.SacrificeSource })
+        {
+            var spell = SelfBecomesTargetEventGame.Hold(game, foe);
+            var before = game.Services.Triggers.PendingCount;
+            if (!await game.CastAsync(foe, spell, bearer)) return false;
+            var queued = game.Services.Triggers.QueuedSince(before).Any(ability =>
+                ability is TriggeredAbility { Definition.Effect: EffectDef.SacrificeSource } && ability.Source == bearer);
+            afterEvent();
+            await game.ResolveAsync();
+            return queued == fires && bearer.Zone == (fires ? ZoneType.Graveyard : ZoneType.Battlefield);
+        }
+
         var ally = (Permanent)game.Place(you, "Grizzly Bears");
         var opposingCreature = (Permanent)game.Place(foe, "Diregraf Ghoul");
         var power = ally.GetEffectivePower();

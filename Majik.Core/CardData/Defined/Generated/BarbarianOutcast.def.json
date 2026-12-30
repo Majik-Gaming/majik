@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BarbarianOutcast", "name": "Barbarian Outcast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Barbarian", "Beast"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ControlState", "condition": {"$type": "YouControlNone", "filter": {
+        "$type": "HasCardSubtype", "subtype": "Swamp"
+      }}},
+      "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+    }]
+  }]}
+}

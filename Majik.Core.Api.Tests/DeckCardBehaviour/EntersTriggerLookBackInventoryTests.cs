@@ -306,11 +306,16 @@ public sealed class EntersTriggerLookBackInventoryTests
                 Wastes: witness is null ? 20 : 0),
             new Seat(Hand: Hand, Battlefield: oppositeBoard,
                 Graveyard: Graveyard, Library: Library));
-        // CR 113.7a, 603.6a, 603.6c: the entry and departure fire separately. This comparison measures the entry.
+        // CR 113.7a, 603.6a, 603.6c. Measure the entry apart from departure and any life loss for casting Boomerang.
         if (leaveAtOnce)
             t.Facade.Game.Services.Triggers.AddAbilitySuppression(t, ability => ability is TriggeredAbility
             {
-                Source: ICard card, Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.LeavesSelf },
+                Source: ICard card,
+                Program: TriggerProgram.FrameProgram
+                {
+                    Frame: { When: TriggerDef.LeavesSelf }
+                        or { When: TriggerDef.SpellCast { Who: TriggerPlayer.You }, Effect: EffectDef.LoseLife },
+                },
             } && card.Name == name);
         t.KeepOpeningHands = witness is not null;
         if (Regex.IsMatch(oracle, EntersSelf + @"(?: or dies)?, proliferate\.", EntersSelf.Options))

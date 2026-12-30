@@ -12,7 +12,7 @@ namespace Majik.Core.Abilities;
 
 /// <summary>CR 115.7, 603.2c. Each distinct matching permanent is one occurrence within the targeting event.</summary>
 internal sealed class PermanentsBecomeTargetsCondition(ObjectFilter what, Player builtFor, bool self,
-    TriggerPlayer who, bool spellOnly, bool firstEachTurn = false) : ITriggerCondition
+    TriggerPlayer who, bool spellOnly, bool firstEachTurn = false, bool enchantedCreature = false) : ITriggerCondition
 {
     public Type EventType => typeof(TargetsChosenEvent);
 
@@ -33,10 +33,12 @@ internal sealed class PermanentsBecomeTargetsCondition(ObjectFilter what, Player
         if (firstEachTurn)
             return chosen.FirstOfTurn(bearer, byTargetingController: who == TriggerPlayer.You) ? 1 : 0;
         var targets = chosen.Targets;
-        if (self)
+        if (self || enchantedCreature)
         {
+            var watched = enchantedCreature ? bearer.AttachedTo : bearer;
+            if (watched is null || enchantedCreature && !watched.IsEffectivelyCreature()) return 0;
             for (var i = 0; i < targets.Count; i++)
-                if (targets[i] is Target { TargetObject: Permanent permanent } && ReferenceEquals(permanent, bearer))
+                if (targets[i] is Target { TargetObject: Permanent permanent } && ReferenceEquals(permanent, watched))
                     return 1;
             return 0;
         }

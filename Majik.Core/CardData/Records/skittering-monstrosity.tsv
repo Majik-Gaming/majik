@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skittering Monstrosity	hash	be4667caf92ed72a	
+Skittering Monstrosity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Horror 5/5
+Skittering Monstrosity	1	family:triggered(watched-event;When you cast a creature spell^ sacrifice ~.)	When you cast a creature spell, sacrifice this creature.

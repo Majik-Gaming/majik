@@ -20,6 +20,7 @@ internal sealed class DestroyKindsInstructionGame : TriggerInstructionGame
     private const string Opposing = "destroy all creatures your opponents control";
     private const string CannotRegenerate = "destroy all nonland permanents. They can't be regenerated";
     private const string Bounded = "exile each creature with mana value 2 or less";
+    private const string Goblins = "destroy all Goblins";
     private const string Victim = "Sweep creature fixture";
     private const string Survivor = "Sweep creature survivor";
 
@@ -35,10 +36,11 @@ internal sealed class DestroyKindsInstructionGame : TriggerInstructionGame
         }
 
         var foe = game.Players.Last(player => player != you);
-        if (words == ExileNightmares)
+        if (words is ExileNightmares or Goblins)
         {
-            Creature(game, you, Victim, "{2}", CardSubtype.Nightmare);
-            Creature(game, foe, Victim, "{2}", CardSubtype.Nightmare);
+            var subtype = words == Goblins ? CardSubtype.Goblin : CardSubtype.Nightmare;
+            Creature(game, you, Victim, "{2}", subtype);
+            Creature(game, foe, Victim, "{2}", subtype);
             Creature(game, foe, Survivor, "{2}");
             return;
         }
@@ -79,7 +81,7 @@ internal sealed class DestroyKindsInstructionGame : TriggerInstructionGame
         {
             var board = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView).OfType<Permanent>().ToArray();
             var group = board.Where(card => card.Name == Victim).ToArray();
-            Assert.Equal(words == ExileNightmares ? 2 : 1, group.Length);
+            Assert.Equal(words is ExileNightmares or Goblins ? 2 : 1, group.Length);
             // An attacking seat may have untapped since Arrange. Tap the witness at the resolution boundary.
             if (words == Tapped) Assert.Single(group).Tap();
             var survivor = board.SingleOrDefault(card => card.Name == Survivor);
@@ -92,9 +94,10 @@ internal sealed class DestroyKindsInstructionGame : TriggerInstructionGame
         }
 
         var victims = game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards()).OfType<Permanent>()
-            .Where(card => card.Name == "Sweep fixture" || card.Name == "Fixture Trinket"
-                || words == Lands && card.Name is "Plains" or "Mountain").ToArray();
-        Assert.Equal(words == Lands ? 2 : 3, victims.Length);
+            .Where(card => words == Lands ? card.HasType(CardType.Land)
+                : card.Name is "Sweep fixture" or "Fixture Trinket").ToArray();
+        if (words == Lands) Assert.True(victims.Length >= 2);
+        else Assert.Equal(3, victims.Length);
         return times => Assert.All(victims, victim => Assert.Equal(
             times == 0 ? ZoneType.Battlefield : ZoneType.Graveyard, victim.Zone));
     }
