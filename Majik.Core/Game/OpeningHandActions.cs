@@ -1,12 +1,11 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
-using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
-using Majik.Core.StateMachine;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Game;
@@ -42,8 +41,11 @@ internal sealed class OpeningHandActions(
         if (actions.Select(entry => entry.Card.Name).Distinct(StringComparer.Ordinal).Skip(1).Any())
         {
             var order = await decisions.Ask(new ChooseOrder<ICard>(seat,
-                new DecisionContext(DecisionReason.OpeningHandOrder, "Order your opening-hand actions"),
+                new DecisionContext(DecisionReason.OpeningHandOrder, "Order your opening-hand actions")
+                { Origin = ChoiceOrigin.EachPlayer },
                 actions.Select(entry => entry.Card).Distinct().ToList()), ct).ConfigureAwait(false);
+            // CR 800.4f: an interrupted choice of a departed player has no answer.
+            if (order is null) return;
             var at = order.Select((card, index) => (card, index)).ToDictionary(entry => entry.card, entry => entry.index);
             actions = actions.OrderBy(entry => at.GetValueOrDefault(entry.Card, int.MaxValue)).ToList();
         }
@@ -51,13 +53,14 @@ internal sealed class OpeningHandActions(
         foreach (var (card, action) in actions)
         {
             // CR 800.4a: a player who left during a question takes nothing more.
-            if (seat.HasLost) return;
+            if (seat.HasLost || seat.Game is { } game && game.NextInTurnOrder(seat) is null) return;
             if (card.Zone != ZoneType.Hand) continue;
             var placing = action.Effect is null;
             if (!await decisions.Ask(new YesNo(seat, new DecisionContext(DecisionReason.May, placing
                     ? $"Begin with {card.Name} on the battlefield?"
                     : $"Reveal {card.Name} from your opening hand?")
                 {
+                    Origin = ChoiceOrigin.EachPlayer,
                     Intent = placing ? BotIntent.OpeningHandLeyline : BotIntent.CardAdvantage,
                     SourceName = card.Name,
                 }), ct).ConfigureAwait(false) || seat.HasLost)
@@ -73,9 +76,16 @@ internal sealed class OpeningHandActions(
                 continue;
             }
 
-            _reveals.Add(HandReveals.RevealToAll([card]));
+            _reveals.Add(HandReveals.ShowUntilFirstTurn(card));
             await bus.PublishAsync(new CardRevealedEvent(card, seat, ZoneType.Hand, card.Name)).ConfigureAwait(false);
-            Schedule(seat, card, action);
+            if (triggers is not null && seat.IsInGame)
+            {
+                var program = new TriggerProgram.OpeningHandProgram(action.Moment, action.Effect!,
+                    $"{card.Name}: opening-hand reveal");
+                var context = ResolutionContext.For(seat, agent, contextFor(seat), chosenTargets: null, ct);
+                triggers.RegisterDelayed(program.Build(DelayedObjectOperands.Capture(context, card, About.NoObject),
+                    seat, identity: null));
+            }
         }
     }
 
@@ -83,21 +93,5 @@ internal sealed class OpeningHandActions(
     {
         foreach (var reveal in _reveals) reveal.Dispose();
         _reveals.Clear();
-    }
-
-    // CR 603.7b: the delayed ability triggers once, the next time its moment comes.
-    private void Schedule(Player revealer, ICard card, OpeningHandActionDef action)
-    {
-        ITriggerCondition condition = action.Moment switch
-        {
-            OpeningHandMoment.YourFirstUpkeep => Triggers.OnStepBegin(revealer, StepStateType.Upkeep),
-            OpeningHandMoment.YourFirstMainPhase => Triggers.OnStepBegin(revealer, StepStateType.PreCombatMain),
-            OpeningHandMoment.TheFirstUpkeep =>
-                new EventTriggerCondition<StepStartedEvent>(static (e, _) => e.StepType == StepStateType.Upkeep),
-            _ => throw new InvalidOperationException($"{card.Name}: {action.Moment} schedules nothing."),
-        };
-        var effect = action.Effect!;
-        triggers?.RegisterDelayed(new DelayedTriggeredAbility(card, revealer, condition, About.NoObject,
-            effects: [new Effect($"{card.Name}: opening-hand reveal", resolution => effect.Resolve(new EffectContext(resolution, card)))]));
     }
 }

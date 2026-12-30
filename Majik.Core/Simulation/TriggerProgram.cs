@@ -223,6 +223,26 @@ internal abstract partial record TriggerProgram
         }
     }
 
+    // CR 103.6b, 500.2, 603.7b, 605.5a. These step triggers use the stack even if they add mana.
+    // Only the instruction and timing belong to the program. The copy supplies
+    // the revealing player and source object. The first main phase actually reached counts (CR 505.1a).
+    internal sealed record OpeningHandProgram(OpeningHandMoment Moment, EffectDef Instruction, string Text)
+        : DelayedObjectProgram(default, Text)
+    {
+        protected override ITriggerCondition Waits(Player controller) => Moment switch
+        {
+            OpeningHandMoment.YourFirstUpkeep => Triggers.OnStepBegin(controller, StepStateType.Upkeep),
+            OpeningHandMoment.YourFirstMainPhase =>
+                new EventTriggerCondition<StepStartedEvent>((e, _) => e.Player == controller && e.StepType.IsMain()),
+            OpeningHandMoment.TheFirstUpkeep =>
+                new EventTriggerCondition<StepStartedEvent>(static (e, _) => e.StepType == StepStateType.Upkeep),
+            _ => throw new InvalidOperationException($"{Moment} schedules no opening-hand trigger."),
+        };
+
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
+            Instruction.Resolve(new EffectContext(ctx, ctx.SourceCard));
+    }
+
     internal sealed record EndOfCombatExileProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)
     {
         protected override StepStateType Step => StepStateType.EndOfCombat;

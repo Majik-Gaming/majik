@@ -82,7 +82,10 @@ public sealed class OpeningHandActionsInAGameTests
             var prompt = Read(p);
             if (prompt.Kind is not ("yesno" or "Order")) return;
             asked.Add(prompt);
-            shownToAliceAt.Add((prompt, HandSeen(t.Facade, t.Alice, t.Bob)));
+            var seen = HandSeen(t.Facade, t.Alice, t.Bob);
+            shownToAliceAt.Add((prompt, seen));
+            foreach (var viewer in t.Facade.Seats.Where(seat => seat != t.Bob && seat != t.Alice))
+                HandSeen(t.Facade, viewer, t.Bob).Should().Equal(seen);
         };
         List<string>? seenOnTurnOne = null;
         await t.RunAsync(
@@ -125,11 +128,12 @@ public sealed class OpeningHandActionsInAGameTests
 
         var events = new List<GameEvent>();
         t.Facade.EventBus.SubscribeAll(events.Add);
-        var seenByAlice = new List<string>();
+        var seenByOthers = new List<string>();
         var declinedWasAsked = false;
         t.Observe = p =>
         {
-            seenByAlice.AddRange(HandSeen(t.Facade, t.Alice, t.Bob));
+            foreach (var viewer in t.Facade.Seats.Where(seat => seat != t.Bob))
+                seenByOthers.AddRange(HandSeen(t.Facade, viewer, t.Bob));
             declinedWasAsked |= p.YesNoView?.SourceCardName == declined;
             t.YesNoAnswer = p.YesNoView?.SourceCardName != declined;
         };
@@ -147,7 +151,7 @@ public sealed class OpeningHandActionsInAGameTests
         t.Problems.Should().BeEmpty();
         declinedWasAsked.Should().BeTrue("a card is declined by answering its own question");
         kept.Should().NotBeNull("a declined card stays in the hand");
-        seenByAlice.Should().NotContain(declined);
+        seenByOthers.Should().NotContain(declined);
         before!.OfType<CardRevealedEvent>().Should().NotContain(e => e.Card.Name == declined);
         foreach (var viewer in t.Facade.Seats.Where(seat => seat != t.Bob))
             before!.Select(e => EventPayloadBuilder.Build(e, viewer, null).GetRawText())
