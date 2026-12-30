@@ -8,7 +8,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed partial class ConniveKeywordGame : FixedKeywordGame
 {
-    [GeneratedRegex(@"^(?<subject>.+) connives?(?: (?<count>[0-9]+))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?<subject>.+) connives?(?: (?<count>[0-9]+)| (?<deaths>X, where X is the number of creatures that died this turn))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Shape();
 
     internal override string Id => "connive";

@@ -66,7 +66,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override bool AcceptsCost(CostDef cost) =>
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
             || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost) || ActivationCostRows.Placement.Accepts(cost)
-            || PaysTokenBatchX(cost);
+            || ActivationCostRows.Life.Accepts(cost) || PaysTokenBatchX(cost);
 
     private protected override bool AcceptsCondition(ConditionDef condition) => true;
 
@@ -98,6 +98,10 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     private protected override bool Accepts(ActivatedAbilityDef frame)
     {
+        if (frame.Costs.Any(ActivationCostRows.Life.Accepts))
+            return SimpleInstructionRows.Of(frame)?.Partition == SimpleInstructionRows.Draw
+                && frame.Costs is [CostDef.Life] or [CostDef.Mana, CostDef.Life];
+
         if (SimpleInstructionRows.Of(frame) is not { } row) return Exposed(frame) is not null;
         var sweepsByX = frame.Effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;
         // CR 107.3a: an X of the cost is the X the instruction reads, and the other way round.

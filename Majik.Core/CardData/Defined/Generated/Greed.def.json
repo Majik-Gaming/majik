@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Greed", "name": "Greed",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}"}, {"$type": "Life", "amount": 2}],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

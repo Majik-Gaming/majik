@@ -1,0 +1,5 @@
+card	line	proved by	text
+Transformative Commons	hash	94449331992095c7	
+Transformative Commons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Transformative Commons	1	family:enters-tapped-unless-you-control(a planeswalker)	This land enters tapped unless you control a planeswalker.
+Transformative Commons	2	family:tap-for-mana(G or U)	{T}: Add {G} or {U}.

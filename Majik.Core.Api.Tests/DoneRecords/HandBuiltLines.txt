@@ -1,11 +1,8 @@
 Adriana, Captain of the Guard: line 2
 Akki Drillmaster: line 1
 All Is Dust: line 1
-Arena of Glory: line 1
-Arena of Glory: line 3
 Atog: line 1
 Aven Trooper: line 2
-Badgermole Cub: line 1
 Bloodthrone Vampire: line 1
 Boa Constrictor: line 1
 Bound in Gold: line 2
@@ -27,7 +24,6 @@ Cloud Key: line 1
 Cloud Key: line 2
 Conjurer's Bauble: line 1
 Containment Construct: line 1
-Cori-Steel Cutter: line 2
 Cryptcaller Chariot: line 2
 Cunning Wish: line 1
 Cursed Totem: line 1
@@ -52,11 +48,8 @@ Eidolon of the Great Revel: line 1
 Endurance: line 3
 Eye of Ugin: line 2
 False Dawn: line 1
-Field of the Dead: line 3
 Fledgling Imp: line 1
 Fury: line 2
-Gingerbread Cabin: line 1
-Gingerbread Cabin: line 2
 Glory to the Empire!: line 1
 Glory to the Empire!: line 2
 Gratuitous Violence: line 1
@@ -95,9 +88,6 @@ Leyline of the Guildpact: line 2
 Leyline of the Guildpact: line 3
 Living Wish: line 1
 Lotus Cobra: line 1
-Lunar Convocation: line 1
-Lunar Convocation: line 2
-Lunar Convocation: line 3
 Magmatic Channeler: line 1
 Magmatic Channeler: line 2
 Magus of the Moon: line 1
@@ -133,7 +123,6 @@ Soul-Guide Lantern: line 1
 Soul-Guide Lantern: line 2
 Splinter Twin: line 2
 Spreading Seas: line 3
-Spymaster's Vault: line 3
 Stormbreath Dragon: line 1
 Stormbreath Dragon: line 2
 Stormbreath Dragon: line 3
@@ -165,5 +154,3 @@ Wall of Frost: line 2
 Warping Wail: line 1
 Whiptongue Hydra: line 2
 Whir of Invention: line 2
-Yawgmoth, Thran Physician: line 2
-Yawgmoth, Thran Physician: line 3

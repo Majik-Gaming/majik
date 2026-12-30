@@ -126,7 +126,10 @@ public static class EarthbendAction
         var operands = resolution is null
             ? new DelayedObjectOperands(source, about, (source.Ref, source.MdfcState?.TransformCount), ExpiresAtCleanup: false)
             : DelayedObjectOperands.Capture(resolution, source, about);
-        (services?.Triggers ?? controller.Game?.Services.Triggers ?? triggers ?? TriggerManagerRegistry.Get())?
-            .RegisterDelayed(new Simulation.TriggerProgram.EarthbendReturnProgram().Build(operands, controller, identity: null));
+        var manager = services?.Triggers ?? controller.Game?.Services.Triggers ?? triggers ?? TriggerManagerRegistry.Get();
+        if (manager is null) return;
+        manager.RegisterDelayed(new Simulation.TriggerProgram.EarthbendReturnProgram().Build(operands, controller, identity: null));
+        // CR 701.66b. The action is recorded when its delayed ability is created.
+        controller.Bus?.Publish(new KeywordActionEvent(KeywordActionFamilies.Earthbend, controller, n, land, about.Named[0].Ref));
     }
 }

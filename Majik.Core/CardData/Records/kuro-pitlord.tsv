@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kuro, Pitlord	hash	0ffbc854d9b46ca6	
+Kuro, Pitlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B}{B}{B} Legendary Creature — Demon Spirit 9/9
+Kuro, Pitlord	1	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {B}{B}{B}{B}.)	At the beginning of your upkeep, sacrifice Kuro unless you pay {B}{B}{B}{B}.
+Kuro, Pitlord	2	family:pump-activation(target;Pay 1 life: Target creature gets -1/-1 until end of turn.)	Pay 1 life: Target creature gets -1/-1 until end of turn.

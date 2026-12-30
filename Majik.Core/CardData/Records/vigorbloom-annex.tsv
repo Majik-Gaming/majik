@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vigorbloom Annex	hash	9ff08601a8b4447d	
+Vigorbloom Annex	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Vigorbloom Annex	1	family:enters-tapped-unless-you-control(a planeswalker)	This land enters tapped unless you control a planeswalker.
+Vigorbloom Annex	2	family:tap-for-mana(G or W)	{T}: Add {G} or {W}.

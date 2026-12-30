@@ -13,7 +13,7 @@ public abstract partial record QuantityDef
     internal enum TurnFact
     {
         CreatureDeaths, Departures, OpponentLifeLost, SpellsCast, OtherSpellsCast,
-        Attackers, YourAttackers, CardsDrawn, CardsDiscarded, InstantOrSorcerySpellsCast, NoncreatureSpellsCast,
+        Attackers, YourAttackers, CardsDrawn, CardsDiscarded, InstantOrSorcerySpellsCast, NoncreatureSpellsCast, YourLifeLost,
     }
 
     /// <summary>Read only the existing turn record (CR 700.4, 601.2i, 119.3). Life gained is <see cref="LifeGainedThisTurn"/>;
@@ -41,6 +41,7 @@ public abstract partial record QuantityDef
                 TurnFact.NoncreatureSpellsCast => turn.NoncreatureSpellsCastByPlayer(you),
                 TurnFact.Departures => turn.PermanentsLeftByController(you),
                 // Life already lost this turn still counts after an opponent leaves (CR 800.4i).
+                TurnFact.YourLifeLost => you.LifeLostThisTurn,
                 TurnFact.OpponentLifeLost => game.Players.Where(p => game.AreOpponents(you.Id, p.Id)).Sum(p => p.LifeLostThisTurn),
                 TurnFact.SpellsCast when OtherColor != SpellColors.None => turn.SpellsCast.Count(
                     cast => cast.Caster == you.Id && cast.Spell != source && (cast.Colors & OtherColor) != 0),

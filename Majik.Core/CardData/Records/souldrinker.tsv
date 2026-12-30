@@ -1,0 +1,4 @@
+card	line	proved by	text
+Souldrinker	hash	9623c981ad18e2b6	
+Souldrinker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Spirit 2/2
+Souldrinker	1	family:put-counters-activation(Pay 3 life;1;this)	Pay 3 life: Put a +1/+1 counter on this creature.

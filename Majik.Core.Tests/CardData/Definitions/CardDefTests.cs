@@ -538,19 +538,11 @@ public class CardDefTests
     [Fact]
     public void SourceGen_DispatchesDefineWithCreateShim_ThroughShim()
     {
-        // BadgermoleCubFactory has BOTH Define() and Create(Player) (typed
-        // shim). The generator MUST prefer Create(Player) — we verify by
-        // checking the dispatcher's arm returns a Creature with the
-        // expected shape.
-        var card = global::Majik.Core.CardData.NamedCardFactory.Create(
-            "Badgermole Cub", _alice);
+        // Berserk's shim adds the timing restriction to the shell made by Define().
+        var card = (Instant)global::Majik.Core.CardData.NamedCardFactory.Create("Berserk", _alice);
 
-        card.Should().BeOfType<Creature>();
-        var cub = (Creature)card;
-        cub.Name.Should().Be("Badgermole Cub");
-        cub.BasePower.Should().Be(2);
-        cub.BaseToughness.Should().Be(2);
-        // Printed type line is "Badger Mole": two creature types (CR 205.3m).
-        cub.Subtypes.Should().BeEquivalentTo(new[] { CardSubtype.Badger, CardSubtype.Mole });
+        card.Name.Should().Be("Berserk");
+        card.ManaCost.Should().Be("{G}");
+        card.CastTimingRestriction.Should().NotBeNull();
     }
 }

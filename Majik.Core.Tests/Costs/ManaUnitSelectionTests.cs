@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -46,7 +47,7 @@ public class ManaUnitSelectionTests
     /// <summary>Arena's exert {R}{R} in the pool, then a plain {R}.</summary>
     private void FloatExertAndPlainRed()
     {
-        var arena = OnBattlefield(ArenaOfGloryFactory.Create(_alice));
+        var arena = OnBattlefield((Land)NamedCardFactory.Create("Arena of Glory", _alice));
         _alice.AddManaToPool(ManaCost.Parse("R"));
         Activate(arena, a => a.Rider is not null);
         _alice.AddManaToPool(ManaCost.Parse("R"));

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "NihilisticGlee", "name": "Nihilistic Glee",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{B}"}, {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "Target", "amount": 1}},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]},
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, {"$type": "Life", "amount": 2}],
+        "effect": {"$type": "Draw", "count": 1},
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "PlayerCount", "who": "You", "measure": "Hand", "comparison": "None", "count": 0}
+        },
+        "flavorWord": "Hellbent"
+      }
+    ]
+  }]}
+}

@@ -21,7 +21,8 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
         var action = FixedKeywordWords.Read(words)!;
-        var target = action.Target is null ? null : (Permanent)Put(game, casters[0], "Grizzly Bears");
+        var target = action.Target is null ? null
+            : (Permanent)Put(game, casters[0], action.Target == "land you control" ? "Forest" : "Grizzly Bears");
         foreach (var seat in casters.Distinct())
         {
             action.Arrange(game, seat);

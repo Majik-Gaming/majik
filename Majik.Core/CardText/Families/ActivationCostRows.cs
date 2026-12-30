@@ -56,6 +56,9 @@ internal static class ActivationCostRows
         new("remove-counters", static cost => cost is CostDef.RemoveCounters),
     ];
 
+    // CR 119.4. A fixed life payment is admitted where both the cost and the instruction have a game.
+    internal static readonly ActivationCostRow Life = new("life", static cost => cost is CostDef.Life { Amount: > 0 });
+
     // CR 701.9a, 602.2b. The hand frame pays with the source itself.
     internal static readonly ActivationCostRow DiscardSelf = new("discard-self", static cost => cost is CostDef.DiscardSelf);
 

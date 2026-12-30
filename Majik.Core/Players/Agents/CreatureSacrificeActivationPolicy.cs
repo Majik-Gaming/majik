@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -218,9 +216,7 @@ public static class CreatureSacrificeActivationPolicy
             gives.AddRange(SacrificeTradePolicy.LeastValuableFirst(other.EligiblePermanents(self).Except(gives), ability.Source)
                 .Take(other.SacrificeCount));
         var given = gives.Sum(SacrificeTradePolicy.CostOfGivingUp);
-        var life = ability.Costs.OfType<AdditionalCost>()
-            .Where(c => c.CostType == AdditionalCostType.PayLife)
-            .Sum(c => LifeOf(c.Description));
+        var life = BotLifePolicy.ActivationLifePaidBy(ability, self);
         var floored = life > 0 && self.LifeTotal - life < LifeFloor;
         var gain = SacrificeGain.OfAbility(ability, cost, self, players, eligible, out aim);
         if (gain == int.MinValue || (gain is not >= SacrificeGain.Win
@@ -232,9 +228,4 @@ public static class CreatureSacrificeActivationPolicy
     private static IReadOnlyList<Permanent> InPaymentOrder(ISacrificeChoiceCost cost, IActivatedAbility ability, Player self) =>
         cost is SacrificeFilteredCost { ReturnSacrificedUnder: not null } ? cost.EligiblePermanents(self)
             : SacrificeTradePolicy.LeastValuableFirst(cost.EligiblePermanents(self), ability.Source);
-
-    private static int LifeOf(string? description) =>
-        Regex.Match(description ?? "", @"\d+") is { Success: true } m
-            ? int.Parse(m.Value, CultureInfo.InvariantCulture)
-            : 1;
 }

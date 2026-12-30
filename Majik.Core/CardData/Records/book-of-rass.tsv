@@ -1,0 +1,4 @@
+card	line	proved by	text
+Book of Rass	hash	d6cc20cc815104bf	
+Book of Rass	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact — Book
+Book of Rass	1	family:simple-activation(draw;{2}%2C Pay 2 life: Draw a card.)	{2}, Pay 2 life: Draw a card.

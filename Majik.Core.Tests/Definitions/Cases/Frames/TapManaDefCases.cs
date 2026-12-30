@@ -23,6 +23,8 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
         new TapManaDef(Seq.Of("{G}{G}{G}"), Tap: false, MaterialCost: new CostDef.TapPermanents(3, "Elves")),
         new TapManaDef(Seq.Of("{B}"), new CostDef.Mana("{R}"), Tap: false),
         new TapManaDef(Seq.Of("{B}"), new CostDef.Mana("{R}"), Tap: false, OnceEachTurn: true),
+        new TapManaDef(Seq.Of("{R}{R}"), new CostDef.Mana("{R}"),
+            Rider: new ManaRiderDef.HasteForCreatureSubtype(), Exert: true),
         new TapManaDef(Seq.Of("{R}{R}{R}"), new CostDef.Mana("{R}"), SacrificeSelf: true, Tap: false),
         new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}"),
             DoubleOutputIf: new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))),

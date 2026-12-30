@@ -137,11 +137,9 @@ internal static class ConstructedEntryReplacements
 
         // A check land: one permanent of the two types, in the printed order. A build from text still holds a
         // predicate, which the boards below probe.
-        if (YouControl.Read(row, line.RecordText) is { } either && live.Condition is PermanentsControlled)
-        {
-            var named = either.Parameters.Split(" or ").Select(Enum.Parse<CardSubtype>).ToArray();
-            return live.Condition.Equals(EntersTappedUnlessYouControlFamily.Ability(named[0], named[1]).Condition);
-        }
+        if (YouControl.Read(row, line.RecordText) is { } controlled && live.Condition is PermanentsControlled
+            && YouControl.Define(controlled) is [EntersTappedUnlessDef entry])
+            return live.Condition.Equals(entry.Condition);
 
         if (Opponents.Read(row, line.RecordText) is { } players)
             return Equals(live.Condition, new OpponentsAtLeast(int.Parse(players.Parameters, CultureInfo.InvariantCulture)));

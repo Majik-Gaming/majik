@@ -5,6 +5,11 @@ namespace Majik.Core.CardText.Families;
 /// <summary>Joins two conditions, including two singular subjects sharing a printed predicate.</summary>
 public sealed class JoinedConditionFamily : INodeFamily<ConditionDef.Joined>
 {
+    private const string GainedAndLostLife = "You gained and lost life this turn";
+    private static readonly ConditionDef.Joined BothLifeChanges = new(
+        new ConditionDef.CountAtLeast(new QuantityDef.LifeGainedThisTurn(), 1),
+        new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.YourLifeLost), 1), Either: false);
+
     private const string PluralVerb = " are ";
     private const string SingularVerb = " is ";
 
@@ -21,6 +26,7 @@ public sealed class JoinedConditionFamily : INodeFamily<ConditionDef.Joined>
     public ConditionDef.Joined? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
+        if (text == GainedAndLostLife) return BothLifeChanges;
         foreach (var conjunction in (ReadOnlySpan<string>)[" or ", " and "])
         {
             for (var at = text.IndexOf(conjunction, StringComparison.Ordinal); at > 0;
@@ -43,6 +49,7 @@ public sealed class JoinedConditionFamily : INodeFamily<ConditionDef.Joined>
 
     public string Render(ConditionDef.Joined node, IRenderer renderer)
     {
+        if (node == BothLifeChanges) return GainedAndLostLife;
         var left = renderer.Render(NodeKind.Condition, node.Left);
         var right = renderer.Render(NodeKind.Condition, node.Right);
         var conjunction = node.Either ? " or " : " and ";

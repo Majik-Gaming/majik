@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 
 namespace Majik.Core.Players.Agents;
 
@@ -27,10 +28,13 @@ namespace Majik.Core.Players.Agents;
 /// </summary>
 public static class ProliferateActivationPolicy
 {
-    /// <summary>Whether <paramref name="ability"/> only proliferates.</summary>
+    /// <summary>Whether this policy owns the decision for <paramref name="ability"/>. The sacrifice policy judges
+    /// abilities that give up a chosen permanent, including the value of their proliferate effect.</summary>
     public static bool OnlyProliferates(IActivatedAbility ability) =>
-        ability is ActivatedAbility a && a.Effects.Count > 0
-        && a.Effects.All(e => e is Majik.Core.Primitives.ProliferateEffect);
+        ability is ActivatedAbility a && (a.Definition is ActivatedAbilityDef frame
+            ? frame.Effect is EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate }
+            : a.Effects.Count > 0 && a.Effects.All(e => e is Majik.Core.Primitives.ProliferateEffect))
+        && !a.Costs.Any(cost => cost is ISacrificeChoiceCost);
 
     /// <summary>
     /// Whether <paramref name="self"/> should activate <paramref name="ability"/>

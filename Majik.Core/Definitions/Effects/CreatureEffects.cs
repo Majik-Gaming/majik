@@ -48,6 +48,7 @@ public abstract partial record EffectDef
 
         internal override TokenCreationPart? CreationPart(Func<QuantityDef, int> evaluate)
         {
+            if (MayAttachEquipment) return null;
             var count = evaluate(Count);
             return count > 0
                 ? new(TokenSpec(BodySize is { } size ? evaluate(size) : null), count, EntersTapped)
@@ -108,6 +109,11 @@ public abstract partial record EffectDef
         /// <summary>A subsequent instruction grants haste only to the created objects (CR 611.2c, 702.10).</summary>
         public CreatedTokenHaste? GrantedHaste { get; init; }
 
+        /// <summary>CR 301.5c, 701.3. The controller may attach the source Equipment to a token the effect made.</summary>
+        public bool MayAttachEquipment { get; init; }
+
+        internal override string? SelfWords => MayAttachEquipment ? "this Equipment" : null;
+
         /// <summary>Printed wording when the creator makes tokens for each opponent (CR 111.2, 608.2h).</summary>
         public OpponentTokenWording? OpponentWording { get; init; }
 
@@ -166,6 +172,7 @@ public abstract partial record EffectDef
             if (Legendary) properties.Add("Legendary = true");
             if (GrantedHaste is { } haste)
                 properties.Add($"GrantedHaste = new CreatedTokenHaste(CreatedTokenHasteReference.{haste.Reference}, {(haste.UntilEndOfTurn ? "true" : "false")})");
+            if (MayAttachEquipment) properties.Add("MayAttachEquipment = true");
             if (OpponentWording is { } wording) properties.Add($"OpponentWording = OpponentTokenWording.{wording}");
             if (TappedAndAttacking) properties.Add("TappedAndAttacking = true");
             if (AttackWording is { } attack) properties.Add($"AttackWording = TokenAttackWording.{attack}");
@@ -209,7 +216,7 @@ public abstract partial record EffectDef
                 if (Fate is not null || arrived.Count > 0 && GrantedHaste is not null) FinishEntrants(context, arrived);
                 return;
             }
-            if (GrantedHaste is not null || Fate is not null)
+            if (GrantedHaste is not null || Fate is not null || MayAttachEquipment)
             {
                 var batch = EachPlayer
                     ? await TokenFactory.CreateForPlayersAsync(spec, Primitives.EachPlayer.Of(context.Resolution, [context.Controller])
@@ -217,6 +224,9 @@ public abstract partial record EffectDef
                     : await TokenFactory.CreateEntrantsAsync(spec, context.Controller, count, context.Resolution, EntersTapped)
                         .ConfigureAwait(false);
                 FinishEntrants(context, batch.Entrants);
+                if (MayAttachEquipment && context.SourceCard is Permanent equipment)
+                    await EquipmentEntry.AttachToOneOfAsync(context.Resolution, equipment, batch.Entrants,
+                        context.Controller, $"{equipment.Name}: attach this Equipment to the token?").ConfigureAwait(false);
                 return;
             }
 

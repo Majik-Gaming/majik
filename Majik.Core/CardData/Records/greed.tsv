@@ -1,0 +1,4 @@
+card	line	proved by	text
+Greed	hash	ae5971d4736bac9b	
+Greed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment
+Greed	1	family:simple-activation(draw;{B}%2C Pay 2 life: Draw a card.)	{B}, Pay 2 life: Draw a card.

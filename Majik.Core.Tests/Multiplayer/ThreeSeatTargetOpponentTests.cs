@@ -116,6 +116,25 @@ public class ThreeSeatTargetOpponentTests
 
     // ── When this enters: life ──────────────────────────────────────────
 
+    [Fact]
+    [ThreeSeatProof("Nihilistic Glee", 1, Target)]
+    public async Task DiscardingToNihilisticGleeDrainsTheChosenOpponent()
+    {
+        using var game = _game;
+        var glee = game.Place(Alice, "Nihilistic Glee");
+        var discard = game.Place(Alice, "Swamp", ZoneType.Hand);
+        var drain = glee.Abilities.OfType<ActivatedAbility>().Single(ability => ability.TargetRequests.Count != 0);
+        game.AddMana(Alice, "2B");
+        game.Script(Alice).QueueFromHand(_ => discard);
+
+        (await game.ActivateAsync(Alice, drain, Carol)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        BothOpponentsWereOffered();
+        discard.Zone.Should().Be(ZoneType.Graveyard);
+        game.Players.Select(player => player.LifeTotal).Should().Equal(21, 20, 19);
+    }
+
     [Theory]
     [ThreeSeatCase("Bristling Backwoods", 2, Target)]
     [ThreeSeatCase("Creosote Heath", 2, Target)]

@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
@@ -75,7 +76,7 @@ public sealed class YawgmothMinusCounterLivePlayTests
         alice = facade.Alice;
         bob = facade.Bob;
 
-        var yawgmoth = YawgmothFactory.Create(alice);
+        var yawgmoth = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", alice);
         yawgmoth.ClearSummoningSickness();
         StartingPosition.Put(facade, alice, yawgmoth, ZoneType.Battlefield);
 

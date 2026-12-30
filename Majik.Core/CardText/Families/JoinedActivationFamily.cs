@@ -54,7 +54,7 @@ public sealed class JoinedActivationFamily : ActivatedLineFamily
 
     private protected override bool AcceptsCost(CostDef cost) =>
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
-            || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost);
+            || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost) || ActivationCostRows.Life.Accepts(cost);
 
     private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar) =>
         OrderedSteps.Read(phrase with { Text = SliceInfo.Lower(phrase.Text), Referent = Referent.Source },

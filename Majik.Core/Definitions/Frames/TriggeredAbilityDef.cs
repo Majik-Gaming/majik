@@ -85,14 +85,15 @@ public abstract partial record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.Never();
     }
 
-    /// <summary>"When this [permanent] enters" (CR 603.6a).</summary>
-    public sealed record EntersSelf(string? PrintedReference = null) : TriggerDef
+    /// <summary>"When this [permanent] enters [untapped]" (CR 603.6a). Untapped describes the entry,
+    /// so tapping the permanent after that event does not change what triggered.</summary>
+    public sealed record EntersSelf(string? PrintedReference = null, bool Untapped = false) : TriggerDef
     {
-        internal override string Words => "enters";
+        internal override string Words => Untapped ? "enters untapped" : "enters";
 
         internal override Referent Referent => Referent.Source;
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnEnterBattlefieldSelf(source);
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnEnterBattlefieldSelf(source, Untapped);
     }
 
     /// <summary>"When this [permanent] enters during the [step]" (CR 603.2, 603.6a): the step is part of the event, so it
@@ -808,7 +809,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         var trigger = When switch
         {
-            TriggerDef.EntersSelf { PrintedReference: { } self } => $"new TriggerDef.EntersSelf({writer.Self(self)})",
+            TriggerDef.EntersSelf { PrintedReference: { } self, Untapped: false } => $"new TriggerDef.EntersSelf({writer.Self(self)})",
             TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: null,
                 TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None } =>
                 writer.Using("Majik.Core.Definitions", "new TriggerDef.SpellCast(TriggerPlayer.You, null)"),
