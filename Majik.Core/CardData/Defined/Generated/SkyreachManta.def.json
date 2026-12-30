@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SkyreachManta", "name": "Skyreach Manta",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Fish"], "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "Keyword", "name": "Sunburst"}, {"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

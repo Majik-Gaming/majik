@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "BatonOfCourage", "name": "Baton of Courage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Sunburst"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "RemoveCounters",
+          "counter": {"name": "Charge"},
+          "count": 1, "printedReference": "this artifact"
+        }],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

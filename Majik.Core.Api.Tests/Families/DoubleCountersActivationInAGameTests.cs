@@ -94,7 +94,7 @@ public sealed class DoubleCountersActivationInAGameTests
         var activation = Assert.Single(source.Abilities.OfType<ActivatedAbility>(),
             activity => activity.Definition is ActivatedAbilityDef { Effect: EffectDef.DoubleCounters });
         var frame = Assert.IsType<ActivatedAbilityDef>(activation.Definition);
-        await game.ResolveAsync();
+        // CR 704.5f: a printed 0/0 has its counters before state-based actions are checked.
         using (game.Game.EnterScope())
         {
             foreach (var permanent in new[] { source, target, other })
@@ -105,6 +105,7 @@ public sealed class DoubleCountersActivationInAGameTests
             if (frame.Costs.Any(cost => cost is CostDef.Sacrifice))
                 game.Place(you, TokenFactory.CreateTreasure(you));
         }
+        await game.ResolveAsync();
 
         await ScenarioKit.PutReplacement(game, you, "Vorinclex, Monstrous Raider");
         game.AddMana(you, "CCCCCCGGUU");

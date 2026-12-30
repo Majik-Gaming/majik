@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "TrigonOfRage", "name": "Trigon of Rage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Charge"}, "amount": 3},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}{R}"}, "TapSelf"],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this artifact"},
+          "counter": {"name": "Charge"},
+          "count": 1
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Charge"},
+            "count": 1, "printedReference": "this artifact"
+          }
+        ],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 3, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

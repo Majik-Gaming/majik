@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   computes "colors of mana spent" from the cross-spend pool diff. When
 ///   wired against the supplied <paramref name="replacements"/> bus,
 ///   Hardened Scales / Doubling Season bumps apply. Same posture as
-///   <see cref="EtchedOracleFactory"/> / <see cref="EngineeredExplosivesFactory"/>.
+///   <see cref="EtchedOracleFactory"/> / Engineered Explosives.
 /// - <b>"Remove a charge counter: Add one mana of any color"</b> (CR 605.1)
 ///   — five <see cref="ManaAbility"/> instances (one per WUBRG), same modal
 ///   colour shape as <see cref="ChromaticStarFactory"/> / Lotus Petal /
@@ -55,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 ///   rather than a declared <c>AdditionalCost.RemoveCounters</c> primitive
 ///   (which does not exist yet — same posture
 ///   <see cref="EtchedOracleFactory"/> and
-///   <see cref="EngineeredExplosivesFactory"/> take for their counter /
+///   Engineered Explosives take for their counter /
 ///   sacrifice costs). When that primitive lands, the inline removal can
 ///   be hoisted to the declared cost list so cost-validation scans see it.
 /// - #4050 — the counters it enters with are a replacement (CR 122.6, 614.1c)

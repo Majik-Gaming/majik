@@ -58,13 +58,10 @@ Drogskol Reinforcements: line 3
 Dross Hopper: line 1
 Eidolon of the Great Revel: line 1
 Endurance: line 3
-Engineered Explosives: line 2
 Eye of Ugin: line 2
 Faerie Mastermind: line 3
 Faerie Mastermind: line 4
 False Dawn: line 1
-Fatal Push: line 1
-Fatal Push: line 2
 Field of the Dead: line 3
 Fledgling Imp: line 1
 Fury: line 2
@@ -136,15 +133,12 @@ Orcish Bowmasters: line 2
 Outcaster Greenblade: line 1
 Outcaster Greenblade: line 2
 Overabundance: line 1
-Pernicious Deed: line 1
 Pithing Needle: line 1
 Pithing Needle: line 2
 Plague Engineer: line 2
 Plague Engineer: line 3
 Pyroblast: line 1
 Rancor: line 3
-Ratchet Bomb: line 1
-Ratchet Bomb: line 2
 Reality Smasher: line 2
 Relentless Hunter: line 1
 Relic of Progenitus: line 1
@@ -166,7 +160,6 @@ Soul-Guide Lantern: line 2
 Splinter Twin: line 2
 Spreading Seas: line 3
 Spymaster's Vault: line 3
-Steel Hellkite: line 3
 Stormbreath Dragon: line 1
 Stormbreath Dragon: line 2
 Stormbreath Dragon: line 3

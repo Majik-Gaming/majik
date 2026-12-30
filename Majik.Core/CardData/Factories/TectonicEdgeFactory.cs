@@ -20,7 +20,7 @@ namespace Majik.Core.CardData.Factories;
 ///    {1}, {T}, Sacrifice this land: Destroy target nonbasic land.
 ///    Activate only if an opponent controls four or more lands."
 ///
-/// Tectonic Edge is a sibling of <see cref="WastelandFactory"/> /
+/// Tectonic Edge is a sibling of Wasteland /
 /// <see cref="FieldOfRuinFactory"/> / <see cref="DemolitionFieldFactory"/>:
 /// a {C}-producing utility land whose second ability sacrifices itself to
 /// destroy a nonbasic land. It is implemented with the same destroy

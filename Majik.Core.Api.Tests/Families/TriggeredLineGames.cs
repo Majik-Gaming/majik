@@ -685,6 +685,7 @@ internal static partial class TriggeredLineGames
             Take(@"\bwith (toughness|mana value) \d+ or (greater|less)\b");
         }
         if (Take(@"\bnonland\b")) ok &= !p.HasType(CardType.Land);
+        if (Take(@"\bnonbasic\b")) ok &= !p.HasEffectiveSupertype(CardSupertype.Basic);
         if (Take(@"\bnoncreature\b")) ok &= !p.HasType(CardType.Creature);
         if (Take(@"\bnonblack\b")) ok &= !p.GetEffectiveColors().Contains(ManaColor.Black);
         if (Take(@"\bnonartifact\b")) ok &= !p.HasType(CardType.Artifact);
@@ -898,6 +899,7 @@ internal static partial class TriggeredLineGames
         Put(CardDefinition.Artifact("Fixture Engine", "{6}").Build());
         Put(CardDefinition.Enchantment("Fixture Charm", "{1}{W}").Build());
         Put(CardDefinition.Planeswalker("Fixture Walker", "{3}{U}", 4).Build());
+        Put(CardDefinition.Land("Fixture Quarry").Build());
         var aura = (Permanent)game.Place(owner, "Pacifism");
         aura.AttachTo(bear);
         made.Add(aura);

@@ -25,7 +25,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
     [GeneratedRegex(@"(?<verb>Mill|mills) (?<n>a card|[a-z]+ cards)")]
     private static partial Regex Milled();
 
-    [GeneratedRegex(@": (?<verb>Destroy|Exile) (?<group>all [^.]+)\.")]
+    [GeneratedRegex(@": (?<verb>Destroy|Exile) (?<group>(all|each) [^.]+)\.")]
     private static partial Regex Removed();
 
     public override string PartitionOf(LineReading node) => Family.PartitionOf(node);
@@ -302,6 +302,15 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + effect.Replace(removed.Value, $": {(destroys ? "Exile" : "Destroy")} {group}.", StringComparison.Ordinal),
                 destroys ? SimpleInstructionRows.ExileGroup : SimpleInstructionRows.DestroyGroup);
             yield return With(costs + effect.Replace(removed.Value, $": {verb} all lands.", StringComparison.Ordinal));
+            // Each part of a narrower group left out or said another way.
+            foreach (var (said, other) in new[]
+            {
+                (" whose controller was dealt combat damage by this creature this turn", ""),
+                (" with mana value X or less", " with mana value X"), (" with mana value X", " with mana value X or less"),
+                (" with mana value equal to the number of ", " with power equal to the number of "),
+            })
+                if (group.Contains(said, StringComparison.Ordinal))
+                    yield return With(costs + effect.Replace(said, other, StringComparison.Ordinal));
         }
         else
         {
