@@ -38,7 +38,6 @@ public sealed class IntrinsicColorProtectionWriterTests
 
     [Theory]
     [InlineData("Protection from black and from Humans", "black;Humans")]
-    [InlineData("Protection from colorless", "colorless")]
     [InlineData("Reach, protection from blue", "reach;blue")]
     public void ReadsAKeywordListWithProtectionsFromAnyOneQuality(string text, string parameters)
     {
@@ -58,6 +57,7 @@ public sealed class IntrinsicColorProtectionWriterTests
     [InlineData("Protection from black, and from red")]
     [InlineData("Protection from mana value 999999999999 or greater")]
     [InlineData("Protection from all colors")]
+    [InlineData("Protection from colorless")]
     [InlineData("Protection from the chosen color")]
     [InlineData("As long as it's your turn, this creature has protection from blue.")]
     [InlineData("Creatures you control get protection from blue.")]

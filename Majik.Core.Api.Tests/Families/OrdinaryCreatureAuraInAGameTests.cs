@@ -96,7 +96,7 @@ public sealed class OrdinaryCreatureAuraInAGameTests
     }
 
     [Theory]
-    [InlineData("Holy Mantle")]
+    [InlineData("Sheltered by Ghosts")]
     [InlineData("Luminous Bonds")]
     public void TheOrdinaryAuraGamesDoNotClaimDifferentPrintedShapes(string name) =>
         Assert.False(Selects(Repository.GetByName(name)!));

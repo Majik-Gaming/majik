@@ -250,7 +250,8 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
     {
         null => builder,
         ProtectionQuality.OfColor(var color) => builder.WithColorIndicator(color),
-        ProtectionQuality.Multicolored => builder.WithColorIndicator(ManaColor.White).WithColorIndicator(ManaColor.Blue),
+        // Not white, so protection from white does not pass for protection from multicolored.
+        ProtectionQuality.Multicolored => builder.WithColorIndicator(ManaColor.Blue).WithColorIndicator(ManaColor.Black),
         ProtectionQuality.Monocolored => builder.WithColorIndicator(ManaColor.Green),
         ProtectionQuality.OfCardType(var type) => builder.WithType(type),
         ProtectionQuality.OfSubtype(var subtype) => builder.WithSubtype(subtype),

@@ -26,7 +26,7 @@ public sealed record ProtectionDef : FrameDef
     // The marker the card view shows keeps the printed spelling; the ability is what the rules ask.
     internal static void Install(FrameBuildContext context, string quality)
     {
-        context.AddMarker(new KeywordAbility($"Protection from {quality}", context.Card, context.Owner));
+        context.AddMarker(new KeywordAbility(ProtectionGrantDef.Marker(quality), context.Card, context.Owner));
         context.Add(new ProtectionAbility(quality));
     }
 }

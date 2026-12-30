@@ -12,8 +12,8 @@ namespace Majik.Core.CardText;
 /// lifelink, protection from Demons and from Dragons". Each quality is its own ability (CR 702.16g), in printed order:
 /// a color, a card type, a subtype, snow, a mana value, multicolored or monocolored. The family keeps the name it had
 /// when it read colors alone, so the lines it read then are cited as before.
-/// <para>Left unread: "from each color" and "from everything" (CR 702.16h–j), a quality the engine does not read, a list
-/// with any other keyword, a leveler's line, and a chosen quality.</para>
+/// <para>Left unread: "from each color" and "from everything" (CR 702.16h–j), a quality the engine does not read, "from
+/// colorless" (no game plays it), a list with any other keyword, a leveler's line, and a chosen quality.</para>
 /// <para>Parameters: the items joined by ';' in printed order, a keyword in lower case and a quality as printed:
 /// <c>flying;black;red</c>.</para>
 /// </summary>
@@ -106,6 +106,7 @@ public sealed class IntrinsicColorProtectionFamily : WholeLineFamily, IAbilitySo
                 continue;
             }
             if (ProtectionGrantDef.Read(word) is not { Quality: var quality } || !qualities.Add(quality)
+                || quality is ProtectionQuality.Colorless
                 || quality is ProtectionQuality.OfColor(var color) && word != color.ToString().ToLowerInvariant()) return null;
             items.Add((word, quality));
         }

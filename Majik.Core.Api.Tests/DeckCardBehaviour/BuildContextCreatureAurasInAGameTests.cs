@@ -845,7 +845,7 @@ public sealed class BuildContextCreatureAurasInAGameTests
         var handlers = ((EventBus)services.EventBus).HandlerCount;
 
         foreach (var aura in auras) services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
-        services.Effects.EffectCount.Should().Be(effects + 6 * copies, "Cartouche and Animate Dead register one, the others two");
+        services.Effects.EffectCount.Should().Be(effects + 5 * copies, "Tezzeret's Touch registers two, the others one each");
 
         foreach (var aura in auras) services.Zones.MoveCard(aura, ZoneType.Battlefield, ZoneType.Exile);
         services.Effects.EffectCount.Should().Be(effects);
