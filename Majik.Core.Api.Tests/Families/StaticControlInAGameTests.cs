@@ -178,6 +178,23 @@ public sealed class StaticControlInAGameTests
     }
 
     [Fact]
+    public async Task TappingTheLastLandInResponseTakesTheSpellsTargetAway()
+    {
+        using var game = Table.New(atLeast: 4);
+        var creature = (Permanent)game.Place(game.Alice, "Vintara Snapper");
+        var land = (Permanent)game.Place(game.Alice, "Forest");
+        var spell = game.Place(game.Bob, "Shock", ZoneType.Hand);
+        game.AddMana(game.Bob, "R");
+        (await game.CastAsync(game.Bob, spell, creature)).Should().BeTrue();
+
+        var mana = land.Abilities.OfType<IManaAbility>().Single();
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(land, mana))).Should().BeTrue();
+        await game.ResolveAsync();
+        creature.IsPresentOnBattlefield.Should().BeTrue("a creature with shroud is no legal target (CR 608.2b, 702.18a)");
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Fact]
     public void EitherOfTwoOpponentsCanKeepTheConditionFalse()
     {
         using var game = Table.New(atLeast: 4);

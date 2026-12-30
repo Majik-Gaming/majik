@@ -496,6 +496,11 @@ public sealed class ConditionalSelfStaticInAGameTests
         game.Services.Effects.Register(TypeEffects.RemoveSupertype(samurai, CardSupertype.Legendary));
         StaticBonusProof.Stats(source).Should().Be((1, 2));
         source.HasEffectiveKeyword("Vigilance").Should().BeFalse();
+
+        // The source answers its own question. The harness fails the test on a layer pass that enters itself.
+        game.Services.Effects.Register(TypeEffects.AddSupertype(source, CardSupertype.Legendary));
+        StaticBonusProof.Stats(source).Should().Be((2, 4));
+        source.HasEffectiveKeyword("Vigilance").Should().BeTrue();
     }
 
     [Fact]

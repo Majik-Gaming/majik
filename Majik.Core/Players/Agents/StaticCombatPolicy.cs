@@ -18,6 +18,7 @@ internal sealed class StaticCombatPolicy
     private enum Facts { None = 0, Turn = 1, Declared = 2, Blocks = 4, Group = 8, PlayerDamage = 16 }
 
     private readonly LegacyCapture _capture;
+    private readonly CombatantNouns _nouns;
     private readonly Player _active;
     private readonly bool _turnChanges;
     private readonly bool _readsBlocking;
@@ -34,9 +35,9 @@ internal sealed class StaticCombatPolicy
     private Dictionary<HashSet<ObjectRef>, CharacteristicsView>? _departures;
     private readonly Dictionary<Permanent, IReadOnlySet<string>> _liveKeywords = new(ReferenceEqualityComparer.Instance);
 
-    private StaticCombatPolicy(LegacyCapture capture, Player active, bool turnChanges, Facts facts, bool separate)
+    private StaticCombatPolicy(LegacyCapture capture, CombatantNouns nouns, Player active, bool turnChanges, Facts facts, bool separate)
     {
-        (_capture, _active, _turnChanges, _separate) = (capture, active, turnChanges, separate);
+        (_capture, _nouns, _active, _turnChanges, _separate) = (capture, nouns, active, turnChanges, separate);
         _readsBlocking = (facts & Facts.Blocks) != 0;
         _readsPlayerDamage = (facts & Facts.PlayerDamage) != 0;
         _readsTurnHistory = (active.Game!.Services.Effects.PlayerFactReads & (GrantMutation.Draws | GrantMutation.SpellsCast)) != 0;
@@ -46,28 +47,34 @@ internal sealed class StaticCombatPolicy
     /// <summary>The layer passes this forecast has run: what its cost is made of.</summary>
     internal int Passes { get; private set; }
 
-    internal static bool ReadsDeclaration(ContinuousEffect effect) => FactsOf(effect) != Facts.None;
+    internal static bool ReadsDeclaration(ContinuousEffect effect) => FactsOf(effect, nouns: null) != Facts.None;
 
-    private static Facts FactsOf(ContinuousEffect effect) =>
+    private static Facts FactsOf(ContinuousEffect effect, CombatantNouns? nouns) =>
         effect is StaticAbilityEffect and IDefinedEffect { Def.Affects: ViewSelector selector }
             ? selector switch
             {
-                SourceSelector source => FactsOf(source.Filter) | (StaticGroupPolicy.ReachesOtherCombatants(effect) ? Facts.Group : Facts.None),
-                AttachedToSelector attachment => FactsOf(attachment.Filter),
-                ZoneSelector group => FactsOf(group.Filter) | (StaticGroupPolicy.ReachesOtherCombatants(effect) ? Facts.Group : Facts.None),
+                SourceSelector source => FactsOf(source.Filter, nouns) | GroupFact(effect, nouns),
+                AttachedToSelector attachment => FactsOf(attachment.Filter, nouns),
+                ZoneSelector group => FactsOf(group.Filter, nouns) | GroupFact(effect, nouns),
                 _ => Facts.None,
             }
             : Facts.None;
 
-    private static Facts FactsOf(ObjectFilter filter) => filter switch
+    private static Facts GroupFact(ContinuousEffect effect, CombatantNouns? nouns) =>
+        StaticGroupPolicy.ReachesOtherCombatants(effect, nouns) ? Facts.Group : Facts.None;
+
+    private static Facts FactsOfCount(ObjectFilter noun, CombatantNouns? nouns) =>
+        FactsOf(noun, nouns) & (nouns?.CanName(noun) != false ? (Facts)~0 : ~(Facts.Declared | Facts.Blocks));
+
+    private static Facts FactsOf(ObjectFilter filter, CombatantNouns? nouns) => filter switch
     {
-        ObjectFilter.And(var a, var b) => FactsOf(a) | FactsOf(b),
-        ObjectFilter.Or(var a, var b) => FactsOf(a) | FactsOf(b),
-        ObjectFilter.Not(var a) => FactsOf(a),
-        ObjectFilter.SourceMatches(var a) => FactsOf(a),
-        ObjectFilter.YouControlOne(var a) => FactsOf(a),
-        ObjectFilter.YouControlSeveral(_, var a) => FactsOf(a),
-        ObjectFilter.AnyOnTheBattlefield(var a) => FactsOf(a),
+        ObjectFilter.And(var a, var b) => FactsOf(a, nouns) | FactsOf(b, nouns),
+        ObjectFilter.Or(var a, var b) => FactsOf(a, nouns) | FactsOf(b, nouns),
+        ObjectFilter.Not(var a) => FactsOf(a, nouns),
+        ObjectFilter.SourceMatches(var a) => FactsOf(a, nouns),
+        ObjectFilter.YouControlOne(var noun) => FactsOfCount(noun, nouns),
+        ObjectFilter.YouControlSeveral(_, var noun) => FactsOfCount(noun, nouns),
+        ObjectFilter.AnyOnTheBattlefield(var noun) => FactsOfCount(noun, nouns),
         ObjectFilter.Blocking or ObjectFilter.IsBlockedNow => Facts.Blocks,
         ObjectFilter.IsTappedNow or ObjectFilter.IsAttackingNow or ObjectFilter.IsAttackingAlone => Facts.Declared,
         ObjectFilter.InYourTurn or ObjectFilter.InAnotherTurn or ObjectFilter.NoSpellCastByYouThisTurn
@@ -86,16 +93,17 @@ internal sealed class StaticCombatPolicy
         var effects = game.Services.Effects;
         var active = forecastAttack ? player : effects.ActivePlayer ?? player;
         var turnChanges = !ReferenceEquals(active, effects.ActivePlayer);
+        var nouns = new CombatantNouns(effects, game.Players, turnChanges);
         var facts = Facts.None;
-        foreach (var effect in effects.RegisteredEffects) facts |= FactsOf(effect);
+        foreach (var effect in effects.RegisteredEffects) facts |= FactsOf(effect, nouns);
         var needsDeclaration = (facts & (Facts.Declared | Facts.Blocks)) != 0 || turnChanges && (facts & Facts.Turn) != 0;
         var needsPlayerDamage = (facts & Facts.PlayerDamage) != 0
             && StaticGroupPolicy.HasEarlyDamage(game.Players, active, turnChanges);
         if (!needsDeclaration && !needsPlayerDamage && ((facts & Facts.Group) == 0
-            || !StaticGroupPolicy.NeedsDepartureForecast(effects.RegisteredEffects, game.Players, active, turnChanges))) return null;
+            || !StaticGroupPolicy.NeedsDepartureForecast(effects.RegisteredEffects, game.Players, active, turnChanges, nouns))) return null;
         var capture = LegacyBoard.CaptureForCombat(game);
-        return new(capture, active, turnChanges, facts,
-            separate && DeclarationReach.EndsAtItsOwnPermanent(capture));
+        return new(capture, nouns, active, turnChanges, facts,
+            separate && DeclarationReach.EndsAtItsOwnPermanent(capture, nouns));
     }
 
     internal Projection After(IReadOnlyList<Permanent> attackers, BlockPlan? blocks = null) =>
@@ -234,7 +242,7 @@ internal sealed class StaticCombatPolicy
             var refs = departed.Select(creature => creature.Ref).ToHashSet();
             if (own is null)
             {
-                policy._countsPermanents ??= DeclarationReach.CountsPermanents(policy._capture);
+                policy._countsPermanents ??= DeclarationReach.CountsPermanents(policy._capture, policy._nouns);
                 if (policy._countsPermanents == false && !DeclarationReach.ReachesOthers(policy._capture, refs)) return this;
             }
             if (own is null && !policy._readsDeclarations)

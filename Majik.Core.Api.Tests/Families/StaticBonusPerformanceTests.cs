@@ -244,7 +244,7 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
             GC.KeepAlive(total);
         }
         ReadCached();
-        var bytes = AllocationMeasurement.MeasureBytes(ReadCached).ForGrowthBaseline("unchanged board and characteristics");
-        output.WriteLine($"{sources} sources, {creatures.Length} creatures, {effects.SharedCountsTaken - before} uncached counts, {bytes} bytes on a warmed read");
+        AllocationMeasurement.MeasureBytes(ReadCached).RequireClean();
+        output.WriteLine($"{sources} sources, {creatures.Length} creatures, {effects.SharedCountsTaken - before} uncached counts");
     }
 }

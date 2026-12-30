@@ -513,6 +513,10 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             const string all = " creatures you control";
             var hasOther = node.Parameters.Contains(other, StringComparison.Ordinal);
             yield return node with { Parameters = node.Parameters.Replace(hasOther ? other : all, hasOther ? all : other, StringComparison.Ordinal) };
+            // The group's own size is a second number, not the source's.
+            const string get = " get +";
+            if (node.Parameters.IndexOf(get, StringComparison.Ordinal) is >= 0 and var group)
+                yield return node with { Parameters = node.Parameters[..(group + get.Length)] + "9" + node.Parameters[(group + get.Length + 1)..] };
         }
         else
             yield return node with { Parameters = node.Parameters.Replace("exactly one", "at least one", StringComparison.Ordinal) };
