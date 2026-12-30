@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "KashiTribeReaver", "name": "Kashi-Tribe Reaver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Snake", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "HitsCreatureSelf",
+        "effect": {"$type": "DoesNotUntapNextStep",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "joinedByAnd": true, "subject": "it", "tapFirst": true
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

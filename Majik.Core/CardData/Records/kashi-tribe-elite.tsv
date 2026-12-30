@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kashi-Tribe Elite	hash	7460767bac1e983c	
+Kashi-Tribe Elite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Snake Warrior 2/3
+Kashi-Tribe Elite	1	family:static-bonus(of legendary_Snakes_you_control shroud)	Legendary Snakes you control have shroud.
+Kashi-Tribe Elite	2	family:triggered(watched-event;Whenever ~ deals combat damage to a creature^ tap that creature and it doesn't untap during its controller's next untap step.)	Whenever this creature deals combat damage to a creature, tap that creature and it doesn't untap during its controller's next untap step.

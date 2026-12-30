@@ -1,0 +1,4 @@
+card	line	proved by	text
+Orochi Ranger	hash	0c510b0ff8103f99	
+Orochi Ranger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Snake Warrior Ranger 2/1
+Orochi Ranger	1	family:triggered(watched-event;Whenever ~ deals combat damage to a creature^ tap that creature and it doesn't untap during its controller's next untap step.)	Whenever this creature deals combat damage to a creature, tap that creature and it doesn't untap during its controller's next untap step.

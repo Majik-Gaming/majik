@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ClericOfChillDepths", "name": "Cleric of Chill Depths",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Cleric"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "BlocksCreatureSelf",
+      "effect": {"$type": "DoesNotUntapNextStep",
+        "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+        "subject": "that creature"
+      }
+    }]
+  }]}
+}

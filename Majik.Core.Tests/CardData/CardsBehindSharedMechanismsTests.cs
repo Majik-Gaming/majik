@@ -335,24 +335,6 @@ public class CardsBehindSharedMechanismsTests
         probes.CandidatesFor(bolt, Alice, context).OfType<DiscardedThisTurnAlternativeCost>().Should().BeEmpty();
     }
 
-    // ── "Tap it; it doesn't untap during its controller's next untap step" ─
-
-    [Fact]
-    public async Task FrostwalkBastionsRider_KeepsTheCreatureTapped_ThroughOneUntapStep()
-    {
-        var victim = _game.Place(Bob, new Creature("Bear", "{1}{G}", 2, 2));
-
-        Majik.Core.CardData.Factories.FrostwalkBastionFactory.ApplyCombatRider(victim, Alice);
-        victim.IsTapped.Should().BeTrue("CR 701.21a");
-
-        await _game.RunTurnAsync(Bob, turn: 2);
-        victim.IsTapped.Should().BeTrue("it does not untap during its controller's next untap step (CR 502.3)");
-
-        await _game.RunTurnAsync(Alice, turn: 3);
-        await _game.RunTurnAsync(Bob, turn: 4);
-        victim.IsTapped.Should().BeFalse("the step after that untaps it");
-    }
-
     private async Task DrainAsync()
     {
         _game.Services.Triggers.PutPendingTriggersOnStack(Alice);

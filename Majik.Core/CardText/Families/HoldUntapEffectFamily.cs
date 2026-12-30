@@ -7,13 +7,13 @@ namespace Majik.Core.CardText.Families;
 /// "[Objects] don't untap during their controller's next untap step" (CR 502.3, 611.2b), alone or after "tap [them]" (CR
 /// 701.26a), as one instruction. The objects are chosen targets, the source ("this land", "it"), or the permanent the trigger
 /// is about ("that creature"). The noun of the second sentence has to agree with what it stands for in number, and "that land"
-/// or "that creature" has to be what was tapped. "Your next untap step" is read of the source only. A condition, a group and a
-/// player's permanents are other shapes and are not read.
+/// or "that creature" has to be what was tapped. "Your next untap step" is read of the source only. A group controlled
+/// by the target player can be tapped and held through that player's step (CR 502.3, 701.26a).
 /// </summary>
 public sealed partial class HoldUntapEffectFamily : INodeFamily<EffectDef.DoesNotUntapNextStep>
 {
     [GeneratedRegex(@"^(?:tap (?<tapped>[^.]+?)(?<join>\. | and ))?(?<subject>[^.]+?) (?<verb>doesn't|don't) untap during "
-        + @"(?<whose>your|its controller's|their controller's|their controllers') next untap step(?<plural>s?)$")]
+        + @"(?<whose>your|its controller's|their controller's|their controllers'|that player's) next untap step(?<plural>s?)$")]
     private static partial Regex Printed();
 
     private const string It = "it", They = "they", Those = "those ", That = "that ";
@@ -50,6 +50,15 @@ public sealed partial class HoldUntapEffectFamily : INodeFamily<EffectDef.DoesNo
         var whose = m.Groups["whose"].Value;
         var steps = m.Groups["plural"].Value.Length > 0;
         var several = subject == They || subject.StartsWith(Those, StringComparison.Ordinal);
+        if (whose == "that player's")
+        {
+            if (!tapped.Success || and || steps || m.Groups["verb"].Value != "don't"
+                || GroupNoun(tapped.Value) is not { } noun || subject != Those + noun
+                || TapEffectFamily.ReadGroup(phrase with { Text = "tap " + tapped.Value }, grammar)
+                    is not { Who: Affected.ControlledByTarget group }) return null;
+            return new EffectDef.DoesNotUntapNextStep(group) { TapFirst = true, Subject = subject };
+        }
+
         if (m.Groups["verb"].Value != (several ? "don't" : "doesn't")
             || several != whose.StartsWith("their", StringComparison.Ordinal)
             || steps && whose != "their controllers'") return null;
@@ -114,9 +123,22 @@ public sealed partial class HoldUntapEffectFamily : INodeFamily<EffectDef.DoesNo
         return (TapWords.Read(phrase with { Text = "tap " + subject }, "tap ", grammar), null);
     }
 
+    private static string? GroupNoun(string tapped)
+    {
+        const string all = "all ";
+        const string player = " target player controls";
+        if (!tapped.StartsWith(all, StringComparison.Ordinal) || !tapped.EndsWith(player, StringComparison.Ordinal))
+            return null;
+        return tapped[all.Length..^player.Length];
+    }
+
     public string Render(EffectDef.DoesNotUntapNextStep node, IRenderer renderer)
     {
         var several = node.Subject is { } said && (said == They || said.StartsWith(Those, StringComparison.Ordinal));
+        if (node is { TapFirst: true, Who: Affected.ControlledByTarget group, Subject: { } subject }
+            && TapEffectFamily.GroupWords(group, renderer.Target) is { } tap)
+            return $"{tap}. {SliceInfo.Sentence(subject)} don't untap during that player's next untap step";
+
         var whose = node.Yours ? "your" : !several ? "its controller's" : node.PluralSteps ? "their controllers'"
             : "their controller's";
         var held = $" {(several ? "don't" : "doesn't")} untap during {whose} next untap step{(node.PluralSteps ? "s" : "")}";

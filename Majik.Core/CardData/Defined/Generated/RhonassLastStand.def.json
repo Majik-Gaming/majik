@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RhonassLastStand", "name": "Rhonas's Last Stand",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 4,
+        "colors": ["Green"], "subtypes": ["Snake"], "keywords": []
+      }},
+      {"effect": {"$type": "SkipNextUntapStep", "targetSlot": null, "types": ["Land"]}, "join": "Sentence"}
+    ]}}
+  }]}
+}

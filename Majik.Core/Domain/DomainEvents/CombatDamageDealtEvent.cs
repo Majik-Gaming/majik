@@ -24,6 +24,11 @@ public class CombatDamageDealtEvent : DamageDealtEvent
     /// <summary>Target card (creature or planeswalker); null for player targets.</summary>
     public ICard? Target { get; }
 
+    // The objects at the damage event (CR 400.7, 510.2), including creatures with a noncreature printed shell.
+    internal ObjectRef SourceObject { get; }
+    internal Permanent? CreatureHit { get; }
+    internal ObjectRef CreatureObject { get; }
+
     /// <summary>True when this damage was dealt in the first-strike sub-step (CR 702.7c).</summary>
     public bool IsFirstStrike { get; }
 
@@ -37,7 +42,13 @@ public class CombatDamageDealtEvent : DamageDealtEvent
             damageType: DamageType.Combat)
     {
         Source = source;
+        SourceObject = source.Ref;
         Target = target;
+        if (target is Permanent permanent && permanent.IsEffectivelyCreature())
+        {
+            CreatureHit = permanent;
+            CreatureObject = permanent.Ref;
+        }
         IsFirstStrike = isFirstStrike;
     }
 
@@ -51,6 +62,7 @@ public class CombatDamageDealtEvent : DamageDealtEvent
             damageType: DamageType.Combat)
     {
         Source = source;
+        SourceObject = source.Ref;
         Target = null;
         IsFirstStrike = isFirstStrike;
     }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mesmerizing Benthid	hash	d0d926fa56176180	
+Mesmerizing Benthid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Octopus 4/5
+Mesmerizing Benthid	1	family:triggered(watched-event;When ~ enters^ create two 0/2 blue Illusion creature tokens with "Whenever this token blocks a creature^ that creature doesn't untap during its controller's next untap step.")	When this creature enters, create two 0/2 blue Illusion creature tokens with "Whenever this token blocks a creature, that creature doesn't untap during its controller's next untap step."
+Mesmerizing Benthid	2	family:conditional-self-static(last;;hexproof;you control an Illusion;)	This creature has hexproof as long as you control an Illusion.

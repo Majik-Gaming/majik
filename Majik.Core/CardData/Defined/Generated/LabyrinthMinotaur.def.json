@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "LabyrinthMinotaur", "name": "Labyrinth Minotaur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Minotaur"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "BlocksCreatureSelf",
+      "effect": {"$type": "DoesNotUntapNextStep",
+        "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+        "subject": "that creature"
+      }
+    }]
+  }]}
+}

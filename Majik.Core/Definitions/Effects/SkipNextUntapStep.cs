@@ -1,4 +1,5 @@
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 
@@ -15,6 +16,11 @@ public abstract partial record EffectDef
     {
         // A tempo play against the player it names, as tapping their permanents is.
         internal override Cards.BotIntent Intent => TargetSlot is null ? Cards.BotIntent.None : Cards.BotIntent.Removal;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            writer.Using("Majik.Core.Cards.Types",
+                $"new EffectDef.SkipNextUntapStep({(TargetSlot is { } slot ? DefinitionLiterals.Number(slot) : "null")}, "
+                + $"Seq.Of({string.Join(", ", Types.Select(type => $"CardType.{type}"))}))");
 
         internal override ValueTask Resolve(EffectContext context)
         {

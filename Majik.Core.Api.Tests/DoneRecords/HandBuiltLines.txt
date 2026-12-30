@@ -117,7 +117,6 @@ Sea's Claim: line 2
 Searing Blaze: line 1
 Searing Blaze: line 2
 Skyhunter Strike Force: line 3
-Sleep: line 1
 Spreading Seas: line 3
 Spymaster's Vault: line 3
 Stormbreath Dragon: line 1
@@ -142,7 +141,6 @@ Vivien's Stampede: line 1
 Vivien's Stampede: line 2
 Vorinclex, Monstrous Raider: line 2
 Vorinclex, Monstrous Raider: line 3
-Wall of Frost: line 2
 Warping Wail: line 1
 Whiptongue Hydra: line 2
 Yawgmoth, Thran Physician: line 2

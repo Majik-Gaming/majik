@@ -1,0 +1,12 @@
+# More creatures now trigger when they block or deal combat damage to a creature.
+Cleric of Chill Depths
+Kashi-Tribe Elite
+Kashi-Tribe Reaver
+Kashi-Tribe Warriors
+Labyrinth Minotaur
+Matsu-Tribe Birdstalker
+Mercurial Kite
+Mesmerizing Benthid
+Mirri the Cursed
+Orochi Ranger
+Vertigo Spawn

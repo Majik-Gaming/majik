@@ -12,8 +12,8 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         words.StartsWith("this creature", StringComparison.Ordinal) ? at.CannotChangeSource
-        : words.StartsWith("that creature", StringComparison.Ordinal) && at is not WatchedEntryEventGame
-            ? "CR 603.2, 608.2h: 'that creature' needs a single entrant." : null;
+        : words.StartsWith("that creature", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame)
+            ? "CR 603.2, 608.2h: 'that creature' needs a single creature from the event." : null;
 
     internal override IReadOnlyList<string> Words =>
     [
@@ -33,7 +33,15 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
         for (var i = 0; i < 4; i++) game.Script(you).QueueTargets([.. targets]);
     }
 
-    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words) => at is SelfMeetsCreatureInCombatEventGame && words.StartsWith("that creature", StringComparison.Ordinal)
+        ? Watch(game, you, source, words, SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source))
+        : Watch(game, you, source, words);
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
+        Watch(game, you, source, words, null);
+
+    private static Action<int> Watch(TestGame game, Player you, Permanent source, string words, Permanent? named)
     {
         var change = TurnChangeWords.Of(words).Watch(source);
         IEnumerable<Permanent> Board() => game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>();
@@ -54,7 +62,8 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
             Assert.Equal(entrant ? times : Number(words), blocked.Length);
             Assert.All(blocked, card =>
             {
-                if (entrant) Assert.DoesNotContain(card, before);
+                if (named is not null) Assert.Same(named, card);
+                else if (entrant) Assert.DoesNotContain(card, before);
                 else Assert.Same(Opponents(game, you)[^1], card.Controller);
                 Assert.Equal(words.Contains("attack", StringComparison.Ordinal), effects.HasRestriction(card, CombatRestriction.CannotAttack));
             });
