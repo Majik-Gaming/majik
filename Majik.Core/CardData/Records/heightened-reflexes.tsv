@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heightened Reflexes	hash	652f780e8efe7d02	
+Heightened Reflexes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Heightened Reflexes	1	family:ordered-steps-spell(target creature gets +1/+0 until end of turn. Put a first strike counter on it)	Target creature gets +1/+0 until end of turn. Put a first strike counter on it.

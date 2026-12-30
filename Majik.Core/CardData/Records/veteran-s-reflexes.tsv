@@ -1,0 +1,4 @@
+card	line	proved by	text
+Veteran's Reflexes	hash	46b7b0576e9b307f	
+Veteran's Reflexes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Veteran's Reflexes	1	family:ordered-steps-spell(target creature gets +1/+1 until end of turn. Untap that creature)	Target creature gets +1/+1 until end of turn. Untap that creature.
