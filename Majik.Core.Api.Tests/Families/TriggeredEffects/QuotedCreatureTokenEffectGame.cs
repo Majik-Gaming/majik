@@ -142,8 +142,7 @@ internal sealed record QuotedTokenEvidence(TriggeredCreatureToken Token, string 
             Assert.Equal(Toxic, CombatAbilities.GetToxic(card));
             if (Quote.StartsWith("Sacrifice ", StringComparison.Ordinal))
             {
-                var mana = Assert.Single(card.Abilities.OfType<ManaAbility>());
-                Assert.False(mana.TapsAsCost);
+                var mana = Assert.Single(card.Abilities.OfType<ManaAbility>(), ability => !ability.TapsAsCost);
                 Assert.True(mana.CostSacrificesOnlyItsSource);
                 Assert.EndsWith($"Add {mana.ManaGenerated.ToBraceString()}.", Quote);
             }

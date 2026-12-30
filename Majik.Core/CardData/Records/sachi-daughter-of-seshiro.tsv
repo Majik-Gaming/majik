@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sachi, Daughter of Seshiro	hash	8a965a22254f38ad	
+Sachi, Daughter of Seshiro	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Legendary Creature — Snake Shaman 1/3
+Sachi, Daughter of Seshiro	1	family:static-bonus(of other_Snake_creatures_you_control +0/+1)	Other Snake creatures you control get +0/+1.
+Sachi, Daughter of Seshiro	2	family:quoted-mana-grant(Shamans you control have;{T}: Add {G}{G}.)	Shamans you control have "{T}: Add {G}{G}."

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Grafted Growth	hash	681d46241ac587cc	
+Grafted Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Grafted Growth	1	family:enchant-creature(land)	Enchant land
+Grafted Growth	2	family:triggered(enters;When ~ enters^ put a +1/+1 counter on target creature or Vehicle you control.)	When this Aura enters, put a +1/+1 counter on target creature or Vehicle you control.
+Grafted Growth	3	family:quoted-mana-grant(Enchanted land has;{T}: Add two mana of any one color.)	Enchanted land has "{T}: Add two mana of any one color."

@@ -63,6 +63,7 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.ControlledByAnOpponent => "ObjectFilter.AnOpponentControls",
             ObjectFilter.OwnedByTheController => "ObjectFilter.OwnedByYou",
             ObjectFilter.IsAttachedToTheSource => "ObjectFilter.AttachedToSource",
+            ObjectFilter.IsTheAttachedHost => "ObjectFilter.AttachedHost",
             ObjectFilter.ControllerDealtCombatDamage => "ObjectFilter.ControllerDealtCombatDamageBySource",
             ObjectFilter.InYourTurn => "ObjectFilter.DuringYourTurn",
             ObjectFilter.InAnotherTurn => "new ObjectFilter.InAnotherTurn()",

@@ -1508,8 +1508,8 @@ internal static partial class TriggeredLineGames
         var aura = source.GetEffectiveSubtypes().Contains(CardSubtype.Aura);
         if (!IsHost(words.Subject) && !aura
             && !IsAttachedDamage(words.Trigger)) return;
-        // CR 303.4c: an Aura that taps its host goes on one its enchant words allow, such as a creature without flying.
-        var host = aura && words.Own is TapHostEffectGame
+        // CR 303.4c: use a legal host when the Aura asks for a land or a creature with specific characteristics.
+        var host = aura && (words.Own is TapHostEffectGame || AuraEnchant.Printed(source)?.Description == "target land")
             ? board.Yours.First(p => AuraEnchant.CanEnchant(source, p))
             : board.Yours[0];
         source.AttachTo(host);

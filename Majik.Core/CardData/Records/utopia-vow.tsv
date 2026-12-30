@@ -1,0 +1,6 @@
+card	line	proved by	text
+Utopia Vow	hash	577a12811cef3a4d	
+Utopia Vow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Utopia Vow	1	family:enchant-creature(creature)	Enchant creature
+Utopia Vow	2	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.
+Utopia Vow	3	family:quoted-mana-grant(Enchanted creature has;{T}: Add one mana of any color.)	Enchanted creature has "{T}: Add one mana of any color."
