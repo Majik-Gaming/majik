@@ -52,6 +52,22 @@ public sealed class OneTurnTypeChangeInAGameTests
     }
 
     [Fact]
+    public async Task ACoatedTargetThatLeftAndCameBack_IsNotChanged()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var coating = (Permanent)game.Place(game.Alice, "Liquimetal Coating");
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        (await game.ActivateAsync(game.Alice, coating.Abilities.OfType<ActivatedAbility>().Single(), bears)).Should().BeTrue();
+
+        game.Leave(bears, ZoneType.Exile);
+        game.Services.Zones.MoveCard(bears, ZoneType.Exile, ZoneType.Battlefield);
+        await game.ResolveAsync();
+
+        CurrentCharacteristics.HasType(bears, CardType.Artifact).Should().BeFalse("it is a new object (CR 400.7, 608.2b)");
+    }
+
+    [Fact]
     public async Task ALandThatCameThisTurn_AttacksWithHaste_AndIsALandAgainAfterCleanup()
     {
         using var game = new TestGame();
