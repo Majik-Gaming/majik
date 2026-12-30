@@ -1,7 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.Families;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Zones;
@@ -14,10 +14,12 @@ namespace Majik.Core.Api.Tests.NodePilot;
 [Trait("NotAGuard", "Plays the hand-filled L11 one-off")]
 public sealed class OneOffStubTests
 {
-    private static readonly PilotSlice.SliceLine Line = PilotSlice.Lines.Single(l =>
-        l.Card.Name == DranaKalastriaBloodchiefDefinition.Name && l.Number == 2);
+    private const string Drana = "Drana, Kalastria Bloodchief";
 
-    private static readonly ActivatedAbilityDef Stub = DranaKalastriaBloodchiefDefinition.Definition
+    private static readonly PilotSlice.SliceLine Line = PilotSlice.Lines.Single(l =>
+        l.Card.Name == Drana && l.Number == 2);
+
+    private static readonly ActivatedAbilityDef Stub = NamedCardFactory.DeclaredDefinitionOf(Drana)!
         .Faces[0].Abilities.OfType<ActivatedAbilityDef>().Single();
 
     [Theory]
@@ -28,7 +30,7 @@ public sealed class OneOffStubTests
     [InlineData(Variant.SourceLeaves)]
     [InlineData(Variant.TargetLeaves)]
     [InlineData(Variant.Replaced)]
-    [Validates(DranaKalastriaBloodchiefDefinition.Name, 2)]
+    [Validates(Drana, 2)]
     public async Task HandFilledStubPlaysOnThePrintedCard(Variant variant)
     {
         var game = new PerCardGames.Game(Line, Stub);
@@ -40,7 +42,7 @@ public sealed class OneOffStubTests
     public async Task CastAndPassPreservesThePrintedFlyingCreature()
     {
         using var game = new TestGame(playersGame: true);
-        var card = (Permanent)game.Place(game.Alice, DranaKalastriaBloodchiefDefinition.Name, ZoneType.Hand);
+        var card = (Permanent)game.Place(game.Alice, Drana, ZoneType.Hand);
         game.SetTurn(game.Alice);
         game.AddMana(game.Alice, "{3}{B}{B}");
         (await game.CastAsync(game.Alice, card)).Should().BeTrue();
@@ -52,10 +54,10 @@ public sealed class OneOffStubTests
     }
 
     [Fact]
-    [Validates(DranaKalastriaBloodchiefDefinition.Name, 1)]
+    [Validates(Drana, 1)]
     [ExpectsContainedFault]
     public Task FlyingChangesLegalBlocks() =>
-        CombatKeywordLinesInAGameTests.Plays(DranaKalastriaBloodchiefDefinition.Name, "flying");
+        CombatKeywordLinesInAGameTests.Plays(Drana, "flying");
 
     [Fact]
     public async Task RemovingEitherInstructionBreaksTheGame()

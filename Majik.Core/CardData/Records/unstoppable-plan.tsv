@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unstoppable Plan	hash	c31b1007f81c7541	
+Unstoppable Plan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Unstoppable Plan	1	family:triggered(watched-event;At the beginning of your end step^ untap all nonland permanents you control.)	At the beginning of your end step, untap all nonland permanents you control.

@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -11,6 +12,8 @@ internal sealed class ConditionedSpellRow : SpellInstructionRow
     internal const string BasisSeparator = " ^ ";
     private const string InsteadIf = " instead if ";
     private const string Instead = " instead";
+    private const string ThatCreature = "that creature ";
+    private const string TargetCreature = "target creature ";
     private const string DestroyThat = "destroy that creature ";
 
     internal override string Id => Name;
@@ -49,6 +52,13 @@ internal sealed class ConditionedSpellRow : SpellInstructionRow
 
         if (replaces != (separator >= 0) || ConditionPhrases.Condition(condition, face, asStep: true) is not { AsksOnlyPlayers: true } test)
             return null;
+        if (!replaces && instruction.StartsWith(ThatCreature, StringComparison.Ordinal))
+            // CR 608.2c — a change to the creature an earlier paragraph targets: read as one to a target of its own, and
+            // kept with no target, which only the composed spell supplies (SpellParagraphs).
+            return OneLineSpell.Read(TargetCreature + instruction[ThatCreature.Length..], face) is
+                { Spell: { Targets: [var sole], Effect: EffectDef.ModifyPt or EffectDef.GrantKeywords } alone } found
+                && sole == TargetSpec.CreaturePermanent
+                    ? (new(default, new EffectDef.Conditional(test, alone.Effect)), found.Reading.Self) : null;
         if (!replaces)
             return OneLineSpell.Read(instruction, face) is { } extra
                 ? (new(extra.Spell.Targets, new EffectDef.Conditional(test, extra.Spell.Effect)), extra.Reading.Self) : null;
@@ -70,10 +80,14 @@ internal sealed class ConditionedSpellRow : SpellInstructionRow
 
     internal override string? Render(SpellDef spell, string self)
     {
+        var leans = SpellParagraphs.LeansOnATarget(spell);
+        var targets = leans ? Seq.Of(TargetSpec.CreaturePermanent) : spell.Targets;
         var session = Grammar.Engine.Start();
-        session.UseTargets(spell.Targets);
-        var reader = new SpellStepReader(self, spell.Targets);
-        if (spell.Effect is EffectDef.Conditional step) return ConditionalStep.Render(step, session, reader);
+        session.UseTargets(targets);
+        var reader = new SpellStepReader(self, targets);
+        if (spell.Effect is EffectDef.Conditional step)
+            return ConditionalStep.Render(step, session, reader) is not { } words ? null
+                : leans ? words.Replace(TargetCreature, ThatCreature, StringComparison.Ordinal) : words;
         if (spell.Effect is not EffectDef.InsteadIf choice || reader.Render(choice.Usually, session) is not { } first
             || reader.Render(choice.Instead, session) is not { } other) return null;
         var condition = SliceInfo.Lower(session.Render(NodeKind.Condition, choice.If));

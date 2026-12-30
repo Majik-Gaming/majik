@@ -379,7 +379,7 @@ internal static class TriggerProduct
         ? TriggerOffer.SpellManaValueAmount : EventOf(trigger) is { } on ? OffersOf(on, trigger) : TriggerOffer.None;
 
     // The trigger record alone says whether its event is a cast that a copy can name (CR 601.2i, 707.10).
-    private static TriggerOffer OffersOf(TriggerEventRow on, TriggerDef trigger) =>
+    internal static TriggerOffer OffersOf(TriggerEventRow on, TriggerDef trigger) =>
         on.Offers(trigger) | (trigger.NamesExactCast ? TriggerOffer.ExactCast : TriggerOffer.None);
 
     private static TriggerAmountKind AmountKind(TriggerOffer offers) => offers switch

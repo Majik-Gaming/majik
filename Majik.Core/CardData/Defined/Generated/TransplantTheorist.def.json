@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "TransplantTheorist", "name": "Transplant Theorist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Artificer"],
+      "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Artifact"},
+          "another": true, "orSelf": true, "printedReference": "this creature"
+        },
+        "effect": {"$type": "DrawIfYouDoDiscard", "drawing": {"count": 1}, "discarding": {"count": 1}},
+        "optional": true
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "LibraryBottom"
+        },
+        "targets": [{
+          "description": "target card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+            "zone": "Graveyard"
+          }
+        }]
+      }
+    ]
+  }]}
+}

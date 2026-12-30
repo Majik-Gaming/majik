@@ -55,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="BuildResolveEffect"/> — see the section above. The optional
 ///   draw ("you may", CR 603.5) is modelled by the <paramref name="mayDraw"/>
 ///   closure, defaulting to drawing (degrade-to-yes), mirroring
-///   <see cref="CuriosityFactory"/>.
+///   Curiosity.
 ///
 /// ## Fuse (CR 702.102) — IMPLEMENTED
 /// - <b>Fuse</b> — casting BOTH halves from hand as one split spell is now
@@ -115,7 +115,7 @@ public static class BeckFactory
     /// <param name="mayDraw">
     /// Models the controller's "you may draw a card" yes/no choice each time
     /// the trigger fires (CR 603.5). When null it defaults to drawing
-    /// (degrade-to-yes), matching <see cref="CuriosityFactory"/>. Returning
+    /// (degrade-to-yes), matching Curiosity. Returning
     /// false skips that fire's draw.
     /// </param>
     public static IReadOnlyList<IEffect> BuildResolveEffect(
@@ -172,7 +172,7 @@ public static class BeckFactory
     /// zone moves. Empty-library halts the draw and stamps
     /// <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/> so the SBA loop
     /// (CR 704.5b) ends the game on the next pass. Mirrors
-    /// <see cref="CuriosityFactory"/>'s simple-draw shape.
+    /// Curiosity's simple-draw shape.
     /// </summary>
     private static async ValueTask DrawOneAsync(Player player, ResolutionContext rc)
     {

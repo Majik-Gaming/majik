@@ -1,0 +1,5 @@
+card	line	proved by	text
+Windrider Wizard	hash	14968b7697759670	
+Windrider Wizard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 2/2
+Windrider Wizard	1	family:combat-keyword(flying)	Flying
+Windrider Wizard	2	family:triggered(watched-event;Whenever you cast an instant^ sorcery^ or Wizard spell^ you may draw a card. If you do^ discard a card.)	Whenever you cast an instant, sorcery, or Wizard spell, you may draw a card. If you do, discard a card.

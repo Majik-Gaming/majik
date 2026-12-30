@@ -649,7 +649,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             var removes = printed.Removal is not null;
             if (printed.Draws > 0)
                 game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
-                    (intent, _) => intent.Player == table.You, (_, _) => { replaced++; return null; }));
+                    (intent, _) => intent.Player == table.You || printed.EachPlayerDraws,
+                    (_, _) => { replaced++; return null; }));
             else if (printed.Life > 0 || printed.Counted is not null)
                 await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
             else if (printed.ReturnsSelf || printed.Returns is not null || printed.Tokens is not null
@@ -718,7 +719,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 run.Check(tokens: 2);
                 continue;
             }
-            replaced.Should().Be(printed.Graveyard is not null ? run.PickCount : printed.Draws > 0 ? printed.Draws : removes ? run.Leaving : looked > 0 || returns || fromHand || printed.CommanderDestination is not null ? 1 : 0);
+            replaced.Should().Be(printed.Graveyard is not null ? run.PickCount : printed.Draws > 0 ? printed.Draws * (printed.EachPlayerDraws ? game.Players.Count : 1) : removes ? run.Leaving : looked > 0 || returns || fromHand || printed.CommanderDestination is not null ? 1 : 0);
             run.Check(draws: 0, life: 2 * run.LifeGained, seen: looked > 0 ? looked + 1 : null, exiled: mills,
                 redirected: removes || fromHand || printed.Graveyard is not null || printed.CommanderDestination is not null,
                 returnedTo: returns ? ZoneType.Exile : ZoneType.Hand);

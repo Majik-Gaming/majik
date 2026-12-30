@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "FreyalisesCharm", "name": "Freyalise's Charm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "AnOpponent",
+          "spell": {"$type": "Color", "value": "Black"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{G}{G}"},
+          "then": {"$type": "Draw", "count": 1, "namesYou": true}
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{G}{G}"}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this enchantment"}
+      }
+    ]
+  }]}
+}

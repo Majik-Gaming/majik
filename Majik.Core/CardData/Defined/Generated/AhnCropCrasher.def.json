@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AhnCropCrasher", "name": "Ahn-Crop Crasher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ExertAsItAttacksDef", "whenYouDo": {
+        "when": {"$type": "Reflexive", "instruction": "target creature can't block this turn"},
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": ["CannotBlock"]
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "NivMizzetParun", "name": "Niv-Mizzet, Parun",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{U}{U}{R}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon", "Wizard"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Uncounterable"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You"},
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Niv-Mizzet"
+        },
+        "targets": [{"description": "any target"}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "APlayer",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Draw", "count": 1, "namesYou": true}
+      }
+    ]
+  }]}
+}

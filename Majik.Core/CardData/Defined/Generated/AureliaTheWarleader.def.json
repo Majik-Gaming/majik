@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "AureliaTheWarleader", "name": "Aurelia, the Warleader",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "FirstAttacksSelf", "printedReference": "Aurelia"},
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "Untap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+            "$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}}},
+          "AdditionalCombat"
+        ]}
+      }
+    ]
+  }]}
+}

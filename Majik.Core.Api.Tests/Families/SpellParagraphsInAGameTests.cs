@@ -147,6 +147,11 @@ public sealed partial class SpellParagraphsInAGameTests
             using var table = TestGame.AtLeastSeats(seats);
             await AdditionalLandPlaySpellInAGameTests.PlayPermission(name);
         }
+        else if (lines is [var pumps, "Investigate." or "Create a Clue token."] && Pumps(pumps))
+        {
+            await PumpsThenMakesAClue(name, seats, pumps, leaves: false);
+            await PumpsThenMakesAClue(name, seats, pumps, leaves: true);
+        }
         else if (lines is [var firstAction, "Investigate."] && ActsThenInvestigates(firstAction))
         {
             await ActsThenInvestigates(name, seats, firstAction);
@@ -170,7 +175,8 @@ public sealed partial class SpellParagraphsInAGameTests
         }
         else if (ResolvesWithGraveyardCount(name, seats, lines) is { } graveyardGame) await graveyardGame;
         else if (Spells[name].Effect is EffectDef.InsteadIf
-            or EffectDef.Instructions { Steps: [EffectDef.Destroy, EffectDef.Conditional { Then: EffectDef.GainLife }] })
+            or EffectDef.Instructions { Steps: [EffectDef.Destroy, EffectDef.Conditional { Then: EffectDef.GainLife }] }
+            or EffectDef.Instructions { Steps: [EffectDef.Sequence, EffectDef.Conditional { Then: EffectDef.GrantKeywords }] })
             await SpellRowGame.For(ConditionedSpellRow.Name).PlayCard(name, Variant.Plain, seats: seats);
         else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
     }
@@ -622,6 +628,18 @@ public sealed partial class SpellParagraphsInAGameTests
                     played = true;
                     await board.Then();
                 },
+                SeenOnlyAfterwards = casters is { Count: > 1 },
+            };
+        }
+
+        // A pump of one paragraph has the turn-change row's board.
+        if (Pumps(instruction))
+        {
+            var board = BoardSpellGame.OfRow("turn-change", SliceInfo.Lower(instruction.TrimEnd('.')))
+                (game, casters ?? [you], game.Players.First(p => !ReferenceEquals(p, you)));
+            return new([.. board.Chosen], board.Named, () => board.Observe() == board.Expected, TargetsStay: true)
+            {
+                Then = board.Then,
                 SeenOnlyAfterwards = casters is { Count: > 1 },
             };
         }

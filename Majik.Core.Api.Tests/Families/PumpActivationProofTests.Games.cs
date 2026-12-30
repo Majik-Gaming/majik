@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -39,6 +40,46 @@ public sealed partial class PumpActivationProofTests
     private const string Herder = "Elvish Herder";
     private const string Ascent = "Arnjlot's Ascent";
     private const string Zombie = "Walking Corpse";
+
+    private const int AnnouncedX = 3;
+
+    // "target creature gets -0/-X", "Drana gets +X/+0": who, then the change of power and of toughness.
+    [GeneratedRegex(@"(?<target>target creature )?(?:\S+ )?gets (?<ps>[+-])(?<p>X|\d+)/(?<ts>[+-])(?<t>X|\d+)", RegexOptions.IgnoreCase)]
+    private static partial Regex PrintedChange();
+
+    // CR 107.3a, 601.2b, 611.2c: X is announced with the activation, and each change the line prints uses it.
+    internal static async Task PlayAnnouncedX(TestGame game, Player you, Player foe, Permanent source,
+        ActivatedAbility ability, ActivatedAbilityDef frame, string text)
+    {
+        var target = Put(game, foe, "Craw Wurm");
+        var (ofTarget, ofSource) = (Stats(target), source is Creature ? Stats(source) : default);
+        // The other prices the line prints: something to discard, counters to remove.
+        new PumpGame(game, you, source, frame).PreparePayment();
+        var mana = frame.Costs.OfType<CostDef.Mana>().Single().Cost;
+        ManaPayment.Add(game, you, ManaPayment.Pay(mana, AnnouncedX, 0).Units);
+        game.Script(you).QueueX(AnnouncedX);
+        (await game.ActivateAsync(you, ability, target)).Should().BeTrue(text);
+        you.ManaPool.Total.Should().Be(0, text);
+        ability.IsSorcerySpeed.Should().Be(frame.Timing.SorcerySpeed, text);
+        ability.IsUsedUpOnTurn(1).Should().Be(frame.Timing.OnceEachTurn, text);
+        await game.ResolveAsync();
+
+        var changes = PrintedChange().Matches(text);
+        changes.Should().NotBeEmpty(text);
+        foreach (var change in changes.Cast<Match>())
+        {
+            int Amount(string sign, string amount) => (change.Groups[sign].Value == "-" ? -1 : 1)
+                * (change.Groups[amount].Value == "X" ? AnnouncedX : int.Parse(change.Groups[amount].Value));
+            var (changed, before) = change.Groups["target"].Success ? (target, ofTarget) : (source, ofSource);
+            Stats(changed).Should().Be((before.Item1 + Amount("ps", "p"), before.Item2 + Amount("ts", "t")), text);
+        }
+        var tramples = text.Contains("gains trample", StringComparison.Ordinal);
+        Has(target, "Trample").Should().Be(tramples, text);
+        game.Services.Effects.ExpireEndOfTurn();
+        Stats(target).Should().Be(ofTarget);
+        if (source is Creature) Stats(source).Should().Be(ofSource);
+        Has(target, "Trample").Should().BeFalse();
+    }
 
     private static TestGame FourSeats() => new(Stocked(), Stocked(), Stocked(), dave: Stocked());
 

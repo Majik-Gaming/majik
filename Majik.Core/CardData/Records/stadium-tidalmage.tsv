@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stadium Tidalmage	hash	e7d87f4fdf678703	
+Stadium Tidalmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Creature — Djinn Sorcerer 4/4
+Stadium Tidalmage	1	family:triggered(watched-event;Whenever ~ enters or attacks^ you may draw a card. If you do^ discard a card.)	Whenever this creature enters or attacks, you may draw a card. If you do, discard a card.

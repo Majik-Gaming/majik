@@ -1,0 +1,5 @@
+card	line	proved by	text
+Freyalise's Charm	hash	f7079a2bfc299022	
+Freyalise's Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Enchantment
+Freyalise's Charm	1	family:triggered(watched-event;Whenever an opponent casts a black spell^ you may pay {G}{G}. If you do^ you draw a card.)	Whenever an opponent casts a black spell, you may pay {G}{G}. If you do, you draw a card.
+Freyalise's Charm	2	family:simple-activation(return-self;{G}{G}: Return this enchantment to its owner's hand.)	{G}{G}: Return this enchantment to its owner's hand.

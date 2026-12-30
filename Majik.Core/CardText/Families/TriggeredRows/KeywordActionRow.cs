@@ -79,6 +79,11 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
     };
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.KeywordAction;
+    // CR 608.2c, 701.47a: amass may follow another instruction ("... deals 1 damage to any target. Then amass Orcs 1").
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
+    internal override bool Joins(EffectDef effect) => false;
+    internal override bool MatchesJoined(EffectDef effect) =>
+        effect is EffectDef.KeywordAction { Action: KeywordActionKind.Amass } && MatchesExposed(effect);
     internal override bool ReservesLegacyRecords => false;
     internal override bool Matches(EffectDef effect) => false;
     internal override bool MayBeOptional(EffectDef effect) =>
