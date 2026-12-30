@@ -1352,5 +1352,3 @@ Majik.Core/Definitions/Conditions/ConditionDef.cs	Majik.Core.Api.Tests	class	Fam
 Majik.Core/Definitions/Conditions/TreasureManaSpentOnTriggeringSpell.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the cast condition in real games
 Majik.Core/Definitions/Quantities/TriggeringSpellManaValue.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the triggering spell mana value in real games
 Majik.Core/Definitions/PrintedClassAndCaseFaces.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the Class level 3 reader
-Majik.Core/Players/Agents/BotPolicies/SourceActionActivation.cs	Majik.Core.Api.Tests	class	Families.OwnSourceCornersInAGameTests	-	each bot pays for a return, a tap or an untap of its own permanent only against a real threat
-Majik.Core/Players/Agents/ReturnToHandActivationPolicy.cs	Majik.Core.Api.Tests	class	Families.OwnSourceCornersInAGameTests	-	no life is paid in answer to an effect that returns the card to the same hand
