@@ -95,25 +95,44 @@ public sealed partial class ManaPaymentResolver
         var needs = NamedPips(ways[0]);
         var types = ManaTypes.Where(type => needs[type] > 0).ToArray();
         if (types.Length == 0) return false;
-        var missing = types.Sum(type => needs[type] - opening.Counts[type]);
-        return missing > 0 && NetManaCapacity.On(groups, departures, Gain) is { } bound && bound.Maximum < missing;
-
-        int Gain(IManaAbility ability)
-        {
-            var made = ProjectedManaAbility.UnitsOf(ability).Count(unit => types.Contains(unit.Color));
-            if (ability.ExtraCost?.Mana is not { } price
-                || ManaSpendContext.ForAbilityCost(ability.Source as ICard).SpendsAsAnyColor)
-                return made;
-            var consumed = price.ForPaymentBy(ability.Controller).HybridResolutions()
-                .Min(way =>
-                {
-                    var required = NamedPips(way);
-                    return types.Sum(type => required[type]);
-                });
-            return made - consumed;
-        }
-
-        static ManaCounts NamedPips(ManaCost price) =>
-            new(price.White, price.Blue, price.Black, price.Red, price.Green, price.Colorless);
+        var floating = opening.Counts;
+        var missing = types.Sum(type => needs[type] - floating[type]);
+        return missing > 0 && NetManaCapacity.On(groups, departures, ability => GainInColors(ability, types)) is { } bound
+            && bound.Maximum < missing;
     }
+
+    private static (ManaColor Type, int Count, NetManaCapacity Bound)[] RepeatedPipBounds(SourceGroup[] groups,
+        IReadOnlySet<ICard> departures, ManaCost cost)
+    {
+        var ways = cost.HybridResolutions();
+        if (ways.Count != 1) return [];
+        var needs = NamedPips(ways[0]);
+        var bounds = new List<(ManaColor, int, NetManaCapacity)>();
+        foreach (var type in ManaTypes)
+        {
+            if (needs[type] <= 1) continue;
+            ManaColor[] only = [type];
+            if (NetManaCapacity.On(groups, departures, ability => GainInColors(ability, only), countTapChoices: true) is { } bound)
+                bounds.Add((type, needs[type], bound));
+        }
+        return [.. bounds];
+    }
+
+    private static int GainInColors(IManaAbility ability, ManaColor[] types)
+    {
+        var made = ProjectedManaAbility.UnitsOf(ability).Count(unit => types.Contains(unit.Color));
+        if (ability.ExtraCost?.Mana is not { } price
+            || ManaSpendContext.ForAbilityCost(ability.Source as ICard).SpendsAsAnyColor)
+            return made;
+        var consumed = price.ForPaymentBy(ability.Controller).HybridResolutions()
+            .Min(way =>
+            {
+                var required = NamedPips(way);
+                return types.Sum(type => required[type]);
+            });
+        return made - consumed;
+    }
+
+    private static ManaCounts NamedPips(ManaCost price) =>
+        new(price.White, price.Blue, price.Black, price.Red, price.Green, price.Colorless);
 }

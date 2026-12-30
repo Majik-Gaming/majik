@@ -12,13 +12,16 @@ namespace Majik.Core.Tests.Costs;
 public sealed class ManaPaymentPoolRegressionTests(ITestOutputHelper output)
 {
     [Theory]
-    [InlineData("Abzan Devotee", "{U}{B}{R}", 10, true)]
-    [InlineData("Prismite", "{U}{B}{R}", 10, true)]
-    [InlineData("Ashnod's Altar", "{B}{B}{B}{R}", 10, false)]
-    [InlineData("Abzan Devotee", "{U}{B}{R}", 3, true)]
-    [InlineData("Prismite", "{U}{B}{R}", 3, true)]
-    [InlineData("Ashnod's Altar", "{B}{B}{B}{R}", 3, false)]
-    public void ManaFiltersAndSacrificeOutletsStayBoundedBesideGrantedTaps(string permanent, string symbols, int creatures, bool payable)
+    [InlineData("Abzan Devotee", "{U}{B}{R}", 10, true, 128)]
+    [InlineData("Prismite", "{U}{B}{R}", 10, true, 64)]
+    [InlineData("Ashnod's Altar", "{B}{B}{B}{R}", 10, false, 32)]
+    [InlineData("Supportive Parents", "{U}{B}{R}", 10, true, 128)]
+    [InlineData("Abzan Devotee", "{U}{B}{R}", 3, true, 128)]
+    [InlineData("Prismite", "{U}{B}{R}", 3, true, 64)]
+    [InlineData("Ashnod's Altar", "{B}{B}{B}{R}", 3, false, 32)]
+    [InlineData("Supportive Parents", "{U}{B}{R}", 3, true, 128)]
+    public void ManaFiltersAndObjectCostsStayBoundedBesideGrantedTaps(
+        string permanent, string symbols, int creatures, bool payable, int maxStates)
     {
         const int cap = 1_500;
         using var game = new TestGame(orderedManaSearchStateLimit: cap);
@@ -37,7 +40,7 @@ public sealed class ManaPaymentPoolRegressionTests(ITestOutputHelper output)
         var actual = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, cost, null, everySource: false);
         var states = ManaPaymentResolver.OrderedSearchStatesTotal - before;
         output.WriteLine($"{permanent}, {cost}: {actual is not null}, {states} ordered states");
-        Assert.InRange(states, 0, cap - 1);
+        Assert.InRange(states, 0, maxStates);
         Assert.Equal(payable, actual is not null);
         if (actual is not null)
             Assert.True(Payment.PoolAfter(game.Alice, actual)?.CanPay(cost));
@@ -51,7 +54,7 @@ public sealed class ManaPaymentPoolRegressionTests(ITestOutputHelper output)
         // Keep the established grouping of interchangeable creatures on the
         // larger boards. On the smaller boards also try each creature separately.
         using (ManaPaymentResolver.WithoutOutputBound())
-        using (creatures == 3 ? ManaPaymentResolver.WithoutPlainPhase() : null)
+        using (ManaPaymentResolver.WithoutPlainPhase())
         using (creatures == 3 ? ManaPaymentResolver.WithoutGrouping() : null)
             expected = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, cost, null, everySource: false,
                 out stop, anyWitness: true, namedSources: true);
