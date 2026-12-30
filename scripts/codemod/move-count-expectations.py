@@ -92,8 +92,11 @@ def sizes(source):
         rows.append((*row, " ".join(reasons)) if reasons else row)
     replacement = (
         "    private static readonly IReadOnlyDictionary<string, (int Power, int Toughness)> Sizes =\n"
-        '        GuardExpectations.Rows("counted.size").ToDictionary(row => row.Key,\n'
-        "            row => (row.Value[0].GetInt32(), row.Value[1].GetInt32()), StringComparer.Ordinal);")
+        '        GuardExpectations.Rows("counted.size")\n'
+        "            // OfOrFirst uses the first card when a filtered run lists none of these cards.\n"
+        f"            .OrderBy(row => row.Key != {compact(rows[0][1])})\n"
+        "            .ToDictionary(row => row.Key,\n"
+        "                row => (row.Value[0].GetInt32(), row.Value[1].GetInt32()), StringComparer.Ordinal);")
     return mapping(COUNTS, source, "Sizes", match, replacement, rows)
 
 

@@ -49,8 +49,11 @@ public sealed class CountedAmountsInAGameTests
 
     // Each card's size on the board of Board(), worked out by hand from that board and the card's printed line.
     private static readonly IReadOnlyDictionary<string, (int Power, int Toughness)> Sizes =
-        GuardExpectations.Rows("counted.size").ToDictionary(row => row.Key,
-            row => (row.Value[0].GetInt32(), row.Value[1].GetInt32()), StringComparer.Ordinal);
+        GuardExpectations.Rows("counted.size")
+            // OfOrFirst uses the first card when a filtered run lists none of these cards.
+            .OrderBy(row => row.Key != "Outcaster Greenblade")
+            .ToDictionary(row => row.Key,
+                row => (row.Value[0].GetInt32(), row.Value[1].GetInt32()), StringComparer.Ordinal);
 
     public static TheoryData<string, int> EveryCardAtTwoAndFourSeats()
     {
