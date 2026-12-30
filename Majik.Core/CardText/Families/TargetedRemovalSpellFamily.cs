@@ -59,12 +59,9 @@ public sealed class TargetedRemovalSpellFamily : SpellLineFamily
     private protected override string Parameters(string partition, SpellDef spell, string words)
     {
         var target = TargetPhraseFamily.Print(spell.Targets[0]).Replace(",", " &", StringComparison.Ordinal);
-        var rider = spell.Effect switch
-        {
-            EffectDef.Destroy { CantBeRegenerated: true } => ";" + NoRegeneration,
-            EffectDef.Destroy { OnlyWithManaValue.Value.Printed: { } value } => $";{AtMost}{DefinitionLiterals.Number(value)}",
-            _ => "",
-        };
+        var destroy = spell.Effect as EffectDef.Destroy;
+        var rider = destroy is { CantBeRegenerated: true } ? ";" + NoRegeneration
+            : destroy?.OnlyWithManaValue?.Value.Printed is { } value ? $";{AtMost}{DefinitionLiterals.Number(value)}" : "";
         return $"{partition};{target}{rider}";
     }
 

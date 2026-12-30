@@ -75,16 +75,17 @@ public sealed class FatalPushInAGameTests
     }
 
     [Fact]
-    public void TheNextTurnForgetsThePermanentsThatLeft()
+    public async Task TheNextTurnForgetsThePermanentsThatLeft()
     {
-        var turnState = new TurnState();
-        var alice = new Player("Alice", 20);
-        turnState.RecordPermanentLeftBattlefield(alice);
-        turnState.RevoltActive(alice).Should().BeTrue();
+        using var game = new TestGame(bob: new(Deck: ["Forest"]));
+        var creature = Creature(game, game.Bob, "{3}{G}");
+        Lose(game, game.Alice);
+        await game.RunTurnAsync(game.Bob);
 
-        turnState.Reset();
+        await Push(game, creature);
+        await game.ResolveAsync();
 
-        turnState.RevoltActive(alice).Should().BeFalse();
+        creature.Zone.Should().Be(ZoneType.Battlefield);
     }
 
     private static async Task Push(TestGame game, Permanent target)
