@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trapjaw Tyrant	hash	2865a0ec385cfc56	
+Trapjaw Tyrant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Dinosaur 5/5
+Trapjaw Tyrant	1	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ exile target creature an opponent controls until ~ leaves the battlefield.)	Enrage — Whenever this creature is dealt damage, exile target creature an opponent controls until this creature leaves the battlefield.

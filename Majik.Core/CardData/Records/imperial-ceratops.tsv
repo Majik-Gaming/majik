@@ -1,0 +1,4 @@
+card	line	proved by	text
+Imperial Ceratops	hash	6a9eb90324554a6f	
+Imperial Ceratops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Dinosaur 3/5
+Imperial Ceratops	1	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ you gain 2 life.)	Enrage — Whenever this creature is dealt damage, you gain 2 life.

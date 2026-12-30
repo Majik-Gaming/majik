@@ -352,21 +352,49 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private sealed record ProductReading(TriggerEventGame Event, TriggerInstructionGame Instruction,
         string Head, string Words, bool Tapped, bool Limited);
 
+    internal static async Task<bool?> AskedWithSelfDamage(CardEntity card, string line)
+    {
+        if (!line.Contains(" is dealt damage, you may ", StringComparison.Ordinal)
+            || NamedCardFactory.DeclaredDefinitionOf(card.Name) is null
+            || new TriggeredLineFamily().Read(card, line) is not { } reading
+            || ProductLine(reading) is not { Event: DamageReceivedSelfEventGame } product)
+            return null;
+
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var table = Table.Of(game);
+        var lines = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card.Name);
+        if (lines.FirstOrDefault(item => item.Reading == reading) is not { } selected) return null;
+        TriggeredLineProofTests.IsolatePrintedTrigger(game, selected, lines);
+        await PlayProductLine(game, table.You, table.Put(card.Name), product);
+        return game.Script(table.You).YesNoAsked.Count > 0;
+    }
+
     private static ProductReading? ProductLine(LineReading reading)
     {
         if (TriggeredLineFamily.Frame(reading) is not { } frame
             || (frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
-                or TriggerDef.ObjectLeaves { GraveyardOf: not null })
+                or TriggerDef.ObjectLeaves { GraveyardOf: not null }
+                or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep { })
                 && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether or EffectDef.DealDamage { Amount: QuantityDef.SourcePower }))
             || TriggerProduct.EventOf(frame.When) is not { } on || TriggerProduct.InstructionFor(frame) is not { } then)
             return null;
         var line = TriggeredLineProof.Line(reading);
         var at = line.IndexOf(", ", StringComparison.Ordinal);
-        var head = line[..at].Replace("~", "this creature", StringComparison.Ordinal);
+        var head = frame.When switch
+        {
+            TriggerDef.DamageReceivedSelf => "Whenever this creature is dealt damage",
+            TriggerDef.AttacksOrBlocksSelf => "Whenever this creature attacks or blocks",
+            _ => line[..at].Replace("~", "this creature", StringComparison.Ordinal),
+        };
         if (frame.Word is { } word && head.StartsWith(word + " — ", StringComparison.Ordinal))
             head = head[(word.Length + " — ".Length)..];
         var words = line[(at + 2)..];
+        if (frame.When is TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
+        {
+            if (frame.If is not null) return null;
+            words = words.Replace("~", "this creature", StringComparison.Ordinal);
+        }
         if (frame.If is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard })
         {
             const string condition = "if " + OwnerGraveyardDepartureEventGame.Condition;

@@ -9,8 +9,9 @@ internal sealed class EachStepRow : TriggerEventRow
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.EachUpkeep or TriggerDef.EachCombat;
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
         | TriggerOffer.TurnPlayer | TriggerOffer.Player
-        | (trigger is TriggerDef.EachUpkeep ? TriggerOffer.NewToken : TriggerOffer.None);
-    internal override bool AcceptsInstruction(EffectDef effect) => effect is EffectDef.ShareKeywords
+        | (trigger is TriggerDef.EachUpkeep ? TriggerOffer.NewToken | TriggerOffer.Once : TriggerOffer.None);
+    internal override bool AcceptsInstruction(TriggerDef trigger, EffectDef effect) =>
+        trigger is TriggerDef.EachUpkeep || effect is EffectDef.ShareKeywords
         or EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true }, Amount: QuantityDef.Fixed }
         or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] }
         or EffectDef.PlayersDraw { Who: Drawers.TriggeringPlayer }

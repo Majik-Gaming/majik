@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SiegehornCeratops", "name": "Siegehorn Ceratops",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "counter": {"name": "+1/+1"},
+        "count": 2
+      },
+      "word": "Enrage"
+    }]
+  }]}
+}

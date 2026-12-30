@@ -83,7 +83,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
 
     internal override IReadOnlyList<string> Words => [.. Wordings.Keys, EachOtherOpponent];
 
-    [GeneratedRegex(@"\bdeals (\d+) damage to (target creature|any target)$")]
+    [GeneratedRegex(@"\bdeals (\d+) damage to (target creature(?: an opponent controls)?|any target|target opponent or planeswalker)$")]
     private static partial Regex FixedTargetDamage();
 
     private static (int Amount, Hit On) Read(string words)
@@ -92,7 +92,8 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         var printed = FixedTargetDamage().Match(words);
         Assert.True(printed.Success, words);
         return (int.Parse(printed.Groups[1].Value, CultureInfo.InvariantCulture),
-            printed.Groups[2].Value == "target creature" ? Hit.OpposingCreature : Hit.LastOpponent);
+            printed.Groups[2].Value.StartsWith("target creature", StringComparison.Ordinal)
+                ? Hit.OpposingCreature : Hit.LastOpponent);
     }
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)

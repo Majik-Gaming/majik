@@ -38,7 +38,7 @@ internal static partial class TapWords
 
     internal static Affected.ThisObject? ReadSource(Phrase phrase, string verb, IGrammar grammar) =>
         phrase.Text.StartsWith(verb, StringComparison.OrdinalIgnoreCase)
-            ? grammar.Read<Affected.ThisObject>(NodeKind.Filter, phrase with { Text = phrase.Text[verb.Length..] })
+            ? EffectPhrases.Subject(grammar, phrase, phrase.Text[verb.Length..]) as Affected.ThisObject
             : null;
 
     internal static string Write(Affected who, string verb, IRenderer renderer) => verb + RemovalPhrase.Write(who, renderer).Text;

@@ -1322,10 +1322,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             }
 
             // 5. Safe-but-doesn't-kill — smallest tough that survives.
-            var safe = able
-                .Where(b => CanSurvive(b, atk, atkFirstStrike) && (wantsItDead || !CanKill(b, atk, atkDeathtouch)))
-                .OrderBy(b => b.GetEffectiveToughness())
-                .FirstOrDefault();
+            var safeChoices = able.Where(b => CanSurvive(b, atk, atkFirstStrike) && (wantsItDead || !CanKill(b, atk, atkDeathtouch)));
+            var safe = DamageReceivedWorth.CanMatter(ctx.Self)
+                ? safeChoices.OrderBy(b => b.GetEffectiveToughness() - DamageReceivedWorth.OfSafeBlock(b, atk)).FirstOrDefault()
+                : safeChoices.OrderBy(static b => b.GetEffectiveToughness()).FirstOrDefault();
             if (safe != null && !atkMenace)
             {
                 assignments.Add(new BlockerDeclaration(safe, atk));

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sprouting Phytohydra	hash	bfb82dfd6ffbb818	
+Sprouting Phytohydra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Plant Hydra 0/2
+Sprouting Phytohydra	1	family:combat-keyword(defender)	Defender
+Sprouting Phytohydra	2	family:triggered(watched-event;Whenever ~ is dealt damage^ you may create a token that's a copy of ~.)	Whenever this creature is dealt damage, you may create a token that's a copy of this creature.

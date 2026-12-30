@@ -52,6 +52,7 @@ public static partial class LifeLossRule
         int paid = 0, int? freeX = null, Func<GameContext, Player, ICard, int>? chooseX = null,
         IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null)
     {
+        if (UpkeepDamageWorth.RefusesCast(ctx, self, card)) return true;
         definition = CastManaDrawForecast.BeforePayment(definition, ctx, self, card, free, alternative, additional);
         if (!TakesLife(card, definition)) return false;
         if ((CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery))

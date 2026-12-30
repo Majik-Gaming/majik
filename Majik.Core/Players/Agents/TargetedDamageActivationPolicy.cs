@@ -12,8 +12,8 @@ namespace Majik.Core.Players.Agents;
 
 /// <summary>
 /// When a bot activates an ability whose whole effect is damage to one chosen target (CR 115.4, 120), and what it aims it at,
-/// shared by every bot. Only an opponent or an opponent's permanent is worth it: the bot's own are legal targets too (CR
-/// 115.1), so with nothing else there it would have to hit itself. An ability that sacrifices its source, or
+/// shared by every bot. A surviving friendly creature can be worth a hit for its damage-received reward (CR 603.2c).
+/// An ability that sacrifices its source, or
 /// takes the counter that keeps it alive, is used only when it takes an opponent out or fells a permanent worth at least
 /// what is given up, unless the source is leaving anyway; one that discards a card, likewise, unless the card is a land the
 /// hand does not need (<see cref="DiscardCostPolicy"/>). A cost that sacrifices a chosen permanent is weighed by <see cref="CreatureSacrificeActivationPolicy"/>. Not a rule of the
@@ -75,7 +75,8 @@ public static class TargetedDamageActivationPolicy
 
         var amount = ((EffectDef.DealDamage)frame.Effect).Amount is QuantityDef.Fixed number ? number.Value : (int?)null;
         var lethalTouch = source is Permanent touch && CombatAbilities.HasDeathtouch(touch);
-        var theirs = TargetEvaluator.Candidates(frame.Targets[0], game, new TargetChooser(game.Self, source))
+        var candidates = TargetEvaluator.Candidates(frame.Targets[0], game, new TargetChooser(game.Self, source));
+        var theirs = candidates
             .Where(o => o switch
             {
                 Player p => !ReferenceEquals(p, game.Self) && !p.HasLost,
@@ -97,8 +98,25 @@ public static class TargetedDamageActivationPolicy
         // The source, or the card, is worth more than damage that takes nothing with it. An X is chosen after the judgement, so a
         // sacrificing X ability is held until the source is leaving.
         if (givenUp is not null) return null;
+        if (amount is > 0 && DamageReceivedWorth.CanMatter(game.Self)
+            && RewardingFriendlyTarget(candidates, game.Self, source, amount.Value) is { } friendly) return friendly;
         if (opponents is [var greatest, ..]) return greatest;
         return (object?)theirs.OfType<Permanent>().FirstOrDefault(p => CurrentCharacteristics.HasType(p, CardType.Planeswalker));
+    }
+
+    private static Permanent? RewardingFriendlyTarget(IReadOnlyList<object> candidates, Player self, ICard source, int amount)
+    {
+        var bestReward = (double)amount;
+        Permanent? best = null;
+        foreach (var candidate in candidates)
+        {
+            if (candidate is not Permanent creature || creature.Controller != self || SacrificeSituation.IsDoomed(creature)) continue;
+            var reward = DamageReceivedWorth.OfSurvivedHit(creature, source, amount);
+            if (reward <= bestReward) continue;
+            best = creature;
+            bestReward = reward;
+        }
+        return best;
     }
 
     // What the costs give up beside mana, a tap and counters, in SacrificeTradePolicy points; null for nothing: the source,

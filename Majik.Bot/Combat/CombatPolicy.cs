@@ -73,7 +73,10 @@ public sealed class CombatPolicy
         foreach (var att in attackers.OrderByDescending(c => c.CombatDamagePower()))
         {
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
-            var blocker = avail.Where(Survives).OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
+            var safe = avail.Where(Survives);
+            var blocker = DamageReceivedWorth.CanMatter(defender)
+                ? safe.OrderByDescending(b => b.CombatDamagePower() + DamageReceivedWorth.OfSafeBlock(b, att)).FirstOrDefault()
+                : safe.OrderByDescending(static b => b.CombatDamagePower()).FirstOrDefault();
             var attackerPayoff = TokenTriggerValue.DeathBatchPoints(att);
             if (blocker is not null && attackerPayoff > 0 && attackerPayoff > PermanentWorth.Points(att)
                 && KillsAttacker(blocker, att) && !SurvivalBlocks.Kills(defender, attackers, []))

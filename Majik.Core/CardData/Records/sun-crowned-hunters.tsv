@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sun-Crowned Hunters	hash	591f24b59472f7c3	
+Sun-Crowned Hunters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Dinosaur 5/4
+Sun-Crowned Hunters	1	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ it deals 3 damage to target opponent or planeswalker.)	Enrage — Whenever this creature is dealt damage, it deals 3 damage to target opponent or planeswalker.

@@ -167,6 +167,9 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
         var theirs = TurnChangeWords.Put(game, Opponents(game, you)[0], CardSubtype.Klingon);
         _board[game] = words switch
         {
+            var text when text.StartsWith("other Humans ", StringComparison.Ordinal) =>
+                ([TurnChangeWords.Put(game, you, CardSubtype.Human)], [mine, klingon, warrior, theirs,
+                    TurnChangeWords.Put(game, Opponents(game, you)[0], CardSubtype.Human)]),
             var text when text.StartsWith("Mice ", StringComparison.Ordinal) =>
                 ([TurnChangeWords.Put(game, you, CardSubtype.Mouse)], [mine, klingon, warrior, theirs,
                     TurnChangeWords.Put(game, Opponents(game, you)[0], CardSubtype.Mouse)]),
