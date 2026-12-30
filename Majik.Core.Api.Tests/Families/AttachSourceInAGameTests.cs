@@ -128,7 +128,8 @@ public sealed class AttachSourceInAGameTests
 
         game.SetTurn(game.Alice);
         game.AddMana(game.Alice, "6");
-        foreach (var equipment in new[] { cloak, axe })
+        // Cloak and Dagger gives the host shroud, so equip it last (CR 702.18a).
+        foreach (var equipment in new[] { axe, cloak })
         {
             Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(equipment.Abilities.OfType<EquipActivatedAbility>()), old));
             await game.ResolveAsync();
