@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -16,6 +17,7 @@ using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
+[OwnCardRows("the spells vary the cost and stack characteristics seen by Sanctum's trigger")]
 public sealed class CastSelfSacrificeStackTests
 {
     private const string Land = "Sanctum of Ugin";
