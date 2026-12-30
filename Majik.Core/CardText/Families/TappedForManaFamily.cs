@@ -12,8 +12,10 @@ namespace Majik.Core.CardText.Families;
 /// (CR 605.1b, 605.4a, 106.12a), in their three wordings ("you tap", "a player taps ... that player adds", "is tapped
 /// for mana, its controller adds"). The added mana is the printed symbols or one mana of any type the permanent
 /// produced; "for {C}" asks for colorless mana. The permanent's noun is from a closed table of card types, subtypes,
-/// supertypes and tokens; a condition, a second sentence, a choice of color, a counted amount, a limit on spending or
-/// any other noun leaves the line unread.</summary>
+/// supertypes and tokens; a condition, a second sentence, a counted amount, a limit on spending or any other noun leaves
+/// the line unread. Also read: "enchanted land" and "enchanted Forest" (printed mana, one mana of the chosen color, two
+/// mana in any combination), damage to the player who tapped as part of the same ability, and "a land's ability causes
+/// you to add mana of the chosen color".</summary>
 public sealed partial class TappedForManaFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "tapped-for-mana";
@@ -47,16 +49,34 @@ public sealed partial class TappedForManaFamily : WholeLineFamily, IAbilitySourc
     private static partial Regex Symbols();
 
     public TappedForManaFamily()
-        : base(FamilyName, "CR 106.12", "CR 106.12a", "CR 109.5", "CR 605.1b", "CR 605.4a") =>
+        : base(FamilyName, "CR 106.12", "CR 106.12a", "CR 109.5", "CR 605.1b", "CR 605.4a", "CR 607.2d", "CR 303.4") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352986107" };
 
-    protected override IReadOnlyList<string> RequiredWords { get; } = ["Whenever ", " for "];
+    protected override IReadOnlyList<string> RequiredWords { get; } = ["Whenever ", " add"];
+
+    private const string ManaAddedLine =
+        "Whenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color.";
+    private const string ManaAdded = "mana-added;chosen";
+    private const string AttachedHead = "Whenever enchanted ";
+    private const string AttachedTail = " is tapped for mana, its controller adds ";
+    private const string Attached = "attached";
+    private const string Chosen = "chosen";
+    private const string Two = "two";
+    private const string ChosenWords = "an additional one mana of the chosen color";
+    private const string TwoWords = "an additional two mana in any combination of colors";
+    private const string DamageHead = ", and this enchantment deals ";
+    private const string DamageTail = " damage to the player";
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || !LineText.HasOneFace(card) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
             return null;
         var line = LineText.Bare(text);
+        if (line == ManaAddedLine)
+            return AsEntersChoiceFamily.ChoosesOnce(card, AsEntersChoiceFamily.ColorWords) ? new LineReading(Name, ManaAdded) : null;
+        if (line.StartsWith(AttachedHead, StringComparison.Ordinal)) return ReadAttached(line, card);
+        if (!line.Contains(" for ", StringComparison.Ordinal)) return null;
+        if (line.EndsWith(DamageTail + ".", StringComparison.Ordinal)) return ReadWithDamage(line, card);
         foreach (var wording in Enum.GetValues<TapWording>())
             foreach (var noun in Nouns)
                 foreach (var colorless in new[] { false, true })
@@ -70,6 +90,49 @@ public sealed partial class TappedForManaFamily : WholeLineFamily, IAbilitySourc
                 }
         return null;
     }
+
+    // CR 303.4: "enchanted land" asks only of the permanent the Aura is on.
+    private LineReading? ReadAttached(string line, CardEntity card)
+    {
+        var at = line.IndexOf(AttachedTail, StringComparison.Ordinal);
+        if (at < 0 || !line.EndsWith('.') || !card.TypeLine.Contains("Aura", StringComparison.Ordinal)) return null;
+        var noun = line[AttachedHead.Length..at];
+        var added = line[(at + AttachedTail.Length)..^1];
+        var adds = added == ChosenWords ? Chosen : added == TwoWords ? Two
+            : added.StartsWith("an additional ", StringComparison.Ordinal) ? added["an additional ".Length..] : null;
+        if (adds is null || adds == Chosen && !AsEntersChoiceFamily.ChoosesOnce(card, AsEntersChoiceFamily.ColorWords)) return null;
+        var reading = new LineReading(Name, string.Join(Separator, Attached, noun, adds));
+        return PrintLine(reading) == line ? reading : null;
+    }
+
+    // The damage is the second instruction of the same mana ability: only with "a player taps a land".
+    private LineReading? ReadWithDamage(string line, CardEntity card)
+    {
+        var at = line.IndexOf(DamageHead, StringComparison.Ordinal);
+        if (at < 0 || !card.TypeLine.Contains("Enchantment", StringComparison.Ordinal)) return null;
+        var amount = line[(at + DamageHead.Length)..^(DamageTail.Length + 1)];
+        var land = Nouns.Single(n => n.Key == "land");
+        if (line[..at] != Head(TapWording.APlayerTaps, land, colorless: false) + $"one mana of any type that {land.Produced} produced")
+            return null;
+        var reading = new LineReading(Name, string.Join(Separator, TapWording.APlayerTaps, land.Key, "mana", Produced, "plain", amount));
+        return PrintLine(reading) == line ? reading : null;
+    }
+
+    private static TappedForManaDef? AttachedDef(string parameters)
+    {
+        if (parameters.Split(Separator) is not [Attached, var noun, var adds]
+            || noun is not ("land" or "Forest" or "Plains" or "Island" or "Swamp" or "Mountain")) return null;
+        var what = noun == "land" ? Is(CardType.Land) : ObjectFilter.Is(Enum.Parse<CardSubtype>(noun));
+        var mana = adds == Chosen ? TappedMana.ChosenColor : adds == Two ? TappedMana.TwoInAnyCombination : TappedMana.Printed;
+        if (mana == TappedMana.Printed && !Symbols().IsMatch(adds)) return null;
+        return new(TapWording.IsTapped, what, ForColorless: false, mana == TappedMana.Printed ? adds : null,
+            Additional: true, Attached: true, Mana: mana);
+    }
+
+    private static int? DamageOf(string parameters) =>
+        parameters.Split(Separator) is [var word, "land", "mana", Produced, "plain", var amount]
+        && word == TapWording.APlayerTaps.ToString()
+        && int.TryParse(amount, out var damage) && damage > 0 && damage.ToString() == amount ? damage : null;
 
     private static string Head(TapWording wording, Noun noun, bool colorless)
     {
@@ -117,7 +180,23 @@ public sealed partial class TappedForManaFamily : WholeLineFamily, IAbilitySourc
 
     protected override string? PrintLine(LineReading reading)
     {
-        if (reading is not { Family: FamilyName, Self: null, Rest: null } || Parse(reading.Parameters) is not { } read) return null;
+        if (reading is not { Family: FamilyName, Self: null, Rest: null }) return null;
+        if (reading.Parameters == ManaAdded) return ManaAddedLine;
+        if (AttachedDef(reading.Parameters) is { } attached)
+        {
+            var words = attached.Mana switch
+            {
+                TappedMana.ChosenColor => ChosenWords,
+                TappedMana.TwoInAnyCombination => TwoWords,
+                _ => "an additional " + attached.Adds,
+            };
+            return AttachedHead + reading.Parameters.Split(Separator)[1] + AttachedTail + words + ".";
+        }
+
+        if (DamageOf(reading.Parameters) is { } damage)
+            return Head(TapWording.APlayerTaps, Nouns.Single(n => n.Key == "land"), colorless: false)
+                + "one mana of any type that land produced" + DamageHead + damage + DamageTail + ".";
+        if (Parse(reading.Parameters) is not { } read) return null;
         var adds = read.Adds is null ? $"one mana of any type that {read.Noun.Produced} produced"
             : (read.Additional ? "an additional " : "") + read.Adds;
         return Head(read.Wording, read.Noun, read.Colorless) + adds + ".";
@@ -126,17 +205,30 @@ public sealed partial class TappedForManaFamily : WholeLineFamily, IAbilitySourc
     private static TappedForManaDef Def(Parsed read) =>
         new(read.Wording, read.Noun.What, read.Colorless, read.Adds, read.Additional);
 
-    public override Seq<AbilityDef>? Define(LineReading reading) =>
-        PrintLine(reading) is not null && Parse(reading.Parameters) is { } read ? Seq.Of<AbilityDef>(Def(read)) : null;
+    public override Seq<AbilityDef>? Define(LineReading reading)
+    {
+        if (PrintLine(reading) is null) return null;
+        if (reading.Parameters == ManaAdded) return Seq.Of<AbilityDef>(new ManaAddedDef());
+        if (AttachedDef(reading.Parameters) is { } attached) return Seq.Of<AbilityDef>(attached);
+        if (DamageOf(reading.Parameters) is { } damage)
+            return Seq.Of<AbilityDef>(new TappedForManaDef(TapWording.APlayerTaps, Is(CardType.Land), ForColorless: false, Adds: null,
+                Additional: false, Damage: damage));
+        return Parse(reading.Parameters) is { } read ? Seq.Of<AbilityDef>(Def(read)) : null;
+    }
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
+        if (ability is ManaAddedDef)
+            return AbilitySourceCall.Needing("WithAbility(new ManaAddedDef())", ["Majik.Core.Definitions"]);
         if (ability is not TappedForManaDef tapped) return null;
         var writer = new DefinitionSourceWriter(cardName);
         if (writer.Filter(tapped.What) is not { } what) return null;
         var adds = tapped.Adds is { } printed ? DefinitionLiterals.Literal(printed) : "null";
+        var more = (tapped.Attached ? ", Attached: true" : "")
+            + (tapped.Mana != TappedMana.Printed ? $", Mana: TappedMana.{tapped.Mana}" : "")
+            + (tapped.Damage != 0 ? $", Damage: {DefinitionLiterals.Number(tapped.Damage)}" : "");
         return AbilitySourceCall.Needing(
-            $"WithAbility(new TappedForManaDef(TapWording.{tapped.Wording}, {what}, {Lower(tapped.ForColorless)}, {adds}, {Lower(tapped.Additional)}))",
+            $"WithAbility(new TappedForManaDef(TapWording.{tapped.Wording}, {what}, {Lower(tapped.ForColorless)}, {adds}, {Lower(tapped.Additional)}{more}))",
             ["Majik.Core.Definitions", .. writer.Namespaces]);
     }
 

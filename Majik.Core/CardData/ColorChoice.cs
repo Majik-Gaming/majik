@@ -67,6 +67,11 @@ public sealed class ColorChoice
         card.ChoicesMade is { } entry && entry.ColorCopyEffect == copyEffect
         ? entry.Color : null;
 
+    // CR 607.5a: the choice is linked to the abilities the object had when it chose: those of the latest copy effect, or its own.
+    internal static ManaColor? CurrentOf(Permanent permanent) =>
+        LinkedColorAt(permanent, permanent.ActiveEffects is { } service
+            ? Effects.CopyGifts.Latest(service, permanent)?.Copy?.Since ?? default : default);
+
     /// <summary>Write the chosen color (CR 614.12). Throws for a non-WUBRG
     /// colour — colourless / generic are not legal "choose a color" picks.</summary>
     public void Choose(ManaColor color)

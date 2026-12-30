@@ -77,20 +77,36 @@ internal sealed class TappedForManaAbility(object source, Player controller,
     /// <param name="colorlessOnly">"For {C}": only a tap that produced colorless mana (CR 106.12a), once per tap.</param>
     /// <param name="bonus">The printed mana; null for one mana of any type the tap produced.</param>
     internal static TappedForManaAbility Watching(object source, Player controller, ObjectFilter what,
-        bool anyPlayer, bool colorlessOnly, ManaCost? bonus)
+        bool anyPlayer, bool colorlessOnly, ManaCost? bonus, int damage = 0)
     {
         if (!TapFacts.Reads(what))
             throw new NotSupportedException($"A tapped-for-mana trigger cannot ask {what} of the tapped permanent.");
         return new(source, controller,
             (_, tap) => tap.Source is Permanent permanent && TapFacts.Matches(what, permanent, tap.As)
                 && (!colorlessOnly || ManaUnit.Of(tap.Mana, default, ManaDuration.Step).Any(u => u.Color == ManaColor.Colorless)),
-            bonus is null ? static (_, tap) => OneOfProduced(tap) : (_, _) => [bonus])
+            bonus is null ? static (_, tap) => OneOfProduced(tap) : (_, _) => [bonus],
+            rider: damage == 0 ? null : DamagesThePlayer(damage))
         {
             Scope = anyPlayer ? TapScope.Any : TapScope.Controller,
-            ReadsOnlyTapFacts = true,
-            Watched = (what, anyPlayer, colorlessOnly, bonus?.ToBraceString()),
+            ReadsOnlyTapFacts = damage == 0,
+            DealsDamagePerLandTap = damage > 0 && what.Equals(ObjectFilter.Is(CardType.Land)),
+            Watched = damage == 0 ? (what, anyPlayer, colorlessOnly, bonus?.ToBraceString()) : null,
         };
     }
+
+    // CR 605.4a: the damage is dealt as the ability resolves, at once. A payment that used the tap can be taken back
+    // only while nothing replaces what the damage does.
+    private static Func<TriggeredManaAbility, ManaProduction, bool> DamagesThePlayer(int damage) => (trigger, mana) =>
+    {
+        var replacements = mana.Player.Game?.Services.Replacements;
+        var reversible = replacements is null
+            || (replacements.Registered<Effects.DamageIntent>().Count == 0
+                && replacements.Registered<Effects.LifeLossIntent>().Count == 0
+                && replacements.Registered<Effects.LifeGainIntent>().Count == 0
+                && replacements.Registered<Effects.PlayerCounterAddIntent>().Count == 0);
+        Primitives.Fx.DealDamageFrom(trigger.Source, mana.Player, damage);
+        return reversible;
+    };
 
     internal static TappedForManaAbility ForAttachedLand(object source, Player controller,
         ImmutableArray<ManaCost> options) =>

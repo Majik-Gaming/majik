@@ -113,8 +113,13 @@ public class SpendRestriction : IEquatable<SpendRestriction>
         return new ChosenTypeRestriction(Description, chosen.Rule, source: null, type);
     }
 
-    internal static SpendRestriction For(SpendOnlyDef only)
+    /// <param name="source">The permanent whose mana it is: a type chosen as it entered is read from it (CR 607.2d).</param>
+    internal static SpendRestriction For(SpendOnlyDef only, Cards.ICard? producer = null)
     {
+        // CR 106.6, 400.7: bound to the type when the mana is produced, by the one reader of the chosen type's limit.
+        if (only.Spells is CostSpellFilter.CreatureOfChosenType)
+            return PrintedSpendRestriction.Parse($"Spend this mana only to {CardText.SpendLimitPhrase.ChosenTypeSpell}.",
+                producer ?? throw new ArgumentNullException(nameof(producer)))!.Restriction;
         if (only is { AbilitiesOf: null, AnyAbility: false, Words: null }) return ForCreatureSpell(only.Spells);
         Func<ManaSpendContext, bool>? abilities = null;
         if (only.AnyAbility) abilities = static _ => true;

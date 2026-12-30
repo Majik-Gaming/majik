@@ -44,6 +44,11 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// <summary>One mana of any color restricted to casting a creature spell of a named creature type.</summary>
     public const string CreatureSpellMana = "any color for a named creature type";
 
+    /// <summary>One mana of the color chosen as the source entered (CR 106.5, 607.2d).</summary>
+    public const string ChosenColorMana = "chosen color";
+
+    private const string ChosenColorLine = "{T}: Add one mana of the chosen color.";
+
     private const string RestrictedParameters = "any color;";
     private const string RestrictedHead = "{T}: Add one mana of any color. Spend this mana only to cast ";
 
@@ -51,7 +56,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     {
         Item = "Majik-Gaming/majik#6516",
         Form = ProofForm.Scenarios,
-        Partitions = [FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana, CountedColorMana, CreatureSpellMana],
+        Partitions = [FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana, CountedColorMana, CreatureSpellMana, ChosenColorMana],
         Exclusions = [.. new[] { FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana, CountedColorMana }
             .Select(partition => new ScenarioExclusion(Scenario.LastKnownInformation,
                 "CR 605.3b: unrestricted mana is made immediately and does not read its source when spent", partition))],
@@ -73,6 +78,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// parameters the family does not read.</summary>
     public static string PartitionOf(LineReading reading) =>
         reading.Parameters == "any color" ? AnyColorMana
+        : reading.Parameters == ChosenColorMana ? ChosenColorMana
         : ReadCount(reading.Parameters) is not null ? CountedColorMana
         : RestrictedSubtype(reading.Parameters) is not null ? CreatureSpellMana
         : FixedManaOutputRow.IsAnyOneColor(reading.Parameters) ? AnyOneColorMana
@@ -91,6 +97,9 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
+        if (text == ChosenColorLine)
+            return card is not null && AsEntersChoiceFamily.ChoosesOnce(card, AsEntersChoiceFamily.ColorWords)
+                ? new LineReading(Name, ChosenColorMana) : null;
         var body = LineText.WithoutBattlefront(text, out var battlefront);
         if (body.StartsWith(CountedHead, StringComparison.Ordinal) && body.EndsWith('.'))
         {
@@ -115,6 +124,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     protected override string? PrintLine(LineReading reading)
     {
         var p = reading.Parameters;
+        if (p == ChosenColorMana) return ChosenColorLine;
         if (p == CountQuantityFamily.GreatestControlledCommanderWords) return VariableHead + p + ".";
         if (ReadCount(p) is { } count)
             return (p.EndsWith(BattlefrontSuffix, StringComparison.Ordinal) ? LineText.BattlefrontPrefix : "")
@@ -128,7 +138,8 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// activation makes.</summary>
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         reading.Self is not null || reading.Rest is not null || TryRender(reading) is null ? null : Seq.Of<AbilityDef>(
-            ReadCount(reading.Parameters) is { } count ? CountedFrame(count)
+            reading.Parameters == ChosenColorMana ? new TapManaDef(default, ChosenColor: true)
+            : ReadCount(reading.Parameters) is { } count ? CountedFrame(count)
                 : new TapManaDef(new Seq<string>(OptionsOf(reading.Parameters).Select(LineText.Symbols)),
                     SpendOnly: RestrictedSubtype(reading.Parameters) is { } subtype
                         ? new SpendOnlyDef(CostSpellFilter.CreatureOfSubtype(subtype)) : null));
@@ -162,6 +173,8 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not TapManaDef { Price: null, DamageToController: 0, HoldsSource: false } tap) return null;
+        if (tap.ChosenColor)
+            return tap == new TapManaDef(default, ChosenColor: true) ? new("WithAbility(new TapManaDef(default, ChosenColor: true))") : null;
         if (tap.Counted is { Amount: var count })
         {
             if (tap != CountedFrame(count) || CountQuantityFamily.CountedWords(count) is not { } words || ReadCount(words) != count)

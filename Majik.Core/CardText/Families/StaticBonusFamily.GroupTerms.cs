@@ -30,7 +30,7 @@ public sealed partial class StaticBonusFamily
                 or ObjectFilter.HasColor or ObjectFilter.IsAToken or ObjectFilter.NotTheSource
                 or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.IsAttackingNow
                 or ObjectFilter.EnteredThisTurn or ObjectFilter.WithCounters or ObjectFilter.PermanentManaValue
-                or ObjectFilter.ColorsCounted
+                or ObjectFilter.ColorsCounted or ObjectFilter.HasChosenCreatureType or ObjectFilter.HasChosenColor
                 or ObjectFilter.AnyObject => true,
             _ => false,
         };

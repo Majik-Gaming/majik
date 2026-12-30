@@ -144,6 +144,7 @@ internal static partial class LiveDefinition
             or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
+            or ObjectFilter.HasChosenColor
             or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow
             or ObjectFilter.EnteredThisTurn or ObjectFilter.Blocking
             or ObjectFilter.IsBlockedNow or ObjectFilter.HasName or ObjectFilter.SharesTheSourcesName
@@ -267,6 +268,8 @@ internal static partial class LiveDefinition
         ObjectFilter.IsSuspected => throw ObjectFilter.IsSuspected.Unsupported(),
         ObjectFilter.HasChosenCreatureType => (scope.CostSource ?? scope.Source) is { } source
             && CreatureTypes.ChosenSubtypeFor(source) is { } type && CurrentCharacteristics.HasSubtype(obj, type),
+        ObjectFilter.HasChosenColor => (scope.CostSource ?? scope.Source) is Permanent { IsPresentOnBattlefield: true } chooser
+            && CardData.ColorChoice.CurrentOf(chooser) is { } chosen && LiveRead.Colors(obj).Contains(chosen),
         ObjectFilter.And f => Matches(f.A, scope, obj, counts) && Matches(f.B, scope, obj, counts),
         ObjectFilter.Or f => Matches(f.A, scope, obj, counts) || Matches(f.B, scope, obj, counts),
         ObjectFilter.Not f => !Matches(f.A, scope, obj, counts),

@@ -18,6 +18,7 @@ namespace Majik.Core.Definitions;
 public sealed record AsEntersChoiceDef : FrameDef
 {
     private const string CreatureTypePrompt = "Choose a creature type.";
+    private const string ColorPrompt = "Choose a color.";
 
     public AsEntersChoiceDef(ChoiceSlot slot, ObjectFilter among, string prompt)
     {
@@ -38,6 +39,15 @@ public sealed record AsEntersChoiceDef : FrameDef
         Prompt = prompt;
     }
 
+    /// <summary>"Choose a color": one of the five colors (CR 105.4).</summary>
+    public static AsEntersChoiceDef OfColor() => new(ChoiceSlot.Color);
+
+    private AsEntersChoiceDef(ChoiceSlot slot)
+    {
+        Slot = slot;
+        Prompt = ColorPrompt;
+    }
+
     internal AsEntersChoiceDef()
     {
         Slot = ChoiceSlot.CreatureType;
@@ -55,10 +65,12 @@ public sealed record AsEntersChoiceDef : FrameDef
     // The creature-type slot recovers its one fixed prompt. Other slots carry their own prompt.
     [DefinitionConstructor]
     private static AsEntersChoiceDef FromDefinition(ChoiceSlot slot, string? prompt = null, ObjectFilter? among = null,
-        Seq<CardType> cardTypes = default, Seq<EntryAnchor> anchorWords = default) => slot switch
+        Seq<CardType> cardTypes = default, Seq<EntryAnchor> anchorWords = default, bool againstOpponents = false) => slot switch
         {
             ChoiceSlot.CreatureType when among is null && cardTypes.Count == 0 && anchorWords.Count == 0
-                && (prompt is null || prompt == CreatureTypePrompt) => new(),
+                && (prompt is null || prompt == CreatureTypePrompt) => new() { AgainstOpponents = againstOpponents },
+            ChoiceSlot.Color when among is null && cardTypes.Count == 0 && anchorWords.Count == 0
+                && (prompt is null || prompt == ColorPrompt) => OfColor(),
             ChoiceSlot.CardType when among is null && anchorWords.Count == 0 => new(cardTypes, prompt!),
             ChoiceSlot.AnchorWord when among is null && cardTypes.Count == 0 => new(anchorWords, prompt!),
             _ when among is not null && cardTypes.Count == 0 && anchorWords.Count == 0 => new(slot, among, prompt!),
@@ -66,6 +78,9 @@ public sealed record AsEntersChoiceDef : FrameDef
         };
 
     public ChoiceSlot Slot { get; }
+
+    /// <summary>A creature type the card's other line hurts: the bots rank the opponents' types first.</summary>
+    public bool AgainstOpponents { get; init; }
 
     /// <summary>The permanents a choice of a creature offers; null for another slot.</summary>
     public ObjectFilter? Among { get; }
@@ -85,10 +100,16 @@ public sealed record AsEntersChoiceDef : FrameDef
         {
             var services = context.Build.Services;
             context.Replace(new ChooseCreatureTypeReplacement(context.Card, new CreatureTypeChoice(context.Card),
-                services.Players, againstOpponents: false, services.Zones)
+                services.Players, AgainstOpponents, services.Zones)
             {
                 SynchronousChoices = services.Replacements,
             });
+            return;
+        }
+
+        if (Slot == ChoiceSlot.Color)
+        {
+            context.Replace(new ChooseColorReplacement(context.Card, CardData.ColorChoice.Declare(context.Card)));
             return;
         }
 
