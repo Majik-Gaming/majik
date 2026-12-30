@@ -215,7 +215,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
 
     // CR 201.5: what the quote calls its bearer. A card of the group's types and creature types; every permanent is also
     // "this permanent".
-    private static CardEntity Bearer(ObjectFilter filter)
+    internal static CardEntity Bearer(ObjectFilter filter)
     {
         var types = new List<string>();
         var subtypes = new List<string>();

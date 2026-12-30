@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skittish Kavu	hash	e20f720b843dacfd	
+Skittish Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Kavu 1/1
+Skittish Kavu	1	family:conditional-self-static(last;+1/+1;;no opponent controls a white or blue creature;)	This creature gets +1/+1 as long as no opponent controls a white or blue creature.

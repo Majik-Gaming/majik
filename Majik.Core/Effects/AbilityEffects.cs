@@ -179,6 +179,9 @@ public static class AbilityEffects
     public static DefinedStaticEffect AttachedHas(Permanent source, GrantedAbility ability) =>
         Granting(source, Selector.AttachedTo, new AbilityGrant(ability));
 
+    internal static DefinedStaticEffect AttachedHas(Permanent source, ObjectFilter host, GrantedAbility ability) =>
+        Granting(source, Selector.AttachedToMatching(host), new AbilityGrant(ability));
+
     /// <summary>"As long as [condition], this has [ability]".</summary>
     public static DefinedStaticEffect HasWhile(Permanent source, ObjectFilter condition, GrantedAbility ability) =>
         HasWhile(source, condition, new AbilityGrant(ability));

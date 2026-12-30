@@ -34,8 +34,8 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
     {
         if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
         var noun = m.Groups["noun"].Value;
-        if (Either().Match(noun) is { Success: true } either && !m.Groups["power"].Success)
-            return EitherOf(either) is { } both ? new ConditionDef.YouControl(both, ArticleEach: true) : null;
+        if (!m.Groups["power"].Success && ReadAlternatives(noun) is { } either)
+            return new ConditionDef.YouControl(either, ArticleEach: true);
         // "an Ashiok planeswalker" names a type; "a planeswalker" is the plain noun.
         var filter = noun.EndsWith(Planeswalker, StringComparison.Ordinal) && noun.Split(' ').Length == 3
             ? NamedPlaneswalker(noun)
@@ -52,10 +52,10 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
     {
         if (node.ArticleEach)
         {
-            var (a, b) = node.Filter is ObjectFilter.Or { A: ObjectFilter.HasCardSubtype first, B: ObjectFilter.HasCardSubtype second }
-                ? (first.Subtype.ToString(), second.Subtype.ToString())
-                : throw new InvalidOperationException("This family renders two subtypes, each with its article.");
-            return $"You control {SliceInfo.Article(a)} {a} or {SliceInfo.Article(b)} {b}";
+            if (node.Filter is not ObjectFilter.Or(var first, var second)
+                || PermanentNounFamily.Print(first) is not { } left || PermanentNounFamily.Print(second) is not { } right)
+                throw new InvalidOperationException("Each alternative needs its own noun and article.");
+            return $"You control {left} or {right}";
         }
 
         if (PermanentWordsOf(node.Filter) is { } words) return $"You control {words}";
@@ -81,10 +81,6 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
     private const string BasicLand = "a basic land";
     private static readonly ObjectFilter Basic = ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic);
 
-    // "a Knight or a Soldier": each alternative is a subtype with its own article (CR 205.3).
-    [GeneratedRegex(@"^(?<first>an?) (?<a>[A-Z][A-Za-z]+) or (?<second>an?) (?<b>[A-Z][A-Za-z]+)$")]
-    private static partial Regex Either();
-
     // "a blue permanent", "a 1/1 creature", "another 1/1 creature".
     [GeneratedRegex(@"^a (?<color>white|blue|black|red|green) permanent$")]
     private static partial Regex Colored();
@@ -95,17 +91,17 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
     [GeneratedRegex(@"^a permanent with an? (?<kind>\S+) counter on it$")]
     private static partial Regex Marked();
 
-    private static ObjectFilter? EitherOf(Match either)
+    // CR 205.3. "Another" qualifies only the alternative it precedes.
+    private static ObjectFilter? ReadAlternatives(string noun)
     {
-        var (a, b) = (either.Groups["a"].Value, either.Groups["b"].Value);
-        return Subtype(a) is { } first && Subtype(b) is { } second
-            && either.Groups["first"].Value == SliceInfo.Article(a) && either.Groups["second"].Value == SliceInfo.Article(b)
-                ? ObjectFilter.Is(first) | ObjectFilter.Is(second)
-                : null;
+        var split = noun.IndexOf(" or ", StringComparison.Ordinal);
+        if (split < 0 || !noun.AsSpan(split + 4).Contains(' ')) return null;
+        return PermanentNounFamily.ReadWords(noun[..split]) is { } first
+            && PermanentNounFamily.ReadWords(noun[(split + 4)..]) is { } second
+            && second is ObjectFilter.HasCardSubtype
+            && first is ObjectFilter.HasCardSubtype or ObjectFilter.And(ObjectFilter.HasCardSubtype, ObjectFilter.NotTheSource)
+            ? first | second : null;
     }
-
-    private static CardSubtype? Subtype(string word) =>
-        Enum.TryParse<CardSubtype>(word, ignoreCase: false, out var type) && type.ToString() == word ? type : null;
 
     // The noun phrases about a permanent that the shared noun family does not read.
     private static ObjectFilter? PermanentWords(string noun)
@@ -114,6 +110,7 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
             return ObjectFilter.Is(CardType.Enchantment) | ObjectFilter.HasAttached(ObjectFilter.Is(CardSubtype.Aura));
         if (noun == SnowLand) return ObjectFilter.Is(CardSupertype.Snow) & ObjectFilter.Is(CardType.Land);
         if (noun == BasicLand) return Basic;
+        if (ControlledPermanentWords.Read(noun) is { } control) return control;
         if (Marked().Match(noun) is { Success: true } marked
             && CounterWords.Of(marked.Groups["kind"].Value) is { Kind: CounterWordKind.Marker } kind)
             return ObjectFilter.HasCounters(kind.Counter);
@@ -156,7 +153,7 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
             } when LandSubtypes.All.Contains(first.Subtype) && LandSubtypes.All.Contains(second.Subtype) =>
                 LandSubtypeNoun(SubtypeNames.Printed(first.Subtype), SubtypeNames.Printed(second.Subtype)),
             ObjectFilter.HasColor color => $"a {color.Color.ToString().ToLowerInvariant()} permanent",
-            _ => ComplexWords(filter),
+            _ => ControlledPermanentWords.Print(filter) ?? ComplexWords(filter),
         };
     }
 

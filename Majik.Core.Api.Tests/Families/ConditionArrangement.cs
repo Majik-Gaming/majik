@@ -43,6 +43,9 @@ internal static class ConditionArrangement
                     ? count.Condition.Count - 1 : count.Condition.Count + 1);
             case ObjectFilter.Not { A: ObjectFilter.YouControlOne one }:
                 return Leaving(game, [Make(game, player, one.Matching)]);
+            case ObjectFilter.Not(ObjectFilter.AnyOnTheBattlefield(
+                ObjectFilter.And(ObjectFilter.ControlledByAnOpponent, var noun))):
+                return Leaving(game, [Make(game, Opponent(game, player), noun)]);
             default:
                 throw new NotSupportedException($"No arrangement to deny {filter} on {bearer.Name}.");
         }
@@ -80,6 +83,8 @@ internal static class ConditionArrangement
                 return GraveyardCountArrangement.Enable(game, player, count.Condition);
             case ObjectFilter.YouControlOne { Matching: ObjectFilter.And { A: ObjectFilter.IsCommander, B: ObjectFilter.OwnedByTheController } }:
                 return Commander(game, player);
+            case ObjectFilter.YouControlOne { Matching: ObjectFilter.And { A: ObjectFilter.IsCommander } }:
+                return Commander(game, player);
             case ObjectFilter.NonlandEntriesForYou entries:
                 // CR 400.7: real entries. An entry cannot be taken back, so only the next turn makes it false again.
                 for (var i = 0; i < entries.AtLeast; i++) game.Enter(player, Build(player, new([], [], [], []), token: false));
@@ -91,21 +96,16 @@ internal static class ConditionArrangement
             case ObjectFilter.TurnCountAtLeast count:
                 return TurnFact(game, player, count);
             case ObjectFilter.AnyOpponentWith opponent:
-                var foe = game.Players.First(p => p.IsInGame && ContextOpponents.AreOpposed(player, p));
-                return Satisfy(game, foe, bearer, opponent.Condition);
+                return Satisfy(game, Opponent(game, player), bearer, opponent.Condition);
+            case ObjectFilter.AnyOnTheBattlefield(ObjectFilter.And(ObjectFilter.ControlledByAnOpponent, var noun)):
+                return Leaving(game, [Make(game, Opponent(game, player), noun)]);
+            case ObjectFilter.Not(ObjectFilter.AnyOnTheBattlefield(
+                ObjectFilter.And(ObjectFilter.ControlledByAnOpponent, var noun))):
+                return RemoveMatches(game, Opponent(game, player), bearer, noun);
             case ObjectFilter.YouControlTotalPowerAtLeast total:
                 return Leaving(game, [Make(game, player, new ObjectFilter.PowerCompared(total.AtLeast, AtLeast: true))]);
             case ObjectFilter.Not { A: ObjectFilter.YouControlOne one }:
-                var parked = player.Zones.Battlefield.GetCards().OfType<Permanent>()
-                    .Where(p => LiveDefinition.Picks(Selector.Permanents(one.Matching),
-                        new LiveScope(bearer, player, game.Services.Effects), p)).ToArray();
-                foreach (var permanent in parked) game.Leave(permanent, ZoneType.Exile);
-                return () =>
-                {
-                    using var scope = game.Game.EnterScope();
-                    foreach (var permanent in parked)
-                        game.Services.Zones.MoveCard(permanent, ZoneType.Exile, ZoneType.Battlefield, player);
-                };
+                return RemoveMatches(game, player, bearer, one.Matching);
             case ObjectFilter.PlayerCount { Condition: { Who: ConditionDef.CountSubject.You,
                 Measure: ConditionDef.CountMeasure.Hand } } hand:
                 return SetHand(game, player, hand.Condition.Count);
@@ -133,6 +133,23 @@ internal static class ConditionArrangement
             default:
                 throw new NotSupportedException($"No arrangement for {filter}.");
         }
+    }
+
+    private static Player Opponent(TestGame game, Player player) =>
+        game.Players.First(p => p.IsInGame && ContextOpponents.AreOpposed(player, p));
+
+    private static Action RemoveMatches(TestGame game, Player player, Permanent bearer, ObjectFilter noun)
+    {
+        var parked = player.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Where(p => LiveDefinition.Picks(Selector.Permanents(noun),
+                new LiveScope(bearer, player, game.Services.Effects), p)).ToArray();
+        foreach (var permanent in parked) game.Leave(permanent, ZoneType.Exile);
+        return () =>
+        {
+            using var scope = game.Game.EnterScope();
+            foreach (var permanent in parked)
+                game.Services.Zones.MoveCard(permanent, ZoneType.Exile, ZoneType.Battlefield, player);
+        };
     }
 
     private static Action TurnFact(TestGame game, Player player, ObjectFilter.TurnCountAtLeast count)
@@ -283,7 +300,11 @@ internal static class ConditionArrangement
                 });
                 return false;
             case ObjectFilter.Not negated when negated == TargetPhraseFamily.Colorless:
+            case ObjectFilter.Not(ObjectFilter.IsAToken or ObjectFilter.HasCardSupertype or ObjectFilter.IsTappedNow):
             case ObjectFilter.NotTheSource or ObjectFilter.AnyObject:
+                return false;
+            case ObjectFilter.ColorsCounted { Several: true }:
+                wanted.Colors.AddRange(["W", "U"]);
                 return false;
             case ObjectFilter.ControlledByAnOpponent:
                 wanted.OpposingController = true;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vintara Snapper	hash	3a9f8fb671aeab19	
+Vintara Snapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Turtle 2/2
+Vintara Snapper	1	family:conditional-self-static(last;;shroud;you control no untapped lands;)	This creature has shroud as long as you control no untapped lands.

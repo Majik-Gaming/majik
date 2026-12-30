@@ -25,7 +25,10 @@ internal sealed record StaticTapManaGrant(ObjectFilter Affected, TapManaDef Gran
             ? writer.Using("Majik.Core.Definitions", "StaticTapManaGrant.TwoOfAnyColorForTreasures") : null;
 
     internal override IEnumerable<AbilityDef.Static> EntryStatics =>
-        [new(AbilityEffects.GrantDefinition(Selector.Permanents(Affected), Granted))];
+        [new(AbilityEffects.GrantDefinition(
+            Host is { } host ? Selector.AttachedToMatching(host) : Selector.Permanents(Affected), Granted))];
+
+    private ObjectFilter? Host => Affected is ObjectFilter.And(ObjectFilter.IsTheAttachedHost, var host) ? host : null;
 
     internal override void Materialize(FrameBuildContext context)
     {
@@ -39,8 +42,13 @@ internal sealed record StaticTapManaGrant(ObjectFilter Affected, TapManaDef Gran
         // Each registration has its own granted definition instance, even when several copies grant the same mana.
         var (affected, definition) = (Affected, Granted with { });
         var outputs = definition.Outputs.Select(ManaCost.Parse).ToArray();
-        return AbilityEffects.PermanentsHave(source, affected, new GrantedAbility(definition,
-            bearer => [.. outputs.Select(mana => definition.Plain(bearer, bearer.Controller ?? bearer.Owner!, mana,
-                ManaRead.GrantedTap(source, bearer, definition, affected)))]));
+        var ability = new GrantedAbility(definition, bearer =>
+        {
+            var controller = bearer.Controller ?? bearer.Owner!;
+            var canActivate = ManaRead.GrantedTap(source, bearer, definition, affected);
+            return [.. outputs.Select(mana => definition.Plain(bearer, controller, mana, canActivate))];
+        });
+        return Host is { } host ? AbilityEffects.AttachedHas(source, host, ability)
+            : AbilityEffects.PermanentsHave(source, affected, ability);
     }
 }

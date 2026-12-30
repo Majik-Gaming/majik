@@ -5,6 +5,9 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Payments;
+using Majik.Core.Players.Agents;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -40,7 +43,8 @@ public sealed class GroupTapManaInAGameTests(ITestOutputHelper output)
 
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
-        "Brightcap Badger // Fungus Frolic", "Citanul Hierophants", "Night of the Sweets' Revenge");
+        "Brightcap Badger // Fungus Frolic", "Citanul Hierophants", "Night of the Sweets' Revenge",
+        "Rok-Tahk, Budding Scientist", "Sachi, Daughter of Seshiro");
 
     [Theory]
     [InlineData("Creatures you control have \"{T}: Add {G}.\"", "{G};Creatures you control")]
@@ -134,6 +138,14 @@ public sealed class GroupTapManaInAGameTests(ITestOutputHelper output)
             $"{name} names {words}");
         foreach (var (probes, was) in others.Zip(theirs))
             GroupTapManaProof.Count(game, probes, symbol).Should().Equal(was, "no other player's permanents gain it");
+
+        var bearer = mine.Zip(GroupTapManaProof.Probes).First(pair => GroupTapManaProof.Names(words, pair.Second.Characteristics)).First;
+        bearer.ClearSummoningSickness();
+        game.SetTurn(you);
+        var output = ManaCost.Parse(symbol);
+        var ability = Payment.AbilitiesOf(bearer, game.Services.Effects).Last(mana => mana.ManaGenerated == output);
+        Assert.True(await game.ActAsync(you, new PriorityAction.ActivateManaAbility(bearer, ability)));
+        Assert.True(bearer.IsTapped);
 
         game.Leave(source, ZoneType.Graveyard);
         GroupTapManaProof.Count(game, mine, symbol).Should().Equal(before, "the grant ends with its source (CR 611.3a)");

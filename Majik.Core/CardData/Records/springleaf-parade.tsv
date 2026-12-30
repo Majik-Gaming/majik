@@ -1,0 +1,5 @@
+card	line	proved by	text
+Springleaf Parade	hash	59b2c12711cd302c	
+Springleaf Parade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G}{G} Enchantment
+Springleaf Parade	1	family:triggered(watched-event;When ~ enters^ create X 1/1 colorless Shapeshifter creature tokens with changeling.)	When this enchantment enters, create X 1/1 colorless Shapeshifter creature tokens with changeling.
+Springleaf Parade	2	family:quoted-mana-grant(Creature tokens you control have;{T}: Add one mana of any color.)	Creature tokens you control have "{T}: Add one mana of any color."

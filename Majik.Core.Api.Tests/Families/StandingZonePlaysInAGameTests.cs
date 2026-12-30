@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.Families.SecondEffects;
@@ -60,6 +61,14 @@ public sealed partial class StandingZonePlaysInAGameTests
                 Assert.DoesNotContain(top.InstanceId, Legal(game, game.Alice).CastableCardIds);
                 game.Place(game.Alice, "Ornithopter");
                 game.Place(game.Alice, "Llanowar Elves");
+            }
+            if (frame.While == StandingZoneCondition.AttachedToCreature)
+            {
+                Assert.DoesNotContain(top.InstanceId, Legal(game, game.Alice).CastableCardIds);
+                var bearer = game.Place(game.Alice, "Hill Giant");
+                var equip = Assert.Single(source.Abilities.OfType<EquipActivatedAbility>());
+                Assert.True(await game.ActivateAsync(game.Alice, equip, bearer));
+                await game.ResolveAsync();
             }
             if (frame.While == StandingZoneCondition.OpponentControlsMoreLands)
             {

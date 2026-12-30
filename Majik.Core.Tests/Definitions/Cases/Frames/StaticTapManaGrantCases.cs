@@ -22,5 +22,9 @@ internal sealed class StaticTapManaGrantCase : FrameCase<StaticTapManaGrant>
         Shown<BuiltAbility>.Of(BuiltAbility.Of<FrameBuildContext.StaticAbility>());
 
     protected override Shown<CopySighting> OnACopy(StaticTapManaGrant frame) =>
-        Shown<CopySighting>.Of(new CopySighting(LiveTapManaGrants, (Selector.Permanents(frame.Affected), frame.Granted)));
+        Shown<CopySighting>.Of(new CopySighting(LiveTapManaGrants, (Recipients(frame.Affected), frame.Granted)));
+
+    private static Selector Recipients(ObjectFilter filter) =>
+        filter is ObjectFilter.And(ObjectFilter.IsTheAttachedHost, var host)
+            ? Selector.AttachedToMatching(host) : Selector.Permanents(filter);
 }

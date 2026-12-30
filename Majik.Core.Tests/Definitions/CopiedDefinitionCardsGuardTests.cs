@@ -63,11 +63,12 @@ public class CopiedDefinitionCardsGuardTests
             var face = definition.Faces[0];
             var aura = face.Printed.Subtypes.Contains(CardSubtype.Aura);
             var statics = face.Abilities.OfType<AbilityDef.Static>().ToList();
-            // CR 301.5c, 707.2: Equipment copies come unattached. Give an attached blocking rule a host
+            // CR 301.5c, 707.2: Equipment copies come unattached. Give an attachment-dependent frame a host
             // so the guard can still require a live effect anchored on the copy.
             var needsEquippedHost = face.Printed.Subtypes.Contains(CardSubtype.Equipment)
                 && face.Abilities.Any(ability => ability is RuleEffects.BlockPairRule { Definition.Affects: AttachedToSelector }
-                    or RuleEffects.BlockPermission { Definition.Affects: AttachedToSelector });
+                    or RuleEffects.BlockPermission { Definition.Affects: AttachedToSelector }
+                    or StaticTapManaGrant { Affected: ObjectFilter.And(ObjectFilter.IsTheAttachedHost, _) });
 
             // A token that's a copy.
             foreach (var except in new CopyExceptions?[]
@@ -88,7 +89,7 @@ public class CopiedDefinitionCardsGuardTests
                         new ResolutionContext(game.Alice, null, game.Context(game.Alice), []), 1, game.Services.Zones, except, auraEntry: entry)
                     : TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except, auraEntry: entry))
                     .Should().ContainSingle($"{name}: one token copy enters").Which;
-                if (needsEquippedHost) EquipForRule(game, token);
+                if (needsEquippedHost) EquipCopy(game, token);
                 problems.AddRange(FrameExpectations.CopyProblems($"{name}, token copy", face, token, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, token copy", statics, token);
                 if (except is not null)
@@ -105,7 +106,7 @@ public class CopiedDefinitionCardsGuardTests
                 var before = game.Services.Replacements.Count;
                 CopyEffects.RegisterCopy(game.Services.Effects, target, source);
                 if (aura) target.AttachAura(LegalHost(game, target));
-                if (needsEquippedHost) EquipForRule(game, target);
+                if (needsEquippedHost) EquipCopy(game, target);
                 game.Services.Effects.SyncAbilityGrants();
                 problems.AddRange(FrameExpectations.CopyProblems($"{name}, becomes a copy", face, target, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, becomes a copy", statics, target);
@@ -117,7 +118,7 @@ public class CopiedDefinitionCardsGuardTests
             "a case that says what a copy shows is proved by a card that has the frame");
     }
 
-    private static void EquipForRule(TestGame game, Permanent copy) =>
+    private static void EquipCopy(TestGame game, Permanent copy) =>
         copy.AttachTo((Permanent)game.Place(game.Alice, "Grizzly Bears"));
 
     // Rule 707.9b: even a second-generation copy whose name is another real card's

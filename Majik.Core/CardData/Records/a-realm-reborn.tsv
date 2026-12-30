@@ -1,0 +1,4 @@
+card	line	proved by	text
+A Realm Reborn	hash	8292812d10e59adb	
+A Realm Reborn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Enchantment
+A Realm Reborn	1	family:quoted-mana-grant(Other permanents you control have;{T}: Add one mana of any color.)	Other permanents you control have "{T}: Add one mana of any color."

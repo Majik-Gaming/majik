@@ -565,11 +565,14 @@ public sealed class ManaPaymentConcessionInAGameTests
         if (seats == 3) facade.LiveStack.Count.Should().Be(0); // the two-player game is over
     }
 
-    // CR 605.3a — which of two abilities that make the same mana (the Caves' or Urborg's {B}).
-    [Fact]
-    public async Task ConcedingAtTheChoiceOfManaAbility_ActivatesNeither()
+    // CR 605.3a — which of two abilities that make {B}, the Caves' own or the one from Chromatic Lantern.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task ConcedingAtTheChoiceOfManaAbility_ActivatesNeither(int seats)
     {
-        var table = Table(3, new Seat(), new Seat(Battlefield: [Caves, "Chromatic Lantern"]));
+        var owner = new Seat(Battlefield: [Caves, "Chromatic Lantern"]);
+        var table = seats == 3 ? Table(seats, new Seat(), owner) : LiveTable.Create(new Seat(), owner, new Seat(), new Seat());
         using var facade = table.Facade;
         var land = (Permanent)table.In(table.Bob, ZoneType.Battlefield, Caves);
         foreach (var name in new[] { Caves, "Chromatic Lantern" })
@@ -581,8 +584,10 @@ public sealed class ManaPaymentConcessionInAGameTests
                 && !prompt.ExpectedKinds.Contains(nameof(MulliganCommand)),
             () => new ActivateManaAbilityCommand(land.InstanceId, "B"));
 
-        await AssertLeftAsync(table, departure, 3);
+        await AssertLeftAsync(table, departure, seats);
         land.IsTapped.Should().BeFalse();
+        land.Controller.Should().BeSameAs(table.Bob);
+        table.Prompts[^1].PlayerId.Should().NotBe(table.Alice.Id);
     }
 
     private static string Asked(LiveTable table) => string.Join(" | ", table.Prompts.Select(p =>

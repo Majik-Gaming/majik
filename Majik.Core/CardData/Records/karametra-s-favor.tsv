@@ -1,0 +1,6 @@
+card	line	proved by	text
+Karametra's Favor	hash	683960b2d8463b3b	
+Karametra's Favor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Karametra's Favor	1	family:enchant-creature(creature)	Enchant creature
+Karametra's Favor	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Karametra's Favor	3	family:quoted-mana-grant(Enchanted creature has;{T}: Add one mana of any color.)	Enchanted creature has "{T}: Add one mana of any color."
