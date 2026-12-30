@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gift of Fangs	hash	f688d14a9ce2b792	
+Gift of Fangs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Gift of Fangs	1	family:enchant-creature(creature)	Enchant creature
+Gift of Fangs	2	family:static-bonus(attachment-clause Enchanted creature gets +2/+2 as long as it's a Vampire. Otherwise%2C it gets -2/-2.)	Enchanted creature gets +2/+2 as long as it's a Vampire. Otherwise, it gets -2/-2.

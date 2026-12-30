@@ -1,0 +1,5 @@
+card	line	proved by	text
+Akki War Paint	hash	9aba3c7f9f06e120	
+Akki War Paint	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Akki War Paint	1	family:enchant-creature(artifact or creature)	Enchant artifact or creature
+Akki War Paint	2	family:static-bonus(attachment-clause As long as enchanted permanent is a creature%2C it gets +2/+1.)	As long as enchanted permanent is a creature, it gets +2/+1.

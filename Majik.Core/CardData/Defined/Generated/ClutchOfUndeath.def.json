@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ClutchOfUndeath", "name": "Clutch of Undeath",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "StaticAttachedBonuses", "bonuses": [
+        {"effect": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "HasCardSubtype", "subtype": "Zombie"}
+          ]}},
+          "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 3}}],
+          "duration": "WhileAbilityExistsDuration"
+        }},
+        {"effect": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Zombie"}}
+          ]}},
+          "parts": [{"$type": "PtModify", "delta": {"power": -3, "toughness": -3}}],
+          "duration": "WhileAbilityExistsDuration"
+        }}
+      ]}
+    ]
+  }]}
+}
