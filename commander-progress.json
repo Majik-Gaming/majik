@@ -15,7 +15,7 @@
   },
   "other": {
     "revision": "ad65b1aa247cf326e49a71decd22d9b8f92fe0f0",
-    "measured": "2026-12-30T11:54Z",
+    "measured": "2026-12-30T12:14Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
     {"deck":"Landing Party","revision":"f1bf9baf6660cc58393e1569b9cd700e0d36451d"}
   ],
   "missingCards": 1129,
-  "beingChecked": {"revision":"ad65b1aa247cf326e49a71decd22d9b8f92fe0f0","measured":"2026-12-30T11:54Z","count":43,"names":["Alive // Well","Angelic Cub","Blanket of Night","Blazemire Verge","Bleachbone Verge","Blood Moon","Calamity Bearer","Charging Tuskodon","Clarion Conqueror","Collector Ouphe","Damping Matrix","Dictate of the Twin Gods","Down // Dirty","Dryad of the Ilysian Grove","Evil Presence","Fiendish Duo","Fire Servant","Fireblade Charger","Floodfarm Verge","Flowerfoot Swordmaster","Gloomlake Verge","Goldnight Castigator","Hushwood Verge","Juri, Master of the Revue","Lingering Mirage","Linvala, Keeper of Silence","Lush Growth","Mouse Trapper","Nettle Guard","Null Rod","Nylea's Presence","Prismatic Omen","Protect // Serve","Riverpyre Verge","Seedglaive Mentor","Stony Silence","Sunbillow Verge","Swampbenders","Tainted Well","Thornspire Verge","Urborg, Tomb of Yawgmoth","Willowrush Verge","Yavimaya, Cradle of Growth"],"currentDeckCount":0}
+  "beingChecked": {"revision":"ad65b1aa247cf326e49a71decd22d9b8f92fe0f0","measured":"2026-12-30T12:14Z","count":64,"names":["Alive // Well","Angelic Cub","Blanket of Night","Blazemire Verge","Bleachbone Verge","Blood Moon","Calamity Bearer","Charging Tuskodon","Cho-Arrim Alchemist","Circle of Protection: Artifacts","Circle of Protection: Black","Circle of Protection: Blue","Circle of Protection: Green","Circle of Protection: Red","Circle of Protection: White","Clarion Conqueror","Collector Ouphe","Damping Matrix","Dictate of the Twin Gods","Down // Dirty","Dryad of the Ilysian Grove","Evil Presence","Fiendish Duo","Fire Servant","Fireblade Charger","Floodfarm Verge","Flowerfoot Swordmaster","Gloomlake Verge","Goldnight Castigator","Greater Realm of Preservation","Haazda Shield Mate","Hushwood Verge","Invulnerability","Juri, Master of the Revue","Lingering Mirage","Linvala, Keeper of Silence","Lush Growth","Mouse Trapper","Nettle Guard","Null Rod","Nylea's Presence","Pentagram of the Ages","Prismatic Omen","Protect // Serve","Reverse Damage","Righteous Aura","Riverpyre Verge","Rune of Protection: Artifacts","Rune of Protection: Black","Rune of Protection: Blue","Rune of Protection: Green","Rune of Protection: Lands","Rune of Protection: Red","Rune of Protection: White","Seedglaive Mentor","Stony Silence","Story Circle","Sunbillow Verge","Swampbenders","Tainted Well","Thornspire Verge","Urborg, Tomb of Yawgmoth","Willowrush Verge","Yavimaya, Cradle of Growth"],"currentDeckCount":0}
 }
