@@ -1,0 +1,3 @@
+# Two more cards use the actual number of cards discarded or life gained.
+Scrounging Skyray
+Sunbond

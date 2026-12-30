@@ -45,7 +45,7 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
                 "Choose artifact, creature, enchantment, instant, or sorcery.")
             : null;
 
-    private static CostModifierDef? ReadChosenType(string line)
+    internal static CostModifierDef? ReadChosenType(string line)
     {
         var match = OfChosenType().Match(line);
         return match.Success && int.TryParse(match.Groups["amount"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
@@ -86,15 +86,6 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
     internal static CostModifierDef ReadPrinted(int paragraph, string line) =>
         (ReadClause(line) ?? throw new InvalidOperationException($"Unsupported cost modifier: {line}"))
         with { SourceParagraph = new FaceParagraph(paragraph, line) };
-
-    /// <summary>The two linked lines of a card that chooses a card type as it enters (CR 607.2d).</summary>
-    internal static FrameDef[] ReadChosenTypePrinted(int choiceParagraph, string choice, int reductionParagraph, string reduction) =>
-    [
-        (ReadCardTypeChoice(choice) ?? throw new InvalidOperationException($"Unsupported card type choice: {choice}"))
-            with { SourceParagraph = new FaceParagraph(choiceParagraph, choice) },
-        (ReadChosenType(reduction) ?? throw new InvalidOperationException($"Unsupported cost modifier: {reduction}"))
-            with { SourceParagraph = new FaceParagraph(reductionParagraph, reduction) },
-    ];
 
     internal static void Materialize(Card card, CostModifierDef frame) =>
         frame.Materialize(new FrameBuildContext(card, faceOrdinal: 0) { SourceParagraph = frame.SourceParagraph });

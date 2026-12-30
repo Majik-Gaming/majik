@@ -30,6 +30,14 @@ public class DauntlessBodyguardFactoryTests
     private Player Alice => _game.Alice;
     private Player Bob => _game.Bob;
 
+    private static Creature Build(Player owner) => (Creature)NamedCardFactory.Create("Dauntless Bodyguard", owner);
+
+    // CR 400.7: what was chosen is that object; one that left the battlefield is gone.
+    private Permanent? Chosen(Creature guard) => guard.ChoicesMade?.Creature is { } chosen
+        ? _game.Players.SelectMany(player => player.Zones.Battlefield.GetCards()).OfType<Permanent>()
+            .FirstOrDefault(permanent => permanent.Ref == chosen)
+        : null;
+
     private Creature Own(string name, Player? owner = null)
     {
         var c = new Creature(name, "{1}{G}", 2, 2);
@@ -43,7 +51,7 @@ public class DauntlessBodyguardFactoryTests
     /// <summary>The Bodyguard enters through the real move, and its controller picks <paramref name="choice"/>.</summary>
     private async Task<Creature> Enters(Creature? choice, List<object>? offered = null, Player? controller = null)
     {
-        var guard = (Creature)DauntlessBodyguardFactory.Create(controller ?? Alice);
+        var guard = Build(controller ?? Alice);
         if (choice is not null || offered is not null)
         {
             (controller is null ? _game.Script(Alice) : _game.Script(controller)).QueueChoice(options =>
@@ -63,7 +71,7 @@ public class DauntlessBodyguardFactoryTests
     [Fact]
     public void DauntlessBodyguard_IsCreature_HumanKnight_2_1_AtCostW()
     {
-        var c = DauntlessBodyguardFactory.Create(Alice);
+        var c = Build(Alice);
 
         c.Name.Should().Be("Dauntless Bodyguard");
         c.ManaCost.Should().Be("{W}");
@@ -89,7 +97,7 @@ public class DauntlessBodyguardFactoryTests
     [Fact]
     public void DauntlessBodyguard_HasOneActivatedAbility()
     {
-        var c = DauntlessBodyguardFactory.Create(Alice);
+        var c = Build(Alice);
 
         c.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1);
     }
@@ -101,9 +109,9 @@ public class DauntlessBodyguardFactoryTests
     [Fact]
     public void DauntlessBodyguard_BuiltButNotEntered_HasChosenNoCreature()
     {
-        var c = DauntlessBodyguardFactory.Create(Alice);
+        var c = Build(Alice);
 
-        DauntlessBodyguardFactory.GetChosenCreature(c).Should().BeNull(
+        Chosen(c).Should().BeNull(
             "the choice is made as the creature enters, not as it is built");
     }
 
@@ -118,7 +126,7 @@ public class DauntlessBodyguardFactoryTests
 
         var c = await Enters(ally);
 
-        DauntlessBodyguardFactory.GetChosenCreature(c).Should().BeSameAs(ally);
+        Chosen(c).Should().BeSameAs(ally);
     }
 
     [Fact]
@@ -143,7 +151,7 @@ public class DauntlessBodyguardFactoryTests
         var later = Own("Grizzly Bears");
         _game.SetTurn(Alice);
 
-        DauntlessBodyguardFactory.GetChosenCreature(c).Should().BeNull();
+        Chosen(c).Should().BeNull();
         (await _game.ActivateAsync(Alice, SacrificeAbility(c))).Should().BeTrue();
         await _game.ResolveAsync();
 

@@ -65,7 +65,7 @@ public sealed partial class StaticGrantLinesInAGameTests
         return printed.Count >= 3 && (printed.Count == 3 || printed.Count == 4 && printed[1] is { Face: null, Text: "Flash" })
             && printed[^2] is { Face: null } enchant && new EnchantCreatureFamily().Read(card, enchant) is not null
             && printed[^1] is { Face: null } grant && Family.Read(card, grant) is { } reading
-            && StaticGrantFamily.PartitionOf(reading) == StaticGrantFamily.AttachedTrigger;
+            && StaticGrantFamily.PartitionOf(reading) is StaticGrantFamily.AttachedTrigger or StaticGrantFamily.AttachedActivation;
     }
 
     public static TheoryData<string, int> Auras()
@@ -99,8 +99,8 @@ public sealed partial class StaticGrantLinesInAGameTests
 
         aura.Zone.Should().Be(ZoneType.Battlefield);
         aura.AttachedTo.Should().BeSameAs(theirs);
-        theirs.Abilities.OfType<ITriggeredAbility>().Should().ContainSingle();
-        mine.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty();
+        Granted(theirs).Should().Be(1);
+        Granted(mine).Should().Be(0);
     }
 
     internal static async Task Play(string name, Variant variant)
@@ -224,25 +224,34 @@ public sealed partial class StaticGrantLinesInAGameTests
         StaticBonusProof.Stats(creature).Should().Be((1 + power + counters, 1 + toughness + counters), because);
         StaticBonusProof.Keywords(creature).Should().Equal(
             has ? parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal) : [], because);
-        creature.Abilities.OfType<ITriggeredAbility>().Should().HaveCount(has ? 1 : 0, because);
+        Granted(creature).Should().Be(has ? 1 : 0, because);
     }
+
+    /// <summary>The abilities <paramref name="creature"/>, which prints none, has been given: triggered or activated.</summary>
+    internal static int Granted(Permanent creature) =>
+        creature.Abilities.Count(ability => ability is ITriggeredAbility or ActivatedAbility);
 
     // +1/+1 counters less -1/-1 counters (CR 122.1a).
     private static int Net(Permanent creature) =>
         creature.Counters.Count(CounterType.PlusOnePlusOne) - creature.Counters.Count(CounterType.MinusOneMinusOne);
 
+    private const int GrantedLifeGain = 3;
+
     /// <summary>What happened for the bearer's controller when the granted trigger resolved.</summary>
     internal sealed record Outcome(int Drawn, int Countered, int Life, int Exiled, string Token, bool Indestructible,
         int Pumped, string Looks, bool CreatureEntered, bool DrewAndPutLand = false, bool Unblockable = false,
-        int LibraryToGraveyard = 0, int Discarded = 0);
+        int LibraryToGraveyard = 0, int Discarded = 0, bool DamagedCreatureExiled = false);
 
     /// <summary>What the printed quote says happens. A lifelink bearer also gains the 1 damage that makes a combat damage
     /// trigger fire (CR 702.15b).</summary>
     internal static Outcome Expected(StaticGrantFamily.Parts parts)
     {
         var quote = parts.Quote;
-        var linked = parts.Keywords.Contains("lifelink") && quote.StartsWith("Whenever this creature deals combat damage", StringComparison.Ordinal);
         bool Says(string words) => quote.Contains(words, StringComparison.Ordinal);
+        if (!StaticGrantFamily.IsTriggerQuote(quote))
+            return CopyOutcome("Metallic Sliver", haste: Says("except it has haste"), tapped: Says("{T}"),
+                exiled: Says("Exile that token at the beginning of the next end step."));
+        var linked = parts.Keywords.Contains("lifelink") && quote.StartsWith("Whenever this creature deals combat damage", StringComparison.Ordinal);
         // CR 701.22, 701.25: surveil takes the cards from the library; scry is seen only by the action.
         var look = System.Text.RegularExpressions.Regex.Match(quote, @"\b(scry|surveil) (\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         var surveilled = look.Success && look.Groups[1].Value.Equals("surveil", StringComparison.OrdinalIgnoreCase)
@@ -253,18 +262,46 @@ public sealed partial class StaticGrantLinesInAGameTests
         // The starting hand is empty. A loot or a connive draws the land on top and discards it.
         var loots = Says("draw a card, then discard a card") || Says("it connives.");
         var lands = Says(WhereXInstructionGame.DrawThenLand);
-        return new(lands || Says("draw a card") && token != "Clue" && !loots ? 1 : 0, Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0,
-            (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? 1 : 0), Says("exile the top card") ? 1 : 0, token,
+        var lifeGain = quote.StartsWith(LifeGainEventGame.Head + ",", StringComparison.Ordinal) ? GrantedLifeGain : 0;
+        var counters = Says("that many +1/+1 counters") ? lifeGain : Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0;
+        return new(lands || Says("draw a card") && token != "Clue" && !loots ? 1 : 0, counters,
+            lifeGain + (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? 1 : 0), Says("exile the top card") ? 1 : 0, token,
             Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0,
             look.Success ? look.Value.ToLowerInvariant() : "", IsPrivateCreatureLook(quote),
             DrewAndPutLand: lands, Unblockable: Says(SelfAttackWithAnotherBearerEventGame.Effect),
-            LibraryToGraveyard: loots ? 1 : surveilled, Discarded: loots ? 1 : 0);
+            LibraryToGraveyard: loots ? 1 : surveilled, Discarded: loots ? 1 : 0,
+            DamagedCreatureExiled: Says(ExileThatCreatureInstructionGame.Instruction));
     }
 
-    // Makes the printed quote trigger on its bearer and resolves it.
+    private static Outcome CopyOutcome(string copies, bool haste, bool tapped, bool exiled) =>
+        new(0, 0, 0, 0, $"{copies}, haste {haste}, bearer tapped {tapped}, exiled at the next end step {exiled}", false, 0, "", false);
+
+    // CR 602.2, 603.7, 707.2: the bearer's controller activates the quoted copy ability, and the next end step comes.
+    private static async Task<Outcome> Activate(TestGame game, Table table, Permanent bearer)
+    {
+        // The next end step is the opponent's. "Your next end step" would leave the token here (CR 603.7b).
+        var you = table.You;
+        game.SetTurn(table.Foe, StepStateType.PostCombatMain);
+        bearer.HasSummoningSickness = false;
+        var had = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken).ToHashSet();
+        var ability = bearer.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Which;
+        (await game.ActivateAsync(you, ability)).Should().BeTrue();
+        var tapped = bearer.IsTapped;
+        await game.ResolveAsync();
+        var made = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken && !had.Contains(p)).ToArray();
+        var haste = made.All(token => token.HasEffectiveKeyword("haste"));
+        // CR 704.5d. Sacrificed and exiled tokens both cease to exist. Observe the actual moves.
+        var moves = game.Record<CardMovedEvent>();
+        await game.BeginStepAsync(StepStateType.End);
+        return CopyOutcome(string.Join(',', made.Select(token => token.Name)), haste, tapped,
+            made.All(token => moves.Any(move => move.Card == token && move.ToZone == ZoneType.Exile)));
+    }
+
+    // Makes the printed quote trigger on its bearer (or activates it) and resolves it.
     internal static async Task<Outcome> Fire(TestGame game, Table table, Permanent bearer, string quote)
     {
         var (you, foe) = (table.You, table.Foe);
+        if (!StaticGrantFamily.IsTriggerQuote(quote)) return await Activate(game, table, bearer);
         var candidate = IsPrivateCreatureLook(quote) ? StockPrivateLook(game, you) : null;
         var land = StockOtherBearer(game, you, foe, quote);
         var library = you.Zones.Library.GetCards().ToArray();
@@ -286,7 +323,13 @@ public sealed partial class StaticGrantLinesInAGameTests
             : null;
         bool Starts(string words) => quote.StartsWith(words, StringComparison.Ordinal);
 
-        if (Starts("Whenever this creature deals combat damage"))
+        Permanent? damagedCreature = null;
+        if (Starts("Whenever this creature deals combat damage to a creature, "))
+        {
+            damagedCreature = TriggerEventGame.Creature(game, foe);
+            DamageFunnel.Deal(damagedCreature, 1, bearer, combat: true, events: game.Services.EventBus);
+        }
+        else if (Starts("Whenever this creature deals combat damage"))
         {
             game.Script(you).QueueYesNo(true);
             DamageFunnel.Deal(foe, 1, bearer, combat: true, events: game.Services.EventBus);
@@ -314,6 +357,12 @@ public sealed partial class StaticGrantLinesInAGameTests
         }
         else if (Starts("When this creature dies")) game.Leave(bearer, ZoneType.Graveyard);
         else if (IsSelfTap(quote)) Fx.Tap(bearer, foe).Should().BeTrue();
+        else if (Starts(LifeGainEventGame.Head + ","))
+        {
+            LifeGainEventGame.Gain(game, foe, 2);
+            game.Services.Triggers.PendingCount.Should().Be(0, "the creature's ability sees only its controller's life gains");
+            LifeGainEventGame.Gain(game, you, GrantedLifeGain);
+        }
         else if (Starts("At the beginning of"))
         {
             game.SetTurn(you);
@@ -335,7 +384,8 @@ public sealed partial class StaticGrantLinesInAGameTests
             other?.HasEffectiveKeyword("indestructible") ?? false, pumped,
             string.Join(',', looks), entered, landEntered,
             game.Services.Effects.HasRestriction(bearer, CombatRestriction.CannotBeBlocked),
-            library.Count(card => card.Zone == ZoneType.Graveyard), discards.Count(discard => discard.Player == you));
+            library.Count(card => card.Zone == ZoneType.Graveyard), discards.Count(discard => discard.Player == you),
+            DamagedCreatureExiled: damagedCreature?.Zone == ZoneType.Exile);
     }
 
     private static Permanent? StockOtherBearer(TestGame game, Player you, Player foe, string quote)

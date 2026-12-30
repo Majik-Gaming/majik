@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -10,7 +9,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Identity of <see cref="BontusLastReckoningFactory"/>'s card. What the spell
+/// Identity of Bontu's Last Reckoning. What the spell
 /// does is proved in games (NextUntapStepOfAPlayerInAGameTests).
 /// </summary>
 [Trait("Color", "B")]

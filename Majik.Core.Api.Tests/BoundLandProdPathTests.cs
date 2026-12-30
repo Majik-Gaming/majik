@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -23,6 +24,7 @@ namespace Majik.Core.Api.Tests;
 /// allowlist is correct: they are vanilla shells with provably-live off-card
 /// effects).</para>
 /// </summary>
+[OwnCardRows("Count registrations on the real production card shell to detect missing or duplicate mana abilities.")]
 public class BoundLandProdPathTests
 {
     private static readonly EmbeddedCardRepository Repo = new();

@@ -260,9 +260,27 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
     {
         var abilities = family.DefineOn(EmbeddedCardRepository.Shared.GetByName(line.Card)!, line.Reading);
         var spell = family.DefineSpell(line.Reading);
-        return Replace(definition, face => new FaceDef(face.Printed,
-            new Seq<Layers.AbilityDef>(face.Abilities.Where(a => abilities is null || !abilities.Value.Contains(a))),
+        return Replace(definition, face => RemoveAbilities(face,
+            (ability, _) => abilities is { } frames && frames.Contains(ability),
             spell is not null && face.Spell is { } cast && cast.Effect.Equals(spell.Effect) ? Emptied(cast) : face.Spell));
+    }
+
+    private static FaceDef RemoveAbilities(FaceDef face, Func<Layers.AbilityDef, int, bool> remove, SpellDef? spell)
+    {
+        var remaining = face.Abilities.Where((ability, index) => !remove(ability, index)).ToList();
+        var reads = FaceDef.ReadSlots(remaining, spell).ToHashSet();
+        // CR 607.2d still checks the link. Leave its slot declared so the game
+        // can detect that the question and its answer have disappeared.
+        foreach (var frame in face.Abilities.Where(remove).OfType<FrameDef>())
+            if (frame.Sets is { } slot && reads.Contains(slot))
+                remaining.Add(new UnaskedChoice(slot));
+        return new FaceDef(face.Printed, new Seq<Layers.AbilityDef>(remaining), spell);
+    }
+
+    private sealed record UnaskedChoice(ChoiceSlot Slot) : FrameDef
+    {
+        internal override ChoiceSlot? Sets => Slot;
+        internal override void Materialize(FrameBuildContext context) { }
     }
 
     private static SpellDef Emptied(SpellDef spell) =>
@@ -284,7 +302,7 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
             {
                 var dropped = i;
                 yield return definition => Replace(definition, face => !ReferenceEquals(face, definition.Faces[at]) ? face
-                    : new FaceDef(face.Printed, new Seq<Layers.AbilityDef>(face.Abilities.Where((_, n) => n != dropped)), face.Spell));
+                    : RemoveAbilities(face, (_, index) => index == dropped, face.Spell));
             }
 
             if (faces[f].Spell is not null)

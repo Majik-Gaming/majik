@@ -1,0 +1,2 @@
+Majik.Core/Domain/DomainEvents/CombatDamageDealtEvent.cs	Majik.Core.Tests	class	Effects.DamageFunnelTests	-	combat damage recipients and amounts
+Majik.Core/Domain/DomainEvents/CombatDamageDealtEvent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.NextUntapControlChangeInAGameTests	-	animated land combat damage and the trigger response

@@ -18,7 +18,8 @@ public abstract partial record LinkDef
             {
                 case ChoiceSlot.Creature:
                     // CR 400.7 — a chosen creature that left and came back is a new object.
-                    if (choices.Creature is not { } reference) return null;
+                    if (choices.CreatureCopyEffect != context.Resolution.CopyEffect || choices.Creature is not { } reference)
+                        return null;
                     var game = context.Controller.Game;
                     return game is not null
                         ? game.TryGet(reference) as Permanent
@@ -27,8 +28,10 @@ public abstract partial record LinkDef
                 case ChoiceSlot.CreatureType:
                     return choices.CreatureTypeCopyEffect == context.Resolution.CopyEffect ? choices.CreatureType : null;
                 case ChoiceSlot.CardName: return choices.CardName;
-                case ChoiceSlot.Color: return choices.Color;
-                case ChoiceSlot.CardType: return choices.CardType;
+                case ChoiceSlot.Color:
+                    return choices.ColorCopyEffect == context.Resolution.CopyEffect ? choices.Color : null;
+                case ChoiceSlot.CardType:
+                    return choices.CardTypeCopyEffect == context.Resolution.CopyEffect ? choices.CardType : null;
                 case ChoiceSlot.Player: return choices.Player;
                 default: throw new ArgumentOutOfRangeException(nameof(Slot), Slot, null);
             }

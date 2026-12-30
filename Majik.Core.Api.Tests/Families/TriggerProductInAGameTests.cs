@@ -56,9 +56,19 @@ public sealed class TriggerProductInAGameTests
             .DistinctBy(pair => (pair.Event.Id, pair.Head)).ToArray();
         Assert.NotEmpty(heads);
         Assert.All(heads, pair => Assert.True(
-            pair.Event.ItNamesSource == (TriggerProductGame.Frame(pair.Head, pair.Words).When.Referent is Referent.Source or Referent.DepartedSource),
+            pair.Event.ItNamesSourceFor(pair.Head) == (TriggerProductGame.Frame(pair.Head, pair.Words).When.Referent is Referent.Source or Referent.DepartedSource),
             $"{pair.Event.GetType().Name}.ItNamesSource differs from the engine's reading of: {pair.Head}"));
     }
+
+    [Theory]
+    [InlineData("Whenever this creature deals damage to a creature")]
+    [InlineData("Whenever this creature deals combat damage to a player")]
+    [InlineData("Whenever an artifact you control enters")]
+    [InlineData("Whenever one or more creatures you control enter")]
+    [InlineData("Whenever another creature you control dies")]
+    [InlineData(BecomesTappedEventGame.Self)]
+    public void ExileThatCreatureNeedsOneCreatureOnTheBattlefield(string head) =>
+        Assert.False(TriggerProductGame.Allowed(head, ExileThatCreatureInstructionGame.Instruction));
 
     // CR 303.4f: only an Aura has a host as it enters, so no other event of a creature offers one.
     [Theory]

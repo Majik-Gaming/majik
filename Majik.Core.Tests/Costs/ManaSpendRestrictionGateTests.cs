@@ -10,6 +10,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.Core.Tests.CardData;
 using Xunit;
 using Majik.TestSupport;
 
@@ -145,7 +146,7 @@ public class ManaSpendRestrictionGateTests
     {
         // Cavern naming Merfolk: its any-color mana pays a Merfolk creature
         // spell but NOT a Goblin creature spell (CR 106.4 chosen-type rider).
-        var cavern = CavernOfSoulsFactory.Create(_alice, _ => CardSubtype.Merfolk);
+        var cavern = EntryChoices.Cavern(_alice, CardSubtype.Merfolk);
         _game.Place(_alice, cavern);
         var resolver = new ManaPaymentResolver();
 

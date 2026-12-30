@@ -24,8 +24,9 @@ internal sealed class CreateRoleInstructionGame : TriggerInstructionGame
     private static readonly string[] NamesACreature =
     [
         "becomes-tapped", "each-step", "enters-or-watched", "entry", "first-attack", "self-attack",
-        "self-attack-with-another-bearer",
-        "self-cast", "self-combat-damage", "self-entry", "self-entry-or-attack", "self-evolves", "your-first-main-phase",
+        "self-attack-with-another-bearer", "self-blocks-creature",
+        "self-cast", "self-combat-damage", "self-entry", "self-entry-or-attack", "self-evolves", "self-hits-creature",
+        "your-first-main-phase",
     ];
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
@@ -37,6 +38,22 @@ internal sealed class CreateRoleInstructionGame : TriggerInstructionGame
         if (!words.Contains("target ", StringComparison.Ordinal)) return;
         var host = TriggerEventGame.Creature(game, you);
         game.Script(you).OtherTargets = _ => [host];
+    }
+
+    /// <summary>"It" after "a creature" is that creature, not the source (CR 603.2). One that was hit has damage on it, and
+    /// the Role makes it a 1/1: it is destroyed (CR 704.5g), which it isn't without the Role.</summary>
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words)
+    {
+        var check = Watch(game, you, source, words);
+        if (at is not SelfMeetsCreatureInCombatEventGame || !words.EndsWith("attached to it", StringComparison.Ordinal))
+            return check;
+        var named = SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source);
+        return times =>
+        {
+            check(times);
+            Assert.Equal(times > 0, named.Zone == ZoneType.Graveyard || named.Attachments.Any(role => role.Name == "Cursed"));
+        };
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)

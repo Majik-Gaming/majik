@@ -2798,12 +2798,13 @@
      "via": "path"
     },
     {
-     "project": "Majik.Core.Tests",
-     "class": "CardData.Factories.TheMycosynthGardensFactoryTests",
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.LastingCopyActivationInAGameTests",
      "methods": [
-      "CopyAbility_Resolve_RetainsItsOwnAbilities"
+      "ItBecomesTheArtifactAndStaysSoPastCleanup"
      ],
-     "via": "path"
+     "via": "path",
+     "note": "Replaces the historical TheMycosynthGardensFactoryTests.CopyAbility_Resolve_RetainsItsOwnAbilities check with the game that verifies the copied artifact's mana."
     },
     {
      "project": "Majik.Core.Tests",

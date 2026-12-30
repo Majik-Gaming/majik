@@ -172,6 +172,9 @@ public sealed record BoardObject(
 
     public CardSubtype? ChosenCreatureType { get; init; }
 
+    /// <summary>CR 607.2d, 607.5a: the color the permanent chose as it entered, for the abilities that came with the choice.</summary>
+    public ValueObjects.ManaColor? ChosenColor { get; init; }
+
     /// <summary>CR 607.2a — the cards exiled with this permanent that are still in exile, in the order exiled. Each of
     /// them has a row of the board.</summary>
     internal ImmutableArray<ObjectRef> ExiledWithIt { get; init; } = ImmutableArray<ObjectRef>.Empty;

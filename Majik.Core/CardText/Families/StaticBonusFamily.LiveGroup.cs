@@ -20,7 +20,8 @@ public sealed partial class StaticBonusFamily
             ? MarkLiveGroupName(line, card) : (line, null);
         if (marked.StartsWith("When ", StringComparison.Ordinal) || marked.StartsWith("Whenever ", StringComparison.Ordinal)
             || marked.Contains(':')) return null;
-        if (StaticClause.ReadGroupBonus(marked) is not { } clause || clause.Printed != marked) return null;
+        if (StaticClause.ReadGroupBonus(marked) is not { } clause || clause.Printed != marked
+            || !HasItsChoice(card, marked)) return null;
         var writer = new DefinitionSourceWriter(card.Name);
         var selected = (ZoneSelector)StaticClause.Affects(clause.Members, clause.Condition);
         if (WriteLiveGroupFilter(selected.Filter, !clause.Keywords.IsEmpty, writer) is null) return null;
@@ -29,6 +30,13 @@ public sealed partial class StaticBonusFamily
         var reading = new LineReading(Name, LiveGroupPrefix + marked.Replace(",", "%2C", StringComparison.Ordinal), Self: printedSelf);
         return clause.Printed.Replace(OwnName, printedSelf ?? OwnName, StringComparison.Ordinal) == line ? reading : null;
     }
+
+    // CR 607.2d: "of the chosen type" or "of the chosen color" reads the choice another line of this card makes.
+    private static bool HasItsChoice(CardEntity card, string line) =>
+        (!line.Contains(AffectedGroupFamily.OfTheChosenType, StringComparison.Ordinal)
+            || AsEntersChoiceFamily.ChoosesOnce(card, AsEntersChoiceFamily.CreatureTypeWords))
+        && (!line.Contains(AffectedGroupFamily.OfTheChosenColor, StringComparison.Ordinal)
+            || AsEntersChoiceFamily.ChoosesOnce(card, AsEntersChoiceFamily.ColorWords));
 
     private static (string Marked, string? PrintedSelf) MarkLiveGroupName(string line, CardEntity card)
     {

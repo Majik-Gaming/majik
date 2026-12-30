@@ -8,7 +8,7 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Mana;
 
 internal sealed record ManaSelection(ObjectRef Source, Player Chooser, ManaCost Output, int? ReplacementOrder = null);
-internal sealed record ManaBundle(IReadOnlyList<ManaUnit> Units, IReadOnlyList<ManaSelection> Choices, IReadOnlyList<Card>? DamageSources = null)
+internal sealed record ManaBundle(IReadOnlyList<ManaUnit> Units, IReadOnlyList<ManaSelection> Choices, IReadOnlyList<ManaTriggerDamage>? DamageSources = null)
 {
     internal ManaCost Output(ManaSpendContext? spend) => ManaCost.FromPool(Counts(spend));
 
@@ -74,7 +74,7 @@ internal static class TriggeredMana
             var choices = orders.Count == 1 ? Array.Empty<ManaSelection>() :
                 [new ManaSelection(ManaUnit.SourceOf(ability), player, mana, i)];
             var firings = ForProduction(ability, player, mana);
-            var damageSources = firings.Where(firing => firing.DealsDamageToPayer).Select(firing => firing.Card!).ToArray();
+            var damageSources = firings.Where(firing => firing.Damage.HasValue).Select(firing => firing.Damage!.Value).ToArray();
             var initial = new ManaBundle(Services.ManaAbilityActivator.UnitsOf(ability, mana), choices, damageSources);
             if (firings.Count == 0)
             {
@@ -108,7 +108,7 @@ internal static class TriggeredMana
         Array.Fill(previous, -1);
         for (var i = 0; compact && i < firings.Count; ++i)
         {
-            if (firings[i].Options.Count == 1 || firings[i].Rider != null) continue;
+            if (firings[i].Options.Count == 1 || firings[i].HasSideEffect) continue;
             for (var j = i - 1; j >= 0; j--)
                 if (Interchangeable(firings[i], firings[j])) { previous[i] = j; break; }
         }
@@ -142,7 +142,7 @@ internal static class TriggeredMana
     }
 
     private static bool Interchangeable(ManaFiring a, ManaFiring b) =>
-        b.Rider is null && a.Card?.Name == b.Card?.Name && a.Recipient == b.Recipient && a.Chooser == b.Chooser
+        !b.HasSideEffect && a.Card?.Name == b.Card?.Name && a.Recipient == b.Recipient && a.Chooser == b.Chooser
         && a.Restriction == b.Restriction && a.Duration == b.Duration && a.Options.SequenceEqual(b.Options);
 
     private static IReadOnlyList<ManaFiring> AfterAddition(ManaFiring firing, ManaCost output) =>
@@ -298,7 +298,17 @@ internal static class TriggeredMana
             snow: ManaUnit.IsSnowSource(firing.Card, firing.Recipient.Game, firing.Source),
             treasure: ManaUnit.IsTreasureSource(firing.Card, firing.Source), producer: firing.Card);
         var added = AfterAddition(firing, output);
-        if (firing.Rider?.Invoke() == false) retain?.Invoke();
+        if (firing.Damage is { } damage)
+        {
+            // CR 605.4a: damage is part of this resolution. A replacement can change
+            // the result beyond what cancelling the payment can restore.
+            var replacements = firing.Recipient.Game?.Services.Replacements;
+            var mayReplaceDamage = replacements is not null && (replacements.Has<Effects.DamageIntent>()
+                || replacements.Has<Effects.LifeLossIntent>() || replacements.Has<Effects.LifeGainIntent>()
+                || replacements.Has<Effects.PlayerCounterAddIntent>());
+            Primitives.Fx.DealDamageFrom(damage.Source, firing.Recipient, damage.Amount);
+            if (mayReplaceDamage) retain?.Invoke();
+        }
         return added;
     }
 

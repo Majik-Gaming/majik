@@ -1,0 +1,6 @@
+card	line	proved by	text
+Demonic Vigor	hash	c761ec5199bb7ffd	
+Demonic Vigor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Demonic Vigor	1	family:enchant-creature(creature)	Enchant creature
+Demonic Vigor	2	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
+Demonic Vigor	3	family:attached-departure-return(creature dies)	When enchanted creature dies, return that card to its owner's hand.

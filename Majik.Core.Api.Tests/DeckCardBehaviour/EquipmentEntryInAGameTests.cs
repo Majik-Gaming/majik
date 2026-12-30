@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -22,6 +23,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("when an Equipment's entry trigger is put on the stack, and which printed text makes none")]
 public sealed class EquipmentEntryInAGameTests
 {
     [Fact]

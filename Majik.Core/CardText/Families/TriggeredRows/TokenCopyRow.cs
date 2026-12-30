@@ -14,7 +14,7 @@ internal sealed class TokenCopyRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.CreateTokenCopies;
 
     internal override bool Matches(EffectDef effect) =>
-        effect is EffectDef.CreateTokenCopies { Count: QuantityDef.Fixed { Value: 1 or 2 } };
+        effect is EffectDef.CreateTokenCopies { Count: QuantityDef.Fixed { Value: 1 or 2 }, Fate: null };
 
     // "Up to one" target creature too; several targets have no game.
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MightstonesAnimation", "name": "Mightstone's Animation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Artifact"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Type", "change": {"$type": "AddTypes", "types": ["Creature"], "subtypes": [],
+            "supertypes": []
+          }},
+          {"$type": "PtSet", "formula": {"power": 4, "toughness": 4}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

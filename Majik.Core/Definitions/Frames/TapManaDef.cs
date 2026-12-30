@@ -41,12 +41,14 @@ public sealed record CountedTapManaDef(QuantityDef Amount, ManaColor? Type = nul
 /// <paramref name="OnceEachTurn"/> shares one activation limit across the printed line's outputs (CR 602.5b).
 /// <paramref name="MaterialCost"/> is the part of the cost that is not mana or {T}: tapping or sacrificing chosen
 /// permanents (CR 602.2b, 701.21a, 701.26a), "Pay N life" (CR 119.4) or "Pay {E}" (CR 107.14).
+/// <paramref name="ChosenColor"/> is "{T}: Add one mana of the chosen color", the color chosen as the permanent entered
+/// (CR 106.5, 607.2d): it prints no mana of its own.
 /// </summary>
 public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null, int DamageToController = 0,
     ManaOutputSet? Set = null, ManaRiderDef? Rider = null, SpendOnlyDef? SpendOnly = null,
     ConditionDef? ActivationCondition = null, ConditionDef.YouControl? DoubleOutputIf = null,
     bool SacrificeSelf = false, bool HoldsSource = false, CountedTapManaDef? Counted = null, bool Tap = true,
-    bool OnceEachTurn = false, CostDef? MaterialCost = null) : FrameDef
+    bool OnceEachTurn = false, CostDef? MaterialCost = null, bool ChosenColor = false) : FrameDef
 {
     /// <summary>Whether the cost is {T}, or {T} and sacrificing the source, and the outputs are plain mana: what a
     /// static ability can grant to other permanents.</summary>
@@ -67,9 +69,22 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
                 CostSacrificesOnlyItsSource = true,
             };
 
+    internal override IEnumerable<LinkDef> Reads =>
+        ChosenColor ? [new LinkDef.Chosen(ChoiceSlot.Color)]
+        : SpendOnly?.Spells is CostSpellFilter.CreatureOfChosenType ? [new LinkDef.Chosen(ChoiceSlot.CreatureType)] : [];
+
     internal override void Materialize(FrameBuildContext context)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(DamageToController);
+        if (ChosenColor)
+        {
+            if (this != new TapManaDef(default, ChosenColor: true) || context.Card is not Permanent chooser)
+                throw new InvalidOperationException("Mana of the chosen color is a plain tap ability of a permanent.");
+            var choice = CardData.ColorChoice.Of(chooser) ?? CardData.ColorChoice.Declare(chooser);
+            context.Add(new ChosenColorManaAbility(chooser, context.Owner, choice, doubled: false));
+            return;
+        }
+
         if (MaterialCost is { } material)
         {
             var resource = material is CostDef.Life { Amount: > 0 } or CostDef.Energy;
@@ -108,7 +123,7 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
 
             ManaColor[] types = counted.Type is { } type
                 ? [type] : [ManaColor.White, ManaColor.Blue, ManaColor.Black, ManaColor.Red, ManaColor.Green];
-            var restriction = SpendOnly is { } only ? SpendRestriction.For(only) : null;
+            var restriction = SpendOnly is { } only ? SpendRestriction.For(only, source) : null;
             var rider = Rider?.Build(source);
             foreach (var color in types)
                 context.Add(BuildCounted(source, context.Owner, counted, color, restriction, rider));
@@ -171,7 +186,7 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
             Rider = Rider?.Build(source),
             RebuildFor = (copy, you) => BuildMaterial(copy, you, mana, material, MaterialPayer(copy, you, material)),
         };
-        if (SpendOnly is { } only) ability.RestrictSpending(SpendRestriction.For(only));
+        if (SpendOnly is { } only) ability.RestrictSpending(SpendRestriction.For(only, source));
         return ability;
     }
 
@@ -201,7 +216,7 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
             _ => throw new InvalidOperationException("This activation condition has no projected tap-mana read."),
         };
         var rider = Rider?.Build((Permanent)source);
-        var restriction = SpendOnly is { } only ? SpendRestriction.For(only) : null;
+        var restriction = SpendOnly is { } only ? SpendRestriction.For(only, source) : null;
         foreach (var output in Outputs)
         {
             var mana = ManaCost.Parse(output);

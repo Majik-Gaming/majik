@@ -127,9 +127,9 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
 
     private static Permanent EnterAuraWithFixtureChoice(TestGame game, Majik.Core.Players.Player owner, string name)
     {
-        var aura = (Permanent)game.Enter(owner, name);
-        if (ColorChoice.Of(aura) is { LinkedColor: null } choice) choice.Choose(choice.Suggested);
-        return aura;
+        // CR 614.12 — Utopia Sprawl's color is chosen as it enters; these games choose green.
+        if (name == "Utopia Sprawl") game.Script(owner).QueueChoice(_ => [Majik.Core.ValueObjects.ManaColor.Green]);
+        return (Permanent)game.Enter(owner, name);
     }
 
     [Fact]
@@ -1322,6 +1322,28 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
         alice.LifeTotal.Should().Be(reverse ? 20 : 19);
         alice.WasDealtDamageThisTurn.Should().Be(!reverse);
         game.Services.Triggers.PendingCount.Should().Be(reverse ? 0 : 2);
+    }
+
+    [Fact]
+    public async Task AReplacementAddedAfterOverabundanceEntersCanKeepACancelledPayment()
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        var forest = (Permanent)game.Place(payer, "Forest");
+        await game.EnterAsync(game.Bob, "Overabundance");
+        await game.EnterAsync(game.Bob, "Furnace of Rath");
+
+        var context = new PaymentContext(payer, game.Services.Effects, game.Services.EventBus);
+        var cost = TotalCost.Of([new ManaCostCost("{G}{G}"), new LateLifeCost(20)], payer, ManaSpendContext.None);
+        var plan = Payment.Propose(cost, context);
+        plan.Should().NotBeNull();
+
+        var receipt = await Payment.ExecuteAsync(cost, plan!, context, game.Context());
+
+        receipt.Paid.Should().BeFalse();
+        forest.IsTapped.Should().BeTrue();
+        payer.LifeTotal.Should().Be(18);
+        payer.ManaPool.Total.Should().Be(2);
     }
 
     [Fact]

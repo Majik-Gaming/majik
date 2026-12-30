@@ -340,11 +340,11 @@ public sealed class NextUntapStepInAGameTests : IDisposable
 
     // ---- "that creature" after combat damage: the shared helper ----
 
-    // The binder does not read "this creature" here, so no such trigger exists.
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5870")]
+    [Fact]
     public async Task Rule502_3_KashiTribeEliteHoldsTheCreatureItDamagedAfterAControlChange()
     {
         var elite = (Permanent)_game.Place(Alice, "Kashi-Tribe Elite");
+        elite.ClearSummoningSickness();
         var spider = (Permanent)_game.Place(Bob, "Giant Spider");
         _game.SetTurn(Alice);
         _game.Script(Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(elite, Bob)]));

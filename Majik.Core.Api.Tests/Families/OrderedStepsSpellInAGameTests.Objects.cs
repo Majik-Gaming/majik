@@ -185,7 +185,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
     {
         var chosen = new List<Permanent>();
         Chosen.Add(game, chosen);
-        foreach (var words in Clauses(line))
+        var clauses = Clauses(line);
+        foreach (var words in clauses)
         {
             if (Changes(words))
             {
@@ -213,7 +214,15 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
             if (match is null)
             {
-                if (words == Sweeps) chosen.Add(Put(game, game.Bob, "Grizzly Bears"));
+                if (words == Sweeps)
+                {
+                    if (clauses[0] == Sweeps)
+                    {
+                        foreach (var foe in game.Players.Skip(1)) Put(game, foe, "Grizzly Bears");
+                        chosen.AddRange(game.Players.SelectMany(player => player.Zones.Battlefield.GetCards().Creatures()));
+                    }
+                    else chosen.Add(Put(game, game.Bob, "Grizzly Bears"));
+                }
                 continue;
             }
 
@@ -288,7 +297,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
         if (words == Sweeps)
         {
-            events.Add($"destroy {chosen.Single().Name}");
+            events.AddRange(chosen.Select(victim => $"destroy {victim.Name}"));
             return true;
         }
 

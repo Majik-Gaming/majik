@@ -4,6 +4,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -24,6 +25,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
+[OwnCardRows("Checks prompt timing and duplicate registrations in cast and land-play paths, as well as copy, control and suppression interactions between lines.")]
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class ChooseColorEntryInAGameTests

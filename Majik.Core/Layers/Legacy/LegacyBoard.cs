@@ -1055,7 +1055,8 @@ internal static class LegacyBoard
                     : LivingCounters(permanent, payment),
                 AttachedTo = onBattlefield && Entry is null && permanent!.AttachedTo is { } host
                     && payment?.Unavailable.Contains(host) != true ? host.Ref : null,
-                ChosenCreatureType = CreatureTypes.ChosenSubtypeFor(Card),
+                ChosenCreatureType = CreatureTypes.CurrentSubtypeFor(Card),
+                ChosenColor = onBattlefield && Card.ChoicesMade?.Color is not null ? CardData.ColorChoice.CurrentOf(permanent!) : null,
                 ExiledWithIt = [.. ExiledWithIt.Select(c => ((Card)c).Ref)],
                 Tapped = Entry?.EntersTapped ?? (onBattlefield && (permanent!.IsTapped || payment?.Tapped.Contains(Card) == true)),
                 Monstrous = onBattlefield && Entry is null && permanent!.IsMonstrous,

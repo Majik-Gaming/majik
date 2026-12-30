@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -10,7 +11,7 @@ internal sealed record StaticActivatedAbilityGrant(
     ObjectFilter Recipients, ActivatedAbilityDef Activation) : FrameDef
 {
     internal override IEnumerable<LinkDef> Reads => Activation.Reads;
-    internal string QuotedText => Grammar.Engine.Start().Render(NodeKind.Ability, Activation);
+    internal string QuotedText => Words(Activation);
 
     internal override IEnumerable<AbilityDef.Static> EntryStatics =>
         [new(AbilityEffects.GrantDefinition(Selector.Permanents(Recipients), Activation))];
@@ -24,11 +25,23 @@ internal sealed record StaticActivatedAbilityGrant(
     internal static GrantedAbility Granted(ActivatedAbilityDef activation)
     {
         // A quoted ability is offered and shown by its printed words (CR 113.1).
-        var text = Grammar.Engine.Start().Render(NodeKind.Ability, activation);
+        var text = Words(activation);
         return GrantedAbility.Activated(text, bearer =>
         {
             var you = bearer.Controller ?? bearer.Owner!;
             return activation.Bind(bearer, you, text);
         });
     }
+
+    // The attached grant has a game for a single copy of its bearer and a delayed instruction (CR 603.7c, 707.2).
+    internal static bool CopiesItsBearer(ActivatedAbilityDef activation) =>
+        activation is { Targets.Count: 0, Effect: EffectDef.CreateTokenCopies
+            { Of: CopiedObject.ThisObject, Creator: null, Count: QuantityDef.Fixed { Value: 1 }, Fate: not null } };
+
+    /// <summary>The printed words of a quoted activated ability. A copy of the bearer with a delayed instruction about the
+    /// token has words no standalone line is read by.</summary>
+    internal static string Words(ActivatedAbilityDef activation) =>
+        ActivatedFrameFamily.Render(activation, Grammar.Engine.Start(), static (effect, renderer) =>
+            effect is EffectDef.CreateTokenCopies copy && TokenCopyPhrase.WriteSelfWithFate(copy) is { } words
+                ? words : renderer.Render(NodeKind.Effect, effect));
 }

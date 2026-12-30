@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CryptcallerChariot", "name": "Cryptcaller Chariot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDiscards", "who": "You"},
+        "effect": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "TriggeringEventAmount", "kind": "Discard"},
+          "power": 2, "toughness": 2, "colors": ["Black"], "subtypes": ["Zombie"], "keywords": [],
+          "entersTapped": true
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 2, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

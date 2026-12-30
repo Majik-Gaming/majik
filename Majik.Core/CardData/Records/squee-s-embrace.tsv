@@ -1,0 +1,6 @@
+card	line	proved by	text
+Squee's Embrace	hash	6b9f36aaa55f106f	
+Squee's Embrace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Enchantment — Aura
+Squee's Embrace	1	family:enchant-creature(creature)	Enchant creature
+Squee's Embrace	2	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.
+Squee's Embrace	3	family:attached-departure-return(creature dies)	When enchanted creature dies, return that card to its owner's hand.

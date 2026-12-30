@@ -6,7 +6,8 @@ using Majik.Core.Layers;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>CR 303.4, 702.5 and 704.5m. An Aura and the permanent or player its enchant ability allows.</summary>
+/// <summary>CR 303.4, 702.5 and 704.5m. An Aura and the permanent or player its enchant ability allows: a creature and the
+/// narrower forms of it, an artifact, a land or a basic land type (CR 205.3i), a player.</summary>
 public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "enchant-creature";
@@ -40,6 +41,12 @@ public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWrite
         Player,
         Opponent,
         CreatureCardInAGraveyard,
+        Land,
+        Plains,
+        Island,
+        Swamp,
+        Mountain,
+        Forest,
     }
 
     private static readonly IReadOnlyDictionary<string, Host> Hosts = new Dictionary<string, Host>(StringComparer.Ordinal)
@@ -57,6 +64,12 @@ public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWrite
         ["creature you don't control"] = Host.CreatureYouDontControl,
         ["player"] = Host.Player,
         ["opponent"] = Host.Opponent,
+        ["land"] = Host.Land,
+        ["Plains"] = Host.Plains,
+        ["Island"] = Host.Island,
+        ["Swamp"] = Host.Swamp,
+        ["Mountain"] = Host.Mountain,
+        ["Forest"] = Host.Forest,
     };
 
     protected override string? PrintLine(LineReading reading) =>

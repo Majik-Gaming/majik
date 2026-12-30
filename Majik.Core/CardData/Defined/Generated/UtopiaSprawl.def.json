@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "UtopiaSprawl", "name": "Utopia Sprawl",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Forest"},
+      {"$type": "AsEntersChoiceDef", "slot": "Color"},
+      {"$type": "TappedForManaDef", "wording": "IsTapped",
+        "what": {"$type": "HasCardSubtype", "subtype": "Forest"},
+        "forColorless": false, "adds": null, "additional": true, "attached": true, "mana": "ChosenColor"
+      }
+    ]
+  }]}
+}

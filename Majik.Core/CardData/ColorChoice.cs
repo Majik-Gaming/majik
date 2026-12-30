@@ -43,7 +43,10 @@ public sealed class ColorChoice
     public static ColorChoice? Of(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return card is Card { DefaultChosenColor: { } fallback } declared ? new ColorChoice(declared, fallback) : null;
+        // CR 607.5a. A fresh handle on a token belongs to its current copy of the abilities.
+        return card is Card { DefaultChosenColor: { } fallback } declared
+            ? new ColorChoice(declared, fallback) { _copyEffect = Effects.CopyGifts.CurrentStamp(declared) }
+            : null;
     }
 
     /// <summary>The five colours a "choose a color" decision may pick — only
@@ -66,6 +69,10 @@ public sealed class ColorChoice
     internal static ManaColor? LinkedColorAt(Card card, Timestamp copyEffect) =>
         card.ChoicesMade is { } entry && entry.ColorCopyEffect == copyEffect
         ? entry.Color : null;
+
+    // CR 607.5a: the choice is linked to the abilities the object had when it chose: those of the latest copy effect, or its own.
+    internal static ManaColor? CurrentOf(Permanent permanent) =>
+        LinkedColorAt(permanent, Effects.CopyGifts.CurrentStamp(permanent));
 
     /// <summary>Write the chosen color (CR 614.12). Throws for a non-WUBRG
     /// colour — colourless / generic are not legal "choose a color" picks.</summary>

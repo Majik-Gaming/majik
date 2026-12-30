@@ -110,8 +110,8 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
         if (_replacements is not null)
             foreach (var registered in _replacements)
             {
-                if (registered is ChooseColorReplacement choice) choice.StampCopy(since);
                 var replacement = registered is Definitions.FaceReplacement<ZoneMoveIntent> face ? face.Inner : registered;
+                if (replacement is ChooseColorReplacement choice) choice.StampCopy(since);
                 if (replacement is Definitions.AsEntersChoiceReplacement linked) linked.StampCopy(since);
                 if (replacement is ChooseCreatureTypeReplacement type) type.StampCopy(since);
             }
@@ -136,6 +136,11 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
             Add(() => target.AddAbility(ability), () => target.RemoveAbility(ability));
         else Add(AbilityEffects.Copied(target, GrantedAbility.Of(ability, "a copied ability"), false, tracking));
     }
+
+    // CR 607.5a. A later copy supplies a new pair of linked abilities, even for the same printed face.
+    internal static Timestamp CurrentStamp(Card card) =>
+        card is Permanent { ActiveEffects: { } service } permanent
+            ? Latest(service, permanent)?.Copy?.Since ?? default : default;
 
     internal static DefinedEffect? Latest(ContinuousEffectsService service, Permanent permanent, bool asEntering = false) =>
         service.HasRegisteredCopyEffect ? LatestOf(service, permanent, asEntering) : null;

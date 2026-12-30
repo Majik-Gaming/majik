@@ -50,7 +50,7 @@ internal sealed class TappedForManaAbility(object source, Player controller,
     Func<TriggeredManaAbility, ManaProduction, Player>? recipient = null,
     Func<TriggeredManaAbility, ManaProduction, Player>? chooser = null,
     SpendRestriction? restriction = null, ManaDuration duration = ManaDuration.Step,
-    Func<TriggeredManaAbility, ManaProduction, bool>? rider = null, bool expiresAtCleanup = false)
+    bool expiresAtCleanup = false)
     : TriggeredManaAbility(source, controller, expiresAtCleanup, restriction)
 {
     private enum TapScope { Any, Controller, AttachedLand }
@@ -60,9 +60,11 @@ internal sealed class TappedForManaAbility(object source, Player controller,
     // types or attachment, the listener's choices, and this activation's mana.
     // A caller-supplied callback has no such guarantee.
     private bool ReadsOnlyTapFacts { get; init; }
+    private int DamageToTapper { get; init; }
 
     /// <summary>What <see cref="Watching"/> was asked to watch, as values, so two such abilities can be compared.</summary>
-    internal (ObjectFilter What, bool AnyPlayer, bool ColorlessOnly, string? Bonus)? Watched { get; private init; }
+    /// <remarks><c>Attached</c> is what the enchanted land's tap adds: the listed mana, or "the chosen color".</remarks>
+    internal (ObjectFilter What, bool AnyPlayer, bool ColorlessOnly, string? Bonus, int Damage, string? Attached)? Watched { get; private init; }
 
     internal static TappedForManaAbility ForController(object source, Player controller,
         CardType type, bool onlyTokens = false, ManaCost? bonus = null) =>
@@ -77,7 +79,7 @@ internal sealed class TappedForManaAbility(object source, Player controller,
     /// <param name="colorlessOnly">"For {C}": only a tap that produced colorless mana (CR 106.12a), once per tap.</param>
     /// <param name="bonus">The printed mana; null for one mana of any type the tap produced.</param>
     internal static TappedForManaAbility Watching(object source, Player controller, ObjectFilter what,
-        bool anyPlayer, bool colorlessOnly, ManaCost? bonus)
+        bool anyPlayer, bool colorlessOnly, ManaCost? bonus, int damage = 0)
     {
         if (!TapFacts.Reads(what))
             throw new NotSupportedException($"A tapped-for-mana trigger cannot ask {what} of the tapped permanent.");
@@ -87,8 +89,10 @@ internal sealed class TappedForManaAbility(object source, Player controller,
             bonus is null ? static (_, tap) => OneOfProduced(tap) : (_, _) => [bonus])
         {
             Scope = anyPlayer ? TapScope.Any : TapScope.Controller,
-            ReadsOnlyTapFacts = true,
-            Watched = (what, anyPlayer, colorlessOnly, bonus?.ToBraceString()),
+            ReadsOnlyTapFacts = damage == 0,
+            DamageToTapper = damage,
+            DealsDamagePerLandTap = damage > 0 && what.Equals(ObjectFilter.Is(CardType.Land)),
+            Watched = (what, anyPlayer, colorlessOnly, bonus?.ToBraceString(), damage, null),
         };
     }
 
@@ -98,7 +102,11 @@ internal sealed class TappedForManaAbility(object source, Player controller,
         {
             Scope = TapScope.AttachedLand,
             ReadsOnlyTapFacts = true,
+            Watched = OnTheEnchantedLand(string.Join(",", options.Select(option => option.ToBraceString()))),
         };
+
+    private static (ObjectFilter, bool, bool, string?, int, string?) OnTheEnchantedLand(string adds) =>
+        (ObjectFilter.Is(CardType.Land), true, false, null, 0, adds);
 
     internal static TappedForManaAbility ForAttachedLand(object source, Player controller,
         Func<TriggeredManaAbility, ManaProduction, IReadOnlyList<ManaCost>> outputs) =>
@@ -111,6 +119,7 @@ internal sealed class TappedForManaAbility(object source, Player controller,
         {
             Scope = TapScope.AttachedLand,
             ReadsOnlyTapFacts = true,
+            Watched = OnTheEnchantedLand("the chosen color"),
         };
 
     internal static TappedForManaAbility ForLandSubtype(object source, Player controller, CardSubtype subtype,
@@ -149,7 +158,7 @@ internal sealed class TappedForManaAbility(object source, Player controller,
     {
         if (Source is ICard source && departures.Contains(source) || recipient is not null) return TapOrder.Distinct;
         if (DealsDamagePerLandTap) return TapOrder.Ordered;
-        if (rider is not null) return TapOrder.Distinct;
+        if (DamageToTapper > 0) return TapOrder.Distinct;
         if (ReadsOnlyTapFacts) return TapOrder.Free;
         if (Scope != TapScope.AttachedLand || Source is not Permanent { AttachedTo: { } host }) return TapOrder.Distinct;
         // The callback belongs to the enchanted land. Keep it out of every
@@ -167,11 +176,11 @@ internal sealed class TappedForManaAbility(object source, Player controller,
         var player = recipient?.Invoke(this, production) ?? production.Player;
         return new ManaFiring(Controller, player, chooser?.Invoke(this, production) ?? player, Source as Card,
             Source is Card c ? c.Ref : default, options, SpendRestriction, duration,
-            rider is null ? null : () => rider(this, production), DealsDamagePerLandTap);
+            DamageToTapper > 0 ? new ManaTriggerDamage((Card)Source, DamageToTapper) : null);
     }
 }
 
-// The chainable shape has no user-supplied predicate, output function or rider.
+// The chainable shape has no user-supplied predicate or output function.
 internal sealed class ManaAddedAbility(Card source, Player controller)
     : TriggeredManaAbility(source, controller)
 {
@@ -183,7 +192,7 @@ internal sealed class ManaAddedAbility(Card source, Player controller)
         if (color is null || !added.FromLand || added.Player != Controller.Id || added.Mana[color.Value] == 0)
             return null;
         return new ManaFiring(Controller, Controller, Controller, (Card)Source, ((Card)Source).Ref,
-            [ManaCost.OneOf(color.Value)], null, ManaDuration.Step, null);
+            [ManaCost.OneOf(color.Value)], null, ManaDuration.Step);
     }
 }
 
@@ -194,9 +203,14 @@ internal sealed record ManaProduction(Player Player, object? Source, ManaCost Ma
 // Only characteristics that the pool's mana-added trigger reads are captured.
 internal sealed record ManaAddedEvent(Guid Player, ObjectRef Source, Guid? Controller, bool FromLand, ManaCounts Mana);
 
+internal readonly record struct ManaTriggerDamage(Card Source, int Amount);
+
 internal sealed record ManaFiring(Player Controller, Player Recipient, Player Chooser, Card? Card, ObjectRef Source,
-    IReadOnlyList<ManaCost> Options, SpendRestriction? Restriction, ManaDuration Duration, Func<bool>? Rider, bool DealsDamageToPayer = false)
+    IReadOnlyList<ManaCost> Options, SpendRestriction? Restriction, ManaDuration Duration,
+    ManaTriggerDamage? Damage = null)
 {
+    internal bool HasSideEffect => Damage is not null;
+
     internal IReadOnlyList<ManaUnit> Units(ManaCost output) =>
         ManaUnit.Of(output, Source, Duration, Restriction, rider: null, snow: ManaUnit.IsSnowSource(Card, Recipient.Game, Source),
             treasure: ManaUnit.IsTreasureSource(Card, Source), producer: Card, game: Recipient.Game);

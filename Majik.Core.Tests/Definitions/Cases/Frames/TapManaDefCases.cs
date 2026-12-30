@@ -45,6 +45,7 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
         new TapManaDef(default, Set: new ManaOutputSet.CouldProduce(ReflectedLands.OpponentControls, ColorsOnly: true)),
         new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity()),
         new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity(), Rider: new ManaRiderDef.ScryWhenCreatureSharesType(1)),
+        new TapManaDef(default, ChosenColor: true),
     ];
 
     private static string Shown(ManaAbility ability)
@@ -100,9 +101,15 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
             ? ["{W}", "{U}", "{B}", "{R}", "{G}", "{C}", "{0}"]
             : ["{W}", "{U}", "{B}", "{R}", "{G}", "{0}"];
 
-    protected override Shown<BuiltAbility> Built(TapManaDef frame) =>
-        Shown<BuiltAbility>.Of([.. Expected(frame).Select(shown => BuiltAbility.Of<ManaAbility>(Shown, shown))]);
+    // CR 106.5, 607.2d: which color it makes is the copy's own entry choice, so the ability is what is compared.
+    private static readonly CopyReading ChosenColorMana = new("its mana of the chosen color",
+        (copy, _) => copy.Abilities.OfType<ChosenColorManaAbility>().Select(_ => (object?)nameof(ChosenColorManaAbility)));
 
-    protected override Shown<CopySighting> OnACopy(TapManaDef frame) =>
-        Shown<CopySighting>.Of(new CopySighting(ManaAbilities, [.. Expected(frame)]));
+    protected override Shown<BuiltAbility> Built(TapManaDef frame) => frame.ChosenColor
+        ? Shown<BuiltAbility>.Of(BuiltAbility.Of<ChosenColorManaAbility>())
+        : Shown<BuiltAbility>.Of([.. Expected(frame).Select(shown => BuiltAbility.Of<ManaAbility>(Shown, shown))]);
+
+    protected override Shown<CopySighting> OnACopy(TapManaDef frame) => frame.ChosenColor
+        ? Shown<CopySighting>.Of(new CopySighting(ChosenColorMana, nameof(ChosenColorManaAbility)))
+        : Shown<CopySighting>.Of(new CopySighting(ManaAbilities, [.. Expected(frame)]));
 }

@@ -253,9 +253,7 @@ public class PoolWideImplementationAuditTests
             // chain); Fortress is the non-targeted defender drain.
             "Restless Bivouac", "Restless Cottage", "Restless Fortress",
             "Restless Reef", "Restless Ridgeline", "Restless Vinestalk",
-            // MissingTrigger → Valakut "Mountain enters → deal 3 to any target"
-            // and Frostwalk Bastion's combat-damage tap/skip-untap rider, both
-            // bound in OracleTriggeredAbilityBinder (lands' only prod path).
+            // MissingTrigger → Valakut's Mountain entry trigger and Frostwalk Bastion's combat damage trigger.
             "Valakut, the Molten Pinnacle", "Frostwalk Bastion",
         };
 

@@ -61,7 +61,6 @@ public static class LandsBuiltByDefinition
         "Shifting Woodland",
         "Spymaster's Vault",
         "Sunhome, Fortress of the Legion",
-        "The Mycosynth Gardens",
         "Thespian's Stage",
         "Ugin's Labyrinth",
         "Urza's Mine",

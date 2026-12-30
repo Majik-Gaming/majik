@@ -12,6 +12,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.Core.Tests.CardData;
 using Xunit;
 using ManaCost = Majik.Core.ValueObjects.ManaCost;
 using Majik.TestSupport;
@@ -128,7 +129,7 @@ public class ManaUnitSelectionTests
     [InlineData(EntryPoint.ResolverNotForASpell)]
     public void NoEntryPoint_SpendsRestrictedManaOnSomethingItForbids(EntryPoint how)
     {
-        var cavern = OnBattlefield(CavernOfSoulsFactory.Create(_alice, _ => CardSubtype.Eldrazi));
+        var cavern = OnBattlefield(EntryChoices.Cavern(_alice, CardSubtype.Eldrazi));
         Activate(cavern, a => a.SpendRestriction is not null && a.ManaGenerated.Red > 0);
 
         var paid = how == EntryPoint.ManaCostCost

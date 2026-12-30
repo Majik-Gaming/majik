@@ -713,7 +713,12 @@ public sealed class BlockTriggersInAGameTests
     public async Task ACopyReportsAWaitingBlockFiringItCannotRebuild()
     {
         using var game = NewGame();
-        var wall = Real(game, game.Alice, "Wall of Frost");
+        var wall = Body(game, game.Alice, "Blocker with a runtime trigger", 0, 7);
+        var trigger = new TriggeredAbility(wall, game.Alice, Triggers.BlocksACreatureSelf(),
+            effects: [new Effect("fixture action", () => Majik.Core.Primitives.Fx.GainLife(game.Alice, 1))],
+            activeZones: [ZoneType.Battlefield]);
+        wall.AddAbility(trigger);
+        game.Services.Triggers.RegisterTriggeredAbility(trigger);
         var attacker = Body(game, game.Bob, "Attacker", 1, 3);
         Attack(game, game.Bob, (attacker, game.Alice));
         Block(game, game.Alice, (wall, attacker));

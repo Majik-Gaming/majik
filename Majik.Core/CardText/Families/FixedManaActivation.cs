@@ -22,7 +22,10 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
         string? limit = null;
         if (SpendLimitPhrase.Split(printedLine, out var line, out var words))
         {
-            if (SpendLimitPhrase.Read(words) is null) return null;
+            if (SpendLimitPhrase.Read(words) is not { } limited) return null;
+            // CR 607.2d: a limit to the chosen type reads the choice another line of this card makes.
+            if (limited.Only.Spells is Definitions.CostSpellFilter.CreatureOfChosenType
+                && (card is null || !AsEntersChoiceFamily.ChoosesOnce(card, AsEntersChoiceFamily.CreatureTypeWords))) return null;
             (text, limit) = (line, words);
         }
 

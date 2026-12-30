@@ -57,7 +57,7 @@ public sealed class TapEffectFamily : INodeFamily<EffectDef.Tap>
             ? GroupWords(group, _ => targets[0]) : null;
     }
 
-    private static string? GroupWords(Affected who, Func<int, TargetSpec?> targetOf)
+    internal static string? GroupWords(Affected who, Func<int, TargetSpec?> targetOf)
     {
         if (who is Affected.Each each && AffectedGroupFamily.PrintSweepGroup(each) is { } words) return Verb + words;
         if (who is not Affected.ControlledByTarget { Group: var group, Slot: var slot }

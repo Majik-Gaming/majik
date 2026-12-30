@@ -18,6 +18,9 @@ internal sealed class TappedForManaDefCase : FrameCase<TappedForManaDef>
         new TappedForManaDef(TapWording.YouTap, ObjectFilter.Is(CardType.Land), true, "{G}", true),
         new TappedForManaDef(TapWording.YouTap, ObjectFilter.Is(CardType.Land), false, null, true),
         new TappedForManaDef(TapWording.YouTap, ObjectFilter.Is(CardType.Land), false, "{G}", false),
+        new TappedForManaDef(TapWording.YouTap, ObjectFilter.Is(CardType.Land), false, "{G}", true, Attached: true),
+        new TappedForManaDef(TapWording.YouTap, ObjectFilter.Is(CardType.Land), false, null, true, Mana: TappedMana.ChosenColor),
+        new TappedForManaDef(TapWording.YouTap, ObjectFilter.Is(CardType.Land), false, "{G}", true, Damage: 1),
     ];
 
     private static readonly CopyReading Watchers = new("its tapped-for-mana abilities",

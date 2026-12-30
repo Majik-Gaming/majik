@@ -431,6 +431,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     || at.Variant == Variant.Copy && !words.EntersItself
                     && AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText) is "creature" or "artifact or creature")
                     game.Place(at.You, "Grizzly Bears");
+                if (at.Variant == Variant.Copy && !words.EntersItself
+                    && AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText) == "artifact")
+                    game.Place(at.You, "Prophetic Prism");
                 if (!IsDeparture(lines[i].Reading))
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],

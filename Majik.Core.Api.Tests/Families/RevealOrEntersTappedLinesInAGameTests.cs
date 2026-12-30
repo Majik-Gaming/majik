@@ -6,6 +6,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -36,7 +37,85 @@ public sealed class RevealOrEntersTappedLinesInAGameTests
 {
     private static WholeLineFamily Family => FamilyRegistry.LineFamily("reveal-or-enters-tapped");
 
-    public static TheoryData<string> Cards() => Family.Cards();
+    // The lands that show a basic land type, one of two; the games below put cards of those names in the hand.
+    public static TheoryData<string> Cards() => Rows(oneType: false);
+
+    // The lands that show one creature type (CR 205.3m), the second wording of the line.
+    public static TheoryData<string> OneTypeCards() => Rows(oneType: true);
+
+    private static TheoryData<string> Rows(bool oneType)
+    {
+        var rows = new TheoryData<string>();
+        foreach (var name in Family.PlayedCards())
+            if (Family.LinesOf(name).Any(line => line.Reading.Parameters.Contains(" or ", StringComparison.Ordinal)
+                    && !line.Reading.Parameters.EndsWith(" or control", StringComparison.Ordinal)) != oneType) rows.Add(name);
+        return rows;
+    }
+
+    // The one-type wording is played only on a card built from its definition: a hand-written factory keeps its own.
+    public static bool Plays(CardEntity card, PrintedLine line) =>
+        !FamilyCards.HandWritten(card.Name)
+        || Family.Read(card, line) is { } read && read.Parameters.Contains(" or ", StringComparison.Ordinal)
+            && !read.Parameters.EndsWith(" or control", StringComparison.Ordinal);
+
+    // A whole card's game is the theory of its wording: one type shown, or one of two.
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+    {
+        var games = new RevealOrEntersTappedLinesInAGameTests();
+        var parameters = Family.LinesOf(name).Single().Reading.Parameters;
+        return parameters.Contains(" or ", StringComparison.Ordinal)
+                && !parameters.EndsWith(" or control", StringComparison.Ordinal)
+            ? games.HoweverItEnters_TheRevealIsAsked_AndHonoured(name)
+            : games.ShowingACardOfTheType_LetsItEnterUntapped(name);
+    });
+
+    private static readonly Dictionary<string, string> CardOfType = new(StringComparer.Ordinal)
+    {
+        ["Dragon"] = "Shivan Dragon",
+        ["Elf"] = "Llanowar Elves",
+        ["Faerie"] = "Faerie Seer",
+        ["Giant"] = "Hill Giant",
+        ["Goblin"] = "Goblin Piker",
+        ["Kithkin"] = "Goldmeadow Stalwart",
+        ["Treefolk"] = "Dungrove Elder",
+    };
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(OneTypeCards))]
+    public async Task ShowingACardOfTheType_LetsItEnterUntapped(string name)
+    {
+        var parameters = Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Subject.Parameters;
+        var orControl = parameters.EndsWith(" or control", StringComparison.Ordinal);
+        var shownName = CardOfType[parameters.Split(" or ")[0]];
+
+        foreach (var played in new[] { true, false })
+        foreach (var held in new[] { true, false })
+        foreach (var controlled in new[] { true, false })
+        foreach (var reveal in held ? new[] { true, false } : [false])
+        {
+            using var game = new TestGame();
+            var shown = game.Place(game.Alice, held ? shownName : "Grizzly Bears", ZoneType.Hand);
+            if (controlled) game.Place(game.Alice, shownName);
+            // A card of the type an opponent holds or controls counts for neither half (CR 109.5).
+            game.Place(game.Bob, shownName);
+            game.Place(game.Bob, shownName, ZoneType.Hand);
+            if (held) game.Script(game.Alice).QueueYesNo(reveal);
+            var revealed = game.Record<CardRevealedEvent>();
+            var land = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+            // A color chosen as it enters, for the land that asks one.
+            if (orControl) game.Script(game.Alice).QueueChoice(_ => [Majik.Core.ValueObjects.ManaColor.Red]);
+
+            if (played) (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land))).Should().BeTrue();
+            else await game.EnterAsync(game.Alice, land);
+
+            var because = $"{name}: held {held}, controlled {controlled}, revealed {reveal}, played {played}";
+            land.Zone.Should().Be(ZoneType.Battlefield, because);
+            land.IsTapped.Should().Be(!(reveal || orControl && controlled), because);
+            revealed.Select(e => e.Card).Should().Equal(reveal ? [shown] : [], because);
+            shown.Zone.Should().Be(ZoneType.Hand, because);
+        }
+    }
 
     // The two types of the card's one line.
     private static (string First, string Second) TypesOf(string name)
@@ -68,12 +147,13 @@ public sealed class RevealOrEntersTappedLinesInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
-    public void TheNamedDeckGate_AdmitsTheTenLands(int seats)
+    public void TheNamedDeckGate_AdmitsTheLandsOfTheLine(int seats)
     {
         string[] lands =
         [
             "Choked Estuary", "Foreboding Ruins", "Fortified Village", "Frostboil Snarl", "Furycalm Snarl",
             "Game Trail", "Necroblossom Snarl", "Port Town", "Shineshadow Snarl", "Vineglimmer Snarl",
+            "Temple of the Dragon Queen", "Rustic Clachan",
         ];
 
         CardPlayability.RefusedIn(lands, EmbeddedCardRepository.Shared, seats).Should().BeEmpty();

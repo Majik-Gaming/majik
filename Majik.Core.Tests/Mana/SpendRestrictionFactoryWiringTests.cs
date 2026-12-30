@@ -6,6 +6,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Spells;
+using Majik.Core.Tests.CardData;
 using Xunit;
 using Majik.TestSupport;
 
@@ -30,7 +31,7 @@ public class SpendRestrictionFactoryWiringTests
     [Fact]
     public void CavernOfSouls_AnyColorAbilities_StampCreatureSpellRestriction()
     {
-        var land = CavernOfSoulsFactory.Create(_alice);
+        var land = EntryChoices.Cavern(_alice);
 
         var manaAbilities = land.Abilities.OfType<ManaAbility>().ToList();
 
@@ -55,7 +56,7 @@ public class SpendRestrictionFactoryWiringTests
     [Fact]
     public void CavernOfSouls_NoChosenType_RestrictionPermitsNoSpell()
     {
-        var land = CavernOfSoulsFactory.Create(_alice);
+        var land = EntryChoices.Cavern(_alice);
         var anyColorAbility = land.Abilities.OfType<ManaAbility>()
             .First(a => a.SpendRestriction != null);
 
@@ -71,7 +72,7 @@ public class SpendRestrictionFactoryWiringTests
     [Fact]
     public void CavernOfSouls_WithChosenType_RestrictionRefinesToSubtype()
     {
-        var land = CavernOfSoulsFactory.Create(_alice, _ => CardSubtype.Merfolk);
+        var land = EntryChoices.Cavern(_alice, CardSubtype.Merfolk);
         var anyColorAbility = land.Abilities.OfType<ManaAbility>()
             .First(a => a.SpendRestriction != null);
 

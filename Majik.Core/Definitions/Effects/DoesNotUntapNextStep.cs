@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Effects;
+using Majik.Core.Players;
 using Majik.Core.Primitives;
 
 namespace Majik.Core.Definitions;
@@ -8,9 +9,11 @@ namespace Majik.Core.Definitions;
 public abstract partial record EffectDef
 {
     /// <summary>"[Objects] don't untap during their controller's next untap step", and the same after "tap [them]" as one
-    /// instruction (CR 701.26a, 502.3, 611.2b). Each object the words name as it resolves is held in the untap step of
-    /// whoever controls it then; one already tapped is held too, and a new object is not (CR 400.7). <see cref="Yours"/> is
-    /// "your next untap step": the ability's controller's only (CR 109.5).
+    /// instruction (CR 701.26a, 502.3, 611.2b). The objects are fixed at resolution. Each is held in the next untap step
+    /// of the player who controls it at that step, even if it was already tapped when named. The restriction applies to
+    /// that incarnation (CR 400.7). <see cref="Yours"/> is
+    /// "your next untap step": the ability's controller's only (CR 109.5). A group qualified by a target player names
+    /// that player's untap step, with the membership fixed as this instruction resolves (CR 502.3, 608.2c).
     /// <para>The other fields are printed words. <see cref="Subject"/> is what the sentence that holds calls them ("it",
     /// "that creature", "those creatures", "this land"), or null where it names its targets itself.</para></summary>
     public sealed record DoesNotUntapNextStep(Affected Who) : EffectDef
@@ -55,19 +58,18 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             var group = Who.Resolve(context);
-            if (TapFirst)
-            {
-                using var change = Affecting.ChangeTogether(group);
-                foreach (var permanent in group.OfType<Permanent>())
-                    Fx.Tap(permanent, context.Controller);
-            }
+            // The selected group stays fixed. Its named player's step stays fixed too, even if a member changes control.
+            var seat = Who is Affected.ControlledByTarget byTarget ? context.Target(byTarget.Slot) as Player
+                : Yours ? context.Controller : null;
 
+            // Record the selected incarnations before announcing any taps (CR 400.7), then tap them as one event.
             foreach (var permanent in group.OfType<Permanent>())
             {
                 if (!permanent.IsPresentOnBattlefield) continue;
-                if (Yours) UntapStepRestrictions.SkipNextUntapStepOf(permanent, context.Controller);
+                if (seat is not null) UntapStepRestrictions.SkipNextUntapStepOf(permanent, seat);
                 else UntapStepRestrictions.SkipItsControllersNextUntapStep(permanent);
             }
+            if (TapFirst) Fx.TapTogether(group, context.Controller);
 
             return ValueTask.CompletedTask;
         }

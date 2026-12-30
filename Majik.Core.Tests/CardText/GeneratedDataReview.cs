@@ -66,6 +66,8 @@ internal static class GeneratedDataReview
                         && name == nameof(ContinuousEffectDef.Parts) => scope | ReferenceScope.Attachment,
                     AbilityChange.AddAbilities when scope.HasFlag(ReferenceScope.Attachment) =>
                         scope | ReferenceScope.Bearer,
+                    // CR 113.2c: the animated permanent has the quoted ability, so "this creature" is it.
+                    EffectDef.AnimateSelf when name == nameof(EffectDef.AnimateSelf.Grants) => scope | ReferenceScope.Bearer,
                     _ => scope,
                 };
                 var childToken = value is EffectDef.CreateCreatureTokens creation
@@ -128,7 +130,11 @@ internal static class GeneratedDataReview
         (DrawReplacementDef, nameof(DrawReplacementDef.May)) => text == DrawReplacementDef.RevealOrDrawQuestion,
         (LifeGainReplacementDef, nameof(LifeGainReplacementDef.AbilityWord)) =>
             PrintedLines.Of(row).Any(line => line.RecordText.StartsWith(text + " — ", StringComparison.Ordinal)),
-        (AsEntersChoiceDef, nameof(AsEntersChoiceDef.Prompt)) => text == new AsEntersChoiceDef().Prompt,
+        // A creature or a card type is asked for in the line's own words (CR 614.12).
+        (AsEntersChoiceDef choice, nameof(AsEntersChoiceDef.Prompt)) => text == new AsEntersChoiceDef().Prompt
+            || text == AsEntersChoiceDef.OfColor().Prompt
+            || choice.Slot is ChoiceSlot.Creature or ChoiceSlot.CardType && text.Length > 1
+                && row.OracleText?.Contains(", " + char.ToLowerInvariant(text[0]) + text[1..], StringComparison.Ordinal) == true,
         (ActivatedAbilityDef, nameof(ActivatedAbilityDef.FlavorWord)) or (TriggeredAbilityDef, nameof(TriggeredAbilityDef.Word)) =>
             ActivatedFrameFamily.IsAbilityWord(text) || HasPrintedLabel(row, text),
         (EffectDef.Exile, nameof(EffectDef.Exile.UntilSourceLeaves)) =>
@@ -166,7 +172,7 @@ internal static class GeneratedDataReview
 
     private static bool NamedSource(CardEntity row, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) =>
         token is not null && IsTokenSelfReference(row, text, token.Named)
-        || scope.HasFlag(ReferenceScope.Bearer) && text == "this creature"
+        || scope.HasFlag(ReferenceScope.Bearer) && text is "this creature" or "This creature"
         || text != SelfReference.Mark && (SelfReference.IsWholeReference(text, row)
             || row.Faces.Any(face => SelfReference.IsWholeReference(text, LineText.IndividualFace(face))));
 

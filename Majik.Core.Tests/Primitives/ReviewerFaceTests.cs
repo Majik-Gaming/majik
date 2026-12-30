@@ -55,7 +55,7 @@ public sealed class ReviewerFaceTests
         using var game = new TestGame();
         var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var front = CardDefinition.Creature("Plain Front", "{1}", 1, 1).Build().Faces[0];
-        var back = DauntlessBodyguardFactory.Definition.Faces[0];
+        var back = NamedCardFactory.DeclaredDefinitionOf("Dauntless Bodyguard")!.Faces[0];
         var print = new CardDefinition("Plain Front // Dauntless Bodyguard", Layout.Transform, Seq.Of(front, back));
         var permanent = (Creature)DefinitionBuild.Build(print, game.Alice);
         if (selectedBack) permanent.MdfcState!.TurnBackFaceUpToEnter();
@@ -65,7 +65,7 @@ public sealed class ReviewerFaceTests
             game.Game.DayNight.BecomeNight();
         }
         var backUp = selectedBack || night;
-        if (backUp) game.Script(game.Alice).QueueTargets([bear]);
+        if (backUp) game.Script(game.Alice).QueueChoice(_ => [bear]);
 
         game.Enter(game.Alice, permanent);
         permanent.MdfcState!.IsBackFace.Should().Be(backUp);
@@ -109,7 +109,7 @@ public sealed class ReviewerFaceTests
         var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var wedding = (Permanent)game.Place(game.Alice, "Wedding Announcement");
         var front = CardDefinition.Creature("Front", "{1}", 1, 1).Build().Faces[0];
-        var back = DauntlessBodyguardFactory.Definition.Faces[0];
+        var back = NamedCardFactory.DeclaredDefinitionOf("Dauntless Bodyguard")!.Faces[0];
         var permanent = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(new CardDefinition(
             "Front // Dauntless Bodyguard", Layout.Transform, Seq.Of(front, back)), game.Alice));
         var activation = permanent.AbilitiesOfEveryFace.OfType<ActivatedAbility>().Single();

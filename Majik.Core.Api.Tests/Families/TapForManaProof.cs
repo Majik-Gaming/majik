@@ -41,7 +41,8 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
     // The artifact stands for a permanent whose own ordinary paragraph prints the line.
     protected override CardEntity Host(LineReading node) => new()
     {
-        Name = Fixture, TypeLine = "Artifact", OracleText = Family.TryRender(node),
+        Name = Fixture, TypeLine = "Artifact",
+        OracleText = (ChosenColor(node.Parameters) ? "As this artifact enters, choose a color.\n" : "") + Family.TryRender(node),
     };
 
     public override void Arrange(LineReading node, Scene scene)
@@ -89,7 +90,7 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
         foreach (var (type, expected) in new[] { (subtype, true), (otherType, false) })
         {
             using var game = new TestGame();
-            var source = PutFixture(game, node, omitLine);
+            var source = await PutFixture(game, node, omitLine);
             var red = source.Abilities.OfType<ManaAbility>().SingleOrDefault(a => a.ManaGenerated == ManaCost.Parse("R"));
             if (red is not null) await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(source, red));
             var spell = CardDefinition.Creature("Creature Fixture", "{R}", 1, 1).WithSubtype(type).Build();
@@ -98,19 +99,24 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
         }
     }
 
-    private static Permanent PutFixture(TestGame game, LineReading node, bool omitLine)
+    private static async Task<Permanent> PutFixture(TestGame game, LineReading node, bool omitLine, string option = "")
     {
         var definition = CardDefinition.Artifact(Fixture, "{0}");
+        // CR 607.2d — a color that is chosen is chosen as the artifact enters, by a real move.
+        if (ChosenColor(node.Parameters)) definition.WithAbility(AsEntersChoiceDef.OfColor());
         if (!omitLine)
             foreach (var ability in new TapForManaFamily().Define(node)!.Value)
                 definition.WithAbility(ability);
-        return (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice));
+        var built = DefinitionBuild.Build(definition.Build(), game.Alice);
+        if (!ChosenColor(node.Parameters)) return (Permanent)game.Place(game.Alice, built);
+        game.Script(game.Alice).QueueChoice(_ => [(ManaColor)((int)ManaColor.White + Colours.IndexOf(option[0]))]);
+        return (Permanent)await game.EnterAsync(game.Alice, built);
     }
 
     private static async Task<Activation> Activate(TestGame game, string option, LineReading node, bool omitLine)
     {
         var you = game.Alice;
-        var artifact = PutFixture(game, node, omitLine);
+        var artifact = await PutFixture(game, node, omitLine, option);
 
         var mana = ManaCost.Parse(option);
         var abilities = artifact.Abilities.ToList();
@@ -146,7 +152,8 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
         foreach (var a in played)
         {
             var expected = ManaCounts.Of(ManaCost.Parse(a.Option));
-            a.Abilities.Should().Be(options.Count, "the line makes one ability for each option and nothing else (CR 605.1a)");
+            a.Abilities.Should().Be(ChosenColor(original.Parameters) ? 1 : options.Count,
+                "the line makes one ability for each option and nothing else, or one for the chosen color (CR 605.1a, 607.2d)");
             a.Making.Should().Be(1, $"exactly one ability makes {a.Option}");
             a.Activated.Should().BeTrue($"the controller activates the ability that makes {a.Option}");
             a.Pool.Should().Be(expected, $"one activation adds exactly {a.Option} (CR 106.4)");
@@ -163,6 +170,13 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
+        if (ChosenColor(node.Parameters))
+        {
+            yield return node with { Parameters = "any color" };
+            yield return node with { Parameters = "W" };
+            yield return node with { Parameters = "W or U" };
+            yield break;
+        }
         if (IsCounted(node.Parameters))
         {
             yield return node with { Parameters = "any color" };
@@ -229,7 +243,7 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
     /// "3 of any one color" is each of them three times over, a choice is its options, and anything else is the one mana it
     /// prints.</summary>
     private static IReadOnlyList<string> Expected(string parameters) =>
-        parameters == "any color" || Restricted(parameters) is not null ? [.. Colours.Select(c => c.ToString())]
+        parameters == "any color" || ChosenColor(parameters) || Restricted(parameters) is not null ? [.. Colours.Select(c => c.ToString())]
         : IsCounted(parameters) ? [.. Colours.Select(c => new string(c, 2))]
         : AnyOneAmount(parameters) is { } amount ? [.. Colours.Select(c => new string(c, amount))]
         : parameters.Split(" or ");
@@ -240,6 +254,9 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
 
     private static bool IsCounted(string parameters) => parameters is "the number of opponents you attacked this turn"
         or "the number of opponents you attacked this turn;Battlefront" or CommanderCountedTapManaInAGameTests.CountWords;
+
+    // "Of the chosen color": any of the five, chosen as the permanent entered (CR 105.4, 607.2d).
+    private static bool ChosenColor(string parameters) => parameters == TapForManaFamily.ChosenColorMana;
 
     private static string Of(IEnumerable<string> options) => string.Join(" or ", options);
 

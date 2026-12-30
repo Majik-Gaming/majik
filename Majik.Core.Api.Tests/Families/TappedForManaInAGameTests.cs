@@ -12,6 +12,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 using ManaColor = Majik.Core.ValueObjects.ManaColor;
@@ -35,11 +36,19 @@ public sealed class TappedForManaInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
+    // The Aura, added-mana and damage forms are played only on a card built from its definition: a hand-written factory
+    // keeps its own ability.
+    public static bool Plays(CardEntity card, PrintedLine line) =>
+        !(line.RecordText.StartsWith("Whenever enchanted ", StringComparison.Ordinal)
+            || line.RecordText.StartsWith("Whenever a land's ability", StringComparison.Ordinal)
+            || line.RecordText.Contains(" damage", StringComparison.Ordinal))
+        || !FamilyCards.HandWritten(card.Name);
+
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
         "Badgermole Cub", "Roxanne, Starfall Savant", "Dictate of Karametra", "Forsaken Monument", "Gauntlet of Might", "Groundchuck & Dirtbag",
         "Heartbeat of Spring", "Keeper of Progenitus", "Lavaleaper", "Leyline of Abundance", "Mana Flare", "Mirari's Wake", "Nirkana Revenant", "Vernal Bloom",
-        "Zendikar Resurgent", "Zhur-Taa Ancient");
+        "Zendikar Resurgent", "Zhur-Taa Ancient", "Caged Sun", "Market Festival", "Overabundance", "Utopia Sprawl");
 
     /// <summary>One wording of the family, the permanent it names and one it does not.</summary>
     private static readonly (string Line, string Named, string Other)[] Wordings =
@@ -123,8 +132,96 @@ public sealed class TappedForManaInAGameTests
     private static async Task Play(string name)
     {
         var line = Family.LinesOf(name).Should().ContainSingle($"{name} prints one such line").Subject.Text;
+        if (line.StartsWith("Whenever enchanted ", StringComparison.Ordinal)) await PlayEnchanted(name, line);
+        else if (line.StartsWith("Whenever a land's ability", StringComparison.Ordinal)) await PlayManaAdded(name);
+        else if (line.Contains("damage", StringComparison.Ordinal)) await PlayWithDamage(name, line);
+        else await PlayTapped(name, line);
+    }
+
+    private static async Task PlayTapped(string name, string line)
+    {
         var (_, named, other) = Wordings.First(w => Matches(w.Line, line));
         await Plays(line, (game, you) => game.Place(you, name), named, other);
+    }
+
+    // CR 303.4, 605.4a: the Aura is cast onto a land; tapping that land adds at once, tapping another adds nothing.
+    private static async Task PlayEnchanted(string name, string line)
+    {
+        using var game = Table.New(Variant.Plain);
+        var you = Table.Of(game).You;
+        var land = (Permanent)game.Place(you, "Forest");
+        var other = (Permanent)game.Place(you, "Swamp");
+        game.SetTurn(you);
+        var aura = game.Place(you, name, ZoneType.Hand);
+        game.AddMana(you, "GGGG");
+        if (line.Contains("chosen color", StringComparison.Ordinal)) game.Script(you).QueueChoice(_ => [ManaColor.Black]);
+        (await game.CastAsync(you, aura, land)).Should().BeTrue();
+        await game.ResolveAsync();
+        ((Permanent)aura).AttachedTo.Should().BeSameAs(land);
+        you.EmptyManaPool();
+
+        List<ManaColor> added;
+        if (line.Contains("chosen color", StringComparison.Ordinal)) added = [ManaColor.Black];
+        else if (line.Contains("two mana in any combination", StringComparison.Ordinal))
+        {
+            // The pairs are offered in the order G, W, U, B, R; the third is {U}{G} (CR 106.1b).
+            added = [ManaColor.Blue, ManaColor.Green];
+            game.Script(you).QueueMode(2);
+        }
+        else added = [.. Regex.Matches(line[line.LastIndexOf("adds", StringComparison.Ordinal)..], @"\{.\}")
+            .SelectMany(m => ManaUnit.Of(ManaCost.Parse(m.Value), default, ManaDuration.Step)).Select(u => u.Color)];
+
+        var produced = await Tap(game, you, land);
+        you.ManaPool.Units.Select(u => u.Color).Should().BeEquivalentTo(produced.Concat(added), line);
+        game.Services.Stack.Count.Should().Be(0, "a triggered mana ability never uses the stack (CR 605.4a)");
+        you.EmptyManaPool();
+
+        var made = await Tap(game, you, other);
+        you.ManaPool.Units.Select(u => u.Color).Should().BeEquivalentTo(made, "{0} is not the enchanted land", other.Name);
+    }
+
+    // CR 605.1b: mana of the chosen color a land's ability adds brings one more; another color or a creature's does not.
+    private static async Task PlayManaAdded(string name)
+    {
+        using var game = Table.New(Variant.Plain);
+        var you = Table.Of(game).You;
+        game.Script(you).QueueChoice(_ => [ManaColor.Green]);
+        await game.EnterAsync(you, name);
+        foreach (var (source, more) in new[] { ("Forest", 1), ("Swamp", 0), ("Llanowar Elves", 0) })
+        {
+            var permanent = (Permanent)game.Place(you, source);
+            permanent.ClearSummoningSickness();
+            var made = await Tap(game, you, permanent);
+            you.ManaPool.Units.Select(u => u.Color).Should()
+                .BeEquivalentTo(made.Concat(Enumerable.Repeat(ManaColor.Green, more)), "{0} tapped {1}", name, source);
+            game.Services.Stack.Count.Should().Be(0);
+            you.EmptyManaPool();
+        }
+    }
+
+    // CR 106.12a, 605.4a: whoever taps a land gets one more of its type and is dealt the printed damage.
+    private static async Task PlayWithDamage(string name, string line)
+    {
+        var damage = int.Parse(Regex.Match(line, @"deals (\d+) damage").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        using var game = Table.New(Variant.Plain);
+        var you = Table.Of(game).You;
+        game.Place(you, name);
+        foreach (var player in game.Players)
+        {
+            var life = player.LifeTotal;
+            var made = await Tap(game, player, (Permanent)game.Place(player, "Mountain"));
+            player.ManaPool.Units.Select(u => u.Color).Should().BeEquivalentTo(made.Concat(made), line);
+            player.LifeTotal.Should().Be(life - damage, "the damage comes with the mana");
+            game.Services.Stack.Count.Should().Be(0);
+            player.EmptyManaPool();
+
+            var elf = (Permanent)game.Place(player, "Llanowar Elves");
+            elf.ClearSummoningSickness();
+            var other = await Tap(game, player, elf);
+            player.ManaPool.Units.Select(u => u.Color).Should().BeEquivalentTo(other, "a creature is not a land");
+            player.LifeTotal.Should().Be(life - damage);
+            player.EmptyManaPool();
+        }
     }
 
     // A card's line names the same permanent as a wording above; only the added symbols may differ.

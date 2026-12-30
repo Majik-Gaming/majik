@@ -1113,8 +1113,9 @@ public class ManlandBinderPipelineTests
         // abilities; after animating, a {X}-cost activated ability is granted to
         // the body, and resolving it with X=3 pumps the body to 5/2.
         var repo = new FakeCardRepo();
-        repo.Add("Lavaclaw Reaches", "Land", oracleText: LavaclawReachesOracle, colors: "B,R");
-        var land = new Land("Lavaclaw Reaches", supertypes: null, subtypes: null);
+        // A name of its own: the card of that name is built from its definition, and this is the text route.
+        repo.Add("Fixture Reaches", "Land", oracleText: LavaclawReachesOracle, colors: "B,R");
+        var land = new Land("Fixture Reaches", supertypes: null, subtypes: null);
 
         var (facade, live) = BuildThroughProd(land, repo);
         var alice = facade.Alice;

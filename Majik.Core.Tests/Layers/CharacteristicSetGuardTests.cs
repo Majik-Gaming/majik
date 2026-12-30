@@ -207,6 +207,7 @@ public sealed class CharacteristicSetGuardTests
         { "a card exiled with it", new ObjectFilter.ExiledWithIt(Creatures), (int)(CharacteristicSet.Types) },
         { "card type", Creatures, (int)(CharacteristicSet.Types) },
         { "chosen creature type", ObjectFilter.OfChosenCreatureType, (int)CharacteristicSet.Subtypes },
+        { "chosen colour", ObjectFilter.OfChosenColor, (int)CharacteristicSet.Colors },
         { "subtype", ObjectFilter.Is(CardSubtype.Elf), (int)(CharacteristicSet.Subtypes) },
         { "supertype", ObjectFilter.Is(CardSupertype.Legendary), (int)(CharacteristicSet.Supertypes) },
         { "historic", ObjectFilter.Historic, (int)TypeLine },
@@ -430,7 +431,7 @@ public sealed class CharacteristicSetGuardTests
         if (probeIsCommander) b.Change(probe, obj => obj with { Commander = true });
         if (probeIsAttachment) b.Attach(probe, source);
         else b.Attach(source, probe);
-        b.Change(source, obj => obj with { ChosenCreatureType = CardSubtype.Elf });
+        b.Change(source, obj => obj with { ChosenCreatureType = CardSubtype.Elf, ChosenColor = ManaColor.Red });
         if (probeIsExiled) b.Change(source, obj => obj with { ExiledWithIt = [probe] });
         b.SetLife(b.Alice, 20);
         var board = b.State;

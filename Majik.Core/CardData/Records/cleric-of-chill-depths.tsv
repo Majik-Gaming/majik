@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cleric of Chill Depths	hash	69fa92e037622c2a	
+Cleric of Chill Depths	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Cleric 1/3
+Cleric of Chill Depths	1	family:triggered(watched-event;Whenever ~ blocks a creature^ that creature doesn't untap during its controller's next untap step.)	Whenever this creature blocks a creature, that creature doesn't untap during its controller's next untap step.

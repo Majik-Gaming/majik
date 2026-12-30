@@ -41,6 +41,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.Any,
         ObjectFilter.Named("Elf"),
         ObjectFilter.OfChosenCreatureType,
+        ObjectFilter.OfChosenColor,
         ObjectFilter.Is(CardType.Creature),
         ObjectFilter.Is(CardSubtype.Elf),
         ObjectFilter.Is(CardSupertype.Legendary),
@@ -156,6 +157,7 @@ public sealed class PtEffectsAsDataTests
         var source = game.Place(game.Alice, new Artifact("Blade", "{2}"));
         source.AttachTo(elf);
         new CreatureTypeChoice(source).Choose("Elf");
+        source.ChoicesToWrite.Color = ManaColor.Green;
         var aura = game.Place(game.Alice, new Enchantment("Aura", "{G}", subtypes: [CardSubtype.Aura]));
         aura.AttachTo(elf);
         game.Game.Commanders.Designate(elf, game.Alice, cards: null);
@@ -197,6 +199,8 @@ public sealed class PtEffectsAsDataTests
             .Should().Be(2, "Alice's land names are Island and Plains after the copy");
         Permanent[] permanents = [elf, other, theirs, token, source, aura, legend, saga];
 
+        var chosenColor = new EffectScope(view, source.Ref, game.Alice.Ref);
+        Selector.Permanents(ObjectFilter.OfChosenColor).Select(chosenColor).Should().Contain(elf.Ref).And.NotContain(source.Ref);
         var filters = Filters(game.Bob.Ref);
         foreach (var bearer in new Permanent[] { source, elf })
         {

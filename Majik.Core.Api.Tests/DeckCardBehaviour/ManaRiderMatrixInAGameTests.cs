@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Cards;
@@ -18,6 +19,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// haste" (Arena of Glory; see also <see cref="RiderManaUnitSelectionInAGameTests"/>).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("Follow a floated unit through two consecutive casts. Only the spell it paid for gets the rider (CR 106.6).")]
 public sealed class ManaRiderMatrixInAGameTests
 {
     private static List<ICard> Named(LiveTable t, ZoneType zone, string name) =>

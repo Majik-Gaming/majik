@@ -126,6 +126,10 @@ public abstract partial record EffectDef : IDefinitionData
     /// that holds a number or another instruction says what that part needs (<c>EventAmountNeedsGuardTests</c>).</summary>
     internal virtual TriggerOffer EventAmountNeeds => Removes?.ManaValue?.Value.EventAmountOffer ?? TriggerOffer.None;
 
+    /// <summary>The printed instruction when it uses "that many" of this firing's own event (CR 608.2h), shown beside the
+    /// event while the ability waits; null for every other instruction.</summary>
+    internal virtual string? EventAmountWords => null;
+
     /// <summary>The number of cards or life this instruction gives to or takes from its controller or each of their
     /// opponents; null for any other instruction.</summary>
     internal virtual QuantityDef? PlayerAmount => null;

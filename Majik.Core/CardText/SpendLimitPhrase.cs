@@ -17,6 +17,9 @@ internal static class SpendLimitPhrase
     private const string Head = " Spend this mana only to ";
     private const string Uncounterable = ", and that spell can't be countered";
 
+    /// <summary>The type chosen as the source entered (CR 607.2d): spells only, as the pool prints it here.</summary>
+    internal const string ChosenTypeSpell = "cast a creature spell of the chosen type";
+
     private static readonly Regex Ability = new(@"^activate (?:an ability|abilities)(?: of (?<of>.+))?\z",
         RegexOptions.CultureInvariant);
     private static readonly Regex AnyZone = new(@" sources?\z", RegexOptions.CultureInvariant);
@@ -41,7 +44,8 @@ internal static class SpendLimitPhrase
         bool anyAbility = false, anySource = false;
         foreach (var clause in PrintedSpendRestriction.ClauseSplit.Split(body))
         {
-            if (spells is null && clause.StartsWith("cast ", StringComparison.Ordinal))
+            if (spells is null && clause == ChosenTypeSpell) spells = new CostSpellFilter.CreatureOfChosenType();
+            else if (spells is null && clause.StartsWith("cast ", StringComparison.Ordinal))
             {
                 if ((spells = Spells(clause["cast ".Length..])) is null) return null;
             }
@@ -63,6 +67,7 @@ internal static class SpendLimitPhrase
 
         // "A Forest creature spell" is no line: only a creature type says which creatures (CR 205.3m).
         if (spells is null || spells.CreatureSubtype is { } creature && !CreatureTypes.IsCreatureType(creature)) return null;
+        if (spells is CostSpellFilter.CreatureOfChosenType && (sources is not null || anyAbility)) return null;
         var only = new SpendOnlyDef(spells, sources, anyAbility, anySource, body);
         return (body == DefaultWords(only) ? only with { Words = null } : only, uncounterable);
     }
@@ -169,6 +174,7 @@ internal static class SpendLimitPhrase
         CostSpellFilter.Supertype(var supertype) => $"new CostSpellFilter.Supertype(CardSupertype.{supertype})",
         CostSpellFilter.Color(var color) => $"new CostSpellFilter.Color(Majik.Core.ValueObjects.ManaColor.{color})",
         CostSpellFilter.Multicolored => "new CostSpellFilter.Multicolored()",
+        CostSpellFilter.CreatureOfChosenType => "new CostSpellFilter.CreatureOfChosenType()",
         CostSpellFilter.Both(var left, var right) => $"new CostSpellFilter.Both({Write(left)}, {Write(right)})",
         CostSpellFilter.Either(var left, var right, var and) =>
             $"new CostSpellFilter.Either({Write(left)}, {Write(right)}, {(and ? "true" : "false")})",

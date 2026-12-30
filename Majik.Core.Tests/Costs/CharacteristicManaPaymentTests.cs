@@ -1,6 +1,7 @@
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -330,13 +331,9 @@ public sealed class CharacteristicManaPaymentTests
         game.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(grant,
             ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl, CardSubtype.Plains));
         var animator = (Permanent)(aura
-            ? game.Place(you, new Enchantment("Artifact animator", ""))
+            ? game.Place(you, "Ensoul Artifact")
             : game.Enter(you, "Oko, Thief of Crowns"));
-        if (aura)
-        {
-            animator.AttachTo(land);
-            game.Services.Effects.Register(new AuraAnimateArtifactEffect(animator));
-        }
+        if (aura) animator.AttachTo(land);
         else game.Services.Effects.Register(new OkoBecomesElkTypeEffect(animator, land));
 
         // CR 613.6: losing the Aura's ability in layer six does not undo its layer-four effect.
@@ -739,7 +736,7 @@ public sealed class CharacteristicManaPaymentTests
         using var game = new TestGame();
         var you = game.Alice;
         var source = game.Place(you, new Land("Charged land"));
-        if (damage) game.Enter(game.Bob, OverabundanceFactory.Create(game.Bob));
+        if (damage) game.Enter(game.Bob, (Enchantment)NamedCardFactory.Create("Overabundance", game.Bob));
         else source.Tap();
         var verge = (Permanent)game.Place(you, "Hushwood Verge");
         game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));

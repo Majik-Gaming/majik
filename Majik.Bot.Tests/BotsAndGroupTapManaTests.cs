@@ -74,6 +74,76 @@ public sealed class BotsAndGroupTapManaTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData("heuristic")]
+    [InlineData("frozen-fb1")]
+    public async Task SleepAimsAtTheTappedArmyThatWouldUntapNext(string strategy)
+    {
+        using var game = new TestGame(carol: new(Deck: ["Island"]), dave: new());
+        var self = game.Alice;
+        game.SetAgent(self, BotSeat.Create(self, "Default", 1, strategy));
+        game.SetTurn(self);
+        var sleep = game.Place(self, "Sleep", ZoneType.Hand);
+        game.AddMana(self, "2UU");
+        var own = (Permanent)game.Place(self, "Hill Giant");
+        var small = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var threats = new[] { (Permanent)game.Place(game.Carol, "Hill Giant"), (Permanent)game.Place(game.Carol, "Hill Giant") };
+        foreach (var threat in threats) threat.Tap();
+
+        var cast = Assert.Single(LegalActionEnumerator.ForPriority(game.Context(self), self)
+            .OfType<PriorityAction.CastSpell>(), action => action.Card == sleep);
+        Assert.True(await game.ActAsync(self, cast));
+        var spell = Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top);
+        Assert.Same(game.Carol, Assert.Single(spell.ChosenTargets));
+        await game.ResolveAsync();
+        await game.RunTurnAsync(game.Carol, 3);
+
+        Assert.False(own.IsTapped);
+        Assert.False(small.IsTapped);
+        Assert.All(threats, threat => Assert.True(threat.IsTapped));
+    }
+
+    [Theory]
+    [InlineData(0, ZoneType.Hand)]
+    [InlineData(1, ZoneType.Graveyard)]
+    public async Task TheBotKeepsSleepWhileNoOpponentHasACreature(int creatures, ZoneType expected)
+    {
+        using var game = new TestGame(new(Deck: ["Island", "Island"]), new(Deck: ["Island", "Island"]));
+        var self = game.Alice;
+        game.SetAgent(self, BotSeat.Create(self, "Default", 1, "heuristic"));
+        for (var i = 0; i < 4; i++) game.Place(self, "Island");
+        ((Permanent)game.Place(self, "Hill Giant")).ClearSummoningSickness();
+        for (var i = 0; i < creatures; i++) game.Place(game.Bob, "Grizzly Bears");
+        var sleep = game.Place(self, "Sleep", ZoneType.Hand);
+
+        await game.RunTurnAsync(self, 3);
+
+        Assert.Equal(expected, sleep.Zone);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void SleepTargetScoringKeepsAllocationBounded(int creatures)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        game.SetTurn(game.Alice);
+        var card = game.Place(game.Alice, "Sleep", ZoneType.Hand);
+        var effect = card.Definition!.Faces[0].Spell!.Effect;
+        var target = new TargetRequest("target player", 1, 1, [game.Bob, game.Carol]);
+        for (var i = 0; i < creatures; i++) game.Place(game.Carol, "Hill Giant");
+        var context = game.Context(game.Alice);
+
+        var best = Assert.Single(GroupTapPolicy.ChooseTarget(context, target, effect, 0)!);
+        Assert.Same(creatures == 0 ? game.Bob : game.Carol, best);
+        var bytes = AllocationMeasurement.MeasureBytes(() =>
+        {
+            for (var i = 0; i < 20; i++) _ = GroupTapPolicy.ChooseTarget(context, target, effect, 0);
+        }).AtMost(16_384);
+        output.WriteLine($"{creatures} creatures: {bytes} allocated bytes over 20 choices");
+    }
+
+    [Theory]
     [InlineData("heuristic", 1)]
     [InlineData("heuristic", 2)]
     [InlineData("frozen-fb1", 1)]

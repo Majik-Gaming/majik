@@ -561,7 +561,9 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
 
     internal bool HasLaterBasePowerAndToughness { get; }
     internal bool AddsCreatureSubtypes { get; }
-    internal bool NeedsOrderedTypes => HasLaterBasePowerAndToughness || AddsCreatureSubtypes;
+    // CR 613.6, 613.8. An unfiltered attachment always selects its host. A type change cannot
+    // change that relationship, so it needs no battlefield pass to carry its recipient into 7b.
+    internal bool NeedsOrderedTypes => AddsCreatureSubtypes || HasLaterBasePowerAndToughness && Def.Affects != Selector.AttachedTo;
     internal bool HasLaterColor { get; }
 
     /// <summary>Null for an attached boost and for an effect on the rules,
@@ -586,7 +588,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
 
     public override bool AppliesTo(Permanent permanent) =>
         Rule is { UsesSelector: false } legacy ? legacy.Which?.Invoke(permanent) ?? ReferenceEquals(permanent, _bearer)
-            : HasLaterBasePowerAndToughness ? _service?.StartedOn(this, permanent) is true
+            : HasLaterBasePowerAndToughness && NeedsOrderedTypes ? _service?.StartedOn(this, permanent) is true
             : _groupCount is { } group ? ReachesGroupMember(group, permanent)
             : DefinedEffects.Picks(this, _service!, permanent);
 

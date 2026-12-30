@@ -11,7 +11,7 @@ namespace Majik.Core.CardText.Families;
 /// event hands. It is asked of the printed shape, not of the row: one row may hold shapes that hand over different
 /// things.</summary>
 [Flags]
-internal enum TriggerOffer
+internal enum TriggerOffer : long
 {
     None = 0,
 
@@ -34,6 +34,9 @@ internal enum TriggerOffer
 
     /// <summary>The exact creature whose combat damage reached you (CR 400.7, 510.2).</summary>
     CombatDealer = 8388608,
+
+    /// <summary>The exact creature named by the event, still on the battlefield when the event happens (CR 400.7).</summary>
+    BattlefieldCreature = 1 << 28,
 
     /// <summary>The player the event names ("that player").</summary>
     Player = 16,
@@ -87,6 +90,12 @@ internal enum TriggerOffer
     /// <summary>The mana value of the spell as cast (CR 202.3e, 601.2i).</summary>
     SpellManaValueAmount = Amount | 65536,
 
+    /// <summary>The cards actually discarded together by the player named by the event (CR 603.2c, 701.9a).</summary>
+    DiscardAmount = Amount | (1L << 32),
+
+    /// <summary>The life actually gained from this source, after replacements (CR 119.9, 614.6).</summary>
+    LifeGainAmount = Amount | (1L << 33),
+
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,
@@ -115,6 +124,8 @@ internal enum TriggerAmountKind : byte
     None,
     CombatDamage,
     CastTargetCount,
+    Discard,
+    LifeGain,
 }
 
 /// <summary>
@@ -386,6 +397,8 @@ internal static class TriggerProduct
     {
         _ when (offers & TriggerOffer.CombatDamageAmount) == TriggerOffer.CombatDamageAmount => TriggerAmountKind.CombatDamage,
         _ when (offers & TriggerOffer.CastTargetCountAmount) == TriggerOffer.CastTargetCountAmount => TriggerAmountKind.CastTargetCount,
+        _ when (offers & TriggerOffer.DiscardAmount) == TriggerOffer.DiscardAmount => TriggerAmountKind.Discard,
+        _ when (offers & TriggerOffer.LifeGainAmount) == TriggerOffer.LifeGainAmount => TriggerAmountKind.LifeGain,
         _ => TriggerAmountKind.None,
     };
 

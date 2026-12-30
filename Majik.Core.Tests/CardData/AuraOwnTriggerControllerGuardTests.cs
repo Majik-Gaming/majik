@@ -59,6 +59,9 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Sticky Fingers"] = "the Aura's controller",
         // "return that card to its owner's hand": the artifact's owner.
         ["Tezzeret's Touch"] = "the enchanted artifact's owner",
+        // The same for a creature (AttachedDepartureReturnInAGameTests).
+        ["Demonic Vigor"] = "the enchanted creature's owner",
+        ["Squee's Embrace"] = "the enchanted creature's owner",
         // "its controller adds": the land's controller, as printed (#4240).
         ["Fertile Ground"] = "the enchanted land's controller",
         ["Market Festival"] = "the enchanted land's controller",

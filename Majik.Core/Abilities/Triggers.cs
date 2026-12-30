@@ -601,7 +601,7 @@ public static class Triggers
     public static ITriggerCondition OnLifeGainedByOpponent(Player controller)
     {
         if (controller == null) throw new ArgumentNullException(nameof(controller));
-        return OnLifeGained((p, ability) => ContextOpponents.AreOpposed(You(ability, controller), p));
+        return OnLifeGained((p, ability) => ContextOpponents.AreOpposed(You(ability, controller), p), namesPlayer: true);
     }
 
     /// <summary>"Whenever [a player] gains life" (CR 119.9: once for each gain),
@@ -609,11 +609,15 @@ public static class Triggers
     internal static ITriggerCondition OnLifeGained(Func<Player?, bool> who) =>
         OnLifeGained((p, _) => who(p));
 
-    private static ITriggerCondition OnLifeGained(Func<Player?, ITriggeredAbility, bool> who) =>
+    private static ITriggerCondition OnLifeGained(Func<Player?, ITriggeredAbility, bool> who, bool namesPlayer = false) =>
         new EventTriggerCondition<LifeChangedEvent>((e, ability) =>
         {
             if (e.NewLife <= e.PreviousLife || !who(e.Player, ability)) return false;
-            (ability as TriggeredAbility)?.SetTriggeringAmount(e.NewLife - e.PreviousLife);
+            if (ability is TriggeredAbility firing)
+            {
+                if (namesPlayer) firing.SetTriggeringPlayer(e.Player);
+                firing.SetTriggeringAmount(e.NewLife - e.PreviousLife);
+            }
             return true;
         });
 
@@ -681,22 +685,32 @@ public static class Triggers
     /// </summary>
     /// <param name="cards">Which cards count; every card when null.</param>
     public static BatchedTriggerCondition YouDiscardOneOrMore(Func<ICard, bool>? cards = null) =>
+        PlayerDiscardsOneOrMore(TriggerPlayer.You, cards, namesObjects: true);
+
+    internal static BatchedTriggerCondition PlayerDiscardsOneOrMore(
+        TriggerPlayer who, Func<ICard, bool>? cards = null, bool namesObjects = false) =>
         BatchedTriggerCondition.On<DiscardedEvent>(
-            (e, ability) => ReferenceEquals(e.Player, You(ability, ability.Controller!)) && cards?.Invoke(e.Card) != false,
+            (e, ability) => (who switch
+            {
+                TriggerPlayer.You => ReferenceEquals(e.Player, You(ability, ability.Controller!)),
+                TriggerPlayer.AnOpponent => ContextOpponents.AreOpposed(You(ability, ability.Controller!), e.Player),
+                TriggerPlayer.APlayer => true,
+                _ => false,
+            }) && cards?.Invoke(e.Card) != false,
             (e, firing) =>
             {
-                var objects = new List<TriggeringObject>();
+                List<TriggeringObject>? objects = namesObjects ? [] : null;
                 var amount = 0;
                 foreach (var discard in e.Together.Of(e.Player))
                 {
                     if (cards?.Invoke(discard.Card) == false) continue;
                     amount++;
-                    if (discard.Card is Card card && discard.DiscardedObject is { } named)
+                    if (objects is not null && discard.Card is Card card && discard.DiscardedObject is { } named)
                         objects.Add(new TriggeringObject(card, named));
                 }
                 firing.SetTriggeringPlayer(e.Player);
                 firing.SetTriggeringAmount(amount);
-                firing.SetTriggeringObjects(objects.AsReadOnly());
+                if (objects is not null) firing.SetTriggeringObjects(objects.AsReadOnly());
             });
 
     /// <summary>"Whenever one or more players discard one or more cards, …" (CR 603.2c): once for the whole
