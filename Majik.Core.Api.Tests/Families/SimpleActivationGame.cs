@@ -430,7 +430,6 @@ internal sealed partial class SimpleActivationGame
                 : instruction.ChangesThisTurn ? instruction.TurnChangeBoard(_game, _you, _source)
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
-            if (instruction.GrantsChosenProtection) InstructionGame.QueueColor(_game, _you);
         }
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
@@ -545,7 +544,7 @@ internal sealed partial class SimpleActivationGame
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.CopyNextInstantOrSorcery });
         if (_printed.Copies is not null)
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.BecomeCopy });
-        if (_printed.SharedInstruction is not null)
+        if (_printed.SharedInstruction is { AddsABlock: false })
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame
                 && InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation,
                     TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It) is not null
@@ -556,7 +555,7 @@ internal sealed partial class SimpleActivationGame
                 or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap
                 or EffectDef.Untap
                 or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand
-                or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut } frame
+                or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut or EffectDef.BlockCapacityThisTurn } frame
             && (_printed.Taps is not { } tap || frame.Targets is [var target] && target.Max == tap.Count)
             && Render(frame) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
@@ -728,6 +727,8 @@ internal sealed partial class SimpleActivationGame
         _usedUp = ability.IsUsedUpOnTurn(_game.Context(_you).TurnNumber);
         _game.Script(_you).DiscardQueuedAnswers();
         if (_activated) QualifiedLibrarySearchObserver.Queue(_game, _you, _searchWitnesses);
+        // CR 608.2d: asked as the ability resolves.
+        if (_activated && _printed.SharedInstruction is { GrantsChosenProtection: true }) InstructionGame.QueueColor(_game, _you);
         _sourceZone = _source.Zone;
         if (_taps.Length > 0 && _activated)
         {

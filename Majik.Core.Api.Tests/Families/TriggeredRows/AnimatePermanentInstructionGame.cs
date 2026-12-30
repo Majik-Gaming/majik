@@ -9,7 +9,8 @@ internal sealed class AnimatePermanentInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "animate-permanent";
     internal override IReadOnlyList<string> Words =>
-        ["target land you control becomes a 3/3 Elemental creature with haste until end of turn. It's still a land"];
+        ["target land you control becomes a 3/3 Elemental creature with haste until end of turn. It's still a land",
+            "target land becomes a 3/3 creature until end of turn. It's still a land"];
 
     private readonly ConditionalWeakTable<TestGame, Permanent> _targets = [];
 

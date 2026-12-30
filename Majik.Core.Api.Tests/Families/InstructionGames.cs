@@ -52,12 +52,14 @@ internal sealed partial record InstructionGame(string Words)
     private static partial Regex LandAnimationWords();
 
     internal bool GrantsChosenProtection => ChosenProtectionWords().IsMatch(Words);
+    internal bool AnimatesLand => LandAnimationWords().IsMatch(Words);
     internal bool AddsABlock => Words.Equals("This creature can block an additional creature this turn", StringComparison.OrdinalIgnoreCase);
 
     internal string? PermanentTarget => Keyword?.Target ?? (
         ChosenProtectionWords().Match(Words) is { Success: true } protection ? protection.Groups["noun"].Value
         // A permanent that is not an artifact yet, so that becoming one is seen.
-        : TypeGainWords().IsMatch(Words) ? "creature"
+        : TypeGainWords().Match(Words) is { Success: true } gained
+            ? gained.Groups["noun"].Value is "permanent" ? "creature" : gained.Groups["noun"].Value
         : LandAnimationWords().Match(Words) is { Success: true } animation ? animation.Groups["noun"].Value
         : Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null);
 
@@ -164,8 +166,8 @@ internal sealed partial record InstructionGame(string Words)
                 Assert.Equal(times > 0, CurrentCharacteristics.HasType(target, CardType.Creature));
                 Assert.True(CurrentCharacteristics.HasType(target, CardType.Land));
                 if (times == 0) return;
-                Assert.Equal(Number(animated, 1), target.GetEffectivePower());
-                Assert.Equal(Number(animated, 2), target.GetEffectiveToughness());
+                Assert.Equal(int.Parse(animated.Groups["p"].ValueSpan, CultureInfo.InvariantCulture), target.GetEffectivePower());
+                Assert.Equal(int.Parse(animated.Groups["t"].ValueSpan, CultureInfo.InvariantCulture), target.GetEffectiveToughness());
                 if (animated.Groups["with"].Value is "haste") Assert.True(Combat.CombatAbilities.HasHaste(target));
             };
         }
