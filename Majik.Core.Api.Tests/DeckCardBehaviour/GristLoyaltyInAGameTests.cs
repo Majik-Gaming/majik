@@ -4,6 +4,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Cards.Types;
+using Majik.Core.ValueObjects;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -41,6 +43,89 @@ public sealed class GristLoyaltyInAGameTests
         game.Carol.LifeTotal.Should().Be(18);
         game.Players[3].LifeTotal.Should().Be(18);
     }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    [Validates(Grist, 2)]
+    public async Task MillRepeatsForEachInsectIncludingAChangelingAndAnotherGrist(int seats, bool leaves)
+    {
+        using var game = NewGame(seats);
+        var walker = (Permanent)await game.EnterAsync(game.Alice, Grist);
+        game.Place(game.Alice, "Universal Automaton", ZoneType.Library);
+        game.Place(game.Alice, Grist, ZoneType.Library);
+        game.SetTurn(game.Alice);
+
+        (await Activate(game, walker, 1)).Should().BeTrue();
+        walker.GetEffectiveLoyalty().Should().Be(4);
+        if (leaves) game.Services.Zones.MoveCard(walker, ZoneType.Battlefield, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        var tokens = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken).ToArray();
+        tokens.Should().HaveCount(3, "the last pass makes a token even with an empty library");
+        foreach (var token in tokens)
+        {
+            token.HasSubtype(CardSubtype.Insect).Should().BeTrue();
+            (token.GetEffectivePower(), token.GetEffectiveToughness()).Should().Be((1, 1));
+            CardColors.GetColors(token).Should().BeEquivalentTo([ManaColor.Black, ManaColor.Green]);
+        }
+        game.Alice.Zones.Library.CardsView.Should().BeEmpty();
+        if (leaves) walker.Counters.Count(CounterType.Loyalty).Should().Be(0);
+        else walker.GetEffectiveLoyalty().Should().Be(6);
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    [Validates(Grist, 3)]
+    public async Task SacrificeIsOptionalAndTheReflexiveTargetIsChosenOnlyAfterPayment(int seats, bool sacrifice)
+    {
+        using var game = NewGame(seats);
+        var walker = (Permanent)await game.EnterAsync(game.Alice, Grist);
+        var fodder = game.Place(game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(Majik.Core.Effects.ControlEffects.Gain((Permanent)fodder, game.Alice));
+        var victim = game.Place(game.Bob, Grist);
+        game.SetTurn(game.Alice);
+        game.Script(game.Alice).QueueYesNo(sacrifice);
+        if (sacrifice)
+        {
+            game.Script(game.Alice).QueueChoice(candidates => [candidates.Single(card => ReferenceEquals(card, fodder))]);
+            game.Script(game.Alice).QueueTargets([victim]);
+        }
+
+        (await Activate(game, walker, -2)).Should().BeTrue();
+        walker.GetEffectiveLoyalty().Should().Be(1);
+        fodder.Zone.Should().Be(ZoneType.Battlefield);
+        victim.Zone.Should().Be(ZoneType.Battlefield);
+        await game.ResolveAsync();
+
+        var zone = sacrifice ? ZoneType.Graveyard : ZoneType.Battlefield;
+        fodder.Zone.Should().Be(zone);
+        victim.Zone.Should().Be(zone);
+    }
+
+    [Theory]
+    [InlineData(Grist, 2)]
+    [InlineData(Grist, 3)]
+    [InlineData(Grist, 4)]
+    [InlineData(KarnLoyaltyInAGameTests.Karn, 2)]
+    [InlineData(KarnLoyaltyInAGameTests.Karn, 3)]
+    public void TheLoyaltyLineReadsAndRenders(string name, int number)
+    {
+        var card = Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(name)!;
+        var line = Majik.Core.CardText.PrintedLines.Of(card).Single(row => row.Number == number);
+        var frame = Majik.Core.CardText.Grammar.Engine.ReadAbilitySyntax<Majik.Core.Definitions.LoyaltyAbilityDef>(
+            line.RecordText, card, out var grammar);
+        frame.Should().NotBeNull(line.RecordText);
+        grammar.Render(Majik.Core.CardText.NodeKind.Ability, frame!).Should().Be(line.RecordText);
+    }
+
+    private static TestGame NewGame(int seats) =>
+        new(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+
+    private static Task<bool> Activate(TestGame game, Permanent walker, int price) =>
+        game.ActAsync(game.Alice, new PriorityAction.ActivateLoyaltyAbility(
+            walker.EffectiveAbilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == price), []));
 }
-
-

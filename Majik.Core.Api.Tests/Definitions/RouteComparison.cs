@@ -536,21 +536,32 @@ internal static partial class RouteComparison
     private static string Words(IAbility ability) => ability switch
     {
         IManaAbility mana => $"mana {mana.ManaGenerated}",
+        LoyaltyAbility loyalty => $"loyalty {loyalty.LoyaltyChange}",
         ActivatedAbility activated => string.Join(", ", activated.Costs.Select(c => c.Description)) + ": "
             + string.Join(" ", activated.Effects.Select(e => e.GetType().Name)),
         _ => ability.GetType().Name + " " + ability,
     };
 
     private static List<IAbility> Activatable(Card card) =>
-        [.. card.Abilities.Where(a => a is IActivatedAbility or IManaAbility)];
+        [.. card.Abilities.Where(a => a is IActivatedAbility or IManaAbility or LoyaltyAbility)];
 
     private static async Task<bool> Activate(TestGame game, Player player, Card card, int index) =>
         Activatable(card)[index] switch
         {
             IManaAbility mana => await game.ActAsync(player, new PriorityAction.ActivateManaAbility(card, mana)),
             IActivatedAbility ability => await game.ActivateAsync(player, ability),
+            LoyaltyAbility ability => await ActivateLoyalty(game, player, ability),
             _ => false,
         };
+
+    private static Task<bool> ActivateLoyalty(TestGame game, Player player, LoyaltyAbility ability)
+    {
+        // Exercise each printed price, including ultimates above the starting loyalty.
+        if (ability.Source.IsPresentOnBattlefield && ability.Source.GetEffectiveLoyalty() is { } loyalty
+            && loyalty <= -ability.LoyaltyChange)
+            ability.Source.Counters.Add(CounterType.Loyalty, 1 - ability.LoyaltyChange - loyalty);
+        return game.ActAsync(player, new PriorityAction.ActivateLoyaltyAbility(ability, []));
+    }
 
     private sealed class Table : IDisposable
     {
@@ -671,6 +682,7 @@ internal static partial class RouteComparison
                 {
                     IManaAbility mana => $"mana {mana.ManaGenerated} {mana.CanActivate()}",
                     IActivatedAbility activated => $"ability {activated.IsSorcerySpeed} {activated.CanActivateNow()}",
+                    LoyaltyAbility loyalty => $"loyalty {loyalty.LoyaltyChange}",
                     _ => "",
                 }).Order(StringComparer.Ordinal));
             if (Subject.Zone is ZoneType.Hand or ZoneType.Graveyard)

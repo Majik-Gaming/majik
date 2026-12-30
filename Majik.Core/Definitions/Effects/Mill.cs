@@ -14,7 +14,7 @@ public abstract partial record EffectDef
 {
     /// <summary>The named players mill together (CR 101.4, 603.2c, 701.17a). A mandatory mill takes
     /// what remains in a short library (CR 609.3, 701.17b). Loss comes only after a failed draw (CR 704.5b).</summary>
-    public sealed record Mill(Drawers Who, QuantityDef Count, bool ExplicitYou = false) : EffectDef
+    public sealed record Mill(Drawers Who, QuantityDef Count, bool ExplicitYou = false) : ResultAction
     {
         internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;
 
@@ -75,6 +75,16 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who && Count.SourceIn(writer) is { } count
                 ? $"new EffectDef.Mill({who}, {count}{(ExplicitYou ? ", ExplicitYou: true" : "")})" : null;
+
+        internal override async ValueTask<ActionResult> ResolveAction(EffectContext context, WhenYouDo? reflexive = null)
+        {
+            if (Who is not Drawers.You)
+                throw new InvalidOperationException("Only a controller's own mill has a single set of result cards.");
+            if (context.Controller.HasLost) return default;
+            var milled = await MillAction.ApplyAsync(context.Controller, Count.Evaluate(context), context.Resolution)
+                .ConfigureAwait(false);
+            return new ActionResult(milled.Count, milled);
+        }
 
         internal override ValueTask Resolve(EffectContext context)
         {

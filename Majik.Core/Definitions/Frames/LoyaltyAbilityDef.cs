@@ -45,6 +45,13 @@ public sealed record LoyaltyAbilityDef : FrameDef
             Change,
             [new ActivatedAbilityDef.BoundEffect(Effect, permanent, description)],
             Targets.Select(spec => TargetRequest.For(spec, Effect)).ToList(),
-            (Effect as EffectDef.DivideDamage)?.Division) { DefinedEffect = Effect });
+            (Effect as EffectDef.DivideDamage)?.Division)
+        {
+            DefinedEffect = Effect,
+            OptionalTrade = Effect is EffectDef.WhenYouDo
+                { Action: EffectDef.SacrificeOne { Optional: true } sacrifice, Then: var then }
+                ? game => sacrifice.Trade(game.Self, permanent, then)
+                : null,
+        });
     }
 }

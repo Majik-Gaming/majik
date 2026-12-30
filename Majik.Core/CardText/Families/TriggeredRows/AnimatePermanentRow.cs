@@ -26,7 +26,7 @@ internal sealed class AnimatePermanentRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) => false;
 
     internal override bool MatchesExposed(EffectDef effect) =>
-        effect is EffectDef.AnimatePermanent { Who: Affected.Target { Distributive: false, JoinedSource: null } };
+        effect is EffectDef.AnimatePermanent { SizeFromManaValue: false, UntilYourNextTurn: false, Who: Affected.Target { Distributive: false, JoinedSource: null } };
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         One(targets, ZoneType.Battlefield) && targets[0] is { Min: 1, CountIsX: false, MaximumQuantity: null, EachOpponent: false }

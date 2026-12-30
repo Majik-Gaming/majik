@@ -157,7 +157,7 @@ public static class ReflexiveTrigger
     /// <summary>The "you may" question as a yes/no choice prompt, which a
     /// person sees and a bot answers by <paramref name="intent"/>. With no
     /// game (a direct-resolution test) a plain yes/no is asked.</summary>
-    private static async ValueTask<bool> AskAsync(Majik.Core.Decisions.IDecisions decisions, Player controller, ResolutionContext rc, string question, BotIntent intent, ReflexiveTrade? trade)
+    internal static async ValueTask<bool> AskAsync(Majik.Core.Decisions.IDecisions decisions, Player controller, ResolutionContext rc, string question, BotIntent intent, ReflexiveTrade? trade)
     {
         if (rc.Game is null)
         {

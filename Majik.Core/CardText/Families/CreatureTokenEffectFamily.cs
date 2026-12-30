@@ -420,6 +420,11 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     internal static bool IsFixedSingle(EffectDef.CreateCreatureTokens node) =>
         node.Count is QuantityDef.Fixed { Value: 1 } && IsFixedWithOptionalFlying(node);
 
+    internal static bool IsFixedRepeatToken(EffectDef.CreateCreatureTokens node) =>
+        node is { Count: QuantityDef.Fixed { Value: 1 }, Subtypes.Count: 1, ExtraTypes.Count: 0,
+            Abilities.Count: 0, Keywords.Count: 0, Colors.Count: 1 or 2 }
+        && IsOrdinary(node) && HasWritableCharacteristics(node);
+
     /// <summary>A fixed token of one colour and one subtype with no ability in quotes: what the games of the older token
     /// readers prove.</summary>
     internal static bool IsFixedWithOptionalFlying(EffectDef.CreateCreatureTokens node) =>

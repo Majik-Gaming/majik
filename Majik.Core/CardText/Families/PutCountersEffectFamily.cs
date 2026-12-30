@@ -58,7 +58,7 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 
     // The counters the source itself is given by a named reference: +1/+1, -1/-1 and the markers.
     private static bool NamesSource(CounterType counter) =>
-        counter == CounterType.PlusOnePlusOne || counter == CounterType.MinusOneMinusOne
+        counter == CounterType.PlusOnePlusOne || counter == CounterType.MinusOneMinusOne || counter == CounterType.Loyalty
         || CounterWords.Of(counter) is { Kind: CounterWordKind.Marker };
 
     /// <summary>The article for one (<see cref="CounterWords.Article"/>), the word for two to five; null outside them.</summary>
@@ -75,7 +75,8 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         var kind = string.Join(' ', parts[1..^1]);
         var counter = bounded && CounterWords.Of(kind) is { } fixedKind && IsBoundedCounter(fixedKind.Counter)
             ? fixedKind.Counter : !onSource ? CounterOf(kind)
-            : CounterWords.Of(kind) is { } row && row.Counter != CounterType.Stun ? row.Counter : null;
+            : CounterWords.Of(kind) is { } row && row.Counter != CounterType.Stun ? row.Counter
+            : CounterWords.ForDoubling(kind)?.Counter == CounterType.Loyalty ? CounterType.Loyalty : null;
         var count = number is "a" or "an" ? 1 : LineText.NumberOf(number);
         return counter is not null && count is >= 1 and <= Largest && Number(count, kind) == number
             && noun == (count == 1 ? "counter" : "counters") ? (counter, count) : null;
@@ -83,7 +84,8 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 
     internal static string? PrintCounter(CounterType counter, int count, bool onSource, bool bounded = false)
     {
-        var kind = CounterWords.Of(counter) is { } word
+        var kind = counter == CounterType.Loyalty && onSource ? CounterWords.ForDoubling(counter)?.Word
+            : CounterWords.Of(counter) is { } word
             && (onSource && word.Kind == CounterWordKind.Marker || bounded && counter == CounterType.Stun)
             ? word.Word : NameOf(counter);
         return kind is not null && Number(count, kind) is { } number
@@ -123,6 +125,7 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
             && EffectPhrases.Subject(grammar, phrase, subject) is Affected.ThisObject { PrintedReference: not null } self)
             return new EffectDef.PutCounters(self, counter, count);
         var marker = CounterWords.Of(counter) is { Kind: CounterWordKind.Marker };
+        if (counter == CounterType.Loyalty) return null;
         if (marker ? !namedTargets : distributive ? !IsBoundedCounter(counter) : NameOf(counter) is null) return null;
         if (counter == CounterType.PlusOnePlusOne && Untargeted(phrase, subject, grammar) is { } untargeted)
             return new EffectDef.PutCounters(untargeted, counter, count);

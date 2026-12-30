@@ -39,7 +39,7 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
                 return null;
         }
 
-        return new LineReading(Name, Parameters(frame));
+        return new LineReading(Name, Parameters(frame), Self: frame.Effect.SelfWords);
     }
 
     // The frame of a line this family proves, or null.
@@ -60,6 +60,21 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
                 Steps: [EffectDef.AddManaOfChosenColor, EffectDef.SpellsYouCastCannotBeCounteredThisTurn { Type: CardType.Creature }],
             },
         }
+        || frame is
+        {
+            Targets.Count: 0,
+            Effect: EffectDef.RepeatWhile { Action: EffectDef.Mill { Who: Drawers.You }, OnMatch: EffectDef.PutCounters },
+        }
+        || frame is
+        {
+            Targets.Count: 0,
+            Effect: EffectDef.WhenYouDo { Action: EffectDef.SacrificeOne { Type: CardType.Creature, Optional: true } },
+        }
+        || frame is { Targets.Count: 0, Effect: EffectDef.LoseLife { Who: LifeLosers.EachOpponent } loss }
+            && CountQuantityFamily.IsCounted(loss.Amount)
+        || frame is { Targets.Count: 0, Effect: EffectDef.TakeFromOutsideTheGame { Optional: true, OrFaceUpExile: true } }
+        || frame is { Targets: [var artifact], Effect: EffectDef.AnimatePermanent animation }
+            && ManaValueAnimationEffectFamily.Accepts(animation, artifact)
         || frame is { Effect: EffectDef.Fight { First: 0, Second: 1, MayFight: false } } && TargetedFightEffectFamily.Sources([.. frame.Targets]) is not null;
 
     private static string Render(LoyaltyAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
@@ -69,28 +84,39 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
         var session = Grammar.Engine.Start();
         session.UseTargets([.. frame.Targets]);
         var words = LoyaltyFrameFamily.RenderEffect(session, frame.Effect);
+        if (frame.Effect.SelfWords is { } self && words.LastIndexOf(" on " + self, StringComparison.Ordinal) is >= 0 and var at)
+            words = string.Concat(words.AsSpan(0, at + " on ".Length), SelfReference.Mark,
+                words.AsSpan(at + " on ".Length + self.Length));
         return $"{frame.Change.ToString(CultureInfo.InvariantCulture)};{SliceInfo.Lower(words)}";
     }
 
     // The frame a citation's parameters stand for: only the canonical spelling, the one the reader writes.
     private LoyaltyAbilityDef? NodeOf(LineReading reading)
     {
-        if (reading.Family != Name || reading.Self is not null || reading.Rest is not null) return null;
+        if (reading.Family != Name || reading.Rest is not null) return null;
         var parts = reading.Parameters.Split(';');
         var session = Grammar.Engine.Start();
         if (parts.Length != 2
             || !int.TryParse(parts[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var change)
-            || (session.Read<EffectDef>(NodeKind.Effect, new Phrase(parts[1], null))
+            || (LoyaltyFrameFamily.ReadEffect(session, new Phrase(parts[1], null))
                 ?? LoyaltyFrameFamily.ReadManaThenUncounterable(session, new Phrase(parts[1], null), parts[1])) is not { } effect)
             return null;
         var frame = new LoyaltyAbilityDef(change, new Seq<TargetSpec>(session.Targets), effect);
-        return IsProved(frame) && Parameters(frame) == reading.Parameters ? frame : null;
+        return IsProved(frame) && Parameters(frame) == reading.Parameters
+            && (reading.Self is null || effect.SelfWords == SelfReference.Mark) ? frame : null;
     }
 
     protected override string? PrintLine(LineReading reading) => NodeOf(reading) is { } frame ? Render(frame) : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         NodeOf(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
+
+    public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading) =>
+        NodeOf(reading) is { } frame && reading.Self is { } self
+            ? Grammar.Engine.ReadAbilitySyntax<LoyaltyAbilityDef>(
+                Render(frame).Replace(SelfReference.Mark, self, StringComparison.Ordinal), card, out _) is { } actual
+                    ? Seq.Of<AbilityDef>(actual) : null
+            : Define(reading);
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
@@ -100,11 +126,12 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
                 $"WithAbility(new LoyaltyAbilityDef({DefinitionLiterals.Number(frame.Change)}, Seq.Of({mine}, {theirs}), "
                 + "new EffectDef.Fight(0, 1)))", ["Majik.Core.Definitions", .. TargetedFightEffectFamily.SourceNamespaces]);
         var writer = new DefinitionSourceWriter(cardName);
-        return frame.Effect.SourceIn(writer) is { } effect
-            ? AbilitySourceCall.Needing(
-                $"WithAbility(new LoyaltyAbilityDef({DefinitionLiterals.Number(frame.Change)}, Seq<TargetSpec>.Empty, {effect}))",
-                [.. writer.Namespaces.Union(["Majik.Core.Definitions", "Majik.Core.Targeting"])])
-            : null;
+        var targets = frame.Targets.Select((target, slot) => TargetSpecSource.TryWrite(target, writer, frame.Effect, slot)).ToArray();
+        if (targets.Any(target => target is null) || frame.Effect.SourceIn(writer) is not { } effect) return null;
+        var sequence = targets.Length == 0 ? "Seq<TargetSpec>.Empty" : $"Seq.Of({string.Join(", ", targets)})";
+        return AbilitySourceCall.Needing(
+            $"WithAbility(new LoyaltyAbilityDef({DefinitionLiterals.Number(frame.Change)}, {sequence}, {effect}))",
+            [.. writer.Namespaces.Union(["Majik.Core.Definitions", "Majik.Core.Targeting"])]);
     }
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
