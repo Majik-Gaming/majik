@@ -277,15 +277,15 @@ def skipped_guard_errors(sources):
             if re.search(r'"Category",\s*"Guard"', text) and re.search(r"\[\s*OptimizedBuildFact\b", text)]
 
 
-ANALYZED_LEGS = "MajikSkipAnalyzers: ${{ matrix.leg != 'tests' && matrix.leg != 'guards-other' }}"
+ANALYZED_LEGS = "MajikSkipAnalyzers: ${{ matrix.leg != 'guards-other' }}"
 TEST_ONLY_JOBS = ("core-tests", "api-tests", "full-game-gate")
 
 
 def analyzer_errors(ci_text):
     """Why CI might no longer analyze the whole solution (Directory.Build.props).
 
-    Only jobs that just run tests skip the analyzers; bot-server-gate's `tests`
-    and `guards-other` legs, which build the solution, never do.
+    The Release leg compiles the solution. The Debug guards-other leg
+    compiles it with analyzers and checks its banned-API reports.
     """
     errors = []
     for job, body in re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci_text, re.M):
@@ -296,10 +296,15 @@ def analyzer_errors(ci_text):
     if re.search(r"^  MajikSkipAnalyzers:|MajikSkipAnalyzers=", ci_text, re.M):
         errors.append("ci.yml: MajikSkipAnalyzers is set for a job, never for the workflow or a command")
     if ci_text.count("dotnet build Majik.sln --configuration Release") != 1 or ANALYZED_LEGS not in ci_text:
-        errors.append("ci.yml: the bot-server-gate `tests` leg must build the solution with the analyzers")
+        errors.append("ci.yml: bot-server-gate must compile the solution in Release and enable analyzers in guards-other")
     # Debug-only code is analyzed by this leg alone.
     if not re.search(r"^ +- leg: guards-other\n(?: {12}.*\n)*? +build: Majik\.sln$", ci_text, re.M):
         errors.append("ci.yml: the bot-server-gate `guards-other` leg must build the solution")
+    if not all(required in ci_text for required in (
+            'if [[ $leg == guards-other ]]; then report+=(-p:BannedApiReport=true); fi',
+            'dotnet build "$project" --configuration Debug -p:Optimize=true "${report[@]}"',
+            'banned-api-baseline.py --check --require-all || exit 1')):
+        errors.append("ci.yml: guards-other must produce and check the whole solution's banned-API reports")
     return errors
 
 
@@ -307,7 +312,10 @@ def analyzer_self_test(ci_text):
     errors = analyzer_errors(ci_text)
     if errors:
         return errors
-    for why, old, new in (("the solution legs skipping them", ANALYZED_LEGS, "MajikSkipAnalyzers: 'true'"),
+    for why, old, new in (("guards-other skipping analyzers", ANALYZED_LEGS, "MajikSkipAnalyzers: 'true'"),
+                          ("no Release solution compile", "dotnet build Majik.sln --configuration Release", ""),
+                          ("no banned-API report", "report+=(-p:BannedApiReport=true)", ":"),
+                          ("a missing report allowed", "--check --require-all || exit 1", "--check || exit 1"),
                           ("guards-other building less than the solution", "build: Majik.sln\n",
                            "build: Majik.Bot.Tests/Majik.Bot.Tests.csproj\n"),
                           ("another job skipping them", "  build-test:\n", "  build-test:\n      MajikSkipAnalyzers: 'true'\n")):

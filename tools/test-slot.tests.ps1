@@ -4,8 +4,8 @@ Tests of test-slot.ps1, with trivial child commands and a private slot folder
 
   tools/test-slot.sh --light -- pwsh -NoProfile -File tools/test-slot.tests.ps1
 
-Takes about nine minutes, or half that for one part ("-Part 1" or "-Part 2",
-the two CI legs). "-CompilerOnly" runs only the compiler checks. Windows only. It
+Use "-Part 1" or "-Part 2" for one of the two CI legs. Only part 2 needs the
+.NET SDK. "-CompilerOnly" runs only the compiler checks. Windows only. It
 starts no testhost: run it with "tools/test-slot.sh --light". Keep this file
 ASCII.
 #>
@@ -133,6 +133,25 @@ function Get-CommandId([string] $Name) {
 function Get-Waiting([string] $Name) {
     $path = Join-Path $work "$Name.err"
     if (Test-Path $path) { @(Get-Content $path | Where-Object { $_ -like 'test-slot: waiting*' }) } else { @() }
+}
+
+function Set-Clock([DateTime] $Instant) {
+    $clockPath = $env:MAJIK_TEST_SLOT_CLOCK
+    $nextClock = "$clockPath.next"
+    [IO.File]::WriteAllText($nextClock, $Instant.Ticks.ToString([cultureinfo]::InvariantCulture))
+    for ($attempt = 0; ; $attempt++) {
+        try {
+            if ([IO.File]::Exists($clockPath)) {
+                [IO.File]::Replace($nextClock, $clockPath, [NullString]::Value)
+            } else {
+                [IO.File]::Move($nextClock, $clockPath)
+            }
+            break
+        } catch [IO.IOException] {
+            if ($attempt -ge 19) { throw }
+            Start-Sleep -Milliseconds 100
+        }
+    }
 }
 
 # <Git>\mingw64\libexec\git-core -> <Git>\bin\bash.exe (the bash on PATH may be WSL's)
@@ -361,7 +380,7 @@ Start-Sleep -Seconds 1
     [void][Win32.Console5244]::SetConsoleCtrlHandler([IntPtr]::Zero, $false)
     # Each in a console of its own, so the Ctrl+C does not reach this one.
     function Start-InConsole([string] $Name, [string] $Script = $holdScript) {
-        $process = Start-Process $shell -PassThru -WindowStyle Hidden -ArgumentList @(
+        $process = Start-Process $shell -PassThru -WindowStyle Hidden -RedirectStandardError (Join-Path $work "$Name.err") -ArgumentList @(
             '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$wrapper`"", '-Slots', '1', '--',
             "`"$shell`"", '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$Script`"", "`"$work`"", $Name)
         $null = $process.Handle
@@ -373,16 +392,11 @@ Start-Sleep -Seconds 1
             '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$interruptScript`"", $Process.Id)
     }
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'ctrlc'
-    # How long a wrapper takes from its start to its command on this machine. A
-    # hosted runner can be several times slower than usual, and the waits below
-    # that cannot watch for a state of their own scale with it.
-    $startup = [Diagnostics.Stopwatch]::StartNew()
     $i = Start-InConsole 'i' $treeScript
     Assert (Wait-Until { Test-Running 'i' } 90) 'one runs'
-    $startSeconds = [int][Math]::Ceiling($startup.Elapsed.TotalSeconds)
     $grandchild = Get-Id 'i.grandchild'
     $j = Start-InConsole 'j'
-    Start-Sleep -Seconds ([Math]::Max(4, $startSeconds))   # its waiting line is in its own console
+    Assert (Wait-Until { (Get-Waiting 'j').Count -gt 0 }) 'the console run reaches the slot wait before Ctrl+C'
     Send-CtrlC $j
     Assert ($j.WaitForExit(30000) -and $j.ExitCode -eq 130 -and -not (Test-Running 'j')) 'while waiting: 130, never ran'
     Send-CtrlC $i
@@ -453,16 +467,20 @@ Start-Sleep -Seconds 1
     Write-Host 'The waiting line names a slot held longer than its limit'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'overdue'
     [void][IO.Directory]::CreateDirectory($env:MAJIK_TEST_SLOT_DIR)
+    $env:MAJIK_TEST_SLOT_CLOCK = Join-Path $work 'overdue-clock.txt'
+    $now = [DateTime]::UtcNow
+    Set-Clock $now
     # One from a wrapper that records no limit, two hours old; one that will pass
     # its limit while the other run waits.
-    $old = Lock-Slot 1 @{ pid = 11; since = [DateTime]::UtcNow.AddHours(-2).Ticks; cwd = 'x'; command = 'old' }
-    $soon = Lock-Slot 2 @{ pid = 22; since = [DateTime]::UtcNow.Ticks; cwd = 'x'; command = 'soon'; limit = 12 }
+    $old = Lock-Slot 1 @{ pid = 11; since = $now.AddHours(-2).Ticks; cwd = 'x'; command = 'old' }
+    $soon = Lock-Slot 2 @{ pid = 22; since = $now.Ticks; cwd = 'x'; command = 'soon'; limit = 12 }
     try {
         $p = Start-Holder 'p' @('-Slots', '2')
         Assert (Wait-Until { (Get-Waiting 'p').Count -gt 0 }) 'it waits'
         $line = @(Get-Waiting 'p')[0]
         Assert ($line -match 'pid 11 [^;]*\[held 120 min, over the default 30 min limit') "the old holder is marked: $line"
         Assert ($line -notmatch 'pid 22 [^;]*\[held') 'the young one is not'
+        Set-Clock ($now.AddSeconds(13))
         Assert (Wait-Until { (Get-Waiting 'p').Count -gt 1 } 30) 'a holder that becomes overdue gets a second line'
         $line = @(Get-Waiting 'p')[-1]
         Assert ($line -match 'pid 22 [^;]*\[held \d+ s, over its 12 s limit\]') "which marks it: $line"
@@ -471,6 +489,7 @@ Start-Sleep -Seconds 1
     } finally {
         $old.Dispose()
         $soon.Dispose()
+        $env:MAJIK_TEST_SLOT_CLOCK = $null
     }
     Assert (Wait-Until { Test-Running 'p' } 15) 'it runs once a slot frees'
     Release 'p'
@@ -670,48 +689,6 @@ exit 0
     Assert ($LASTEXITCODE -eq 0) 'a light override remains independent of the normal ceiling of 2'
     $env:MAJIK_TEST_SLOTS = $null
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
-
-    Write-Host 'Light runs are a class of their own (#6286)'
-    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'classes'
-    $light = 1..4 | ForEach-Object { Start-Holder "l$_" @('--light') }
-    Assert (Wait-Until { @(1..4 | Where-Object { Test-Running "l$_" }).Count -eq 4 }) 'four light runs run by default'
-    $fifth = Start-Holder 'l5' @('-Light')
-    Assert (Wait-Until { (Get-Waiting 'l5').Count -gt 0 }) 'a fifth waits (-Light is the same option)'
-    $line = @(Get-Waiting 'l5')[0]
-    Assert ($line -match 'waiting for a light slot \(4 of 4 busy\)') "and says which class: $line"
-    $normal = 1..3 | ForEach-Object { Start-Holder "s$_" }
-    Assert (Wait-Until { @(1..3 | Where-Object { Test-Running "s$_" }).Count -eq 3 }) `
-        'with every light slot taken, three normal runs still start'
-    $more = Start-Holder 's4'
-    Assert ((Wait-Until { (Get-Waiting 's4').Count -gt 0 }) -and -not (Test-Running 's4')) 'and the normal limit is still 3'
-    $line = @(Get-Waiting 's4')[0]
-    Assert ($line -match 'waiting for a slot \(3 of 3 busy\)') "it says so: $line"
-    Assert (-not (Test-Running 'l5')) 'a free normal slot is not given to a light run, nor a light one to it'
-    & taskkill /T /F /PID $light[0].Id | Out-Null
-    Assert (Wait-Until { Test-Running 'l5' } 15) 'a killed light holder frees its slot'
-    Assert (-not (Test-Running 's4')) 'which the normal run does not get'
-    1..5 | ForEach-Object { Release "l$_" }
-    1..4 | ForEach-Object { Release "s$_" }
-    foreach ($process in @($light) + $fifth + @($normal) + $more) { $null = $process.WaitForExit(30000) }
-
-    Write-Host 'Both wrappers share both classes'
-    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'both'
-    foreach ($class in @(@(), @('--light'))) {
-        $of = if ($class) { 'light' } else { 'normal' }
-        $options = $class + @('-Slots', '1')
-        $sh = Start-BashHolder "${of}1" $options
-        Assert (Wait-Until { Test-Running "${of}1" }) "${of}: a run of test-slot.sh runs"
-        $ps = Start-Holder "${of}2" $options
-        Assert ((Wait-Until { (Get-Waiting "${of}2").Count -gt 0 }) -and -not (Test-Running "${of}2")) "${of}: test-slot.ps1 waits for it"
-        Release "${of}1"
-        Assert (Wait-Until { Test-Running "${of}2" } 15) "${of}: and runs after it"
-        $sh2 = Start-BashHolder "${of}3" $options
-        Assert ((Wait-Until { (Get-Waiting "${of}3").Count -gt 0 }) -and -not (Test-Running "${of}3")) "${of}: test-slot.sh waits for test-slot.ps1"
-        Release "${of}2"
-        Assert (Wait-Until { Test-Running "${of}3" } 15) "${of}: and runs after it"
-        Release "${of}3"
-        foreach ($process in $sh, $ps, $sh2) { $null = $process.WaitForExit(30000) }
-    }
 
     Write-Host 'A normal call inside a light run takes a normal slot'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'nest'
@@ -1038,6 +1015,48 @@ if (-not $CompilerOnly -and $Part -ne '1') {   # part 2: CI leg windows-slots-2
     # Part 1 leaves this set ("Missing command"); these sections run under it.
     $ErrorActionPreference = 'Continue'
 
+    Write-Host 'Light runs are a class of their own (#6286)'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'classes'
+    $light = 1..4 | ForEach-Object { Start-Holder "l$_" @('--light') }
+    Assert (Wait-Until { @(1..4 | Where-Object { Test-Running "l$_" }).Count -eq 4 }) 'four light runs run by default'
+    $fifth = Start-Holder 'l5' @('-Light')
+    Assert (Wait-Until { (Get-Waiting 'l5').Count -gt 0 }) 'a fifth waits (-Light is the same option)'
+    $line = @(Get-Waiting 'l5')[0]
+    Assert ($line -match 'waiting for a light slot \(4 of 4 busy\)') "and says which class: $line"
+    $normal = 1..3 | ForEach-Object { Start-Holder "s$_" }
+    Assert (Wait-Until { @(1..3 | Where-Object { Test-Running "s$_" }).Count -eq 3 }) `
+        'with every light slot taken, three normal runs still start'
+    $more = Start-Holder 's4'
+    Assert ((Wait-Until { (Get-Waiting 's4').Count -gt 0 }) -and -not (Test-Running 's4')) 'and the normal limit is still 3'
+    $line = @(Get-Waiting 's4')[0]
+    Assert ($line -match 'waiting for a slot \(3 of 3 busy\)') "it says so: $line"
+    Assert (-not (Test-Running 'l5')) 'a free normal slot is not given to a light run, nor a light one to it'
+    & taskkill /T /F /PID $light[0].Id | Out-Null
+    Assert (Wait-Until { Test-Running 'l5' } 15) 'a killed light holder frees its slot'
+    Assert (-not (Test-Running 's4')) 'which the normal run does not get'
+    1..5 | ForEach-Object { Release "l$_" }
+    1..4 | ForEach-Object { Release "s$_" }
+    foreach ($process in @($light) + $fifth + @($normal) + $more) { $null = $process.WaitForExit(30000) }
+
+    Write-Host 'Both wrappers share both classes'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'both'
+    foreach ($class in @(@(), @('--light'))) {
+        $of = if ($class) { 'light' } else { 'normal' }
+        $options = $class + @('-Slots', '1')
+        $sh = Start-BashHolder "${of}1" $options
+        Assert (Wait-Until { Test-Running "${of}1" }) "${of}: a run of test-slot.sh runs"
+        $ps = Start-Holder "${of}2" $options
+        Assert ((Wait-Until { (Get-Waiting "${of}2").Count -gt 0 }) -and -not (Test-Running "${of}2")) "${of}: test-slot.ps1 waits for it"
+        Release "${of}1"
+        Assert (Wait-Until { Test-Running "${of}2" } 15) "${of}: and runs after it"
+        $sh2 = Start-BashHolder "${of}3" $options
+        Assert ((Wait-Until { (Get-Waiting "${of}3").Count -gt 0 }) -and -not (Test-Running "${of}3")) "${of}: test-slot.sh waits for test-slot.ps1"
+        Release "${of}2"
+        Assert (Wait-Until { Test-Running "${of}3" } 15) "${of}: and runs after it"
+        Release "${of}3"
+        foreach ($process in $sh, $ps, $sh2) { $null = $process.WaitForExit(30000) }
+    }
+
     Write-Host '--light is refused for a test run'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'refused'
     foreach ($refused in @(
@@ -1233,25 +1252,7 @@ exit $LASTEXITCODE
     Write-Host 'A run that goes on waiting says who holds the slots every five minutes (a fake clock)'
     $env:MAJIK_TEST_SLOT_CLOCK = Join-Path $work 'now.txt'
     $now = [DateTime]::UtcNow
-    function Set-Clock([int] $Seconds) {
-        $clockPath = $env:MAJIK_TEST_SLOT_CLOCK
-        $nextClock = "$clockPath.next"
-        [IO.File]::WriteAllText($nextClock, $now.AddSeconds($Seconds).Ticks.ToString([cultureinfo]::InvariantCulture))
-        for ($attempt = 0; ; $attempt++) {
-            try {
-                if ([IO.File]::Exists($clockPath)) {
-                    [IO.File]::Replace($nextClock, $clockPath, [NullString]::Value)
-                } else {
-                    [IO.File]::Move($nextClock, $clockPath)
-                }
-                break
-            } catch [IO.IOException] {
-                if ($attempt -ge 19) { throw }
-                Start-Sleep -Milliseconds 100
-            }
-        }
-    }
-    Set-Clock 0
+    Set-Clock $now
     $held = @(
         (Lock-Slot 1 @{ pid = 31; since = $now.AddMinutes(-2).Ticks; cwd = 'C:\Users\somebody\a'; limit = 7200
                  command = 'bash.exe pr-refresh.tests.sh' }),
@@ -1260,11 +1261,11 @@ exit $LASTEXITCODE
     try {
         $y = Start-Holder 'z' @('-Slots', '2')
         Assert (Wait-Until { (Get-Waiting 'z').Count -gt 0 }) 'it says at once that it waits'
-        Set-Clock 299
+        Set-Clock ($now.AddSeconds(299))
         Start-Sleep -Seconds 3
         Assert (@(Get-Waiting 'z').Count -eq 1) 'and no more in the first five minutes'
         foreach ($case in @(@(301, 2, 5), @(599, 2, 5), @(601, 3, 10), @(1900, 4, 31))) {
-            Set-Clock $case[0]
+            Set-Clock ($now.AddSeconds($case[0]))
             $null = Wait-Until { (Get-Waiting 'z').Count -ge $case[1] } 15
             Start-Sleep -Seconds 2
             $lines = @(Get-Waiting 'z')
@@ -1586,9 +1587,34 @@ exit $LASTEXITCODE
         $out = & $gitBash $bashWrapper -- $echoStub.Replace('\', '/') test Majik.Core.Tests.csproj 2>&1
         Assert ($LASTEXITCODE -eq 2) "and without it test-slot.sh refuses the whole suite: exit $LASTEXITCODE, $out"
 
-        # --guards, with a stand-in for dotnet that records each call and exits as told.
+        # Copy the real wrappers into a fixture checkout with a stand-in self-test.
+        # The wrappers in an engine checkout always run its real merge-rows.py.
+        $guardRoot = Join-Path $work 'guards'
+        $guardTools = Join-Path $guardRoot 'tools'
+        $guardScripts = Join-Path $guardRoot 'scripts'
+        [void](New-Item -ItemType Directory $guardRoot, $guardTools, $guardScripts)
+        Copy-Item -LiteralPath $wrapper, $bashWrapper -Destination $guardTools
+        $guardWrapper = (Join-Path $guardTools 'test-slot.sh').Replace('\', '/')
+        $guardProjects = @(Get-ChildItem (Join-Path $PSScriptRoot '..\*\*.csproj') |
+            Where-Object { $_.Directory.Name.Split('.') -contains 'Tests' })
+        foreach ($group in $guardProjects | Group-Object DirectoryName) {
+            $dir = Join-Path $guardRoot $group.Group[0].Directory.Name
+            [void](New-Item -ItemType Directory $dir)
+            Copy-Item -LiteralPath $group.Group.FullName -Destination $dir
+        }
+        $projects = $guardProjects.Count
+        Set-Content (Join-Path $guardScripts 'merge-rows.py') @'
+from pathlib import Path
+import sys
+
+assert sys.flags.ignore_environment and sys.argv[1:] == ["--self-test"]
+with Path("calls.txt").open("a", encoding="utf-8") as calls:
+    calls.write("self-test\n")
+sys.exit(23 if Path("self-test-fails").exists() else 0)
+'@
+        # The stand-in for dotnet records each project after that self-test.
         $stub = Join-Path $work 'stub'
-        $calls = Join-Path $stub 'calls.txt'
+        $calls = Join-Path $guardRoot 'calls.txt'
         New-Item -ItemType Directory $stub | Out-Null
         $holders = Join-Path $stub 'holders.txt'
         # Each call also writes down who holds slot 1 as the call runs.
@@ -1597,26 +1623,37 @@ exit $LASTEXITCODE
         $path = $env:PATH
         $env:PATH = "$stub;$path"
         try {
-            $projects = @(Get-ChildItem (Join-Path $PSScriptRoot '..\*\*.csproj') |
-                Where-Object { $_.Directory.Name.Split('.') -contains 'Tests' }).Count
             # What each project's run exits with; what --guards must exit with, after how many runs.
             foreach ($case in @(@(0, 0, $projects), @(1, 1, $projects), @(130, 130, 1))) {
                 $env:STUB_EXIT = $case[0]
                 Remove-Item $calls -ErrorAction SilentlyContinue
-                $null = & $gitBash $bashWrapper --guards --no-build 2>&1
+                $null = & $gitBash $guardWrapper --guards --no-build 2>&1
                 $code = $LASTEXITCODE
-                $ran = @(Get-Content $calls -ErrorAction SilentlyContinue).Count
+                $trace = @(Get-Content $calls -ErrorAction SilentlyContinue)
+                $ran = @($trace -ne 'self-test').Count
                 Assert ($code -eq $case[1] -and $ran -eq $case[2]) "--guards when runs exit $($case[0]): exit $code after $ran of $projects projects"
+                if ($case[0] -eq 0) {
+                    Assert ($trace[0] -eq 'self-test' -and @($trace -eq 'self-test').Count -eq 1 -and $ran -gt 0) `
+                        '--guards runs the merge self-test once before any project'
+                }
             }
+            $failure = Join-Path $guardRoot 'self-test-fails'
+            Set-Content $failure x
+            Remove-Item $calls
+            $null = & $gitBash $guardWrapper --guards --no-build 2>&1
+            $code = $LASTEXITCODE
+            Assert ($code -eq 23 -and (Get-Content $calls -Raw) -match '\Aself-test\r?\n\z') `
+                '--guards propagates self-test failure before running any project'
+            Remove-Item $failure
             # One slot for the whole run (#5245): with a single slot, a run that took one
             # for each project would wait for its own parent's slot and never end.
             $env:STUB_EXIT = 0
             Remove-Item $calls, $holders -ErrorAction SilentlyContinue
             $single = Start-Process $gitBash -PassThru -NoNewWindow -ArgumentList (
-                @($bashWrapper, '-Slots', '1', '--guards', '--no-build') | ForEach-Object { '"' + $_.Replace('\', '/') + '"' })
+                @($guardWrapper, '-Slots', '1', '--guards', '--no-build') | ForEach-Object { '"' + $_.Replace('\', '/') + '"' })
             $started.Add($single)
             $ended = $single.WaitForExit(120000)
-            $ran = @(Get-Content $calls -ErrorAction SilentlyContinue).Count
+            $ran = @(Get-Content $calls -ErrorAction SilentlyContinue | Where-Object { $_ -ne 'self-test' }).Count
             Assert ($ended -and $single.ExitCode -eq 0 -and $ran -eq $projects) "--guards with one slot ends and runs every project: ended $ended, exit $(if ($ended) { $single.ExitCode }), $ran of $projects projects"
             $distinct = @(Get-Content $holders -ErrorAction SilentlyContinue | Where-Object { $_ } | Sort-Object -Unique).Count
             Assert ($distinct -eq 1) "--guards takes one slot for every project: $distinct different holders"
@@ -1624,7 +1661,7 @@ exit $LASTEXITCODE
             foreach ($case in @(@(@(), 3600), @(@('-Timeout', '5m'), 300), @(@('-Timeout:2h'), 7200))) {
                 Remove-Item $holders -ErrorAction SilentlyContinue
                 $options = @($case[0])
-                $null = & $gitBash $bashWrapper @options --guards --no-build 2>&1
+                $null = & $gitBash $guardWrapper @options --guards --no-build 2>&1
                 $code = $LASTEXITCODE
                 $record = Get-Content $holders -ErrorAction SilentlyContinue | Where-Object { $_ } | Select-Object -First 1
                 $limit = if ($record) { ($record | ConvertFrom-Json).limit }
@@ -1633,9 +1670,9 @@ exit $LASTEXITCODE
             # A project that hangs: the sweep stops, and the slot is free again.
             Set-Content (Join-Path $stub 'dotnet.cmd') "@echo %2>>`"$calls`"", '@ping -n 60 127.0.0.1 >nul'
             Remove-Item $calls -ErrorAction SilentlyContinue
-            $out = & $gitBash $bashWrapper -Slots 1 -Timeout 8s --guards --no-build 2>&1
+            $out = & $gitBash $guardWrapper -Slots 1 -Timeout 8s --guards --no-build 2>&1
             $code = $LASTEXITCODE
-            $ran = @(Get-Content $calls -ErrorAction SilentlyContinue).Count
+            $ran = @(Get-Content $calls -ErrorAction SilentlyContinue | Where-Object { $_ -ne 'self-test' }).Count
             Assert ($code -eq 124 -and $ran -eq 1) "--guards over its limit: exit $code after $ran project"
             Assert (($out -join "`n") -match 'time limit of 8 s exceeded') 'and says so'
             $null = & $gitBash $bashWrapper -Slots 1 -Timeout 20s -- cmd //c exit 0 2>&1

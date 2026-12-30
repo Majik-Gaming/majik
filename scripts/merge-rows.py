@@ -279,25 +279,56 @@ def worse(base, ours, theirs, new, columns, judge, playable=lambda card: False):
     return found
 
 
+def table_blobs(refs):
+    """Read the existing tables in one Git process. A missing table has no rows."""
+    if not refs:
+        return {}
+    request = "".join(f"{revision}:{path}\n" for revision, path in refs).encode("utf-8")
+    raw = subprocess.run(["git", "cat-file", "--batch"], input=request,
+                         capture_output=True, check=True).stdout
+    blobs, offset = {}, 0
+    for ref in refs:
+        end = raw.index(b"\n", offset)
+        header = raw[offset:end]
+        offset = end + 1
+        if header.endswith(b" missing"):
+            blobs[ref] = []
+            continue
+        _, kind, length = header.split()
+        size = int(length)
+        if kind != b"blob" or raw[offset + size:offset + size + 1] != b"\n":
+            raise ValueError(f"expected a table blob at {ref[0]}:{ref[1]}")
+        blobs[ref] = split(raw[offset:offset + size].decode("utf-8"))
+        offset += size + 1
+    return blobs
+
+
 def report_worse(base, ours, theirs):
-    def at(revision, path):
-        run = subprocess.run(["git", "show", f"{revision}:{path}"], capture_output=True)
-        return split(run.stdout.decode("utf-8")) if run.returncode == 0 else []
 
     def playable(card):
         # On main or at the merge base: a card only the branch plays is new.
         return proved_at(theirs, card) or proved_at(base, card)
 
-    status = 0
+    tables = []
+    rows = [r for r in list_rows() if r[3] not in NOT_ROWS and r[2] != "-"]
     for path in sys.stdin.read().splitlines():
         # A table with no row columns (a list in a source file) has nothing to judge.
-        row = next((r for r in list_rows()
-                    if r[3] not in NOT_ROWS and r[2] != "-" and fnmatch.fnmatchcase(path, r[1])), None)
-        if row is None or not os.path.exists(path):
-            continue
+        row = next((r for r in rows if fnmatch.fnmatchcase(path, r[1])), None)
+        if row is not None and os.path.exists(path):
+            tables.append((path, int(row[2]), row[3]))
+
+    revisions = (base, ours, theirs)
+    try:
+        blobs = table_blobs(dict.fromkeys((rev, path) for path, _, _ in tables for rev in revisions))
+    except (OSError, subprocess.CalledProcessError, ValueError) as error:
+        print(f"merge-rows --worse could not read table blobs: {error}", file=sys.stderr)
+        return 3
+
+    status = 0
+    for path, columns, judge in tables:
         try:
-            found = worse(at(base, path), at(ours, path), at(theirs, path), split(read(path)), int(row[2]), row[3],
-                          playable)
+            before, mine, yours = (blobs[rev, path] for rev in revisions)
+            found = worse(before, mine, yours, split(read(path)), columns, judge, playable)
         except Exception as error:
             # Not a regression: the caller says which of the two it was (exit 3).
             traceback.print_exc()
