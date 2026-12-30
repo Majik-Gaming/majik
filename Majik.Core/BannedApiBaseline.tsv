@@ -192,7 +192,6 @@ non-static card lambda	CardData/Factories/BladeSplicerFactory.cs	3
 non-static card lambda	CardData/Factories/BlasphemousEdictFactory.cs	2
 non-static card lambda	CardData/Factories/BlastZoneFactory.cs	2
 non-static card lambda	CardData/Factories/BloodArtistFactory.cs	2
-non-static card lambda	CardData/Factories/BloodMoonFactory.cs	1
 non-static card lambda	CardData/Factories/BloodbraidElfFactory.cs	1
 class test: Creature	CardData/Factories/BloodbraidMarauderFactory.cs	1
 non-static card lambda	CardData/Factories/BloodbraidMarauderFactory.cs	2

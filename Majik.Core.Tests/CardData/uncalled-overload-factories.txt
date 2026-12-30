@@ -162,7 +162,6 @@ DragonsClawFactory
 DrakusethMawOfFlamesFactory
 DreamrootCascadeFactory
 DryadMilitantFactory
-DryadOfTheIlysianGroveFactory
 DwynenGiltLeafDaenFactory
 DwynensEliteFactory
 EidolonOfTheGreatRevelFactory
@@ -695,7 +694,6 @@ UnderworldBreachFactory
 UnderworldCookbookFactory
 UnsettledMarinerFactory
 UpTheBeanstalkFactory
-UrborgTombOfYawgmothFactory
 UroTitanFactory
 UrzaLordHighArtificerFactory
 UrzasBaubleFactory
@@ -762,7 +760,6 @@ WorldspineWurmFactory
 WrennAndRealmbreakerFactory
 WrithingChrysalisFactory
 WurmcoilEngineFactory
-YavimayaCradleOfGrowthFactory
 YavimayaElderFactory
 YawgmothsBargainFactory
 YorionSkyNomadFactory
