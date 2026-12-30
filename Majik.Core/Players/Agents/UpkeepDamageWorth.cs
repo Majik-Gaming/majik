@@ -27,7 +27,9 @@ internal static class UpkeepDamageWorth
 
         if (toCaster == 0 && toOthers == 0) return false;
         var remainingSeats = game.AllPlayers.Count(seat => seat.IsInGame);
-        return toCaster * remainingSeats + toOthers >= caster.LifeTotal
-            && game.Opponents.Any(opponent => opponent.IsInGame && opponent.LifeTotal > toOthers);
+        if (toCaster * remainingSeats + toOthers < caster.LifeTotal) return false;
+        foreach (var opponent in game.Opponents)
+            if (opponent.IsInGame && opponent.LifeTotal > toOthers) return true;
+        return false;
     }
 }
