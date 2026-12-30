@@ -4,6 +4,7 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 
@@ -142,10 +143,13 @@ public sealed class WishTutorEffect
 
     /// <summary>The eligible cards: the sideboard ("outside the game", CR 400.11b) and, when asked, the
     /// face-up cards <paramref name="caster"/> owns in exile (CR 406.3: in every player's exile zone,
-    /// not only their own), each matching <see cref="Predicate"/>.</summary>
+    /// not only their own), each matching <see cref="Predicate"/>. A Commander game brings in nothing from
+    /// outside (CR 903.11).</summary>
     public IReadOnlyList<ICard> Candidates(Player caster)
     {
-        var list = caster.Wishboard.GetCards().Where(Predicate).ToList();
+        var list = caster.Game?.Options.Format.Rules().Deck.HasCommander == true
+            ? new List<ICard>()
+            : caster.Wishboard.GetCards().Where(Predicate).ToList();
         if (!IncludeFaceUpExile) return list;
         var seen = new HashSet<ICard>(list);
         var players = GamePlayersRegistry.AllPlayers.Contains(caster)
