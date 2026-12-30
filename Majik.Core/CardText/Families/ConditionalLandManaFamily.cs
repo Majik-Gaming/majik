@@ -93,8 +93,8 @@ public sealed class ConditionalLandManaFamily : WholeLineFamily, IAbilitySourceW
         if (parts.Length == 2)
         {
             var timing = ActivationRestrictionText.Read(ActivationRestrictionText.IfPrefix + parts[1], card: null);
-            return timing?.If is ConditionDef.YouControl
-                { ArticleEach: true, Filter: ObjectFilter.Or(ObjectFilter.HasCardSubtype first, ObjectFilter.HasCardSubtype second) } condition
+            return timing is { Window: ActivationWindow.AnyTime, Limit: ActivationLimit.None, If: ConditionDef.YouControl
+                { ArticleEach: true, Filter: ObjectFilter.Or(ObjectFilter.HasCardSubtype first, ObjectFilter.HasCardSubtype second) } condition }
                 && LandSubtypes.All.Contains(first.Subtype) && LandSubtypes.All.Contains(second.Subtype)
                 && first.Subtype != second.Subtype ? new(mana, ActivationCondition: condition) : null;
         }

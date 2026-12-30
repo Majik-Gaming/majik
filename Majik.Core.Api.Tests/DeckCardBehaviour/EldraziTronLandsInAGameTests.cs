@@ -19,6 +19,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// Souls and Sanctum of Ugin.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("The stock Eldrazi Tron lands pay their deck's printed colorless costs together.")]
 public sealed class EldraziTronLandsInAGameTests
 {
     private static string[] Wastes(int n) => Enumerable.Repeat("Wastes", n).ToArray();
