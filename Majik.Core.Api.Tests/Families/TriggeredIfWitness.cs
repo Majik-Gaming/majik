@@ -32,6 +32,9 @@ internal static partial class TriggeredIfWitness
 
     private const string Greatest = "you control the artifact with the greatest mana value or tied for the greatest mana value";
     private const string NoTappedLands = "you control no tapped lands";
+    private const string GainedLife = "you gained life this turn";
+    private const string LostLife = "you lost life this turn";
+    private const string GainedAndLostLife = "you gained and lost life this turn";
 
     /// <summary>"N or more" of a thing; <see cref="Things"/> lists each thing the words allow ("artifact or
     /// enchantment").</summary>
@@ -47,6 +50,7 @@ internal static partial class TriggeredIfWitness
         NoManaSpentConditionGame.IsWording(condition) ||
         condition is Kicked or EntrantNamesConditionGame.Text or JoinedConditionGame.Desert or OpponentLostLifeConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest or NoTappedLands
+        || condition is GainedLife or LostLife or GainedAndLostLife
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
         || DeclaredAttackersAgainstYouConditionGame.Minimum(condition) > 0
         || TotalPower().IsMatch(condition) || Read(condition) is not null || PlayerCountConditionGame.Expect(condition) is not null
@@ -140,6 +144,11 @@ internal static partial class TriggeredIfWitness
             GraveyardCountArrangement.Enable(game, you, graveyard);
         else if (condition == OpponentLostLifeConditionGame.Text)
             new OpponentLostLifeConditionGame().Set(game, you, condition, met: true);
+        else if (condition is GainedLife or LostLife or GainedAndLostLife)
+        {
+            if (condition is GainedLife or GainedAndLostLife) you.GainLife(1);
+            if (condition is LostLife or GainedAndLostLife) you.LoseLife(1);
+        }
         else if (condition == JoinedConditionGame.Desert)
             game.Place(you, "Sunscorched Desert", ZoneType.Graveyard);
         else if (TapStatus(condition) is { } tapped)
@@ -169,6 +178,18 @@ internal static partial class TriggeredIfWitness
         if (condition == OpponentLostLifeConditionGame.Text)
         {
             Assert.Equal(new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.OpponentLifeLost), 1), frame.If);
+            return;
+        }
+        if (condition is GainedLife or LostLife or GainedAndLostLife)
+        {
+            var gained = new ConditionDef.CountAtLeast(new QuantityDef.LifeGainedThisTurn(), 1);
+            var lost = new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.YourLifeLost), 1);
+            Assert.Equal<ConditionDef>(condition switch
+            {
+                GainedLife => gained,
+                LostLife => lost,
+                _ => new ConditionDef.Joined(gained, lost, Either: false),
+            }, frame.If);
             return;
         }
         if (condition == JoinedConditionGame.Desert)

@@ -175,7 +175,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     /// <summary>A source of the kind the words speak of, with the one ability.</summary>
     internal static async Task Play(TestGame game, TriggeredWords words, TriggeredAbilityDef? ability,
-        bool sourceLeaves = false, int seats = 2)
+        bool sourceLeaves = false, int seats = 2, bool entryReplacedWithTapped = false)
     {
         var you = game.Alice;
         var excludedSelf = words.Optional && TriggeredLineGames.EntryOf(words.Trigger) is
@@ -184,7 +184,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         // The bounded sweep witness needs a source outside its group. Self-exile has a separate duration game.
         var mana = words is { WhileSource: true, Own: GroupRemovalEffectGame } ? "{6}" : "";
         // CR 303.4m, 301.5f: "enchanted" and "equipped creature" are what the source is attached to, whatever its subtype.
-        var definition = words.UpkeepIf is not null || words.SelfEntryMinimumPower is not null
+        var definition = words.EntersUntapped ? CardDefinition.Land("Fixture Source")
+            : words.UpkeepIf is not null || words.SelfEntryMinimumPower is not null
             ? CardDefinition.Enchantment("Fixture Source", "")
             : words.Subject is "equipped creature" or "enchanted creature"
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
@@ -193,7 +194,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var card = (Card)DefinitionBuild.Build(definition.Build(), you);
         if (words.EntersItself || excludedSelf is not null)
         {
-            await TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null, sourceLeaves);
+            await TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null,
+                sourceLeaves, entryReplacedWithTapped: entryReplacedWithTapped);
             return;
         }
         var source = (Permanent)game.Place(you, card);
@@ -1227,14 +1229,15 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             source.Zone.Should().Be(ZoneType.Exile);
         }
 
-        // CR 614.12, 603.6a: an entry replaced by a tapped one is still an entry, and still triggers.
+        // CR 614.12, 603.6a: an entry replaced by a tapped one still triggers an unqualified entry ability.
         foreach (var reading in proof.PoolReadings.Where(r => proof.PartitionOf(r) == Enters))
         {
             using var game = Table.New(deck: ScenarioKit.Library);
             await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
             EntersTapped(game, game.Alice);
             var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
-            await TriggeredLineProof.Play(game, words, TriggeredLineFamily.Frame(reading));
+            await TriggeredLineProof.Play(game, words, TriggeredLineFamily.Frame(reading),
+                entryReplacedWithTapped: words.EntersUntapped);
         }
 
         // Doubling Season again: the entry and the attack are two firings, each doubled where it places counters, and a

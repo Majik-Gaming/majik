@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -20,7 +21,8 @@ internal static class LandAndTurnFactTriggerCardGame
                 new[] { "Plains", "Island", "Swamp", "Mountain", "Forest" }
                     .Single(type => card.TypeLine?.EndsWith(" " + type, StringComparison.Ordinal) == true));
 
-    internal static Func<Task>? PlanFixture(TestGame game, TriggeredAbilityDef printed, TriggeredAbilityDef? installed)
+    internal static Func<Task>? PlanFixture(TestGame game, TriggeredAbilityDef printed, TriggeredAbilityDef? installed,
+        bool doubled = false, bool sourceLeaves = false)
     {
         const string name = "Fixture Source";
         var table = Table.Of(game);
@@ -38,20 +40,30 @@ internal static class LandAndTurnFactTriggerCardGame
         }
 
         return Plan(game, table, printed, () => (Permanent)game.Enter(table.You, Build()),
-            () => (Permanent)game.Place(table.You, Build()), () => "Forest");
+            () => (Permanent)game.Place(table.You, Build()), () => "Forest", doubled, sourceLeaves);
     }
 
     private static Func<Task>? Plan(TestGame game, Table table, TriggeredAbilityDef printed,
-        Func<Permanent> enter, Func<Permanent> put, Func<string> basicType) =>
-        (printed.When, printed.If, printed.Effect) switch
+        Func<Permanent> enter, Func<Permanent> put, Func<string> basicType,
+        bool doubled = false, bool sourceLeaves = false)
+    {
+        if (printed.Effect is EffectDef.CreateCreatureTokens tokens)
+        {
+            if (printed.When is TriggerDef.ObjectEnters { OrSelf: true }
+                && printed.If is ConditionDef.CountAtLeast
+                    { Count: QuantityDef.InView { Expression: Quantity.DistinctOf }, Minimum: var count })
+                return () => DistinctLands(game, table, enter, count, tokens, doubled, sourceLeaves);
+            if (printed.When is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: 2 } && tokens.MayAttachEquipment)
+                return () => AttachAfterSecondCast(game, table, put, tokens, doubled, sourceLeaves);
+        }
+        if (doubled || sourceLeaves) return null;
+
+        return (printed.When, printed.If, printed.Effect) switch
         {
             (TriggerDef.EntersSelf { Untapped: true, PrintedReference: "this land" }, _,
                 EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens or EffectDef.ReturnFromGraveyard
                     or EffectDef.PutCounters)
                 => () => UntappedEntry(game, table, enter, basicType(), printed),
-            (TriggerDef.ObjectEnters { OrSelf: true },
-                ConditionDef.CountAtLeast { Count: QuantityDef.InView { Expression: Quantity.DistinctOf }, Minimum: var count },
-                EffectDef.CreateCreatureTokens tokens) => () => DistinctLands(game, table, enter, count, tokens),
             (TriggerDef.YourStep { Step: StepStateType.End }, ConditionDef.CountAtLeast { Count: QuantityDef.LifeGainedThisTurn },
                 EffectDef.LoseLife { Amount: QuantityDef.Fixed amount }) => () => EndStep(game, table, put, amount.Value, null),
             (TriggerDef.YourStep { Step: StepStateType.End },
@@ -69,15 +81,13 @@ internal static class LandAndTurnFactTriggerCardGame
             (TriggerDef.YourStep { Step: StepStateType.End }, ConditionDef.Joined { Either: false,
                 Left: ConditionDef.CountAtLeast { Count: QuantityDef.LifeGainedThisTurn },
                 Right: ConditionDef.CountAtLeast { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.YourLifeLost } } },
-                EffectDef.CreateCreatureTokens tokens) => () => EndStep(game, table, put, 0, tokens),
+                EffectDef.CreateCreatureTokens bat) => () => EndStep(game, table, put, 0, bat),
             (TriggerDef.YourStep { Step: StepStateType.Upkeep },
                 ConditionDef.YouControlAtLeast { Count: var plains, Filter: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Plains } },
                 EffectDef.ReturnFromGraveyard { To: ReturnTo.Battlefield }) => () => UpkeepReturn(game, table, put, plains),
-            (TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: 2 }, _,
-                EffectDef.CreateCreatureTokens { MayAttachEquipment: true } tokens)
-                => () => AttachAfterSecondCast(game, table, put, tokens),
             _ => null,
         };
+    }
 
     private static async Task UntappedEntry(TestGame game, Table table, Func<Permanent> enter, string subtype, TriggeredAbilityDef printed)
     {
@@ -102,13 +112,16 @@ internal static class LandAndTurnFactTriggerCardGame
         else Assert.Same(target, table.You.Zones.Library.GetCards().First());
     }
 
-    private static async Task DistinctLands(TestGame game, Table table, Func<Permanent> enter, int count, EffectDef.CreateCreatureTokens tokens)
+    private static async Task DistinctLands(TestGame game, Table table, Func<Permanent> enter, int count,
+        EffectDef.CreateCreatureTokens tokens, bool doubled, bool sourceLeaves)
     {
         var lands = new[] { "Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes", "Darksteel Citadel" };
-        foreach (var land in lands.Take(count - 1)) game.Place(table.You, land);
-        enter();
+        // CR 603.4: the seven names still have to be there when the trigger resolves without its source.
+        foreach (var land in lands.Take(sourceLeaves ? count : count - 1)) game.Place(table.You, land);
+        var source = enter();
+        if (sourceLeaves) game.Leave(source, ZoneType.Exile);
         await game.ResolveAsync();
-        CheckTokens(game, table, tokens);
+        CheckTokens(game, table, tokens, doubled);
     }
 
     private static async Task EndStep(TestGame game, Table table, Func<Permanent> put, int opponentLoss, EffectDef.CreateCreatureTokens? tokens)
@@ -174,33 +187,50 @@ internal static class LandAndTurnFactTriggerCardGame
         Assert.Equal(ZoneType.Battlefield, target.Zone);
     }
 
-    private static async Task AttachAfterSecondCast(TestGame game, Table table, Func<Permanent> put, EffectDef.CreateCreatureTokens tokens)
+    private static async Task AttachAfterSecondCast(TestGame game, Table table, Func<Permanent> put,
+        EffectDef.CreateCreatureTokens tokens, bool doubled, bool sourceLeaves)
     {
         var source = put();
         game.SetTurn(table.You);
-        game.Script(table.You).QueueYesNo(true);
-        for (var i = 0; i < 2; i++)
+        var first = game.Place(table.You, "Memnite", ZoneType.Hand);
+        Assert.True(await game.CastAsync(table.You, first));
+        await game.ResolveAsync();
+        Assert.DoesNotContain(table.You.Zones.Battlefield.GetCards(),
+            card => card is Permanent { IsToken: true } token && token.IsEffectivelyCreature());
+        Assert.Null(source.AttachedTo);
+
+        var second = game.Place(table.You, "Ornithopter", ZoneType.Hand);
+        Assert.True(await game.CastAsync(table.You, second));
+        ICard? chosen = null;
+        if (sourceLeaves) game.Leave(source, ZoneType.Exile);
+        else
         {
-            var spell = game.Place(table.You, "Memnite", ZoneType.Hand);
-            Assert.True(await game.CastAsync(table.You, spell));
-            await game.ResolveAsync();
-            if (i == 0) Assert.Null(source.AttachedTo);
+            game.Script(table.You).QueueYesNo(true);
+            if (doubled) game.Script(table.You).QueueFromBattlefield(options => chosen = options[1]);
         }
-        var token = CheckTokens(game, table, tokens);
-        Assert.Same(token, source.AttachedTo);
+        await game.ResolveAsync();
+
+        var created = CheckTokens(game, table, tokens, doubled);
+        if (sourceLeaves) Assert.Null(source.AttachedTo);
+        else Assert.Same(chosen ?? Assert.Single(created), source.AttachedTo);
     }
 
-    private static Permanent CheckTokens(TestGame game, Table table, EffectDef.CreateCreatureTokens printed)
+    private static Permanent[] CheckTokens(TestGame game, Table table, EffectDef.CreateCreatureTokens printed, bool doubled = false)
     {
-        var token = Assert.Single(table.You.Zones.Battlefield.GetCards().OfType<Permanent>(),
-            card => card.IsToken && printed.Subtypes.All(card.HasSubtype));
-        Assert.Equal((printed.Power, printed.Toughness), token.PrintedPowerToughness);
-        Assert.Equal(printed.Colors.Order(), token.GetEffectiveColors().Order());
-        Assert.Equal(printed.Keywords.Order(StringComparer.OrdinalIgnoreCase),
-            game.Services.Effects.Compute(token).Keywords.AsEnumerable().Order(StringComparer.OrdinalIgnoreCase),
-            StringComparer.OrdinalIgnoreCase);
+        var created = table.You.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Where(card => card.IsToken && card.IsEffectivelyCreature()).ToArray();
+        Assert.Equal(Assert.IsType<QuantityDef.Fixed>(printed.Count).Value * (doubled ? 2 : 1), created.Length);
+        foreach (var token in created)
+        {
+            Assert.All(printed.Subtypes, kind => Assert.True(token.HasSubtype(kind)));
+            Assert.Equal((printed.Power, printed.Toughness), token.PrintedPowerToughness);
+            Assert.Equal(printed.Colors.Order(), token.GetEffectiveColors().Order());
+            Assert.Equal(printed.Keywords.Order(StringComparer.OrdinalIgnoreCase),
+                token.AbilitiesOnUpFace.Select(KeywordAbility.NameOf).OfType<string>().Order(StringComparer.OrdinalIgnoreCase),
+                StringComparer.OrdinalIgnoreCase);
+        }
         Assert.All(game.Players.Where(seat => seat != table.You),
             seat => Assert.DoesNotContain(seat.Zones.Battlefield.GetCards(), card => card is Permanent { IsToken: true }));
-        return token;
+        return created;
     }
 }
