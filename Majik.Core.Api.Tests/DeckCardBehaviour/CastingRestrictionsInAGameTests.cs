@@ -29,8 +29,7 @@ public sealed class CastingRestrictionsInAGameTests
         "Swamp", "Swamp", "Swamp", "Mountain", "Mountain", "Plains", "Plains", "Plains", "Plains", "Forest", "Forest", "Island", "Island",
     ];
 
-    /// <summary>What a seat could cast at one priority: card name (a split
-    /// card goes by its left half) to the cast option ids offered.</summary>
+    /// <summary>What a seat could cast at one priority, by physical card name.</summary>
     private sealed class Offers(Dictionary<string, List<string>> byName)
     {
         public bool Has(string name) => byName.ContainsKey(name);
@@ -40,7 +39,8 @@ public sealed class CastingRestrictionsInAGameTests
         {
             var cards = new[] { t.Alice, t.Bob }
                 .SelectMany(p => p.Zones.Hand.GetCards().Concat(p.Zones.Graveyard.GetCards()))
-                .ToDictionary(c => c.InstanceId, c => Majik.Core.Game.SplitCards.PrintedName(c));
+                .ToDictionary(c => c.InstanceId, c => Majik.Core.Game.SplitCards.For(c)?.Name
+                    ?? Majik.Core.Game.SplitCards.PrintedName(c));
             var byName = new Dictionary<string, List<string>>();
             void Add(Guid id, string? option)
             {
@@ -117,6 +117,18 @@ public sealed class CastingRestrictionsInAGameTests
         seen.Bob.Of("Wear // Tear").Should().BeEquivalentTo("split-right", "fuse");
     }
 
+    [Theory]
+    [InlineData("Wear", "split-right")]
+    [InlineData("Tear", "split-left")]
+    public async Task MeddlingMage_BlocksOnlyWaysWithTheNamedHalf(string named, string allowed)
+    {
+        var seen = await AfterCasting("Meddling Mage",
+            new Seat(Battlefield: ["Memnite", "Glorious Anthem"]),
+            new Seat(Hand: ["Wear // Tear"]), named);
+
+        seen.Bob.Of("Wear // Tear").Should().Equal(allowed);
+    }
+
     [Fact]
     public async Task VoidWinnower_OpponentsCannotBlockWithEvenManaValueCreatures()
     {
@@ -190,7 +202,7 @@ public sealed class CastingRestrictionsInAGameTests
             new Seat(Hand: ["Beck // Call"]));
 
         // Beck {G}{U} is 2; Call {4}{W}{U} is 6; fused they are 8 (CR 709.3a, 709.4d).
-        seen.Bob.Of("Beck").Should().Equal("split-left");
+        seen.Bob.Of("Beck // Call").Should().Equal("split-left");
     }
 
     // ── Drannith Magistrate, Grafdigger's Cage: cast zones ──────────────

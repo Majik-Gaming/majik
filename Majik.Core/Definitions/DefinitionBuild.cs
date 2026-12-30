@@ -93,10 +93,9 @@ public static class DefinitionBuild
             ?? throw new NotSupportedException($"{definition.Name}: the {definition.Layout} layout has no handler yet.");
         if (definition.Faces.Count != expectedFaces)
             throw new NotSupportedException($"{definition.Name}: {definition.Layout} needs {expectedFaces} printed faces.");
-        var split = definition.Layout == Layout.Split ? SplitCards.Named(definition.Name) : null;
         if (definition.Layout == Layout.Split && (!definition.HasSplitSpellFaces
-            || split is { Aftermath: true }
-            || definition.HasFuseKeyword && (split is not { Fuse: true } || !definition.HasFusableSpellFaces)))
+            || SplitCards.Named(definition.Name) is { Aftermath: true }
+            || definition.HasFuseKeyword && !definition.HasFusableSpellFaces))
             throw new NotSupportedException($"{definition.Name}: the split definition has unsupported halves or cast ways.");
         if (definition.Layout == Layout.Meld ? definition.Meld?.Includes(definition.Name) != true : definition.Meld is not null)
             throw new NotSupportedException(
@@ -113,7 +112,7 @@ public static class DefinitionBuild
         var printedSections = PrintedClassAndCaseFaces.CanRead(definition);
         if (printedSections) definition = PrintedClassAndCaseFaces.Read(definition);
         var front = definition.Faces[0].Printed;
-        var card = DeckCardShellBuilder.Shell(front,
+        var card = DeckCardShellBuilder.Shell(definition.Layout == Layout.Split ? front with { Name = definition.Name } : front,
             DeckCardShellBuilder.PickPrimaryType(front.Types) ?? front.Types[0], requireStats: true);
         var owner = context.Owner;
         card.SetOwner(owner);
@@ -126,7 +125,7 @@ public static class DefinitionBuild
             Changeling.Define(card);
 
         if (expectedFaces == 2 || definition.Layout == Layout.Meld) card.PrintedDefinition = definition;
-        if (split is not null) card.SetSplitCard(split);
+        if (definition.Layout == Layout.Split) card.SetSplitCard(SplitCards.FromDefinition(definition));
         // Which face is up. A modal card carries no way to cast or play its back from here (#5485).
         if (definition.Layout == Layout.ModalDfc)
             card.MdfcState = new MdfcState(front.Name, definition.Faces[1].Printed.Name);

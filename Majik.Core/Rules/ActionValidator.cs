@@ -55,7 +55,7 @@ public class ActionValidator
         // CR 601.3e / 709.3a / 716.3a — whether a spell may be cast is judged
         // on the characteristics of the spell as it would be cast (a split
         // card's half, an adventure, a back face), not the card's.
-        using var asCast = ReadAsSpell(action.Card, action.Face);
+        using var asCast = ReadAsSpell(action.Card, action.Face, action.AlternativeCost);
         var minimumX = 0;
         return CheckCastTimingGates(action)
             ?? CheckCastZoneGates(action)
@@ -65,8 +65,8 @@ public class ActionValidator
             ?? ValidationResult.Valid(minimumX);
     }
 
-    private static IDisposable? ReadAsSpell(ICard? card, SpellFace? face) =>
-        card is Card concrete && (face ?? CastFaces.For(card, alternativeCost: null)) is { } spell
+    private static IDisposable? ReadAsSpell(ICard? card, SpellFace? face, IAlternativeCost? alternative) =>
+        card is Card concrete && (face ?? CastFaces.For(card, alternative)) is { } spell
             ? concrete.ReadAsFace(spell)
             : null;
 
@@ -635,7 +635,7 @@ public class CastSpellAction : PlayerAction
     /// CR 709.3a / 712 / 716.3b — the spell this cast would put on the stack,
     /// when it is not the card's printed one (a split card's right half or both
     /// halves, an adventure, a back face). Null: as
-    /// <see cref="CastFaces.For"/> reads a cast with no face chosen.
+    /// <see cref="CastFaces.For"/> reads the announced cast way.
     /// </summary>
     public SpellFace? Face { get; init; }
 

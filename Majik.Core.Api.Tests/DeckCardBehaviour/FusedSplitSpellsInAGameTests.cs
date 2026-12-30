@@ -44,6 +44,36 @@ public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? outp
     public static bool Plays(CardEntity card, PrintedLine line) =>
         NamedCardFactory.DeclaredDefinitionOf(card.Name) is { HasFusableSpellFaces: true };
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FacadeDeckPreservesBothFacesOfACompleteOrLegacyRow(bool legacy)
+    {
+        var pool = EmbeddedCardRepository.Shared;
+        var row = pool.GetByName(Wear)!;
+        var repo = legacy ? new EmbeddedCardRepository(() =>
+            [new CardEntity { Name = row.Name, TypeLine = "Card" },
+                .. pool.GetByNames(["Wastes", "Mountain", "Plains", "Mind Stone", "Glorious Anthem"])]) : pool;
+        var table = LiveTable.CreateWithRepository(repo,
+            new Seat(Hand: [Wear], Battlefield: ["Mountain", "Mountain", "Plains"]),
+            new Seat(Battlefield: ["Mind Stone", "Glorious Anthem"]));
+        using var facade = table.Facade;
+        var card = table.In(table.Alice, ZoneType.Hand, Wear);
+        var artifact = table.In(table.Bob, ZoneType.Battlefield, "Mind Stone");
+        var enchantment = table.In(table.Bob, ZoneType.Battlefield, "Glorious Anthem");
+        Assert.Equal(Wear, SplitCards.PrintedName(card));
+        Assert.Equal(new[] { "Wear", "Tear" }, CardNames.Of(card));
+        table.PreferTargets.AddRange([artifact.InstanceId, enchantment.InstanceId]);
+        var cast = false;
+
+        await table.RunAsync(prompt => OrdinarySplitSpellsInAGameTests.Offer(prompt, card, CastOptions.FuseId, ref cast));
+
+        Assert.Empty(table.Problems);
+        Assert.True(cast);
+        Assert.Equal(ZoneType.Graveyard, artifact.Zone);
+        Assert.Equal(ZoneType.Graveyard, enchantment.Zone);
+    }
+
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [InlineData(Wear)]
@@ -337,6 +367,65 @@ public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? outp
         Assert.Equal(ZoneType.Battlefield, own.Zone);
         Assert.Equal(ZoneType.Graveyard, artifact.Zone);
         if (enchantment is not null) Assert.Equal(ZoneType.Graveyard, enchantment.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsCanFuseWhenVoidWinnowerForbidsTheLeftHalf(bool client)
+    {
+        using var game = new TestGame();
+        await game.EnterAsync(game.Bob, "Void Winnower");
+        await game.ResolveAsync();
+        var card = game.Place(game.Alice, Wear, ZoneType.Hand);
+        var artifact = game.Place(game.Bob, "Mind Stone");
+        var enchantment = game.Place(game.Bob, "Glorious Anthem");
+        game.AddMana(game.Alice, "1RW");
+        var validator = new ActionValidator();
+        var split = SplitCards.For(card)!;
+        Assert.False(validator.ValidateAction(new CastSpellAction(card, game.Alice)).IsValid);
+        foreach (var fused in new[] { false, true })
+            Assert.True(validator.ValidateAction(new CastSpellAction(card, game.Alice)
+                { AlternativeCost = new SplitCardCastCost(split, fused) }).IsValid);
+
+        IPlayerAgent agent = client
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false))
+            : new HeuristicBotAgent();
+        game.SetAgent(game.Alice, agent);
+
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await agent.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        Assert.Same(card, cast.Card);
+        Assert.True(Assert.IsType<SplitCardCastCost>(cast.AlternativeCost).Fused);
+        Assert.True(await game.ActAsync(game.Alice, cast));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, artifact.Zone);
+        Assert.Equal(ZoneType.Graveyard, enchantment.Zone);
+    }
+
+    [Fact]
+    public async Task RedSpellDiscountPricesTheTwoHalvesAndFuseSeparately()
+    {
+        using var game = new TestGame();
+        await game.EnterAsync(game.Alice, "Ruby Medallion");
+        await game.ResolveAsync();
+        var card = game.Place(game.Alice, Wear, ZoneType.Hand);
+        var artifact = game.Place(game.Bob, "Mind Stone");
+        var enchantment = game.Place(game.Bob, "Glorious Anthem");
+        game.AddMana(game.Alice, "RW");
+        var dry = new OfferDryRun(game.Context(game.Alice), game.Services.Effects);
+        var offers = CastOptions.Candidates(game.Alice, game.Context(game.Alice))
+            .Where(way => ReferenceEquals(way.Card, card))
+            .Select(dry.Offer).OfType<CastOption>().ToDictionary(way => way.Id);
+        Assert.Equal(ManaCost.Parse("R"), offers[CastOptions.SplitLeftId].ManaCost);
+        Assert.Equal(ManaCost.Parse("W"), offers[CastOptions.SplitRightId].ManaCost);
+        var fuse = offers[CastOptions.FuseId];
+        Assert.Equal(ManaCost.Parse("RW"), fuse.ManaCost);
+        game.Script(game.Alice).QueueTargets([artifact]);
+        game.Script(game.Alice).QueueTargets([enchantment]);
+
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: fuse.Alternative)));
+        Assert.Equal(2, Assert.IsType<Spell>(game.Services.Stack.Top).ManaSpent.Total);
     }
 
     [Fact]
