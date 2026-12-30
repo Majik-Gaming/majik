@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fully Grown	hash	221f90f98722711f	
+Fully Grown	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Fully Grown	1	family:ordered-steps-spell(target creature gets +3/+3 until end of turn. Put a trample counter on it)	Target creature gets +3/+3 until end of turn. Put a trample counter on it.

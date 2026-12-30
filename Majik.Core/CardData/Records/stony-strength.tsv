@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stony Strength	hash	4954de3a9641e171	
+Stony Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Stony Strength	1	family:ordered-steps-spell(put a +1/+1 counter on target creature you control. Untap that creature)	Put a +1/+1 counter on target creature you control. Untap that creature.

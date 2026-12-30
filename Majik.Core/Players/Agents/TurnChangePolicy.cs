@@ -240,10 +240,14 @@ public static class TurnChangePolicy
     public static bool ServesNow(TargetRequest request, object candidate, GameContext game) =>
         ServesNow(request, candidate, game, null);
 
-    /// <summary>Whether a bound instruction that ends at cleanup is useful now on the bot's own <paramref name="permanent"/>.
+    /// <summary>Whether a bound instruction that ends at cleanup helps an ally or kills an opponent's creature.
     /// A trigger has no later moment, like a sorcery.</summary>
     internal static bool ServesNow(TurnChange change, Permanent permanent, GameContext game)
     {
+        // CR 704.5f–g: when the shrink makes the spell worth casting, prefer a creature it kills over a mere tap.
+        if (change.LeavesTapped == true && Shrinks(change))
+            return ContextOpponents.AreOpposed(game.Self, permanent.Controller) && permanent.IsEffectivelyCreature()
+                && Dies(permanent, change.Toughness);
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
         return ServesNow(change, permanent, game, sorcery: cast is null || IsSorcery(cast));
     }

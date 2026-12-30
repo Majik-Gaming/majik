@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dauthi Warlord	hash	94a3ba3f006c4661	
+Dauthi Warlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Dauthi Soldier */1
+Dauthi Warlord	1	family:combat-keyword(shadow)	Shadow
+Dauthi Warlord	2	family:counted-size(power the number of creatures on the battlefield with shadow)	Dauthi Warlord's power is equal to the number of creatures on the battlefield with shadow.

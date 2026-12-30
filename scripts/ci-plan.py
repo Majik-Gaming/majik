@@ -38,7 +38,7 @@ WINDOWS_FILES = (
     "tools/test-slot.sh",
     "tools/test-slot-times.ps1",
     "tools/test-slot-compiler.ps1",
-    "scripts/merge-rows.py",            # test-slot.sh --guards runs its self-test,
+    "scripts/merge-rows.py",            # the suite runs its self-test, as --guards does,
     "scripts/generated-tables.tsv",     # which reads these
     "scripts/card_records.py",          # and, for its --worse case, this one
     ".gitattributes",

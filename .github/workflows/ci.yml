@@ -330,6 +330,7 @@ jobs:
 
       # The Windows host stand-in builds a small project.
       - name: Setup .NET
+        if: matrix.part == 2
         uses: actions/setup-dotnet@v6
         env:
           DOTNET_INSTALL_DIR: ${{ runner.tool_cache }}/dotnet
@@ -803,8 +804,8 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: dotnet restore ${{ matrix.target }}
 
-  # #5270: bot-server-gate runs as legs, "tests" (whole-solution build and
-  # banned-API check), "bot" (Bot.Tests but the full-game gate, split off "tests"
+  # #5270: bot-server-gate runs as legs, "tests" (whole-solution Release build),
+  # "bot" (Bot.Tests but the full-game gate, split off "tests"
   # by #6111: it was 73% of its limit) and the guards-* legs
   # (tools/test-slot.sh --guards). The full-game gate is the job above, which also
   # runs Server.Tests.
@@ -852,9 +853,9 @@ jobs:
     timeout-minutes: ${{ matrix.limit }}
     env:
       JOB_LIMIT_MIN: ${{ matrix.limit }}
-      # The `tests` and `guards-other` legs build the whole solution with the
-      # analyzers; the others only run tests (Directory.Build.props).
-      MajikSkipAnalyzers: ${{ matrix.leg != 'tests' && matrix.leg != 'guards-other' }}
+      # Analyze the whole solution once, in Debug on guards-other. The Release
+      # build still catches configuration-specific compilation errors.
+      MajikSkipAnalyzers: ${{ matrix.leg != 'guards-other' }}
     strategy:
       fail-fast: false
       matrix:
@@ -920,8 +921,8 @@ jobs:
             limit: 20
             build: Majik.Core.Tests/Majik.Core.Tests.csproj
             guards: --project Majik.Core.Tests --shard costs,engine
-          # The small projects, and the whole solution built in Debug (the
-          # other guards legs build their own project only).
+          # The small projects' guards, and the whole solution built with
+          # analyzers and the banned-API baseline report in Debug.
           - leg: guards-other
             limit: 20
             build: Majik.sln
@@ -968,15 +969,10 @@ jobs:
         # when it does not compile. Majik.Bot.Tests.Integration's tests are not
         # run here (only its guards, in the guards leg): supplementary bot-vs-bot /
         # SignalR smoke, mostly skipped, and the flake class #1731 quarantined.
-        run: dotnet build Majik.sln --configuration Release -p:BannedApiReport=true
+        run: dotnet build Majik.sln --configuration Release
 
-      - name: Banned-API baseline (every guarded project)
-        if: matrix.leg == 'tests'
-        # #4512 — as in core-tests, over the bot and all the test projects.
-        run: python3 scripts/banned-api-baseline.py --check
-
-      # The one guard that asks for or refuses [OwnCardRows], some 5 minutes into the
-      # run; its own guards leg reports near the end. The same test runs there too.
+      # Report the per-card table guard as soon as the Release build completes.
+      # Its Debug guards leg also runs it with the whole shard.
       - name: Per-card tables ([OwnCardRows])
         if: matrix.leg == 'tests'
         run: |
@@ -1017,15 +1013,24 @@ jobs:
             status=124
           else
             timeout --kill-after=20s "${left}s" bash -c '
-              env -u GITHUB_TOKEN dotnet build "$1" --configuration Debug -p:Optimize=true --nologo -v quiet || exit 1
-              shift
+              project=$1
+              leg=$2
+              shift 2
+              report=()
+              if [[ $leg == guards-other ]]; then report+=(-p:BannedApiReport=true); fi
+              env -u GITHUB_TOKEN dotnet build "$project" --configuration Debug -p:Optimize=true "${report[@]}" --nologo -v quiet || exit 1
+              banned=0  # the guards run too, so that one run names every failure
+              if [[ $leg == guards-other ]]; then
+                env -u GITHUB_TOKEN python3 scripts/banned-api-baseline.py --check --require-all || banned=1
+              fi
               if [[ $MAJIK_CI_SERVER_GC == true ]]; then
                 export DOTNET_gcServer=1
               fi
               tools/test-slot.sh --guards --no-build "$@" --configuration Debug \
                 --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none \
                 --logger trx --results-directory "$RUNNER_TEMP/trx" || exit 1
-            ' bash "${{ matrix.build }}" ${{ matrix.guards }} || status=$?
+              exit $banned
+            ' bash "${{ matrix.build }}" "${{ matrix.leg }}" ${{ matrix.guards }} || status=$?
           fi
           if [ "$status" = 124 ] || [ "$status" = 137 ]; then
             echo "::error title=guards timed out::${{ matrix.leg }} exceeded the build and test deadline. This is a timeout, not a test failure; tests that failed before it, if any, are named in the log."

@@ -33,8 +33,9 @@ public sealed class BotPlayGeneratorTests(BotPlayPoolFixture cycle) : IClassFixt
     {
         cycle.Decks.Missing.Should().BeEmpty();
         var refused = cycle.Decks.Refused.Select(r => r[..r.IndexOf(": refused at", StringComparison.Ordinal)]).ToHashSet();
-        cycle.Pool.Select(c => c.Name).Where(n => !cycle.Decks.Dealt.Contains(n) && !refused.Contains(n)).Should().BeEmpty();
-        cycle.Decks.Dealt.Where(n => CardImplementation.RefusalOf(n) is not null).Should().BeEmpty("no deck holds an unproved card");
+        var dealt = cycle.Decks.Dealt;
+        cycle.Pool.Select(c => c.Name).Where(n => !dealt.Contains(n) && !refused.Contains(n)).Should().BeEmpty();
+        dealt.Where(n => CardImplementation.RefusalOf(n) is not null).Should().BeEmpty("no deck holds an unproved card");
     }
 
     [Fact]
