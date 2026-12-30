@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wings of the Cosmos	hash	cbb0e50f94c2e716	
+Wings of the Cosmos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Wings of the Cosmos	1	family:ordered-steps-spell(target creature gets +1/+3 and gains flying until end of turn. Untap it)	Target creature gets +1/+3 and gains flying until end of turn. Untap it.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Magic Damper	hash	beff54b5b334c674	
+Magic Damper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Magic Damper	1	family:ordered-steps-spell(target creature you control gets +1/+1 and gains hexproof until end of turn. Untap it)	Target creature you control gets +1/+1 and gains hexproof until end of turn. Untap it.

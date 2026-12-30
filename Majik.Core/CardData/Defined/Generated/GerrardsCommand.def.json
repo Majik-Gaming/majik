@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "GerrardsCommand", "name": "Gerrard's Command",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

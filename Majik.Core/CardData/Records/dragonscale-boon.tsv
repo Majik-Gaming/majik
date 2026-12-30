@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragonscale Boon	hash	b05ed8ed065bc702	
+Dragonscale Boon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Instant
+Dragonscale Boon	1	family:ordered-steps-spell(put two +1/+1 counters on target creature and untap it)	Put two +1/+1 counters on target creature and untap it.

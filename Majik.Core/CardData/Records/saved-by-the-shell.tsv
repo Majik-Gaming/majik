@@ -1,0 +1,5 @@
+card	line	proved by	text
+Saved by the Shell	hash	ca9cef4f3d992584	
+Saved by the Shell	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Saved by the Shell	1	family:own-spell-cost(This spell costs {1} less to cast if you control a Turtle.)	This spell costs {1} less to cast if you control a Turtle.
+Saved by the Shell	2	family:ordered-steps-spell(put a +1/+1 counter on target creature you control. It gains trample; hexproof; and indestructible until end of turn)	Put a +1/+1 counter on target creature you control. It gains trample, hexproof, and indestructible until end of turn.

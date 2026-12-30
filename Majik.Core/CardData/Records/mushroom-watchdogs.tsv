@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mushroom Watchdogs	hash	8f133820e37de095	
+Mushroom Watchdogs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Dog 2/2
+Mushroom Watchdogs	1	family:joined-activation(;Sacrifice a Food: Put a +1/+1 counter on this creature. It gains vigilance until end of turn. Activate only as a sorcery.)	Sacrifice a Food: Put a +1/+1 counter on this creature. It gains vigilance until end of turn. Activate only as a sorcery.

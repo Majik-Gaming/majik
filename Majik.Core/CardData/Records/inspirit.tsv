@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inspirit	hash	16d004b596714ffd	
+Inspirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Inspirit	1	family:ordered-steps-spell(untap target creature. It gets +2/+4 until end of turn)	Untap target creature. It gets +2/+4 until end of turn.

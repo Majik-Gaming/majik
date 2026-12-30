@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vito's Inquisitor	hash	33ae8fc8defa182b	
+Vito's Inquisitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Vampire Knight 3/3
+Vito's Inquisitor	1	family:joined-activation(;{B}%2C Sacrifice another creature or artifact: Put a +1/+1 counter on this creature. It gains menace until end of turn.)	{B}, Sacrifice another creature or artifact: Put a +1/+1 counter on this creature. It gains menace until end of turn.

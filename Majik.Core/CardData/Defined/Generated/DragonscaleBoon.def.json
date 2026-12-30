@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DragonscaleBoon", "name": "Dragonscale Boon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 2
+        }},
+        {"effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}}, "join": "And", "subject": "It"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

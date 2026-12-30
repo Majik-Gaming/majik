@@ -231,7 +231,7 @@ public sealed class TriggeredCombatRestrictionInAGameTests
 
     [Theory]
     [InlineData("destroy target creature. It can't be blocked this turn")]
-    [InlineData("target creature gets +1/+1 until end of turn. It gains flying until end of turn")]
+    [InlineData("target creature gets +1/+1 until end of turn. It gains flying until end of combat")]
     [InlineData("tap up to two target creatures. It can't block this turn")]
     public void ATargetNeverHandsItBackToTheEvent(string words) =>
         Assert.False(TriggerProductGame.Allowed("Whenever another creature you control enters", words));
