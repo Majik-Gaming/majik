@@ -814,6 +814,7 @@ jobs:
       guards-api-deck-whole-cards: ${{ steps.guards.outputs.guards-api-deck-whole-cards }}
       guards-api-families-audit: ${{ steps.guards.outputs.guards-api-families-audit }}
       guards-api-families-products: ${{ steps.guards.outputs.guards-api-families-products }}
+      guards-api-families-trigger-lines: ${{ steps.guards.outputs.guards-api-families-trigger-lines }}
       guards-api-families-other: ${{ steps.guards.outputs.guards-api-families-other }}
       guards-api-rest: ${{ steps.guards.outputs.guards-api-rest }}
       guards-core-cards: ${{ steps.guards.outputs.guards-core-cards }}
@@ -859,10 +860,17 @@ jobs:
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard families-audit
+          # The trigger product alone, and the proofs of the trigger lines: as
+          # one leg they took 17 of 20 min (2026-12-30) and were then cut at the
+          # deadline. The product grows with every new event and instruction.
           - leg: guards-api-families-products
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard families-products
+          - leg: guards-api-families-trigger-lines
+            limit: 20
+            build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+            guards: --project Majik.Core.Api.Tests --shard families-trigger-lines
           - leg: guards-api-families-other
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
@@ -1149,7 +1157,7 @@ jobs:
           echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
           all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
           [ "$WINDOWS" != true ] || all_passed "$WINDOWS_RESULTS" 2
-          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 5 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 13
+          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 5 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 14
 
       - uses: actions/checkout@v7
         if: failure() || cancelled()
