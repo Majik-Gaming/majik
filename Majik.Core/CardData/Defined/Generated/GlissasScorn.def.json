@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GlissasScorn", "name": "Glissa's Scorn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "LoseLife", "who": "You", "amount": 1}
+      },
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }]
+    }
+  }]}
+}

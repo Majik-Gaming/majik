@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Pongify", "name": "Pongify",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}, "cantBeRegenerated": true},
+        "rider": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+          "colors": ["Green"], "subtypes": ["Ape"], "keywords": []
+        }
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

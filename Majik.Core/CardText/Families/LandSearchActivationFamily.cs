@@ -234,6 +234,7 @@ internal static class LandSearchSource
             set.Add($"UntapFoundIf = new ConditionDef.YouControlAtLeast({DefinitionLiterals.Number(lands.Count)}, {filter})");
         }
         if (search.SaysCard) set.Add("SaysCard = true");
+        if (search.May) set.Add("May = true");
         if (search.TheCardOnTop) set.Add("TheCardOnTop = true");
         if (search.Zones != Zones.SearchZones.Library)
             set.Add(search.Zones == (Zones.SearchZones.Library | Zones.SearchZones.Graveyard)

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "AssassinsTrophy", "name": "Assassin's Trophy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "OntoTheBattlefield", "may": true
+        }
+      },
+      "targets": [{
+        "description": "target permanent an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject", "ControlledByAnOpponent"
+        ]}}
+      }]
+    }
+  }]}
+}

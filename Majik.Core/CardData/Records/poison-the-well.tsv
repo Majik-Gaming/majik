@@ -1,0 +1,4 @@
+card	line	proved by	text
+Poison the Well	hash	ce1c34bdb8e9a7c4	
+Poison the Well	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B/R}{B/R} Sorcery
+Poison the Well	1	family:target-controller-spell(damage;destroy target land. Poison the Well deals 2 damage to that land's controller)	Destroy target land. Poison the Well deals 2 damage to that land's controller.
