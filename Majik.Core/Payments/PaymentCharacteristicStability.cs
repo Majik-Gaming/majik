@@ -235,7 +235,7 @@ internal static class PaymentCharacteristicStability
             ObjectFilter.DevotionBelow devotion => departures!.Any(card => ContributesDevotion(card, you, devotion)),
             // CR 601.2h. A departing card can add itself to the graveyard the filter counts.
             ObjectFilter.GraveyardQuantity count => SelectorVaries(count.Condition.Cards, null, you),
-            ObjectFilter.WithAttached or ObjectFilter.IsTheAttachedHost
+            ObjectFilter.WithAttached or ObjectFilter.IsModified or ObjectFilter.IsTheAttachedHost
                 or ObjectFilter.SourceIsAttached or ObjectFilter.SharesTypeWithHost => true,
             _ => false,
         };

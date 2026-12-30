@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shared Triumph	hash	35bbe87324182277	
+Shared Triumph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Shared Triumph	1	family:as-enters-choice(a creature type;this enchantment)	As this enchantment enters, choose a creature type.
+Shared Triumph	2	family:static-bonus(group-clause Creatures of the chosen type get +1/+1.)	Creatures of the chosen type get +1/+1.

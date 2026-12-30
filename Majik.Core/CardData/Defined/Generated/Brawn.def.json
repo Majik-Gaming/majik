@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Brawn", "name": "Brawn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Incarnation"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "GraveyardCreatureKeywordGrantDef", "landType": "Forest", "keywordName": "Trample"}
+    ]
+  }]}
+}

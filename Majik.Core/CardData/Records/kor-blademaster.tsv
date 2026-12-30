@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kor Blademaster	hash	d79f4a7947ea7e8e	
+Kor Blademaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kor Warrior 1/1
+Kor Blademaster	1	family:combat-keyword(double strike)	Double strike
+Kor Blademaster	2	family:static-bonus(group-clause Equipped Warriors you control have double strike.)	Equipped Warriors you control have double strike.

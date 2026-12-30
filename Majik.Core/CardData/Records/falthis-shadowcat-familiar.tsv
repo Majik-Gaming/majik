@@ -1,0 +1,5 @@
+card	line	proved by	text
+Falthis, Shadowcat Familiar	hash	bcfee91d731a1e2e	
+Falthis, Shadowcat Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Nightmare Cat 2/2
+Falthis, Shadowcat Familiar	1	family:static-bonus(group-clause Commanders you control have menace and deathtouch.)	Commanders you control have menace and deathtouch.
+Falthis, Shadowcat Familiar	2	family:partner(this)	Partner

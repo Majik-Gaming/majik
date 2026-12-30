@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 
@@ -6,7 +7,7 @@ namespace Majik.Core.CardText.Families;
 
 public sealed partial class StaticBonusFamily
 {
-    private const string LiveGroupPrefix = "group-clause ";
+    internal const string LiveGroupPrefix = "group-clause ";
 
     private LineReading? ReadLiveGroup(string line, CardEntity card)
     {
@@ -20,6 +21,9 @@ public sealed partial class StaticBonusFamily
             ? MarkLiveGroupName(line, card) : (line, null);
         if (marked.StartsWith("When ", StringComparison.Ordinal) || marked.StartsWith("Whenever ", StringComparison.Ordinal)
             || marked.Contains(':')) return null;
+        if (marked.Contains(". As long as ", StringComparison.Ordinal)
+            && StaticClause.ReadChosenContinuation(marked) is not null && HasItsChoice(card, marked))
+            return new LineReading(Name, LiveGroupPrefix + marked.Replace(",", "%2C", StringComparison.Ordinal), Self: printedSelf);
         if (StaticClause.ReadGroupBonus(marked) is not { } clause || clause.Printed != marked
             || !HasItsChoice(card, marked)) return null;
         var writer = new DefinitionSourceWriter(card.Name);
@@ -49,8 +53,26 @@ public sealed partial class StaticBonusFamily
         return (marked, printedSelf);
     }
 
-    private static StaticClause.GroupBonus? ParseLiveGroup(string parameters) =>
-        StaticClause.ReadGroupBonus(parameters[LiveGroupPrefix.Length..].Replace("%2C", ",", StringComparison.Ordinal));
+    internal static string LiveGroupWords(string parameters) =>
+        parameters[LiveGroupPrefix.Length..].Replace("%2C", ",", StringComparison.Ordinal);
+
+    private static StaticClause.GroupBonus? ParseLiveGroup(string parameters)
+    {
+        var line = LiveGroupWords(parameters);
+        return StaticClause.ReadGroupBonus(line) ?? StaticClause.ReadChosenContinuation(line)?.First;
+    }
+
+    private static AbilitySourceCall? WriteGuardedGroup(GroupBonusWithConditionalKeywordsDef group, string cardName)
+    {
+        var writer = new DefinitionSourceWriter(cardName);
+        if (WriteLiveGroupFilter(group.Members, grantsKeywords: true, writer) is not { } members
+            || writer.Filter(group.Guard) is not { } guard
+            || !group.Keywords.All(keyword => keyword.Value is null && IsReadKeyword(SliceInfo.Lower(keyword.Name)))) return null;
+        var keywords = string.Join(", ", group.Keywords.Select(keyword => $"new AbilityDef.Keyword({DefinitionLiterals.Literal(keyword.Name)})"));
+        return AbilitySourceCall.Needing($"WithAbility(new GroupBonusWithConditionalKeywordsDef({members}, "
+            + $"{DefinitionLiterals.Number(group.Power)}, {DefinitionLiterals.Number(group.Toughness)}, {guard}, Seq.Of({keywords})))",
+            ["Majik.Core.Definitions", "Majik.Core.Layers", .. writer.Namespaces]);
+    }
 
     private static string? WriteLiveGroupFilter(ObjectFilter filter, bool grantsKeywords, DefinitionSourceWriter writer)
     {

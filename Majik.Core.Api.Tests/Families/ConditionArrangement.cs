@@ -118,6 +118,13 @@ internal static class ConditionArrangement
                     && bearer.Controller == player && bearer.HasType(type.Type);
                 var needed = several.Count - (includesSource ? 1 : 0);
                 return Leaving(game, [.. Enumerable.Range(0, needed).Select(_ => Make(game, player, several.Matching))]);
+            case ObjectFilter.IsModified:
+                using (game.Game.EnterScope()) bearer.Counters.Add(CounterType.Charge, 1);
+                return () =>
+                {
+                    using var scope = game.Game.EnterScope();
+                    bearer.Counters.Remove(CounterType.Charge, 1);
+                };
             case ObjectFilter.WithAttached worn:
                 var attachment = Make(game, player, worn.Attachment);
                 using (game.Game.EnterScope()) attachment.AttachTo(bearer);

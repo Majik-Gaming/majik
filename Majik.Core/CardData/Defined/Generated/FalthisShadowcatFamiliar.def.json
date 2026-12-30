@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "FalthisShadowcatFamiliar", "name": "Falthis, Shadowcat Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Nightmare", "Cat"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsCommander", "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Menace"},
+          {"$type": "Keyword", "name": "Deathtouch"}
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Keyword", "name": "Partner"}
+    ]
+  }]}
+}

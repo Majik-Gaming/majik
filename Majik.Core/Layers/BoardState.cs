@@ -17,6 +17,7 @@ public sealed class BoardState
 {
     private readonly Dictionary<ObjectRef, int> _index;
     private int[][]? _byZone;
+    private ILookup<ObjectRef, int>? _attachments;
 
     public BoardState(IEnumerable<BoardObject> objects, IEnumerable<BoardPlayer> players)
     {
@@ -62,6 +63,20 @@ public sealed class BoardState
         var indexes = IndexesIn(ZoneType.Battlefield);
         return ProspectiveEntry is { } entry && indexes.Length > 0 && Objects[indexes[^1]].Ref == entry
             ? indexes.AsSpan(0, indexes.Length - 1) : indexes;
+    }
+
+    internal IEnumerable<int> AttachmentsOf(ObjectRef bearer)
+    {
+        _attachments ??= IndexAttachments();
+        return _attachments[bearer];
+    }
+
+    private ILookup<ObjectRef, int> IndexAttachments()
+    {
+        var links = new List<(ObjectRef Bearer, int Index)>();
+        foreach (var index in ExistingBattlefield())
+            if (Objects[index].AttachedTo is { } bearer) links.Add((bearer, index));
+        return links.ToLookup(link => link.Bearer, link => link.Index);
     }
 
     // The payment removes these objects from their original zones. Their new

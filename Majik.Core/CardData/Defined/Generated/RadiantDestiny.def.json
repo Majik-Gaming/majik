@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RadiantDestiny", "name": "Radiant Destiny",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Ascend"},
+      {"$type": "AsEntersChoiceDef", "slot": "CreatureType"},
+      {"$type": "GroupBonusWithConditionalKeywordsDef",
+        "members": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou", "HasChosenCreatureType"
+        ]},
+        "power": 1, "toughness": 1, "guard": "YouHoldTheBlessing",
+        "keywords": [{"name": "Vigilance"}]
+      }
+    ]
+  }]}
+}

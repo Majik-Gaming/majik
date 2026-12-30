@@ -381,7 +381,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
 
     public Task<CombatPlan> DeclareAttackersAsync(GameContext ctx, IReadOnlyList<Permanent> eligibleAttackers, CancellationToken ct = default)
         => WrapAsync(() => Majik.Bot.Combat.LegalAttacks.Ensure(
-            ctx, _strategy.PickAttackers(ctx, _self, Fighters(eligibleAttackers))), ct);
+            ctx, _strategy.PickAttackers(ctx, _self, Fighters(StaticCombatPolicy.SurvivingAttacks(_self, eligibleAttackers)))), ct);
 
     public Task<BlockPlan> DeclareBlockersAsync(GameContext ctx, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> eligibleBlockers, CancellationToken ct = default)
         => WrapAsync(() =>
