@@ -382,6 +382,43 @@ public sealed class NextUntapControlChangeInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task SleepTapsItsGroupTogetherAndHoldsEvenTheCreatureAlreadyTapped(int seats)
+    {
+        using var game = Table(seats);
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var giant = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var tapped = (Permanent)game.Place(game.Bob, "Runeclaw Bear");
+        var land = (Permanent)game.Place(game.Bob, "Island");
+        var other = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        tapped.Tap();
+
+        var observations = new List<(bool Bears, bool Giant)>();
+        game.Services.EventBus.Subscribe<PermanentTappedEvent>(e =>
+        {
+            if (e.Permanent == bears || e.Permanent == giant) observations.Add((bears.IsTapped, giant.IsTapped));
+        });
+
+        var sleep = game.Place(game.Alice, "Sleep", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "2UU");
+        Assert.True(await game.CastAsync(game.Alice, sleep, game.Bob));
+        await game.ResolveAsync();
+
+        Assert.Equal([(true, true), (true, true)], observations);
+        Assert.False(land.IsTapped);
+        Assert.False(other.IsTapped);
+        var newcomer = (Permanent)game.Place(game.Bob, "Wind Drake");
+        newcomer.Tap();
+        await game.RunTurnAsync(game.Bob, 2);
+        Assert.False(newcomer.IsTapped);
+        Assert.All(new[] { bears, giant, tapped }, permanent => Assert.True(permanent.IsTapped));
+        await game.RunTurnAsync(game.Bob, 2 + seats);
+        Assert.All(new[] { bears, giant, tapped }, permanent => Assert.False(permanent.IsTapped));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task ReplayingTheCastAndBothUntapStepsReturnsAnUntappedCreature(int seats)
     {
         LiveTable Start()
