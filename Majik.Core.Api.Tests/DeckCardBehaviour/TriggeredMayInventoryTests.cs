@@ -579,6 +579,18 @@ public sealed class TriggeredMayInventoryTests
     }
 
     [Fact]
+    public async Task ATokenBatchOffersAnOptionalDraw()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("Mister Fantastic, Reed Richards")!;
+        var line = Assert.Single(MayLines(card));
+        var drive = DriveFor(line);
+        Assert.Equal(Drive.TokenBatchEnters, drive);
+        var measure = await Play(card.Name, drive, card.TypeLine, ownCast: null, tapPayment: false, stationAt: null);
+        Assert.True(measure.Resolved, measure.Problems);
+        Assert.True(measure.Asked, measure.Problems);
+    }
+
+    [Fact]
     [Trait("ReleaseCohortFiltered", "MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY")]
     public async Task EveryTriggeredYouMay_AsksItsControllerAsItResolves()
     {
