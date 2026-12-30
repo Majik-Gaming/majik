@@ -13,8 +13,6 @@ Balamb Garden, SeeD Academy // Balamb Garden, Airborne	Balamb Garden, SeeD Acade
 Baxter Building		2	{4}, {T}: Add four mana in any combination of colors.	splitting four mana among chosen colors
 Baylen, the Haymaker		1	Tap two untapped tokens you control: Add one mana of any color.	unverified cost component
 Beyeen Veil // Beyeen Coast	Beyeen Coast	3	{T}: Add {U}.	no exact bound mode
-Blazemire Verge		2	{T}: Add {R}. Activate only if you control a Swamp or a Mountain.	unverified restriction, condition, or rider
-Bleachbone Verge		2	{T}: Add {W}. Activate only if you control a Plains or a Swamp.	unverified restriction, condition, or rider
 Bloodsoaked Insight // Sanguine Morass	Sanguine Morass	4	{T}: Add {B} or {R}.	no exact bound mode
 Bloom Tender		1	Vivid — {T}: For each color among permanents you control, add one mana of that color.	unverified output expression
 Boseiju, Who Shelters All		2	{T}, Pay 2 life: Add {C}. If that mana is spent on an instant or sorcery spell, that spell can't be countered.	unverified restriction, condition, or rider
@@ -66,7 +64,6 @@ Everflowing Chalice		3	{T}: Add {C} for each charge counter on this artifact.	un
 Faeburrow Elder		3	{T}: For each color among permanents you control, add one mana of that color.	unverified output expression
 Firemind Vessel		2	{T}: Add two mana of different colors.	unverified output expression
 Flamebraider		1	{T}: Add two mana in any combination of colors. Spend this mana only to cast Elemental spells or activate abilities of Elemental sources.	unverified output expression
-Floodfarm Verge		2	{T}: Add {U}. Activate only if you control a Plains or an Island.	unverified restriction, condition, or rider
 Flywheel Racer		2	{T}: Add one mana of any color. Activate only if this permanent is a creature.	unverified restriction, condition, or rider
 Foraging Wickermaw		2	{1}: Add one mana of any color. This creature becomes that color until end of turn. Activate only once each turn.	unverified restriction, condition, or rider
 Foreboding Statue // Forsaken Thresher	Foreboding Statue	1	{T}: Add one mana of any color. Put an omen counter on this creature.	unverified restriction, condition, or rider
@@ -80,7 +77,6 @@ Generator Servant		1	{T}, Sacrifice this creature: Add {C}{C}. If any of that ma
 Glasswing Grace // Age-Graced Chapel	Age-Graced Chapel	4	{T}: Add {W} or {B}.	no exact bound mode
 Glittering Stockpile		1	{T}: Add {R}. Put a stash counter on this artifact.	putting a stash counter on the source when it taps for red
 Glittering Stockpile		2	{T}, Sacrifice this artifact: Add X mana of any one color, where X is the number of stash counters on this artifact.	using the stash counters on the sacrificed source to add mana of one color
-Gloomlake Verge		2	{T}: Add {B}. Activate only if you control an Island or a Swamp.	unverified restriction, condition, or rider
 Golden Guardian // Gold-Forge Garrison	Gold-Forge Garrison	3	{T}: Add two mana of any one color.	no exact bound mode
 Grand Architect		3	Tap an untapped blue creature you control: Add {C}{C}. Spend this mana only to cast artifact spells or activate abilities of artifacts.	unverified cost component
 Grasping Shadows // Shadows' Lair	Shadows' Lair	2	{T}: Add {B}.	no exact bound mode
@@ -102,7 +98,6 @@ Heraldic Banner		3	{T}: Add one mana of the chosen color.	unverified output expr
 Hermitic Herbalist		2	{T}: Add two mana in any combination of colors. Spend this mana only to cast Lesson spells.	unverified output expression
 Hostile Hostel // Creeping Inn	Hostile Hostel	1	{T}: Add {C}.	no exact bound mode
 Howlsquad Heavy		4	Max speed — {T}: Add {R} for each Goblin you control.	the max speed requirement and counting Goblins you control
-Hushwood Verge		2	{T}: Add {W}. Activate only if you control a Forest or a Plains.	unverified restriction, condition, or rider
 Hydraulic Helper		2	{T}: Add {U}. This mana can't be spent to cast a nonartifact spell.	unverified restriction, condition, or rider
 Incubation Druid		1	{T}: Add one mana of any type that a land you control could produce. If this creature has a +1/+1 counter on it, add three mana of that type instead.	unverified restriction, condition, or rider
 Interdimensional Web Watch		2	{T}: Add two mana in any combination of colors. Spend this mana only to cast spells from exile.	unverified output expression
@@ -188,7 +183,6 @@ Redshift, Rocketeer Chief		2	{T}: Add X mana of any one color, where X is Redshi
 Revitalizing Repast // Old-Growth Grove	Old-Growth Grove	3	{T}: Add {B} or {G}.	no exact bound mode
 Rivaz of the Claw		2	{T}: Add two mana in any combination of colors. Spend this mana only to cast Dragon creature spells.	unverified output expression
 River of Tears		1	{T}: Add {U}. If you played a land this turn, add {B} instead.	unverified restriction, condition, or rider
-Riverpyre Verge		2	{T}: Add {U}. Activate only if you control an Island or a Mountain.	unverified restriction, condition, or rider
 Ronin, Shadow Stalker		1	Pay 2 life: Add two mana of any one color. Spend this mana only to cast Equipment spells or activate equip abilities. Activate only once each turn.	paying life once each turn for two mana of one color limited to Equipment spells and equip abilities
 Rootcoil Creeper		2	{T}: Add two mana of any one color. Spend this mana only to cast spells from your graveyard.	no exact bound mode
 Rosethorn Acolyte // Seasonal Ritual	Rosethorn Acolyte	1	{T}: Add one mana of any color.	no exact bound mode
@@ -227,7 +221,6 @@ Storm the Vault // Vault of Catlacan	Vault of Catlacan	4	{T}: Add {U} for each a
 Strength of the Harvest // Haven of the Harvest	Haven of the Harvest	4	{T}: Add {G} or {W}.	no exact bound mode
 Strixhaven Stadium		1	{T}: Add {C}. Put a point counter on this artifact.	unverified restriction, condition, or rider
 Stump Stomp // Burnwillow Clearing	Burnwillow Clearing	3	{T}: Add {R} or {G}.	no exact bound mode
-Sunbillow Verge		2	{T}: Add {R}. Activate only if you control a Mountain or a Plains.	unverified restriction, condition, or rider
 Sunbird Standard // Sunbird Effigy	Sunbird Effigy	5	{T}: For each color among the exiled cards used to craft this creature, add one mana of that color.	unverified output expression
 Sunbird Standard // Sunbird Effigy	Sunbird Standard	1	{T}: Add one mana of any color.	no exact bound mode
 Sunken Citadel		2	{T}: Add one mana of the chosen color.	unverified output expression
@@ -250,7 +243,6 @@ The Grey Havens		2	{T}: Add {C}.	no exact bound mode
 The Grey Havens		3	{T}: Add one mana of any color among legendary creature cards in your graveyard.	unverified output expression
 The Legend of Kyoshi // Avatar Kyoshi	Avatar Kyoshi	5	{T}: Add X mana of any one color, where X is the greatest power among creatures you control.	unverified output expression
 The Mightstone and Weakstone		2	{T}: Add {C}{C}. This mana can't be spent to cast nonartifact spells.	unverified restriction, condition, or rider
-Thornspire Verge		2	{T}: Add {G}. Activate only if you control a Mountain or a Forest.	unverified restriction, condition, or rider
 Thornvault Forager		2	{T}, Forage: Add two mana in any combination of colors.	paying the forage cost to add two mana in any combination of colors
 Thousand Moons Smithy // Barracks of the Thousand	Barracks of the Thousand	3	{T}: Add {W}.	no exact bound mode
 Three Tree City		3	{2}, {T}: Choose a color. Add an amount of mana of that color equal to the number of creatures you control of the chosen type.	unverified output expression
@@ -268,9 +260,6 @@ Ugin's Labyrinth		2	{T}: Add {C}. If a card is exiled with this land, add {C}{C}
 Umara Wizard // Umara Skyfalls	Umara Skyfalls	3	{T}: Add {U}.	no exact bound mode
 Unblinking Observer		1	{T}: Add {U}. Spend this mana only to pay a disturb cost or cast an instant or sorcery spell.	no exact bound mode
 Uncharted Haven		2	{T}: Add one mana of the chosen color.	unverified output expression
-Urza's Mine		1	{T}: Add {C}. If you control an Urza's Power-Plant and an Urza's Tower, add {C}{C} instead.	unverified restriction, condition, or rider
-Urza's Power Plant		1	{T}: Add {C}. If you control an Urza's Mine and an Urza's Tower, add {C}{C} instead.	unverified restriction, condition, or rider
-Urza's Tower		1	{T}: Add {C}. If you control an Urza's Mine and an Urza's Power-Plant, add {C}{C}{C} instead.	unverified restriction, condition, or rider
 Urza, Lord High Artificer		2	Tap an untapped artifact you control: Add {U}.	unverified cost component
 Uthros, Titanic Godcore		4	12+ | {U}, {T}: Add {U} for each artifact you control.	the station threshold and counting artifacts you control
 Valgavoth's Lair		3	{T}: Add one mana of the chosen color.	unverified output expression
@@ -286,11 +275,9 @@ Vivid Marsh		3	{T}, Remove a charge counter from this land: Add one mana of any 
 Vivid Meadow		3	{T}, Remove a charge counter from this land: Add one mana of any color.	unverified cost component
 Volshe Tideturner		1	{T}: Add {U}. Spend this mana only to cast an instant or sorcery spell or a kicked spell.	no exact bound mode
 Wall of Roots		2	Put a -0/-1 counter on this creature: Add {G}. Activate only once each turn.	unverified cost component
-Wastewood Verge		2	{T}: Add {B}. Activate only if you control a Swamp or a Forest.	unverified restriction, condition, or rider
 Weather Maker		3	{T}, Remove two charge counters from this artifact: Add {C}{C}.	unverified cost component
 Weaver of Blossoms // Blossom-Clad Werewolf	Blossom-Clad Werewolf	3	{T}: Add two mana of any one color.	no exact bound mode
 Westvale Abbey // Ormendahl, Profane Prince	Westvale Abbey	1	{T}: Add {C}.	no exact bound mode
 White Lotus Tile		2	{T}: Add X mana of any one color, where X is the greatest number of creatures you control that have a creature type in common.	unverified output expression
-Willowrush Verge		2	{T}: Add {G}. Activate only if you control a Forest or an Island.	unverified restriction, condition, or rider
 Wizard's Rockets		2	{X}, {T}, Sacrifice this artifact: Add X mana in any combination of colors.	using the amount paid before sacrificing the source to choose a combination of colors
 Zanarkand, Ancient Metropolis // Lasting Fayth	Zanarkand, Ancient Metropolis	2	{T}: Add {G}.	no exact bound mode

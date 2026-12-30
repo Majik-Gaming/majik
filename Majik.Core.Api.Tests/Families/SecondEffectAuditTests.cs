@@ -43,7 +43,7 @@ public sealed class SecondEffectAuditTests
     // The reading is the condition on the other lands, the selected play instruction,
     // or undying's look back at its own object. Each row names the added effect and helper.
     internal sealed record AuditCase(SecondEffect Effect, string Card, string Citation, string Helper, IReadOnlyList<string> OtherCards,
-        WholeLineFamily? Reader = null);
+        WholeLineFamily Reader);
 
     private const string TronProof =
         "family:conditional-land-mana(C;you control an Urza's Mine and an Urza's Tower;CC)";
@@ -288,7 +288,7 @@ public sealed class SecondEffectAuditTests
     {
         var card = EmbeddedCardRepository.Shared.GetByName(audit.Card)!;
         var line = CardRecords.All[card.Name].Lines.Single(l => l.ProvedBy.Contains(audit.Citation));
-        var family = Assert.IsAssignableFrom<WholeLineFamily>(audit.Reader);
+        var family = audit.Reader;
 
         var printed = PrintedLines.Of(card).Single(l => l.Number == line.Line);
         var reading = family.Read(card, printed);

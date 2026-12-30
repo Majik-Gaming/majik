@@ -441,6 +441,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new TapManaDef(Outputs: Seq.Of(ManaColor.Blue, \"{U}\"));")]
     [InlineData("new TapManaDef(Outputs: Seq.Of(\"{X}\"));")]
     [InlineData("new TapManaDef(Outputs: Seq.Of(\"{W}\", \"Flying\"));")]
+    [InlineData("new AlternateTapManaDef(condition, \"Add {C}{C}\");")]
     [InlineData("CardDefinition.Artifact(CardName, \"{1}\").Activated(static _ => { }, static c => c.Mana(\"{U}\"), effect);")]
     [InlineData("Other.Mana(\"{G}\");")]
     public void ManaSpellingCannotFillAnUndeclaredOrIncompatibleDestination(string source)
@@ -454,6 +455,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new CostDef.Mana(cost: \"{X}{R}\");")]
     [InlineData("new EquipDef(Cost: \"{2}\");")]
     [InlineData("new TapManaDef(Outputs: Seq.Of<string>(\"{W}\", \"{C}{U}\"), Price: new CostDef.Mana(\"{1}\"));")]
+    [InlineData("new AlternateTapManaDef(condition, \"{C}{C}{C}\");")]
     [InlineData("CardDefinition.Artifact(CardName, \"{2}\").Activated(static c => c.Tap().Mana(cost: \"{G}\"), static _ => { }, effect);")]
     public void CanonicalManaRemainsAllowedInItsDeclaredSlots(string source) => Assert.Empty(UnexpectedText(source));
 

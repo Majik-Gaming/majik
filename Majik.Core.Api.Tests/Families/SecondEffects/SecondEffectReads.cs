@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
-using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.DoneRecords;
 using Majik.Core.Api.Tests.DoneRecords.SecondEffects;
 using Majik.Core.CardData;

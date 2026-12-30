@@ -99,7 +99,8 @@ internal static class GeneratedDataReview
         (CostDef.Mana or EquipDef or HarmonizeDef or EscapeDef, "Cost") or (KickerDef, nameof(KickerDef.ManaText)) => IsManaCost(text),
         (SuspendDef, nameof(SuspendDef.Mana)) => IsManaCost(text) && ManaCostFamily.IsFixedCost(text),
         (TapManaDef, nameof(TapManaDef.Outputs)) or (EffectDef.AddFixedMana, nameof(EffectDef.AddFixedMana.Mana))
-            or (TappedForManaDef, nameof(TappedForManaDef.Adds)) => IsProducedMana(text),
+            or (TappedForManaDef, nameof(TappedForManaDef.Adds)) or (AlternateTapManaDef, nameof(AlternateTapManaDef.Output))
+            => IsProducedMana(text),
         (AbilityDef.Keyword, nameof(AbilityDef.Keyword.Name)) =>
             IsPlainKeyword(text) || IsProtection(text) || KeywordMarkers.IsIntrinsicCombatMarker(text)
             || text is KeywordMarkers.Uncounterable or KeywordMarkers.Uncopiable,

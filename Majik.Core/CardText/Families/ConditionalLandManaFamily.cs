@@ -127,7 +127,7 @@ public sealed class ConditionalLandManaFamily : WholeLineFamily, IAbilitySourceW
         var writer = new DefinitionSourceWriter(cardName);
         if (writer.Condition(condition) is not { } source) return null;
         var field = tap.Alternate is { } other
-            ? $"Alternate: new({source}, {DefinitionLiterals.Literal(other.Output)})"
+            ? $"Alternate: new AlternateTapManaDef({source}, {DefinitionLiterals.Literal(other.Output)})"
             : $"ActivationCondition: {source}";
         return AbilitySourceCall.Needing(
             $"WithAbility(new TapManaDef(Seq.Of({DefinitionLiterals.Literal(tap.Outputs[0])}), {field}))", [.. writer.Namespaces]);

@@ -170,19 +170,23 @@ public sealed class ConditionalLandManaInAGameTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task TowerCountsLandThatItsControllerGainsAsItTaps()
+    public async Task TowerCountsTheMissingLandTypeItGainsAsItTaps()
     {
         using var game = new TestGame(playersGame: true);
         var tower = (Permanent)game.Place(game.Alice, Tower);
-        game.Place(game.Alice, Mine);
-        var plant = (Permanent)game.Place(game.Bob, Plant);
-        var whileTapped = new DurationDef.Conditional(Seq.Of(new DurationCondition(DurationObject.Source, DurationState.Tapped)));
-        game.Services.Effects.Register(ControlEffects.GainWhile(plant, game.Alice, tower, whileTapped));
+        game.Place(game.Alice, Plant);
+        var asTapped = ContinuousEffectDef.Of(Selector.SourceMatching(ObjectFilter.Tapped),
+            new LayerPart.Type(TypeChange.Add(subtypes: [CardSubtype.Mine])));
+        game.Services.Effects.Register(new DefinedStaticEffect(asTapped, Layer.Type, tower));
 
-        Assert.Same(game.Bob, plant.Controller);
+        Assert.False(CurrentCharacteristics.HasSubtype(tower, CardSubtype.Mine));
+        var cost = TotalCost.OfMana(ManaCost.Parse("CCC"), ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        var plan = Payment.PlanWith(cost, context, [ManaAbilityUse.Of(tower, 0)]);
+        Assert.True(Payment.Validate(cost, plan, context).IsValid);
         var ability = Mana(tower, "C");
         Assert.True(await Tap(game, game.Alice, tower, ability));
-        Assert.Same(game.Alice, plant.Controller);
+        Assert.True(CurrentCharacteristics.HasSubtype(tower, CardSubtype.Mine));
         Assert.Equal(3, game.Alice.ManaPool.Colorless);
     }
 
