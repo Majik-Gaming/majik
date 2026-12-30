@@ -125,6 +125,7 @@ public sealed class EachPlayerSearchInAGameTests
         await game.ResolveAsync();
 
         game.Script(game.Bob).YesNoAsked.Should().Equal(question);
+        game.Script(game.Alice).YesNoAsked.Should().HaveCount(name == Explorer ? 1 : 0, "\"each opponent\" leaves its controller out");
     }
 
     // CR 800.4a: a player who leaves while choosing finds nothing; the players after them are still asked.

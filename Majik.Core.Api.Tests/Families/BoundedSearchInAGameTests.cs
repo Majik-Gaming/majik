@@ -92,12 +92,13 @@ public sealed class BoundedSearchInAGameTests
         var original = game.Services.Stack.Top!;
         game.AddMana(game.Alice, "UU");
         (await game.CastAsync(game.Alice, game.Place(game.Alice, "Twincast", ZoneType.Hand), original)).Should().BeTrue();
-        var zonesWhileCopyResolved = new List<ZoneType?>();
-        game.Services.EventBus.Subscribe<LibraryShuffledEvent>(_ => zonesWhileCopyResolved.Add(zenith.Zone));
+        var originalAtEachShuffle = new List<ZoneType?>();
+        game.Services.EventBus.Subscribe<LibraryShuffledEvent>(_ => originalAtEachShuffle.Add(zenith.Zone));
 
         await game.ResolveAsync();
 
-        zonesWhileCopyResolved.Take(2).Should().AllBeEquivalentTo(ZoneType.Stack);
+        originalAtEachShuffle.Should().Equal([ZoneType.Stack, ZoneType.Stack, ZoneType.Stack, ZoneType.Library],
+            "the copy shuffles for its search and for itself, then the original does the same");
         game.Alice.Zones.Battlefield.GetCards().Should().HaveCount(2);
         zenith.Zone.Should().Be(ZoneType.Library);
     }
