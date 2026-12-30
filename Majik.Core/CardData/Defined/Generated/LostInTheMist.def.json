@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LostInTheMist", "name": "Lost in the Mist",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "CounterSpell", "slot": 0}},
+        {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 1}}, "join": "Sentence"}
+      ]},
+      "targets": [
+        {"description": "target spell", "filter": {"$type": "SpellSelector", "filter": "AnyObject"}},
+        {"description": "target permanent", "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}}
+      ]
+    }
+  }]}
+}

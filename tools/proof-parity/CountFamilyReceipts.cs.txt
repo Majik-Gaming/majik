@@ -1,0 +1,31 @@
+using Majik.Core.CardText.Families;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed partial class PumpUntilEndOfTurnProofTests
+{
+    [Fact]
+    public async Task ParityRegistryAndMutationLanes()
+    {
+        const string owner = nameof(PumpUntilEndOfTurnProofTests);
+        string[] names = [PumpUntilEndOfTurnFamily.FamilyName, CountedSizeFamily.FamilyName, SelfCountBonusFamily.FamilyName];
+        var ids = names.Select(name => "line." + name).ToHashSet(StringComparer.Ordinal);
+        foreach (var reader in FamilyRegistry.LineFamilies.Where(family => names.Contains(family.Name)))
+        {
+            ProofParity.Write(owner, "family", reader.Id, reader.Info.Form, reader.Info.Rules, reader.Info.PartitionsOrDefault);
+            foreach (var claim in reader.Claims())
+                ProofParity.Write(owner, "registry-claim", reader.Id, claim.Item1.Card, claim.Item1.Line, claim.Citation);
+            foreach (var exclusion in reader.Info.Exclusions)
+                ProofParity.Write(owner, "exclusion", reader.Id, exclusion);
+        }
+        ProofParity.Rows(owner, "proof-cell", FamilyRegistry.Cells.Where(cell => ids.Contains(cell.Family)));
+        ProofParity.Rows(owner, "mutation-floor", MutantCounts.Recorded().Where(row => ids.Contains(row.Key)));
+        foreach (var row in FamilyMutationLanes.All.Where(row => ids.Contains(row.Family)))
+        {
+            ProofParity.Write(owner, "lane-case", row);
+            await FamilyMutationLanes.Audit(output, row.Family, row.Part, row.Of);
+        }
+    }
+}

@@ -15,6 +15,11 @@ public abstract partial record EffectDef
     /// <see cref="CantBeRegenerated"/> (CR 701.19c). The targets are rechecked before this reads them (CR 608.2b).</summary>
     public sealed record Destroy(Affected Who) : EffectDef
     {
+        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
+
+        internal override EffectDef? AtJoinedTarget(int slot) =>
+            Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
+
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
         public override XGroup? DescribeXGroup() => Who is Affected.Each { ManaValue: { AtLeast: false } bound } each

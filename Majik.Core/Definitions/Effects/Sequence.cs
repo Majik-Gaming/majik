@@ -6,6 +6,7 @@ using Majik.Core.Definitions.Metadata;
 
 using Majik.Core.Cards;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
@@ -224,9 +225,14 @@ public abstract partial record EffectDef
         {
             Affected? who = null;
             IReadOnlyList<object> group = [];
-            var joins = (this as Instructions)?.Joins;
+            var joined = this as Instructions;
+            // CR 400.7, 608.2b–c: keep the original incarnation across instructions, including when two
+            // requests name the same card. A move by one step cannot give the next step a new target.
+            var targets = joined is not null && context.Resolution.ChosenTargets is { Count: > 1 } chosen
+                ? HeldTargets.Take(chosen) : null;
             for (var index = 0; index < Steps.Count; index++)
             {
+                if (index > 0 && targets is not null) context = RefreshTargets(context, targets);
                 var step = Steps[index];
                 if (step is PutCounters put && index + 1 < Steps.Count && Steps[index + 1] is Conditional
                     { Condition: ConditionDef.CountersPutThisWay counters, Then: var followUp } && counters.Follows(put))
@@ -237,8 +243,10 @@ public abstract partial record EffectDef
                     index++;
                     continue;
                 }
-                // A new paragraph is another instruction: what its subject names is fixed when it begins (CR 608.2c, 611.2c).
-                if (index > 0 && joins?[index - 1] == StepJoin.Paragraph) who = null;
+                // A separately stated subject is evaluated for this instruction (CR 608.2c, 611.2c).
+                if (joined is not null && index > 0
+                    && (joined.Joins[index - 1] is StepJoin.Sentence or StepJoin.SentenceThen or StepJoin.Paragraph
+                        || joined.Subjects.Count != 0 && joined.Subjects[index] == StepSubject.ExplicitGroup)) who = null;
                 // "Creatures you control with power 2 or less get +1/+1 and gain trample": what one subject names is fixed once for
                 // every change made to it (CR 611.2c), so the 3/3 the first change made of a 2/2 gains trample too.
                 if (step is IChangesAGroup change)
@@ -253,12 +261,24 @@ public abstract partial record EffectDef
                 }
             }
         }
+        private static EffectContext RefreshTargets(EffectContext context, HeldTargets targets)
+        {
+            var current = context.Resolution.ChosenTargets;
+            IReadOnlyList<object>[]? updated = null;
+            for (var slot = 0; slot < targets.Slots.Count; slot++)
+            {
+                var held = targets.Slots[slot];
+                if (held.Count == current[slot].Count && held.All(target => ReferenceEquals(target.Chosen, target.Current)))
+                    continue;
+                (updated ??= [.. current])[slot] = [.. held.Select(target => target.Current).OfType<object>()];
+            }
+            return updated is null ? context : context.WithTargets(updated);
+        }
     }
 
     /// <summary>A line of two or more instructions read one at a time, "you draw two cards and lose 2 life" (CR 608.2c):
-    /// a <see cref="Sequence"/> that also records the printed words between its steps. No game can show those words but
-    /// <see cref="StepJoin.Paragraph"/>, after which a subject is named afresh, so they are not fields of the sequence a
-    /// family's mutation audit changes.</summary>
+    /// a <see cref="Sequence"/> that records the joins and subjects of the steps for printing and for identifying
+    /// newly stated groups during resolution.</summary>
     public sealed record Instructions : Sequence
     {
         public Instructions(Seq<EffectDef> steps)
@@ -273,8 +293,8 @@ public abstract partial record EffectDef
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
             HasInstructionValue ? SequenceWorth.Of(this, game, null, candidate) : null;
 
-        /// <summary>The printed words between the steps, one fewer than the steps. Resolution reads only whether one
-        /// ends a paragraph.</summary>
+        /// <summary>The printed words between steps, one fewer than the steps. A new sentence or paragraph
+        /// starts a new group during resolution.</summary>
         [DefinitionDerived("Each join is carried by the step after it.")]
         public required Seq<StepJoin> Joins
         {
@@ -285,7 +305,7 @@ public abstract partial record EffectDef
         }
 
         /// <summary>How each step prints its subject, one per step, or none when each prints as its own family prints
-        /// it. Printed words only.</summary>
+        /// it. A repeated group subject is evaluated again during resolution.</summary>
         [DefinitionDerived("Each step carries its subject; all-usual reconstructs the empty subjects sequence.")]
         public Seq<StepSubject> Subjects
         {
@@ -351,6 +371,7 @@ public abstract partial record EffectDef
         Shared,
         It,
         ThatCreature,
+        ExplicitGroup,
     }
 
     /// <summary>A continuous change to the objects its subject names (CR 611.2c).</summary>

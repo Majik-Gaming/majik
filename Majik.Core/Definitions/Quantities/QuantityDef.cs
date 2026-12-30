@@ -51,6 +51,9 @@ public abstract partial record QuantityDef : IDefinitionData
 
     internal virtual TriggerOffer ObjectAmountOffer => EventAmountOffer;
 
+    /// <summary>This amount names an announced target rather than the source or the game as a whole.</summary>
+    internal virtual bool ReadsTargetSlot => false;
+
     internal virtual int? ForecastOnTarget(Cards.Permanent target) => null;
 
     internal virtual int? ForecastOnPayment(Cards.Permanent payment) => null;

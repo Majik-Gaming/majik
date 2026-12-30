@@ -132,6 +132,21 @@ public sealed partial class OrderedStepsSpellInAGameTests
         Assert.Equal(board.Expected, board.Observe());
     }
 
+    private static async Task PlayJoinedBoard(string name, JoinedBoardLine joined, int seats)
+    {
+        using var game = NewGame(seats);
+        var you = game.Alice;
+        var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
+        game.SetTurn(you);
+        ICard? spell = null;
+        var scene = await joined.Arrange(game, you, () => spell);
+        ScenarioKit.SupplyPrintedCastCosts(game, you, printed);
+        scene.Queue();
+        spell = await ScenarioKit.Cast(game, you, name, SpellLines.Mana(printed.ManaCost));
+        await game.ResolveAsync();
+        scene.Check();
+    }
+
     private static int Count(string word) => word switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => int.Parse(word) };
 
     // What the printed words say happens to whom, in order: a card drawn, discarded or milled, a library looked at, a token
@@ -287,10 +302,16 @@ public sealed partial class OrderedStepsSpellInAGameTests
             return;
         }
 
+        if (JoinedBoardLine.ReadSpell(printed, name) is { } joined)
+        {
+            foreach (var seats in new[] { 2, 4 }) await PlayJoinedBoard(name, joined, seats);
+            return;
+        }
+
         foreach (var seats in new[] { 2, 4 })
         {
             using var game = NewGame(seats);
-            var text = Family.LinesOf(name).Should().ContainSingle().Subject.Text;
+            var text = printed;
             var untap = LiveHoldBoard(game, text);
             var topSearch = IsTopSearch(text);
             if (topSearch) await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
@@ -394,6 +415,18 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
                 using var game = NewGame(seats);
                 var line = printed.Text;
+                if (JoinedBoardLine.ReadSpell(line, row.Name) is { } board)
+                {
+                    var parsed = Assert.IsType<SpellDef>(Family.DefineSpell(Family.Read(row, printed)!));
+                    var fixture = game.Place(game.Alice, DefinitionBuild.Build(
+                        CardDefinition.Instant("Board fixture", "{0}").WithSpell(parsed).Build(), game.Alice), ZoneType.Hand);
+                    var scene = await board.Arrange(game, game.Alice, () => fixture);
+                    scene.Queue();
+                    Assert.True(await game.CastAsync(game.Alice, fixture), line);
+                    await game.ResolveAsync();
+                    scene.Check();
+                    continue;
+                }
                 var untap = LiveHoldBoard(game, line);
                 var card = IsPaidCounter(line) ? PaidCounterFixture(game, row, printed)
                     : OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..].TrimEnd('.'));

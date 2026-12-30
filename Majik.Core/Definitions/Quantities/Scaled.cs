@@ -9,6 +9,8 @@ public abstract partial record QuantityDef
     /// <summary>A resolution-time amount multiplied by a fixed number (CR 608.2h).</summary>
     public sealed record Scaled(QuantityDef Inner, int Multiplier) : QuantityDef
     {
+        internal override bool ReadsTargetSlot => Inner.ReadsTargetSlot;
+
         internal override TriggerOffer EventAmountOffer => Inner.EventAmountOffer;
 
         internal override int Evaluate(EffectContext context) => Inner.Evaluate(context) * Multiplier;

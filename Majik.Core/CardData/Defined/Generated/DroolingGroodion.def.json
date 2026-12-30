@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "DroolingGroodion", "name": "Drooling Groodion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}{B}{G}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }
+      ],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 1},
+            "power": -2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        },
+        {
+          "description": "another target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "rules": {"distinctFromRequest": 0}
+        }
+      ]
+    }]
+  }]}
+}

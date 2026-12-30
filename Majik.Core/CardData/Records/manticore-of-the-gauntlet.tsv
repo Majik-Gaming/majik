@@ -1,0 +1,4 @@
+card	line	proved by	text
+Manticore of the Gauntlet	hash	35e6b1f756dad56e	
+Manticore of the Gauntlet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Manticore 5/4
+Manticore of the Gauntlet	1	family:triggered(watched-event;When ~ enters^ put a -1/-1 counter on target creature you control. ~ deals 3 damage to target opponent or planeswalker.)	When this creature enters, put a -1/-1 counter on target creature you control. This creature deals 3 damage to target opponent or planeswalker.

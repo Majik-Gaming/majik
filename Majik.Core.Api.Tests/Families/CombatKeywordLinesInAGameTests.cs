@@ -278,7 +278,10 @@ public sealed partial class CombatKeywordLinesInAGameTests
     private static async Task Flying(CombatSubject subject)
     {
         var name = subject.Shown;
-        if (subject.Definition is not null || !subject.Prints("defender"))
+        // A creature that can attack only on an empty board proves flying by blocking a flier instead.
+        var needsEmptyBoard = EmbeddedCardRepository.Shared.GetByName(subject.Name)?.OracleText?
+            .Contains("can't attack if there's another creature on the battlefield.", StringComparison.Ordinal) == true;
+        if (subject.Definition is not null || !subject.Prints("defender") && !needsEmptyBoard)
         {
             using (var g = NewGame(subject.Variant))
             {

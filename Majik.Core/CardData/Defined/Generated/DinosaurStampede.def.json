@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "DinosaurStampede", "name": "Dinosaur Stampede",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsAttackingNow"
+        ]}}},
+        "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      }},
+      {
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardSubtype", "subtype": "Dinosaur"}, "ControlledByYou"]
+          }}},
+          "keywords": [{"name": "Trample"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

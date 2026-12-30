@@ -26,7 +26,8 @@ public sealed class JoinedActivationLineGames
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
         Reader.Read(card, line) is not null && (JoinedInstructionObservation.Read(Words(line.Text)) is not null
-            || PermanentRiderObservation.Read(Words(line.Text)) is not null);
+            || PermanentRiderObservation.Read(Words(line.Text)) is not null
+            || JoinedBoardLine.Read(Words(line.Text), card.Name) is not null);
 
     public static IPlaysLine LineGame { get; } = new CardLineGame(async (name, lines) =>
     {
@@ -61,8 +62,6 @@ public sealed class JoinedActivationLineGames
     private static async Task Play(string name, LineReading reading)
     {
         var line = Reader.TryRender(reading)!;
-        var permanent = PermanentRiderObservation.Read(Words(line));
-        var printed = permanent is null ? Assert.IsType<JoinedInstructionObservation>(JoinedInstructionObservation.Read(Words(line))) : null;
         var frame = Reader.From(reading);
         using var game = Table.New();
         var you = game.Alice;
@@ -74,6 +73,17 @@ public sealed class JoinedActivationLineGames
         var payment = new SimpleActivationGame(game, you, source, costOnly);
         game.SetTurn(you, turn: 2);
         payment.Arrange();
+        if (JoinedBoardLine.Read(Words(line), name) is { } joined)
+        {
+            var scene = await joined.Arrange(game, you, () => source);
+            Assert.True(await payment.ActivateAsync(ability, queueTargets: scene.Queue));
+            payment.CheckPaid();
+            await game.ResolveAsync();
+            scene.Check();
+            return;
+        }
+        var permanent = PermanentRiderObservation.Read(Words(line));
+        var printed = permanent is null ? Assert.IsType<JoinedInstructionObservation>(JoinedInstructionObservation.Read(Words(line))) : null;
         var foe = InstructionGame.Opponent(game, you);
         if (printed?.TargetsPlayer == true) game.Place(foe, "Island", ZoneType.Library);
         object? target = permanent?.Aims == true

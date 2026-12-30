@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leeching Bite	hash	af8835ffb7bcd186	
+Leeching Bite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Leeching Bite	1	family:ordered-steps-spell(target creature gets +1/+1 until end of turn. Another target creature gets -1/-1 until end of turn)	Target creature gets +1/+1 until end of turn. Another target creature gets -1/-1 until end of turn.

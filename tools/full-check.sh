@@ -133,8 +133,18 @@ if [[ -f $api_tests ]] && grep -qE '^(Majik\.Core|Majik\.Core\.Api\.Tests|Majik\
 
     # An edit to a checked-in list also selects the guard that reads it.
     families="^Majik\.Core/(CardText|CardData|Definitions)/.*\.cs$|$card_data|^Majik\.Core\.Api\.Tests/(Families|NodePilot)/.*\.cs$"
+    counted_input="$families|$deck_tests/CountedAmountsInAGameTests\.cs$"
+    pump_input='^Majik\.Core\.Api\.Tests/Families/PumpUntilEndOfTurnProofTests(\.[^.]+)?\.cs$'
+    pump_input+='|^Majik\.Core/CardText/Families/PumpUntilEndOfTurn[^/]*\.cs$'
+    if grep -qE '^[-+]counted\.size[[:space:]]' <<<"$rows"; then
+        counted_input+="|^$expectations$"
+    fi
+    if grep -qE '^[-+]pump\.(claim|read)\.' <<<"$rows"; then
+        pump_input+="|^$expectations$"
+    fi
     add_guard DeckCardBehaviour.CountedAmountsInAGameTests.TheGamesPlayEveryCardTheFamiliesClaim \
-        "$families|$deck_tests/CountedAmountsInAGameTests\.cs$"
+        "$counted_input"
+    add_guard Families.PumpUntilEndOfTurnProofTests.PoolInventoryAndClaims "$pump_input"
     add_guard Catalog.CatalogFactGuardTests.TheCatalog_IsCurrent \
         "$families|^Majik\.Core/CardData/Catalog/Facts/.*\.tsv$|^Majik\.Core\.Api\.Tests/(Catalog|DeckCardBehaviour)/.*\.cs$"
     add_guard Families.FamilyMutantCountTests.EveryFamily_GeneratesAtLeastTheMutantsItDid_AndMutatesEveryField \

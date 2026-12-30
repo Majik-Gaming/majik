@@ -1,0 +1,49 @@
+{
+  "version": 1, "classKey": "BadlandsRevival", "name": "Badlands Revival",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        }},
+        {
+          "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 1}, "to": "Hand"},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "up to one target creature card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "zone": "Graveyard"
+          },
+          "min": 0
+        },
+        {
+          "description": "up to one target permanent card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Artifact"},
+                {"$type": "HasCardType", "type": "Battle"},
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Enchantment"},
+                {"$type": "HasCardType", "type": "Land"},
+                {"$type": "HasCardType", "type": "Planeswalker"}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          },
+          "min": 0
+        }
+      ]
+    }
+  }]}
+}

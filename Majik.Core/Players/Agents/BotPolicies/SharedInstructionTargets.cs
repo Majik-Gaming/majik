@@ -13,6 +13,7 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
     internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked)
     {
+        if (request.RequirementCount == 2 && JoinedTargetWorth.Pick(game, request) is { } picks) return picks;
         if (request.MaxTargets != 1) return null;
         if (request.MinTargets == 0 && request.CopyRetarget is null
             && PickOptionalCounterBesideHandReveal(game, self, request) is { } counters) return counters;
