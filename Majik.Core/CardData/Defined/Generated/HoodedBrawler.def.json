@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HoodedBrawler", "name": "Hooded Brawler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Snake", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ExertAsItAttacksDef", "whenYouDo": {
+      "when": {"$type": "Reflexive", "instruction": "it gets +2/+2 until end of turn"},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      }
+    }}]
+  }]}
+}

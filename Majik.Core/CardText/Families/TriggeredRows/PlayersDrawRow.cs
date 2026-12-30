@@ -13,6 +13,13 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
 
     internal override string Id => "players-draw";
     private static readonly OpponentDrawsSpellRow OpponentDraw = new();
+    // An activation says "Each player draws ..." too.
+    internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.PlayersDraw), InstructionHost.Activation,
+        ["each player draws "]);
+    internal override bool MatchesExposed(EffectDef effect) => Matches(effect)
+        && effect is EffectDef.PlayersDraw { Who: Drawers.Each { Group: DamagedPlayers.Each } };
+    internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
+        ReadEach(SliceInfo.Lower(phrase.Text));
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
     internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.PlayersDraw
         { Who: Drawers.Target { Slot: 0 }, Count: QuantityDef.Fixed, CountedByDrawer: false, Additional: false };
@@ -32,10 +39,13 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
         var text = phrase.Text;
         if (text == EachOpponent)
             return new EffectDef.PlayersDraw(new Drawers.Each(DamagedPlayers.Opponents), QuantityDef.Of(1));
-        return text.StartsWith(EachPlayer, StringComparison.Ordinal)
+        return ReadEach(text);
+    }
+
+    private static EffectDef? ReadEach(string text) =>
+        text.StartsWith(EachPlayer, StringComparison.Ordinal)
             && DrawnCards.Read(text.AsSpan(EachPlayer.Length)) is QuantityDef.Fixed count
             ? new EffectDef.PlayersDraw(new Drawers.Each(DamagedPlayers.Each), count) : null;
-    }
 
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {

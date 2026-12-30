@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ChampionOfRhonas", "name": "Champion of Rhonas",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Jackal", "Warrior"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ExertAsItAttacksDef", "whenYouDo": {
+      "when": {"$type": "Reflexive",
+        "instruction": "you may put a creature card from your hand onto the battlefield"
+      },
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Creature"}}
+    }}]
+  }]}
+}

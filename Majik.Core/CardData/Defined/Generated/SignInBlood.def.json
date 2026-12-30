@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SignInBlood", "name": "Sign in Blood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 2}},
+        {"effect": {"$type": "LoseLife", "who": "Target", "amount": 2}, "join": "And", "subject": "Shared"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

@@ -16,6 +16,10 @@ public abstract partial record EffectDef
     /// what remains in a short library (CR 609.3, 701.17b). Loss comes only after a failed draw (CR 704.5b).</summary>
     public sealed record Mill(Drawers Who, QuantityDef Count, bool ExplicitYou = false) : EffectDef
     {
+        internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;
+
+        internal override EffectDef? AboutTargetPlayer(int slot) => Who is Drawers.Target ? new Mill(new Drawers.Target(slot), Count) : null;
+
         public Drawers Who { get; } = Who is Drawers.You or Drawers.Each or Drawers.Target
             or Drawers.TriggeringPlayer or Drawers.DefendingPlayer
             ? Who : throw new ArgumentException("Expected a player, target, event player or group.", nameof(Who));

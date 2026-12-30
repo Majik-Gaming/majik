@@ -164,6 +164,8 @@ public static class DefinitionGenerator
         // A face has one spell ability: its paragraphs, in printed order (CR 608.2c).
         var spells = lines.Where(l => l.Spell is not null).ToList();
         var spell = spells.Count == 1 ? spells[0].Spell : null;
+        if (spell is not null && SpellParagraphs.LeansOnATarget(spell))
+            reasons.Add($"line {spells[0].Line}: \"that creature\" has no earlier paragraph that targets one");
         if (spells.Count > 1)
         {
             spell = (lines is [var first, var second] ? ComposeSpellParagraphs(first.Spell, second.Spell) : null)

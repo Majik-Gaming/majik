@@ -143,7 +143,6 @@ public sealed partial class ProcessWideStateInventoryTests(ITestOutputHelper out
         ["Majik.Core.Game.LoopSafetyNet.StackDepthLimitOverride"] = "Ambient: a limit for the current flow",
         ["Majik.Core.Game.SpellSupport.CastableByName"] = "Cache: derived from code or card data",
         ["Majik.Core.Game.TimestampAuthority.<Current>k__BackingField"] = "Ambient: stamps outside any game, from the clock of the flow",
-        ["Majik.Core.Keywords.ExertLinkedEffects.Keywords"] = "Table: printed or rules data",
         ["Majik.Core.Keywords.KeywordActionFamilies.ByName"] = "Table: printed or rules data",
         ["Majik.Core.Players.Agents.AgentRegistry._ambient"] = "Ambient: the running game's store",
         ["Majik.Core.Players.Agents.TargetEffect.AuraCache"] = "Cache: derived from code or card data",

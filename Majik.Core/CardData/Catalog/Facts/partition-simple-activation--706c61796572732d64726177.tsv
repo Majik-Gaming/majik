@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	players-draw	Baseline	passed	SimpleActivationProofTests.PlayersDraw_Baseline	-
+simple-activation	players-draw	ControlChange	passed	SimpleActivationProofTests.PlayersDraw_ControlChange	-
+simple-activation	players-draw	LastKnownInformation	passed	SimpleActivationProofTests.PlayersDraw_SourceLeaves	-
+simple-activation	players-draw	ThreeSeats	passed	SimpleActivationProofTests.PlayersDraw_Multiplayer	-
+simple-activation	players-draw	Replacement	passed	SimpleActivationProofTests.PlayersDraw_Replacement	-
+simple-activation	players-draw	Copy	passed	SimpleActivationProofTests.PlayersDraw_Copy	-

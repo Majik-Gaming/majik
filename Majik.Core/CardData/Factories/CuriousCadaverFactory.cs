@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Curious Cadaver composes shapes already in the engine:
 /// - <b>Flying (CR 702.9)</b> — a <see cref="KeywordAbility"/> marker, the same
-///   posture as <see cref="FaerieMastermindFactory"/> / every other flier.
+///   posture as Faerie Mastermind / every other flier.
 /// - <b>Graveyard-resident sacrifice-a-Clue recursion trigger (CR 603.1 /
 ///   CR 603.6d / CR 701.16)</b> — a <see cref="TriggeredAbility"/> that is
 ///   active <em>only while Curious Cadaver is in its owner's graveyard</em>

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DrannithHealer", "name": "Drannith Healer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerCycles", "who": "You", "another": true},
+        "effect": {"$type": "GainLife", "amount": 1}
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}"}}
+    ]
+  }]}
+}
