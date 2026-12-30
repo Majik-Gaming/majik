@@ -297,6 +297,18 @@ public sealed class OtherCasterTriggerRulesTests
         (frame is null || !TriggerProductGame.Allowed(frame)).Should().BeTrue();
     }
 
+    // CR 701.6a, 707.10: only an event that is a spell being cast gives "that spell" to counter; a draw, a death and
+    // "cast or copy", whose spell may never have been cast, don't.
+    [Theory]
+    [InlineData("Whenever an opponent draws a card")]
+    [InlineData("Whenever a creature dies")]
+    [InlineData("Whenever you cast or copy an instant or sorcery spell")]
+    public void CounteringStaysUnreadWhereTheEventCastsNoSpell(string head)
+    {
+        TriggerProductGame.Allowed(head, "you gain 1 life").Should().BeTrue("the event itself is read");
+        TriggerProductGame.Allowed(head, "counter that spell").Should().BeFalse();
+    }
+
     [Fact]
     public async Task TwoControllersStackInTurnOrderAndReplayFromThatPoint()
     {

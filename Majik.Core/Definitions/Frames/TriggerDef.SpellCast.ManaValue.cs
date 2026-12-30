@@ -11,6 +11,10 @@ public abstract partial record TriggerDef
     {
         private readonly ManaValueTest? _manaValue;
 
+        /// <summary>Whether the cast is matched on more than who casts what, which the trigger product reads and plays.</summary>
+        internal bool RoutesByProduct =>
+            Nth is not null || TargetsAtCast is not AnnouncedTargetTest.None || ManaValue is not null;
+
         /// <summary>The mana value the spell needs as it is cast, or null for any. Asked once, as the spell becomes cast
         /// (CR 601.2i, 603.2): a number or a counter that changes while the ability waits changes nothing.</summary>
         internal ManaValueTest? ManaValue

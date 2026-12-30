@@ -11,7 +11,8 @@ public abstract partial record TriggerDef
     public sealed partial record SpellCast
     {
         internal override string? PrintedSourceReference =>
-            (TargetsAtCast as AnnouncedTargetTest.Matching)?.Source?.PrintedReference;
+            (TargetsAtCast as AnnouncedTargetTest.Matching)?.Source?.PrintedReference
+            ?? (ManaValue as ManaValueTest.EqualsCounters)?.PrintedReference;
 
         internal enum TargetCardinality
         {

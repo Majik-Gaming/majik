@@ -884,24 +884,13 @@ public sealed class ConstructedTriggerTests
             .Build(card, card.Owner!), "the effect differs");
     });
 
-    [Theory]
-    [InlineData(typeof(CardMovedEvent), "Enters")]
-    [InlineData(typeof(SpellCastEvent), "Casts")]
-    public void EitherRegistrationOfATwoEventLineGoneLeavesItUnproved(Type gone, string verb) =>
-        Visit(Beanstalk, (row, card, record) =>
+    // CR 603.2: "enters and whenever you cast" is one ability with two events, and the line is unproved without it.
+    [Fact]
+    public void TheOneRegistrationOfATwoEventLineGoneLeavesItUnproved() => Visit(Beanstalk, (row, card, record) =>
     {
-        var sites = ActivationReplay.Sites(card).ToArray();
-        var lines = Check(row, card, record).Replay;
-        var replay = new ActivationReplay();
-
-        replay.Match(Beanstalk, lines, sites.ToDictionary(s => s.Site, s => s.Paragraph), new HashSet<ActivationSite>())
-            .Problems.Should().BeEmpty();
-        var (matched, problems) = replay.Match(Beanstalk, lines,
-            sites.Where(s => ((TriggeredAbility)s.Ability).Condition.EventType != gone).ToDictionary(s => s.Site, s => s.Paragraph),
-            new HashSet<ActivationSite>());
-
-        matched.Should().BeEmpty();
-        problems.Should().ContainSingle().Which.Should().Contain("no game depends on an installed ability for").And.Contain(verb);
+        ConstructedTriggers.Own(card).Should().ContainSingle();
+        Check(row, card, record).Problems.Should().BeEmpty();
+        Check(row, card, record, triggers: []).Problems.Should().NotBeEmpty();
     });
 
     [Theory]

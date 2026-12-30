@@ -1213,6 +1213,7 @@ internal static partial class TriggeredLineGames
         if (words.Trigger.EndsWith("counters on ~", StringComparison.Ordinal))
             source.Counters.Add(CounterType.Charge, CastSpells.CountersForManaValue);
         var card = CastSpells.Hold(game, caster, match);
+        var countered = game.Record<Majik.Core.Domain.DomainEvents.SpellCounteredEvent>();
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var libraryTop = words.Own is ThatPlayerDrawEffectGame
             ? caster.Zones.Library.GetCards().Take(ThatPlayerDrawEffectGame.Cards(words.OwnWords!)).ToArray()
@@ -1247,8 +1248,10 @@ internal static partial class TriggeredLineGames
             before = Look(game, words, source, you, targets, [], board);
             game.Script(caster).QueuePriorityAt(step, _ =>
             {
+                // An instant reaches the graveyard either way, so the counter itself is asked for.
                 if (words.Own is CounterCastEffectGame)
-                    card.Zone.Should().Be(ZoneType.Graveyard, "the spell that caused it is countered (CR 701.6a)");
+                    countered.Should().ContainSingle("the spell that caused it is countered (CR 701.6a)")
+                        .Which.CounteredSpell.Card.Should().BeSameAs(card);
                 else
                     card.Zone.Should().Be(ZoneType.Stack, "the trigger resolves over the spell that caused it");
                 after = Capture(game, words);
