@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ObstinateGargoyle", "name": "Obstinate Gargoyle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Gargoyle"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "IsModified"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Keyword", "name": "Persist"}
+    ]
+  }]}
+}

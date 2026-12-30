@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rally the Ranks	hash	3c83a9cc72936ad2	
+Rally the Ranks	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Rally the Ranks	1	family:as-enters-choice(a creature type;this enchantment)	As this enchantment enters, choose a creature type.
+Rally the Ranks	2	family:static-bonus(group-clause Creatures you control of the chosen type get +1/+1.)	Creatures you control of the chosen type get +1/+1.

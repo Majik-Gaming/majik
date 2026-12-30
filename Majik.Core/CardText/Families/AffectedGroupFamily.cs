@@ -40,7 +40,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     private static readonly ObjectFilter SourceAndNamesakes =
         !ObjectFilter.Other | (Creature & ObjectFilter.Other & ObjectFilter.SharesNameWithSource);
 
-    private static readonly ObjectFilter Equipped = ObjectFilter.HasAttached(ObjectFilter.Is(CardSubtype.Equipment));
+    private static readonly ObjectFilter Equipped = StaticClause.StatusFilter("equipped")!;
 
     private static readonly ObjectFilter Enchanted = ObjectFilter.Enchanted;
     private const string EnchantedQualifier = "that are enchanted";
@@ -390,7 +390,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     /// must not be ("nonland", "nontoken", "nonbasic", "nonwhite", "non-Aura").</summary>
     private static ObjectFilter? SweepModifier(string word)
     {
-        if (word == "tapped") return ObjectFilter.Tapped;
+        if (word == "tapped") return StaticClause.StatusFilter(word);
         if (word == "basic") return ObjectFilter.Is(CardSupertype.Basic);
         if (word.StartsWith("non-", StringComparison.Ordinal))
             return SubtypeOf(word["non-".Length..]) is { } subtype ? !ObjectFilter.Is(subtype) : null;
@@ -620,8 +620,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (word == "attacking") return ObjectFilter.Attacking;
         if (word == "blocking") return new ObjectFilter.Blocking();
         if (word == "blocked") return ObjectFilter.Blocked;
-        if (word == "equipped") return Equipped;
-        if (word == "enchanted") return Enchanted;
+        if (word is "equipped" or "enchanted") return StaticClause.StatusFilter(word);
         if (word == "artifact") return ObjectFilter.Is(CardType.Artifact);
         if (word == "snow") return ObjectFilter.Is(CardSupertype.Snow);
         if (word == "legendary") return ObjectFilter.Is(CardSupertype.Legendary);
@@ -662,7 +661,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (text == CounterQualifierWords(null, each)) return ObjectFilter.HasCounters();
         if (text == CounterQualifierWords(CounterType.PlusOnePlusOne, each)) return ObjectFilter.HasCounters(CounterType.PlusOnePlusOne);
         if (declaration && text == CounterQualifierWords(CounterType.MinusOneMinusOne, each)) return ObjectFilter.HasCounters(CounterType.MinusOneMinusOne);
-        if (declaration && text == EnchantedQualifier) return Enchanted;
+        if (declaration && StaticClause.StatusQualifier(text, each) is { } status) return status;
         if (declaration && text == "with power less than this creature's power") return ObjectFilter.PowerLessThanSource;
         if (PermanentPhrase.ReadPower(text) is { } power) return power;
         if (!text.StartsWith("with ", StringComparison.Ordinal)) return null;
@@ -783,7 +782,8 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.Not { A: ObjectFilter.IsTappedNow } when counted: Fill(ref mod, "untapped"); break;
                 case ObjectFilter.IsTransformed when counted: Fill(ref mod, "transformed"); break;
                 case ObjectFilter.IsModified when counted: Fill(ref mod, "modified"); break;
-                case ObjectFilter.IsTappedNow when sweep: Fill(ref mod, "tapped"); break;
+                case ObjectFilter.IsTappedNow when sweep:
+                    Fill(ref mod, StaticClause.StatusWord(term)!); break;
                 case ObjectFilter.Or when sweep && listed is null && Alternatives(term).All(a => a is ObjectFilter.HasCardType):
                     listed = [.. Alternatives(term).Select(a => ((ObjectFilter.HasCardType)a).Type)]; break;
                 case ObjectFilter.IsAToken when !token: token = true; break;
@@ -791,10 +791,10 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.EnteredThisTurn entry: Fill(ref qualifier, EntryHistoryPhrase.Write(entry)); break;
                 case ObjectFilter.Blocking: Fill(ref mod, "blocking"); break;
                 case ObjectFilter.IsBlockedNow: Fill(ref mod, "blocked"); break;
-                case ObjectFilter.WithAttached a when a.Equals(Equipped): Fill(ref mod, "equipped"); break;
+                case ObjectFilter.WithAttached a when a.Equals(Equipped): Fill(ref mod, StaticClause.StatusWord(term)!); break;
                 case ObjectFilter.WithAttached a when a.Equals(Enchanted):
                     if (declaration) Fill(ref qualifier, EnchantedQualifier);
-                    else Fill(ref mod, "enchanted");
+                    else Fill(ref mod, StaticClause.StatusWord(term)!);
                     break;
                 case ObjectFilter.ExactPt pt: Fill(ref mod, $"{pt.Power}/{pt.Toughness}"); break;
                 case ObjectFilter.HasCardType { Type: CardType.Artifact } when !artifact: artifact = true; break;

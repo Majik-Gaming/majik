@@ -1,0 +1,5 @@
+card	line	proved by	text
+Syr Armont, the Redeemer	hash	101268dac0b214d6	
+Syr Armont, the Redeemer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{W} Legendary Creature — Human Knight 4/4
+Syr Armont, the Redeemer	1	family:triggered(watched-event;When ~ enters^ create a Monster Role token attached to another target creature you control.)	When Syr Armont enters, create a Monster Role token attached to another target creature you control.
+Syr Armont, the Redeemer	2	family:static-bonus(group-clause Enchanted creatures you control get +1/+1.)	Enchanted creatures you control get +1/+1.

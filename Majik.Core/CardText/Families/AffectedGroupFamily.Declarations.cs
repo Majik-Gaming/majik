@@ -86,7 +86,12 @@ public sealed partial class AffectedGroupFamily
         }
 
         ObjectFilter filter;
-        if (i < words.Length && words[i] == (each ? "token" : "tokens"))
+        if (i < words.Length && words[i] == (each ? "commander" : "commanders"))
+        {
+            filter = StaticClause.StatusFilter("commander")!;
+            i++;
+        }
+        else if (i < words.Length && words[i] == (each ? "token" : "tokens"))
         {
             filter = ObjectFilter.Token;
             i++;
@@ -126,6 +131,8 @@ public sealed partial class AffectedGroupFamily
             word == "land" ? CardType.Land : CardType.Enchantment),
         "nonlegendary" => !ObjectFilter.Is(CardSupertype.Legendary),
         "attacking" => ObjectFilter.Attacking,
+        "commander" when next is "creature" or "creatures" => StaticClause.StatusFilter(word),
+        "tapped" or "untapped" or "equipped" or "enchanted" or "modified" => StaticClause.StatusFilter(word),
         _ when next is "artifact" or "artifacts" or "enchantment" or "enchantments" or "land" or "lands"
             or "token" or "tokens" or "creature" or "creatures" || Modifier(next) is not null =>
             word == "snow" ? ObjectFilter.Is(CardSupertype.Snow) : SweepModifier(word) ?? Modifier(word),

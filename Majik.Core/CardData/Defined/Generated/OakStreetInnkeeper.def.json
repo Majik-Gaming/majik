@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "OakStreetInnkeeper", "name": "Oak Street Innkeeper",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 1, "toughness": 2},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "SourceMatches", "condition": "InAnotherTurn"},
+        {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsTappedNow", "ControlledByYou"
+        ]}
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Hexproof"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

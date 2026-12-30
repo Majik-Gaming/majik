@@ -1,0 +1,4 @@
+card	line	proved by	text
+Builder's Blessing	hash	1f0f832e58380838	
+Builder's Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Builder's Blessing	1	family:static-bonus(group-clause Untapped creatures you control get +0/+2.)	Untapped creatures you control get +0/+2.

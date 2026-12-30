@@ -25,14 +25,14 @@ namespace Majik.Core.CardData.Factories;
 /// are layered on top here — the JSON <c>AbilityDefinition</c> schema
 /// doesn't express the as-enters type choice nor a global ETB-counter
 /// replacement, so they live in the factory (same posture as
-/// <see cref="ThaliaHereticCatharFactory"/> / <see cref="EngineeredPlagueFactory"/>).
+/// <see cref="ThaliaHereticCatharFactory"/> / <see cref="ChooseCreatureTypeReplacement"/>).
 ///
 /// ## Implemented
 ///
 /// ### "As this creature enters, choose a creature type." (CR 614.12)
 /// Resolved eagerly via a <c>Func&lt;Player, CardSubtype&gt;</c> selector on
 /// the wired overload — same pattern as
-/// <see cref="EngineeredPlagueFactory"/> / <see cref="PlagueEngineerFactory"/>
+/// <see cref="ChooseCreatureTypeReplacement"/> / <see cref="PlagueEngineerFactory"/>
 /// / <see cref="CavernOfSoulsFactory"/> (the engine has no ChooseSubtype
 /// agent prompt yet). The choice is stored per-card and exposed via
 /// <see cref="GetChosenType"/>.

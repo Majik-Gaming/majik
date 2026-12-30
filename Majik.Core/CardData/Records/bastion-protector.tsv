@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bastion Protector	hash	1d1b77ad2b86d9e5	
+Bastion Protector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 3/3
+Bastion Protector	1	family:static-bonus(group-clause Commander creatures you control get +2/+2 and have indestructible.)	Commander creatures you control get +2/+2 and have indestructible.

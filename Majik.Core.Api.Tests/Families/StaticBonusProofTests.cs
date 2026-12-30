@@ -358,7 +358,13 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
                 sized.Parts[0], new LayerPart.Abilities(AbilityChange.AddKeywords("Flying")))), .. printed.Skip(1)];
         }
         if (!parts.IsGroup && parts.AttachmentCondition is null) return new StaticBonusFamily().Define(WithAnotherKeyword(node))!;
-        var current = (AbilityDef.Static)Printed(node).Single();
+        var ability = Printed(node).Single();
+        if (ability is GroupBonusWithConditionalKeywordsDef guarded)
+        {
+            var addedKeyword = guarded.Keywords.Any(keyword => keyword.Name == "Flying") ? "Reach" : "Flying";
+            return [guarded with { Keywords = new Seq<AbilityDef.Keyword>(guarded.Keywords.Append(new(addedKeyword))) }];
+        }
+        var current = (AbilityDef.Static)ability;
         // No effect both reads abilities and changes them (CR 613.8): a group held to a keyword gets a change instead.
         if (parts.Group is { } any && any.Filter.ToString()!.Contains("WithKeyword", StringComparison.Ordinal))
             return Printed(node).Append(

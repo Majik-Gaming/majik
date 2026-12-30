@@ -1,0 +1,5 @@
+card	line	proved by	text
+Anara, Wolvid Familiar	hash	fabda74fa141d355	
+Anara, Wolvid Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Legendary Creature — Wolf Beast 4/4
+Anara, Wolvid Familiar	1	family:static-bonus(group-clause During your turn%2C commanders you control have indestructible.)	During your turn, commanders you control have indestructible.
+Anara, Wolvid Familiar	2	family:partner(this)	Partner

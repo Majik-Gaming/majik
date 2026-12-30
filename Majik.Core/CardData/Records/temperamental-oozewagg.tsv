@@ -1,0 +1,5 @@
+card	line	proved by	text
+Temperamental Oozewagg	hash	2880ba5bed293971	
+Temperamental Oozewagg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Ooze Brushwagg 4/4
+Temperamental Oozewagg	1	family:adapt(it;2;cost {2}{G})	{2}{G}: Adapt 2.
+Temperamental Oozewagg	2	family:static-bonus(group-clause Modified creatures you control have trample.)	Modified creatures you control have trample.

@@ -34,7 +34,7 @@ internal static partial class TriggeredLineGames
         {
             if (sacrificed?.Contains(permanent) == true || own.ChangesUnnamed(permanent)) continue;
             snap.States.Should().ContainKey(permanent, $"{permanent.Name} is not named");
-            var (power, toughness) = own.UnnamedStatChange(permanent, moment.Named, firings);
+            var (power, toughness) = own.UnnamedStatChange(permanent, you, moment.Named, firings);
             // CR 611.3a, 613.4c: an Aura on this creature still reads its controller's changing graveyard.
             if (addedToGraveyard != 0)
                 power -= addedToGraveyard * permanent.Attachments.Count(aura => aura.Controller == you && moment.States.ContainsKey(aura)
