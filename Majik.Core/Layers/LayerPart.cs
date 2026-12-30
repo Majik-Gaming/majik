@@ -667,7 +667,7 @@ public abstract record AbilityChange
         {
             var keyword = Keyword;
             var kept = row.Abilities.RemoveAll(a =>
-                a.Def is AbilityDef.Keyword k && string.Equals(k.Name, keyword, StringComparison.OrdinalIgnoreCase));
+                string.Equals(a.Def.KeywordName, keyword, StringComparison.OrdinalIgnoreCase));
             return kept.Length == row.Abilities.Length ? row : row with { Abilities = kept };
         }
     }

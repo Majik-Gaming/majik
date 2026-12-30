@@ -96,7 +96,7 @@ public sealed record ObjectCharacteristics
         get
         {
             foreach (var ability in Abilities)
-                if (ability.Def is AbilityDef.Keyword keyword) yield return keyword.Name;
+                if (ability.Def.KeywordName is { } keyword) yield return keyword;
         }
     }
 
@@ -110,8 +110,7 @@ public sealed record ObjectCharacteristics
     public bool HasKeyword(string name)
     {
         foreach (var ability in Abilities)
-            if (ability.Def is AbilityDef.Keyword keyword
-                && string.Equals(keyword.Name, name, StringComparison.OrdinalIgnoreCase)) return true;
+            if (string.Equals(ability.Def.KeywordName, name, StringComparison.OrdinalIgnoreCase)) return true;
         return false;
     }
 
@@ -204,6 +203,17 @@ public sealed class AbilityInstance
 public abstract record AbilityDef
 {
     private protected AbilityDef() { }
+
+    internal string? KeywordName => this switch
+    {
+        Keyword keyword => keyword.Name,
+        NamedStatic named => named.Name,
+        _ => null,
+    };
+
+    // CR 702.178a, 707.2. The name of a static ability copied and bound by the card build.
+    // This describes the ability in layer 1 without instructing the token builder to add a marker.
+    internal sealed record NamedStatic(string Name) : AbilityDef;
 
     /// <summary>A keyword ability, by name ("Flying").</summary>
     public sealed record Keyword(string Name) : AbilityDef

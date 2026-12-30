@@ -54,7 +54,8 @@ public static class SpeedRules
 
     internal static string? GrantedText(string? printed) => Condition.GrantedText(printed);
 
-    internal static bool IsMaxSpeedGrant(Effects.ConditionalSelfGrant grant) => grant.UsesCondition(HasMaxSpeed);
+    internal static bool IsMaxSpeedGrant(Effects.ConditionalSelfGrant grant) =>
+        KeywordAbility.NameOf(grant) == MaxSpeed;
 
     private static bool HasMaxSpeed(ICard card) =>
         (card.Zone is Zones.ZoneType.Battlefield or Zones.ZoneType.Stack ? card.Controller : card.Owner)

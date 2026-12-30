@@ -334,6 +334,38 @@ public sealed class BoastAndSpeedInAGameTests
         }
     }
 
+    [Fact]
+    public void CopiedMaxSpeedCanBeLostAndRegained()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Amonkhet Raceway");
+        var copier = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var copy = CopyEffects.RegisterCopy(game.Services.Effects, copier, source);
+        var token = TokenFactory.CreateCopies(copier, game.Alice).Should().ContainSingle().Which;
+
+        foreach (var bearer in new[] { source, copier, token })
+        {
+            Check(bearer, true);
+            var removal = AbilityEffects.LoseAllUntilEndOfTurn(bearer);
+            game.Services.Effects.Register(removal);
+            Check(bearer, false);
+            game.Services.Effects.Unregister(removal);
+            Check(bearer, true);
+        }
+
+        game.Services.Effects.Unregister(copy);
+        Check(copier, false);
+        Check(token, true);
+
+        static void Check(Permanent bearer, bool expected)
+        {
+            var abilities = bearer.Abilities.Where(a => KeywordAbility.NameOf(a) == SpeedRules.MaxSpeed);
+            if (expected) abilities.Should().ContainSingle().Which.Should().BeOfType<ConditionalSelfGrant>();
+            else abilities.Should().BeEmpty();
+            bearer.HasEffectiveKeyword(SpeedRules.MaxSpeed).Should().Be(expected);
+        }
+    }
+
     [Theory]
     [InlineData("Endrider Catalyzer", ZoneType.Battlefield, "{T}: Add {R}{R}.")]
     [InlineData("Lightwheel Enhancements", ZoneType.Graveyard, "You may cast this card from your graveyard.")]

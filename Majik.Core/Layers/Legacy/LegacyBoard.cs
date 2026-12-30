@@ -787,12 +787,11 @@ internal static class LegacyBoard
         foreach (var subtype in row.Subtypes) chars.Subtypes.Add(subtype);
         foreach (var supertype in row.Supertypes) chars.Supertypes.Add(supertype);
         foreach (var color in row.Colors) chars.Colors.Add(color);
-        foreach (var ability in row.Abilities)
-            if (ability.Def is AbilityDef.Keyword keyword) chars.Keywords.Add(keyword.Name);
+        foreach (var keyword in row.Keywords) chars.Keywords.Add(keyword);
 
         effect.Apply(chars);
 
-        var abilities = row.Abilities.RemoveAll(a => a.Def is AbilityDef.Keyword keyword && !chars.Keywords.Contains(keyword.Name));
+        var abilities = row.Abilities.RemoveAll(a => a.Def.KeywordName is { } keyword && !chars.Keywords.Contains(keyword));
         foreach (var keyword in chars.Keywords)
             if (!row.HasKeyword(keyword)) abilities = abilities.Add(AbilityInstance.Granted(new AbilityDef.Keyword(keyword), stamp));
 

@@ -95,11 +95,8 @@ public static class TurnChangePolicy
                 && change.Keywords is ["Haste"] && game.ActivePlayer == game.Self && game.CanPrepareForCombat
                 && change.Who.Foreseen(activation, game).Any(creature => creature.Controller == game.Self
                     && creature.IsEffectivelyCreature() && creature.HasSummoningSickness && !creature.IsTapped
-                    && !CombatAbilities.HasKeyword(creature, "Haste") && !CombatAbilities.HasKeyword(creature, "Defender")
-                    && !CombatDeclarationRules.ForbiddenToAttack(creature, effects)
-                    && creature.CombatDamagePower() > givenUp
-                    && ContextOpponents.Of(game.AllPlayers, game.Self).Any(opponent =>
-                        AttackRewardPolicy.CanHitPlayerUnblocked(creature, opponent)));
+                    && !CombatAbilities.HasKeyword(creature, "Haste")
+                    && SacrificeGain.OpenAttack(creature, game) > givenUp);
 
         var affected = change.Who.Foreseen(activation, game);
 

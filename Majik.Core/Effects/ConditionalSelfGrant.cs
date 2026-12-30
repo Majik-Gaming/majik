@@ -14,7 +14,6 @@ internal sealed class ConditionalSelfGrant(IAbility ability, Func<Permanent, boo
     internal string Text { get; } = text;
     internal string? GrantedText { get; } = grantedText;
     internal PaymentCharacteristicRead? PaymentRead { get; init; }
-    internal bool UsesCondition(Func<Permanent, bool> expected) => condition == expected;
     internal int? CopiedFlipFace { get; set; }
     internal Layers.Timestamp GainedAt { get; set; }
     internal GrantMutation Reads { get; init; } = GrantMutation.All;

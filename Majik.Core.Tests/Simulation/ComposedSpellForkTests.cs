@@ -53,6 +53,7 @@ public sealed class ComposedSpellForkTests
         async Task CheckToken(Majik.Core.Game.Game live, Majik.Core.Players.Player controller, Func<Task> resolve)
         {
             var token = Assert.Single(controller.Zones.Battlefield.CardsView.OfType<Permanent>(), p => p.IsToken && p.Name == name);
+            Assert.True(token.HasEffectiveKeyword(SpeedRules.MaxSpeed));
             Assert.Single(token.Abilities.OfType<ConditionalSelfGrant>(), SpeedRules.IsMaxSpeedGrant);
             if (triggered)
             {

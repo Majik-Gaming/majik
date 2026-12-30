@@ -598,7 +598,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
             .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a));
-        if (self.HasMaxSpeed) abilities = abilities.Concat(BotPolicies.GraveyardDrawActivation.Candidates(self));
+        var rules = CoreBotPolicies.ActivationCheckList.Engine;
+        if (!groupTapOnly && ActivationCheck.AdditionalCandidates(rules, self) is { } additional)
+            abilities = abilities.Concat(additional);
         if (groupTapOnly)
             abilities = abilities.Where(static a => a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
                 && GroupTapPolicy.IsGroup(frame.Effect));
@@ -607,7 +609,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
                 || _station.Allows(a, self)
                 || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
-            .Where(a => ActivationCheck.AllAllow(CoreBotPolicies.ActivationCheckList.Engine, ctx, self, a))
+            .Where(a => ActivationCheck.AllAllow(rules, ctx, self, a))
             .ToList();
         // Prefer abilities whose TargetRequests resolve cleanly (we have
         // an opponent / creature / etc. to point at). Simple "first

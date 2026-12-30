@@ -35,6 +35,58 @@ public sealed class SpeedChoicesInAGameTests
     }
 
     [Theory]
+    [InlineData(false, 20)]
+    [InlineData(true, 20)]
+    [InlineData(false, 3)]
+    [InlineData(true, 3)]
+    public async Task BothBotsOnlyTradeKickoffForASmallAttackerWhenItWins(bool client, int life)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var player = game.Alice;
+        var kickoff = game.Place(player, "Kickoff Celebrations");
+        var attacker = (Permanent)game.Enter(player, "Centaur Courser");
+        game.Bob.SetLifeTotal(life);
+        game.SetTurn(player);
+        SpeedRules.Change(player, 4);
+        var bot = Bot(game, client);
+
+        Assert.True(attacker.HasSummoningSickness);
+        if (life == 3)
+        {
+            await ActivateAndResolve(game, bot);
+            var combat = await KeywordLines.FightInCurrentTurn(game, player, [attacker]);
+            Assert.Equal(3, combat.DealtBy(attacker, game.Bob));
+            Assert.Equal(0, game.Bob.LifeTotal);
+            Assert.Equal(ZoneType.Graveyard, kickoff.Zone);
+        }
+        else
+        {
+            Assert.IsNotType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(player)));
+            Assert.True(kickoff.IsPresentOnBattlefield);
+            Assert.False(attacker.HasEffectiveKeyword("Haste"));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsDrawFromTheGraveyardWithoutSpeed(bool client)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var player = game.Alice;
+        var initiate = game.Place(player, "Maestros Initiate", ZoneType.Graveyard);
+        var drawn = game.Record<Majik.Core.Events.CardDrawnEvent>();
+        game.AddMana(player, "{4}{U}");
+
+        await ActivateAndResolve(game, Bot(game, client));
+
+        Assert.Equal(0, player.Speed);
+        Assert.Equal(ZoneType.Exile, initiate.Zone);
+        Assert.Equal(2, drawn.Count);
+        Assert.Single(player.Zones.Hand.CardsView);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task BothBotsFeedGasGuzzlerACreatureThatWouldDieAnyway(bool client)
