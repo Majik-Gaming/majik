@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SamuraiOfThePaleCurtain", "name": "Samurai of the Pale Curtain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Fox", "Samurai"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bushido", "value": 1},
+      {"$type": "GraveyardExileDef", "what": "Permanent", "scope": "Any", "fromAnywhere": false}
+    ]
+  }]}
+}

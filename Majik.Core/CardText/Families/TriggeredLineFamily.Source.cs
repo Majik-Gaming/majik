@@ -88,11 +88,13 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             ? AbilitySourceCall.Needing($"WithAbility({source})", [.. writer.Namespaces]) : null;
     }
 
-    internal static string? SourceOf(TriggeredAbilityDef frame, DefinitionSourceWriter writer)
+    /// <param name="targetedModes">The modes of a modal effect name their own targets (CR 700.2c), for a family whose
+    /// games announce them.</param>
+    internal static string? SourceOf(TriggeredAbilityDef frame, DefinitionSourceWriter writer, bool targetedModes = false)
     {
         if (!TriggerProduct.HasCompatibleAmount(frame) || Trigger(frame.When, writer) is not { } when) return null;
         var effect = frame.CopiesTriggeringCast ? frame.Effect.SourceInCastTrigger(writer)
-            : frame is { EachModeOncePerTurn: true, Effect: EffectDef.Modal modal }
+            : frame.Effect is EffectDef.Modal modal && (targetedModes || frame.EachModeOncePerTurn)
                 ? modal.TargetedSourceIn(writer) : frame.Effect.SourceIn(writer);
         if (effect is null) return null;
 

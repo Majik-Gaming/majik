@@ -10,7 +10,7 @@ internal sealed class UntapTargetInstructionGame : TriggerInstructionGame
     // More than any event game triggers.
     private const int Spares = 4;
 
-    private readonly Dictionary<TestGame, Permanent[]> _victims = [];
+    private readonly PerGame<Permanent[]> _victims = new();
 
     internal override string Id => "untap-target";
 

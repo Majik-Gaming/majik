@@ -9,6 +9,7 @@ using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
+using Majik.TestSupport;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -897,6 +898,23 @@ public sealed class PredefinedTokenFamilyInAGameTests
         t.Problems.Should().BeEmpty();
         On(t.Alice, PredefinedToken.Incubator).Should().HaveCount(2).And.OnlyContain(p =>
             p.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne) == IncubatorCounters);
+    }
+
+    /// <summary>Converter Beast's "incubate 5" with a doubler of tokens and one
+    /// of counters: each works once (CR 614.5), so two Incubators with ten
+    /// +1/+1 counters each.</summary>
+    [Fact]
+    public async Task ADoubledIncubateOfACard_DoublesTheTokensAndTheCountersOnce()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Parallel Lives");
+        game.Place(game.Alice, "Vorinclex, Monstrous Raider");
+
+        game.Enter(game.Alice, "Converter Beast");
+        await game.ResolveAsync();
+
+        On(game.Alice, PredefinedToken.Incubator).Should().HaveCount(2).And.OnlyContain(p =>
+            p.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne) == 10);
     }
 
     /// <summary>A permanent that is not double-faced and becomes a copy of an

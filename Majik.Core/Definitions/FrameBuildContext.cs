@@ -196,6 +196,13 @@ public sealed class FrameBuildContext
         if (_host is null) _card.SetPrintedSuspend(suspend);
     }
 
+    // CR 702.138a, 707.2. Only the physical card is cast, so only it records the graveyard cast.
+    internal void PrintedEscape(CardData.EscapeDescriptor escape)
+    {
+        RefuseInASection();
+        if (_host is null) _card.SetPrintedEscape(escape);
+    }
+
     internal void PrintedHarmonize(ValueObjects.ManaCost cost)
     {
         RefuseInASection();

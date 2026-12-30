@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Wargate", "name": "Wargate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}{W}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Artifact"},
+        {"$type": "HasCardType", "type": "Battle"},
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardType", "type": "Enchantment"},
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardType", "type": "Planeswalker"}
+      ]},
+      "to": "OntoTheBattlefield",
+      "manaValue": {"value": "X", "atLeast": false}
+    }}
+  }]}
+}

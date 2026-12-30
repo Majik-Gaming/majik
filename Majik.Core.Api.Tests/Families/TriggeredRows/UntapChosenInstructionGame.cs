@@ -9,7 +9,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>"untap up to five lands" (CR 115.10a, 608.2d): chosen as it resolves, from every player's lands.</summary>
 internal sealed class UntapChosenInstructionGame : TriggerInstructionGame
 {
-    private readonly Dictionary<TestGame, Permanent[]> _lands = [];
+    private readonly PerGame<Permanent[]> _lands = new();
 
     internal override string Id => "untap-chosen";
 
