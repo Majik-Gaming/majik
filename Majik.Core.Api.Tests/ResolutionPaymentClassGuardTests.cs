@@ -80,6 +80,7 @@ public sealed class ResolutionPaymentClassGuardTests
         ["Majik.Core/Keywords/CyclingAbility.cs"] = (1, ItsOwnCost),
         ["Majik.Core/Costs/ManaCost.cs"] = (1, "ICost.Pay on a mana cost: the face of a cost paid outside a plan"),
         ["Majik.Core/Costs/ManaPaymentCostedSources.cs"] = (1, "whether the floating pool already pays a cast cost before auto-pay is asked (#4023; not a payment)"),
+        ["Majik.Core/Players/Agents/HeuristicBotAgent.cs"] = (1, "whether the floating mana already pays a cast cost before the bot looks for sources to tap (CR 106.4, 601.2h; not a payment)"),
         ["Majik.Core/Rules/RulesEngine.cs"] = (1, ItsOwnCost),
     };
 
