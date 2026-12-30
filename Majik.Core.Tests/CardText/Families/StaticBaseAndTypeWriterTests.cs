@@ -35,6 +35,17 @@ public sealed class StaticBaseAndTypeWriterTests
         _family.Read(card, text).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("Creature", "Nonbasic lands are Islands.")]
+    [InlineData("Enchantment — Aura", "Enchanted land is an Island.")]
+    public void BasicLandTypeSettingRoundTrips(string type, string text)
+    {
+        var card = Row("Fixture", typeLine: type, text: text);
+        var reading = _family.Read(card, text);
+        reading.Should().NotBeNull();
+        _family.TryRender(reading!).Should().Be(text);
+    }
+
     [Fact]
     public void AnIrregularPluralInTheAddedTypeUsesTheSingularSubtype()
     {
