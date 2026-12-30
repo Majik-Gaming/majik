@@ -74,7 +74,7 @@ internal static class LegalActionEnumerator
                 case var _ when LandPlayPreference.CardIn(action) is { } land:
                     if (!SeatCardView.Of(self, land).MayKnowFace) continue;
                     if (action is PriorityAction.PlayLand && !LandPlayPreference.Survives(land, self)) continue;
-                    if (Majik.Core.Players.Agents.EntrySizePolicy.EndsACreature(land, self)) continue;
+                    if (!LandPlayPreference.SparesCreatures(land, self)) continue;
                     // Keep one land candidate for search, with the same preference as the engine bot.
                     if (landIndex >= 0)
                     {
@@ -98,7 +98,7 @@ internal static class LegalActionEnumerator
                     break;
                 // A modal land offered from the hand or exile keeps its own search action.
                 case PriorityAction.CastSpell { MdfcBackFace: true, Card: Card { MdfcState.CastableBackFace.IsLand: true } modal }:
-                    if (Majik.Core.Players.Agents.EntrySizePolicy.EndsACreature(modal, self)) continue;
+                    if (!LandPlayPreference.SparesCreatures(modal, self)) continue;
                     break;
                 // An adventure, a half or a back face: judged as the spell it announces, not as the card.
                 case PriorityAction.CastSpell cast when CastJudge.CastsAFace(cast):
