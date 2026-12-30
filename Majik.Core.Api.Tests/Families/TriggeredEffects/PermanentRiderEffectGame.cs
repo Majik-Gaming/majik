@@ -58,6 +58,15 @@ internal sealed class PermanentRiderEffectGame : TriggeredEffectGame
             Assert.Equal(firings > 0 && line.Tapped is { } tapped ? tapped : before.Tapped, after.Tapped);
             Assert.Equal(before.Keywords.Select(had => had || firings > 0), after.Keywords);
         }
+        // CR 514.2: only the counters outlast the turn.
+        game.Services.Effects.ExpireEndOfTurn();
+        foreach (var permanent in named.Where(permanent => permanent.IsPresentOnBattlefield))
+        {
+            var (before, left) = (scene.Before[permanent], Read(permanent, line));
+            var size = PermanentRiderObservation.SizeChange(line.Counter, left.Counters - before.Counters);
+            Assert.Equal((before.Power + size, before.Toughness + size), (left.Power, left.Toughness));
+            Assert.Equal(before.Keywords, left.Keywords);
+        }
     }
 
     private static State Read(Permanent permanent, PermanentRiderObservation line) =>

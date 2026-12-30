@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -87,6 +88,20 @@ internal sealed partial record PermanentRiderObservation(string Subject, bool? T
             Assert.Equal((power + Power + size, toughness + Toughness + size),
                 (permanent.GetEffectivePower(), permanent.GetEffectiveToughness()));
             Assert.All(Keywords, keyword => Assert.True(permanent.HasEffectiveKeyword(keyword), keyword));
+        };
+    }
+
+    /// <summary>Asserts after cleanup that only the counters are left (CR 514.2).</summary>
+    internal Action WatchEnd(TestGame game, Permanent permanent)
+    {
+        var (power, toughness) = (permanent.GetEffectivePower(), permanent.GetEffectiveToughness());
+        var had = Keywords.Select(permanent.HasEffectiveKeyword).ToArray();
+        return () =>
+        {
+            game.Services.Effects.ExpireEndOfTurn();
+            var size = SizeChange(Counter, Counters);
+            Assert.Equal((power + size, toughness + size), (permanent.GetEffectivePower(), permanent.GetEffectiveToughness()));
+            Assert.Equal(had, Keywords.Select(permanent.HasEffectiveKeyword));
         };
     }
 }

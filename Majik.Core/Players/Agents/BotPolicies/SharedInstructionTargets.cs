@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
@@ -6,6 +7,9 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 
 internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
 {
+    // More than a change is worth on any one permanent.
+    private const int MattersNow = 1000;
+
     internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked)
     {
@@ -14,7 +18,7 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
             && PickOptionalCounterBesideHandReveal(game, self, request) is { } counters) return counters;
         var (effect, _) = TargetEffect.InstructionOf(request.Effect, request, request.RequirementIndex);
         if (request.Effect is EffectDef.Instructions { HasInstructionValue: true } joined) effect = joined;
-        else if (request.Effect is null && request.LegalCandidates is [Majik.Core.Cards.Permanent, ..]
+        else if (request.Effect is null && request.LegalCandidates is [Permanent, ..]
             && TargetEffect.PlayerInstruction(game, request).Effect is EffectDef.Instructions bound
             && InstructionWorth.JudgesBoundTarget(bound)) effect = bound;
         else if (request.LegalCandidates is [Player, ..] && effect is null or EffectDef.Sequence)
@@ -32,11 +36,15 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
                 or EffectDef.Instructions { HasInstructionValue: true }))
             return null;
 
+        // CR 514.2: of what is gone at cleanup, first a creature of the bot's own that the change matters for now.
+        var brief = OrderedSteps.TurnChangeOf(effect);
         object? best = null;
         var bestValue = int.MinValue;
         foreach (var candidate in request.LegalCandidates)
         {
             if (effect.InstructionTargetValue(game, candidate) is not { } value) continue;
+            if (brief is not null && value > 0 && candidate is Permanent { Controller: var owner } permanent && owner == self
+                && TurnChangePolicy.ServesNow(brief, permanent, game)) value += MattersNow;
             if (!InstructionWorth.Prefers(candidate, value, best, bestValue, effect)) continue;
             best = candidate;
             bestValue = value;

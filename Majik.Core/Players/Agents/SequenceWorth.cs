@@ -76,7 +76,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         {
             if (target is Permanent recipient) projection._worth += BoundStepWorth.For(bound, game, recipient, source: false);
             if (source is Permanent permanent && givesUp?.Invoke(permanent) != true)
-                projection._worth += BoundStepWorth.For(bound, game, permanent, source: true);
+                projection._worth += BoundStepWorth.For(bound, game, permanent, source: true, sacrifice: givesUp is not null);
         }
         foreach (var step in joined.Steps)
         {

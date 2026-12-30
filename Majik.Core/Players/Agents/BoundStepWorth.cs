@@ -10,18 +10,19 @@ using Majik.Core.Services;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>Values the ordered changes to one permanent against its public state (CR 122.1d, 608.2c).</summary>
-internal ref struct BoundStepWorth(GameContext game, Permanent permanent, bool friendly)
+internal ref struct BoundStepWorth(GameContext game, Permanent permanent, bool friendly, bool source, bool sacrifice)
 {
     private readonly int _body = Math.Max(1, SacrificeTradePolicy.Value(permanent));
     private bool _tapped = permanent.IsTapped;
     private int _stun = permanent.Counters.Count(CounterType.Stun);
     private int _worth;
 
-    internal static int For(EffectDef.Instructions joined, GameContext game, Permanent permanent, bool source)
+    internal static int For(EffectDef.Instructions joined, GameContext game, Permanent permanent, bool source,
+        bool sacrifice = false)
     {
         if (!permanent.IsPresentOnBattlefield) return 0;
         var friendly = !ContextOpponents.AreOpposed(game.Self, permanent.Controller);
-        var forecast = new BoundStepWorth(game, permanent, friendly);
+        var forecast = new BoundStepWorth(game, permanent, friendly, source, sacrifice);
         foreach (var step in joined.Steps)
         {
             var who = OrderedSteps.ChangedPermanent(step);
@@ -58,6 +59,9 @@ internal ref struct BoundStepWorth(GameContext game, Permanent permanent, bool f
         }
 
         var counter = CounterPlacementWorth.Project(permanent, game.Self, put);
+        // Against a permanent given up, a counter on the source counts what the plain counter does (SacrificeGain).
+        if (sacrifice && source && counter > 0)
+            counter = Math.Min(counter, CreatureSacrificeActivationPolicy.CounterBonus * put.Count);
         _worth += friendly ? counter : -counter;
     }
 
@@ -69,6 +73,9 @@ internal ref struct BoundStepWorth(GameContext game, Permanent permanent, bool f
         foreach (var keyword in change.Keywords)
             if (!permanent.HasEffectiveKeyword(keyword)) granted++;
         if (power == 0 && toughness == 0 && granted == 0) return;
+        // An ability of the permanent itself can be activated again, so what is gone at cleanup pays for no cost before
+        // its moment (CR 514.2).
+        if (source && !TurnChangePolicy.ServesNow(change, permanent, game, sorcery: false)) return;
         if (TurnChangePolicy.WorthOfATrade(change, permanent, game.Self) is > 0)
             _worth += (friendly ? 1 : -1) * SacrificeTradePolicy.Value(permanent);
         else if (toughness < 0 && permanent.GetEffectiveToughness() + toughness <= 0)

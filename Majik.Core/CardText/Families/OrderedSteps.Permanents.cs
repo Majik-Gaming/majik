@@ -31,6 +31,33 @@ internal static partial class OrderedSteps
     internal static Affected? ChangedPermanent(EffectDef step) => step.PermanentForFollowingStep()
         ?? (step is not (EffectDef.WhereX or EffectDef.Instructions) ? TurnChangeRows.Of(step)?.Who : null);
 
+    /// <summary>What a bound instruction does to its one permanent when nothing of it outlasts the turn: pumps and grants,
+    /// with a tap or an untap beside them (CR 514.2). Null when a step is anything else.</summary>
+    internal static TurnChange? TurnChangeOf(EffectDef? effect)
+    {
+        if (effect is not EffectDef.Instructions joined || !HasPermanentRider(joined)) return null;
+        TurnChange? whole = null;
+        bool? tapped = null;
+        var aimed = ChangedPermanent(joined.Steps[0]) is Affected.Target;
+        foreach (var step in joined.Steps)
+        {
+            if (ChangedPermanent(step) is not { } who || who is Affected.Target != aimed) return null;
+            if (step is EffectDef.Tap or EffectDef.Untap)
+            {
+                tapped = step is EffectDef.Tap;
+                continue;
+            }
+            if (TurnChangeRows.Of(step) is not { Amount: null } change) return null;
+            whole = whole is null ? change : whole with
+            {
+                Power = whole.Power + change.Power,
+                Toughness = whole.Toughness + change.Toughness,
+                Keywords = [.. whole.Keywords, .. change.Keywords],
+            };
+        }
+        return whole is null ? null : whole with { LeavesTapped = tapped };
+    }
+
     private static bool PreservesPermanent(EffectDef step) => step is EffectDef.Draw
         or EffectDef.GainLife { Who: null or Drawers.You } or EffectDef.LoseLife { Who: LifeLosers.You };
 

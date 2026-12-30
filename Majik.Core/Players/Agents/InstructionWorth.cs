@@ -4,6 +4,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
@@ -24,7 +25,7 @@ public static class InstructionWorth
     internal static TurnChange? ObservedTurnChange(EffectDef? effect, Player you, ICard? spell = null,
         Permanent? source = null, bool sacrificesSource = false)
     {
-        if (effect is null || TurnChangeRows.Of(effect) is not { } change) return null;
+        if (effect is null || (TurnChangeRows.Of(effect) ?? OrderedSteps.TurnChangeOf(effect)) is not { } change) return null;
         if (change.Amount is not { } amount) return change;
         if (AmountForecast.For(amount, you, spell as Card, source, sacrificesSource) is not { } observed) return null;
         var magnitude = Math.Max(0, observed);
@@ -77,6 +78,12 @@ public static class InstructionWorth
     {
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: var effect } } concrete
             || !effect.HasInstructionValue || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
+        // A change that is gone at cleanup is a matter of timing, which the shared policy judges whole.
+        if (OrderedSteps.TurnChangeOf(effect) is not null && TurnChangePolicy.Judges(ability)) return null;
+        // Mana spent on a bound change before the bot's own main phase is missing for the spells of the turn.
+        if (effect is EffectDef.Instructions bound && SequenceWorth.BoundPart(bound) is not null
+            && game.ActivePlayer == game.Self && game.CurrentPhase is StepStateType.Upkeep or StepStateType.Draw
+            && ability.Costs.Any(cost => cost is ManaCostCost)) return 0;
         // A spell discarded for a token has its own valuation, which considers how soon the spell could be cast.
         if (effect is EffectDef.CreatePredefinedTokens && ability.Costs.Any(cost => cost is DiscardSelfCost)) return null;
         return ValuedActivationGain(concrete, effect, game);

@@ -32,10 +32,7 @@ internal static class UntapWorth
             return game.CanPrepareForCombat && source.CombatDamagePower() > 0
                 && BlockLegality.CanAttackAfterUntap(source, effects) ? 1 : 0;
 
-        return game.CurrentPhase == StepStateType.DeclareAttackers
-            && game.Combat is { BlockersDeclared: false } combat
-            && combat.AttackingCreatures().Any(attacker => combat.AttackOf(attacker)?.Target.DefendingPlayer == game.Self.Id
-                && BlockLegality.CanBlockAfterUntap(source, attacker, effects)) ? 1 : 0;
+        return AttackersItCouldBlock(game, source, effects).Any() ? 1 : 0;
 
         bool ProfitableAfterUntap(ActivatedAbility ability)
         {
@@ -73,4 +70,13 @@ internal static class UntapWorth
 
         static bool IsTap(ICost cost) => cost is AdditionalCost { CostType: AdditionalCostType.Tap };
     }
+
+    /// <summary>The creatures attacking the bot that <paramref name="blocker"/> could block if it were untapped before blocks
+    /// are declared (CR 509.1a).</summary>
+    internal static IEnumerable<Permanent> AttackersItCouldBlock(GameContext game, Permanent blocker,
+        Effects.ContinuousEffectsService? effects) =>
+        game.CurrentPhase == StepStateType.DeclareAttackers && game.Combat is { BlockersDeclared: false } combat
+            ? combat.AttackingCreatures().Where(attacker => combat.AttackOf(attacker)?.Target.DefendingPlayer == game.Self.Id
+                && BlockLegality.CanBlockAfterUntap(blocker, attacker, effects))
+            : [];
 }

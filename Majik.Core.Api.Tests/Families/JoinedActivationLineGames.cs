@@ -89,7 +89,9 @@ public sealed class JoinedActivationLineGames
         var recipient = target as Permanent ?? source;
         permanent?.Prepare(recipient);
         var watch = permanent?.Watch(recipient) ?? printed!.Watch(game, you, source, target);
+        var ended = permanent?.WatchEnd(game, recipient);
         await game.ResolveAsync();
         watch();
+        ended?.Invoke();
     }
 }
