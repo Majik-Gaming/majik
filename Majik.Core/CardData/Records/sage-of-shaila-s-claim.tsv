@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sage of Shaila's Claim	hash	4f2ef091391b610e	
+Sage of Shaila's Claim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Druid 2/1
+Sage of Shaila's Claim	1	family:triggered(watched-event;When ~ enters^ you get {E}{E}{E} .)	When this creature enters, you get {E}{E}{E} .

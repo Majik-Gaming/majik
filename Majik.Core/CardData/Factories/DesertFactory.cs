@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// Shares the {C} Desert mana shape of <see cref="HostileDesertFactory"/>
 /// (Land + Desert subtype + a single {T}: Add {C} mana ability sourced from
 /// the embedded JSON definition) and adds a {T} pinger that mirrors
-/// <see cref="BarbarianRingFactory"/>'s damage ability — an
+/// Barbarian Ring's damage ability — an
 /// <see cref="ActivatedAbility"/> with a single 1..1 target request resolving
 /// through <see cref="Fx.DealDamageAny"/> — narrowed here to "target attacking
 /// creature" and dealing 1 damage instead of any-target / 2.
@@ -147,7 +147,7 @@ public static class DesertFactory
     /// CR 602.5b — "Activate only during the end of combat step." True iff the
     /// supplied step is the <see cref="StepStateType.EndOfCombat"/> step.
     /// Public so bot policies / the action validator can gate the pinger's
-    /// activation timing (mirrors <see cref="BarbarianRingFactory.IsThresholdActive"/>
+    /// activation timing (mirrors Barbarian Ring
     /// exposing its Threshold gate).
     /// </summary>
     public static bool IsEndOfCombatStep(StepStateType step) =>

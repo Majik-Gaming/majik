@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "HydroChanneler", "name": "Hydro-Channeler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{U}"],
+        "spendOnly": {
+          "spells": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "words": "cast an instant or sorcery spell"
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "price": {"cost": "{1}"},
+        "spendOnly": {
+          "spells": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "words": "cast an instant or sorcery spell"
+        }
+      }
+    ]
+  }]}
+}

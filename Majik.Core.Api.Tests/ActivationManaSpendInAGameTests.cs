@@ -2,8 +2,9 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -39,7 +40,7 @@ public sealed class ActivationManaSpendInAGameTests
         var t = LiveTable.Create(
             new Seat(Hand: None, Battlefield: new[] { "Grim Lavamancer" }, Graveyard: new[] { "Lightning Bolt", "Lightning Bolt" }),
             new Seat());
-        var ziggurat = AncientZigguratFactory.Create(t.Alice);
+        var ziggurat = (Land)NamedCardFactory.Create("Ancient Ziggurat", t.Alice);
         t.PlaceBuilt(t.Alice, ziggurat);
         var lavamancer = t.In(t.Alice, ZoneType.Battlefield, "Grim Lavamancer");
         var ability = NonManaAbility(lavamancer);
@@ -72,7 +73,7 @@ public sealed class ActivationManaSpendInAGameTests
         var t = LiveTable.Create(
             new Seat(Hand: None, Battlefield: new[] { "Grim Lavamancer", "Mountain" }, Graveyard: new[] { "Lightning Bolt", "Lightning Bolt" }),
             new Seat());
-        var ziggurat = AncientZigguratFactory.Create(t.Alice);
+        var ziggurat = (Land)NamedCardFactory.Create("Ancient Ziggurat", t.Alice);
         t.PlaceBuilt(t.Alice, ziggurat);
         var lavamancer = t.In(t.Alice, ZoneType.Battlefield, "Grim Lavamancer");
         var mountain = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Mountain");

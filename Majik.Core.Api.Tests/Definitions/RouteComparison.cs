@@ -145,7 +145,8 @@ internal static partial class RouteComparison
         var row = EmbeddedCardRepository.Shared.GetByName(card)!;
         var materialPrices = Majik.Core.CardText.PrintedLines.Of(row).Select(line =>
                 Majik.Core.CardText.Families.FixedManaActivation.Read(line.Text, row)?.MaterialCost)
-            .OfType<CostDef>().Distinct().ToArray();
+            // A price in life or energy has nothing to arrange on the board.
+            .Where(cost => cost is CostDef.Sacrifice or CostDef.TapPermanents).OfType<CostDef>().Distinct().ToArray();
         var spell = row.TypeLine.Contains("Instant", StringComparison.Ordinal) || row.TypeLine.Contains("Sorcery", StringComparison.Ordinal);
 
         // What each ability is, by its place on the card, and which of them some game used.

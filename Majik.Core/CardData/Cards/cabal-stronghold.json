@@ -1,7 +1,0 @@
-{
-  "name": "Cabal Stronghold",
-  "types": ["Land"],
-  "abilities": [
-    { "kind": "mana", "produces": "C" }
-  ]
-}

@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>{2}, {T}: Add {B} for each black creature card in your graveyard.</b>
 ///   Modelled with the dynamic <c>Func&lt;ManaCost&gt; manaGenerator</c> +
 ///   <c>additionalCostPayer</c> <see cref="ManaAbility"/> ctor, mirroring
-///   <see cref="CabalCoffersFactory"/> (which counts Swamps on the
+///   Cabal Coffers (which counts Swamps on the
 ///   battlefield; Crypt counts black creature cards in the graveyard
 ///   instead). <see cref="ManaAbility"/> checks and pays the declared {2}
 ///   from its controller's pool (CR 109.5, 605.3).
@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 /// zero-Swamp case).
 ///
 /// ## References
-/// - <see cref="CabalCoffersFactory"/> — "{2},{T}: Add {B} for each …"
+/// - Cabal Coffers — "{2},{T}: Add {B} for each …"
 ///   dynamic-mana shape this factory directly mirrors.
 /// - <see cref="BojukaBogFactory"/> — unconditional enters-tapped land +
 ///   {T}: Add {B}.
@@ -131,7 +131,7 @@ public static class CryptOfAgadeemFactory
         // the stack). The {2} is an additional mana cost paid alongside the
         // {T}, declared via the dynamic-mana + additionalCostPayer ctor so
         // it composes cleanly with the graveyard-counting generator
-        // (mirrors CabalCoffersFactory).
+        // (as Cabal Coffers does).
         // ----------------------------------------------------------------
         land.AddAbility(new ManaAbility(
             source: land,
@@ -176,7 +176,7 @@ public static class CryptOfAgadeemFactory
     /// Build a <see cref="ManaCost"/> representing <paramref name="n"/>
     /// black mana pips. Returns <see cref="ManaCost.Zero"/> when
     /// <paramref name="n"/> is ≤ 0. Mirrors
-    /// <see cref="CabalCoffersFactory.BuildBlackMana"/>.
+    /// Cabal Coffers.
     /// </summary>
     internal static ManaCost BuildBlackMana(int n)
     {

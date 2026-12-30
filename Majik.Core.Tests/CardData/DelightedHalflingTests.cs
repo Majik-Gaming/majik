@@ -9,7 +9,7 @@ using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData;
 
-/// <summary>Unit tests for <see cref="DelightedHalflingFactory"/>.</summary>
+/// <summary>Unit tests for Delighted Halfling.</summary>
 public class DelightedHalflingTests
 {
     private readonly TestGame _game = new();

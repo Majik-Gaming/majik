@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Events;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -131,11 +132,13 @@ public sealed class DrawCycleAttackCardsInAGameTests
         {
             yours.Tap();
             theirs.Tap();
+            aurelia.Tap();
             return PriorityAction.Pass;
         });
         game.Script(you).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
         {
             Assert.False(yours.IsTapped);
+            Assert.False(aurelia.IsTapped);
             Assert.True(theirs.IsTapped);
             looked = true;
             return PriorityAction.Pass;
@@ -235,6 +238,54 @@ public sealed class DrawCycleAttackCardsInAGameTests
         Assert.True(dragon.IsTapped);
     }
 
+    // CR 603.3d: with nothing its linked ability can aim at, a bot keeps the untap.
+    [Theory]
+    [InlineData(2, "Grizzly Bears", true)]
+    [InlineData(4, "Grizzly Bears", true)]
+    [InlineData(2, "Shivan Dragon", false)]
+    [InlineData(4, "Shivan Dragon", false)]
+    public async Task Glorybringer_ABotExertsItOnlyForATarget(int seats, string theirs, bool exerts)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var dragon = (Creature)game.Place(you, "Glorybringer");
+        ((Permanent)game.Place(game.Bob, theirs)).Tap();
+        dragon.ClearSummoningSickness();
+        game.SetAgent(you, new HeuristicBotAgent());
+        var actions = game.Record<KeywordActionEvent>();
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(4, game.Players.Sum(player => 20 - player.LifeTotal));
+        Assert.Equal(exerts, actions.Any(action => action.Action == KeywordActionFamilies.Exert));
+    }
+
+    // CR 701.43a: the exert holds for the untap step of the player who exerted it, so its owner untaps it.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Glorybringer_BorrowedAndExertedUntapsForItsOwner(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var dragon = (Creature)game.Place(game.Alice, "Glorybringer");
+        var steal = game.Place(game.Bob, "Act of Treason", ZoneType.Hand);
+        game.SetTurn(game.Bob);
+        game.Script(game.Bob).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+        {
+            KeywordLines.Give(game, game.Bob, "2R");
+            game.Script(game.Bob).QueueTargets([dragon]);
+            return new PriorityAction.CastSpell(steal, []);
+        });
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new AttackerDeclaration(dragon, game.Alice)]));
+        game.Script(game.Bob).QueueYesNo(true);
+
+        await game.RunTurnAsync(game.Bob);
+        Assert.True(dragon.IsTapped);
+        await game.RunTurnAsync(game.Alice, 3);
+
+        Assert.False(dragon.IsTapped);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -254,6 +305,7 @@ public sealed class DrawCycleAttackCardsInAGameTests
             KeywordLines.Give(game, you, "C");
             await Cycle(game, actor, name, mana);
             await game.ResolveAsync();
+            Assert.Equal(0, you.ManaPool.Total);
         }
 
         Assert.Equal(20 - 3 * 2, game.Bob.LifeTotal);
@@ -330,6 +382,56 @@ public sealed class DrawCycleAttackCardsInAGameTests
 
         Assert.DoesNotContain(you.Zones.Battlefield.GetCards().OfType<Permanent>(),
             permanent => permanent.HasSubtype(CardSubtype.Army));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task MindlessConscription_CountsYourThirdCardOnceATurn(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        game.SetTurn(you);
+        await game.EnterAsync(you, "Mindless Conscription");
+        await game.ResolveAsync();
+        var army = Assert.Single(you.Zones.Battlefield.GetCards().OfType<Creature>());
+
+        foreach (var (player, count, power) in new[] { (you, 2, 3), (you, 1, 6), (you, 3, 6), (game.Bob, 3, 6) })
+        {
+            using (game.Game.EnterScope()) Fx.DrawCardsForTests(player, count);
+            await game.ResolveAsync();
+            Assert.Equal(power, army.GetPower());
+        }
+    }
+
+    // CR 603.4: another Zombie is asked for as it enters and again as the ability resolves.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task LamplighterOfSelhoff_NeedsAnotherZombieBothTimes(int seats)
+    {
+        const string name = "Lamplighter of Selhoff";
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var first = await game.EnterAsync(you, name);
+        await game.ResolveAsync();
+        Assert.Equal(0, you.Zones.Graveyard.Count);
+
+        game.Script(you).QueueYesNo(true);
+        var second = await game.EnterAsync(you, name);
+        await game.ResolveAsync();
+        Assert.Equal(1, you.Zones.Graveyard.Count);
+
+        game.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+        {
+            foreach (var zombie in new[] { first, second })
+                game.Services.Zones.MoveCard(zombie, ZoneType.Battlefield, ZoneType.Exile, you);
+            return PriorityAction.Pass;
+        });
+        await game.EnterAsync(you, name);
+        await game.ResolveAsync();
+        Assert.Equal(1, you.Zones.Graveyard.Count);
     }
 
     // Near misses: another creature, damage to a creature, your own life, and a card that is attached to nothing.

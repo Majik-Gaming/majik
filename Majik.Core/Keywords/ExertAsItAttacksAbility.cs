@@ -25,22 +25,13 @@ namespace Majik.Core.Keywords;
 /// </summary>
 public sealed class ExertAsItAttacksAbility : IStaticAbility
 {
-    private readonly IReadOnlyList<IEffect>? _whenYouDo;
-    private readonly Func<Permanent, Player, IReadOnlyList<TargetRequest>>? _targets;
-
-    // The linked ability of a definition: the whole of it, targets included.
+    // The linked "When you do" ability: the whole of it, targets included. Null when the card prints none.
     private readonly TriggeredAbilityDef? _frame;
 
     /// <param name="source">The permanent with the ability.</param>
     /// <param name="controller">Its controller as it was built.</param>
     /// <param name="description">The printed sentence(s).</param>
     /// <param name="intent">What the linked ability does, for a bot's answer.</param>
-    /// <param name="whenYouDo">The effects of the linked "When you do" ability;
-    /// null when the card prints none. They read the resolving ability
-    /// (<see cref="ResolutionContext.Source"/>, its controller, its targets).</param>
-    /// <param name="whenYouDoTargets">The targets of the linked ability, for the
-    /// permanent and the player who exerted it (CR 603.3d: chosen as it is put
-    /// on the stack).</param>
     /// <param name="onlyIfNotExertedThisTurn">"If this creature hasn't been
     /// exerted this turn, you may exert it as it attacks."</param>
     public ExertAsItAttacksAbility(
@@ -48,16 +39,12 @@ public sealed class ExertAsItAttacksAbility : IStaticAbility
         Player controller,
         string description,
         BotIntent intent = BotIntent.None,
-        IReadOnlyList<IEffect>? whenYouDo = null,
-        Func<Permanent, Player, IReadOnlyList<TargetRequest>>? whenYouDoTargets = null,
         bool onlyIfNotExertedThisTurn = false)
     {
         Permanent = source ?? throw new ArgumentNullException(nameof(source));
         Controller = controller ?? throw new ArgumentNullException(nameof(controller));
         Description = description ?? throw new ArgumentNullException(nameof(description));
         Intent = intent;
-        _whenYouDo = whenYouDo;
-        _targets = whenYouDoTargets;
         OnlyIfNotExertedThisTurn = onlyIfNotExertedThisTurn;
     }
 
@@ -106,10 +93,7 @@ public sealed class ExertAsItAttacksAbility : IStaticAbility
     public ITriggeredAbility? Paid(Permanent attacker, Player player) =>
         // CR 603.12 — its source and controller are the permanent and the
         // player who paid the cost.
-        _frame is not null ? _frame.Build(attacker, player)
-        : _whenYouDo is null
-            ? null
-            : ReflexiveTrigger.Create(attacker, player, Description, _whenYouDo, _targets?.Invoke(attacker, player));
+        _frame?.Build(attacker, player);
 
     public bool IsActive() => Permanent.IsPresentOnBattlefield;
 

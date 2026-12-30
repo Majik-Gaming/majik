@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -103,6 +104,31 @@ public sealed class AttachedDamageTriggersInAGameTests
         Assert.Equal(library - (accepts ? 2 : 0), you.Zones.Library.Count);
         Assert.Equal(hand + (accepts ? 1 : 0), you.Zones.Hand.Count);
         Assert.Equal(accepts ? 1 : 0, you.Zones.Graveyard.Count);
+    }
+
+    // CR 121.2b: a player who cannot draw both cards cannot choose to, so nothing is discarded either.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task MaskOfMemory_UnderADrawLimitNeitherDrawsNorDiscards(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var host = (Permanent)game.Place(you, "Grizzly Bears");
+        ((Permanent)game.Place(you, "Mask of Memory")).AttachTo(host);
+        game.Place(game.Bob, "Narset, Parter of Veils");
+        game.Place(you, "Forest", ZoneType.Hand);
+        host.ClearSummoningSickness();
+        game.SetTurn(you);
+        using (game.Game.EnterScope()) Fx.DrawCardsForTests(you, 1);
+        var hand = you.Zones.Hand.Count;
+        var library = you.Zones.Library.Count;
+        game.Script(you).QueueYesNo(true);
+
+        await KeywordLines.FightInCurrentTurn(game, you, [host]);
+
+        Assert.Equal(18, game.Bob.LifeTotal);
+        Assert.Equal((library, hand, 0), (you.Zones.Library.Count, you.Zones.Hand.Count, you.Zones.Graveyard.Count));
     }
 
     private static async Task Ping(TestGame game, Permanent pinger, object target)

@@ -3,8 +3,9 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Zones;
 using Xunit;
@@ -23,7 +24,7 @@ public sealed class RestrictedManaOtherPaymentsInAGameTests
     private static (LiveTable Table, Permanent Ziggurat) WithZiggurat(Seat alice, Seat bob)
     {
         var t = LiveTable.Create(alice, bob);
-        var ziggurat = AncientZigguratFactory.Create(t.Alice);
+        var ziggurat = (Land)NamedCardFactory.Create("Ancient Ziggurat", t.Alice);
         t.PlaceBuilt(t.Alice, ziggurat);
         return (t, ziggurat);
     }

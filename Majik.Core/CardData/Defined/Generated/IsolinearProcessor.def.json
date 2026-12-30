@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "IsolinearProcessor", "name": "Isolinear Processor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"],
+        "spendOnly": {
+          "spells": {"$type": "Type", "value": "Artifact"},
+          "abilitiesOf": {"$type": "Type", "value": "Artifact"},
+          "anySource": true, "words": "cast an artifact spell or activate an ability of an artifact source"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "Draw", "count": 1},
+          {"$type": "Discard", "count": 1}
+        ]}
+      }
+    ]
+  }]}
+}

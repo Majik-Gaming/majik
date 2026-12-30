@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ObsidianObelisk", "name": "Obsidian Obelisk",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "spendOnly": {"spells": "Multicolored", "words": "cast a multicolored spell"}
+      }
+    ]
+  }]}
+}
