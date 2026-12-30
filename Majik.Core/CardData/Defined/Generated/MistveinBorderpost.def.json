@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "MistveinBorderpost", "name": "Mistvein Borderpost",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{B}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "Pay {1} and return a basic land you control to its owner's hand", "mana": "{1}", "life": 0,
+        "parts": [{
+          "action": "ReturnToHand", "count": 1,
+          "filter": {"type": "Land", "basic": true},
+          "words": "return a basic land you control to its owner's hand"
+        }]
+      }},
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{U}", "{B}"]}
+    ]
+  }]}
+}

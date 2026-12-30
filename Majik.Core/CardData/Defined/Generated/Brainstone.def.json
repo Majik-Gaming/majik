@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Brainstone", "name": "Brainstone",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+      ],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 3}},
+        {"effect": {"$type": "PutFromHandOnTop", "count": 2}, "join": "CommaThen"}
+      ]}
+    }]
+  }]}
+}

@@ -52,10 +52,6 @@ namespace Majik.Core.CardData.Factories;
 ///   creature" narrower. Same posture as the
 ///   <see cref="Majik.Core.CardData.SpellTemplates.Templates.Damage.DamageDividedTemplate"/>
 ///   family fold; tightening waits for richer target-predicate plumbing.
-/// - <b>Bot probe</b>: not surfaced through
-///   <see cref="PitchAltCostProbe.DefaultLookup"/> for the same reason
-///   Snapback / Soul Spike aren't — the Force-cycle probe is keyed on
-///   the not-your-turn-gated <see cref="Majik.Core.Costs.PitchAlternativeCost"/>.
 /// </summary>
 [CardName("Pyrokinesis")]
 public static class PyrokinesisFactory

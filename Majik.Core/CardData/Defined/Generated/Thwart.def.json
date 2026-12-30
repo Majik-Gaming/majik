@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Thwart", "name": "Thwart",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Return three Islands you control to their owner's hand", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "ReturnToHand", "count": 3,
+        "filter": {"subtypes": ["Island"]},
+        "words": "return three Islands you control to their owner's hand"
+      }]
+    }}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Snapback", "name": "Snapback",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Exile a blue card from your hand", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "ExileFromHand", "count": 1,
+        "filter": {"color": "Blue"},
+        "words": "exile a blue card from your hand"
+      }]
+    }}],
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

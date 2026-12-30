@@ -49,8 +49,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - Alt-cost shape: <see cref="ExileGreenMVXAlternativeCost"/> (new — this
 ///   cycle). Analogues for the exile-from-hand pattern:
-///   <see cref="ExileColoredCardAlternativeCost"/> (Force cycle) and
-///   <see cref="PitchAlternativeCost"/> (Force of Will).
+///   <see cref="ExileColoredCardAlternativeCost"/>.
 /// - X + life gain: <see cref="MarchOfWretchedSorrowFactory"/> for the
 ///   <c>HasVariableX = true</c> + <see cref="Fx.GainLife"/> wiring idiom.
 /// - Arcane subtype: Lava Spike (same subtype stamp).

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brainstone	hash	7d711c1c20e2d32f	
+Brainstone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Brainstone	1	family:joined-activation(;{2}%2C {T}%2C Sacrifice this artifact: Draw three cards%2C then put two cards from your hand on top of your library in any order.)	{2}, {T}, Sacrifice this artifact: Draw three cards, then put two cards from your hand on top of your library in any order.

@@ -39,7 +39,7 @@ public partial class CastOptionsInAGameTests
         {
             "evoke" => new EvokeAlternativeCost(ManaCost.Zero),
             "overload" => new OverloadAlternativeCost(ManaCost.Zero),
-            "pitch" => new PitchAlternativeCost(ManaColor.Green, t.Find(t.Alice, "Memnite"), onlyIfNotYourTurn: false),
+            "pitch" => new PrintedAlternativeCost(PrintedAlternativeCostParser.TryParse("You may pay 1 life and exile a green card from your hand rather than pay this spell's mana cost.")!, t.Find(t.Alice, "Memnite")),
             "miracle" => new MiracleAlternativeCost(ManaCost.Zero),
             "energy" => new EnergyAlternativeCost(1),
             "delve" => new DelveAlternativeCost(ManaCost.Zero, []),
@@ -47,7 +47,7 @@ public partial class CastOptionsInAGameTests
             "discarded" => new DiscardedThisTurnAlternativeCost("{0}", static _ => 1),
             "adventure" => new AdventureAlternativeCost(ManaCost.Zero, isSorcerySpeed: false),
             "spectacle" => new SpectacleAlternativeCost(ManaCost.Zero, [t.Bob]),
-            _ => new SacrificeTwoLandsAlternativeCost(CardSubtype.Forest),
+            _ => new PrintedAlternativeCost(PrintedAlternativeCostParser.TryParse("You may sacrifice two Forests rather than pay this spell's mana cost.")!),
         };
 
         await AssertCastRefused(t, card, ZoneType.Hand, alternative);

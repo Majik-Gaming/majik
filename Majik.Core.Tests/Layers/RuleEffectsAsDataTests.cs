@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
@@ -58,7 +59,7 @@ public sealed class RuleEffectsAsDataTests : IDisposable
         var effects = game.Services.Effects;
         TypeEffects.RegisterLandAnimation(effects, animated, null, 2, 2, grantsHaste: false);
         var baseline = effects.EffectCount;
-        var aura = PacifismWithScopedRules(game, ZoneType.Hand);
+        var aura = AuraWithScopedRules(game, ZoneType.Hand);
 
         EnterAttached(game, aura, bear);
         Check(bear, true);
@@ -168,7 +169,7 @@ public sealed class RuleEffectsAsDataTests : IDisposable
     public void ForksCarryScopedRulesAndTheirExactUndo(ZoneType start)
     {
         using var game = new TestGame(carol: new());
-        var aura = PacifismWithScopedRules(game, start == ZoneType.Battlefield ? ZoneType.Hand : start);
+        var aura = AuraWithScopedRules(game, start == ZoneType.Battlefield ? ZoneType.Hand : start);
         var bear = game.Place(game.Bob, new Creature("Bear", "{G}", 2, 2));
         if (start == ZoneType.Battlefield) EnterAttached(game, aura, bear);
         var first = GameStateCloner.Clone(game.Players);
@@ -214,7 +215,7 @@ public sealed class RuleEffectsAsDataTests : IDisposable
         using var game = new TestGame(carol: new());
         var oldHost = game.Place(game.Bob, new Creature("Bear", "{G}", 2, 2));
         var newHost = game.Place(game.Bob, new Creature("Wolf", "{G}", 2, 2));
-        var aura = PacifismWithScopedRules(game, ZoneType.Hand);
+        var aura = AuraWithScopedRules(game, ZoneType.Hand);
         var effects = game.Services.Effects;
         var zones = game.Services.Zones;
         var triggers = game.Record<TriggeredAbilityTriggeredEvent>();
@@ -248,7 +249,7 @@ public sealed class RuleEffectsAsDataTests : IDisposable
     [Fact]
     public void ARedirectedEntryDoesNotInstallTheScopedRules()
     {
-        var aura = PacifismWithScopedRules(_game, ZoneType.Hand);
+        var aura = AuraWithScopedRules(_game, ZoneType.Hand);
         var host = (Permanent)_game.Place(_game.Bob, "Grizzly Bears");
         var replacement = new ExileFirstEntry(aura);
         _game.Services.Replacements.Register(replacement);
@@ -273,14 +274,17 @@ public sealed class RuleEffectsAsDataTests : IDisposable
             intent with { ToZone = ZoneType.Exile };
     }
 
-    private static Enchantment PacifismWithScopedRules(TestGame game, ZoneType zone) =>
+    private static Enchantment AuraWithScopedRules(TestGame game, ZoneType zone) =>
         game.Place(game.Alice, (Enchantment)new ScopedAuraBuild().Build(game.Alice, game.Services), zone);
 
     private sealed class ScopedAuraBuild : IPrintedCardBuild
     {
         public ICard Build(Majik.Core.Players.Player owner, Majik.Core.Game.GameServices services)
         {
-            var aura = (Enchantment)NamedCardFactory.Create("Pacifism", owner);
+            // An Aura with no abilities of its own, so the only rules on it are the ones added here.
+            var aura = new Enchantment("Pacifism", "{1}{W}", subtypes: [CardSubtype.Aura]);
+            aura.SetOwner(owner);
+            aura.SetController(owner);
             aura.PrintedBuild = this;
             var context = new CardBuildContext(owner, null, services);
             context.ContinuousEffectWhileOnBattlefield(aura, CombatRestriction.CannotAttack, Selector.AttachedTo);
@@ -292,7 +296,7 @@ public sealed class RuleEffectsAsDataTests : IDisposable
     [Fact]
     public void CopyOwnsItsScopedRulesExactlyOnceInTheFork()
     {
-        var aura = PacifismWithScopedRules(_game, ZoneType.Hand);
+        var aura = AuraWithScopedRules(_game, ZoneType.Hand);
         var bear = (Permanent)_game.Place(_game.Bob, "Grizzly Bears");
         var other = (Permanent)_game.Place(_game.Bob, "Runeclaw Bear");
         EnterAttached(_game, aura, bear);
@@ -321,7 +325,7 @@ public sealed class RuleEffectsAsDataTests : IDisposable
     [Fact]
     public void RepeatedAttachmentHitsAndMissesAllocateNothing()
     {
-        var aura = PacifismWithScopedRules(_game, ZoneType.Hand);
+        var aura = AuraWithScopedRules(_game, ZoneType.Hand);
         var bear = (Permanent)_game.Place(_game.Bob, "Grizzly Bears");
         var other = (Permanent)_game.Place(_game.Bob, "Runeclaw Bear");
         EnterAttached(_game, aura, bear);

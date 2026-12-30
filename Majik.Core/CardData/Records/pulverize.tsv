@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pulverize	hash	3ec5e57ac16b0db5	
+Pulverize	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Sorcery
+Pulverize	1	family:alternative-cast-price(You may sacrifice two Mountains rather than pay this spell's mana cost.)	You may sacrifice two Mountains rather than pay this spell's mana cost.
+Pulverize	2	family:group-removal(destroy;all artifacts)	Destroy all artifacts.

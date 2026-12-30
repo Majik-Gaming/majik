@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "VineDryad", "name": "Vine Dryad",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Dryad"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "Exile a green card from your hand", "mana": "{0}", "life": 0,
+        "parts": [{
+          "action": "ExileFromHand", "count": 1,
+          "filter": {"color": "Green"},
+          "words": "exile a green card from your hand"
+        }]
+      }},
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Forestwalk"}
+    ]
+  }]}
+}

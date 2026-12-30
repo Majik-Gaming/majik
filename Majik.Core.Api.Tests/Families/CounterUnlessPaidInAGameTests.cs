@@ -505,6 +505,36 @@ public sealed class CounterUnlessPaidInAGameTests
         Assert.Equal(casts ? ZoneType.Graveyard : ZoneType.Battlefield, spell.Card.Zone);
     }
 
+    // CR 702.40a, 118.12a: storm copies the counter for each spell cast before it, and each copy asks for {1} again.
+    // Two spells came first here, so the target's controller pays three times or loses the spell. With four lands they
+    // pay and keep one, so the counter is held; with three it takes all their mana, and with two they can't pay.
+    [Theory]
+    [InlineData(false, 4, false, false)]
+    [InlineData(true, 4, false, false)]
+    [InlineData(false, 3, true, false)]
+    [InlineData(true, 3, true, false)]
+    [InlineData(false, 2, true, true)]
+    [InlineData(true, 2, true, true)]
+    public async Task BothBotsCountEveryStormCopyBeforeCastingFlusterstorm(bool shipped, int payerLands, bool casts,
+        bool countered)
+    {
+        using var game = Table(4);
+        game.SetTurn(game.Bob);
+        await CannotBeCounteredGames.Cast(game, game.Bob, game.Place(game.Bob, "Shock", ZoneType.Hand), "R", game.Alice);
+        await game.ResolveAsync();
+        await CannotBeCounteredGames.Cast(game, game.Bob, game.Place(game.Bob, "Divination", ZoneType.Hand), "2U");
+        game.Place(game.Alice, "Island");
+        for (var i = 0; i < payerLands; i++) game.Place(game.Bob, "Forest");
+        var storm = game.Place(game.Alice, "Flusterstorm", ZoneType.Hand);
+        game.SetAgent(game.Alice, MakeBot(game.Alice, shipped));
+        game.SetAgent(game.Bob, MakeBot(game.Bob, shipped));
+
+        await game.ResolveAsync();
+
+        Assert.Equal(casts ? ZoneType.Graveyard : ZoneType.Hand, storm.Zone);
+        Assert.Equal(countered ? 10 : 8, game.Bob.Zones.Library.Count);
+    }
+
     private static IPlayerAgent MakeBot(Majik.Core.Players.Player player, bool shipped) =>
         shipped ? new Majik.Bot.BotPlayerAgent(player, new Majik.Bot.BotConfig("Default", Strategy: "heuristic"))
             : new HeuristicBotAgent();

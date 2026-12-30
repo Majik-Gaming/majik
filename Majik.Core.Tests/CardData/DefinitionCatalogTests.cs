@@ -12,14 +12,30 @@ public sealed class DefinitionCatalogTests
     private const string Second = "Expansion // Explosion";
     private const string Resource = "catalog-test.definitions.pack";
 
+    // Whichever hand-written card comes first: their number only falls, so none is named here.
+    private static string HandWrittenCard => GeneratedCardInventory.HandWrittenTypes
+        .Where(t => t.Namespace == "Majik.Core.CardData.Factories")
+        .OrderBy(t => t.Name, StringComparer.Ordinal)
+        .SelectMany(t => t.GetCustomAttributes(typeof(CardNameAttribute), false).Cast<CardNameAttribute>())
+        .First().Name;
+
     [Theory]
-    [InlineData("Walking Ballista", "compiled class")]
     [InlineData("Assaultron Invader", "alias")]
     public void OtherCompiledRegistrationsAlsoReserveNames(string name, string origin)
     {
         var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
         Assert.Contains(name, error.Message);
         Assert.Contains(origin, error.Message);
+        Assert.Contains(Resource, error.Message);
+    }
+
+    [Fact]
+    public void CompiledClassesAlsoReserveNames()
+    {
+        var name = HandWrittenCard;
+        var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
+        Assert.Contains(name, error.Message);
+        Assert.Contains("compiled class", error.Message);
         Assert.Contains(Resource, error.Message);
     }
 

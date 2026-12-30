@@ -100,7 +100,6 @@ Chandra, Torch of Defiance	TriggerManager	Factory:owner/name/args	-	-
 Charming Prince	TriggerManager	Factory:owner/name/args	-	-
 Cindervines	TriggerManager	Factory:effects	-	-
 Coalition Relic	TriggerManager	Factory:owner/name/args	-	-
-Coiling Oracle	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Coldsteel Heart	ReplacementBus	Factory:owner/name/args	-	-
 Conduit of Ruin	TriggerManager	Factory:owner/name/args	-	-
 Conspiracy Theorist	TriggerManager	Factory:owner/name/args	-	-
@@ -220,8 +219,6 @@ Glint-Horn Buccaneer	TriggerManager	Factory:owner/name/args	-	-
 Glint-Nest Crane	TriggerManager	Factory:owner/name/args	-	-
 Glint-Sleeve Siphoner	TriggerManager	Factory:owner/name/args	-	-
 Glissa Sunslayer	TriggerManager	Factory:owner/name/args	-	-
-Goblin Guide	TriggerManager	Factory:owner/name/args	Burn	-
-Goblin Guide	ZoneService	Factory:owner/name/args	Burn	-
 Goblin Lackey	TriggerManager	Factory:owner/name/args	-	-
 Goblin Lackey	ZoneService	Factory:owner/name/args	-	-
 Goblin Matron	TriggerManager	Factory:owner/name/args	-	-
@@ -355,8 +352,6 @@ Massacre Wurm	TriggerManager	Factory:owner/name/args	-	-
 Master of Waves	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Master of Waves	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Master of Waves	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Matter Reshaper	TriggerManager	Factory:owner/name/args	EldraziTron	-
-Matter Reshaper	ZoneService	Factory:owner/name/args	EldraziTron	-
 Maul of the Skyclaves	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
 Maul of the Skyclaves	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
 Mausoleum Wanderer	Stack	Factory:effects	-	-
@@ -472,7 +467,6 @@ Rattlechains	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
 Reality Smasher	Stack	Factory:owner/name/args	EldraziTron	-
 Reality Smasher	TriggerManager	Factory:owner/name/args	EldraziTron	-
 Reckless Bushwhacker	TriggerManager	Factory:owner/name/args	-	-
-Reckless Lackey	ZoneService	Factory:owner/name/args	-	-
 Reckoner Bankbuster	TriggerManager	Factory:owner/name/args	-	-
 Reckoner Bankbuster	ZoneService	Factory:owner/name/args	-	-
 Recruiter of the Guard	TriggerManager	Factory:owner/name/args	-	-
@@ -510,7 +504,6 @@ Sandstorm Salvager	ReplacementBus	Factory:owner/name/args	-	-
 Sandstorm Salvager	TriggerManager	Factory:owner/name/args	-	-
 Sandstorm Salvager	ZoneService	Factory:owner/name/args	-	-
 Sanguine Bond	TriggerManager	Factory:owner/name/args	-	-
-Satyr Wayfinder	TriggerManager	Factory:owner/name/args	Yawg	-
 Scourge of the Skyclaves	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	ZoneService	Factory:owner/name/args	-	-
@@ -735,7 +728,6 @@ Voja, Jaws of the Conclave	TriggerManager	Factory:owner/name/args	-	-
 Voltaic Brawler	TriggerManager	Factory:owner/name/args	-	-
 Voracious Greatshark	Stack	Factory:owner/name/args	-	-
 Voracious Greatshark	TriggerManager	Factory:owner/name/args	-	-
-Walking Ballista	ReplacementBus	Factory:owner/name/args	EldraziRamp | EldraziTron | Yawg	-
 Wall of Frost	TriggerManager	Factory:owner/name/args	-	-
 Warden of the Inner Sky	ContinuousEffectsService	Factory:owner/name/args	-	effect:WardenOfTheInnerSkyFlyingVigilanceEffect
 Warden of the Inner Sky	ReplacementBus	Factory:owner/name/args	-	effect:WardenOfTheInnerSkyFlyingVigilanceEffect

@@ -68,6 +68,65 @@ public sealed class LandTargetRestrictionsInAGameTests
         t.Alice.LifeTotal.Should().Be(20);
     }
 
+    /// <summary>"Without flying" (CR 702.9a): an attacking flier is no legal target.</summary>
+    [Fact]
+    public async Task Quicksand_CannotTargetAnAttackingCreatureWithFlying()
+    {
+        var t = LiveTable.Create(new Seat(Battlefield: ["Quicksand"]), new Seat(Battlefield: ["Wind Drake"]));
+        var quicksand = t.In(t.Alice, ZoneType.Battlefield, "Quicksand");
+        var drake = t.In(t.Bob, ZoneType.Battlefield, "Wind Drake");
+        var ability = Ability(quicksand, "attacking");
+        t.BobAttacks.Add((drake.InstanceId, () => t.Alice.Id));
+        var looked = false;
+        var offered = false;
+        await t.RunAsync(p =>
+        {
+            if (t.AliceTurn || t.Facade.CurrentPhase != StepStateType.DeclareAttackers || t.StackCount > 0) return null;
+            looked = true;
+            offered |= p.LegalActions?.ActivatableAbilities.Any(a => a.AbilityId == ability.Id) == true;
+            return null;
+        }, maxTurns: 2);
+        t.Problems.Should().BeEmpty();
+        looked.Should().BeTrue("Alice had priority with Wind Drake attacking");
+        offered.Should().BeFalse("an ability with no legal target is not offered (CR 602.2b)");
+        quicksand.Zone.Should().Be(ZoneType.Battlefield);
+        t.Alice.LifeTotal.Should().Be(18);
+    }
+
+    /// <summary>Of an attacker without flying, one with it and a creature that stays home, only the first is a
+    /// target; the change ends with the turn (CR 514.2).</summary>
+    [Fact]
+    public async Task Quicksand_ShrinksTheAttackerWithoutFlying_UntilEndOfTurn()
+    {
+        var t = LiveTable.Create(new Seat(Battlefield: ["Quicksand"]),
+            new Seat(Battlefield: ["Wind Drake", "Centaur Courser", "Savannah Lions"]));
+        var quicksand = t.In(t.Alice, ZoneType.Battlefield, "Quicksand");
+        var drake = (Creature)t.In(t.Bob, ZoneType.Battlefield, "Wind Drake");
+        var courser = (Creature)t.In(t.Bob, ZoneType.Battlefield, "Centaur Courser");
+        var lions = (Creature)t.In(t.Bob, ZoneType.Battlefield, "Savannah Lions");
+        var ability = Ability(quicksand, "attacking");
+        t.BobAttacks.Add((drake.InstanceId, () => t.Alice.Id));
+        t.BobAttacks.Add((courser.InstanceId, () => t.Alice.Id));
+        t.PreferTargets.AddRange([drake.InstanceId, lions.InstanceId]);
+        var sent = false;
+        (int, int)? shrunk = null;
+        await t.RunAsync(p =>
+        {
+            if (sent && t.StackCount == 0 && quicksand.Zone == ZoneType.Graveyard && t.Facade.CurrentPhase == StepStateType.DeclareAttackers)
+                shrunk ??= (courser.Power, courser.Toughness);
+            if (sent || t.AliceTurn || t.Facade.CurrentPhase != StepStateType.DeclareAttackers || t.StackCount > 0) return null;
+            if (p.LegalActions?.ActivatableAbilities.Any(a => a.AbilityId == ability.Id) != true) return null;
+            sent = true;
+            return new ActivateAbilityCommand(quicksand.InstanceId, ability.Id);
+        }, maxTurns: 2);
+        t.Problems.Should().BeEmpty();
+        shrunk.Should().Be((2, 1), "only Centaur Courser is an attacking creature without flying");
+        (courser.Power, courser.Toughness).Should().Be((3, 3), "the change ends in cleanup");
+        (drake.Power, drake.Toughness).Should().Be((2, 2));
+        (lions.Power, lions.Toughness).Should().Be((2, 1));
+        t.Alice.LifeTotal.Should().Be(16, "Courser dealt 2 and Drake 2");
+    }
+
     [Fact]
     public async Task BlinkmothNexus_PumpsOnlyABlinkmoth()
     {

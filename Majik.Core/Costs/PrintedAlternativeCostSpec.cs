@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -28,9 +29,9 @@ public enum AlternativeCostAction
 public sealed record AlternativeCostFilter(
     ManaColor? Color = null,
     CardType? Type = null,
-    IReadOnlyList<CardSubtype>? Subtypes = null,
+    Seq<CardSubtype> Subtypes = default,
     bool Basic = false,
-    bool Nontoken = false)
+    bool Nontoken = false) : IDefinitionData
 {
     /// <summary>Whether <paramref name="card"/> is of the printed kind, as it
     /// is now (CR 613: a permanent's types and colours after the layers).</summary>
@@ -41,7 +42,7 @@ public sealed record AlternativeCostFilter(
             && !(card is Permanent { IsPresentOnBattlefield: true } permanent
                 ? permanent.GetEffectiveColors() : CardColors.GetColors(card)).Contains(color)) return false;
         if (Type is { } type && !CurrentCharacteristics.HasType(card, type)) return false;
-        if (Subtypes is { } subtypes && !subtypes.All(s => CurrentCharacteristics.HasSubtype(card, s))) return false;
+        if (!Subtypes.All(s => CurrentCharacteristics.HasSubtype(card, s))) return false;
         if (Basic && !CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic)) return false;
         if (Nontoken && card is Permanent { IsToken: true }) return false;
         return true;
@@ -63,7 +64,7 @@ public sealed record AlternativeCostPart(
     int Count,
     AlternativeCostFilter Filter,
     string Words,
-    bool ManaValueIsX = false)
+    bool ManaValueIsX = false) : IDefinitionData
 {
     /// <summary>Whether the part takes cards from the hand (else permanents).</summary>
     public bool FromHand => Action is AlternativeCostAction.ExileFromHand or AlternativeCostAction.Discard;
@@ -92,12 +93,32 @@ public sealed record PrintedAlternativeCostSpec(
     string Words,
     ManaCost Mana,
     int Life,
-    IReadOnlyList<AlternativeCostPart> Parts,
+    Seq<AlternativeCostPart> Parts,
     AlternativeCostTurn Turn = AlternativeCostTurn.Any,
-    CardSubtype? ControlsSubtype = null)
+    CardSubtype? ControlsSubtype = null) : IDefinitionData
 {
     /// <summary>Whether a part's chosen card defines X (CR 107.3b).</summary>
     public bool DeclaresX => Parts.Any(p => p.ManaValueIsX);
+
+    /// <summary>The part whose card the offer itself names: the one card of a
+    /// colour exiled from hand, beside a life payment or a turn condition (the
+    /// Force cycle). Each card in hand that pays it is its own way to cast
+    /// (CR 601.2b). Null: one offer, and the cast asks what the cost takes.</summary>
+    public AlternativeCostPart? NamedPart =>
+        Parts is [{ Action: AlternativeCostAction.ExileFromHand, Count: 1, ManaValueIsX: false } part]
+        && (Life > 0 || Turn != AlternativeCostTurn.Any) ? part : null;
+
+    /// <summary>The printed line of this price, its condition first.</summary>
+    public string Print()
+    {
+        var condition = Turn switch
+        {
+            AlternativeCostTurn.NotYours => "If it's not your turn, you",
+            AlternativeCostTurn.Yours => "If it's your turn, you",
+            _ => ControlsSubtype is { } subtype ? $"If you control a {subtype}, you" : "You",
+        };
+        return $"{condition} may {char.ToLowerInvariant(Words[0])}{Words[1..]} {PrintedAlternativeCostParser.Phrase}.";
+    }
 
     /// <summary>The condition other than the turn: the caster controls a
     /// permanent of the named subtype, if one is named.</summary>
@@ -228,7 +249,7 @@ public static class PrintedAlternativeCostParser
         // condition on the turn's events (the Trap cycle).
         if (parts.Count == 0 && life == 0) return null;
         return new PrintedAlternativeCostSpec(
-            char.ToUpperInvariant(words[0]) + words[1..], mana, life, parts, turn, controls);
+            char.ToUpperInvariant(words[0]) + words[1..], mana, life, new Seq<AlternativeCostPart>(parts), turn, controls);
     }
 
     private static int? Number(string word) => word.ToLowerInvariant() switch
@@ -263,7 +284,7 @@ public static class PrintedAlternativeCostParser
             else if (char.IsUpper(word[0]) && Subtype(word) is { } subtype) subtypes.Add(subtype);
             else return null;
         }
-        return new AlternativeCostFilter(color, type, subtypes.Count > 0 ? subtypes : null, basic, nontoken);
+        return new AlternativeCostFilter(color, type, new Seq<CardSubtype>(subtypes), basic, nontoken);
     }
 
     private static CardType? CardTypeOf(string lower) => lower switch
