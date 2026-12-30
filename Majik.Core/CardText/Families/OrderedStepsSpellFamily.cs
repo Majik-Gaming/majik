@@ -41,6 +41,13 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     {
         if (spell.Effect is not EffectDef.Instructions steps || SpellParagraphs.IsComposed(spell) || IsDrawThenDiscard(steps))
             return false;
+        // A search, or the spell into its owner's library, is a step only where its games play it: a card put on top, or
+        // one search and then the spell shuffled away (CR 701.24c).
+        if (steps.Steps.Any(step => step is EffectDef.SearchForLands { To: not FoundLandsGo.TopAfterShuffle }
+                || ShuffleSelfWords.Is(step)))
+            return spell.Targets.Count == 0 && steps.Joins is [EffectDef.StepJoin.Sentence]
+                && steps.Steps is [EffectDef.SearchForLands { Searchers: LibrarySearchers.You }, var last]
+                && ShuffleSelfWords.Is(last);
         // These joined X spells have their own games. The damage and draw announce distinct slots (CR 601.2c).
         if (steps.ReadsAnnouncedX && !steps.Steps.Any(TokenBatchCount.IsVariableCreation))
             return steps.Joins is [EffectDef.StepJoin.Sentence] && (spell.Targets is [_] && steps.Steps is

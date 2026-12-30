@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zur the Enchanter	hash	c9726f936a139e74	
+Zur the Enchanter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U}{B} Legendary Creature — Human Wizard 1/4
+Zur the Enchanter	1	family:combat-keyword(flying)	Flying
+Zur the Enchanter	2	family:triggered(watched-event;Whenever ~ attacks^ you may search your library for an enchantment card with mana value 3 or less^ put it onto the battlefield^ then shuffle.)	Whenever Zur attacks, you may search your library for an enchantment card with mana value 3 or less, put it onto the battlefield, then shuffle.

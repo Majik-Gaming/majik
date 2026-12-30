@@ -14,7 +14,7 @@ internal sealed class WhereXEffectGame : TriggeredEffectGame
     private const string WhereX = ", where X is the number of ";
     private const string Attacked = "opponents you attacked this turn";
 
-    private readonly Dictionary<TestGame, HashSet<Player>> _attacked = [];
+    private readonly PerGame<HashSet<Player>> _attacked = new();
 
     internal override string Id => "where-x";
 

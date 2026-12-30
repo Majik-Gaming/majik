@@ -1,0 +1,4 @@
+card	line	proved by	text
+Old-Growth Dryads	hash	6c34d88a9359590d	
+Old-Growth Dryads	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Dryad 3/3
+Old-Growth Dryads	1	family:triggered(watched-event;When ~ enters^ each opponent may search their library for a basic land card^ put it onto the battlefield tapped^ then shuffle.)	When this creature enters, each opponent may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Defiant Falcon	hash	b0d1a56213054e19	
+Defiant Falcon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Rebel Bird 1/1
+Defiant Falcon	1	family:combat-keyword(flying)	Flying
+Defiant Falcon	2	family:simple-activation(search-library;{4}%2C {T}: Search your library for a Rebel permanent card with mana value 3 or less%2C put it onto the battlefield%2C then shuffle.)	{4}, {T}: Search your library for a Rebel permanent card with mana value 3 or less, put it onto the battlefield, then shuffle.

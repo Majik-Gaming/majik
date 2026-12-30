@@ -10,7 +10,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// another kind and every other seat's hand stay (CR 109.5, 608.2d). Declined, nothing moves.</summary>
 internal sealed class HandEntryInstructionGame : TriggerInstructionGame
 {
-    private readonly Dictionary<TestGame, (Card[] Matching, Card[] Others)> _held = [];
+    private readonly PerGame<(Card[] Matching, Card[] Others)> _held = new();
 
     internal override string Id => "hand-entry";
 

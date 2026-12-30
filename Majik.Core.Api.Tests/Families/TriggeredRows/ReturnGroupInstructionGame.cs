@@ -11,7 +11,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// owner's hand.</summary>
 internal sealed class ReturnGroupInstructionGame : TriggerInstructionGame
 {
-    private readonly Dictionary<TestGame, (Permanent Yours, Permanent Theirs)> _artifacts = [];
+    private readonly PerGame<(Permanent Yours, Permanent Theirs)> _artifacts = new();
 
     internal override string Id => "return-group";
 
