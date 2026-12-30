@@ -1,6 +1,7 @@
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -739,7 +740,7 @@ public sealed class CharacteristicManaPaymentTests
         using var game = new TestGame();
         var you = game.Alice;
         var source = game.Place(you, new Land("Charged land"));
-        if (damage) game.Enter(game.Bob, OverabundanceFactory.Create(game.Bob));
+        if (damage) game.Enter(game.Bob, (Enchantment)NamedCardFactory.Create("Overabundance", game.Bob));
         else source.Tap();
         var verge = (Permanent)game.Place(you, "Hushwood Verge");
         game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));

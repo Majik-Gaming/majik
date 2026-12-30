@@ -34,6 +34,10 @@ public sealed class PaidManaLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
+    // A limit of the chosen type is played only on a card built from its definition: a hand-written factory keeps its own.
+    public static bool Plays(CardEntity card, PrintedLine line) =>
+        !line.RecordText.Contains("of the chosen type", StringComparison.Ordinal) || !FamilyCards.HandWritten(card.Name);
+
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]

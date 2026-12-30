@@ -766,7 +766,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         await AttachSeasClaim(game);
         var sun = (Permanent)await game.EnterAsync(ownSun ? payer : game.Bob, "Caged Sun");
         ColorChoice.Of(sun)!.Choose(ManaColor.Green);
-        game.Enter(game.Bob, OverabundanceFactory.Create(game.Bob));
+        game.Enter(game.Bob, (Enchantment)NamedCardFactory.Create("Overabundance", game.Bob));
         var lands = Place(game, "Forest", forests);
         var cost = $"{{{forests * (ownSun ? 3 : 2) + 1}}}{{W}}";
         var (payment, _) = Select(game, cost);
@@ -1202,7 +1202,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         using var game = new TestGame(alice: new(Life: 2), format: Majik.Core.Rules.GameFormat.Legacy);
         var payer = game.Alice;
         payer.AutoPayKeepsLastLife = true;
-        var source = OverabundanceFactory.Create(payer);
+        var source = (Enchantment)NamedCardFactory.Create("Overabundance", payer);
         source.AddAbility(new KeywordAbility(keyword, source, payer));
         game.Enter(payer, source);
         MixedLands(game, 3, confluence: false);

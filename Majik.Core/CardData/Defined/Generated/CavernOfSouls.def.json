@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CavernOfSouls", "name": "Cavern of Souls",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "AsEntersChoiceDef", "slot": "CreatureType"},
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "rider": "SpellCantBeCountered",
+        "spendOnly": {"spells": "CreatureOfChosenType", "words": "cast a creature spell of the chosen type"}
+      }
+    ]
+  }]}
+}

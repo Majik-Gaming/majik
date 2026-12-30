@@ -1,3 +1,5 @@
+using Majik.Core.Definitions;
+using Majik.Core.Cards.Types;
 using FluentAssertions;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.Catalog;
@@ -37,6 +39,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     private const string EitherP = SpellCostReductionFamily.EitherPartition;
     private const string EachP = SpellCostReductionFamily.EachSpellPartition;
     private const string PowerP = SpellCostReductionFamily.PowerPartition;
+    private const string ChosenTypeP = SpellCostReductionFamily.ChosenTypePartition;
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -85,6 +88,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = EitherP)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = EachP)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = PowerP)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ChosenTypeP)]
     public Task Baseline_EveryReadingReducesExactlyTheSpellsItNames(LineReading reading) =>
         ProofRunner.For(new SpellCostReductionProof()).Baseline(reading);
 
@@ -109,6 +113,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [InlineData(EitherP)]
     [InlineData(EachP)]
     [InlineData(PowerP)]
+    [InlineData(ChosenTypeP)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = TypeP)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = SubtypeP)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ColorP)]
@@ -117,6 +122,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = EitherP)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = EachP)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = PowerP)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ChosenTypeP)]
     [Trait("ReleaseCohortFiltered", "check")]
     public Task ControlChange_TheControllerAndNotTheOwnerIsYou(string partition) =>
         new SpellCostReductionProof().Sweep(partition, Variant.ControlChange, PlayCard, output);
@@ -131,6 +137,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [InlineData(EitherP)]
     [InlineData(EachP)]
     [InlineData(PowerP)]
+    [InlineData(ChosenTypeP)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = TypeP)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = SubtypeP)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ColorP)]
@@ -139,6 +146,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = EitherP)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = EachP)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = PowerP)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ChosenTypeP)]
     public Task ThreeSeats_OnlyTheControllerPaysLess(string partition) =>
         new SpellCostReductionProof().Sweep(partition, Variant.ThreeSeats, PlayCard, output);
 
@@ -152,6 +160,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [InlineData(EitherP)]
     [InlineData(EachP)]
     [InlineData(PowerP)]
+    [InlineData(ChosenTypeP)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = TypeP)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = SubtypeP)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = ColorP)]
@@ -160,6 +169,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = EitherP)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = EachP)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = PowerP)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = ChosenTypeP)]
     public Task Copy_TheTokensControllerPaysLess(string partition) =>
         new SpellCostReductionProof().Sweep(partition, Variant.Copy, PlayCard, output);
 
@@ -173,6 +183,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [InlineData(EitherP)]
     [InlineData(EachP)]
     [InlineData(PowerP)]
+    [InlineData(ChosenTypeP)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = TypeP)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = SubtypeP)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ColorP)]
@@ -181,12 +192,24 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = EitherP)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = EachP)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = PowerP)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ChosenTypeP)]
     public Task LastKnownInformation_ThePaidSpellStandsAndTheNextOneCostsFull(string partition) =>
         new SpellCostReductionProof().Sweep(partition, Variant.SourceLeaves, PlayCard, output);
 
     private static async Task PlayCard(string name, Variant variant)
     {
         foreach (var line in Family.LinesOf(name)) await PlayLine(name, SpellCostReductionProof.Frame(line.Reading), variant);
+    }
+
+    private static Permanent EnteredNamingInstant(TestGame game, Table table, string name)
+    {
+        foreach (var player in game.Players)
+            game.Script(player).QueueChoice(_ => [CardType.Instant]);
+        var card = (Permanent)game.Enter(table.Owner, name);
+        card.ClearSummoningSickness();
+        var source = ReferenceEquals(table.Owner, table.You) && table.Variant != Variant.Copy ? card : table.TakeNow(card);
+        foreach (var player in game.Players) game.Script(player).DiscardQueuedAnswers();
+        return source;
     }
 
     private static async Task PlayLine(string name, Definitions.CostModifierDef frame, Variant variant)
@@ -199,7 +222,8 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
 
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
-        var source = table.Put(name);
+        // CR 614.12, 607.2d: a line of the chosen type needs the card to arrive by a real move and be asked.
+        var source = frame.Filter is CostSpellFilter.ChosenType ? EnteredNamingInstant(game, table, name) : table.Put(name);
         var you = table.You;
         source.Controller.Should().BeSameAs(you);
         OtherLines.DeclineUnscriptedCopyOffer(game, (Permanent)source);

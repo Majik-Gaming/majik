@@ -24,21 +24,39 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class SpellCostReductionProof : WholeLineProof<SpellCostReductionFamily>
 {
     private const string Fixture = "Cost Fixture";
+    private const string Original = "original";
     private const string Probes = "probes";
     private const string Outcomes = "outcomes";
 
     public override string PartitionOf(LineReading node) => SpellCostReductionFamily.PartitionOf(node);
 
-    protected override CardEntity Host(LineReading node) => new() { Name = Fixture, TypeLine = "Artifact" };
+    // CR 607.2d: the reduction of the chosen type is read only on a card that chooses it.
+    protected override CardEntity Host(LineReading node) => new()
+    {
+        Name = Fixture,
+        TypeLine = "Artifact",
+        OracleText = node.Parameters.EndsWith("of the chosen type", StringComparison.Ordinal)
+            ? $"As this artifact enters, choose {AsEntersChoiceFamily.CardTypeWords}.\n{Family.TryRender(node)}" : null,
+    };
 
-    public override void Arrange(LineReading node, Scene scene) => scene.Facts[Probes] = SpellCostReductionGames.ProbesOf(Frame(node));
+    public override void Arrange(LineReading node, Scene scene) => (scene.Facts[Original], scene.Facts[Probes]) = (node, SpellCostReductionGames.ProbesOf(Frame(node)));
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var game = scene.Game;
         var definition = CardDefinition.Artifact(Fixture, "{0}");
+        // CR 607.2d: the reduction of the chosen type needs the line that chooses it, asked as the source enters.
+        var chooses = ((LineReading)scene.Facts[Original]!).Parameters.EndsWith("of the chosen type", StringComparison.Ordinal);
+        if (chooses)
+            definition.WithAbility(new AsEntersChoiceFamily().Define(new LineReading(AsEntersChoiceFamily.FamilyName,
+                $"{AsEntersChoiceFamily.CardTypeWords};this artifact"))!.Value.Single());
         if (!omitLine) definition.WithAbility(Frame(node));
-        game.Place(scene.You, DefinitionBuild.Build(definition.Build(), scene.You));
+        if (chooses)
+        {
+            game.Script(scene.You).QueueChoice(_ => [CardType.Instant]);
+            game.Enter(scene.You, (Permanent)DefinitionBuild.Build(definition.Build(), scene.You));
+        }
+        else game.Place(scene.You, DefinitionBuild.Build(definition.Build(), scene.You));
         var probes = (IReadOnlyList<SpellCostReductionGames.Probe>)scene.Facts[Probes]!;
         var outcomes = new List<bool>();
         foreach (var probe in probes) outcomes.Add(await SpellCostReductionGames.TryCast(game, scene.You, probe));
@@ -67,7 +85,8 @@ public sealed class SpellCostReductionProof : WholeLineProof<SpellCostReductionF
 
     internal static LineReading Reading(CostModifierDef frame) =>
         new(SpellCostReductionFamily.FamilyName,
-            $"{frame.Generic};{(frame.EachSpell ? "each " : "")}{CostModifierFamily.Print(frame.Filter!)}");
+            $"{frame.Generic};{(frame.EachSpell ? "each " : "")}"
+            + (frame.Filter is CostSpellFilter.ChosenType ? "of the chosen type" : CostModifierFamily.Print(frame.Filter!)));
 }
 
 /// <summary>The spells the family's games cast, and one cast of each.</summary>
@@ -127,6 +146,8 @@ internal static class SpellCostReductionGames
         CostSpellFilter.Except except => Missing(except.Filter),
         CostSpellFilter.Both both => Cross(Matching(both.Left), Matching(both.Right)),
         CostSpellFilter.Either either => Matching(either.Left).Concat(Matching(either.Right)),
+        // The games' source names instant as it enters.
+        CostSpellFilter.ChosenType => [Need.None with { Types = new HashSet<CardType> { CardType.Instant } }],
         _ => throw new NotSupportedException($"No probe for {filter}."),
     };
 
@@ -140,6 +161,7 @@ internal static class SpellCostReductionGames
         CostSpellFilter.Except except => Matching(except.Filter),
         CostSpellFilter.Both both => Missing(both.Left).Concat(Missing(both.Right)),
         CostSpellFilter.Either either => Cross(Missing(either.Left), Missing(either.Right)),
+        CostSpellFilter.ChosenType => [Need.None with { NoTypes = new HashSet<CardType> { CardType.Instant } }],
         _ => throw new NotSupportedException($"No probe for {filter}."),
     };
 
@@ -311,6 +333,9 @@ internal static class SpellCostReductionGames
                     yield return power with { Bound = power.Bound with { Value = power.Bound.Value - 1 } };
                 if (power.Bound.Value < int.MaxValue)
                     yield return power with { Bound = power.Bound with { Value = power.Bound.Value + 1 } };
+                break;
+            case CostSpellFilter.ChosenType:
+                yield return new CostSpellFilter.Type(CardType.Creature);
                 break;
             case CostSpellFilter.Type type:
                 yield return new CostSpellFilter.Type(NextType(type.Value));

@@ -1,6 +1,6 @@
 card	line	proved by	text
 Temple of the Dragon Queen	hash	966043b591b8b2e3	
 Temple of the Dragon Queen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
-Temple of the Dragon Queen	1	ChooseColorEntryInAGameTests.TempleSeparatelyOffersADragonRevealAndChecksItsControllersBattlefield	As this land enters, you may reveal a Dragon card from your hand. This land enters tapped unless you revealed a Dragon card this way or you control a Dragon.
-Temple of the Dragon Queen	2	ChooseColorEntryInAGameTests.TempleUsesTheNewControllersNewChoiceOnReentry	As this land enters, choose a color.
-Temple of the Dragon Queen	3	ChooseColorEntryInAGameTests.TempleUsesTheNewControllersNewChoiceOnReentry	{T}: Add one mana of the chosen color.
+Temple of the Dragon Queen	1	ChooseColorEntryInAGameTests.TempleSeparatelyOffersADragonRevealAndChecksItsControllersBattlefield, family:reveal-or-enters-tapped(Dragon or control)	As this land enters, you may reveal a Dragon card from your hand. This land enters tapped unless you revealed a Dragon card this way or you control a Dragon.
+Temple of the Dragon Queen	2	ChooseColorEntryInAGameTests.TempleUsesTheNewControllersNewChoiceOnReentry, family:as-enters-choice(a color;this land)	As this land enters, choose a color.
+Temple of the Dragon Queen	3	ChooseColorEntryInAGameTests.TempleUsesTheNewControllersNewChoiceOnReentry, family:tap-for-mana(chosen color)	{T}: Add one mana of the chosen color.

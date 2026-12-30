@@ -62,8 +62,10 @@ public sealed class TapForManaLinesInAGameTests
     /// <summary>The lines before a creature's first LEVEL band (CR 711.2): a line
     /// under a band is the creature's only while it has the levels, so a
     /// level-0 game does not have it. The leveler's own test proves those.</summary>
+    // "Of the chosen color" is played only on a card built from its definition: a hand-written factory keeps its own.
     private static bool Plays(CardEntity card, PrintedLine line) =>
-        PrintedLines.Of(card).TakeWhile(l => !LevelBand.IsMatch(l.RecordText)).Any(l => l.Number == line.Number);
+        (!line.RecordText.Contains("of the chosen color", StringComparison.Ordinal) || !FamilyCards.HandWritten(card.Name))
+        && PrintedLines.Of(card).TakeWhile(l => !LevelBand.IsMatch(l.RecordText)).Any(l => l.Number == line.Number);
 
     private static readonly Regex LevelBand = new(@"LEVEL \d", RegexOptions.CultureInvariant);
 

@@ -1,7 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
+using Majik.Core.Effects;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -10,12 +10,12 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="CavernOfSoulsFactory"/> (Avacyn Restored).
+/// Unit tests for Cavern of Souls (Avacyn Restored).
 ///
 /// Covers:
 /// - Identity (name, Land type, owner/controller).
 /// - NamedCardFactory dispatch.
-/// - ETB type choice: chosen subtype stored and retrievable.
+/// - ETB type choice: none before the land has entered.
 /// - {T}: Add {C} — 1 colourless mana ability (lands as +1 generic per
 ///   <see cref="Majik.Core.ValueObjects.ManaCost.Parse"/>).
 /// - {T}: Add one mana of any color — 5 mana abilities (one per WUBRG).
@@ -32,7 +32,7 @@ public class CavernOfSoulsTests
     [Fact]
     public void CavernOfSouls_Identity()
     {
-        var land = CavernOfSoulsFactory.Create(_alice);
+        var land = EntryChoices.Cavern(_alice);
 
         land.Name.Should().Be("Cavern of Souls");
         land.HasType(CardType.Land).Should().BeTrue();
@@ -53,7 +53,7 @@ public class CavernOfSoulsTests
     [Fact]
     public void CavernOfSouls_IsNotLegendary()
     {
-        var land = CavernOfSoulsFactory.Create(_alice);
+        var land = EntryChoices.Cavern(_alice);
 
         land.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
     }
@@ -61,7 +61,7 @@ public class CavernOfSoulsTests
     [Fact]
     public void CavernOfSouls_IsNotBasic()
     {
-        var land = CavernOfSoulsFactory.Create(_alice);
+        var land = EntryChoices.Cavern(_alice);
 
         // Non-basic ⇒ the BasicLandManaColors fallback in NamedCardFactory
         // doesn't attach extra mana — Cavern wires its own six abilities.
@@ -75,46 +75,10 @@ public class CavernOfSoulsTests
     [Fact]
     public void CavernOfSouls_NoChooser_LeavesChosenTypeUnset()
     {
-        var land = CavernOfSoulsFactory.Create(_alice);
+        var land = EntryChoices.Cavern(_alice);
 
-        CavernOfSoulsFactory.GetChosenType(land).Should().BeNull(
-            "the single-arg overload leaves the chosen-type slot empty");
-    }
-
-    [Fact]
-    public void CavernOfSouls_StoresChosenType_FromTypeChooser()
-    {
-        var land = CavernOfSoulsFactory.Create(_alice, _ => CardSubtype.Wizard);
-
-        CavernOfSoulsFactory.GetChosenType(land).Should().Be(CardSubtype.Wizard,
-            "the ETB choice is captured at factory-build time");
-    }
-
-    [Fact]
-    public void CavernOfSouls_TypeChooser_ReceivesController()
-    {
-        Player? captured = null;
-        var land = CavernOfSoulsFactory.Create(_alice, p =>
-        {
-            captured = p;
-            return CardSubtype.Goblin;
-        });
-
-        captured.Should().BeSameAs(_alice,
-            "the chooser is invoked with the land's controller");
-        CavernOfSoulsFactory.GetChosenType(land).Should().Be(CardSubtype.Goblin);
-    }
-
-    [Fact]
-    public void CavernOfSouls_ChosenTypeIsPerCard()
-    {
-        var caverns = new[] { CardSubtype.Wizard, CardSubtype.Goblin };
-        var lands = caverns
-            .Select(t => CavernOfSoulsFactory.Create(_alice, _ => t))
-            .ToList();
-
-        CavernOfSoulsFactory.GetChosenType(lands[0]).Should().Be(CardSubtype.Wizard);
-        CavernOfSoulsFactory.GetChosenType(lands[1]).Should().Be(CardSubtype.Goblin);
+        CreatureTypes.ChosenSubtypeFor(land).Should().BeNull(
+            "the choice is made as the land enters, not as it is built");
     }
 
     // -----------------------------------------------------------------------
@@ -124,7 +88,7 @@ public class CavernOfSoulsTests
     [Fact]
     public void CavernOfSouls_HasSixManaAbilities()
     {
-        var land = CavernOfSoulsFactory.Create(_alice);
+        var land = EntryChoices.Cavern(_alice);
 
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(6,
             "one {C} + one per WUBRG colour");
@@ -133,7 +97,7 @@ public class CavernOfSoulsTests
     [Fact]
     public void CavernOfSouls_HasColorlessManaAbility()
     {
-        var land = CavernOfSoulsFactory.Create(_alice);
+        var land = EntryChoices.Cavern(_alice);
 
         // {C} parses as +1 generic (see ManaCost.cs:170 — {C} bucket not
         // separated yet). The colourless mana ability is identifiable as
@@ -152,7 +116,7 @@ public class CavernOfSoulsTests
     [Fact]
     public void CavernOfSouls_HasOneManaAbilityPerWUBRG()
     {
-        var land = CavernOfSoulsFactory.Create(_alice);
+        var land = EntryChoices.Cavern(_alice);
         var coloured = land.Abilities.OfType<ManaAbility>()
             .Where(m =>
                 m.ManaGenerated.White == 1 ||
@@ -174,7 +138,7 @@ public class CavernOfSoulsTests
     [Fact]
     public void CavernOfSouls_AllManaAbilities_AreActivatable_WhenUntapped()
     {
-        var land = CavernOfSoulsFactory.Create(_alice);
+        var land = EntryChoices.Cavern(_alice);
 
         foreach (var m in land.Abilities.OfType<ManaAbility>())
         {
@@ -186,7 +150,7 @@ public class CavernOfSoulsTests
     [Fact]
     public void CavernOfSouls_ManaAbilities_NotActivatable_WhenTapped()
     {
-        var land = CavernOfSoulsFactory.Create(_alice);
+        var land = EntryChoices.Cavern(_alice);
         land.Tap();
 
         foreach (var m in land.Abilities.OfType<ManaAbility>())
@@ -199,7 +163,7 @@ public class CavernOfSoulsTests
     [Fact]
     public void CavernOfSouls_HasNoTriggeredAbilities()
     {
-        var land = CavernOfSoulsFactory.Create(_alice);
+        var land = EntryChoices.Cavern(_alice);
 
         land.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
             "v1 captures the ETB choice eagerly — no triggered abilities");
@@ -208,7 +172,7 @@ public class CavernOfSoulsTests
     [Fact]
     public void CavernOfSouls_HasNoNonManaActivatedAbilities()
     {
-        var land = CavernOfSoulsFactory.Create(_alice);
+        var land = EntryChoices.Cavern(_alice);
 
         land.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
             "Cavern of Souls has only mana abilities");

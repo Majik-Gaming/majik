@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CloudKey", "name": "Cloud Key",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "AsEntersChoiceDef", "slot": "CardType",
+        "prompt": "Choose artifact, creature, enchantment, instant, or sorcery.",
+        "cardTypes": ["Artifact", "Creature", "Enchantment", "Instant", "Sorcery"]
+      },
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1, "filter": "ChosenType"
+      }
+    ]
+  }]}
+}
