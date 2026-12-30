@@ -211,18 +211,6 @@ public static class OracleTriggeredAbilityBinder
         @"whenever\s+(?:a|each)\s+player\s+casts\s+a\s+spell\s+with\s+mana\s+value\s+(?<cmc>\d+|one|two|three|four|five|six|seven)\s+or\s+less\s*,\s*(?<effect>[^.]+)\.",
         RegexOptions.IgnoreCase);
 
-    // Sanctum of Ugin (BFZ): "Whenever you cast a colorless spell with mana
-    // value N or greater, you may sacrifice this land. If you do, search your
-    // library for a colorless creature card, reveal it, put it into your hand,
-    // then shuffle." (CR 603.1.) Sanctum is a LAND — production builds it
-    // through the binder chain (never its named factory), so this controller-
-    // scoped SpellCastEvent trigger MUST be synthesized here to work in real
-    // games. The whole two-sentence body is matched at once; only the MV
-    // threshold is parameterized (`mv`).
-    private static readonly Regex YouCastColorlessHighMvSacTutor = new(
-        @"whenever\s+you\s+cast\s+a\s+colorless\s+spell\s+with\s+mana\s+value\s+(?<mv>\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+or\s+greater\s*,\s*you\s+may\s+sacrifice\s+(?:~|this\s+land|this\s+permanent)\.?\s*if\s+you\s+do\s*,\s*search\s+your\s+library\s+for\s+a\s+colorless\s+creature\s+card\s*,\s*reveal\s+it\s*,\s*put\s+it\s+into\s+your\s+hand\s*,\s*then\s+shuffle",
-        RegexOptions.IgnoreCase);
-
     // Goblin Guide attack pattern: "Whenever ~ attacks, defending player
     // reveals the top card of their library. If it's a land card, that
     // player puts it into their hand." Two sentences — the AttackLine
@@ -633,72 +621,6 @@ public static class OracleTriggeredAbilityBinder
                         return ValueTask.CompletedTask;
                     }),
                 });
-        }
-
-        // Sanctum of Ugin (BFZ): "Whenever you cast a colorless spell with mana
-        // value N or greater, you may sacrifice this land. If you do, search
-        // your library for a colorless creature card, reveal it, put it into
-        // your hand, then shuffle." (CR 603.1.)
-        //
-        // This is a LAND — production builds it through the binder chain (never
-        // the named factory), so the trigger is synthesized here. Built inline
-        // (not via BuildEffects) because the sac-then-tutor body is bespoke:
-        //   - Trigger condition: SpellCastEvent whose Spell.Controller is this
-        //     card's controller ("you cast"), the spell is colorless
-        //     (CardColors.GetColors == empty, CR 105), and its mana value ≥ N
-        //     (the spell's, with the announced X, CR 202.3e).
-        //   - Effect: "you may sacrifice" → consult the agent (default YES, the
-        //     branch is strictly card-advantageous). On YES sacrifice this card
-        //     to its owner's graveyard, search the controller's library for a
-        //     colorless creature, reveal it, move it to hand and shuffle
-        //     (Rule 701.20a, 701.23b). On NO, nothing happens.
-        // activeZones defaults to Battlefield (CR 113.6) — matches the named
-        // factory's SanctumOfUginFactory shape.
-        foreach (Match m in YouCastColorlessHighMvSacTutor.Matches(text))
-        {
-            var mvThreshold = WordToInt(m.Groups["mv"].Value);
-            if (mvThreshold <= 0) continue;
-            if (source is not Permanent self) continue;
-
-            var castCondition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
-            {
-                var liveController = self.Controller ?? ctrl;
-                if (!ReferenceEquals(e.Spell.Controller, liveController))
-                    return false;
-                var spellCard = e.Spell.Card;
-                if (CardColors.GetColors(spellCard).Count != 0)
-                    return false;
-                return Majik.Core.Rules.SpellManaValue.Of(e.Spell) >= mvThreshold; // CR 202.3e
-            });
-
-            var sacTutorEffect = new Effect(
-                "you may sacrifice this land to tutor a colorless creature to hand",
-                async fxCtx =>
-                {
-                    var controller = fxCtx.You(self); // CR 109.5: the ability's controller
-                    var decisions = fxCtx.DecisionsOf(controller);
-
-                    var sacrifice = decisions == null
-                        ? true
-                        : (await Majik.Core.Decisions.EffectQuestions.MayAsync(
-                            decisions, controller, fxCtx.Game, "Sacrifice this land to search for a colorless creature?",
-                            Majik.Core.Cards.BotIntent.Tutor, self.Name, fxCtx.Ct).ConfigureAwait(false));
-                    if (!sacrifice) return;
-
-                    // "If you do": only this permanent, and only while they control it (CR 701.21a).
-                    if (!await Fx.SacrificeIfYouControlAsync(fxCtx, self, controller).ConfigureAwait(false)) return;
-
-                    // Rule 701.23b, 701.20a, 701.24a — search, reveal, put into hand, shuffle.
-                    await Majik.Core.Zones.LibrarySearch.RevealToHandAndShuffleAsync(fxCtx, controller,
-                        c => CurrentCharacteristics.HasType(c, CardType.Creature) && CardColors.GetColors(c).Count == 0,
-                        "colorless creature card", self.Name, "sanctum-of-ugin").ConfigureAwait(false);
-                });
-
-            yield return new TriggeredAbility(
-                source, ctrl,
-                castCondition,
-                effects: new IEffect[] { sacTutorEffect },
-                activeZones: new[] { ZoneType.Battlefield });
         }
 
         // "At the beginning of your upkeep, …"

@@ -256,7 +256,7 @@ public sealed class EldraziTronLandsInAGameTests
 
         if (qualifies)
         {
-            sacrifices.Should().ContainSingle(e => e.SacrificedCard == sanctum && e.SacrificingPlayer == you);
+            sacrifices.Should().ContainSingle(e => e.SacrificedCard == sanctum && e.SacrificingPlayer == you && e.Cause.IsCost);
             reveals.Should().ContainSingle(e => e.Card == match && e.From == ZoneType.Library && e.Viewers == null);
             shuffles.Should().ContainSingle(e => e.Player == you);
             spellZoneDuringSearch.Should().Be(ZoneType.Stack);

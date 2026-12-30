@@ -1380,8 +1380,9 @@ internal static partial class TriggeredLineGames
         await game.ResolveAsync();
         before.Should().NotBeNull();
         after.Should().NotBeNull();
-        Compare(game, you, words, before!, after!);
-        draws.Select(draw => draw.Card).Should().Equal(libraryTop);
+        var cannotPay = sourceLeaves && words.SacrificesToPay is { } price && SacrificePriceFixture.IsSelf(price);
+        Compare(game, you, words, before!, after!, cannotPay ? 0 : 1);
+        draws.Select(draw => draw.Card).Should().Equal(cannotPay ? [] : libraryTop);
         if (ordinal)
         {
             pending = game.Services.Triggers.PendingCount;

@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "WaspOfTheBitterEnd", "name": "Wasp of the Bitter End",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Insect", "Horror"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Both",
+            "left": {"$type": "Subtype", "value": "Bolas"},
+            "right": {"$type": "Type", "value": "Planeswalker"}
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "SacrificeSelf", "printedReference": "this creature"},
+          "then": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

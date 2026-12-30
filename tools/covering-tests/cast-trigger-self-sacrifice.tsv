@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/TriggeredRows/MayPayRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Spell casts and combat hits can offer the original source as a price
+Majik.Core/CardText/Families/TriggeredRows/MayPayRow.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CastSelfSacrificeInAGameTests	-	Played cast filters, optional prices and instructions
+Majik.Core/Definitions/Costs/SacrificeSelf.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CastSelfSacrificeStackTests	-	The payment follows the original source through the stack and fork
+Majik.Core/Definitions/Costs/SacrificeSelf.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CastSelfSacrificeReplayTests	-	A pending payment or library decision resumes for the same player
+Majik.Core/Players/Agents/SacrificeGain.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CastSelfSacrificeInAGameTests	-	Both bots value the land they would give up
