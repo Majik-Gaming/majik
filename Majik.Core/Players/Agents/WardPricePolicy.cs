@@ -147,7 +147,10 @@ public static class WardPricePolicy
             var spare = game.Self.Zones.Hand.Count - (card.Zone == ZoneType.Hand ? 1 : 0);
             if (additional is not null)
                 foreach (var price in additional)
-                    if (price is IChooseCardToDiscardCost) spare--;
+                    if (price is IChooseCardToDiscardCost single)
+                    {
+                        if (single.EligibleDiscards(game.Self).Count > 0) spare--;
+                    }
                     else if (price is DiscardCardsAdditionalCost many) spare -= many.Count;
             if (spare <= 0 || game.Stack.IsEmpty) return spare;
             foreach (var entry in game.Stack.GetAll())

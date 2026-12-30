@@ -336,7 +336,10 @@ public static partial class CastJudge
             var others = TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(self, card, SourceIsSpell: true))
                 .Where(candidate => IsOf(candidate, self) == false).ToList();
             if (others.Count == 0) continue;
-            toll ??= WardPricePolicy.Toll.ForCast(game, card, alternative, additional, withoutPayingManaCost);
+            // CR 601.2f-h: the printed additional costs are paid before the ward asks, like the offered ones.
+            toll ??= WardPricePolicy.Toll.ForCast(game, card, alternative,
+                definition.AdditionalCostsOrEmpty is { Count: > 0 } printed ? [.. printed.Union(additional ?? [])] : additional,
+                withoutPayingManaCost);
             if (others.TrueForAll(toll.IsOutOfReach)) return false;
         }
         return true;

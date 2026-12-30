@@ -131,6 +131,21 @@ public sealed class GraveyardConditionInAGameTests
         Assert.All(bridges, bridge => Assert.Equal(ZoneType.Exile, bridge.Zone));
     }
 
+    // CR 113.6b. Neither ability works from the battlefield, and neither watches a permanent that is no creature.
+    [Theory]
+    [InlineData(ZoneType.Battlefield, "Grizzly Bears")]
+    [InlineData(ZoneType.Hand, "Grizzly Bears")]
+    [InlineData(ZoneType.Graveyard, "Sol Ring")]
+    public void BridgeWatchesOnlyCreaturesAndOnlyFromTheGraveyard(ZoneType zone, string leaving)
+    {
+        using var game = Table(2);
+        var bridge = game.Place(game.Alice, Bridge, zone);
+        foreach (var owner in new[] { game.Alice, game.Bob })
+            game.Leave(game.Place(owner, leaving), ZoneType.Graveyard);
+        Assert.Equal(0, game.Services.Triggers.PendingCount);
+        Assert.Equal(zone, bridge.Zone);
+    }
+
     // CR 603.10a. The trigger looks back, when Bridge was still on the battlefield.
     [Theory]
     [InlineData(true)]
