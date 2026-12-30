@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Cards;
@@ -253,5 +254,45 @@ public sealed class LevelerAbilitiesInAGameTests
 
         IEnumerable<Permanent> Elephants() => you.Zones.Battlefield.CardsView.OfType<Permanent>()
             .Where(card => card.IsToken && card.HasSubtype(CardSubtype.Elephant));
+    }
+
+    // CR 707.2, 613.4b-c: a copy has no level counters, and a later size-setting effect replaces the band's size.
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task ACopyStartsWithoutLevelsAndALaterSizeReplacesTheBand(string name, int seats)
+    {
+        var printed = CardsWithBands.Single(card => card.Name == name);
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var original = (Permanent)game.Place(game.Bob, name);
+        original.Counters.Add(CounterType.Level, printed.Upper.Min);
+        game.Services.Effects.SyncAbilityGrants();
+        var copy = await BuildContextAurasInAGameTests.CopyToken(game, original);
+        Assert.Equal(0, copy.Counters.Count(CounterType.Level));
+        Assert.Equal((printed.Power, printed.Toughness), (copy.GetEffectivePower(), copy.GetEffectiveToughness()));
+        Assert.Single(copy.Abilities.OfType<ActivatedAbility>());
+
+        game.Services.Effects.Register(PtEffects.AnimatedBasePt(original, 1, 1));
+        Assert.Equal((1, 1), (original.GetEffectivePower(), original.GetEffectiveToughness()));
+        original.Counters.Add(CounterType.PlusOnePlusOne);
+        Assert.Equal((2, 2), (original.GetEffectivePower(), original.GetEffectiveToughness()));
+    }
+
+    // CR 113.7a, 711.4: an ability on the stack stays when the level symbol that gave it no longer applies.
+    [Fact]
+    public async Task LosingTheLevelsDoesNotStopAnAbilityThatIsAlreadyWaiting()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Brimstone Mage");
+        source.ClearSummoningSickness();
+        source.Counters.Add(CounterType.Level, 3);
+        game.Services.Effects.SyncAbilityGrants();
+        Assert.True(await game.ActivateAsync(game.Alice, source.Abilities.OfType<ActivatedAbility>().Last(), game.Bob));
+        source.Counters.Remove(CounterType.Level, 3);
+        game.Services.Effects.SyncAbilityGrants();
+        await game.ResolveAsync();
+        Assert.Equal(17, game.Bob.LifeTotal);
+        Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        Assert.Equal((2, 2), (source.GetEffectivePower(), source.GetEffectiveToughness()));
     }
 }

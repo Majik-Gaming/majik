@@ -13,8 +13,7 @@ namespace Majik.Core.Players.Agents;
 internal static class SourceActionActivation
 {
     internal static bool ReturnsForLife(EffectDef effect, IActivatedAbility ability) =>
-        effect is EffectDef.ReturnSelfToOwnersHand
-        && ability.Costs.Any(cost => cost is AdditionalCost { LifeAmount: > 0 });
+        effect is EffectDef.ReturnSelfToOwnersHand && BotLifePolicy.ActivationLifePaidBy(ability, null) > 0;
 
     internal static bool JudgesChange(EffectDef effect) => ProtectiveChange(effect, out _) is not null;
 
@@ -33,7 +32,7 @@ internal static class SourceActionActivation
     {
         if (ReturnsForLife(effect, ability))
         {
-            var price = ability.Costs.OfType<AdditionalCost>().Sum(cost => cost.LifeAmount);
+            var price = BotLifePolicy.ActivationLifePaidBy(ability, game.Self);
             return source.IsPresentOnBattlefield && !source.IsToken && source.Owner == game.Self
                 && LifePayment.CanPay(game.Self, price) && !LifePayment.IsLethal(game.Self, price)
                 && ReturnToHandActivationPolicy.WorthActivating(ability, game.Self, game)
@@ -49,7 +48,8 @@ internal static class SourceActionActivation
 
         var saves = change.Keywords.Any(keyword => !source.HasEffectiveKeyword(keyword) && SacrificeSituation.SavedBy(source, keyword));
         var worth = saves ? SacrificeTradePolicy.Value(source) : 0;
-        if (!tapping) worth += UntapWorth.For(game, source, ability.Costs, givesUp);
+        // One creature untapped is no gain when the price taps blockers the bot needs (CR 509.1a).
+        if (!tapping && TapsOnlySpares(ability, game.Self)) worth += UntapWorth.For(game, source, ability.Costs, givesUp);
         if ((change.Power > 0 || change.Toughness > 0)
             && TurnChangePolicy.ServesNow(change, source, game, sorcery: false)
             && (source.IsTapped || game.Combat?.IsAttackingOrBlocking(source) == true))
@@ -58,4 +58,8 @@ internal static class SourceActionActivation
             && UntapWorth.AttackersItCouldBlock(game, source).Any()) return 0;
         return worth;
     }
+
+    private static bool TapsOnlySpares(ActivatedAbility ability, Player payer) =>
+        ability.Costs.OfType<TapUntappedPermanentsCost>().All(tap =>
+            TapCostPolicy.SpareForResolution(payer, tap.EligibleToTap(payer)).Count >= tap.Requirement.Count);
 }

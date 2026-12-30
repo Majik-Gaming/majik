@@ -93,6 +93,8 @@ public static class ReturnToHandActivationPolicy
                 if (Returns(ctx, waiting, permanent)) return false;
                 continue;
             }
+            // CR 400.3: it goes to the same hand anyway, so nothing is saved.
+            if (Returns(ctx, waiting, permanent)) continue;
             foreach (var target in OntoTheStack.TargetsOf(waiting))
                 if (ReferenceEquals(target, permanent)) return true;
             if (waiting is Spells.Spell spell && EffectOf(ctx, spell)?.Removes is { } group
@@ -101,10 +103,11 @@ public static class ReturnToHandActivationPolicy
         return false;
     }
 
-    // Whether the bot's own waiting object returns the permanent to hand.
+    // Whether the waiting object does nothing but return the permanent to its owner's hand.
     private static bool Returns(GameContext ctx, IStackObject waiting, Permanent permanent)
     {
         var effect = waiting is ActivatedAbility activation ? EffectOf(activation)
+            : waiting is TriggeredAbility { Definition: TriggeredAbilityDef trigger } ? trigger.Effect
             : waiting is Spells.Spell spell ? EffectOf(ctx, spell) : null;
         if (effect is EffectDef.ReturnSelfToOwnersHand)
             return waiting is ActivatedAbility own && ReferenceEquals(own.Source, permanent);
