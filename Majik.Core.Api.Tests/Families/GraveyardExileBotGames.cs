@@ -1,4 +1,5 @@
 using Majik.Bot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -9,6 +10,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>What the bots do with graveyard exile when there is nothing of an opponent's to take, or too much.</summary>
+[OwnCardRows("whether a bot pays with a card of its own graveyard, and which one")]
 public sealed class GraveyardExileBotGames
 {
     private static TestGame Four(bool client)
