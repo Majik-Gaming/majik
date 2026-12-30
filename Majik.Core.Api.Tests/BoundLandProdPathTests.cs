@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -11,6 +12,7 @@ namespace Majik.Core.Api.Tests;
 
 /// <summary>Builds real land seed shells through <see cref="GameFacade.Create"/> and inspects the
 /// live abilities and vanilla-shell signal the pool and bot-deck audits use.</summary>
+[OwnCardRows("the production deck build exposes each land's bound abilities and vanilla-shell signal")]
 public class BoundLandProdPathTests
 {
     private static readonly EmbeddedCardRepository Repo = new();

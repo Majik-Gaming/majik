@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -22,6 +23,7 @@ namespace Majik.Core.Api.Tests;
 /// producing source as it was when the mana was made, recorded on the unit and
 /// counted over the mana a cast spent (CR 601.2h).
 /// </summary>
+[OwnCardRows("land type effects alone leave the Treasure mana payment search on its single-read path")]
 public sealed class TreasureManaInAGameTests
 {
     private static ManaSpent SpentOn(TestGame game, ICard card) =>
