@@ -2,6 +2,7 @@ using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
