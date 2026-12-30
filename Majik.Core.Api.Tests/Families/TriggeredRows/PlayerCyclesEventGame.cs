@@ -50,8 +50,8 @@ internal sealed class PlayerCyclesEventGame : TriggerEventGame
     {
         var card = game.Place(player, name, ZoneType.Hand);
         KeywordLines.Give(game, player, mana);
-        var cycling = Assert.Single(card.Abilities.OfType<ActivatedAbility>()
-            .Where(ability => ability.Costs.OfType<DiscardSelfCost>().Any(cost => cost.Cycling)));
+        var cycling = Assert.Single(card.Abilities.OfType<ActivatedAbility>(),
+            ability => ability.Costs.OfType<DiscardSelfCost>().Any(cost => cost.Cycling));
         Assert.True(await game.ActivateAsync(player, cycling));
     }
 }

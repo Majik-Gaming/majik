@@ -7,6 +7,7 @@ using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Rules;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -14,7 +15,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// <summary>Faerie Mastermind as printed; its lines are played in Majik.Core.Api.Tests.</summary>
 public class FaerieMastermindCardTests
 {
-    private readonly Player _alice = new("Alice", 20);
+    private readonly Player _alice = new TestGame().Alice;
 
     [Fact]
     public void Identity_FaerieRogue_2_1_AtCost1U()

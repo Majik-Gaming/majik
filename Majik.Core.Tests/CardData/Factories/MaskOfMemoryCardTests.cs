@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -15,7 +16,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 [Trait("Color", "C")]
 public class MaskOfMemoryCardTests
 {
-    private readonly Player _alice = new("Alice", 20);
+    private readonly Player _alice = new TestGame().Alice;
 
     [Fact]
     public void MaskOfMemory_Identity()

@@ -9,6 +9,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -17,7 +18,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 [Trait("Color", "R")]
 public class LightningRiftCardTests
 {
-    private readonly Player _alice = new("Alice", 20);
+    private readonly Player _alice = new TestGame().Alice;
 
     // -----------------------------------------------------------------------
     // Identity + dispatch
