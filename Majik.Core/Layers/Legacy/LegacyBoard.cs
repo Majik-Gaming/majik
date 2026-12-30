@@ -791,7 +791,7 @@ internal static class LegacyBoard
 
         effect.Apply(chars);
 
-        var abilities = row.Abilities.RemoveAll(a => a.Def.KeywordName is { } keyword && !chars.Keywords.Contains(keyword));
+        var abilities = row.Abilities.RemoveAll(a => a.Def.NameAsKeyword is { } keyword && !chars.Keywords.Contains(keyword));
         foreach (var keyword in chars.Keywords)
             if (!row.HasKeyword(keyword)) abilities = abilities.Add(AbilityInstance.Granted(new AbilityDef.Keyword(keyword), stamp));
 

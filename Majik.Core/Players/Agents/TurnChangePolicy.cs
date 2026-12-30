@@ -135,7 +135,7 @@ public static class TurnChangePolicy
         if (!shrinks && givenUp > 0)
             return frame is { Effect: EffectDef.GrantKeywords, Costs: [CostDef.SacrificeSelf] }
                 && change.Keywords is ["Haste"] && game.ActivePlayer == game.Self && game.CanPrepareForCombat
-                && change.Who.Foreseen(activation, game).Any(creature => creature.Controller == game.Self
+                && change.Who.Foreseen(activation, game).Any(creature => creature != source && creature.Controller == game.Self
                     && creature.IsEffectivelyCreature() && creature.HasSummoningSickness && !creature.IsTapped
                     && !CombatAbilities.HasKeyword(creature, "Haste")
                     && SacrificeGain.OpenAttack(creature, game) > givenUp);

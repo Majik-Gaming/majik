@@ -11,7 +11,7 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 /// <summary>Spend spare mana to turn a card in the graveyard into a draw.</summary>
 internal sealed class GraveyardDrawActivation() : ActivationCheck(255, 255)
 {
-    private static bool ExilesItselfToDraw(IAbility ability) =>
+    internal static bool Judges(IAbility ability) =>
         ability is ActivatedAbility
         {
             Source: ICard { Zone: ZoneType.Graveyard },
@@ -23,8 +23,6 @@ internal sealed class GraveyardDrawActivation() : ActivationCheck(255, 255)
             } frame,
         } && frame.Costs.Contains(CostDef.ExileSelf.FromGraveyard);
 
-    internal static bool Judges(IActivatedAbility ability) => ExilesItselfToDraw(ability);
-
     internal override void AddCandidates(Player self, ref List<IActivatedAbility>? candidates)
     {
         var graveyard = self.Zones.Graveyard.CardsView;
@@ -32,7 +30,7 @@ internal sealed class GraveyardDrawActivation() : ActivationCheck(255, 255)
         {
             var card = graveyard[i];
             if (card is Card materialized && !materialized.MayHaveAbility(static ability =>
-                ExilesItselfToDraw(ability) || ability is ConditionalSelfGrant grant && ExilesItselfToDraw(grant.Ability)))
+                Judges(ability) || ability is ConditionalSelfGrant grant && Judges(grant.Ability)))
                 continue;
 
             // Rule 113.6: the live abilities include the child of a conditional grant when it applies.

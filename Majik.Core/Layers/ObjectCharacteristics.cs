@@ -96,7 +96,7 @@ public sealed record ObjectCharacteristics
         get
         {
             foreach (var ability in Abilities)
-                if (ability.Def.KeywordName is { } keyword) yield return keyword;
+                if (ability.Def.NameAsKeyword is { } keyword) yield return keyword;
         }
     }
 
@@ -110,7 +110,7 @@ public sealed record ObjectCharacteristics
     public bool HasKeyword(string name)
     {
         foreach (var ability in Abilities)
-            if (string.Equals(ability.Def.KeywordName, name, StringComparison.OrdinalIgnoreCase)) return true;
+            if (string.Equals(ability.Def.NameAsKeyword, name, StringComparison.OrdinalIgnoreCase)) return true;
         return false;
     }
 
@@ -204,7 +204,7 @@ public abstract record AbilityDef
 {
     private protected AbilityDef() { }
 
-    internal string? KeywordName => this switch
+    internal string? NameAsKeyword => this switch
     {
         Keyword keyword => keyword.Name,
         NamedStatic named => named.Name,

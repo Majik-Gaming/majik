@@ -65,7 +65,7 @@ public sealed record CopyExceptions(
         }
         // CR 707.9a, 702.136b. Each instance of Riot gives a separate entry choice.
         ImmutableArray<string> addedKeywords = [.. (AddKeywords ?? []).Where(k =>
-            RiotReplacement.IsKeyword(k) || !values.HasKeyword(k))];
+            RiotReplacement.IsKeyword(k) || !values.Abilities.Any(a => a.Def.NameAsKeyword == k))];
         return copied with
         {
             Values = values with
@@ -292,7 +292,7 @@ public static class CopyEffects
                     ExceptionKeywords = [],
                     Values = spec.Values with
                     {
-                        Abilities = spec.Values.Abilities.RemoveAll(static a => a.Def.KeywordName is null),
+                        Abilities = spec.Values.Abilities.RemoveAll(static a => a.Def.NameAsKeyword is null),
                     },
                 },
             };
@@ -331,7 +331,7 @@ public static class CopyEffects
             Abilities = [.. keywords.Select(AbilityInstance.Printed),
                 .. Keywords((source.UpBackFace?.Keywords ?? Array.Empty<string>()).Where(name =>
                     !BloodthirstReplacement.IsKeyword(name)
-                    && !keywords.Any(k => string.Equals(k.KeywordName, name, StringComparison.OrdinalIgnoreCase))))],
+                    && !keywords.Any(k => string.Equals(k.NameAsKeyword, name, StringComparison.OrdinalIgnoreCase))))],
             Power = numbers?.Power,
             Toughness = numbers?.Toughness,
         })

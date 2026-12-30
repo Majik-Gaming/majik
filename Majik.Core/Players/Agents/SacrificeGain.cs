@@ -524,7 +524,7 @@ public static class SacrificeGain
     internal static int OpenAttack(Permanent attacker, GameContext game)
     {
         const int lifeValue = 3 * CreatureSacrificeActivationPolicy.PointsPerCard;
-        var opponents = ContextOpponents.Of(game.AllPlayers, game.Self);
+        var opponents = CardData.ContextOpponents.Of(game.AllPlayers, game.Self).ToArray();
         var damage = OpponentThreat.AttackDamage(attacker);
         var harm = OpponentThreat.HarmOf(attacker, damage);
         var best = 0;
@@ -535,8 +535,11 @@ public static class SacrificeGain
                 || Lessened(attacker, Math.Min(damage, defender.LifeTotal), defender, combat: true))
                 continue;
 
-            if ((harm.Kills(defender) || OpponentThreat.CommanderKills(defender, attacker, damage))
-                && EndsWell(defender, opponents, game.Self)) return Win;
+            if (harm.Kills(defender) || OpponentThreat.CommanderKills(defender, attacker, damage))
+            {
+                if (EndsWell(defender, opponents, game.Self)) return Win;
+                continue;
+            }
 
             var points = (long)harm.Life * lifeValue / Math.Max(1, defender.LifeTotal);
             best = Math.Max(best, (int)Math.Min(lifeValue, points));
