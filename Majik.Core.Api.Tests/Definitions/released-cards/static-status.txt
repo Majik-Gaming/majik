@@ -1,0 +1,37 @@
+# Creature bonuses now follow a chosen type, combat and attachment status, commanders, and cards in the graveyard.
+Adept Watershaper
+Anara, Wolvid Familiar
+Arcades Sabboth
+Bastion Protector
+Bloodsworn Steward
+Brawn
+Builder's Blessing
+Castle
+Cover of Darkness
+Dalakos, Crafter of Wonders
+Earth Surge
+Engineered Plague
+Falthis, Shadowcat Familiar
+Filth
+Guardian Augmenter
+Instruments of War
+Invigorating Hot Spring
+Kor Blademaster
+Long-Lost Lances
+Oak Street Innkeeper
+Obelisk of Urd
+Obstinate Gargoyle
+Patchwork Banner
+Radiant Destiny
+Rally the Ranks
+Saryth, the Viper's Fang
+Shared Triumph
+Skyward Spider
+Steely Resolve
+Syr Armont, the Redeemer
+Temperamental Oozewagg
+The Seriema
+The Wandering Rescuer
+Valor
+Wonder
+Zamriel, Seraph of Steel

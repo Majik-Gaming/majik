@@ -106,6 +106,24 @@ internal sealed class StaticCombatPolicy
             separate && DeclarationReach.EndsAtItsOwnPermanent(capture, nouns));
     }
 
+    // CR 508.1f, 704.5f-g: before any attack trigger can save it, a creature may lose the toughness
+    // that kept it alive. Only discard a candidate early when its forecast is independent of other attackers.
+    internal static IReadOnlyList<Permanent> SurvivingAttacks(Player player, IReadOnlyList<Permanent> candidates)
+    {
+        if (For(player, forecastAttack: true) is not { _separate: true, _readsDeclarations: true } forecast)
+            return candidates;
+        return candidates.Where(creature => !forecast.DiesWhenAttacking(creature)).ToArray();
+    }
+
+    private bool DiesWhenAttacking(Permanent creature)
+    {
+        var attack = After([creature]);
+        var loss = attack.SizeDelta(creature).Toughness;
+        if (loss >= 0) return false;
+        var toughness = creature.GetEffectiveToughness() + loss;
+        return toughness <= 0 || creature.MarkedDamage >= toughness && !attack.Has(creature, "Indestructible");
+    }
+
     internal Projection After(IReadOnlyList<Permanent> attackers, BlockPlan? blocks = null) =>
         new(this, attackers, _readsBlocking ? blocks : null, _separate ? null : PassOf(attackers, blocks));
 

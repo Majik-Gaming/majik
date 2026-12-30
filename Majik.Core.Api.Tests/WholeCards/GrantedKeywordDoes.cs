@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -6,11 +7,14 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Primitives;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Rules;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -28,14 +32,14 @@ internal static class GrantedKeywordDoes
 {
     internal static async Task Check(string card, IReadOnlyList<FoundLine> lines, string keyword)
     {
-        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library), new TestSeat(Deck: ScenarioKit.Library));
+        using var game = Table.New(Variant.Plain, deck: ScenarioKit.Library);
         var table = Table.Of(game);
-        var world = new StaticBonusGroupWorld(game, table.You, table.Foe, [.. lines.Select(line =>
+        var world = new StaticBonusGroupWorld(game, table.You, table.Foe, [.. lines.SelectMany(line =>
         {
             var parts = StaticBonusFamily.Parse(line.Parameters)!;
-            var defined = (AbilityDef.Static)StaticBonusLinesInAGameTests.Family
-                .Define(new LineReading(StaticBonusLinesInAGameTests.Family.Name, line.Parameters))!.Value.Single();
-            return new StaticBonusGroupWorld.Line(parts.Group ?? (ZoneSelector)defined.Effect.Affects, parts.Change, parts.Keywords, parts.GroupCondition);
+            var group = parts.Group ?? (ZoneSelector)((AbilityDef.Static)StaticBonusLinesInAGameTests.Family
+                .Define(line.Reading)!.Value[0]).Effect.Affects;
+            return StaticBonusGroupWorld.Lines(parts, line.Parameters, group);
         })]);
         var holder = world.Holder(keyword);
         holder.Should().NotBeNull($"{card} gives {keyword} to some permanent");
@@ -44,7 +48,10 @@ internal static class GrantedKeywordDoes
             AttachedCombatRestrictionInAGameTests.PlaceAura(game, table, card, holder!, textRoute: false);
         else
         {
-            var source = table.Arrive(card);
+            var filters = lines.Select(line => StaticBonusFamily.Parse(line.Parameters)!.Group?.Filter).OfType<ObjectFilter>();
+            if (StaticBonusGroupWorld.Choices(filters).Count > 0) StaticBonusGroupWorld.Choose(game, table.You);
+            var source = StaticBonusGroupWorld.Choices(filters).Count > 0
+                ? (Permanent)game.Enter(table.You, card) : table.Arrive(card);
             foreach (var guard in world.Conditions)
                 if (!StaticGroupConditionGame.Holds(game, source, guard)) await StaticGroupConditionGame.Satisfy(game, source, guard);
         }
@@ -52,7 +59,7 @@ internal static class GrantedKeywordDoes
         await Does(game, holder, keyword, card, world.ReadsEntryHistory);
     }
 
-    private static async Task Does(TestGame game, Permanent holder, string keyword, string card, bool currentTurn)
+    internal static async Task Does(TestGame game, Permanent holder, string keyword, string card, bool currentTurn)
     {
         var controller = holder.Controller!;
         var other = controller == game.Alice ? game.Bob : game.Alice;
@@ -79,10 +86,21 @@ internal static class GrantedKeywordDoes
             case "flying":
             case "menace":
             case "fear":
-                var lone = Blocker(keyword == "fear" ? "Hill Giant" : "Grizzly Bears");
-                var evaded = await KeywordLines.Fight(game, controller, [holder], (lone, holder));
+                // Nothing but the keyword asked about stops this blocker: an artifact is let past fear, a flyer past flying.
+                var lone = Blocker(keyword switch { "fear" => "Hill Giant", "flying" => "Memnite", _ => "Ornithopter" });
+                // CR 509.1b: the grant can begin when this creature attacks. Check the hypothetical
+                // block while it is attacking and play the legal declaration with no blocks.
+                string? refusal = null;
+                game.Script(controller).QueuePriorityAt(Majik.Core.StateMachine.StepStateType.DeclareBlockers, _ =>
+                {
+                    var request = new BlockRequest(other, [holder], [lone], game.Services.Effects);
+                    refusal = request.Check(new BlockPlan([new(lone, holder)]));
+                    return PriorityAction.Pass;
+                });
+                var evaded = await Attack(game, holder);
                 evaded.Attacked(holder).Should().BeTrue(why);
-                evaded.Blocked(lone, holder).Should().BeFalse($"{why} (CR 702.9b, 702.36b, 702.111b)");
+                refusal.Should().Contain(keyword == "menace" ? "except by 2 or more creatures" : $"attacker has {keyword}", why);
+                evaded.DealtBy(holder, other).Should().BePositive(why);
                 break;
             case "intimidate":
                 // A creature that is no artifact and shares no colour with it (CR 702.13b).
@@ -108,11 +126,16 @@ internal static class GrantedKeywordDoes
                 break;
             case "indestructible":
                 // CR 702.12b — "destroy" leaves it on the battlefield.
-                var spell = game.Place(other, "Day of Judgment", ZoneType.Hand);
-                game.SetTurn(other);
-                game.AddMana(other, "2WW");
-                (await game.CastAsync(other, spell)).Should().BeTrue(why);
+                // The player whose turn it is casts it: the grant can hang on the turn or on the creature staying tapped.
+                var caster = game.Services.Effects.ActivePlayer ?? controller;
+                var spell = game.Place(caster, "Day of Judgment", ZoneType.Hand);
+                game.SetTurn(caster);
+                game.AddMana(caster, "2WW");
+                // Another commander the spell destroys stays in its owner's graveyard (CR 903.9a).
+                foreach (var player in game.Players) game.Script(player).OtherOptionalAnswer ??= () => false;
+                (await game.CastAsync(caster, spell)).Should().BeTrue(why);
                 await game.ResolveAsync();
+                spell.Zone.Should().Be(ZoneType.Graveyard, why);
                 holder.Zone.Should().Be(ZoneType.Battlefield, $"{why} (CR 702.12b)");
                 break;
             case "trample":
@@ -135,9 +158,20 @@ internal static class GrantedKeywordDoes
             case "deathtouch":
                 // A blocker that no combat damage of these creatures would kill by its amount (CR 702.2b, 704.5h).
                 var wall = TallBlocker();
-                var touched = await KeywordLines.Fight(game, controller, [holder], (wall, holder));
-                touched.Blocked(wall, holder).Should().BeTrue(why);
-                touched.DealtBy(holder, wall).Should().BeInRange(1, 39, why);
+                if (holder.IsTapped || CombatAbilities.HasMenace(holder))
+                {
+                    // Fight uses the same deathtouch rule without declaring an attacker or a lone blocker (CR 701.14a).
+                    using (game.Game.EnterScope())
+                        await Fx.FightTogetherAsync([new(new(holder), new(wall))],
+                            ResolutionContext.For(controller, null, game.Context(controller), null));
+                    await game.ResolveAsync();
+                }
+                else
+                {
+                    var touched = await KeywordLines.Fight(game, controller, [holder], (wall, holder));
+                    touched.Blocked(wall, holder).Should().BeTrue(why);
+                    touched.DealtBy(holder, wall).Should().BeInRange(1, 39, why);
+                }
                 wall.Zone.Should().Be(ZoneType.Graveyard, $"{why} (CR 702.2b, 704.5h)");
                 break;
             case "wither":
@@ -182,9 +216,7 @@ internal static class GrantedKeywordDoes
                 var ground = Blocker("Ornithopter");
                 ColorEvasionProof.CheckOffer(game, other, holder, ground).Should().BeTrue($"{why}, and the defender has no such land");
                 game.Place(other, SliceInfo.Sentence(keyword[..^"walk".Length]));
-                var walked = await KeywordLines.Fight(game, controller, [holder], (ground, holder));
-                walked.Attacked(holder).Should().BeTrue(why);
-                walked.Blocked(ground, holder).Should().BeFalse($"{why} (CR 702.14c)");
+                await ColorEvasionProof.Fight(game, controller, other, holder, ground, mayBlock: false);
                 break;
         }
 

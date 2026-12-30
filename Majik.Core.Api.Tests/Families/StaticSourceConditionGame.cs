@@ -8,7 +8,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Change the facts that the static asks while keeping the same permanent in play (CR 611.3a).</summary>
 internal static class StaticSourceConditionGame
 {
-    internal static void PrepareFalse(TestGame game, Permanent source, ObjectFilter condition)
+    /// <summary>Makes the condition false. False when this game has no arrangement for it.</summary>
+    internal static bool PrepareFalse(TestGame game, Permanent source, ObjectFilter condition)
     {
         var controller = source.Controller!;
         switch (condition)
@@ -31,7 +32,10 @@ internal static class StaticSourceConditionGame
                 ObjectFilter.HasCardType { Type: Core.Cards.Types.CardType.Land }, ObjectFilter.Not(ObjectFilter.IsTappedNow)))):
                 ConditionArrangement.Deny(game, controller, source, condition);
                 break;
+            default:
+                return false;
         }
+        return true;
     }
 
     internal static Action? Satisfy(TestGame game, Permanent source, ObjectFilter condition)

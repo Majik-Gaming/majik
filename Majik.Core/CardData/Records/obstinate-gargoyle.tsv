@@ -1,0 +1,5 @@
+card	line	proved by	text
+Obstinate Gargoyle	hash	fa8faac9284c7d39	
+Obstinate Gargoyle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Artifact Creature — Gargoyle 2/2
+Obstinate Gargoyle	1	family:conditional-self-static(last;;flying;it's modified;)	This creature has flying as long as it's modified.
+Obstinate Gargoyle	2	family:triggered-keyword(Persist)	Persist

@@ -184,7 +184,11 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (reading.Parameters.StartsWith(ControlPairPrefix, StringComparison.Ordinal))
             return ReadControlPairParts(DecodeControlPair(reading.Parameters))?.Printed;
         if (reading.Parameters.StartsWith(LiveGroupPrefix, StringComparison.Ordinal))
-            return ParseLiveGroup(reading.Parameters)?.Printed.Replace(OwnName, reading.Self ?? OwnName, StringComparison.Ordinal);
+        {
+            var line = LiveGroupWords(reading.Parameters);
+            var printed = StaticClause.ReadGroupBonus(line)?.Printed ?? StaticClause.ReadChosenContinuation(line)?.Second.Printed;
+            return printed?.Replace(OwnName, reading.Self ?? OwnName, StringComparison.Ordinal);
+        }
         if (Parse(reading.Parameters) is not { } parts) return null;
         if (parts.AttachmentPrinted is { } attached) return reading is { Self: null, Rest: null } ? attached : null;
         if (reading.Rest is { } word)
@@ -217,6 +221,15 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (reading.Parameters.StartsWith(ControlPairPrefix, StringComparison.Ordinal))
             return ReadControlPairParts(DecodeControlPair(reading.Parameters)) is { } pair ? Seq.Of<AbilityDef>(pair.Frame) : null;
         if (TryRender(reading) is null || Parse(reading.Parameters) is not { } parts) return null;
+        if (reading.Parameters.StartsWith(LiveGroupPrefix, StringComparison.Ordinal)
+            && StaticClause.ReadChosenContinuation(LiveGroupWords(reading.Parameters)) is { } continuation)
+        {
+            var grant = continuation.Second;
+            var change = continuation.First.Size!.Value.Values;
+            return Seq.Of<AbilityDef>(new GroupBonusWithConditionalKeywordsDef(grant.Members.Filter, change.Power,
+                change.Toughness, grant.Condition!,
+                new Seq<AbilityDef.Keyword>(grant.Keywords.Select(keyword => new AbilityDef.Keyword(SliceInfo.Sentence(keyword))))));
+        }
         AbilityDef ability = parts switch
         {
             { Subject: TurnHexproof } => new AbilityDef.Static(GroupEffect(TurnGroup(parts), null, ["Hexproof"])),
@@ -257,6 +270,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     // EquippedCreatureGetsFamily writes for every attached subject, so it is not written here (one writer for a shape).
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
+        if (ability is GroupBonusWithConditionalKeywordsDef guarded) return WriteGuardedGroup(guarded, cardName);
         if (ability is StaticBonusPair pair) return WriteControlPair(pair, cardName);
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility) return null;
         if (fixedAbility.Effect.Affects is ZoneSelector)

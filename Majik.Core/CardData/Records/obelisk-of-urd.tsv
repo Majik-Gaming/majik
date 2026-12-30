@@ -1,0 +1,6 @@
+card	line	proved by	text
+Obelisk of Urd	hash	e9e0e2db173a9c90	
+Obelisk of Urd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact
+Obelisk of Urd	1	family:convoke(convoke)	Convoke
+Obelisk of Urd	2	family:as-enters-choice(a creature type;this artifact)	As this artifact enters, choose a creature type.
+Obelisk of Urd	3	family:static-bonus(group-clause Creatures you control of the chosen type get +2/+2.)	Creatures you control of the chosen type get +2/+2.
