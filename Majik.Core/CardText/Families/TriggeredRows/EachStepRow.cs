@@ -2,7 +2,8 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>Each player's upkeep or combat, including extra phases (CR 500.8–9, 503.1a, 507.2).</summary>
+/// <summary>Each player's upkeep or combat, including extra turns and phases (CR 500.7–9, 503.1a, 507.2). The event supplies
+/// the active player. The controller of the firing still answers for "you" (CR 109.5, 603.3a).</summary>
 internal sealed class EachStepRow : TriggerEventRow
 {
     internal override string Id => "each-step";

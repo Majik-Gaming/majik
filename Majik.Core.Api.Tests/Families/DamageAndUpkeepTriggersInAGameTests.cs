@@ -579,6 +579,98 @@ public sealed class DamageAndUpkeepTriggersInAGameTests
         Assert.True(fungus.IsPresentOnBattlefield);
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(4, true)]
+    [InlineData(5, false)]
+    public void BalefulForceIsHeldWhenOneRoundOfUpkeepsWouldFinishItsController(int life, bool held)
+    {
+        using var game = NewTable(4);
+        var card = game.Place(game.Alice, "Baleful Force", ZoneType.Hand);
+        game.Alice.LoseLife(game.Alice.LifeTotal - life);
+
+        Assert.Equal(held, LifeLossRule.RefusesCast(game.Context(game.Alice), game.Alice, card, definition: null, free: false));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsDoNotPingTheirOwnCreatureThatPendingCombatDamageWouldThenKill(bool client)
+    {
+        using var game = NewTable(2);
+        game.SetTurn(game.Alice, StepStateType.DeclareBlockers);
+        var pinger = (Permanent)game.Place(game.Alice, "Prodigal Sorcerer");
+        pinger.ClearSummoningSickness();
+        var raptor = (Permanent)game.Place(game.Alice, "Ripjaw Raptor");
+        raptor.ClearSummoningSickness();
+        var wall = (Permanent)game.Place(game.Bob, DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture wall", "", 4, 9).Build(), game.Bob));
+        LiveAttack.Declare(game.Alice, game.Bob, raptor);
+        LiveAttack.Block(wall, raptor);
+
+        var hurt = await PingWithTheBotAsync(game, client, times: 1);
+
+        Assert.DoesNotContain(hurt, hit => hit.TargetCard == raptor);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsDoNotKillTheirOwnCreatureWithTwoPingsBeforeEitherResolves(bool client)
+    {
+        using var game = NewTable(2);
+        game.SetTurn(game.Alice);
+        foreach (var name in new[] { "Prodigal Sorcerer", "Prodigal Pyromancer" })
+            ((Permanent)game.Place(game.Alice, name)).ClearSummoningSickness();
+        var raptor = (Permanent)game.Place(game.Alice, "Ripjaw Raptor");
+        raptor.MarkDamage(raptor.GetEffectiveToughness() - 2);
+
+        var hurt = await PingWithTheBotAsync(game, client, times: 2);
+
+        Assert.Single(hurt, hit => hit.TargetCard == raptor);
+        Assert.True(raptor.IsPresentOnBattlefield);
+    }
+
+    [Theory]
+    [InlineData(false, "Craw Wurm", true)]
+    [InlineData(true, "Craw Wurm", true)]
+    [InlineData(false, "Forest", true)]
+    [InlineData(true, "Forest", true)]
+    [InlineData(false, "Craw Wurm", false)]
+    [InlineData(true, "Craw Wurm", false)]
+    public async Task BotsUntapTheirOwnPermanentForCacophodon(bool client, string own, bool tapped)
+    {
+        using var game = NewTable(4);
+        var source = PlaceGenerated(game, game.Alice, "Cacophodon");
+        var mine = (Permanent)game.Place(game.Alice, own);
+        if (tapped) mine.Tap();
+        var theirs = (Permanent)game.Place(game.Bob, "Craw Wurm");
+        theirs.Tap();
+        game.SetAgent(game.Alice, Bot(game.Alice, client));
+        DamageFunnel.Deal(source, 1, TriggerEventGame.Creature(game, game.Carol));
+
+        await game.ResolveAsync();
+
+        Assert.False(mine.IsTapped);
+        Assert.True(theirs.IsTapped);
+    }
+
+    // Announces up to that many of the bot's activations, then resolves them with passing agents.
+    private static async Task<IReadOnlyList<DamageDealtEvent>> PingWithTheBotAsync(TestGame game, bool client, int times)
+    {
+        var hurt = game.Record<DamageDealtEvent>();
+        var bot = Bot(game.Alice, client);
+        game.SetAgent(game.Alice, bot);
+        for (var i = 0; i < times; i++)
+        {
+            if (await bot.ChoosePriorityActionAsync(game.Context(game.Alice)) is not PriorityAction.ActivateAbility action) break;
+            Assert.True(await game.ActAsync(game.Alice, action));
+        }
+        game.SetAgent(game.Alice, game.Script(game.Alice));
+        await game.ResolveAsync();
+        return hurt;
+    }
+
     private static IPlayerAgent Bot(Player player, bool client) => client
         ? new BotPlayerAgent(player, new BotConfig("Default", RandomSeed: 39, Strategy: "heuristic"))
         : new HeuristicBotAgent();

@@ -52,7 +52,7 @@ public static partial class LifeLossRule
         int paid = 0, int? freeX = null, Func<GameContext, Player, ICard, int>? chooseX = null,
         IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null)
     {
-        if (LethalUpkeepDamage(ctx, self, card)) return true;
+        if (LethalUpkeepLoss(ctx, self, card)) return true;
         definition = CastManaDrawForecast.BeforePayment(definition, ctx, self, card, free, alternative, additional);
         if (!TakesLife(card, definition)) return false;
         if ((CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery))
@@ -64,31 +64,35 @@ public static partial class LifeLossRule
             && Judge(ctx, self, card, effects, RequestsOf(card, definition), x, paid);
     }
 
-    // CR 503.1a, 603.3a, 704.5a: hold a permanent whose mandatory upkeep damage would finish its controller on the
+    // CR 503.1a, 603.3a, 704.5a: hold a permanent whose mandatory upkeep instruction would finish its controller on the
     // next circuit of the table while an opponent can survive it.
-    private static bool LethalUpkeepDamage(GameContext game, Player caster, ICard card)
+    private static bool LethalUpkeepLoss(GameContext game, Player caster, ICard card)
     {
         if (!IsLow(caster) || card is not Permanent { Definition.Faces: [var face] }) return false;
-        var toCaster = 0;
-        var toOthers = 0;
+        List<EffectDef>? taking = null;
         for (var index = 0; index < face.Abilities.Count; index++)
-        {
-            if (face.Abilities[index] is not TriggeredAbilityDef
+            if (face.Abilities[index] is TriggeredAbilityDef
                 {
-                    When: TriggerDef.EachUpkeep, Optional: false, If: null,
-                    Effect: EffectDef.DealDamage { Dealer: null, Amount: QuantityDef.Fixed amount } damage,
-                }) continue;
+                    When: TriggerDef.EachUpkeep, Optional: false, If: null, Targets.Count: 0, Effect: var effect,
+                } && effect.TakesLife()) (taking ??= []).Add(effect);
 
-            if (damage.Recipient is Affected.TriggeringPlayer) toOthers += amount.Value;
-            else if (damage.Players == DamagedPlayers.You) toCaster += amount.Value;
-        }
-
-        if (toCaster == 0 && toOthers == 0) return false;
-        var remainingSeats = game.AllPlayers.Count(seat => seat.IsInGame);
-        if (toCaster * remainingSeats + toOthers < caster.LifeTotal) return false;
+        if (taking is null || LostInACircuit(caster) < caster.LifeTotal) return false;
         foreach (var opponent in game.Opponents)
-            if (opponent.IsInGame && opponent.LifeTotal > toOthers) return true;
+            if (opponent.IsInGame && LostInACircuit(opponent) < opponent.LifeTotal) return true;
         return false;
+
+        // "That player" is each player once, in their own upkeep.
+        int LostInACircuit(Player player)
+        {
+            var lost = 0;
+            foreach (var active in game.AllPlayers)
+            {
+                if (!active.IsInGame) continue;
+                var probe = new LibraryTakeProbe(caster, card, 0, game, []) { TriggeringPlayer = active };
+                foreach (var effect in taking) lost -= effect.LifeChange(probe, player);
+            }
+            return lost;
+        }
     }
 
     /// <summary>From 8 life down the bot spends mana on a small gain, and doesn't give its own life for the same loss of each

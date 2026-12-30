@@ -21,10 +21,9 @@ internal static class DamageReceivedWorth
     // Null excludes a lethal block from the safe choices. Zero is a surviving creature with no payoff.
     private static double? Forecast(Permanent recipient, ICard dealer, int hit, int toughness, bool combat)
     {
-        if (recipient.Controller is not { } you || !CanMatter(you) || hit <= 0 || !recipient.IsEffectivelyCreature())
-            return 0;
-
+        if (recipient.Controller is not { } you || !CanMatter(you) || !recipient.IsEffectivelyCreature()) return 0;
         if (toughness <= 0) return null;
+        if (hit <= 0) return 0;
         var intent = DamageFunnel.IntentFor(recipient, hit, dealer, combat);
         if (intent is null) return 0;
         // CR 614–616, 704.5g–h: account for amplification and prevention before claiming a survivable hit.

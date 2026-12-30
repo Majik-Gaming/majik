@@ -112,13 +112,27 @@ public static class TargetedDamageActivationPolicy
         Permanent? best = null;
         foreach (var candidate in candidates)
         {
-            if (candidate is not Permanent creature || creature.Controller != self || SacrificeSituation.IsDoomed(creature)) continue;
+            if (candidate is not Permanent creature || creature.Controller != self
+                || SacrificeSituation.IsDoomed(creature) || MoreDamageMayCome(creature, source, self)) continue;
             var reward = DamageReceivedWorth.OfSurvivedHit(creature, source, amount);
             if (reward <= bestReward) continue;
             best = creature;
             bestReward = reward;
         }
         return best;
+    }
+
+    // The forecast is one hit on the board as it is. In a fight still to be settled, or with something else on the stack, the
+    // same creature may be dealt more (CR 510.2, 608.2), so the bot waits with its own.
+    private static bool MoreDamageMayCome(Permanent creature, ICard source, Player self)
+    {
+        if (self.Game is not { } game) return false;
+        if (game.Combat is { CombatDamageDealt: false } combat && combat.IsAttackingOrBlocking(creature)) return true;
+        // The ability being aimed may be on the stack already, with no target yet (CR 602.2a, 602.2b).
+        foreach (var entry in game.Services.Stack.GetAll())
+            if (entry is not ActivatedAbility own || !ReferenceEquals(own.Source, source) || own.ChosenTargets.Any(slot => slot.Count > 0))
+                return true;
+        return false;
     }
 
     // What the costs give up beside mana, a tap and counters, in SacrificeTradePolicy points; null for nothing: the source,
