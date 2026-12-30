@@ -1,0 +1,6 @@
+card	line	proved by	text
+Urban Utopia	hash	86e1178c1abbe2fd	
+Urban Utopia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Urban Utopia	1	family:enchant-creature(land)	Enchant land
+Urban Utopia	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Urban Utopia	3	family:quoted-mana-grant(Enchanted land has;{T}: Add one mana of any color.)	Enchanted land has "{T}: Add one mana of any color."

@@ -107,9 +107,7 @@ internal static class QuotedAbility
             TypeLine = $"{type} — {string.Join(' ', subtypes.Select(SubtypeNames.Printed))}",
             OracleText = standalone,
         };
-        var lines = PrintedLines.Of(bearer);
-        if (lines is not [_, var line] || line.Text != standalone
-            || DefinitionGenerator.ReadPermanentLine(bearer, line) is not { } read)
+        if (ReadPermanentLine(bearer, standalone) is not { } read)
             return null;
         var reference = read.Reading.Self?.ToLowerInvariant() switch
         {
@@ -120,6 +118,20 @@ internal static class QuotedAbility
         if (read.Abilities is [TriggeredAbilityDef or ActivatedAbilityDef]) reference = TokenQuoteReference.None;
         var ability = new QuotedAbilityDef(read.Abilities, join, reference);
         return ability.CanBind && TryRender(ability) == quoted ? ability : null;
+    }
+
+    internal static GeneratedLine? ReadPermanentLine(CardEntity bearer, string text)
+    {
+        var lines = PrintedLines.Of(bearer);
+        return lines is [_, var line] && line.Text == text
+            ? DefinitionGenerator.ReadPermanentLine(bearer, line) : null;
+    }
+
+    internal static TapManaDef? ReadTapMana(string quote, string bearerType)
+    {
+        var bearer = new CardEntity { Name = "", TypeLine = bearerType, OracleText = quote };
+        return ReadPermanentLine(bearer, quote)?.Abilities is [TapManaDef { IsPlainTap: true, SacrificeSelf: false } mana]
+            ? mana : null;
     }
 
     internal static string Render(QuotedAbilityDef ability) =>

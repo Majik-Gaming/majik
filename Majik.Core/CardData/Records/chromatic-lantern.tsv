@@ -1,5 +1,5 @@
 card	line	proved by	text
 Chromatic Lantern	hash	3604944650c14383	
-Chromatic Lantern	0	-	{3} Artifact
-Chromatic Lantern	1	-	Lands you control have "{T}: Add one mana of any color."
+Chromatic Lantern	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Chromatic Lantern	1	family:quoted-mana-grant(Lands you control have;{T}: Add one mana of any color.)	Lands you control have "{T}: Add one mana of any color."
 Chromatic Lantern	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

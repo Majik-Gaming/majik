@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ARealmReborn", "name": "A Realm Reborn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "StaticTapManaGrant",
+      "affected": {"$type": "And", "operands": ["AnyObject", "ControlledByYou", "NotTheSource"]},
+      "granted": {"outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    }]
+  }]}
+}

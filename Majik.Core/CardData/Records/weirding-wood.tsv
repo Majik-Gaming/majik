@@ -1,0 +1,6 @@
+card	line	proved by	text
+Weirding Wood	hash	569377fd7df20e69	
+Weirding Wood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Weirding Wood	1	family:enchant-creature(land)	Enchant land
+Weirding Wood	2	family:triggered(watched-event;When ~ enters^ investigate.)	When this Aura enters, investigate.
+Weirding Wood	3	family:quoted-mana-grant(Enchanted land has;{T}: Add two mana of any one color.)	Enchanted land has "{T}: Add two mana of any one color."

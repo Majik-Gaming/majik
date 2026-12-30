@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thranduil the Strategist	hash	7d32dd55fe6db007	
+Thranduil the Strategist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{U} Legendary Creature — Elf Noble 4/4
+Thranduil the Strategist	1	family:quoted-mana-grant(Other Elves you control have;{T}: Add {G} or {U}.)	Other Elves you control have "{T}: Add {G} or {U}."
+Thranduil the Strategist	2	family:triggered(landfall-creature-token;Landfall — Whenever a land you control enters^ create a 1/1 green Elf creature token.)	Landfall — Whenever a land you control enters, create a 1/1 green Elf creature token.
