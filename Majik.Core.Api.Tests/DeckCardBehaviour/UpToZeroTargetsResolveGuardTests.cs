@@ -56,17 +56,13 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
     {
         ["Magma Opus | Spell 0: any target"] = "\"Tap two target permanents\" and \"draw two cards\"",
         ["Priest of Forgotten Gods | Activated 0: any number of target players"] = "\"You add {B}{B} and draw a card\"",
-        ["Relic Crush | Spell 0: up to one other target artifact or enchantment"] =
-            "\"Destroy target artifact or enchantment\": the first, required target",
-        ["Return to Dust | Spell 0: up to one other target artifact or enchantment"] =
-            "\"Exile target artifact or enchantment\": the first, required target",
     };
 
     private static readonly string[] BoardPermanents =
-        ["Grizzly Bears", "Centaur Courser", "Ornithopter", "Forest", "Swamp", "Pithing Needle", "Oblivion Ring", "Jace Beleren"];
+        ["Grizzly Bears", "Centaur Courser", "Ornithopter", "Forest", "Swamp", "Pithing Needle", "Oblivion Ring", "Jace Beleren", "Walking Corpse"];
     private static readonly string[] BoardGraveyard =
         ["Grizzly Bears", "Lightning Bolt", "Forest", "Pithing Needle", "Oblivion Ring", "Divination", "Ant-Man, Scott Lang"];
-    private static readonly string[] BoardHand = ["Lightning Bolt", "Grizzly Bears"];
+    private static readonly string[] BoardHand = ["Lightning Bolt", "Grizzly Bears", "Memnite"];
 
     private enum Kind { Spell, Activated, Loyalty, Triggered }
 
@@ -108,6 +104,7 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
         bolt.ChosenTargets.Add(t.Alice);
         var stack = t.Alice.Game!.Services.Stack;
         stack.Push(bolt);
+        stack.Push(new Majik.Core.Spells.Spell(t.In(t.Bob, ZoneType.Hand, "Memnite"), t.Bob));
         stack.Push(new TriggeredAbility(bears, t.Bob, Triggers.OnEnterBattlefieldSelf((Permanent)bears)));
         return t;
     }
@@ -226,7 +223,10 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
             if (IsUpTo(r, modal) || (modal && j != c.Request))
             {
                 chosen.Add(Array.Empty<object>());
-                if (IsUpTo(r, modal)) foreach (var o in pool) if (IdOf(o) is { } id) declined.Add(id);
+                if (IsUpTo(r, modal))
+                    foreach (var candidate in pool)
+                        if ((r.DistinctFromRequest is not int prior || prior >= j || !chosen[prior].Contains(candidate))
+                            && IdOf(candidate) is { } id) declined.Add(id);
                 continue;
             }
             if (pool.Count < r.MinTargets) return new Outcome(c, $"no legal target on this board for required '{r.Description}'", []);

@@ -80,8 +80,7 @@ internal static partial class OrderedSteps
         IList<Match> cuts = Joiners().Matches(text);
         if (text.Contains('"', StringComparison.Ordinal))
             cuts = cuts.Where(cut => OutsideQuote(text, cut.Index)).ToArray();
-        if (cuts.Count is 0 or > MostJoins
-            || Grammar.Engine.Start(card).Read<EffectDef>(NodeKind.Effect, phrase) is not null) return null;
+        if (cuts.Count is 0 or > MostJoins) return null;
 
         // Piece i..j runs from the cut before it (i - 1) to the cut j: cut cuts.Count is the end of the text.
         string Piece(int i, int j)
@@ -90,7 +89,11 @@ internal static partial class OrderedSteps
             var piece = text[from..(j == cuts.Count ? text.Length : cuts[j].Index)];
             if (i == 0 || JoinOf(cuts[i - 1].Value) != EffectDef.StepJoin.Sentence) return piece;
             // A new sentence starts with a capital; a piece that does not is no sentence.
-            return piece.Length > 0 && char.IsUpper(piece[0]) ? SliceInfo.Lower(piece) : "";
+            if (piece.Length == 0 || !char.IsUpper(piece[0])) return "";
+            var noun = piece.AsSpan(0, piece.IndexOf(' ') is var space and >= 0 ? space : piece.Length);
+            return piece.Contains(" you control ", StringComparison.Ordinal)
+                && (AffectedGroupFamily.PermanentSubtype(noun.ToString()) is not null
+                    || AffectedGroupFamily.SubtypeByPlural(noun.ToString()) is not null) ? piece : SliceInfo.Lower(piece);
         }
 
         var readsPermanents = reader.ReadsEarlierTargets && HasPermanentRider(text);
@@ -108,7 +111,9 @@ internal static partial class OrderedSteps
 
         void Divide(int start, EffectDef? previous, Referent it, Subject subject)
         {
-            for (var end = start; end <= cuts.Count && found.Count < 2; end++)
+            // The whole phrase is no first step: a line of one instruction is not divided.
+            var last = start == 0 ? cuts.Count - 1 : cuts.Count;
+            for (var end = start; end <= last && found.Count < 2; end++)
             {
                 var words = WordsOf(start, end, it);
                 // Only words about an earlier target read differently after another one, so only they are probed again.
@@ -122,17 +127,15 @@ internal static partial class OrderedSteps
                 if (probe is null || probe is EffectDef.Conditional { Condition: ConditionDef.CountersPutThisWay count }
                     && !count.Follows(previous)) continue;
                 chosen.Add((start, end));
-                if (end == cuts.Count)
-                {
-                    if (chosen.Count > 1) found.Add([.. chosen]);
-                }
+                if (end == cuts.Count) found.Add([.. chosen]);
                 else Divide(end + 1, probe, Antecedent(probe, it), subject.After(probe, readsPermanents));
                 chosen.RemoveAt(chosen.Count - 1);
             }
         }
         Divide(0, null, phrase.Referent, default);
+        // What one family reads whole is asked only of a phrase that divides: most do not.
+        if (found.Count == 0 || Grammar.Engine.Start(card).Read<EffectDef>(NodeKind.Effect, phrase) is not null) return null;
         if (found.Count > 1) throw new Grammar.ConflictException(text, ["effect.sequence", "effect.sequence"]);
-        if (found.Count == 0) return null;
 
         var steps = new List<EffectDef>();
         var subjects = new List<EffectDef.StepSubject>();
@@ -141,16 +144,28 @@ internal static partial class OrderedSteps
         var named = phrase.Referent;
         foreach (var (from, to) in found[0])
         {
-            // A step that is one only with the first target slot is none after another target.
             var said = WordsOf(from, to, named);
+            var targetStart = grammar.Targets.Count;
             if (ReadStep(said, grammar, earlier, reader, AllowsConditional(from, to), readsPermanents) is not { } read)
                 return null;
+            if (!JoinedTargets.BindOther(grammar, targetStart)) return null;
             // A pronoun does not declare a target. The target on the whole line must still be singular (CR 608.2c).
             if (IsPermanentRider(read.Subject) && earlier.Permanent is not null
                 && !IsOnePermanent(grammar.Targets, read.Subject)) return null;
-            if (from > 0) between.Add(JoinOf(cuts[from - 1].Value));
+            var subject = read.Subject;
+            if (from > 0)
+            {
+                var join = JoinOf(cuts[from - 1].Value);
+                between.Add(join);
+                // The same group printed again is gathered afresh, even when joined with "and" (CR 611.2c).
+                if (join is EffectDef.StepJoin.And or EffectDef.StepJoin.Comma or EffectDef.StepJoin.CommaAnd or EffectDef.StepJoin.CommaThen
+                    && subject == EffectDef.StepSubject.Usual
+                    && TurnChangeRows.Of(read.Step)?.Who is Affected.Each group
+                    && TurnChangeRows.Of(steps[^1])?.Who == group)
+                    subject = EffectDef.StepSubject.ExplicitGroup;
+            }
             steps.Add(read.Step);
-            subjects.Add(read.Subject);
+            subjects.Add(subject);
             earlier = earlier.After(read.Step, readsPermanents);
             named = Antecedent(read.Step, named);
         }
@@ -293,7 +308,7 @@ internal static partial class OrderedSteps
                 EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature when step.ChangedTargetSlot is { } slot =>
                     PronounWords(subject) + " " + WithoutTarget(words, renderer, slot),
                 EffectDef.StepSubject.It when ChangedPermanent(step) is Affected.ThisObject => words,
-                EffectDef.StepSubject.Usual => words,
+                EffectDef.StepSubject.Usual or EffectDef.StepSubject.ExplicitGroup => words,
                 _ => throw new InvalidOperationException("This instruction carries no subject."),
             };
             if (i > 0)

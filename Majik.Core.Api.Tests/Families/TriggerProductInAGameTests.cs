@@ -50,7 +50,11 @@ public sealed class TriggerProductInAGameTests
         {
             var played = TriggerProductGame.Allowed(head, words);
             var instructionReason = then.Excludes(at, head, words);
-            var eventReason = then.ExcludedByEvent(at, head, words);
+            var eventReason = at switch
+            {
+                ControlStateEventGame or SelfCombatDeclarationEventGame => at.Excludes(then, head, words),
+                _ => then.ExcludedByEvent(at, head, words),
+            };
             var pair = $"{at.Id}/{then.Id}: {head}, {words}";
             var eventFile = at.GetType().Name + ".cs";
             if (played && instructionReason is not null)

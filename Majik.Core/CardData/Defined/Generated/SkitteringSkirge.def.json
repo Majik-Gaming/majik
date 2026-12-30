@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SkitteringSkirge", "name": "Skittering Skirge",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Imp"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Type", "value": "Creature"},
+          "nth": null, "targetsAtCast": "None", "saysWhen": true
+        },
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}

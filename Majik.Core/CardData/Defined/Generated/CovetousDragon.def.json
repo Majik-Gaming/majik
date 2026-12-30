@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CovetousDragon", "name": "Covetous Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 6, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ControlState", "condition": {"$type": "YouControlNone", "filter": {
+          "$type": "HasCardType", "type": "Artifact"
+        }}},
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}

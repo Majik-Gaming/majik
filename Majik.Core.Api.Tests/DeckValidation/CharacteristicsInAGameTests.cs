@@ -256,6 +256,13 @@ public sealed partial class CharacteristicsInAGameTests
 
     // ── spells and nonland permanents ───────────────────────────────────
 
+    private static bool HasDepartureTrigger(FaceDef? face, ZoneType destination) =>
+        face?.Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
+            frame is { When: TriggerDef.ControlState or TriggerDef.EachPlayerStep { Step: StepStateType.End },
+                Effect: EffectDef.SacrificeSource } && destination == ZoneType.Graveyard
+            || frame is { When: TriggerDef.EachPlayerStep { Step: StepStateType.End },
+                Effect: EffectDef.ReturnSelfToOwnersHand } && destination == ZoneType.Hand) == true;
+
     private static async Task CastForExactlyItsCost(Printed printed)
     {
         var t = Table(printed, PayingLands(printed));
@@ -344,6 +351,13 @@ public sealed partial class CharacteristicsInAGameTests
             asEntered.Should().NotBeNull($"{printed.Name} entered before the sacrifice");
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
             card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} is sacrificed after declining its entry price (CR 701.21a)");
+        }
+        else if (printed.IsPermanent && HasDepartureTrigger(face, card.Zone))
+        {
+            // The line is checked when the permanent enters, before its own state or end-step trigger removes it.
+            asEntered.Should().NotBeNull($"{printed.Name} entered before its own trigger resolved");
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield",
+                ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
         }
         else if (mayCopy && printed.Toughness == 0)
         {
@@ -641,6 +655,12 @@ public sealed partial class CharacteristicsInAGameTests
         if (paysToStay) t.YesNoAnswer = true;
         if (returnsALand) t.PreferTargets.Add(t.Alice.Zones.Battlefield.GetCards().Single().InstanceId);
         var land = t.In(t.Alice, ZoneType.Hand, printed.Name);
+        var face = (land as Card)?.Definition?.Faces[0];
+        CardSnapshotDto? asEntered = null;
+        t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (ReferenceEquals(move.Card, land) && move.ToZone == ZoneType.Battlefield) asEntered = Snapshot(t, land);
+        });
         var second = t.Alice.Zones.Hand.GetCards().First(c => c.Name == "Wastes" && c.InstanceId != land.InstanceId);
         bool? playable = null, castable = null, secondPlayable = null;
         var step = 0;
@@ -673,15 +693,10 @@ public sealed partial class CharacteristicsInAGameTests
         second.Zone.Should().Be(ZoneType.Hand, "the second land play is refused");
         t.Problems.Where(p => !p.Contains("PlayLandCommand rejected", StringComparison.Ordinal)).Should().BeEmpty();
 
-        var onBattlefield = t.Alice.Zones.Battlefield.GetCards().FirstOrDefault(c => c.InstanceId == land.InstanceId);
-        if (onBattlefield is null)
-        {
-            // A land that leaves at once (a fetchland is still there until its
-            // ability is used, so this is only a land that sacrifices itself).
+        if (!HasDepartureTrigger(face, land.Zone))
             land.Zone.Should().Be(ZoneType.Battlefield, $"{printed.Name} entered the battlefield");
-            return;
-        }
-        var snap = Snapshot(t, land);
+        asEntered.Should().NotBeNull($"{printed.Name} entered before any departure");
+        var snap = land.Zone == ZoneType.Battlefield ? Snapshot(t, land) : asEntered!;
         var inPlay = printed with { Subtypes = [.. printed.Subtypes.Union(selfGranted)] };
         Matches(snap, inPlay, stackX: null, where: "on the battlefield");
         foreach (var (type, colour) in BasicLandMana)
@@ -883,7 +898,12 @@ public sealed partial class CharacteristicsInAGameTests
         var multicolored = text.Contains("target multicolored creature", StringComparison.OrdinalIgnoreCase)
             ? new[] { "Watchwolf" } : [];
         // A spell that returns a card from its caster's graveyard has one of each description there (CR 601.2c).
-        string[] own = card is not null && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
+        var ownGraveyardTarget = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell is
+            { Effect: EffectDef.Instructions } joined && joined.Targets.Any(target =>
+                target is { Min: > 0, Filter: ZoneSelector { Zone: ZoneType.Graveyard } }
+                && target.Description.EndsWith(" from your graveyard", StringComparison.Ordinal));
+        string[] own = ownGraveyardTarget || card is not null
+            && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
         // CR 704.5f. Broodstar is as large as its caster's artifacts.
         var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" }

@@ -45,7 +45,7 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
                     GraveyardCountArrangement.PrepareFalse(game, game.Alice, graveyard);
                     var takeAway = enabled ? GraveyardCountArrangement.Enable(game, game.Alice, graveyard) : () => { };
                     (await GraveyardGrantedTriggerGame.Play(game, game.Alice, card, trigger,
-                        trigger.When is TriggerDef.EntersSelf ? takeAway : () => { }, enabled)).Should().BeTrue();
+                        trigger.When is TriggerDef.EntersSelf or TriggerDef.BecomesTarget ? takeAway : () => { }, enabled)).Should().BeTrue();
                 }
                 continue;
             }

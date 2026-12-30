@@ -11,6 +11,11 @@ public abstract partial record EffectDef
     /// <summary>CR 701.26b. Untap the object named by the instruction.</summary>
     public sealed record Untap(Affected Who) : EffectDef
     {
+        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
+
+        internal override EffectDef? AtJoinedTarget(int slot) =>
+            Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
+
         internal override string? SelfWords => Who.SelfWords;
 
         internal override Affected PermanentForFollowingStep() => Who;

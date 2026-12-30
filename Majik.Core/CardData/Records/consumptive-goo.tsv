@@ -1,0 +1,4 @@
+card	line	proved by	text
+Consumptive Goo	hash	bb8eb73ec33f9b16	
+Consumptive Goo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Ooze 1/1
+Consumptive Goo	1	family:joined-activation(;{2}{B}{B}: Target creature gets -1/-1 until end of turn. Put a +1/+1 counter on this creature.)	{2}{B}{B}: Target creature gets -1/-1 until end of turn. Put a +1/+1 counter on this creature.

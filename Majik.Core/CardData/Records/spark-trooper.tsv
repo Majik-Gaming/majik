@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spark Trooper	hash	3b07a254a01d2afd	
+Spark Trooper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R}{W} Creature — Elemental Soldier 6/1
+Spark Trooper	1	family:combat-keyword(trample;lifelink;haste)	Trample, lifelink, haste
+Spark Trooper	2	family:triggered(watched-event;At the beginning of the end step^ sacrifice ~.)	At the beginning of the end step, sacrifice this creature.

@@ -1,5 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Game;
+using Majik.Core.StateMachine;
 using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Mana;
@@ -25,8 +28,9 @@ public static class LandPlayPreference
 
     /// <summary>False for a land that is sacrificed as it arrives unless a price is paid, when its player cannot pay it now
     /// (CR 118.12a). It stays in hand for a later turn.</summary>
-    internal static bool Survives(ICard land, Player player)
+    internal static bool Survives(ICard land, GameContext game)
     {
+        var player = game.Self;
         var abilities = land.Abilities;
         for (var i = 0; i < abilities.Count; i++)
             if (abilities[i] is TriggeredAbility
@@ -39,7 +43,72 @@ public static class LandPlayPreference
                 } && new ManaAvailability(PaymentContext.For(player)).CanPayWithAnySource(ManaCost.Parse(price.Cost),
                     ManaSpendContext.None) == ManaAffordability.Impossible)
                 return false;
-        return true;
+        var expiring = false;
+        for (var i = 0; i < abilities.Count && !expiring; i++)
+            expiring = land is Permanent entrant && abilities[i] is TriggeredAbility
+            {
+                Definition: { Optional: false, When: TriggerDef.EachPlayerStep { Step: StepStateType.End }, Effect: EffectDef.SacrificeSource, If: { } condition },
+            } && condition.Holds(entrant, player);
+
+        // A land that demands sacrifice on the next land play already has its mana offer in the current board.
+        Permanent? replaced = null;
+        var battlefield = player.Zones.Battlefield.CardsView;
+        for (var i = 0; i < battlefield.Count && replaced is null; i++)
+            if (battlefield[i] is Permanent permanent && LeavesForTheNextLand(permanent)) replaced = permanent;
+        if (!expiring && replaced is null) return true;
+        return FundsSpellThisTurn(game, land, replaced)
+            || !expiring && replaced is not null && DevelopsMoreMana(player, land, replaced);
+    }
+
+    private static bool LeavesForTheNextLand(Permanent permanent)
+    {
+        var abilities = permanent.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is TriggeredAbility
+                { Definition: { Optional: false, When: TriggerDef.AnotherLandPlayed, If: null, Effect: EffectDef.SacrificeSource } }) return true;
+        return false;
+    }
+
+    // Compare the mana after untap and after the remaining land drops. A two-mana land can buy a turn,
+    // but keeping it forever prevents a hand with several more land drops from developing (CR 305.2).
+    private static bool DevelopsMoreMana(Player player, ICard land, Permanent replaced)
+    {
+        var current = player.Zones.Battlefield.CardsView.Sum(SustainedMana);
+        var future = current - SustainedMana(replaced) + SustainedMana(land);
+        foreach (var other in player.Zones.Hand.CardsView)
+            if (!ReferenceEquals(land, other) && CurrentCharacteristics.HasType(other, CardType.Land))
+                future += SustainedMana(other);
+
+        return future > current && player.Zones.Hand.CardsView.Any(card =>
+            card is Card spell && !CurrentCharacteristics.HasType(spell, CardType.Land)
+            && spell.ManaCostValue.CheapestTotal > current);
+    }
+
+    private static int SustainedMana(ICard card) => card.Abilities.OfType<IManaAbility>()
+        .Where(ability => ability.TapsAsCost && !ability.HasAdditionalCost && ability.SpendRestriction is null)
+        .Select(ability => ability.ManaGenerated.TotalValue).DefaultIfEmpty().Max();
+
+    private static bool FundsSpellThisTurn(GameContext game, ICard land, Permanent? replaced)
+    {
+        var player = game.Self;
+        if (!game.IsOwnMainPhase(player) || game.Stack.Count != 0) return false;
+        var mana = new ManaAvailability(PaymentContext.For(player));
+        foreach (var output in land.Abilities.OfType<IManaAbility>().Where(ability =>
+            ability.TapsAsCost && !ability.HasAdditionalCost && ability.SpendRestriction is null))
+        {
+            var projected = ManaCounts.Of(output.ManaGenerated);
+            if (projected.IsEmpty) continue;
+            foreach (var spell in player.Zones.Hand.CardsView.OfType<Card>())
+            {
+                if (ReferenceEquals(land, spell) || CurrentCharacteristics.HasType(spell, CardType.Land)
+                    || spell.ManaCostValue.HasX) continue;
+                var spend = ManaSpendContext.ForProspectiveCast(spell, player);
+                if (mana.CanPayWithAnySource(spell.ManaCostValue, spend) == ManaAffordability.Impossible
+                    && mana.CanPayWithAnySource(spell.ManaCostValue, spend, excludedSource: replaced,
+                        projectedMana: projected) == ManaAffordability.Payable) return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>False for a land in hand that keeps a creature alive there: one whose size counts the hand would die as the

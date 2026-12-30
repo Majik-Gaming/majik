@@ -1,0 +1,4 @@
+card	line	proved by	text
+Essence Capture	hash	31509d54d38056fd	
+Essence Capture	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Instant
+Essence Capture	1	family:ordered-steps-spell(counter target creature spell. Put a +1/+1 counter on up to one target creature you control)	Counter target creature spell. Put a +1/+1 counter on up to one target creature you control.

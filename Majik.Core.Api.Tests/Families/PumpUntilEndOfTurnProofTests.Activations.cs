@@ -39,19 +39,9 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     private const string Rootwalla = "Rootwalla";
     private const string Blazing = "Blazing Rootwalla";
 
-    private static readonly string[] ExpectedTeam =
-    [
-        "Akroan Phalanx", "Ambush Paratrooper", "Bearer of Glory", "Charismatic Vanguard", "Cliffside Lookout", "Dawnwing Marshal",
-        "Dual-Sun Adepts", "Lavafume Invoker", Standard, "Purphoros, God of the Forge", "Sea Gate Banneret", "Selesnya Guildmage",
-        "Sunblade Elf", "Sunhome Guildmage", "Timid Shieldbearer", "Warren Elder", "Water Tribe Captain",
-    ];
+    private static readonly string[] ExpectedTeam = GuardExpectations.ClaimCards("pump.claim.team");
 
-    private static readonly string[] ExpectedLimited =
-    [
-        "Boreal Centaur", "Darkthicket Wolf", "Festerleech", "Frilled Oculus", "Frilled Sandwalla", "Frostwalla", "Ghor-Clan Bloodscale",
-        "Knight of the Skyward Eye", "Kraven's Cats", "Mindful Biomancer", Rootwalla, "Setessan Griffin", "Snarling Wolf", "Stalking Drone",
-        "Twinblade Slasher", "Viashino Slaughtermaster",
-    ];
+    private static readonly string[] ExpectedLimited = GuardExpectations.ClaimCards("pump.claim.limited-self");
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Team)]

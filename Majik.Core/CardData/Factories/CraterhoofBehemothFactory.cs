@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>. The intrinsic Haste marker and
 /// the ETB triggered ability are layered on top here — the JSON
 /// <c>AbilityDefinition</c> schema doesn't express keyword markers or a
-/// dynamic-X ETB pump (same posture as <see cref="BallLightningFactory"/>,
+/// dynamic-X ETB pump (same posture as Ball Lightning,
 /// which layers Trample/Haste markers + a step-begin trigger over its JSON
 /// shape).
 ///

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sea Serpent	hash	7ab7517e88b08890	
+Sea Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Serpent 5/5
+Sea Serpent	1	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.
+Sea Serpent	2	family:triggered(watched-event;When you control no Islands^ sacrifice ~.)	When you control no Islands, sacrifice this creature.

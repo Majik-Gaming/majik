@@ -496,6 +496,17 @@ public sealed partial class ContinuousEffectsService
             SyncAbilityGrants(changed);
         if (_possibleAscend && !_observing && !_syncingAbilityGrants && (t_passes?.Count ?? 0) == 0)
             EndFailedDurations();
+        CheckStateTriggers();
+    }
+
+    // CR 603.8, 613. Do not sample a trial calculating characteristics or the individual writes
+    // inside one simultaneous change. The outer change checks when its last member is written.
+    internal void CheckStateTriggers()
+    {
+        if (_eventBus is EventBus { ZoneTriggers: { HasStateChangeTriggers: true } triggers }
+            && _simultaneousDepth == 0 && !_observing && !_syncingAbilityGrants && !_endingConditionalEffects
+            && (t_passes?.Count ?? 0) == 0)
+            triggers.EvaluateStateChangeTriggers();
     }
 
     /// <summary>Drops what was computed without refreshing the grants: for a change the caller follows with one
@@ -700,6 +711,7 @@ public sealed partial class ContinuousEffectsService
             if (service._startingTogether != null) service.StartGroup();
             if (service._conditionalEffects != 0 || service._matchAfterDurations != null
                 || service.OnDurationCheckpoint != null || service._possibleAscend) service.EndFailedDurations();
+            service.CheckStateTriggers();
         }
     }
 
@@ -764,6 +776,7 @@ public sealed partial class ContinuousEffectsService
             _matchAfterDurations = null;
             match();
         }
+        CheckStateTriggers();
     }
 
     private void EndConditionalEffects()
@@ -1954,7 +1967,11 @@ public sealed partial class ContinuousEffectsService
     /// Characteristic mutations call this before returning. Installing or removing an
     /// ability itself changes the board, so another grant may need a further pass.
     /// </summary>
-    public void SyncAbilityGrants() => SyncAbilityGrants(GrantMutation.All);
+    public void SyncAbilityGrants()
+    {
+        SyncAbilityGrants(GrantMutation.All);
+        CheckStateTriggers();
+    }
 
     private void SyncAbilityGrants(GrantMutation changed)
     {

@@ -33,11 +33,9 @@ namespace Majik.Core.Targeting;
 public static class TargetCollection
 {
     /// <summary>
-    /// CR 601.2c — the candidates of request <paramref name="index"/> for which
-    /// every later request keyed to it (<see cref="TargetRequest.ControlledByRequest"/>)
-    /// still has its minimum of legal targets. When none qualifies the pool is
-    /// returned unchanged (the spell is not castable, which the feasibility
-    /// check and the cast already report).
+    /// CR 601.2c — keep candidates of request <paramref name="index"/> that leave enough legal targets
+    /// for later requests linked by <see cref="TargetRequest.DistinctFromRequest"/> or
+    /// <see cref="TargetRequest.ControlledByRequest"/>.
     /// </summary>
     private static IReadOnlyList<object> OnlyCompletable(
         IReadOnlyList<object> live, IReadOnlyList<TargetRequest?> requests, int index,
@@ -47,6 +45,15 @@ public static class TargetCollection
             .Where((r, j) => j > index && r is { MinTargets: > 0 } && r.ControlledByRequest == index)
             .Select(r => (Request: r!, Pool: Candidates(r!.Spec, ctx, who, current)))
             .ToList();
+        // CR 601.2c: if every legal pick is needed by a later distinct request, none is available to this one.
+        foreach (var later in requests.Skip(index + 1))
+        {
+            if (later is not { MinTargets: > 0 } || later.DistinctFromRequest != index) continue;
+            var pool = Candidates(later.Spec, ctx, who, current);
+            if (pool.Count == 0 && later.ReadsItsPhrase && requests[index] is { } first)
+                pool = Candidates(later.Spec with { Filter = first.Spec.Filter }, ctx, who, current);
+            if (pool.Count == later.MinTargets) live = live.Where(candidate => !pool.Contains(candidate)).ToArray();
+        }
         if (dependents.Count == 0) return live;
         var kept = live.Where(c =>
             ControllerNamedBy(c) is { } p
@@ -381,6 +388,13 @@ public static class TargetCollection
                 RequirementCount = requirementTotal ?? count,
                 EstimatedDamage = TargetEffect.JoinedSourceDamage(req.Effect, who),
             };
+            if (requests.Count == 2 && req.Effect is Definitions.EffectDef.Instructions)
+                promptReq = promptReq with
+                {
+                    EarlierPicks = index == 1 ? collected[0] : [],
+                    LaterDistinct = index == 0 && requests[1] is { DistinctFromRequest: 0 } next
+                        ? next.WithCandidates(Candidates(next.Spec, ctx, who, current)) : null,
+                };
             if (fightPartners is not null && req.Effect is Definitions.EffectDef.Fight scoredFight)
                 promptReq = new FightTargetRequest(promptReq, fightPartners, scoredFight.CardsPerDeath);
             if (firing is not null) promptReq = Players.Agents.ObjectAmountWorth.ForTrigger(firing, promptReq);
@@ -632,6 +646,7 @@ public static class TargetCollection
         var prompt = ReferenceEquals(live, req.LegalCandidates)
             ? req
             : req.WithCandidates(live) with { CandidatesSynthesized = ownPoolEmpty && live.Count > 0 };
+        prompt = prompt with { SourceIsSpell = who.SourceIsSpell };
         if (prompt is CountedDamageTargetRequest damage)
             // The candidate pool has already read the target restriction. The prompt can now show the whole instruction.
             prompt = damage with
@@ -639,7 +654,6 @@ public static class TargetCollection
                 Description = damage.PromptDescription,
                 Source = who.Source as Card,
                 SourceObject = who.SourceObject,
-                SourceIsSpell = who.SourceIsSpell,
             };
         if (prompt.Effect is Definitions.EffectDef.WhereX
             { Amount: Definitions.QuantityDef.SourcePower or Definitions.QuantityDef.SourceToughness }

@@ -16,6 +16,7 @@ public sealed class AttacksSelfTriggerFamily() : SelfTriggerFamily<TriggerDef.At
 
     public override TriggerDef.AttacksSelf? Read(Phrase phrase, IGrammar grammar)
     {
+        if (ReadSelf(phrase, "When ", " attacks") is { } self) return new(self) { SaysWhen = true };
         if (base.Read(phrase, grammar) is { } ordinary) return ordinary;
         var attachmentAt = phrase.Text.IndexOf(AttachedQualification, StringComparison.Ordinal);
         if (attachmentAt >= 0)
@@ -44,7 +45,11 @@ public sealed class AttacksSelfTriggerFamily() : SelfTriggerFamily<TriggerDef.At
 
     public override string Render(TriggerDef.AttacksSelf node, IRenderer renderer)
     {
-        if (node.While is null) return base.Render(node, renderer);
+        if (node.While is null)
+        {
+            var printed = base.Render(node, renderer);
+            return node.SaysWhen ? "When " + printed["Whenever ".Length..] : printed;
+        }
         if (node.While is ConditionDef.YouControl { ArticleEach: false } control
             && CountNoun.PrintAnotherBearer(control.Filter) is { } bearer)
             return base.Render(node, renderer) + AttachedQualification + bearer;

@@ -19,6 +19,10 @@ public abstract partial record EffectDef
     /// (CR 608.2b).</summary>
     public sealed record CounterSpell(int Slot, ZoneType Destination = ZoneType.Graveyard) : EffectDef, IUnpaidArm
     {
+        internal override int? JoinedTargetSlot => Slot;
+
+        internal override EffectDef AtJoinedTarget(int slot) => this with { Slot = slot };
+
         PaymentOffer? IUnpaidArm.OfferToAvoid(Player payer, ManaCost mana, IReadOnlyList<ICost>? other, EffectContext context) =>
             context.Target(Slot) is IStackObject target
                 ? PaymentOffer.CounterUnless(payer, mana, StackEntry.Unwrap(target), context.SourceCard, other)

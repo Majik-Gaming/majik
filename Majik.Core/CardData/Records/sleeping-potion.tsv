@@ -1,0 +1,7 @@
+card	line	proved by	text
+Sleeping Potion	hash	0eb891e51bfdb46b	
+Sleeping Potion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Sleeping Potion	1	family:enchant-creature(creature)	Enchant creature
+Sleeping Potion	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Sleeping Potion	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
+Sleeping Potion	4	family:triggered(watched-event;When enchanted creature becomes the target of a spell or ability^ sacrifice ~.)	When enchanted creature becomes the target of a spell or ability, sacrifice this Aura.

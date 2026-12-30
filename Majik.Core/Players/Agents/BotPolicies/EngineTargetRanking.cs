@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -181,16 +182,25 @@ internal static class EngineTargetRanking
         var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => OpponentThreat.Weights(ctx, self));
         var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
         var observed = TurnChangePolicy.ObserveTarget(request, ctx);
+        var aimed = request is null ? TargetEffect.Unknown : TargetEffect.OfRequest(ctx, self, request);
         var damage = request is null ? null : TargetEffect.ConditionedDamage(ctx, self, request);
+        // Beside a creature that is sacrificed when it becomes the target, one that the damage kills counts as killed too.
+        if (damage is null && aimed.Damage > 0 && request is not null
+            && candidates.Any(c => OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed))) damage = aimed.Damage;
         return candidates.OrderByDescending(c =>
         {
+            if (c is Player player && ContextOpponents.AreOpposed(self, player)
+                && OpponentThreat.TakesTheLastLife(player, aimed.Damage)) return 10_000;
             if (attachment is not null)
-                return attachment.Score(c) + Math.Clamp(Score(c, self, opponent, preferSelf, label, intent) * 0.01, -25, 25);
+                return (OwnSourceSacrificeTargets.Removes(ctx, request!, c, aimed) ? StaticBearerPolicy.ScoreOfRemoving((Permanent)c) : attachment.Score(c))
+                    + Math.Clamp(Score(c, self, opponent, preferSelf, label, intent) * 0.01, -25, 25);
             if ((observed is { } known ? TurnChangePolicy.WorthOfATrade(known.Change, c, self)
                 : TurnChangePolicy.WorthOfATrade(effect, c, self)) is { } trade) return trade;
             if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
             double score = Score(c, self, opponent, preferSelf, label, intent)
                 + CastJudge.CastTargetReward(helpfulCast, self, request, c);
+            if (request is not null && OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed))
+                return (aimed.Damage > 0 ? 1000 : 0) + Score(c, self, opponent, false, label, intent);
             if (damage is > 0 && c is Permanent { Controller: { } controller } target
                 && controller != self && self.Game?.AreOpponents(self.Id, controller.Id) != false
                 && (target.IsEffectivelyCreature() && !CombatAbilities.HasIndestructible(target)

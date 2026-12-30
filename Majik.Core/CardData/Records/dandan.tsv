@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dandân	hash	d3e115a1a86a952c	
+Dandân	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Creature — Fish 4/1
+Dandân	1	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.
+Dandân	2	family:triggered(watched-event;When you control no Islands^ sacrifice ~.)	When you control no Islands, sacrifice this creature.

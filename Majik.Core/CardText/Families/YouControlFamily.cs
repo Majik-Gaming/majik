@@ -14,7 +14,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouControl>
 {
-    [GeneratedRegex(@"^You control (?<noun>(?:an?|another) .+?)(?: with power (?<power>[1-9][0-9]*) or (?<direction>greater|less))?$")]
+    [GeneratedRegex(@"^You control (?<noun>(?:an?|another) .+?)(?: with (?<measure>power|toughness) (?<value>0|[1-9][0-9]*) or (?<direction>greater|less))?$")]
     private static partial Regex Printed();
 
     public string Id => "condition.you-control";
@@ -34,18 +34,18 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
     {
         if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
         var noun = m.Groups["noun"].Value;
-        if (!m.Groups["power"].Success && ReadAlternatives(noun) is { } either)
+        if (!m.Groups["value"].Success && ReadAlternatives(noun) is { } either)
             return new ConditionDef.YouControl(either, ArticleEach: true);
         // "an Ashiok planeswalker" names a type; "a planeswalker" is the plain noun.
         var filter = noun.EndsWith(Planeswalker, StringComparison.Ordinal) && noun.Split(' ').Length == 3
             ? NamedPlaneswalker(noun)
             : PermanentWords(noun) ?? grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = noun });
         if (filter is null) return null;
-        if (!m.Groups["power"].Success) return new ConditionDef.YouControl(filter);
-        if (!int.TryParse(m.Groups["power"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var value)) return null;
-        return new ConditionDef.YouControl(filter & (m.Groups["direction"].Value == "greater"
-            ? ObjectFilter.PowerAtLeast(value)
-            : ObjectFilter.PowerAtMost(value)));
+        if (!m.Groups["value"].Success) return new ConditionDef.YouControl(filter);
+        if (!int.TryParse(m.Groups["value"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var value)) return null;
+        var atLeast = m.Groups["direction"].Value == "greater";
+        return new ConditionDef.YouControl(filter & (m.Groups["measure"].Value == "toughness"
+            ? new ObjectFilter.ToughnessCompared(value, atLeast) : new ObjectFilter.PowerCompared(value, atLeast)));
     }
 
     public string Render(ConditionDef.YouControl node, IRenderer renderer)
@@ -65,6 +65,11 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
         {
             filter = qualified.A;
             power = $" with power {compared.Value.ToString(CultureInfo.InvariantCulture)} or {(compared.AtLeast ? "greater" : "less")}";
+        }
+        else if (filter is ObjectFilter.And { B: ObjectFilter.ToughnessCompared toughness } tough)
+        {
+            filter = tough.A;
+            power = $" with toughness {toughness.Value.ToString(CultureInfo.InvariantCulture)} or {(toughness.AtLeast ? "greater" : "less")}";
         }
 
         var other = filter is ObjectFilter.And { B: ObjectFilter.NotTheSource };

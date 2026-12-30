@@ -1,0 +1,4 @@
+card	line	proved by	text
+Emergency Weld	hash	a5fd15188ba44f9b	
+Emergency Weld	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Emergency Weld	1	family:ordered-steps-spell(return target artifact or creature card from your graveyard to your hand. Create a 1/1 colorless Soldier artifact creature token)	Return target artifact or creature card from your graveyard to your hand. Create a 1/1 colorless Soldier artifact creature token.

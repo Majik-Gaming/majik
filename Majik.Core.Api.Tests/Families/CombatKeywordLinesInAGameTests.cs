@@ -282,7 +282,10 @@ public sealed partial class CombatKeywordLinesInAGameTests
     private static async Task Flying(CombatSubject subject)
     {
         var name = subject.Shown;
-        if (subject.Definition is not null || !subject.Prints("defender"))
+        // A creature that can attack only on an empty board proves flying by blocking a flier instead.
+        var needsEmptyBoard = EmbeddedCardRepository.Shared.GetByName(subject.Name)?.OracleText?
+            .Contains("can't attack if there's another creature on the battlefield.", StringComparison.Ordinal) == true;
+        if (subject.Definition is not null || !subject.Prints("defender") && !needsEmptyBoard)
         {
             using (var g = NewGame(subject.Variant))
             {
@@ -889,6 +892,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
         // CR 704.5f: a creature with printed toughness zero needs a continuous boost before it is in combat.
         if (EmbeddedCardRepository.Shared.GetByName(name) is { Faces.Count: 0, Toughness: "0" })
             g.Place(table.You, "Glorious Anthem");
+        ControlStateEventGame.SustainForOtherLines(g, name);
         var card = table.Put(name);
         // CR 704.5f: a creature whose size counts your artifacts needs some to stay (Broodstar).
         if (name == "Broodstar")
@@ -926,6 +930,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
                 for (var i = 0; i < 7; i++) g.Place(table.You, "Wastes", ZoneType.Exile);
                 break;
             case "Ethereal Whiskergill":
+            case "Vodalian Knights":
                 foreach (var foe in foes) g.Place(foe, "Island");
                 break;
             case "Glacial Crasher":

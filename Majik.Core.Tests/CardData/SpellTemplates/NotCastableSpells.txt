@@ -274,7 +274,6 @@ Die Young
 Dig Through Time
 Diminish
 Dimir Machinations
-Dinosaur Stampede
 Dire Downdraft
 Disarm
 Disaster Radius
@@ -373,7 +372,6 @@ Expand the Sphere
 Expansion // Explosion
 Expel the Interlopers
 Expel the Unworthy
-Explosive Entry
 Explosive Revelation
 Exponential Growth
 Extinction Event
@@ -963,7 +961,6 @@ Secret of Bloodbending
 See Double
 Seeker's Folly
 Seismic Sense
-Seismic Shift
 Seismic Strike
 Seize the Storm
 Sejiri Shelter // Sejiri Glacier

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "VibrantOutburst", "name": "Vibrant Outburst",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 1}}, "join": "Sentence"}
+      ]},
+      "targets": [
+        {"description": "any target"},
+        {
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }
+      ]
+    }
+  }]}
+}

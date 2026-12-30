@@ -15,6 +15,11 @@ public abstract partial record EffectDef
     /// 401.4, 603.2c, 603.6a). A target is checked again at resolution (CR 608.2b).</summary>
     public sealed record ReturnFromGraveyard(Affected Who, ReturnTo To) : EffectDef
     {
+        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
+
+        internal override EffectDef? AtJoinedTarget(int slot) =>
+            Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
+
         /// <summary>Whether the controller may decline this step after the ability's targets were checked (CR 608.2d).</summary>
         public bool MayReturn { get; init; }
 
