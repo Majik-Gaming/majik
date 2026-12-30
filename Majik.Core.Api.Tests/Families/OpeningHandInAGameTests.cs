@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
@@ -9,6 +10,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Layers;
+using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -46,13 +48,17 @@ public sealed class OpeningHandInAGameTests
 
     private static async Task Play(string name, IReadOnlyList<FoundLine> lines)
     {
-        var frame = Assert.IsType<OpeningHandActionDef>(NamedCardFactory.DefinitionOf(name)!.Faces[0].Abilities
-            .Single(ability => ability is OpeningHandActionDef));
-        Assert.Single(lines);
-        foreach (var taken in new[] { true, false })
+        // What is expected comes from the printed words, never from the definition under test.
+        var text = Assert.Single(lines).Text;
+        var begins = text.StartsWith("If this card is in your opening hand", StringComparison.Ordinal);
+        var theFirstUpkeep = text.Contains("beginning of the first upkeep", StringComparison.Ordinal);
+        // The starting player takes it and leaves it; another player takes it, whose first upkeep is not the game's.
+        foreach (var (taken, holderStarts) in new[] { (true, true), (false, true), (true, false) })
         {
-            var table = LiveTable.Create(new Seat(Hand: [name]), new Seat());
+            var held = new Seat(Hand: [name]);
+            var table = LiveTable.Create(holderStarts ? held : new Seat(), holderStarts ? new Seat() : held);
             table.KeepOpeningHands = true;
+            var holder = holderStarts ? table.Alice : table.Bob;
             var events = new List<GameEvent>();
             table.Facade.EventBus.SubscribeAll(events.Add);
             var asked = 0;
@@ -68,14 +74,24 @@ public sealed class OpeningHandInAGameTests
                 looked = (prompt.Candidates ?? prompt.LibraryView)!.Count;
                 return new ChooseLibraryPickCommand(null);
             };
+            var turn = 0;
+            Guid? active = null;
+            int? happenedOn = null;
+            GameCommand? Note(PromptDto _)
+            {
+                if (active != table.Facade.ActivePlayerId) (active, turn) = (table.Facade.ActivePlayerId, turn + 1);
+                if (!begins && (holder.Zones.Exile.Count > 0 || holder.Zones.Battlefield.GetCards().Any()))
+                    happenedOn ??= turn;
+                return null;
+            }
 
-            await table.RunAsync(_ => null);
+            await table.RunAsync(Note, Note, maxTurns: holderStarts ? 1 : 2);
 
             table.Problems.Should().BeEmpty();
             asked.Should().Be(1, "the owner is asked once, before the first turn (CR 103.6)");
             var revealed = events.OfType<CardRevealedEvent>().Count(e => e.Card.Name == name);
-            var began = table.Alice.Zones.Battlefield.GetCards().Count(card => card.Name == name);
-            if (frame.Effect is null)
+            var began = holder.Zones.Battlefield.GetCards().Count(card => card.Name == name);
+            if (begins)
             {
                 began.Should().Be(taken ? 1 : 0, "beginning the game with it on the battlefield is a may (CR 103.6a)");
                 revealed.Should().Be(0);
@@ -84,28 +100,27 @@ public sealed class OpeningHandInAGameTests
 
             began.Should().Be(0, "a revealed card stays in the hand (CR 103.6b)");
             revealed.Should().Be(taken ? 1 : 0, "a declined card is revealed to nobody");
-            CheckInstruction(table, frame.Effect, taken, looked);
+            happenedOn.Should().Be(!taken ? null : theFirstUpkeep || holderStarts ? 1 : 2,
+                "the first upkeep is the game's, and your first upkeep is your own (CR 603.7b)");
+            CheckInstruction(table, holder, text, taken, looked);
         }
     }
 
     // A new instruction needs its own check here: a card whose instruction nothing checks proves nothing.
-    private static void CheckInstruction(LiveTable table, EffectDef instruction, bool taken, int looked)
+    private static void CheckInstruction(LiveTable table, Player holder, string text, bool taken, int looked)
     {
-        switch (instruction)
+        if (text.Contains("look at the top four cards", StringComparison.Ordinal))
         {
-            case EffectDef.LookAndDistribute look:
-                looked.Should().Be(taken ? look.Count : 0);
-                table.Alice.Zones.Exile.Count.Should().Be(looked, "none was kept, so the rest are exiled");
-                break;
-            case EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed count }:
-                table.Alice.Zones.Battlefield.GetCards().Count().Should().Be(taken ? count.Value : 0,
-                    "the delayed ability makes its tokens once, at the moment it names (CR 603.7b)");
-                table.Facade.Seats.Where(seat => seat != table.Alice)
-                    .SelectMany(seat => seat.Zones.Battlefield.GetCards()).Should().BeEmpty();
-                break;
-            default:
-                Assert.Fail($"No check for the instruction {instruction}.");
-                break;
+            looked.Should().Be(taken ? 4 : 0);
+            holder.Zones.Exile.Count.Should().Be(looked, "none was kept, so the rest are exiled");
         }
+        else if (text.Contains("create a 1/1", StringComparison.Ordinal))
+        {
+            holder.Zones.Battlefield.GetCards().Count().Should().Be(taken ? 1 : 0,
+                "the delayed ability makes its token once, at the moment it names (CR 603.7b)");
+            table.Facade.Seats.Where(seat => seat != holder)
+                .SelectMany(seat => seat.Zones.Battlefield.GetCards()).Should().BeEmpty();
+        }
+        else Assert.Fail($"No check for the instruction of: {text}");
     }
 }

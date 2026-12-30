@@ -43,7 +43,8 @@ public sealed class PlayerKeywordInAGameTests
     private static async Task Play(string name, IReadOnlyList<FoundLine> lines)
     {
         using var game = Table.New();
-        var frame = Assert.IsType<PlayerKeywordDef>(Assert.Single(Family.Define(Assert.Single(lines).Reading)!));
+        // What is expected comes from the printed words, never from the definition under test.
+        var hexproof = Assert.Single(lines).Text.Contains("hexproof", StringComparison.Ordinal);
         var owner = game.Alice;
         var source = game.Place(owner, name, ZoneType.Hand);
         game.AddMana(owner, "10WWUUBBRRGG");
@@ -59,7 +60,7 @@ public sealed class PlayerKeywordInAGameTests
 
         var life = owner.LifeTotal;
         var itself = await Bolts(game, owner, at: owner);
-        Assert.Equal(frame.Given == PlayerKeyword.Hexproof, itself);
+        Assert.Equal(hexproof, itself);
         await game.ResolveAsync();
         Assert.Equal(life - (itself ? 3 : 0), owner.LifeTotal);
 

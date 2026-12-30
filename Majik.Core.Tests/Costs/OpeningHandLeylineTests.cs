@@ -30,7 +30,31 @@ public class OpeningHandLeylineTests
     private Player _alice => _game.Alice;
     private Player _bob => _game.Bob;
 
-    // ---- Marker tests ----
+    // ---- The cards ----
+
+    [Fact]
+    public void EveryLeyline_HasAnOpeningHandAction()
+    {
+        foreach (var card in (Card[])[
+            LeylineOfTheVoidFactory.Create(_alice), NamedCardFactory.Create("Leyline of Sanctity", _alice),
+            LeylineOfAnguishFactory.Create(_alice), LeylineOfLightningFactory.Create(_alice),
+            LeylineOfCombustionFactory.Create(_alice)])
+            card.Abilities.OfType<OpeningHandAbility>().Should().ContainSingle().Which.Action.Effect.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Leyline of Sanctity", "{2}{W}{W}")]
+    [InlineData("Leyline of Anguish", "{2}{B}{B}")]
+    [InlineData("Leyline of Lightning", "{2}{R}{R}")]
+    [InlineData("Leyline of Combustion", "{2}{R}{R}")]
+    public void Leyline_HasIdentity(string name, string cost)
+    {
+        var card = NamedCardFactory.Create(name, _alice);
+        card.Name.Should().Be(name);
+        card.ManaCost.Should().Be(cost);
+        card.HasType(CardType.Enchantment).Should().BeTrue();
+        card.Owner.Should().BeSameAs(_alice);
+    }
 
     // ---- GameDriver-level integration ----
 
