@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SkulkingKnight", "name": "Skulking Knight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Knight"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flanking"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+          "who": "APlayer", "saysWhen": true
+        },
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}}
+      }
+    ]
+  }]}
+}

@@ -886,6 +886,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
         // CR 704.5f: a creature with printed toughness zero needs a continuous boost before it is in combat.
         if (EmbeddedCardRepository.Shared.GetByName(name) is { Faces.Count: 0, Toughness: "0" })
             g.Place(table.You, "Glorious Anthem");
+        ControlStateEventGame.SustainForOtherLines(g, name);
         var card = table.Put(name);
         // CR 704.5f: a creature whose size counts your artifacts needs some to stay (Broodstar).
         if (name == "Broodstar")
@@ -923,6 +924,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
                 for (var i = 0; i < 7; i++) g.Place(table.You, "Wastes", ZoneType.Exile);
                 break;
             case "Ethereal Whiskergill":
+            case "Vodalian Knights":
                 foreach (var foe in foes) g.Place(foe, "Island");
                 break;
             case "Glacial Crasher":

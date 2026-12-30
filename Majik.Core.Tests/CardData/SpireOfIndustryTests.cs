@@ -18,7 +18,7 @@ namespace Majik.Core.Tests.CardData;
 ///   "{T}, Pay 1 life: Add one mana of any color. Activate only if you
 ///    control an artifact."
 ///
-/// Same shape as <see cref="GlimmervoidFactory"/> (any-colour land with an
+/// Same shape as Glimmervoid (any-colour land with an
 /// artifact-presence gate) plus a "{T}, Pay 1 life" mana cost.
 ///
 /// Covers:

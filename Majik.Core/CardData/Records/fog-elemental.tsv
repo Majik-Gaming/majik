@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fog Elemental	hash	beed6b2dcaacc19f	
+Fog Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Elemental 4/4
+Fog Elemental	1	family:combat-keyword(flying)	Flying
+Fog Elemental	2	family:triggered(watched-event;When ~ attacks or blocks^ sacrifice it at end of combat.)	When this creature attacks or blocks, sacrifice it at end of combat.

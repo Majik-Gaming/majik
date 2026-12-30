@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CrumblingColossus", "name": "Crumbling Colossus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 7, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature", "saysWhen": true},
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}, "atEndOfCombat": true}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ronom Serpent	hash	62be6ff1c601907c	
+Ronom Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Snow Creature — Serpent 5/6
+Ronom Serpent	1	family:conditional-combat-restriction(attack-unless;defending player controls a snow land)	This creature can't attack unless defending player controls a snow land.
+Ronom Serpent	2	family:triggered(watched-event;When you control no snow lands^ sacrifice ~.)	When you control no snow lands, sacrifice this creature.

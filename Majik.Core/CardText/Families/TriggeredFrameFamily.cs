@@ -163,7 +163,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 || spellCast.ManaValue is not null) return cast;
         }
         // An unfiltered controller cast needs a whole-line partition with its own proof.
-        if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
+        if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, SaysWhen: false })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
         // The product checks that the event carries the object the condition needs (CR 603.4, 608.2h).
         if (condition is { AsksTheSource: true } or { AsksTheEventObject: true })

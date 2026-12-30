@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skulking Knight	hash	27225ae8cff6c245	
+Skulking Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Knight 3/3
+Skulking Knight	1	family:combat-keyword(flanking)	Flanking
+Skulking Knight	2	family:triggered(watched-event;When ~ becomes the target of a spell or ability^ sacrifice it.)	When this creature becomes the target of a spell or ability, sacrifice it.

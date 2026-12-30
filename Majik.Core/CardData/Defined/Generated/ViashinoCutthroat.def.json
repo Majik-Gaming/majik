@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ViashinoCutthroat", "name": "Viashino Cutthroat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 5, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "End", "wording": "The"},
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+      }
+    ]
+  }]}
+}

@@ -182,7 +182,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.DiesSelf t => $"new TriggerDef.DiesSelf({writer.Self(t.PrintedReference)})" + LongForm(t.SaysPutIntoAGraveyard),
         TriggerDef.LeavesSelf t => $"new TriggerDef.LeavesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.DamageReceivedSelf t => $"new TriggerDef.DamageReceivedSelf({writer.Self(t.PrintedReference)})",
-        TriggerDef.AttacksSelf { While: null } t => $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.AttacksSelf { While: null } t => $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)})"
+            + (t.SaysWhen ? " { SaysWhen = true }" : ""),
         TriggerDef.AttacksSelf t => writer.Condition(t.While!) is { } qualification
             ? $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)}) {{ While = {qualification} }}" : null,
         TriggerDef.ObjectAttacks t => ObjectAttacks(t, writer),
@@ -197,7 +198,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})"
             + LongForm(t.SaysPutIntoAGraveyard),
         TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",
-        TriggerDef.AttacksOrBlocksSelf t => $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.AttacksOrBlocksSelf t => $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)})"
+            + (t.OnlyBlocks ? " { SaysWhen = true, OnlyBlocks = true }" : t.SaysWhen ? " { SaysWhen = true }" : ""),
         TriggerDef.ObjectEnters { IsLandfall: true, Under: false, SaysWhen: false, NotPutWithThisAbility: false } => "TriggerDef.ObjectEnters.Landfall",
         TriggerDef.ObjectEnters t => ObjectEnters(t, writer),
         TriggerDef.CombatDamageSelf t => $"new TriggerDef.CombatDamageSelf(TriggerPlayer.{t.To}"

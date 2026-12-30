@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -13,10 +14,19 @@ public abstract partial record EffectDef
     /// their control (CR 400.7, 701.21a).</summary>
     public sealed record SacrificeSource(Affected.ThisObject Object) : EffectDef, IUnpaidArm
     {
+        public bool AtEndOfCombat { get; init; }
+
+        private static readonly TokenFate CombatFate =
+            new(TokenFateAction.Sacrifice, TokenFateTiming.EndOfCombat, TokenFateReference.It);
+
         internal override string? SelfWords => Object.PrintedReference;
+        internal override BotIntent Intent => BotIntent.BenefitsOpponent;
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            "sacrifice " + Object.PrintedReference + (AtEndOfCombat ? TokenFate.EndOfCombat : "");
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            $"new EffectDef.SacrificeSource({Object.SourceIn(writer)})";
+            $"new EffectDef.SacrificeSource({Object.SourceIn(writer)})"
+                + (AtEndOfCombat ? " { AtEndOfCombat = true }" : "");
 
         internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) => SourceIn(writer);
 
@@ -33,7 +43,13 @@ public abstract partial record EffectDef
 
         internal override async ValueTask Resolve(EffectContext context)
         {
-            if (context.SourceCard is { } source)
+            if (context.SourceCard is not { } source) return;
+            if (AtEndOfCombat)
+            {
+                var named = context.Resolution.SourceIsStillThatPermanent(source) ? new[] { source } : [];
+                CombatFate.Schedule(context.Resolution, source, Abilities.About.Objects(named));
+            }
+            else
                 await Fx.SacrificeIfYouControlAsync(context.Resolution, source, context.Controller).ConfigureAwait(false);
         }
     }

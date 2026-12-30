@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bog Serpent	hash	38cbd4286457452d	
+Bog Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Serpent 5/5
+Bog Serpent	1	family:conditional-combat-restriction(attack-unless;defending player controls a Swamp)	This creature can't attack unless defending player controls a Swamp.
+Bog Serpent	2	family:triggered(watched-event;When you control no Swamps^ sacrifice ~.)	When you control no Swamps, sacrifice this creature.

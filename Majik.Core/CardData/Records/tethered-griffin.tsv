@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tethered Griffin	hash	800fe7c3ac4e2961	
+Tethered Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Griffin 2/3
+Tethered Griffin	1	family:combat-keyword(flying)	Flying
+Tethered Griffin	2	family:triggered(watched-event;When you control no enchantments^ sacrifice ~.)	When you control no enchantments, sacrifice this creature.

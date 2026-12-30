@@ -1,0 +1,5 @@
+card	line	proved by	text
+Groundbreaker	hash	7b83ddb193c4bb3b	
+Groundbreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G}{G} Creature — Elemental 6/1
+Groundbreaker	1	family:combat-keyword(trample;haste)	Trample, haste
+Groundbreaker	2	family:triggered(watched-event;At the beginning of the end step^ sacrifice ~.)	At the beginning of the end step, sacrifice this creature.

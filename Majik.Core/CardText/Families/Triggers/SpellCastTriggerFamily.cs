@@ -8,6 +8,7 @@ namespace Majik.Core.CardText.Families;
 public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
 {
     private const string Whenever = "Whenever ";
+    private const string When = "When ";
     private const string Yours = "you cast ";
     private const string Opponents = "an opponent casts ";
     private const string AnyPlayer = "a player casts ";
@@ -31,12 +32,18 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     public TriggerDef.SpellCast? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text.AsSpan();
-        if (!text.StartsWith(Whenever, StringComparison.Ordinal)) return null;
+        var saysWhen = text.StartsWith(When, StringComparison.Ordinal);
+        if (!saysWhen && !text.StartsWith(Whenever, StringComparison.Ordinal)) return null;
+        var bodyAt = saysWhen ? When.Length : Whenever.Length;
+        if (saysWhen && !text[bodyAt..].StartsWith(Yours, StringComparison.Ordinal)
+            && !text[bodyAt..].StartsWith(Opponents, StringComparison.Ordinal)
+            && !text[bodyAt..].StartsWith(AnyPlayer, StringComparison.Ordinal)) return null;
         var ordinal = text.EndsWith(EachTurn, StringComparison.Ordinal);
         if (ordinal) text = text[..^EachTurn.Length];
         TriggerDef.SpellCast.AnnouncedTargetTest? targets = null;
         if (text.IndexOf(WithManaValue, StringComparison.Ordinal) is >= 0 and var bound)
         {
+            if (saysWhen) return null;
             // CR 202.3, 601.2i. The test stands after "spell"; no line adds an ordinal or a target test to it.
             var test = ReadManaValue(text[(bound + WithManaValue.Length)..].ToString(), phrase);
             var untested = text[..(bound + Suffix.Length)].ToString();
@@ -46,22 +53,26 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
         }
         if (text.EndsWith(WithTargets, StringComparison.Ordinal))
         {
+            if (saysWhen) return null;
             targets = CountTargets;
             text = text[..^WithTargets.Length];
         }
         else if (text.IndexOf(Targets, StringComparison.Ordinal) is >= 0 and var at)
         {
+            if (saysWhen) return null;
             var noun = text[(at + Targets.Length)..].ToString();
             targets = CastTargetPhrase.Read(noun, phrase, grammar);
             if (targets is null) return null;
             text = text[..at];
         }
-        if (text.Length < Whenever.Length + Suffix.Length || !text.EndsWith(Suffix, StringComparison.Ordinal)) return null;
-        var head = text[Whenever.Length..^Suffix.Length];
-        if (head.StartsWith(Yours, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.You, head[Yours.Length..], ordinal, targets);
-        if (head.StartsWith(Opponents, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.AnOpponent, head[Opponents.Length..], ordinal, targets);
-        if (head.StartsWith(AnyPlayer, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.APlayer, head[AnyPlayer.Length..], ordinal, targets);
-        return null;
+        if (saysWhen && ordinal || text.Length < bodyAt + Suffix.Length || !text.EndsWith(Suffix, StringComparison.Ordinal))
+            return null;
+        var head = text[bodyAt..^Suffix.Length];
+        var result = head.StartsWith(Yours, StringComparison.Ordinal) ? ReadSubject(TriggerPlayer.You, head[Yours.Length..], ordinal, targets)
+            : head.StartsWith(Opponents, StringComparison.Ordinal) ? ReadSubject(TriggerPlayer.AnOpponent, head[Opponents.Length..], ordinal, targets)
+            : head.StartsWith(AnyPlayer, StringComparison.Ordinal) ? ReadSubject(TriggerPlayer.APlayer, head[AnyPlayer.Length..], ordinal, targets)
+            : null;
+        return saysWhen && result is not null ? result with { SaysWhen = true } : result;
     }
 
     private static TriggerDef.SpellCast? ReadSubject(TriggerPlayer who, ReadOnlySpan<char> subject, bool ordinal,
@@ -206,7 +217,8 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             : $"{string.Join(", ", list.SkipLast(1).Select(CostModifierFamily.Print))}, or {CostModifierFamily.Print(list[^1])}";
     }
 
-    public string Render(TriggerDef.SpellCast node, IRenderer renderer) => $"Whenever {WordsOf(node)}";
+    public string Render(TriggerDef.SpellCast node, IRenderer renderer) =>
+        (node.SaysWhen ? When : Whenever) + WordsOf(node);
 
     internal static string? SourceOf(TriggerDef.SpellCast cast, DefinitionSourceWriter writer)
     {
@@ -226,7 +238,7 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
         }
         var nth = cast.Nth is { } n ? $", {n}" : "";
         var made = $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}{nth})";
-        if (cast.ManaValue is not { } test) return made;
+        if (cast.ManaValue is not { } test) return made + (cast.SaysWhen ? " { SaysWhen = true }" : "");
         return SourceOf(test, writer) is { } bound ? $"{made} {{ ManaValue = {bound} }}" : null;
     }
 

@@ -322,6 +322,7 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
         {
             using var game = Table.New(variant);
             var table = Table.Of(game);
+            ControlStateEventGame.SustainForOtherLines(game, name, game.Players.ToArray());
             var source = (Creature)(variant switch
             {
                 Variant.Copy => table.Stage(name),

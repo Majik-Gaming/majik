@@ -1,0 +1,65 @@
+# Permanents that sacrifice themselves or return to hand when their triggered abilities resolve.
+Arc Runner
+Archwing Dragon
+Barbarian Outcast
+Bog Serpent
+City of Traitors
+Covetous Dragon
+Crumbling Colossus
+Dandân
+Emperor Crocodile
+Endangered Armodon
+Fog Elemental
+Frost Walker
+Frostbite Pyromental
+Glitterfang
+Goblin Boom Keg
+Goblins of the Flarg
+Gorilla Pack
+Gossamer Phantasm
+Groundbreaker
+Hell's Thunder
+Illusionary Armor
+Illusionary Servant
+Illusory Demon
+Island Fish Jasconius
+Jackalope Herd
+Labyrinth Guardian
+Manta Ray
+Mardu Blazebringer
+Mark of Fury
+Mirozel
+Petrahydrox
+Phantasmal Abomination
+Phantasmal Dragon
+Phantasmal Dreadmaw
+Phantasmal Shieldback
+Phantom Beast
+Pirate Ship
+Putrefax
+Reclusive Wight
+Ronom Serpent
+Runaway Carriage
+Sea Serpent
+Skittering Horror
+Skittering Monstrosity
+Skittering Skirge
+Skulking Fugitive
+Skulking Ghost
+Skulking Knight
+Sleeping Potion
+Spark Trooper
+Spectral Prison
+Stenchskipper
+Stoic Ephemera
+Straw Golem
+Synod Centurion
+Tar Pit Warrior
+Tethered Griffin
+Thran Quarry
+Treacherous Blessing
+Viashino Cutthroat
+Viashino Sandscout
+Viashino Sandsprinter
+Viashino Sandstalker
+Vodalian Knights

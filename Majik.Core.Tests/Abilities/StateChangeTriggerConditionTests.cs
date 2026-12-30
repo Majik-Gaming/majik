@@ -10,39 +10,17 @@ public class StateChangeTriggerConditionTests
     private readonly Mock<ITriggeredAbility> _ability = new();
 
     [Fact]
-    public void IsSatisfied_ReturnsTrue_OnRisingEdge()
+    public void AStatePredicateReportsItsCurrentValue()
     {
         var live = false;
         var cond = new StateChangeTriggerCondition(() => live);
 
-        cond.IsSatisfied().Should().BeFalse();
+        cond.Holds().Should().BeFalse();
         live = true;
-        cond.IsSatisfied().Should().BeTrue();
-    }
-
-    [Fact]
-    public void IsSatisfied_DoesNotFireAgain_WhileConditionStaysTrue()
-    {
-        var live = true;
-        var cond = new StateChangeTriggerCondition(() => live);
-
-        cond.IsSatisfied().Should().BeTrue();
-        cond.IsSatisfied().Should().BeFalse();
-        cond.IsSatisfied().Should().BeFalse();
-    }
-
-    [Fact]
-    public void IsSatisfied_RefiresAfterFallingThenRisingEdge()
-    {
-        var live = true;
-        var cond = new StateChangeTriggerCondition(() => live);
-
-        cond.IsSatisfied().Should().BeTrue();   // rising
-        cond.IsSatisfied().Should().BeFalse();  // still true
+        cond.Holds().Should().BeTrue();
+        cond.Holds().Should().BeTrue();
         live = false;
-        cond.IsSatisfied().Should().BeFalse();  // false now
-        live = true;
-        cond.IsSatisfied().Should().BeTrue();   // rising again
+        cond.Holds().Should().BeFalse();
     }
 
     [Fact]
@@ -56,8 +34,6 @@ public class StateChangeTriggerConditionTests
     [Fact]
     public void Matches_AlwaysFalse_ForGameEvents()
     {
-        // State-change triggers are never event-driven; TriggerManager
-        // evaluates them via a separate path during SBA passes.
         var cond = new StateChangeTriggerCondition(() => true);
         var fakeEvent = new Mock<Majik.Core.Events.GameEvent>().Object;
 

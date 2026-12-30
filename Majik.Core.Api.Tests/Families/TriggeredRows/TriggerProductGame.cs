@@ -193,7 +193,9 @@ internal static class TriggerProductGame
         .ReadAbilitySyntax<TriggeredAbilityDef>(words.EndsWith('"') ? $"{head}, {words}" : $"{head}, {words}.",
             TriggeredLineFamily.Host(Self(head)), out _);
 
-    private static string Self(string head) => head.Contains("this Aura", StringComparison.Ordinal) ? "this Aura" : "this creature";
+    private static string Self(string head) => head.Contains("this Aura", StringComparison.Ordinal)
+        || head is SelfBecomesTargetEventGame.Enchanted or SelfBecomesTargetEventGame.EnchantedSpell
+        ? "this Aura" : "this creature";
 
     /// <summary>As <see cref="Allowed(TriggeredAbilityDef)"/>, by the words without "you may" where they read so: the grammar
     /// reads no optional line of a pair the product refuses, and an optional pair of one it allows must still read.</summary>
