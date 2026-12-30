@@ -231,6 +231,8 @@ public sealed partial class StaticGrantLinesInAGameTests
     private static int Net(Permanent creature) =>
         creature.Counters.Count(CounterType.PlusOnePlusOne) - creature.Counters.Count(CounterType.MinusOneMinusOne);
 
+    private const int GrantedLifeGain = 3;
+
     /// <summary>What happened for the bearer's controller when the granted trigger resolved.</summary>
     internal sealed record Outcome(int Drawn, int Countered, int Life, int Exiled, string Token, bool Indestructible,
         int Pumped, string Looks, bool CreatureEntered, bool DrewAndPutLand = false, bool Unblockable = false,
@@ -253,8 +255,10 @@ public sealed partial class StaticGrantLinesInAGameTests
         // The starting hand is empty. A loot or a connive draws the land on top and discards it.
         var loots = Says("draw a card, then discard a card") || Says("it connives.");
         var lands = Says(WhereXInstructionGame.DrawThenLand);
-        return new(lands || Says("draw a card") && token != "Clue" && !loots ? 1 : 0, Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0,
-            (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? 1 : 0), Says("exile the top card") ? 1 : 0, token,
+        var lifeGain = quote.StartsWith(LifeGainEventGame.Head + ",", StringComparison.Ordinal) ? GrantedLifeGain : 0;
+        var counters = Says("that many +1/+1 counters") ? lifeGain : Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0;
+        return new(lands || Says("draw a card") && token != "Clue" && !loots ? 1 : 0, counters,
+            lifeGain + (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? 1 : 0), Says("exile the top card") ? 1 : 0, token,
             Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0,
             look.Success ? look.Value.ToLowerInvariant() : "", IsPrivateCreatureLook(quote),
             DrewAndPutLand: lands, Unblockable: Says(SelfAttackWithAnotherBearerEventGame.Effect),
@@ -314,6 +318,12 @@ public sealed partial class StaticGrantLinesInAGameTests
         }
         else if (Starts("When this creature dies")) game.Leave(bearer, ZoneType.Graveyard);
         else if (IsSelfTap(quote)) Fx.Tap(bearer, foe).Should().BeTrue();
+        else if (Starts(LifeGainEventGame.Head + ","))
+        {
+            LifeGainEventGame.Gain(game, foe, 2);
+            game.Services.Triggers.PendingCount.Should().Be(0, "the creature's ability sees only its controller's life gains");
+            LifeGainEventGame.Gain(game, you, GrantedLifeGain);
+        }
         else if (Starts("At the beginning of"))
         {
             game.SetTurn(you);

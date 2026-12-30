@@ -17,6 +17,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Spells;
 using Majik.Core.StateMachine;
+using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -100,12 +101,23 @@ internal static partial class RouteComparison
             .Any(ability => ability.If is ConditionDef.NoManaSpentOnTriggeringSpell);
         var needsCombatDamage = after.Faces.SelectMany(face => face.Abilities).OfType<ActivatedAbilityDef>()
             .Any(ability => ability.Targets.Any(target => target.Filter is CombatDamagedPlayerSelector));
+        var events = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
+            .Select(ability => ability.When).ToArray();
+        var discards = events.Any(trigger => trigger is TriggerDef.PlayerDiscards);
+        var opponentGains = events.Any(trigger => trigger is TriggerDef.LifeGain { Who: TriggerPlayer.AnOpponent });
+        var attachedGains = after.Faces.SelectMany(face => face.Abilities).OfType<AbilityDef.Static>()
+            .Any(ability => ability.Effect.Affects.Equals(Selector.AttachedTo)
+                && ability.Effect.Parts.OfType<LayerPart.Abilities>().Any(layer => layer.Change is AbilityChange.AddAbilities add
+                    && add.Added.OfType<TriggeredAbilityDef>().Any(trigger => trigger.When is TriggerDef.LifeGain)));
+
         var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
             prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
-            needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage);
+            needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage,
+            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains);
         var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
             prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
-            needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage);
+            needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage,
+            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains);
         var differences = new List<string>();
         foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
@@ -138,7 +150,8 @@ internal static partial class RouteComparison
     internal static async Task<Games> PlayAsync(string card, CardDefinition? definition, IReadOnlyList<string>? library = null,
         Func<TestGame, Action>? watch = null, bool prepareCopyTarget = false, bool aimAtSource = false,
         bool prepareCounterTarget = false, Seq<CostDef> graveyardPayments = default, bool compareBlocking = false,
-        bool needsUnpaidCast = false, bool needsCombatDamage = false)
+        bool needsUnpaidCast = false, bool needsCombatDamage = false,
+        bool discards = false, bool opponentGains = false, bool attachedGains = false)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
@@ -215,6 +228,37 @@ internal static partial class RouteComparison
                 await Game("an opponent's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Bob));
                 foreach (var (happens, act) in Happenings)
                     await Game(happens, ZoneType.Battlefield, async (table, _) => { await act(table.Game); return true; });
+                if (discards)
+                    await Game("its controller discards together", ZoneType.Battlefield, (table, _) =>
+                    {
+                        Families.PlayerDiscardsEventGame.Discard(table.Game, table.Game.Alice, 2);
+                        return Task.FromResult(true);
+                    });
+                if (opponentGains)
+                    await Game("an opponent gains life", ZoneType.Battlefield, (table, _) =>
+                    {
+                        Families.LifeGainEventGame.Gain(table.Game, table.Game.Bob, 3);
+                        return Task.FromResult(true);
+                    });
+                if (attachedGains)
+                {
+                    await Game("cast its Aura", ZoneType.Hand, async (table, subject) =>
+                    {
+                        var game = table.Game;
+                        var host = (Permanent)game.Bob.Zones.Battlefield.CardsView.First(card => card.Name == "Grizzly Bears");
+                        return Used("cast", await game.CastAsync(game.Alice, subject, host));
+                    });
+                    await Game("two gains by the enchanted creature's controller", ZoneType.Battlefield, (table, subject) =>
+                    {
+                        var game = table.Game;
+                        var host = (Permanent)game.Bob.Zones.Battlefield.CardsView.First(card => card.Name == "Grizzly Bears");
+                        using (game.Game.EnterScope()) ((Permanent)subject).AttachTo(host);
+                        Families.LifeGainEventGame.Gain(game, game.Bob, 3);
+                        Families.LifeGainEventGame.Gain(game, game.Bob, 2);
+                        game.Leave(subject, ZoneType.Exile);
+                        return Task.FromResult(true);
+                    });
+                }
                 if (needsUnpaidCast)
                     await Game("an opponent casts a spell without spending mana", ZoneType.Battlefield, async (table, _) =>
                     {

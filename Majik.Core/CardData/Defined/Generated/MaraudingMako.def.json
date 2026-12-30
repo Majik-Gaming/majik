@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MaraudingMako", "name": "Marauding Mako",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Shark", "Pirate"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDiscards", "who": "You"},
+        "effect": {"$type": "PutCountedCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": {"$type": "TriggeringEventAmount", "kind": "Discard"}
+        }
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}
