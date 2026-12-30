@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "DauthiWarlord", "name": "Dauthi Warlord",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Dauthi", "Soldier"], "toughness": 1,
+      "printedPower": "*", "printedToughness": "1"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Shadow"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "shadow"}
+          ]
+        }}},
+        "toughness": null
+      }
+    ]
+  }]}
+}
