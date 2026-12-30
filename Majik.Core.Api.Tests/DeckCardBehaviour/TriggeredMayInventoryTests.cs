@@ -160,7 +160,7 @@ public sealed class TriggeredMayInventoryTests
         OpponentCastTargetingYou,
         EquipmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice,
-        Draw, SnowEnters, EnchantedHit, Unmeasured,
+        Draw, SnowEnters, TokenBatchEnters, EnchantedHit, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -263,6 +263,8 @@ public sealed class TriggeredMayInventoryTests
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?(?:creature|permanent) (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")
             || line.StartsWith("Whenever an artifact enters, you may untap ", StringComparison.Ordinal)) return Drive.EquipmentEnters;
+        if (comma >= 0 && line[..comma].EndsWith(WatchedEntryEventGame.TokenBatch, StringComparison.Ordinal))
+            return Drive.TokenBatchEnters;
         if (line.StartsWith(LifeGainEventGame.Head + ", ", StringComparison.Ordinal)) return Drive.LifeGain;
         if (line.StartsWith(SacrificeTriggerFamily.Head, StringComparison.Ordinal)
             && comma > SacrificeTriggerFamily.Head.Length
@@ -320,6 +322,7 @@ public sealed class TriggeredMayInventoryTests
         if (drive == Drive.LifeGain) hand.Add("Sacred Nectar");
         if (drive == Drive.Draw) hand.Add("Opt");
         if (drive == Drive.SnowEnters) hand.Add("Snow-Covered Island");
+        if (drive == Drive.TokenBatchEnters) hand.Add("Raise the Alarm");
         if (drive == Drive.FirstInstantOrSorcery) hand.Add("Lightning Strike");
         if (drive == Drive.CastTargetingSource) hand.Add("Giant Growth");
         if (ownCast is not null) hand.Add(ownCast);
@@ -495,6 +498,9 @@ public sealed class TriggeredMayInventoryTests
                 break;
             case Drive.SnowEnters:
                 steps.Add(() => new PlayLandCommand(H("Snow-Covered Island").InstanceId));
+                break;
+            case Drive.TokenBatchEnters:
+                steps.Add(() => LiveTable.Cast(H("Raise the Alarm")));
                 break;
             case Drive.Sacrifice:
                 var seer = t.In(t.Alice, ZoneType.Battlefield, "Viscera Seer");

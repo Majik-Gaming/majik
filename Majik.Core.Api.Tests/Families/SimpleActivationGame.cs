@@ -395,6 +395,11 @@ internal sealed partial class SimpleActivationGame
     private QualifiedLibrarySearchObserver? _search;
     private IReadOnlyList<ICard> _searchWitnesses = [];
 
+    internal void RememberTurnChangeSourceBeforeDeparture()
+    {
+        if (_instructionTarget is ActivationTurnChangeBoard board) board.RememberSourceBeforeDeparture();
+    }
+
     internal void ObserveTurnChangeNow()
     {
         if (_instructionTarget is ActivationTurnChangeBoard board) _observeInstruction = board.Watch(_sacrificedPower);
@@ -794,6 +799,7 @@ internal sealed partial class SimpleActivationGame
         var tapped = _game.Record<PermanentTappedEvent>();
         var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
         _sourceBeforePayment = _source.Ref;
+        if (_printed.SacrificesSource) RememberTurnChangeSourceBeforeDeparture();
         if (_line.Contains("the sacrificed creature's power", StringComparison.Ordinal) && _fodder.Count > 0)
             _sacrificedPower = ObjectAmountWitness.MeasurePayment(_game, _fodder[0]);
         _activated = await _game.ActivateAsync(_you, ability);

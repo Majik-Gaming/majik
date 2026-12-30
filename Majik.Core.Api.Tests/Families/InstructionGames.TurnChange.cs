@@ -57,6 +57,8 @@ internal sealed class ActivationTurnChangeBoard
     private readonly TargetSpec? _target;
     private readonly Permanent? _attachedHost;
     private readonly ObjectRef _sourceRef;
+    private readonly bool _countsSourcePower;
+    private int? _sourcePowerBeforeDeparture;
 
     internal ActivationTurnChangeBoard(TestGame game, Player you, Permanent source, string subject,
         TurnChangeWords change, bool forbidBlocks, CountedBoostWords? counted)
@@ -64,9 +66,9 @@ internal sealed class ActivationTurnChangeBoard
         (_game, _you, _source, _subject, _change, _forbidBlocks) = (game, you, source, subject, change, forbidBlocks);
         _counted = counted;
         counted?.Arrange(game);
-        if (counted is { IsObjectAmount: true, Noun: var noun } && noun.EndsWith("'s power", StringComparison.Ordinal)
-            && noun is not ("that creature's power" or "the sacrificed creature's power"))
-            ObjectAmountWitness.SeparateBody(game, source);
+        _countsSourcePower = counted is { IsObjectAmount: true, Noun: var noun } && noun.EndsWith("'s power", StringComparison.Ordinal)
+            && noun is not ("that creature's power" or "the sacrificed creature's power");
+        if (_countsSourcePower) ObjectAmountWitness.SeparateBody(game, source);
         _sourceRef = source.Ref;
         _attachedHost = source.AttachedTo;
         var foe = InstructionGame.Opponent(game, you);
@@ -134,6 +136,12 @@ internal sealed class ActivationTurnChangeBoard
                 ObjectAmountWitness.SeparateBody(_game, creature);
     }
 
+    internal void RememberSourceBeforeDeparture()
+    {
+        if (_countsSourcePower && _source.IsPresentOnBattlefield && _source.Ref == _sourceRef)
+            _sourcePowerBeforeDeparture = Math.Max(0, _source.GetEffectivePower());
+    }
+
     internal Action<int> Watch(int? sacrificedPower = null)
     {
         var scope = new LiveScope(_source, _you, _game.Services.Effects);
@@ -150,7 +158,9 @@ internal sealed class ActivationTurnChangeBoard
 
         var change = _counted is { Noun: "the sacrificed creature's power" } && sacrificedPower is { } paid
             ? _counted.Change(paid)
-            : _counted?.Change(_game, _you, _source, Choices.OfType<Permanent>().FirstOrDefault()) ?? _change;
+            : !sourcePresent && _sourcePowerBeforeDeparture is { } lastPower
+                ? _counted!.Change(lastPower)
+                : _counted?.Change(_game, _you, _source, Choices.OfType<Permanent>().FirstOrDefault()) ?? _change;
         var board = Battlefield().Select(card => (Card: card, card.Ref, Named: Named(card), Toughness: card.GetEffectiveToughness(),
             Check: change.Watch(card), Unblockable: _game.Services.Effects.HasRestriction(card, CombatRestriction.CannotBeBlocked))).ToArray();
         if (sourcePresent && !HasTargets) Assert.True(board.Any(entry => entry.Named), _subject);

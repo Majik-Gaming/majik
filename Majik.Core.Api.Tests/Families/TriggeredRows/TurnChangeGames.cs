@@ -222,8 +222,10 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
         if (subject.StartsWith("other attacking creatures ", StringComparison.Ordinal))
         {
             var combat = game.Context(you).Combat;
-            changed = you.Zones.Battlefield.CardsView.OfType<Permanent>()
+            var attackers = you.Zones.Battlefield.CardsView.OfType<Permanent>()
                 .Where(permanent => permanent != source && combat?.AttackOf(permanent) is not null).ToArray();
+            left = [.. left, .. changed.Except(attackers)];
+            changed = attackers;
         }
         var inside = changed.Select(change.Watch).ToArray();
         var outside = left.Select(change.Watch).ToArray();

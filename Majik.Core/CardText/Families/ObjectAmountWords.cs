@@ -6,7 +6,7 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>The printed projection of one object, for a value read once at resolution (CR 208.3, 608.2h).
 /// The surrounding phrase supplies the source, target, event object, or sacrifice receipt. A temporary bonus keeps the
-/// projected value until cleanup (CR 611.2d); a copied spell keeps the payment receipt (CR 707.10).
+/// projected value until cleanup (CR 611.2d). A copied spell keeps the payment receipt (CR 707.10).
 /// A damage instruction can name its dealer and recipient independently, using the dealer's own characteristics
 /// (CR 113.7a, 120.7).</summary>
 internal static class ObjectAmountWords
