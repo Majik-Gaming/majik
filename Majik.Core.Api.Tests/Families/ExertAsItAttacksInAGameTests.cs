@@ -52,6 +52,7 @@ public sealed class ExertAsItAttacksInAGameTests
     private static async Task Attack(string name, int seats, bool exert)
     {
         using var game = new TestGame(Seat, Seat, seats > 2 ? Seat : null, dave: seats > 3 ? Seat : null);
+        NodePilot.Table.Count();
         var you = game.Alice;
         var foe = game.Players.Last(player => player != you);
         var source = (Creature)game.Place(you, name);

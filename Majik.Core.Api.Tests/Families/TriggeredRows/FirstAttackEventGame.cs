@@ -9,6 +9,7 @@ internal sealed class FirstAttackEventGame : SelfAttackEventGame
     // These rows hold their instruction after every attack, not only the first of a turn.
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
         then.Id is "attack-reveal-first-land" or "reveal-top-cast" or "sacrifice-unless" or "share-keywords"
+            || then.Id == "reveal-top-and-place" && words.Contains("onto the battlefield", StringComparison.Ordinal)
             || then.Id == "where-x" && words.Contains("land cards from your hand", StringComparison.Ordinal)
             ? "CR 508.3a: the instruction's games play it after every attack." : null;
 
