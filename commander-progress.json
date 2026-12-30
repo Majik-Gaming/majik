@@ -15,7 +15,7 @@
   },
   "other": {
     "revision": "2b1e7f1b6ce75977390fe9f926f39901ce71c26c",
-    "measured": "2026-12-29T23:51Z",
+    "measured": "2026-12-30T00:14Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
     {"deck":"Landing Party","revision":"f1bf9baf6660cc58393e1569b9cd700e0d36451d"}
   ],
   "missingCards": 1144,
-  "beingChecked": {"revision":"2b1e7f1b6ce75977390fe9f926f39901ce71c26c","measured":"2026-12-29T23:51Z","count":22,"names":["Brainstone","Brainsurge","Cave-In","Coiling Oracle","Conch Horn","Dark Triumph","Delraich","Demon of Death's Gate","Downhill Charge","Ensnare","Fieldmist Borderpost","Firewild Borderpost","Fury of the Horde","Mistvein Borderpost","Neurok Familiar","Pulverize","Riverwise Augur","Rouse","Thwart","Veinfire Borderpost","Vine Dryad","Wildfield Borderpost"],"currentDeckCount":0}
+  "beingChecked": {"revision":"2b1e7f1b6ce75977390fe9f926f39901ce71c26c","measured":"2026-12-30T00:14Z","count":44,"names":["Baton of Courage","Brainstone","Brainsurge","Cave-In","Coiling Oracle","Conch Horn","Dark Triumph","Decommission","Delraich","Demon of Death's Gate","Downhill Charge","Dust Bowl","Dwarven Miner","Ensnare","Fieldmist Borderpost","Firewild Borderpost","Fissure Vent","Fury of the Horde","Goblin Ruinblaster","Hammer Mage","Lux Cannon","Mistvein Borderpost","Neurok Familiar","Ore Gorger","Pulverize","Ravenous Baboons","Riverwise Augur","Rouse","Rustvine Cultivator","Shivan Harvest","Skyreach Manta","Solarion","Spawning Pit","Suncrusher","Suntouched Myr","Thwart","Titan Forge","Trench Wurm","Trigon of Mending","Trigon of Rage","Trigon of Thought","Veinfire Borderpost","Vine Dryad","Wildfield Borderpost"],"currentDeckCount":0}
 }
