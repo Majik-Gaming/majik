@@ -249,7 +249,7 @@ public sealed partial class StaticGrantLinesInAGameTests
             ? int.Parse(look.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
         var token = Says("investigate") ? "Clue" : Says("Food token") ? "Food" : Says("Treasure token") ? "Treasure"
             : Says("Soldier creature token") ? "Soldier" : Says("Human creature token") ? "Human"
-            : Says("Saproling creature token") ? "Saproling" : "";
+            : Says("Saproling creature token") ? "Saproling" : Says("Monster Role token") ? "Monster" : "";
         // The starting hand is empty. A loot or a connive draws the land on top and discards it.
         var loots = Says("draw a card, then discard a card") || Says("it connives.");
         var lands = Says(WhereXInstructionGame.DrawThenLand);
@@ -278,7 +278,7 @@ public sealed partial class StaticGrantLinesInAGameTests
         var (hand, life, counters) = (you.Zones.Hand.Count, you.LifeTotal, Net(bearer));
         var power = bearer.GetEffectivePower();
         var tokens = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken).ToHashSet();
-        var other = quote.Contains("another target attacking creature", StringComparison.Ordinal)
+        var other = quote.Contains("target attacking creature", StringComparison.Ordinal)
             ? (Permanent)game.Place(you, "Metallic Sliver")
             : null;
         var tapped = quote.Contains("tap target creature an opponent controls", StringComparison.Ordinal)

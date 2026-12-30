@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tiller of Flesh	hash	a0106f77416bd74b	
+Tiller of Flesh	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Phyrexian Knight 2/4
+Tiller of Flesh	1	family:triggered(watched-event;Whenever you cast a spell that targets one or more permanents^ incubate 2.)	Whenever you cast a spell that targets one or more permanents, incubate 2.

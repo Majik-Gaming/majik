@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TillerOfFlesh", "name": "Tiller of Flesh",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Phyrexian", "Knight"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+        "targetsAtCast": {"$type": "Matching", "permanent": "AnyObject", "player": null,
+          "cardinality": "OneOrMore", "source": null
+        }
+      },
+      "effect": {"$type": "KeywordAction", "action": "Incubate", "amount": 2}
+    }]
+  }]}
+}
