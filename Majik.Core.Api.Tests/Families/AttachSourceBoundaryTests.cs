@@ -14,6 +14,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Where a self-attaching permanent must stay, and what its triggers count (CR 301.5c, 603.3d, 603.4, 603.10a, 701.3b).</summary>
+[WholeCards.OwnCardRows("each target filter with only an illegal creature in play: the Equipment enters and stays unattached")]
 public sealed class AttachSourceBoundaryTests
 {
     [Fact]
