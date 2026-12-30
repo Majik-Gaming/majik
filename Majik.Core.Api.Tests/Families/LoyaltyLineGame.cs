@@ -99,6 +99,12 @@ internal static class LoyaltyLineGame
     {
         var (game, table, walker, loyalty) = await Arrange(name, variant);
         using var owned = game;
+        var needsLoyalty = 1 - (loyalty + node.Change);
+        if (needsLoyalty > 0)
+        {
+            walker.Counters.Add(CounterType.Loyalty, needsLoyalty);
+            loyalty = walker.GetEffectiveLoyalty()!.Value;
+        }
         var you = table.You;
         var additional = LoyaltyAdditionalGame.Arrange(game, you, walker, node.Effect);
         var fighters = node.Effect is EffectDef.Fight ? Fighters(game, you) : default;

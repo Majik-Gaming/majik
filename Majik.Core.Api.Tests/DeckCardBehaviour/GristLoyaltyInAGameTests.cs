@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Cards.Types;
@@ -56,8 +57,11 @@ public sealed class GristLoyaltyInAGameTests
     [InlineData(2, false)]
     [InlineData(4, false)]
     [InlineData(4, true)]
+    [InlineData(2, true, true)]
+    [InlineData(4, true, true)]
     [Validates(Grist, 2)]
-    public async Task MillRepeatsForEachInsectIncludingAChangelingAndAnotherGrist(int seats, bool leaves)
+    public async Task MillRepeatsForEachInsectIncludingAChangelingAndAnotherGrist(int seats, bool leaves,
+        bool returns = false)
     {
         using var game = NewGame(seats);
         var walker = (Permanent)await game.EnterAsync(game.Alice, Grist);
@@ -68,6 +72,12 @@ public sealed class GristLoyaltyInAGameTests
         (await Activate(game, walker, 1)).Should().BeTrue();
         walker.GetEffectiveLoyalty().Should().Be(4);
         if (leaves) game.Leave(walker, ZoneType.Graveyard);
+        if (returns)
+        {
+            using var scope = game.Game.EnterScope();
+            await game.Services.Zones.MoveCardAsync(walker, ZoneType.Graveyard, ZoneType.Battlefield,
+                ResolutionContext.For(game.Alice, null, null, chosenTargets: null), game.Alice);
+        }
         await game.ResolveAsync();
 
         var tokens = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken).ToArray();
@@ -79,8 +89,7 @@ public sealed class GristLoyaltyInAGameTests
             CardColors.GetColors(token).Should().BeEquivalentTo([ManaColor.Black, ManaColor.Green]);
         }
         game.Alice.Zones.Library.CardsView.Should().BeEmpty();
-        if (leaves) walker.Counters.Count(CounterType.Loyalty).Should().Be(0);
-        else walker.GetEffectiveLoyalty().Should().Be(6);
+        walker.Counters.Count(CounterType.Loyalty).Should().Be(returns ? 3 : leaves ? 0 : 6);
     }
 
     [Theory]
@@ -117,6 +126,23 @@ public sealed class GristLoyaltyInAGameTests
         var zone = sacrifice ? ZoneType.Graveyard : ZoneType.Battlefield;
         fodder.Zone.Should().Be(zone);
         victim.Zone.Should().Be(zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task WithNoCreatureToSacrificeOnlyTheLoyaltyCostIsPaid(int seats)
+    {
+        using var game = NewGame(seats);
+        var walker = (Permanent)await game.EnterAsync(game.Alice, Grist);
+        var victim = game.Place(game.Bob, "Grizzly Bears");
+        game.SetTurn(game.Alice);
+
+        (await Activate(game, walker, -2)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        walker.GetEffectiveLoyalty().Should().Be(1);
+        victim.Zone.Should().Be(ZoneType.Battlefield);
     }
 
     [Theory]
@@ -174,8 +200,44 @@ public sealed class GristLoyaltyInAGameTests
         game.Alice.Zones.Battlefield.CardsView.Count(card => card is Permanent { IsToken: true }).Should().Be(4);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ForkedLoyaltyAbilityCanSacrificeWhileTheOriginalDeclines(int seats)
+    {
+        using var game = NewGame(seats);
+        var walker = (Permanent)await game.EnterAsync(game.Alice, Grist);
+        var fodder = game.Place(game.Alice, "Grizzly Bears");
+        var victim = game.Place(game.Bob, "Grizzly Bears");
+        game.SetTurn(game.Alice);
+        (await Activate(game, walker, -2)).Should().BeTrue();
+
+        var script = new ScriptedAgent { PlainAnswers = true };
+        var fork = Majik.Core.Simulation.SandboxGame.From(game.Players, new Majik.Core.Random.GameRandom(73),
+            seat => seat.Id == game.Alice.Id ? script : new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, Majik.Core.CardData.EmbeddedCardRepository.Shared);
+        var forkedFodder = fork.State.CardMap[fodder.InstanceId];
+        var forkedVictim = fork.State.CardMap[victim.InstanceId];
+        script.QueueYesNo(true);
+        script.OtherTargets = request =>
+        {
+            forkedFodder.Zone.Should().Be(ZoneType.Graveyard);
+            request.LegalCandidates.Should().Contain(forkedVictim);
+            return [forkedVictim];
+        };
+
+        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+        forkedFodder.Zone.Should().Be(ZoneType.Graveyard);
+        forkedVictim.Zone.Should().Be(ZoneType.Graveyard);
+
+        game.Script(game.Alice).QueueYesNo(false);
+        await game.ResolveAsync();
+        fodder.Zone.Should().Be(ZoneType.Battlefield);
+        victim.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
     private static TestGame NewGame(int seats) =>
-        new(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        Table.New(atLeast: seats);
 
     private static Task<bool> Activate(TestGame game, Permanent walker, int price) =>
         game.ActAsync(game.Alice, new PriorityAction.ActivateLoyaltyAbility(

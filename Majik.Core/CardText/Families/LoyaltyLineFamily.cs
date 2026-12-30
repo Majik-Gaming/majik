@@ -85,7 +85,8 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
         if (frame.Effect.SelfWords is { } self && words.LastIndexOf(" on " + self, StringComparison.Ordinal) is >= 0 and var at)
             words = string.Concat(words.AsSpan(0, at + " on ".Length), SelfReference.Mark,
                 words.AsSpan(at + " on ".Length + self.Length));
-        return $"{frame.Change.ToString(CultureInfo.InvariantCulture)};{SliceInfo.Lower(words)}";
+        // Card records separate citations with commas.
+        return $"{frame.Change.ToString(CultureInfo.InvariantCulture)};{SliceInfo.Lower(words).Replace(",", "%2C", StringComparison.Ordinal)}";
     }
 
     // The frame a citation's parameters stand for: only the canonical spelling, the one the reader writes.
@@ -95,9 +96,11 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
         var parts = reading.Parameters.Split(';');
         var session = Grammar.Engine.Start();
         if (parts.Length != 2
-            || !int.TryParse(parts[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var change)
-            || (LoyaltyFrameFamily.ReadEffect(session, new Phrase(parts[1], null))
-                ?? LoyaltyFrameFamily.ReadManaThenUncounterable(session, new Phrase(parts[1], null), parts[1])) is not { } effect)
+            || !int.TryParse(parts[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var change)) return null;
+        var text = parts[1].Replace("%2C", ",", StringComparison.Ordinal);
+        var phrase = new Phrase(text, null);
+        if ((LoyaltyFrameFamily.ReadEffect(session, phrase)
+                ?? LoyaltyFrameFamily.ReadManaThenUncounterable(session, phrase, text)) is not { } effect)
             return null;
         var frame = new LoyaltyAbilityDef(change, new Seq<TargetSpec>(session.Targets), effect);
         return IsProved(frame) && Parameters(frame) == reading.Parameters

@@ -23,10 +23,6 @@ Fledgling Imp: line 1
 Fury: line 2
 Glory to the Empire!: line 1
 Glory to the Empire!: line 2
-Grist, the Hunger Tide: line 1
-Grist, the Hunger Tide: line 2
-Grist, the Hunger Tide: line 3
-Grist, the Hunger Tide: line 4
 Harbinger of the Seas: line 1
 Heartfire Hero: line 1
 Heartfire Hero: line 2
@@ -38,9 +34,6 @@ Joraga Treespeaker: line 5
 Joraga Treespeaker: line 6
 Joraga Treespeaker: line 7
 Kabuto Moth: line 2
-Karn, the Great Creator: line 1
-Karn, the Great Creator: line 2
-Karn, the Great Creator: line 3
 Krosan Archer: line 2
 Leyline of the Guildpact: line 1
 Leyline of the Guildpact: line 2

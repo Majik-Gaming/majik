@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
@@ -81,6 +82,49 @@ public sealed class KarnLoyaltyInAGameTests
         target.Zone.Should().Be(pick ? ZoneType.Graveyard : ZoneType.Battlefield);
     }
 
+    [Fact]
+    public async Task TheVehiclesAnimationExpiresWhenItsDepartedControllersTurnWouldStart()
+    {
+        using var game = NewGame(4);
+        var walker = (Permanent)await game.EnterAsync(game.Alice, Karn);
+        var vehicle = (Permanent)game.Place(game.Bob, "Smuggler's Copter");
+        game.SetTurn(game.Alice);
+        game.Script(game.Alice).QueueTargets([vehicle]);
+
+        (await Activate(game, walker, 1)).Should().BeTrue();
+        await game.ResolveAsync();
+        vehicle.HasSubtype(CardSubtype.Vehicle).Should().BeTrue();
+        (vehicle.GetEffectivePower(), vehicle.GetEffectiveToughness()).Should().Be((2, 2));
+
+        game.Game.Leave(game.Alice, Majik.Core.Game.LeaveReason.Conceded);
+        var duringTurns = new List<bool>();
+        game.Services.EventBus.Subscribe<TurnStartedEvent>(_ => duringTurns.Add(vehicle.IsEffectivelyCreature()));
+        await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 5);
+        duringTurns.Should().Equal(true, true, true, false);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ATargetThatLeftBeforeResolutionReturnsUnanimated(int seats)
+    {
+        using var game = NewGame(seats);
+        var walker = (Permanent)await game.EnterAsync(game.Alice, Karn);
+        var target = (Permanent)game.Place(game.Bob, "Sol Ring");
+        game.SetTurn(game.Alice);
+        game.Script(game.Alice).QueueTargets([target]);
+
+        (await Activate(game, walker, 1)).Should().BeTrue();
+        game.Leave(target, ZoneType.Graveyard);
+        using (game.Game.EnterScope())
+            await game.Services.Zones.MoveCardAsync(target, ZoneType.Graveyard, ZoneType.Battlefield,
+                ResolutionContext.For(game.Bob, null, null, chosenTargets: null), game.Bob);
+        await game.ResolveAsync();
+
+        target.Zone.Should().Be(ZoneType.Battlefield);
+        target.IsEffectivelyCreature().Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(2, ZoneType.Sideboard)]
     [InlineData(4, ZoneType.Exile)]
@@ -139,11 +183,40 @@ public sealed class KarnLoyaltyInAGameTests
         owners.Zone.Should().Be(ZoneType.Sideboard);
     }
 
-    private static TestGame NewGame(int seats)
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheForkCanDeclineAStackedWishThatItsParentAccepts(int seats)
     {
-        var seat = new TestSeat(Deck: ["Forest", "Forest", "Forest", "Forest"]);
-        return new(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null);
+        using var game = NewGame(seats);
+        var walker = (Permanent)await game.EnterAsync(game.Alice, Karn);
+        var ring = game.Place(game.Alice, "Sol Ring", ZoneType.Exile);
+        game.SetTurn(game.Alice);
+        (await Activate(game, walker, -2)).Should().BeTrue();
+
+        var script = new ScriptedAgent { PlainAnswers = true };
+        var fork = Majik.Core.Simulation.SandboxGame.From(game.Players, new Majik.Core.Random.GameRandom(79),
+            seat => seat.Id == game.Alice.Id ? script : new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, Majik.Core.CardData.EmbeddedCardRepository.Shared);
+        var forkedRing = fork.State.CardMap[ring.InstanceId];
+        var asked = false;
+        script.QueueFromPile(candidates =>
+        {
+            asked = true;
+            candidates.Should().ContainSingle().Which.Should().BeSameAs(forkedRing);
+            return null;
+        });
+        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+        asked.Should().BeTrue();
+
+        game.Script(game.Alice).QueueFromPile(ring);
+        await game.ResolveAsync();
+        ring.Zone.Should().Be(ZoneType.Hand);
+        forkedRing.Zone.Should().Be(ZoneType.Exile);
     }
+
+    private static TestGame NewGame(int seats) =>
+        Table.New(deck: ["Forest", "Forest", "Forest", "Forest"], atLeast: seats);
 
     private static Task<bool> Activate(TestGame game, Permanent walker, int price) =>
         game.ActAsync(game.Alice, new PriorityAction.ActivateLoyaltyAbility(

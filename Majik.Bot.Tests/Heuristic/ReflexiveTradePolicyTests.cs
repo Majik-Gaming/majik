@@ -3,7 +3,6 @@ using Moq;
 using Majik.Bot.Tests.Helpers;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
