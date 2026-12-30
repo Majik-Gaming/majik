@@ -234,7 +234,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         // The surrounding instruction prints the relationship. Each target slot has its own prompt label (CR 601.2c).
         if (node.Rules.ControlledByRequest is int controller && node == TargetSpec.Creature().ControlledByPickOf(controller)
             || node.Rules.DistinctFromRequest is int earlier && node.Max is > 1 and <= 5
-                && node == TargetSpec.OtherDamageTargets(node.Max, earlier)
+                && node == SeparateTargetDamageRow.OtherDamageTargets(node.Max, earlier)
             || node == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkers)
             return node.Description;
         if (node.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } selector

@@ -27,7 +27,11 @@ internal sealed class SeparateTargetDamageRow : TriggerInstructionRow
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         targets is [var first, { Max: > 1 and <= 5 } second] && first == TargetSpec.AnyTarget()
-        && second == TargetSpec.OtherDamageTargets(second.Max, 0);
+        && second == OtherDamageTargets(second.Max, 0);
+
+    // CR 115.3, 601.2c: a separate optional request for any damageable target except the first pick.
+    internal static TargetSpec OtherDamageTargets(int count, int first) =>
+        TargetSpec.Target($"up to {LineText.NumberWord(count)}{Tail}", min: 0, max: count).DistinctFrom(first);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
@@ -44,7 +48,7 @@ internal sealed class SeparateTargetDamageRow : TriggerInstructionRow
         var count = LineText.NumberOf(others[Other.Length..^Tail.Length]);
         if (count is < 2 or > 5) return null;
         var primary = session.DeclareTarget(TargetSpec.AnyTarget());
-        var rest = session.DeclareTarget(TargetSpec.OtherDamageTargets(count, primary));
+        var rest = session.DeclareTarget(OtherDamageTargets(count, primary));
         return new EffectDef.DealDamageTogether(
             new(new Affected.Target(primary), first) { PrintedSource = self },
             new(new Affected.Target(rest, Distributive: true), second));

@@ -43,8 +43,9 @@ internal static class TargetSpecSource
         if (spec.Rules.ControlledByRequest is int controller && spec == TargetSpec.Creature().ControlledByPickOf(controller))
             return $"TargetSpec.Creature().ControlledByPickOf({DefinitionLiterals.Number(controller)})";
         if (spec.Rules.DistinctFromRequest is int first && spec.Max is > 1 and <= 5
-            && spec == TargetSpec.OtherDamageTargets(spec.Max, first))
-            return $"TargetSpec.OtherDamageTargets({DefinitionLiterals.Number(spec.Max)}, {DefinitionLiterals.Number(first)})";
+            && spec == SeparateTargetDamageRow.OtherDamageTargets(spec.Max, first))
+            return $"TargetSpec.Target({DefinitionLiterals.Literal(spec.Description)}, min: 0, max: {DefinitionLiterals.Number(spec.Max)})"
+                + $".DistinctFrom({DefinitionLiterals.Number(first)})";
         if (spec == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl)
             return "TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl";
         if (spec == GraveyardTargetPhrase.AnyGraveyardCard) return "GraveyardTargetPhrase.AnyGraveyardCard";
