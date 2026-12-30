@@ -271,7 +271,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
         {
             TriggeredAbilityDef trigger => TriggeredLineFamily.SourceOf(trigger, writer),
             ActivatedAbilityDef activation when effect.Affects.Equals(Selector.AttachedTo)
-                && CopiesItsBearer(activation) => SourceOf(activation, writer),
+                && CopiesItsBearer(activation) => ActivatedLineFamily.SourceOf(activation, writer),
             _ => null,
         };
         if (quoted is null) return null;
@@ -282,20 +282,6 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
             $"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of({selector},\n            "
             + string.Join(",\n            ", lines) + ")))",
             ["Majik.Core.Cards.Types", "Majik.Core.Counters", "Majik.Core.Layers", "Majik.Core.Targeting", .. writer.Namespaces]);
-    }
-
-    private static string? SourceOf(ActivatedAbilityDef activation, DefinitionSourceWriter writer)
-    {
-        if (activation is not { Targets.Count: 0, Timing: var timing, CostsLess: null, FlavorWord: null }
-            || activation.Effect.SourceIn(writer) is not { } made
-            || ActivationRestrictionText.Source(timing, writer) is not { } when) return null;
-        var costs = new List<string>(activation.Costs.Count);
-        foreach (var cost in activation.Costs)
-        {
-            if (ActivationCostSource.Write(cost, "", writer.Namespaces) is not { } source) return null;
-            costs.Add(source);
-        }
-        return $"new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}), default,\n            {made}, {when})";
     }
 
     private static string? WriteAffected(Selector affected) => affected switch

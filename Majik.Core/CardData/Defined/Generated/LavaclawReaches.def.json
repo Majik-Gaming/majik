@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "LavaclawReaches", "name": "Lavaclaw Reaches",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{B}", "{R}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{B}{R}"}],
+        "effect": {"$type": "AnimateSelf", "power": 2, "toughness": 2, "subtypes": ["Elemental"],
+          "colors": ["Black", "Red"], "keywords": [], "addedTypes": [], "replaceCreatureSubtypes": false,
+          "retainedType": "Land",
+          "grants": {
+            "costs": [{"$type": "Mana", "cost": "{X}"}],
+            "effect": {"$type": "ModifyPt",
+              "who": {"$type": "ThisObject", "printedReference": "This creature"},
+              "power": "X", "toughness": 0, "duration": "UntilEndOfTurnDuration"
+            }
+          }
+        }
+      }
+    ]
+  }]}
+}

@@ -66,6 +66,8 @@ internal static class GeneratedDataReview
                         && name == nameof(ContinuousEffectDef.Parts) => scope | ReferenceScope.Attachment,
                     AbilityChange.AddAbilities when scope.HasFlag(ReferenceScope.Attachment) =>
                         scope | ReferenceScope.Bearer,
+                    // CR 113.2c: the animated permanent has the quoted ability, so "this creature" is it.
+                    EffectDef.AnimateSelf when name == nameof(EffectDef.AnimateSelf.Grants) => scope | ReferenceScope.Bearer,
                     _ => scope,
                 };
                 var childToken = value is EffectDef.CreateCreatureTokens creation
@@ -165,7 +167,7 @@ internal static class GeneratedDataReview
 
     private static bool NamedSource(CardEntity row, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) =>
         token is not null && IsTokenSelfReference(row, text, token.Named)
-        || scope.HasFlag(ReferenceScope.Bearer) && text == "this creature"
+        || scope.HasFlag(ReferenceScope.Bearer) && text is "this creature" or "This creature"
         || text != SelfReference.Mark && (SelfReference.IsWholeReference(text, row)
             || row.Faces.Any(face => SelfReference.IsWholeReference(text, LineText.IndividualFace(face))));
 

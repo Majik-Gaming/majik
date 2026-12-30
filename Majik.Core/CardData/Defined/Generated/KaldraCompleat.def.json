@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "KaldraCompleat", "name": "Kaldra Compleat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Artifact"], "subtypes": ["Equipment"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Living weapon"},
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 5, "toughness": 5}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+            {"$type": "Keyword", "name": "First strike"},
+            {"$type": "Keyword", "name": "Trample"},
+            {"$type": "Keyword", "name": "Indestructible"},
+            {"$type": "Keyword", "name": "Haste"},
+            {"$type": "TriggeredAbilityDef",
+              "when": {"$type": "CombatDamageCreatureSelf", "printedReference": "this creature"},
+              "effect": {"$type": "Exile", "who": {"$type": "TriggeringPermanent",
+                "printedReference": "that creature"
+              }}
+            }
+          ]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{7}"}
+    ]
+  }]}
+}

@@ -180,6 +180,22 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
         ability is ActivatedAbilityDef frame && CouldWriteFrame(frame) && Reads(frame) ? Render(frame) : null;
 
+    /// <summary>The source of a quoted activated ability another ability gives (CR 113.2c): one with no target, no cost
+    /// reduction and no flavor word, or null.</summary>
+    internal static string? SourceOf(ActivatedAbilityDef quoted, DefinitionSourceWriter writer)
+    {
+        if (quoted is not { Targets.Count: 0, CostsLess: null, FlavorWord: null }
+            || quoted.Effect.SourceIn(writer) is not { } effect
+            || ActivationRestrictionText.Source(quoted.Timing, writer) is not { } timing) return null;
+        var costs = new List<string>(quoted.Costs.Count);
+        foreach (var cost in quoted.Costs)
+        {
+            if (ActivationCostSource.Write(cost, "", writer.Namespaces) is not { } source) return null;
+            costs.Add(source);
+        }
+        return $"new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}), default,\n            {effect}, {timing})";
+    }
+
     private protected virtual string CostSourceSeparator => ", ";
 
     private AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
