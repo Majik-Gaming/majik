@@ -2,7 +2,9 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
@@ -122,6 +124,8 @@ public sealed class CastSelfSacrificeStackTests
     public async Task ACopyOfTheOpponentsColorlessSpellDoesNotTriggerSanctum()
     {
         using var game = new TestGame();
+        var log = new DecisionLog();
+        log.Attach(game.Game);
         var you = game.Alice;
         game.SetTurn(game.Bob);
         var land = game.Place(you, Land);
@@ -138,7 +142,46 @@ public sealed class CastSelfSacrificeStackTests
         Assert.Equal(21, you.LifeTotal);
         Assert.Equal(21, game.Bob.LifeTotal);
         Assert.Equal(ZoneType.Battlefield, land.Zone);
-        Assert.Empty(game.Script(you).YesNoAsked);
+        Assert.DoesNotContain(log.Entries, entry => entry.Decision is YesNo);
+    }
+
+    // CR 708.2, 708.4: a face-down spell has mana value 0 and no subtypes, whatever its card says.
+    [Theory]
+    [InlineData(Land, "Darksteel Colossus")]
+    [InlineData("Dreamcatcher", "Dreamcatcher")]
+    public async Task AFaceDownSpellHasNeitherTheValueNorTheSubtype(string sourceName, string name)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var source = game.Place(you, sourceName);
+        var cast = (Permanent)game.Place(you, name, ZoneType.Hand);
+        cast.AddAbility(new FaceDownCastDef(FaceDownKind.Morph, new CostDef.Mana("{0}")).CreateAbility(cast, you));
+        game.AddMana(you, "3");
+        Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(cast, [], AlternativeCost: FaceDownCastCost.Of(cast))));
+        Assert.Equal(0, game.Services.Triggers.PendingCount);
+        await game.ResolveAsync();
+        Assert.True(cast.IsFaceDown);
+        Assert.Equal(ZoneType.Battlefield, source.Zone);
+    }
+
+    // CR 107.3b, 118.9c: a spell cast without paying keeps its mana value, and its X is 0.
+    [Theory]
+    [InlineData("Eldrazi Devastator", true)]
+    [InlineData("Endless One", false)]
+    public async Task ASpellCastForNothingCountsItsPrintedValue(string name, bool matches)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var land = game.Place(you, Land);
+        game.Place(you, "Ornithopter", ZoneType.Library);
+        var cast = game.Place(you, name, ZoneType.Exile);
+        cast.GrantRuntimeExileCast(you, PermittedCastPrice.WithoutPayingItsManaCost);
+        game.Script(you).QueueYesNo(true);
+        game.Script(you).QueueLibraryPick(cards => cards.Single());
+        var way = PlayPermissions.Casts(you, game.Players, you, game.Context().TurnNumber).Single(permitted => permitted.Card == cast).Cost;
+        Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(cast, [], AlternativeCost: way)));
+        await game.ResolveAsync();
+        Assert.Equal(matches ? ZoneType.Graveyard : ZoneType.Battlefield, land.Zone);
     }
 
     // CR 701.23b: a colorless land creature is a creature card, while a colorless noncreature land is ineligible.

@@ -128,6 +128,86 @@ public sealed class CastSelfSacrificeInAGameTests
         Assert.Equal(removeTarget ? ZoneType.Exile : paid ? destination : ZoneType.Battlefield, victim.Zone);
     }
 
+    // CR 702.73a: a changeling spell is a Spirit. CR 113.6: a Dreamcatcher being cast isn't on the battlefield to see itself.
+    [Theory]
+    [InlineData("Woodland Changeling", "1G")]
+    [InlineData(Dreamcatcher, "U")]
+    public async Task EachDreamcatcherInPlayTriggersOnce(string name, string mana)
+    {
+        using var game = Table(4);
+        var you = game.Alice;
+        Card[] sources = [game.Place(you, Dreamcatcher), game.Place(you, Dreamcatcher)];
+        for (var i = 0; i < 3; i++) game.Place(you, "Hill Giant", ZoneType.Library);
+        for (var i = 0; i < 2; i++) game.Script(you).QueueYesNo(true);
+        var draws = game.Record<CardDrawnEvent>();
+        var spell = game.Place(you, name, ZoneType.Hand);
+        game.AddMana(you, mana);
+        Assert.True(await game.CastAsync(you, spell));
+        Assert.Equal(2, game.Services.Triggers.PendingCount);
+        await game.ResolveAsync();
+
+        Assert.All(sources, source => Assert.Equal(ZoneType.Graveyard, source.Zone));
+        Assert.Equal(2, draws.Count);
+        Assert.Equal(ZoneType.Battlefield, spell.Zone);
+    }
+
+    // CR 109.5, 118.12, 701.21a: whoever controls the Wasp pays with it, and only while it is there.
+    [Theory]
+    [InlineData("left", false)]
+    [InlineData("declined", false)]
+    [InlineData("stolen", true)]
+    public async Task Wasp_DestroysNothingWithoutItsPayment(string situation, bool pays)
+    {
+        using var game = Table(4);
+        var log = new DecisionLog();
+        log.Attach(game.Game);
+        var you = game.Alice;
+        var owner = situation == "stolen" ? game.Players[2] : you;
+        var source = (Permanent)game.Place(owner, Wasp);
+        if (owner != you) source.ChangeController(you);
+        var victim = game.Place(game.Bob, "Hill Giant");
+        game.Script(you).QueueTargets([victim]);
+        game.Script(you).QueueYesNo(situation != "declined");
+        game.AddMana(you, "4UUUBBBRRR");
+        Assert.True(await game.CastAsync(you, game.Place(you, "Nicol Bolas, Planeswalker", ZoneType.Hand)));
+        if (situation == "left") game.Leave(source, ZoneType.Hand);
+        await game.ResolveAsync();
+
+        Assert.Equal(situation == "left" ? 0 : 1, log.Entries.Count(entry => entry.Decision is YesNo { Offer: not null }));
+        Assert.Equal(situation switch { "left" => ZoneType.Hand, "declined" => ZoneType.Battlefield, _ => ZoneType.Graveyard }, source.Zone);
+        Assert.Equal(pays ? ZoneType.Graveyard : ZoneType.Battlefield, victim.Zone);
+        Assert.Equal(pays, owner.Zones.Graveyard.CardsView.Contains(source));
+    }
+
+    // The bots give up the Wasp only for an opponent's creature that is worth more, never for one of their own.
+    [Theory]
+    [InlineData(false, null, false)]
+    [InlineData(true, null, false)]
+    [InlineData(false, "Memnite", false)]
+    [InlineData(true, "Memnite", false)]
+    [InlineData(false, "Shivan Dragon", true)]
+    [InlineData(true, "Shivan Dragon", true)]
+    public async Task BothBotsTradeTheWaspOnlyForABetterOpposingCreature(bool clientBot, string? opposing, bool pays)
+    {
+        using var game = Table(4);
+        var you = game.Alice;
+        foreach (var player in game.Players)
+            for (var i = 0; i < 10; i++) game.Place(player, "Hill Giant", ZoneType.Library);
+        var source = game.Place(you, Wasp);
+        var own = game.Place(you, "Shivan Dragon");
+        var foe = opposing is null ? null : game.Place(game.Bob, opposing);
+        game.SetAgent(you, clientBot
+            ? new BotPlayerAgent(you, new BotConfig("Burn", Strategy: "heuristic"))
+            : new HeuristicBotAgent());
+        game.AddMana(you, "4UBBR");
+        Assert.True(await game.CastAsync(you, game.Place(you, "Nicol Bolas, Planeswalker", ZoneType.Hand)));
+        await game.ResolveAsync();
+
+        Assert.Equal(pays ? ZoneType.Graveyard : ZoneType.Battlefield, source.Zone);
+        Assert.Equal(ZoneType.Battlefield, own.Zone);
+        if (foe is not null) Assert.Equal(pays ? ZoneType.Graveyard : ZoneType.Battlefield, foe.Zone);
+    }
+
     [Theory]
     [InlineData("wrong caster")]
     [InlineData("colored spell")]
@@ -140,6 +220,8 @@ public sealed class CastSelfSacrificeInAGameTests
     public async Task Sanctum_CannotSearchWithoutPayingWithTheOriginalLand(string situation)
     {
         using var game = Table(4);
+        var log = new DecisionLog();
+        log.Attach(game.Game);
         var you = game.Alice;
         var source = (Permanent)game.Place(you, Sanctum, situation == "graveyard" ? ZoneType.Graveyard : ZoneType.Battlefield);
         var spare = game.Place(you, "Wastes");
@@ -177,7 +259,8 @@ public sealed class CastSelfSacrificeInAGameTests
         }
         await game.ResolveAsync();
 
-        Assert.Empty(game.Script(you).YesNoAsked);
+        // An offer to pay is no plain yes-or-no question of the script, so the decisions themselves are read.
+        Assert.DoesNotContain(log.Entries, entry => entry.Decision is YesNo);
         Assert.Empty(game.Script(you).LibraryPicksSeen);
         Assert.Equal(situation == "sacrificed" ? 1 : 0, sacrifices.Count);
         Assert.Empty(shuffles);

@@ -217,8 +217,6 @@ public static class SacrificeGain
             && !ObjectCostActivationPolicy.NeedsTheLand(picks[0], payer);
         var givesUp = spareLandForTutor ? SacrificeTradePolicy.CostOfGivingUpSpareLand(picks[0])
             : picks.Sum(SacrificeTradePolicy.CostOfGivingUp);
-        // Choosing a card is worth a little more than drawing one, even with the library hidden (CR 400.2).
-        if (spareLandForTutor) gain++;
         return gain > givesUp
             && (gain >= Win || !SacrificeSituation.OpensALethalAttack(payer, payer.Game?.Players ?? [payer], picks));
     }
