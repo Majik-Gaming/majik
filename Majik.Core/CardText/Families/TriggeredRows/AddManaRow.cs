@@ -54,16 +54,12 @@ internal sealed partial class AddManaRow : TriggerInstructionRow
 
     private static string? Words(EffectDef effect)
     {
-        var printed = effect switch
-        {
-            EffectDef.AddFixedMana { Lasts: ManaDuration.Step } mana when FixedSymbols().IsMatch(mana.Mana) => mana.Mana,
-            EffectDef.AddManaOfChosenColor { Lasts: ManaDuration.Step } choice when choice.Colors == AnyColor =>
-                FixedManaOutputRow.AnyColorWords,
-            EffectDef.AddManaOfChosenColor { Lasts: ManaDuration.Step } choice =>
-                FixedManaOutputRow.Print(string.Join(Or, choice.Colors.Select(LetterOf))),
-            _ => null,
-        };
-        return printed is null ? null : Add + printed;
+        if (effect is EffectDef.AddFixedMana { Lasts: ManaDuration.Step } mana)
+            return FixedSymbols().IsMatch(mana.Mana) ? Add + mana.Mana : null;
+        if (effect is not EffectDef.AddManaOfChosenColor { Lasts: ManaDuration.Step } choice) return null;
+        return Add + (choice.Colors == AnyColor
+            ? FixedManaOutputRow.AnyColorWords
+            : FixedManaOutputRow.Print(string.Join(Or, choice.Colors.Select(LetterOf))));
     }
 
     private static ManaColor? ColorOf(string letter) => letter switch

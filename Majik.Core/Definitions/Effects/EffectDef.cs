@@ -104,6 +104,12 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether this instruction copies the exact spell whose cast caused its firing (CR 608.2h, 707.10).</summary>
     internal virtual bool CopiesTriggeringCast => false;
 
+    /// <summary>When adding mana that is lost as the step ends (CR 106.4) is all this would do if it resolved now, the
+    /// payloads it could add, one for each color its caster may choose; null otherwise. <paramref name="spell"/> is the
+    /// card being looked at.</summary>
+    internal virtual IReadOnlyList<ValueObjects.ManaCost>? ManaForThisStep(Players.Player caster, ICard spell,
+        IReadOnlyList<Players.Player> players) => null;
+
     /// <summary>The source form for an instruction whose frame supplies the triggering cast (CR 603.2).</summary>
     internal virtual string? SourceInCastTrigger(DefinitionSourceWriter writer) => null;
 

@@ -21,7 +21,7 @@ public static partial class CastJudge
     internal static bool AddsManaForNothing(GameContext game, ICard card, SpellDefinition definition, bool free = false)
     {
         var self = game.Self;
-        if (ManaItWouldAdd(definition.Effect, game, card) is not { } mana) return false;
+        if (definition.Effect?.ManaForThisStep(self, card, game.AllPlayers) is not { } mana) return false;
         var reserved = free ? ManaCost.Zero
             : CostReduction.GetEffectiveCost(card, self, game.AllPlayers, baseCost: null, activePlayer: game.ActivePlayer);
         // The spell has left the stack when the follow-up is cast; a spell under it has not.
@@ -32,7 +32,7 @@ public static partial class CastJudge
         {
             if (ReferenceEquals(way.Card, card) || way.Kind == CastOptions.SuspendKind || way.ManaCost.IsZero
                 || Rules.ActionValidator.WhyCantCastNow(way.Card, self, sorceryWindow, step) is not null
-                || game.SpellDefinitions?.Invoke(way.Card, self) is { } next && ManaItWouldAdd(next.Effect, game, way.Card) is not null)
+                || game.SpellDefinitions?.Invoke(way.Card, self)?.Effect?.ManaForThisStep(self, way.Card, game.AllPlayers) is not null)
                 continue;
             var price = way.ManaCost.HasX ? way.ManaCost.WithX(1) : way.ManaCost;
             var restricted = ManaSpendContext.ForProspectiveCast(way.Card, self);
@@ -46,35 +46,16 @@ public static partial class CastJudge
         return true;
     }
 
-    // The instruction that would resolve now, when adding mana is all the spell does; null otherwise. An "instead" spell
-    // is read as its condition stands, with the spell not yet in the graveyard (CR 608.2n).
-    private static EffectDef? ManaItWouldAdd(EffectDef? effect, GameContext game, ICard card) => effect switch
-    {
-        EffectDef.AddFixedMana { Lasts: ManaDuration.Step } or EffectDef.AddManaOfChosenColor { Lasts: ManaDuration.Step } => effect,
-        EffectDef.InsteadIf { If.AsksOnlyPlayers: true } swap when card is Card spell => ManaItWouldAdd(
-            swap.If.HoldsFor(game.Self, spell, game.AllPlayers) ? swap.Instead : swap.Usually, game, card),
-        _ => null,
-    };
-
     private static bool PayableWith(ManaPaymentResolver payment, Player self, ManaCost reserved, ManaCost price,
-        EffectDef mana, ICard spent)
+        IReadOnlyList<ManaCost> mana, ICard spent)
     {
         var plains = price.HybridResolutions();
         for (var i = 0; i < plains.Count; i++)
-        {
-            var plain = plains[i];
-            if (mana is EffectDef.AddFixedMana fixedMana)
-            {
-                if (Pays(Less(plain, ManaCounts.Of(ManaCost.Parse(fixedMana.Mana))))) return true;
-                continue;
-            }
-            var choice = (EffectDef.AddManaOfChosenColor)mana;
-            for (var color = 0; color < choice.Colors.Count; color++)
-                if (Pays(Less(plain, ManaCounts.Of(ManaCost.OneOf(choice.Colors[color]))))) return true;
-        }
+            for (var payload = 0; payload < mana.Count; payload++)
+                if (payment.CanAutoPay(self, reserved.Combine(Less(plains[i], ManaCounts.Of(mana[payload]))),
+                        spent, ManaSpendContext.None))
+                    return true;
         return false;
-
-        bool Pays(ManaCost rest) => payment.CanAutoPay(self, reserved.Combine(rest), spent, ManaSpendContext.None);
     }
 
     // Each unit pays its colour's symbol first, and generic mana otherwise (CR 107.4a, 107.4b).

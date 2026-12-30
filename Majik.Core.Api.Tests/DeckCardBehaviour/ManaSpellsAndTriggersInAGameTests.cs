@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Mana;
 using Majik.Core.Players;
@@ -16,6 +17,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// <summary>Spells and triggered abilities whose instruction adds mana (CR 106.4, 605.1b, 605.5b).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("NotAGuard", "Plays mana spells and mana triggers in real games, with both bots.")]
+[OwnCardRows("when the added mana arrives, when it is lost and whether a bot casts for it, which playing a line does not show")]
 public sealed class ManaSpellsAndTriggersInAGameTests(ITestOutputHelper output)
 {
     private const string Ritual = "Dark Ritual";
