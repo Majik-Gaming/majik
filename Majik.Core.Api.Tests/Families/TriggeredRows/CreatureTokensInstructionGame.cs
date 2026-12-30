@@ -182,6 +182,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
                 Assert.Equal(token.Colors.Order(), card.GetEffectiveColors().Order());
                 Assert.Equal(token.Subtypes, card.Subtypes);
                 Assert.Equal(token.Artifact, card.CardTypes.Contains(CardType.Artifact));
+                // The mutation audit both removes and adds flying (CR 111.3, 702.9).
+                Assert.Equal(token.Keywords.Contains("Flying"), card.HasEffectiveKeyword("Flying"));
                 Assert.All(token.Keywords, keyword => Assert.True(Majik.Core.Combat.CombatAbilities.HasKeyword(card, keyword), keyword));
                 if (token.TemporaryHaste)
                 {
