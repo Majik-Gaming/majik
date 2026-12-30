@@ -73,11 +73,18 @@ public sealed class CombatPolicy
         foreach (var att in attackers.OrderByDescending(c => c.CombatDamagePower()))
         {
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
-            var blocker = avail.Where(Survives).OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
+            var legal = avail.Where(candidate => BlockLegality.CanBlock(candidate, att, null));
+            var projected = DamageReceivedWorth.CanMatter(defender)
+                ? legal.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, att, PriorDamage(blocker)))
+                : null;
+            var safe = projected is null ? legal.Where(Survives) : projected.Keys.Where(Survives);
+            var blocker = projected is not null
+                ? safe.OrderByDescending(b => b.CombatDamagePower() + projected[b].GetValueOrDefault()).FirstOrDefault()
+                : safe.OrderByDescending(static b => b.CombatDamagePower()).FirstOrDefault();
             var attackerPayoff = TokenTriggerValue.DeathBatchPoints(att);
             if (blocker is not null && attackerPayoff > 0 && attackerPayoff > PermanentWorth.Points(att)
                 && KillsAttacker(blocker, att) && !SurvivalBlocks.Kills(defender, attackers, []))
-                blocker = avail.Where(b => Survives(b) && !KillsAttacker(b, att))
+                blocker = safe.Where(b => !KillsAttacker(b, att))
                     .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             blocker ??= ProfitableDeathTrade(avail, att, attackerPayoff, incoming);
             if (blocker == null) continue;
@@ -87,8 +94,11 @@ public sealed class CombatPolicy
             else
                 incoming![blocker] = incoming.GetValueOrDefault(blocker) + att.CombatDamagePower();
 
-            bool Survives(Permanent candidate) => BlockLegality.CanBlock(candidate, att, null)
-                && BlockKeywordForecast.BlockerToughness(candidate, att) > att.CombatDamagePower() + (incoming?.GetValueOrDefault(candidate) ?? 0);
+            bool Survives(Permanent candidate) => projected is null
+                ? BlockKeywordForecast.BlockerToughness(candidate, att) > att.CombatDamagePower() + PriorDamage(candidate)
+                : projected[candidate].HasValue;
+
+            int PriorDamage(Permanent candidate) => incoming?.GetValueOrDefault(candidate) ?? 0;
         }
 
         // At a table or with extra capacity, spend spare blocks to survive.

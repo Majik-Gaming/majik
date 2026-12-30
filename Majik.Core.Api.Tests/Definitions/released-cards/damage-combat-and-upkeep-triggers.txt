@@ -1,0 +1,31 @@
+# Creatures react to damage and combat declarations, and upkeep abilities work on every turn.
+Bellowing Aegisaur
+Cacophodon
+Celestial Force
+Copper Tablet
+Deep-Slumber Titan
+Dromad Purebred
+Flumph
+Frilled Deathspitter
+Fungusaur
+Hamlet Captain
+High Priest of Penance
+Howling Golem
+Imperial Ceratops
+Magmatic Force
+Merfolk Skyscout
+Needletooth Raptor
+Overgrown Armasaur
+Polyraptor
+Ranging Raptors
+Raptor Hatchling
+Ravenous Daggertooth
+Savvy Hunter
+Siegehorn Ceratops
+Smuggler's Copter
+Snapping Sailback
+Sprouting Phytohydra
+Sun-Crowned Hunters
+Tenured Oilcaster
+Trapjaw Tyrant
+Urban Daggertooth

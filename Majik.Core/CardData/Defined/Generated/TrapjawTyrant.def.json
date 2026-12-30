@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TrapjawTyrant", "name": "Trapjaw Tyrant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Exile",
+        "who": {"$type": "Target", "slot": 0},
+        "untilSourceLeaves": "this creature"
+      },
+      "targets": [{
+        "description": "target creature an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]}}
+      }],
+      "word": "Enrage"
+    }]
+  }]}
+}

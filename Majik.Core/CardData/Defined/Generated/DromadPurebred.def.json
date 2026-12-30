@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "DromadPurebred", "name": "Dromad Purebred",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Camel", "Beast"], "power": 1, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}
