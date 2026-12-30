@@ -69,7 +69,10 @@ public abstract partial record EffectDef
                 Drawers.DefendingPlayer => ReferenceEquals(defender, player),
                 _ => false,
             };
-            return named ? Math.Max(0, Count is QuantityDef.Fixed count ? count.Value : Count.Evaluate(probe.Context())) : 0;
+            if (!named) return 0;
+            var requested = Count is QuantityDef.Fixed count ? count.Value : Count.Evaluate(probe.Context());
+            // CR 701.17b: unlike a draw, a mill only removes the cards the library still holds.
+            return Math.Clamp(requested, 0, player.Zones.Library.Count);
         }
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>

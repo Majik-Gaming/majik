@@ -94,11 +94,13 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
     {
         if (reading.Family != Name || reading.Rest is not null) return null;
         var parts = reading.Parameters.Split(';');
-        var session = Grammar.Engine.Start();
         if (parts.Length != 2
             || !int.TryParse(parts[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var change)) return null;
+        // A citation names the kind of source even without a specific card from the pool.
+        var host = new CardEntity { TypeLine = nameof(CardType.Planeswalker) };
+        var session = Grammar.Engine.Start(host);
         var text = parts[1].Replace("%2C", ",", StringComparison.Ordinal);
-        var phrase = new Phrase(text, null);
+        var phrase = new Phrase(text, host);
         if ((LoyaltyFrameFamily.ReadEffect(session, phrase)
                 ?? LoyaltyFrameFamily.ReadManaThenUncounterable(session, phrase, text)) is not { } effect)
             return null;

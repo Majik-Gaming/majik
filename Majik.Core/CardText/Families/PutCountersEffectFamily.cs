@@ -1,3 +1,4 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
@@ -121,6 +122,9 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
             && EffectPhrases.Subject(grammar, phrase, subject) is Affected.TriggeringPermanent entrant)
             return new EffectDef.PutCounters(entrant, counter, count);
         // CR 201.5: "it" or a whole reference names the source; "it" after another permanent's entry is that permanent.
+        // CR 306.5: this loyalty instruction reads only for the printed planeswalker itself.
+        if (counter == CounterType.Loyalty
+            && (phrase.Card is not { } card || !LineText.IsA(card, nameof(CardType.Planeswalker)))) return null;
         if (NamesSource(counter) && (subject == "it" || SelfReference.IsWholeReference(subject, phrase.Card))
             && EffectPhrases.Subject(grammar, phrase, subject) is Affected.ThisObject { PrintedReference: not null } self)
             return new EffectDef.PutCounters(self, counter, count);
