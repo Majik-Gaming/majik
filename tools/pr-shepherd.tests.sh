@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests of tools/pr-shepherd.sh (#5369): canned GraphQL answers, and stand-ins for
-# gh, pr-refresh.sh and sleep. No network, nothing written to GitHub, about ten minutes.
-#   tools/pr-shepherd.tests.sh
+# gh, pr-refresh.sh and sleep. No network, nothing written to GitHub.
+#   tools/pr-shepherd.tests.sh [--watcher-gaps]
 set -uo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -65,6 +65,12 @@ cat >"$T/bin/gh" <<'EOF'
 # (always when that file is absent) with the response in $FAKE_GH/limit-response.
 case "$1 $2" in
     "api graphql")
+        if [[ $* == *'pullRequest(number: $number)'* ]]; then
+            echo "${*//$'\n'/ }" >>"$FAKE_GH/file-queries"
+            [[ -f $FAKE_GH/files ]] || exit 1
+            cat "$FAKE_GH/files"
+            exit
+        fi
         if [[ $* == *"pullRequest(number:"* ]]; then
             n=$(($(cat "$FAKE_GH/lookup-count" 2>/dev/null || echo 0) + 1))
             echo "$n" >"$FAKE_GH/lookup-count"
@@ -207,6 +213,13 @@ if [[ -f $FAKE_GH/refresh-error ]]; then
     cat "$FAKE_GH/refresh-error" >&2
     exit 1
 fi
+if [[ -f $FAKE_GH/refresh-block-$pr ]]; then
+    deadline=$((SECONDS + 30))
+    until [[ -f $FAKE_GH/refresh-release ]]; do
+        ((SECONDS < deadline)) || exit 1
+        sleep 0.05
+    done
+fi
 if [[ -f $FAKE_GH/refresh-delay-$pr ]]; then
     delay=$(cat "$FAKE_GH/refresh-delay-$pr")
     # In the interrupted-refresh case TERM must not orphan a separate sleep.
@@ -289,7 +302,10 @@ for p in json.load(sys.stdin):
         name, path, event = (workflow + [None, None])[:3] if workflow else (None, None, None)
         flow = {'name': name, **({'resourcePath': path} if path else {})}
         run = {'runNumber': number, **({'workflow': flow} if workflow else {}), **({'event': event} if event else {})}
-        suite = {'createdAt': iso(ago), 'conclusion': conclusion, 'workflowRun': run}
+        if 'run_id' in p:
+            run['url'] = 'https://github.com/Majik-Gaming/majik/actions/runs/%d' % p['run_id']
+        suite = {'createdAt': iso(ago), 'status': p.get('suite_status', 'COMPLETED'),
+                 'conclusion': conclusion, 'workflowRun': run}
         contexts.extend(check(fields, suite) for fields in jobs)
     for name, state, ago in p.get('statuses', []):
         contexts.append({'context': name, 'state': state, 'createdAt': iso(ago)})
@@ -335,7 +351,11 @@ for p in json.load(sys.stdin):
         'mergeQueueEntry': {'state': p.get('queue_state', 'QUEUED'), 'position': p.get('position', 1)} if p.get('queue') else None,
         'comments': {'pageInfo': {'hasPreviousPage': p.get('more_comments', False)}, 'nodes': comments},
         'body': p.get('body',''), 'builderCommits': {'nodes': []},
-        'files': {'pageInfo': {'hasNextPage': False}, 'nodes': [{'path': 'README.md', 'changeType': 'MODIFIED'}]},
+        'changedFiles': p.get('changed_files', 1),
+        'files': {'pageInfo': {'hasNextPage': p.get('changed_files', 1) > 100, 'endCursor': 'first-page'},
+                  'nodes': [{'path': 'docs/%d.md' % i, 'changeType': 'MODIFIED'}
+                            for i in range(min(p['changed_files'], 100))] if 'changed_files' in p
+                           else [{'path': 'README.md', 'changeType': 'MODIFIED'}]},
         'timelineItems': {'nodes': events},
         'removals': {'nodes': (removals + [{'createdAt': iso(event[2])}] if event and event[0] == 'REMOVED' else removals)[-2:]},
         'drafted': {'nodes': [{'createdAt': iso(p['drafted'])}] if 'drafted' in p else []},
@@ -385,6 +405,239 @@ CI_GREEN='[["dco","COMPLETED","SUCCESS"],["core-tests (engine)","COMPLETED","SUC
 CI_NO_BUILD_TEST='[["dco","COMPLETED","SUCCESS"],["core-tests (engine)","COMPLETED","SUCCESS"],["api-tests (rest)","COMPLETED","SUCCESS"],["bot-server-gate (gate)","COMPLETED","SUCCESS"]]'
 CI_RED='[["dco","COMPLETED","SUCCESS"],["core-tests (engine)","COMPLETED","FAILURE"],["api-tests (rest)","IN_PROGRESS",""],["bot-server-gate (gate)","COMPLETED","FAILURE"],["security/snyk","COMPLETED","FAILURE"]]'
 SIDE_ONLY='[["submit-nuget","COMPLETED","SUCCESS"],["auto-merge","COMPLETED","SKIPPED"]]'
+
+# These cases can run on their own while changing the watcher.
+gap_job() {
+    local job=$1 kind=$2 step=$3 conclusion=${4:-failure}
+    printf '%s\t%s\t%s\n' "$job" "$conclusion" "$step" >"$FAKE_GH/get/700-jobs"
+    cp "$here/fixtures/pr-shepherd/$kind.txt" "$FAKE_GH/get/$job-logs"
+    : >"$FAKE_GH/get/$job-annotations"
+}
+
+gap_red() {
+    local job=$1 conclusion=$2 suite=$3 sha=$4
+    world '[{"n":746,"sha":"'"$sha"'","started":true,"labels":["hold"],"run_id":700,
+             "suite_status":"'"$suite"'","comments":["<!-- review:approved '"$sha"' -->"],
+             "ci_runs":[[1,"FAILURE",700,[["core-tests (engine)","COMPLETED","'"$conclusion"'",0,"'"$job"'"],
+             ["build-test","COMPLETED","FAILURE"]],"CI",".github/workflows/ci.yml","pull_request"]],
+             "contexts":[["dco","COMPLETED","SUCCESS"],["client-contract","COMPLETED","SUCCESS"]]}]'
+}
+
+gap_loss() {
+    fresh
+    mkdir -p "$FAKE_GH/get"
+    local sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    gap_job 801 runner-shutdown false
+    gap_red 801 FAILURE IN_PROGRESS "$sha"
+    loop 1
+    check "runner loss: a run still going is untouched" uncalled rerun
+    gap_red 801 FAILURE COMPLETED "$sha"
+    loop 2
+    check "runner loss: rerun failed jobs once after completion" test "$(count_calls 'POST repos/Majik-Gaming/majik/actions/runs/700/rerun-failed-jobs')" == 1
+    check "runner loss: say which job lost its machine" test "$(event_count 'RERUN 746 core-tests (engine) lost its machine')" == 1
+    loop 1
+    check "runner loss: a restart does not repeat the same attempt" test "$(count_calls 'POST repos/Majik-Gaming/majik/actions/runs/700/rerun-failed-jobs')" == 1
+    check "runner loss: old attempt is not reported as a second loss" test "$(event_count 'WAKE 746 NEEDS-AGENT: ')" == 0
+    gap_job 802 runner-shutdown false
+    gap_red 802 FAILURE COMPLETED "$sha"
+    loop 2
+    check "runner loss: a second loss is reported once" test "$(event_count 'WAKE 746 NEEDS-AGENT: core-tests (engine) lost its machine again')" == 1
+    check "runner loss: a second loss does not rerun a job" test "$(count_calls 'POST repos/Majik-Gaming/majik/actions/runs/700/rerun-failed-jobs')" == 1
+    world '[{"n":746,"sha":"'"$sha"'","started":true,"labels":["hold"],
+             "comments":["<!-- review:approved '"$sha"' -->"],"contexts":'"${CI_GREEN%]}"',["client-contract","COMPLETED","SUCCESS"]]}]'
+    loop 1
+    check "runner loss: the green retry can enqueue the original approved head" called "pr merge 746 -R Majik-Gaming/majik --squash --auto --match-head-commit $sha"
+
+    fresh
+    mkdir -p "$FAKE_GH/get"
+    gap_job 803 time-limit false cancelled
+    cp "$here/fixtures/pr-shepherd/time-limit-annotation.txt" "$FAKE_GH/get/803-annotations"
+    gap_red 803 CANCELLED COMPLETED "$sha"
+    loop 2
+    check "runner loss: a job time limit does not trigger this retry" uncalled 'rerun-failed-jobs'
+    check "runner loss: it examined the timeout annotation" called 'check-runs/803/annotations'
+
+    fresh
+    mkdir -p "$FAKE_GH/get"
+    gap_job 804 test-failed false
+    cat "$here/fixtures/pr-shepherd/runner-shutdown.txt" >>"$FAKE_GH/get/804-logs"
+    gap_red 804 FAILURE COMPLETED "$sha"
+    loop 2
+    check "runner loss: a failed test precludes retry even alongside the shutdown message" uncalled 'rerun-failed-jobs'
+    check "runner loss: a genuine red check follows the usual approval path" \
+        test "$(event_count 'NOT-ENQUEUED 746 checks failed on the approved head')" == 1
+    check "runner loss: a classified test failure is read once" test "$(count_calls 'actions/jobs/804/logs')" == 1
+
+    fresh
+    mkdir -p "$FAKE_GH/get"
+    gap_job 805 time-limit false
+    gap_red 805 FAILURE COMPLETED "$sha"
+    loop 1
+    check "runner loss: a failed job with no failed step can retry without the shutdown message" \
+        test "$(event_count 'RERUN 746 core-tests (engine) lost its machine')" == 1
+    gap_job 806 runner-shutdown true cancelled
+    gap_red 806 CANCELLED COMPLETED bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    loop 1
+    check "runner loss: a new head is eligible for its own retry" test "$(count_calls 'rerun-failed-jobs')" == 2
+}
+
+gap_hold() {
+    local clock=$NOW sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    fresh
+    world '[{"n":747,"sha":"'"$sha"'","started":true,"labels":["hold"],"labelled":[["hold",1]],
+             "comments":[["<!-- review:approved '"$sha"' -->",100,100]],"committed":200}]'
+    loop 1
+    now_is "$((clock + 47 * 60))"
+    loop 2
+    check "approved hold: no 45 minute inactivity wake" test "$(event_count 'WAKE 747 ')" == 0
+    printf 'quiet:747:%s %s\n' "$sha" "$NOW" >>"$T/state" # an old watcher may already have woken
+    now_is "$((clock + 12 * 60 * 60))"
+    loop 2
+    check "approved hold: one wake after 12 hours, even after restart" test "$(event_count 'WAKE 747 hold, approved head .*still waiting to land')" == 1
+    loop 1
+    check "approved hold: the 12 hour wake persists" test "$(event_count 'WAKE 747 hold, approved head .*still waiting to land')" == 1
+    world '[{"n":747,"sha":"'"$sha"'","started":true,"labels":["hold"],"labelled":[["hold",60]],
+             "comments":[["<!-- review:approved '"$sha"' -->",100,100]],"committed":200,
+             "contexts":'"${CI_GREEN%]}"',["client-contract","COMPLETED","SUCCESS"]]}]'
+    loop 1
+    check "approved hold: the later hold still blocks enqueue even when green" uncalled 'pr merge'
+
+    local pushed_at=$NOW
+    world '[{"n":747,"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","labels":["hold"],"started":true,
+             "comments":[["<!-- review:approved '"$sha"' -->",100,100]],"committed":0}]'
+    loop 1
+    now_is "$((pushed_at + 46 * 60))"
+    loop 2
+    check "approved hold: the new unapproved head still wakes at 45 minutes" \
+        test "$(event_count 'WAKE 747 hold, no activity for 46 min')" == 1
+    now_is "$clock"
+}
+
+gap_routes() {
+    fresh
+    world '[{"n":748,"draft":true,"changed_files":101,"contexts":'"$CI_GREEN"'}]'
+    printf '[{"data":{"repository":{"pullRequest":{"headRefOid":"%040d","baseRefOid":"%s","changedFiles":101,"files":{"pageInfo":{"hasNextPage":false},"nodes":[{"path":"docs/last.md","changeType":"ADDED"}]}}}}}]\n' \
+        748 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb >"$FAKE_GH/files"
+    loop 2
+    check "file list: a complete 101-file change with no matching route goes to the reviewer" \
+        test "$(event_count 'READY 748 .*route reviewer')" == 1
+    check "file list: only one extra read for a ready head" test "$(wc -l <"$FAKE_GH/file-queries")" == 1
+
+    fresh
+    world '[{"n":748,"draft":true,"changed_files":101,"contexts":'"$CI_RUNNING"'}]'
+    loop 2
+    check "file list: a head that is not ready costs no extra read" test ! -e "$FAKE_GH/file-queries"
+    world '[{"n":748,"draft":true,"changed_files":101,"contexts":'"$CI_GREEN"'}]'
+    local base=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb sha
+    sha=$(printf '%040d' 748)
+    printf '[{"data":{"repository":{"pullRequest":{"headRefOid":"%s","baseRefOid":"%s","changedFiles":101,"files":{"pageInfo":{"hasNextPage":false},"nodes":[{"path":"Majik.Core.Api/Facade.cs","changeType":"ADDED"}]}}}}}]\n' \
+        "$sha" "$base" >"$FAKE_GH/files"
+    loop 1
+    check "file list: a path on the second page still picks the architect route" \
+        test "$(event_count 'READY 748 .*the engine API the client uses: Majik.Core.Api/Facade.cs')" == 1
+
+    fresh
+    world '[{"n":748,"draft":true,"changed_files":102,"contexts":'"$CI_GREEN"'}]'
+    printf '[{"data":{"repository":{"pullRequest":{"headRefOid":"%s","baseRefOid":"%s","changedFiles":102,"files":{"pageInfo":{"hasNextPage":false},"nodes":[{"path":"docs/last.md","changeType":"ADDED"}]}}}}}]\n' \
+        "$sha" "$base" >"$FAKE_GH/files"
+    loop 1
+    check "file list: a final page count below GitHub's total routes conservatively" \
+        test "$(event_count 'READY 748 .*route architect (more changed files')" == 1
+
+    fresh
+    world '[{"n":748,"draft":true,"changed_files":101,"contexts":'"$CI_GREEN"'}]'
+    sed -e "s/$sha/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/" -e 's/102/101/g' \
+        <<<"$(printf '[{"data":{"repository":{"pullRequest":{"headRefOid":"%s","baseRefOid":"%s","changedFiles":102,"files":{"pageInfo":{"hasNextPage":false},"nodes":[{"path":"docs/last.md","changeType":"ADDED"}]}}}}}]' "$sha" "$base")" >"$FAKE_GH/files"
+    loop 1
+    check "file list: an otherwise complete page of a different head is refused" \
+        test "$(event_count 'READY 748 .*route architect (more changed files')" == 1
+
+    fresh
+    local checkout=$T/large-diff
+    git init -q "$checkout"
+    mkdir -p "$checkout/tools"
+    cp "$here/pr-shepherd.sh" "$checkout/tools/"
+    read -r base sha <<<"$("$PY" - "$checkout" <<'PY'
+import os, subprocess, sys
+env = dict(os.environ, GIT_AUTHOR_NAME='Test', GIT_AUTHOR_EMAIL='test@example.invalid',
+           GIT_COMMITTER_NAME='Test', GIT_COMMITTER_EMAIL='test@example.invalid')
+def git(*args, data=b''):
+    return subprocess.check_output(['git', '-C', sys.argv[1], *args], input=data, env=env).strip().decode()
+empty = git('mktree')
+base = git('commit-tree', empty, '-m', 'base')
+blob = git('hash-object', '-w', '--stdin', data=b'fixture')
+spec = ''.join(f'100644 blob {blob}\tfile-{i:04}.txt\n' for i in range(3001))
+head = git('commit-tree', git('mktree', data=spec.encode()), '-p', base, '-m', 'head')
+print(base, head)
+PY
+)"
+    world '[{"n":748,"draft":true,"changed_files":3001,"base_oid":"'"$base"'","sha":"'"$sha"'","contexts":'"$CI_GREEN"'}]'
+    SHEPHERD_ROUTES=$here/review-routes.txt run_shepherd bash "$checkout/tools/pr-shepherd.sh" --once
+    check "file list: over 3000 paths use the complete diff between pinned local commits" has '748 READY draft is green: ready for review'
+    check "file list: the complete local diff can select routine review" has 'route reviewer'
+    check "file list: a known API cap does not consume page requests" test ! -e "$FAKE_GH/file-queries"
+}
+
+gap_slow() {
+    local record=$T/slow.json folder=$T/slow
+    mkdir -p "$folder"
+    cp "$repo/.github/workflows/ci-slow-legs.yml" "$folder/"
+    printf '%s\n' '{"scheduled":{"ci-slow-legs.yml":{"id":1,"url":"https://github.com/Majik-Gaming/majik/actions/runs/1","created":"1","conclusion":"failure"}},"dispatch_at":2,"new":{"ci-slow-legs.yml":{"id":1,"at":1}}}' >"$record"
+    local first='| job A | 10 min | 8m00s | 80% **over 70%** | [1](https://github.com/Majik-Gaming/majik/actions/runs/1) |'
+    local second='| job B | 10 min | 9m00s | 3 | [2](https://github.com/Majik-Gaming/majik/actions/runs/2) |'
+    local result id names
+    for id in 1 2 3 4; do
+        case $id in
+            1) names='job A' ;;
+            2|4) names='job A, job B' ;;
+            3) names='job B' ;;
+        esac
+        {
+            printf '%s\n' 'Slowest green run of each leg among the last 10 green CI runs on main, against its timeout-minutes.' \
+                '| Leg | Limit | Slowest | Share | Run |'
+            [[ $id == 3 ]] || printf '%s\n' "$first"
+            printf '%s\n' 'Legs over 70% on 3 or more branches among the last 20 completed pull request runs.'
+            if [[ $id == 1 ]]; then
+                echo 'None.'
+            else
+                printf '%s\n' '| Leg | Limit | Slowest | Branches | Run |' "$second"
+            fi
+            printf '%s\n' "Legs over 70% of their limit: $names." '##[error]Process completed with exit code 1.'
+        } | "$PY" -c 'import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    z.writestr("0_report.txt", "".join("2026-12-30T15:02:50.0000000Z " + line for line in sys.stdin))' "$T/slow-log"
+        "$PY" -c 'from pathlib import Path
+import json, sys
+p = Path(sys.argv[1])
+state = json.loads(p.read_text(encoding="utf-8"))
+run = int(sys.argv[2])
+state["scheduled"]["ci-slow-legs.yml"].update(id=run, created=str(run), url=f"https://github.com/Majik-Gaming/majik/actions/runs/{run}")
+p.write_text(json.dumps(state), encoding="utf-8")' "$record" "$id"
+        result=$("$PY" -I "$here/pr-shepherd-scheduled.py" apply "$record" "$record.next" "$folder" Majik-Gaming/majik logs "$T/slow-log" ci-slow-legs.yml)
+        mv "$record.next" "$record"
+        case $id in
+            1) check "slow report: first red names job A with time and share" grep -q 'job A.*8m00s.*80%' <<<"$result" ;;
+            2) check "slow report: staying red still names job B from the branch table" grep -q 'job B.*9m00s.*90%' <<<"$result"
+               check "slow report: staying red does not repeat job A" test "${result/job A/}" == "$result" ;;
+            3) check "slow report: one job drops under 70% while another stays red" test -z "$result" ;;
+            4) check "slow report: a job can cross 70% again" grep -q 'job A.*8m00s.*80%' <<<"$result"
+               check "slow report: another new crossing does not repeat job B" test "${result/job B/}" == "$result" ;;
+        esac
+    done
+}
+
+watcher_gaps() {
+    local -x SHEPHERD_WORKFLOWS=$T/no-workflows
+    gap_loss
+    gap_hold
+    gap_routes
+    gap_slow
+}
+
+if [[ ${1-} == --watcher-gaps ]]; then
+    watcher_gaps
+    exit "$((failures != 0))"
+fi
 
 # ---- the script keeps up with the workflows ---------------------------------------
 
@@ -1888,11 +2141,15 @@ check "the pid file of a loop that was killed does not block" test "$CODE" == 13
 fresh
 world "$CONFLICTED"
 echo "NEEDS-AGENT 40 conflicts in Majik.Core/Source.cs" >"$FAKE_GH/refresh-40"
-echo 4 >"$FAKE_GH/refresh-delay-40"
+: >"$FAKE_GH/refresh-block-40"
 start_loop "$T/loop1" --loop
 first=$LOOP_PID
 until_ok "the refresh starts" called "refresh --rerun-flaky 40"
-shep --stop
+start_loop "$T/stop" --stop
+stopper=$LOOP_PID
+until_ok "the stop asks the busy loop to finish" grep -q 'asking the loop' "$T/stop"
+: >"$FAKE_GH/refresh-release"
+reap "$stopper"
 reap "$first"
 check "--stop waited for the refresh and its label" called "issues/40/labels"
 check "the wake is an event, before STOPPED" events_are "WAKE 40 pr-refresh.sh could not bring it up to date: conflicts in Majik.Core/Source.cs"
@@ -1917,14 +2174,20 @@ check "exactly one simultaneous start acquires the lock" test "$((first_code + C
 fresh
 world "$CONFLICTED"
 echo "NEEDS-AGENT 40 conflicts in Majik.Core/Source.cs" >"$FAKE_GH/refresh-40"
-echo 6 >"$FAKE_GH/refresh-delay-40"
+: >"$FAKE_GH/refresh-block-40"
 start_loop "$T/loop1" --loop
 first=$LOOP_PID
 until_ok "the refresh starts before the hard kill" called "refresh --rerun-flaky 40"
 until_ok "the refresh marker is complete before the hard kill" marked 40
 kill -9 "$first"
 reap "$first"
-loop 1
+echo 1 >"$FAKE_GH/stop-after"
+SHEPHERD_NOW=$NOW background bash "$here/pr-shepherd.sh" --loop >"$T/loop2" 2>&1
+second=$LOOP_PID
+until_ok "the replacement finds the old worker still running" grep -qF '40 RESUMING waiting' "$T/loop2"
+: >"$FAKE_GH/refresh-release"
+reap "$second"
+OUT=$(<"$T/loop2")
 check "the next loop waits for the running refresh" has "40 RESUMING waiting"
 check "and acts on its answer" called "issues/40/labels"
 check "with the wake" test "$(event_count 'WAKE 40 ')" == 1
@@ -2005,7 +2268,14 @@ cat >"$T/bin/node" <<'EOF'
 #!/usr/bin/env bash
 [[ $PWD == "$SHEPHERD_UMBRELLA" && $# == 2 && $1 == tools/prune-worktrees.mjs && $2 == --apply ]] || exit 2
 echo pruned >>"$FAKE_GH/calls"
-[[ ! -f $FAKE_GH/prune-delay ]] || { sleep "$(cat "$FAKE_GH/prune-delay")"; echo "prune finished" >>"$FAKE_GH/calls"; }
+if [[ -f $FAKE_GH/prune-block ]]; then
+    deadline=$((SECONDS + 30))
+    until [[ -f $FAKE_GH/prune-release ]]; do
+        ((SECONDS < deadline)) || exit 1
+        sleep 0.05
+    done
+    echo "prune finished" >>"$FAKE_GH/calls"
+fi
 [[ ! -f $FAKE_GH/prune-fails ]] || { cat "$FAKE_GH/prune-fails" >&2; exit 1; }
 echo "removed 2 worktrees, 1.25 GB"
 EOF
@@ -2059,13 +2329,14 @@ check "the marker of a prune that is gone does not block" called pruned
 # Two separate state directories pointing at the same umbrella share a prune lock.
 fresh
 world '[]'
-echo 15 >"$FAKE_GH/prune-delay"
+: >"$FAKE_GH/prune-block"
 SHEPHERD_PRUNE_GIB=999999999 start_loop "$T/loop1" --loop
 first=$LOOP_PID
 until_ok "the first directory started a prune" called pruned
 mkdir -p "$T/other"
 SHEPHERD_STATE="$T/other/state" SHEPHERD_PRUNE_GIB=999999999 shep --once --repo Other/Repo --dir "$T/other"
 check "a second directory cannot start an overlapping prune" grep -qF "a prune is already running for this umbrella" "$T/stderr"
+: >"$FAKE_GH/prune-release"
 shep --stop
 reap "$first"
 check "only one prune ran across the two directories" test "$(count_calls pruned)" == 1
@@ -2073,11 +2344,15 @@ check "only one prune ran across the two directories" test "$(count_calls pruned
 # --stop while it prunes: the prune finishes first.
 fresh
 world '[]'
-echo 4 >"$FAKE_GH/prune-delay"
+: >"$FAKE_GH/prune-block"
 SHEPHERD_PRUNE_GIB=999999999 start_loop "$T/loop1" --loop
 first=$LOOP_PID
 until_ok "the prune starts" called pruned
-shep --stop
+start_loop "$T/stop" --stop
+stopper=$LOOP_PID
+until_ok "the stop asks the pruning loop to finish" grep -q 'asking the loop' "$T/stop"
+: >"$FAKE_GH/prune-release"
+reap "$stopper"
 reap "$first"
 check "--stop waited for the prune" called "prune finished"
 check "and it was logged as done" grep -qF "removed 2 worktrees" "$T/loop1"
@@ -2452,6 +2727,7 @@ for name in paths:
     else:
         change, _, name = name.partition(':') if ':' in name else ('MODIFIED', '', name)
         pull['files']['nodes'].append({'path': name, 'changeType': change})
+pull['changedFiles'] = 101 if pull['files']['pageInfo']['hasNextPage'] else len(pull['files']['nodes'])
 path.write_text(json.dumps(answer), encoding='utf-8')
 PY
 }
@@ -2905,15 +3181,28 @@ route_of 220 Majik.Core/CardData/Records/a.tsv Majik.Core/Combat/CombatFlow.cs
 check "a combat file: the architect" ready_has 220 "route architect (combat: Majik.Core/Combat/CombatFlow.cs)"
 route_of 221 Majik.Core.Api/GameFacade.cs
 check "the engine API: the architect" ready_has 221 "route architect (the engine API the client uses:"
-for path in Majik.Core/Stack/Stack.cs Majik.Core/Game/Casting/CastPipeline.cs Majik.Core/Rules/StateBasedActions.cs \
+route_samples=( Majik.Core/Stack/Stack.cs Majik.Core/Game/Casting/CastPipeline.cs Majik.Core/Rules/StateBasedActions.cs \
     Majik.Core/Effects/ReplacementBus.cs Majik.Core/Layers/LayerEngine.cs Majik.Core/Targeting/Target.cs \
     Majik.Core/Payments/Payment.cs Majik.Server/Matches/Match.cs Majik.Core/Zones/Zone.cs Majik.Core/StateMachine/GameStateType.cs \
     Majik.Core/CardData/Definitions/CardDefinition.cs Majik.Server/appsettings.json \
     Majik.Core/Players/Agents/PriorityAction.cs Majik.Core/Players/ControlPlayerRegistry.cs \
     Majik.Core/Abilities/ResolvingGame.cs Majik.Core/Events/GameEvent.cs \
-    Majik.Core/CardData/PrintedCastCostParser.cs Majik.Core/CardText/NodeFamilyRegistry.cs; do
-    route_of 222 "$path"
-    check "architect: $path" ready_has 222 "route architect ("
+    Majik.Core/CardData/PrintedCastCostParser.cs Majik.Core/CardText/NodeFamilyRegistry.cs)
+# Each path gets its own PR in the same poll, so a failed route still names
+# its file. The cases share the fixture setup and the watcher startup.
+fresh
+route_specs=
+for i in "\${!route_samples[@]}"; do
+    route_specs+=\${route_specs:+,}'{"n":'"$((2200 + i))"',"draft":true,"contexts":'"$CI_GREEN"'}'
+done
+world "[$route_specs]"
+for i in "\${!route_samples[@]}"; do
+    described "$((2200 + i))" "" "" "\${route_samples[i]}"
+done
+shep --once
+for i in "\${!route_samples[@]}"; do
+    path=\${route_samples[i]}
+    check "architect: $path" ready_has "$((2200 + i))" "route architect ("
 done
 route_of 223 Majik.Core/CardData/Catalog/rows.tsv Majik.Core/CardText/Families/EquipFamily.cs \
     Majik.Core.Tests/Combat/CombatTests.cs Majik.Core/Combat/notes.tsv
@@ -3085,7 +3374,9 @@ parents=(-p "$MAIN")
 for m in "$TWICE_MAIN" "$MAIN_SRC" "$CLEAN_MAIN" "$MAIN_FACT" "$MAIN_NAME" "${TWICE_MAINS[@]}" "${GUARDED_MAINS[@]}"; do parents+=(-p "$m"); done
 cg update-ref refs/heads/main "$(cg commit-tree "$MAIN^{tree}" "${parents[@]}" -m tip)"
 for c in "$GOOD" "$PERSON" "$TWICE" "$SWAPPED" "$FOREIGN" "$AMENDED" "$SOURCE" "$CLEAN" "$FACTS_HEAD" "$PARTS_HEAD" "$NAME_HEAD" "${TWICE_HEADS[@]}" "${GUARDED_HEADS[@]}"; do keep "$c"; done
-export SHEPHERD_CARRY_URL=$CR
+# Borrow from the fixture instead of traversing the real engine's object
+# store on every fetch. The proof still exercises fetch and recomputes the merge.
+export SHEPHERD_CARRY_URL=$CR SHEPHERD_CARRY_ALTERNATE="$CR/.git/objects"
 
 BOT_LOGIN='github-actions[bot]'
 # crr <head> <approved> [more fields; a later one wins] — out of draft, held, green, approved
@@ -6267,6 +6558,7 @@ shep --once
 check "a single pass says it and wakes" has "130 HUNG dco running 60 min"
 check "a single pass ends with WAKE" has "WAKE 130"
 
+watcher_gaps
 if ((failures)); then
     echo "pr-shepherd: $failures check(s) failed"
     exit 1

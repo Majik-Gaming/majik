@@ -21,7 +21,8 @@ line "# pr-shepherd: say every red run" is said again for each newer red schedul
 reds are findings that differ from run to run (the nightly bot games), so one that is still
 red may hold something new. A workflow with the line "# pr-shepherd: say its runs after CI"
 (the slow-leg report, which GitHub starts after each CI run on main) has those runs
-(event workflow_run) read too: they count as its scheduled ones.
+(event workflow_run) read too: they count as its scheduled ones. Its red logs
+are read on the same call budget while it stays red, to name each newly slow job.
 """
 import json
 import re
@@ -34,6 +35,7 @@ ELSEWHERE = '-'
 ELSEWHERE_DUE = 1800
 AFTER_DUE = 1800
 FAILED = ('failure', 'timed_out', 'startup_failure')
+SLOW_REPORT = 'ci-slow-legs.yml'
 
 # The gate's own words for an allow-list item it could not read (GateAllowListPolicy), and
 # what any entry it could read and failed on starts with.
@@ -48,7 +50,7 @@ NO_ANSWER = re.compile(r'HTTP (?:429|50[0-4])|API rate limit exceeded|secondary 
 
 def read_state(path):
     state = {'last_call': 0, 'last_list': '', 'dispatch_at': 0, 'fails': 0, 'after': {},
-             'scheduled': {}, 'green': {}, 'new': {}, 'reported': {}}
+             'scheduled': {}, 'green': {}, 'new': {}, 'reported': {}, 'slow_jobs': []}
     try:
         with open(path, encoding='utf-8') as f:
             state.update(json.load(f))
@@ -122,6 +124,8 @@ def candidates(state, workflows, folder):
     """Red workflows that have not been said, or have a newer red run that is to be said: one
     said as unreadable, or of a workflow that asks for each."""
     repeat = marked(folder, 'say every red run')
+    if folder != ELSEWHERE:
+        repeat.add(SLOW_REPORT)
     found = []
     for workflow in sorted(workflows):
         if not is_red(state, workflow):
@@ -175,15 +179,16 @@ def runs_of(answer, repo, event):
                          'conclusion': str(run['conclusion']), 'url': run['html_url']}
 
 
-def unreadable(answer):
-    """True when every job that failed did so only because GitHub could not be read.
-    None when the log could not be read."""
+def job_logs(answer):
     try:
         with zipfile.ZipFile(answer) as archive:
             # The root files are the whole log of each job.
-            jobs = [archive.read(n).decode('utf-8', 'replace') for n in archive.namelist() if '/' not in n]
-    except Exception:   # whatever is wrong with the archive, the red is still said
-        return None
+            return [archive.read(n).decode('utf-8', 'replace') for n in archive.namelist() if '/' not in n]
+    except (OSError, zipfile.BadZipFile, RuntimeError, NotImplementedError):
+        return []
+
+def unreadable(jobs):
+    """True when every failure was caused by an unreadable GitHub answer."""
     failed = [j.splitlines() for j in jobs if '##[error]' in j]
     if not failed:
         return None
@@ -195,6 +200,36 @@ def unreadable(answer):
         if not NO_ANSWER.search('\n'.join(lines[max(0, end - 10):end + 1])):
             return False
     return True
+
+
+def slow_jobs(logs):
+    """Read a finished report with both tables; an incomplete log cannot clear a job."""
+    timestamp = re.compile(r'^\d{4}-\d\d-\d\dT\S+\s+')
+    row = re.compile(r'\| (.+?) \| (\d+) min \| (\d+)m(\d\d)s \| ([^|]+) \| \[\d+\]\([^)]+\) \|')
+    for log in logs:
+        queue = branches = False
+        found = {}
+        for line in log.splitlines():
+            line = timestamp.sub('', line).strip()
+            if line.startswith('Slowest green run of each leg among the last '):
+                queue = True
+            elif line.startswith('Legs over 70% on ') and queue:
+                branches = True
+            elif line.startswith('Legs over 70% of their limit:') and branches:
+                return found
+            else:
+                match = row.fullmatch(line) if queue else None
+                if not match:
+                    continue
+                name, limit, minutes, seconds, value = match.groups()
+                elapsed = 60 * int(minutes) + int(seconds)
+                if int(limit) == 0 or (not branches and '**over 70%**' not in value):
+                    continue
+                share = 100 * elapsed / (60 * int(limit))
+                # One event per name. Report whichever table saw the longer run.
+                if name not in found or share > found[name][0]:
+                    found[name] = (share, f'{minutes}m{seconds}s of {limit} min ({share:.0f}%)')
+    return None
 
 
 def apply(state_path, new_path, folder, repo, what, answer, workflow=None):
@@ -234,18 +269,28 @@ def apply(state_path, new_path, folder, repo, what, answer, workflow=None):
     named = repo + ' ' if folder == ELSEWHERE else ''
     if what == 'logs' and workflow in candidates(state, workflows, folder):
         run = state['scheduled'][workflow]
-        only = None if answer == '-' else unreadable(answer)
+        logs = job_logs(answer) if answer != '-' else []
+        only = unreadable(logs)
         said = state['reported'].get(workflow)
         cause = 'unreadable' if only else 'failed'
-        if not (only and said and said['cause'] == 'unreadable'):   # still unreadable: nothing new to say
+        slow = slow_jobs(logs) if folder != ELSEWHERE and workflow == SLOW_REPORT and not only else None
+        if slow:
+            for name in sorted(slow.keys() - set(state['slow_jobs'])):
+                print('SCHEDULED-RED %s %s (%s over 70%%: %s)' % (workflow, run['url'], name, slow[name][1]))
+        elif not (said and (only and said['cause'] == 'unreadable'
+                            or workflow == SLOW_REPORT and folder != ELSEWHERE and cause == said['cause'])):
             note = {True: ' (GitHub could not be read: re-run it, no item)', None: ' (log not read)', False: ''}[only]
             print('SCHEDULED-RED %s%s %s%s' % (named, workflow, run['url'], note))
+        if slow is not None:
+            state['slow_jobs'] = sorted(slow)
         state['reported'][workflow] = {'id': run['id'], 'cause': cause, 'url': run['url']}
     for name in sorted(state['reported']):
         run = latest(state, name)
         if run and run['conclusion'] == 'success':
             print('SCHEDULED-OK %s%s %s' % (named, name, run['url']))
             del state['reported'][name]
+            if folder != ELSEWHERE and name == SLOW_REPORT:
+                state['slow_jobs'] = []
     waiting = candidates(state, workflows, folder)
     state['new'] = {w: state['new'][w] if w in state['new'] and state['new'][w]['id'] == state['scheduled'][w]['id']
                     else {'id': state['scheduled'][w]['id'], 'at': now} for w in waiting}
