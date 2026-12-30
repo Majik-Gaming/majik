@@ -36,10 +36,16 @@ internal static partial class TapWords
         return RemovalPhrase.Read(phrase, text[verb.Length..], grammar);
     }
 
-    internal static Affected.ThisObject? ReadSource(Phrase phrase, string verb, IGrammar grammar) =>
-        phrase.Text.StartsWith(verb, StringComparison.OrdinalIgnoreCase)
-            ? EffectPhrases.Subject(grammar, phrase, phrase.Text[verb.Length..]) as Affected.ThisObject
-            : null;
+    internal static Affected.ThisObject? ReadSource(Phrase phrase, string verb, IGrammar grammar)
+    {
+        if (!phrase.Text.StartsWith(verb, StringComparison.OrdinalIgnoreCase)) return null;
+
+        var subject = phrase.Text[verb.Length..];
+        // Only the pronoun needs the general filter reader. A failed source read must leave targets for the next reader.
+        return subject == "it"
+            ? EffectPhrases.Subject(grammar, phrase, subject) as Affected.ThisObject
+            : grammar.Read<Affected.ThisObject>(NodeKind.Filter, phrase with { Text = subject });
+    }
 
     internal static string Write(Affected who, string verb, IRenderer renderer) => verb + RemovalPhrase.Write(who, renderer).Text;
 }
