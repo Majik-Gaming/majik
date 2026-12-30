@@ -18,14 +18,7 @@ Dross Hopper: line 1
 Fledgling Imp: line 1
 Glory to the Empire!: line 1
 Glory to the Empire!: line 2
-Grist, the Hunger Tide: line 1
-Grist, the Hunger Tide: line 2
-Grist, the Hunger Tide: line 3
-Grist, the Hunger Tide: line 4
 Kabuto Moth: line 2
-Karn, the Great Creator: line 1
-Karn, the Great Creator: line 2
-Karn, the Great Creator: line 3
 Krosan Archer: line 2
 Mana Vapors: line 1
 Megatog: line 1

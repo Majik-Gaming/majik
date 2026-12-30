@@ -587,7 +587,10 @@ public class Stack
                     },
                 Effects: [ActivatedAbilityDef.BoundEffect] }
             or { Definition: CyclingDef,
-                Effects: [ActivatedAbilityDef.BoundEffect or Keywords.TypedCyclingFactory.SearchEffect] };
+                Effects: [ActivatedAbilityDef.BoundEffect or Keywords.TypedCyclingFactory.SearchEffect] }
+            // The fork offers its own wish or sacrifice. A sacrifice's reflexive target is chosen afterwards (CR 603.12).
+            or { Effects: [ActivatedAbilityDef.BoundEffect
+                { Node: EffectDef.TakeFromOutsideTheGame or EffectDef.WhenYouDo { Action: EffectDef.SacrificeOne } }] };
 
     internal static Spell RestoreSpell(Spell original, ICard card, Player controller,
         IReadOnlyDictionary<Player, Player> players, SimRebinder rebinder) =>

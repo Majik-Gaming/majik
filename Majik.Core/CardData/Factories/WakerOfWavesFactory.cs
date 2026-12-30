@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Controller-change re-eval</b>: the "your opponents" set is
 ///   whoever was not Waker's controller at register time. Same caveat as
 ///   <see cref="PlagueEngineerFactory"/> and
-///   <c>OpponentArtifactActivatedSuppressionEffect</c>.
+///   the shared activation restriction.
 /// - <b>Bot pick quality</b>: the agent can rank the two revealed cards
 ///   strategically; v1 falls back to first card when no agent registered.
 /// </summary>
