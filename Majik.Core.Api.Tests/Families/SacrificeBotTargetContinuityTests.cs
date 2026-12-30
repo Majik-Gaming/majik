@@ -49,7 +49,7 @@ public sealed class SacrificeBotTargetContinuityTests
         await game.ResolveAsync();
 
         if (life == 3) Assert.True(game.Bob.HasLost);
-        else if (client) Assert.False(victim.IsPresentOnBattlefield);
+        else if (client && ping) Assert.False(victim.IsPresentOnBattlefield);
         else Assert.Equal(life - (ping ? 1 : 3), game.Bob.LifeTotal);
     }
 

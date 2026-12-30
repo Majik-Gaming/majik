@@ -23,7 +23,7 @@ internal sealed class SacrificeSourceInstructionGame : TriggerInstructionGame
         at.CannotChangeSource ?? (words.StartsWith("sacrifice it", StringComparison.Ordinal) && !at.ItNamesSourceFor(head)
             ? "CR 201.5: the event does not name the source as it."
             : words.EndsWith(" at end of combat", StringComparison.Ordinal)
-                && (at is not (SelfAttackEventGame or SelfCombatDeclarationEventGame) || at is FirstAttackEventGame)
+                && (at is not (SelfAttackEventGame or SelfCombatDeclarationEventGame or AttacksOrBlocksSelfEventGame) || at is FirstAttackEventGame)
                 ? "CR 511.2, 603.7: the delayed instruction is proved on attack and block declarations." : null);
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)

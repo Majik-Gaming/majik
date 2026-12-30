@@ -539,16 +539,17 @@ public sealed class SacrificeOwnSourceInAGameTests
         await Play(worthwhile ? "Murder" : "Opt", worthwhile ? "1BB" : "U",
             "Illusory Demon", worthwhile ? "Colossal Dreadmaw" : null);
         await Play(worthwhile ? "Colossal Dreadmaw" : "Grizzly Bears", worthwhile ? "4GG" : "1G", "Endangered Armodon");
-        await Play(worthwhile ? "Grizzly Bears" : "Fixture Dwarf", worthwhile ? "1G" : "R", "Goblins of the Flarg");
+        await Play("Fixture Dwarf", worthwhile ? "4R" : "R", "Goblins of the Flarg");
 
         async Task Play(string name, string mana, string? friendly, string? enemy = null)
         {
             using var game = new TestGame(alice: new TestSeat(Deck: ScenarioKit.Library));
             var you = game.Alice;
-            if (friendly is not null) game.Place(you, friendly);
-            if (enemy is not null) game.Place(game.Bob, enemy);
+            var ours = friendly is null ? null : game.Place(you, friendly);
+            var theirs = enemy is null ? null : game.Place(game.Bob, enemy);
             var card = name == "Fixture Dwarf"
-                ? game.Place(you, (Card)DefinitionBuild.Build(CardDefinition.Creature(name, "{R}", 1, 1)
+                ? game.Place(you, (Card)DefinitionBuild.Build(CardDefinition.Creature(name, worthwhile ? "{4}{R}" : "{R}",
+                    worthwhile ? 4 : 1, worthwhile ? 4 : 1)
                     .WithSubtype(CardSubtype.Dwarf).Build(), you), ZoneType.Hand)
                 : game.Place(you, name, ZoneType.Hand);
             game.SetTurn(you);
@@ -557,6 +558,9 @@ public sealed class SacrificeOwnSourceInAGameTests
             await game.ResolveAsync();
             Assert.True(worthwhile ? card.Zone != ZoneType.Hand : card.Zone == ZoneType.Hand,
                 $"{name} ended in {card.Zone}");
+            if (theirs is not null) Assert.Equal(ZoneType.Graveyard, theirs.Zone);
+            if (ours is not null && worthwhile && (theirs is not null || name == "Fixture Dwarf"))
+                Assert.Equal(ZoneType.Graveyard, ours.Zone);
         }
     }
 

@@ -254,9 +254,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             Assert.Equal(0, game.Services.Triggers.PendingCount);
             return;
         }
-        if (ProductLine(reading) is not { Event: SelfLeavesEventGame })
+        var product = ProductLine(reading);
+        if (product is not { Event: SelfLeavesEventGame })
             await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
-        await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
+        // The state fixture owns the permanents whose absence it is about to prove.
+        await ScenarioKit.PutReplacement(game, product is { Event: ControlStateEventGame } ? game.Bob : game.Alice, "Doubling Season");
         try
         {
             await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
@@ -507,7 +509,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 condition.Set(game, you, controlCondition, met: true);
             else if (controlCondition == "you control another nonland permanent")
             {
-                if (source.Name == "Fixture Source" && source.Abilities.OfType<TriggeredAbility>().SingleOrDefault()?.Definition?.If is { } printed)
+                var hasOther = you.Zones.Battlefield.CardsView.OfType<Permanent>().Any(permanent =>
+                    permanent != source && permanent.IsPresentOnBattlefield && !permanent.HasType(CardType.Land));
+                if (!hasOther && source.Name == "Fixture Source"
+                    && source.Abilities.OfType<TriggeredAbility>().SingleOrDefault()?.Definition?.If is { } printed)
                     Assert.False(printed.Holds(source, you));
                 game.Place(you, "Sol Ring");
             }

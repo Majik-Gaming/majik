@@ -57,7 +57,7 @@ public readonly record struct TargetEffect(
         if (OfSlot(request.Effect, request.InstructionSlot ?? request.RequirementIndex) is { } effect)
             return effect.UnreadDamage && request.EstimatedDamage > 0
                 ? effect with { Damage = request.EstimatedDamage } : effect;
-        return ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self)) is { } cast
+        return request.SourceIsSpell != false && ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self)) is { } cast
             ? OfSpell(cast.Card, request, request.RequirementIndex, request.RequirementCount)
             : request.Intent.HasAny(BotIntent.BenefitsTarget)
                 ? new TargetEffect(TargetPolarity.Beneficial)

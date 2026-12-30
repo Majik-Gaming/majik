@@ -58,15 +58,25 @@ internal sealed class HoldOwnSourceSacrificeCast() : CastHold(96, 96)
         if (lost == 0) return false;
         return entrant is null
             ? !RemovalPaysForLoss(game, card, definition ?? game.SpellDefinitions?.Invoke(card, you), lost)
-            : lost > SacrificeTradePolicy.CostOfGivingUp(entrant);
+            : lost >= SacrificeTradePolicy.CostOfGivingUp(entrant);
 
         bool HoldsAfterEntry(ConditionDef condition, Permanent source)
         {
-            if (you.Game is not { } live || entrant is null) return condition.Holds(source, you);
+            if (condition is not (ConditionDef.YouControl or ConditionDef.YouControlNone)
+                || you.Game is not { } live || entrant is null) return condition.Holds(source, you);
             afterEntry ??= LegacyBoard.CaptureAfter(live, new ZoneMoveIntent(entrant, entrant.Zone, ZoneType.Battlefield, you)).Compute();
-            var index = afterEntry.Board.IndexOf(source.Ref);
-            return index >= 0 && condition.AsFilter().Matches(
-                new EffectScope(afterEntry, source.Ref, you.Ref), afterEntry.Board.Objects[index], afterEntry[source.Ref]);
+            var filter = condition is ConditionDef.YouControl some ? some.Filter : ((ConditionDef.YouControlNone)condition).Filter;
+            var scope = new EffectScope(afterEntry, source.Ref, you.Ref);
+            // The entry-layer view distinguishes incumbents from the entrant (CR 614.12).
+            // The forecast asks what the controller has once the entrant is on the battlefield.
+            foreach (var index in afterEntry.Board.IndexesIn(ZoneType.Battlefield))
+            {
+                var candidate = afterEntry.Board.Objects[index];
+                var now = afterEntry.Row(index);
+                if (now.Controller == you.Ref && filter.Matches(scope, candidate, now))
+                    return condition is ConditionDef.YouControl;
+            }
+            return condition is ConditionDef.YouControlNone;
         }
     }
 
