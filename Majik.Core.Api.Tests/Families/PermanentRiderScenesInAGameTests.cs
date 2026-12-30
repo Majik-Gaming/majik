@@ -1,5 +1,4 @@
 using Majik.Core.Abilities;
-using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
@@ -12,7 +11,6 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Situations around "it" and "that creature" that a line's own game does not set up (CR 603.4, 608.2b-d).</summary>
-[OwnCardRows("Scenes with a changed condition, a lost target or an uncrewed Vehicle, which no line game plays.")]
 public sealed class PermanentRiderScenesInAGameTests
 {
     [Theory]

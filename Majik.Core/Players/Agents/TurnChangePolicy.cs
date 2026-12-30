@@ -434,7 +434,7 @@ public static class TurnChangePolicy
         // CR 509.1a: untapped before blocks, it can stop an attacker and live through it.
         if (game.Self != game.ActivePlayer)
             return change.LeavesTapped == false && creature.IsTapped && creature.Counters.Count(Counters.CounterType.Stun) == 0
-                && UntapWorth.AttackersItCouldBlock(game, creature, effects).Any(attacker =>
+                && UntapWorth.AttackersItCouldBlock(game, creature).Any(attacker =>
                     attacker.CombatDamagePower() < creature.GetEffectiveToughness() - creature.MarkedDamage + change.Toughness);
         if (game.CurrentPhase == StepStateType.DeclareAttackers)
             return game.Combat?.IsAttacking(creature) == true && gained.Any(ActsBeforeBlocks);
