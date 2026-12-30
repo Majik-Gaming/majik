@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wing Puncture	hash	647b38aeaa391135	
+Wing Puncture	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Wing Puncture	1	family:creature-power-damage(recipient;target creature with flying)	Target creature you control deals damage equal to its power to target creature with flying.

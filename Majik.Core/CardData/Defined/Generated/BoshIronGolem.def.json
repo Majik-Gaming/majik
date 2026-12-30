@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "BoshIronGolem", "name": "Bosh, Iron Golem",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{8}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"],
+      "supertypes": ["Legendary"], "power": 6, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}{R}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Artifact"},
+            "count": 1, "noun": "an artifact"
+          }
+        ],
+        "effect": {"$type": "DealDamage", "amount": "SacrificedManaValue",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Bosh"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

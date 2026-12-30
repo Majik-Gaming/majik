@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Manaplasm", "name": "Manaplasm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Ooze"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None"},
+      "effect": {"$type": "WhereX", "amount": "TriggeringSpellManaValue",
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "DefinedX"
+      }
+    }]
+  }]}
+}

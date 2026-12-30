@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "BrionStoutarm", "name": "Brion Stoutarm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}", "types": ["Creature"], "subtypes": ["Giant", "Warrior"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{R}"},
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "NotTheSource"
+            ]},
+            "count": 1, "noun": "another creature"
+          }
+        ],
+        "effect": {"$type": "DealDamage", "amount": "SacrificedPower",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Brion Stoutarm"
+        },
+        "targets": [{"description": "target player or planeswalker"}]
+      }
+    ]
+  }]}
+}

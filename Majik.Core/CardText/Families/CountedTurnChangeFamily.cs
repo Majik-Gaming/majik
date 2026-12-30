@@ -34,17 +34,31 @@ public sealed class CountedTurnChangeFamily : INodeFamily<EffectDef>
         var domain = phrase.Text.StartsWith(Domain, StringComparison.OrdinalIgnoreCase);
         var words = domain ? phrase with { Text = SliceInfo.Lower(phrase.Text[Domain.Length..]) } : phrase;
         var defined = CountedSentence.ReadWhereX(words, grammar);
+        var at = defined is null ? words.Text.IndexOf(CountedSentence.WhereX, StringComparison.Ordinal) : -1;
+        var objectWords = at < 0 ? null : words.Text[(at + CountedSentence.WhereX.Length)..];
+        if (objectWords is not null)
+        {
+            var head = words.Text[..at];
+            var target = head.StartsWith("target ", StringComparison.OrdinalIgnoreCase)
+                || head.StartsWith("another target ", StringComparison.OrdinalIgnoreCase);
+            if (ObjectAmountWords.Read(objectWords, words.Card, target ? 0 : null) is { } projection and not QuantityDef.SacrificedManaValue)
+                defined = (head, projection);
+        }
         var slot = defined is { } x ? (x.Head, x.Amount, CountedSentence.Placement.DefinedX)
             : CountedSentence.ReadForEach(words, grammar, Duration, Grant);
         if (slot is not { } filled) return null;
         var (body, amount, place) = filled;
-        if (!CountQuantityFamily.IsCounted(amount)
+        if ((!CountQuantityFamily.IsCounted(amount) && ObjectAmountWords.Print(amount) is null)
             || domain && amount.AsCounted?.Expression is not Quantity.BasicLandTypesOf) return null;
 
         var parts = TurnChangeRows.ReadParts(words with { Text = body }, grammar);
         var sweep = parts is null ? PumpEffectFamily.ReadSweep(words with { Text = body }, grammar) : null;
         parts ??= sweep;
         if (parts is null || Pump(parts) is not { } pump) return null;
+        if (amount is QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue
+            && (pump.Who is not Affected.Target { Slot: 0 } || renderer.Target(0) is not { Min: 1, Max: 1 })) return null;
+        if ((amount == QuantityDef.SourcePower.Its || amount is QuantityDef.SourceToughness { PrintedReference: "its" })
+            && pump.Who is not Affected.ThisObject) return null;
         if (place == CountedSentence.Placement.DefinedX)
         {
             // A target and its bounds are set on announcement, before the local value exists (CR 601.2c, 603.3d).

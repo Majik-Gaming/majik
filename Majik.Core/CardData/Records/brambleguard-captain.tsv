@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brambleguard Captain	hash	a5ed0b54ac1d9781	
+Brambleguard Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Mouse Soldier 2/3
+Brambleguard Captain	1	family:triggered(watched-event;At the beginning of combat on your turn^ target creature you control gets +X/+0 until end of turn^ where X is ~'s power.)	At the beginning of combat on your turn, target creature you control gets +X/+0 until end of turn, where X is this creature's power.

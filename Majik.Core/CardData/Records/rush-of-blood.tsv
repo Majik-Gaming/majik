@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rush of Blood	hash	5ec91b1983b9fa87	
+Rush of Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Rush of Blood	1	family:spell-instruction(turn-change;target creature gets +X/+0 until end of turn%2C where X is its power)	Target creature gets +X/+0 until end of turn, where X is its power.

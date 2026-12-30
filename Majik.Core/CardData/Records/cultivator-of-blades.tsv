@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cultivator of Blades	hash	7d900050778d9500	
+Cultivator of Blades	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Elf Artificer 1/1
+Cultivator of Blades	1	family:fabricate(2)	Fabricate 2
+Cultivator of Blades	2	family:triggered(watched-event;Whenever ~ attacks^ you may have other attacking creatures get +X/+X until end of turn^ where X is ~'s power.)	Whenever this creature attacks, you may have other attacking creatures get +X/+X until end of turn, where X is this creature's power.

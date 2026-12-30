@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "MinotaurIllusionist", "name": "Minotaur Illusionist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Wizard"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{U}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Shroud"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{R}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "SourcePower", "printedReference": "its"},
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "It"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "BelakorTheDarkMaster", "name": "Be'lakor, the Dark Master",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{B}{R}", "types": ["Creature"], "subtypes": ["Demon", "Noble"],
+      "supertypes": ["Legendary"], "power": 6, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Be'lakor"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Demon"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "then": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "Draw", "count": "X"}, "subject": "Named"},
+            {"effect": {"$type": "LoseLife", "who": "You", "amount": "X"}, "join": "And"}
+          ]}
+        },
+        "word": "Prince of Chaos"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Demon"},
+          "another": true
+        },
+        "effect": {"$type": "DealDamage", "amount": "TriggeringCreaturePower",
+          "recipient": {"$type": "Target", "slot": 0},
+          "dealer": "TriggeringPermanent"
+        },
+        "targets": [{"description": "any target"}],
+        "word": "Lord of Torment"
+      }
+    ]
+  }]}
+}

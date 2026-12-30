@@ -78,6 +78,11 @@ public static class TurnChangePolicy
             return game.CurrentPhase == StepStateType.DeclareBlockers
                 && CombatStatus.Of(game.Self) is { CombatDamageDealt: false } combat && combat.IsAttackingOrBlocking(source)
                 && ActivationTargetPreview.LargestX(activation, game, game.Self.Game?.Services.Effects) is > 0;
+        if (frame.Effect is EffectDef.WhereX { Amount: QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue }
+            && TurnChangeRows.Of(frame.Effect) is { } byTarget)
+            return byTarget.Who.Foreseen(activation, game).Any(permanent =>
+                InstructionWorth.ObservedTurnChange(frame.Effect, game.Self, target: permanent) is { } bonus
+                && !Empty(bonus) && Serves(permanent, bonus, frame.Timing.SorcerySpeed, game.Self, game));
         var sacrificesSource = frame.Effect is EffectDef.WhereX && frame.Costs.Any(cost => cost is CostDef.SacrificeSelf);
         if (InstructionWorth.ObservedTurnChange(frame.Effect, game.Self, source: source, sacrificesSource: sacrificesSource)
             is not { } change || Empty(change)) return false;
@@ -150,6 +155,11 @@ public static class TurnChangePolicy
         }
         if (effect is EffectDef.AnimatePermanent animation)
             return !AnimatesAnAttacker(animation, Reached(animation.Who, definition, card, self, game), game);
+        if (effect is EffectDef.WhereX { Amount: QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue }
+            && TurnChangeRows.Of(effect) is { } byTarget)
+            return !Reached(byTarget.Who, definition, card, self, game).Any(permanent =>
+                InstructionWorth.ObservedTurnChange(effect, self, spell: card, target: permanent) is { } bonus
+                && !Empty(bonus) && Serves(permanent, bonus, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game));
         if (InstructionWorth.ObservedTurnChange(effect, self, spell: card) is not { } change) return false;
         if (Empty(change)) return empty = true;
         // CR 702.40a, 702.85a: storm and cascade have an effect of their own.
@@ -235,9 +245,11 @@ public static class TurnChangePolicy
 
     internal static TargetObservation? ObserveTarget(TargetRequest? request, GameContext game)
     {
-        if (request?.Effect is not EffectDef.WhereX effect || TurnChangeRows.Of(effect) is null) return null;
+        if (request?.Effect is not EffectDef.WhereX effect || TurnChangeRows.Of(effect) is null
+            || effect.Amount is QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue) return null;
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
-        return new(InstructionWorth.ObservedTurnChange(effect, game.Self, spell: cast?.Card), IsSorcery(cast));
+        var source = (request as ObjectTurnChangeTargetRequest)?.Source;
+        return new(InstructionWorth.ObservedTurnChange(effect, game.Self, spell: cast?.Card, source: source), IsSorcery(cast));
     }
 
     internal static bool ServesNow(TargetRequest request, object candidate, GameContext game, TargetObservation? observed)
@@ -254,7 +266,9 @@ public static class TurnChangePolicy
         if (request.ModeIndex is null && (effect?.HelpsEachWithCounters(request.PrintedSlot ?? request.RequirementIndex) == true
             || RecentEntryActivationPolicy.HelpsRecentTarget(request, effect)))
             return permanent.Controller == game.Self && CountersServeNow(permanent, game);
-        return InstructionWorth.ObservedTurnChange(effect, game.Self, spell: cast?.Card) is { Who: Affected.Target } change
+        var source = (request as ObjectTurnChangeTargetRequest)?.Source;
+        return InstructionWorth.ObservedTurnChange(effect, game.Self, spell: cast?.Card, source: source,
+                target: permanent) is { Who: Affected.Target } change
             && ServesChange(change, IsSorcery(cast));
 
         bool ServesChange(TurnChange? value, bool sorcery) => value is { Who: Affected.Target } change
@@ -384,7 +398,7 @@ public static class TurnChangePolicy
     /// bot's own one it kills costs as much, and one that lives through it is worth less than 1. Null for any other effect.
     /// </summary>
     public static double? WorthOfATrade(EffectDef? effect, object candidate, Player self) =>
-        WorthOfATrade(InstructionWorth.ObservedTurnChange(effect, self), candidate, self);
+        WorthOfATrade(InstructionWorth.ObservedTurnChange(effect, self, target: candidate as Permanent), candidate, self);
 
     internal static double? WorthOfATrade(TurnChange? value, object candidate, Player self)
     {
@@ -400,7 +414,7 @@ public static class TurnChangePolicy
     /// <summary>Whether <paramref name="effect"/> only takes power and <paramref name="candidate"/> is a creature that would
     /// use it on <paramref name="self"/> in this combat: the target such a change is for.</summary>
     public static bool WeakensAnEnemyInCombat(EffectDef? effect, object candidate, Player self) =>
-        WeakensAnEnemyInCombat(InstructionWorth.ObservedTurnChange(effect, self), candidate, self);
+        WeakensAnEnemyInCombat(InstructionWorth.ObservedTurnChange(effect, self, target: candidate as Permanent), candidate, self);
 
     internal static bool WeakensAnEnemyInCombat(TurnChange? value, object candidate, Player self) =>
         value is { } change && Weakens(change)
@@ -445,4 +459,11 @@ public static class TurnChangePolicy
             && (sorcerySpeed && (change.Power != 0 || change.Toughness != 0 || gained.Any(k => k is not ("Haste" or "Reach")))
                 || gained.Contains("Vigilance"));
     }
+}
+
+internal sealed record ObjectTurnChangeTargetRequest : TargetRequest
+{
+    internal ObjectTurnChangeTargetRequest(TargetRequest request, Permanent source) : base(request) => Source = source;
+
+    internal Permanent Source { get; }
 }

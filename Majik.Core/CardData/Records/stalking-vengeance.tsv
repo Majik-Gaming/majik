@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stalking Vengeance	hash	58a109f3baf98620	
+Stalking Vengeance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Avatar 5/5
+Stalking Vengeance	1	family:combat-keyword(haste)	Haste
+Stalking Vengeance	2	family:triggered(watched-event;Whenever another creature you control dies^ it deals damage equal to its power to target player or planeswalker.)	Whenever another creature you control dies, it deals damage equal to its power to target player or planeswalker.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tail Slash	hash	7a4e2c86e5b0be22	
+Tail Slash	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Tail Slash	1	family:creature-power-damage(recipient;target creature you don't control)	Target creature you control deals damage equal to its power to target creature you don't control.

@@ -35,6 +35,11 @@ internal static class AmountForecast
         bool sacrificesSource = false)
     {
         if (amount.Printed is { } printed) return printed;
+        if (amount is QuantityDef.SourcePower or QuantityDef.SourceToughness && source is { IsPresentOnBattlefield: true })
+        {
+            var body = source.CurrentCreatureBody();
+            return (amount is QuantityDef.SourcePower ? body.Power : body.Toughness) ?? 0;
+        }
         if (amount is QuantityDef.Scaled scaled)
             return checked(For(scaled.Inner, you, spell, source, sacrificesSource) * scaled.Multiplier);
         if (amount is QuantityDef.Negated negated)

@@ -10,12 +10,13 @@ namespace Majik.Core.CardText.Families;
 public sealed class SacrificedPowerDrawFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "sacrificed-power-draw";
-    private const string Wording = "Sacrifice a creature: Draw cards equal to the sacrificed creature's power, then discard three cards.";
+    private const string Wording = "Sacrifice a creature: Draw cards equal to "
+        + ObjectAmountWords.SacrificedCreaturePower + ", then discard three cards.";
     private const string Parameters = "discard-three";
 
     private static readonly ActivatedAbilityDef Frame = new(
         Seq.Of<CostDef>(new CostDef.Sacrifice(ObjectFilter.Is(CardType.Creature), 1, "a creature")), default,
-        new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.SacrificedPower()), new EffectDef.Discard(3))),
+        new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.Draw(ObjectAmountWords.Read(ObjectAmountWords.SacrificedCreaturePower)!), new EffectDef.Discard(3))),
         TimingDef.AnyTime);
 
     public SacrificedPowerDrawFamily() : base(FamilyName, "CR 602.2b", "CR 608.2c", "CR 608.2h", "CR 609.3") =>

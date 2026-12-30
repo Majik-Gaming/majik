@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "ResilientKhenra", "name": "Resilient Khenra",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Jackal", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "SourcePower", "printedReference": "this creature"},
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "DefinedX"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "optional": true
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Eternalize"}, "parameter": "{4}{G}{G}"}
+    ]
+  }]}
+}
