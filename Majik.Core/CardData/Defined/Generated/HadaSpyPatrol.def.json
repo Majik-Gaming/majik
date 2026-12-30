@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "HadaSpyPatrol", "name": "Hada Spy Patrol",
+  "definition": {
+    "faces": [{
+      "printed": {
+        "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 1,
+        "toughness": 1
+      },
+      "abilities": [
+        {"$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{2}{U}"}],
+          "effect": {"$type": "PutCounters", "who": "ThisObject", "counter": {"name": "Level"}, "count": 1},
+          "timing": {"window": "Sorcery", "limit": "None"}
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 1, "maxLevel": 2, "power": 2, "toughness": 2},
+          "abilities": [{"$type": "Keyword", "name": "Unblockable"}]
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 3, "maxLevel": 2147483647, "power": 3, "toughness": 3},
+          "abilities": [{"$type": "Keyword", "name": "Shroud"}, {"$type": "Keyword", "name": "Unblockable"}]
+        }
+      ]
+    }],
+    "layout": "Leveler"
+  }
+}

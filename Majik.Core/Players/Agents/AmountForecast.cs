@@ -24,8 +24,12 @@ internal static class AmountForecast
             var count = firing.TriggeringAmount ?? 0;
             return ContextOpponents.AreOpposed(firing.Controller, source.Controller) ? -count : count;
         }
-        return TokenTriggerValue.Of(trigger);
+        return ExilesItsOwnGraveyardSource(trigger) ? -1 : TokenTriggerValue.Of(trigger);
     }
+
+    // CR 603.4: the condition fails for other firings of this object once it exiles itself.
+    internal static bool ExilesItsOwnGraveyardSource(ITriggeredAbility trigger) =>
+        trigger is TriggeredAbility { DefinedEffect: EffectDef.ExileSourceFromGraveyard };
 
     internal static int? For(QuantityDef amount, Player you, Card? spell = null, Permanent? source = null,
         bool sacrificesSource = false)

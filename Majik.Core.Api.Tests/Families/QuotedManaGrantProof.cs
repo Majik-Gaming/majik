@@ -93,7 +93,6 @@ internal sealed class ManaGrantBoard
         yield return (Permanent)_game.Place(player, "Grizzly Bears");
         yield return (Permanent)_game.Place(player, "Metallic Sliver");
         yield return (Permanent)_game.Place(player, "Llanowar Elves");
-        yield return (Permanent)_game.Place(player, "Sakura-Tribe Elder");
         yield return (Permanent)_game.Place(player, "Nest Invader");
         var ally = (Permanent)_game.Place(player, "Forest");
         ally.AddSubtype(CardSubtype.Ally);
@@ -120,7 +119,6 @@ internal sealed class ManaGrantBoard
             "Tokens you control have" => bearer.IsToken,
             "Sliver creatures you control have" => CurrentCharacteristics.HasSubtype(bearer, CardSubtype.Sliver),
             "Other Elves you control have" => CurrentCharacteristics.HasSubtype(bearer, CardSubtype.Elf),
-            "Shamans you control have" => CurrentCharacteristics.HasSubtype(bearer, CardSubtype.Shaman),
             "Eldrazi you control have" => CurrentCharacteristics.HasSubtype(bearer, CardSubtype.Eldrazi),
             "Each land and Ally you control has" => CurrentCharacteristics.HasType(bearer, CardType.Land)
                 || CurrentCharacteristics.HasSubtype(bearer, CardSubtype.Ally),

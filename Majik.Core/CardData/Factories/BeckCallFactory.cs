@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// The combined card name "Beck // Call" is the <c>[CardName]</c> dispatch key
 /// (matching the embedded seed row), mirroring the two-face posture of
-/// <see cref="WearTearFactory"/> / <see cref="PushPullFactory"/>. The card
+/// Wear // Tear / <see cref="PushPullFactory"/>. The card
 /// SHAPE is materialised from the embedded JSON definition (<c>beck-call.json</c>)
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/>; each face's resolve-time
@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - <b>Card shape</b>: Sorcery, combined card name, carrying the front (Beck)
 ///   face's {G}{U} cost — the natural default for the single combined object
-///   (same posture as <see cref="WearTearFactory"/> carrying the Wear cost).
+///   (same posture as Wear // Tear carrying the Wear cost).
 ///   Colours G/U/W unioned on the combined JSON so the object reports the full
 ///   split-card colour identity (CR 709.4).
 /// - <b>Beck face</b> — the turn-scoped REPEATING delayed trigger "whenever a
@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Fuse (CR 702.102) — IMPLEMENTED
 /// - <b>Fuse</b>: the split card cast surface (<see cref="SplitCardCast"/> +
-///   <see cref="Majik.Core.Costs.FuseAlternativeCost"/>) composes both halves
+///   <see cref="Majik.Core.Costs.SplitCardCastCost"/>) composes both halves
 ///   into one fused <see cref="SpellDefinition"/>
 ///   (<see cref="BuildFusedDefinition"/>) paid at the combined cost
 ///   {4}{G}{W}{U}{U} (CR 702.102b, <see cref="FuseCost"/>). On resolution the

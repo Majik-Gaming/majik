@@ -1,6 +1,9 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Effects;
 using Majik.Core.Keywords;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
@@ -37,5 +40,18 @@ internal static class ConstructedKeywordMarkers
         return matches.FirstOrDefault(marker => marker.Parameter == parameter)
             ?? (value is null ? null : matches.FirstOrDefault(marker => marker.Parameter is null))
             ?? matches.FirstOrDefault();
+    }
+
+    // CR 711.2. The child is installed under its own symbol even when its bearer has no level counters.
+    internal static KeywordAbility? FindLevelBand(IEnumerable<IAbility> abilities, ICollection<IAbility> consumed,
+        Card card, int side, int minimum, int maximum, string keyword, int? value, string? parameter)
+    {
+        var gate = ObjectFilter.SourceHasCounters(CounterType.Level, minimum, maximum);
+        foreach (var grant in abilities.OfType<ConditionalSelfGrant>())
+            if (grant.IsUnderOwnSymbol && grant.CounterFilter == gate && ConstructedTriggers.FaceOfAbility(card, grant) == side
+                && grant.Ability is KeywordAbility marker && !consumed.Contains(marker) && IsOwn(marker, card, keyword)
+                && marker.Arg == value && (parameter is null || marker.Parameter == parameter))
+                return marker;
+        return null;
     }
 }

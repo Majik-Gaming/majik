@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
@@ -39,13 +40,13 @@ public sealed class WearTearValidationTests
     }
 
     private static LiveTable Table(string[] lands, string[] bobs) =>
-        LiveTable.Create(new Seat(Hand: ["Wear"], Battlefield: lands), new Seat(Battlefield: bobs));
+        LiveTable.Create(new Seat(Hand: ["Wear // Tear"], Battlefield: lands), new Seat(Battlefield: bobs));
 
     [Fact]
     public async Task Characteristics_EachHalfIsOfferedAtItsOwnCost_NeverAsOneSpell()
     {
         var t = Table(["Mountain", "Mountain", "Plains"], ["Mind Stone", "Blood Moon"]);
-        var card = t.In(t.Alice, ZoneType.Hand, "Wear");
+        var card = t.In(t.Alice, ZoneType.Hand, "Wear // Tear");
 
         var (seen, _) = await Play(t, card, null);
 
@@ -59,7 +60,7 @@ public sealed class WearTearValidationTests
     public async Task Characteristics_TwoPlains_OfferTearOnly()
     {
         var t = Table(["Plains", "Plains"], ["Mind Stone", "Blood Moon"]);
-        var card = t.In(t.Alice, ZoneType.Hand, "Wear");
+        var card = t.In(t.Alice, ZoneType.Hand, "Wear // Tear");
 
         var (seen, _) = await Play(t, card, null);
 
@@ -72,7 +73,7 @@ public sealed class WearTearValidationTests
     public async Task Wear_DestroysTheTargetArtifact_AndNotTheEnchantment()
     {
         var t = Table(["Mountain", "Mountain"], ["Mind Stone", "Blood Moon"]);
-        var card = t.In(t.Alice, ZoneType.Hand, "Wear");
+        var card = t.In(t.Alice, ZoneType.Hand, "Wear // Tear");
         var stone = t.In(t.Bob, ZoneType.Battlefield, "Mind Stone");
         var moon = t.In(t.Bob, ZoneType.Battlefield, "Blood Moon");
         t.PreferTargets.AddRange([moon.InstanceId, stone.InstanceId]);
@@ -90,7 +91,7 @@ public sealed class WearTearValidationTests
     public async Task Tear_DestroysTheTargetEnchantment_AndNotTheArtifact()
     {
         var t = Table(["Plains"], ["Mind Stone", "Blood Moon"]);
-        var card = t.In(t.Alice, ZoneType.Hand, "Wear");
+        var card = t.In(t.Alice, ZoneType.Hand, "Wear // Tear");
         var stone = t.In(t.Bob, ZoneType.Battlefield, "Mind Stone");
         var moon = t.In(t.Bob, ZoneType.Battlefield, "Blood Moon");
         t.PreferTargets.AddRange([stone.InstanceId, moon.InstanceId]);
@@ -109,7 +110,7 @@ public sealed class WearTearValidationTests
     public async Task EachHalf_NeedsALegalTarget_ToBeOffered()
     {
         var t = Table(["Mountain", "Mountain", "Plains"], ["Mind Stone"]);
-        var card = t.In(t.Alice, ZoneType.Hand, "Wear");
+        var card = t.In(t.Alice, ZoneType.Hand, "Wear // Tear");
 
         var (seen, _) = await Play(t, card, null);
 
@@ -120,10 +121,11 @@ public sealed class WearTearValidationTests
 
     [Fact]
     [Validates("Wear // Tear", 3)]
+    [ProvesKeywordMechanism(KeywordEnforcement.CastOption, "Wear // Tear", "Fuse")]
     public async Task Fuse_CastsBothHalvesForTheTotalCost()
     {
         var t = Table(["Mountain", "Mountain", "Plains"], ["Mind Stone", "Blood Moon"]);
-        var card = t.In(t.Alice, ZoneType.Hand, "Wear");
+        var card = t.In(t.Alice, ZoneType.Hand, "Wear // Tear");
         var stone = t.In(t.Bob, ZoneType.Battlefield, "Mind Stone");
         var moon = t.In(t.Bob, ZoneType.Battlefield, "Blood Moon");
         t.PreferTargets.AddRange([stone.InstanceId, moon.InstanceId]);
@@ -142,7 +144,7 @@ public sealed class WearTearValidationTests
     public async Task Fuse_IsNotOffered_WithoutTheTotalCost()
     {
         var t = Table(["Mountain", "Plains"], ["Mind Stone", "Blood Moon"]);
-        var card = t.In(t.Alice, ZoneType.Hand, "Wear");
+        var card = t.In(t.Alice, ZoneType.Hand, "Wear // Tear");
 
         var (seen, _) = await Play(t, card, null);
 
@@ -154,7 +156,7 @@ public sealed class WearTearValidationTests
     public async Task Characteristics_AnInstant_IsCastOnTheOpponentsTurn()
     {
         var t = Table(["Plains"], ["Blood Moon"]);
-        var card = t.In(t.Alice, ZoneType.Hand, "Wear");
+        var card = t.In(t.Alice, ZoneType.Hand, "Wear // Tear");
         var moon = t.In(t.Bob, ZoneType.Battlefield, "Blood Moon");
         t.PreferTargets.Add(moon.InstanceId);
         var castOnBobsTurn = false;

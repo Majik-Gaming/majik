@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// The combined card name "Push // Pull" is the <c>[CardName]</c> dispatch key
 /// (matching the embedded seed row), mirroring the two-face posture of
-/// <see cref="WearTearFactory"/> / <see cref="BoomBustFactory"/>. The card
+/// Wear // Tear / <see cref="BoomBustFactory"/>. The card
 /// SHAPE is materialised from the embedded JSON definition (<c>push-pull.json</c>)
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/>; each face's resolve-time
@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   carries the front (Push) face's {1}{W/B} cost — the engine's split-cast
 ///   plumbing selects the per-face cost when each face is cast; the printed
 ///   front cost is the natural default for the single combined object (same
-///   posture as <see cref="WearTearFactory"/> carrying the Wear cost). Colours
+///   posture as Wear // Tear carrying the Wear cost). Colours
 ///   W/B/R are unioned from a color indicator on the combined JSON so the
 ///   combined object reports the full split-card colour identity (CR 709.4).
 /// - <b>Push face</b> — destroy target tapped creature, delegated to

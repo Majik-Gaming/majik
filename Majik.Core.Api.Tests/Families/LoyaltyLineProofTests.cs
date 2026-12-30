@@ -16,18 +16,18 @@ public sealed class LoyaltyLineProofTests(ITestOutputHelper output)
 
     private static LoyaltyLineProof Proof() => new();
 
-    public static TheoryData<string> Readings()
+    public static TheoryData<string, string?> Readings()
     {
-        var data = new TheoryData<string>();
-        foreach (var reading in Proof().PoolReadings) data.Add(reading.Parameters);
+        var data = new TheoryData<string, string?>();
+        foreach (var reading in Proof().PoolReadings) data.Add(reading.Parameters, reading.Self);
         return data;
     }
 
     [Theory]
     [MemberData(nameof(Readings))]
     [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingPaysItsLoyaltyAndDoesWhatItSays(string parameters) =>
-        ProofRunner.For(Proof()).Baseline(new LineReading(LoyaltyLineFamily.FamilyName, parameters));
+    public Task Baseline_EveryReadingPaysItsLoyaltyAndDoesWhatItSays(string parameters, string? self) =>
+        ProofRunner.For(Proof()).Baseline(new LineReading(LoyaltyLineFamily.FamilyName, parameters, Self: self));
 
     [Trait("ReleaseCohortFiltered", "check")]
     [Fact]

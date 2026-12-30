@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "SanctumOfUgin", "name": "Sanctum of Ugin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Color", "value": "Colorless"},
+          "nth": null, "targetsAtCast": "None",
+          "manaValue": {"$type": "AtLeast", "value": 7}
+        },
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "SacrificeSelf", "printedReference": "this land"},
+          "then": {"$type": "SearchForLands",
+            "finds": {"$type": "And", "operands": [
+              {"$type": "Not", "a": {"$type": "Or", "operands": [
+                {"$type": "HasColor", "color": "White"},
+                {"$type": "HasColor", "color": "Blue"},
+                {"$type": "HasColor", "color": "Black"},
+                {"$type": "HasColor", "color": "Red"},
+                {"$type": "HasColor", "color": "Green"}
+              ]}},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "to": "IntoYourHand"
+          }
+        }
+      }
+    ]
+  }]}
+}

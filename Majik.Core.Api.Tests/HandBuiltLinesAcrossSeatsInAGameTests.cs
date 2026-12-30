@@ -208,7 +208,7 @@ public sealed class HandBuiltLinesAcrossSeatsInAGameTests
         (await t.CastAsync(t.Alice, bolt, t.Carol)).Should().BeTrue();
         await t.ResolveAsync();
         (t.Alice.LifeTotal, t.Bob.LifeTotal, t.Carol.LifeTotal).Should().Be((18, 18, 17));
-        seen!.Should().NotContain(p);
+        seen!.Should().Contain(p, "the resolving spell is still a source on the stack (CR 608.2n, 609.7a)");
     }
 
     /// <summary>CR 400.7 - a new object, not the chosen source.</summary>
@@ -344,5 +344,29 @@ public sealed class HandBuiltLinesAcrossSeatsInAGameTests
         (await t.CastAsync(t.Alice, p)).Should().BeTrue();
         await t.ResolveAsync();
         t.Players.Select(x => x.LifeTotal).Should().Equal(20, 19, 20, 20);
+    }
+
+    /// <summary>CR 609.7a. A face-up object in the command zone is a legal choice, even if it can't deal damage.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Palm_OffersFaceUpObjectsInTheCommandZoneAlongsideTheDamageSpell(int seats)
+    {
+        using var t = seats == 4 ? Four() : new TestGame(new(Deck: D), new(Deck: D));
+        var commander = t.Place(t.Bob, "Isamaru, Hound of Konda", ZoneType.Command);
+        var bolt = t.Place(t.Bob, "Lightning Bolt", ZoneType.Hand);
+        var palm = t.Place(t.Alice, "Deflecting Palm", ZoneType.Hand);
+        t.SetTurn(t.Bob);
+        t.AddMana(t.Bob, "R");
+        t.AddMana(t.Alice, "RW");
+        IReadOnlyList<ICard>? offered = null;
+        t.Script(t.Alice).QueueFromPile(cards => { offered = cards; return bolt; });
+
+        (await t.CastAsync(t.Bob, bolt, t.Alice)).Should().BeTrue();
+        (await t.CastAsync(t.Alice, palm)).Should().BeTrue();
+        await t.ResolveAsync();
+
+        offered.Should().Contain(commander);
+        (t.Alice.LifeTotal, t.Bob.LifeTotal).Should().Be((20, 17));
     }
 }

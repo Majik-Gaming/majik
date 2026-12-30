@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
-using Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
@@ -38,10 +37,13 @@ public class DeflectingPalmReentryTests : IDisposable
 
     // The shield on its own, taking any source: these tests are about the shield meeting its own rider, and a
     // source chosen as Palm resolves (CR 609.7) has its game in HandBuiltLinesInAGameTests.
-    private Card Shield(Player caster, string name = "Deflecting Palm", string rider = "bounce")
+    private Card Shield(Player caster, string name = "Deflecting Palm", bool gainLife = false)
     {
         var card = (Card)_game.Place(caster, name, ZoneType.Graveyard);
-        Bus.Register(DeflectingPalmFamilyTemplate.BuildShield(rider, caster, card));
+        Bus.Register(new PreventNextDamageFromChosenSourceShield(caster, source: card)
+        {
+            Aftermath = gainLife ? new PreventionAftermath.GainLife() : new PreventionAftermath.ReturnDamage(card),
+        });
         return card;
     }
 
@@ -80,6 +82,29 @@ public class DeflectingPalmReentryTests : IDisposable
         Shields.Should().Be(0, "the shield is used up");
         await BoltAsync(Alice, Alice);
         Alice.LifeTotal.Should().Be(14, "the next Bolt is not prevented: Palm says the next time");
+    }
+
+    [Fact]
+    public async Task ReturnDamageGoesToTheResolvingCopyControllerOnce()
+    {
+        await PalmAsync(Alice);
+        var bolt = _game.Place(Bob, "Lightning Bolt", ZoneType.Stack);
+        using var scope = DamageSourceScope.Enter(new Majik.Core.Spells.Spell(bolt, Carol));
+
+        DamageFunnel.Deal(Alice, 3, bolt, bus: Bus).Should().Be(0);
+        (Alice.LifeTotal, Bob.LifeTotal, Carol.LifeTotal).Should().Be((20, 20, 17));
+    }
+
+    [Fact]
+    public void ADirectShieldCallbackReceivesOnlyTheAmountItPrevented()
+    {
+        var callback = new List<int>();
+        Bus.Register(new PreventNextDamageFromChosenSourceShield(Alice, (amount, _) => callback.Add(amount)));
+
+        Bus.Apply(new DamageIntent(Bob, 4, TargetPlayer: Carol))!.Amount.Should().Be(4);
+        Bus.Apply(new DamageIntent(Bob, 3, TargetPlayer: Alice)).Should().BeNull();
+        Bus.Apply(new DamageIntent(Bob, 2, TargetPlayer: Alice))!.Amount.Should().Be(2);
+        callback.Should().Equal(3);
     }
 
     // CR 615.5, 614.5. Two shields: the second prevents the first one's rider damage, then deals its own.
@@ -324,9 +349,36 @@ public class DeflectingPalmReentryTests : IDisposable
         Alice.LifeTotal.Should().Be(20);
     }
 
-    // Resolve a template-bound spell already on the live stack, not a card newly built inside the copy.
+    // The source Palm named and the spell it was are the copy's own objects (CR 609.7a, 615.5).
     [Fact]
-    public async Task ATemplateShieldOnTheStackResolvesOnlyInTheCopy()
+    public async Task AWaitingPalmIsCopiedWithItsChosenSource()
+    {
+        var giant = _game.Place(Bob, "Hill Giant");
+        var palm = _game.Place(Alice, "Deflecting Palm", ZoneType.Hand);
+        _game.AddMana(Alice, "RW");
+        _game.Script(Alice).QueueFromPile(giant);
+        (await _game.CastAsync(Alice, palm)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        using (var copy = new GameCopy(_game))
+        {
+            var shield = copy.Services.Replacements.Registered<DamageIntent>()
+                .OfType<PreventNextDamageFromChosenSourceShield>().Should().ContainSingle().Subject;
+            var theirs = copy.Of(Bob).Zones.Battlefield.GetCards().Single();
+            shield.Chosen!.Card.Should().BeSameAs(theirs).And.NotBeSameAs(giant);
+            shield.Aftermath.Should().BeOfType<PreventionAftermath.ReturnDamage>().Which.RememberedSource!.Controller
+                .Should().BeSameAs(copy.Of(Alice));
+            using var scope = copy.Game.EnterScope();
+            DamageFunnel.Deal(copy.Of(Alice), 3, theirs).Should().Be(0);
+            (copy.Of(Alice).LifeTotal, copy.Of(Bob).LifeTotal).Should().Be((20, 17));
+        }
+
+        (Alice.LifeTotal, Bob.LifeTotal, Shields).Should().Be((20, 20, 1));
+    }
+
+    // Resolve a spell already on the live stack, not a card newly built inside the copy.
+    [Fact]
+    public async Task AShieldSpellOnTheStackResolvesOnlyInTheCopy()
     {
         var reverse = _game.Place(Alice, "Reverse Damage", ZoneType.Hand);
         _game.Place(Bob, "Grizzly Bears");
@@ -351,7 +403,7 @@ public class DeflectingPalmReentryTests : IDisposable
     {
         await PalmAsync(Alice);
         _game.SetTurn(Alice);
-        Shield(Alice, "Reverse Damage", "gain_life");
+        Shield(Alice, "Reverse Damage", gainLife: true);
         Shields.Should().Be(2);
         // The orders are offered in the order the shields were made.
         var pick = chosen == "Deflecting Palm" ? 0 : 1;
@@ -377,30 +429,16 @@ public class DeflectingPalmReentryTests : IDisposable
 
     // ── The class: every prevention whose rider deals damage ───────────────────────────────────────────────
 
-    // Reverse Damage and Honorable Passage are bound by the same template and shield as Palm.
     [Fact]
     public async Task ReverseDamage_ThenBoltYourself_PreventsOnce_AndGainsTheLifeOnce()
     {
         _game.SetTurn(Alice);
-        Shield(Alice, "Reverse Damage", "gain_life");
+        Shield(Alice, "Reverse Damage", gainLife: true);
         Shields.Should().Be(1);
 
         await BoltAsync(Alice, Alice);
 
         Alice.LifeTotal.Should().Be(23, "the Bolt's 3 is prevented and she gains 3 (CR 615.5)");
-        Shields.Should().Be(0);
-    }
-
-    [Fact]
-    public async Task HonorablePassage_ThenBoltYourself_PreventsOnce()
-    {
-        _game.SetTurn(Alice);
-        Shield(Alice, "Honorable Passage", "red_bounce");
-        Shields.Should().Be(1);
-
-        await BoltAsync(Alice, Alice);
-
-        Alice.LifeTotal.Should().Be(20, "the Bolt's damage is prevented; its red-source rider is a known gap of the template");
         Shields.Should().Be(0);
     }
 

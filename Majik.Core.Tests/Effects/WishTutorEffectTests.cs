@@ -34,6 +34,8 @@ public class WishTutorEffectTests
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
 
+    private static bool ArtifactCard(ICard card) => CurrentCharacteristics.HasType(card, CardType.Artifact);
+
     public WishTutorEffectTests() => AgentRegistry.Remove(_alice);
 
     [Fact]
@@ -52,7 +54,7 @@ public class WishTutorEffectTests
         _alice.Wishboard.AddCard(wurmcoil);
 
         var tutor = new WishTutorEffect(
-            WishTutorEffect.Predicates.ArtifactCard,
+            ArtifactCard,
             "an artifact card from outside the game");
 
         var picked = tutor.Resolve(_alice);
@@ -66,7 +68,7 @@ public class WishTutorEffectTests
     [Fact]
     public void Resolve_NoEligibleCard_EmptyWishboard_NoOp()
     {
-        var tutor = new WishTutorEffect(WishTutorEffect.Predicates.ArtifactCard);
+        var tutor = new WishTutorEffect(ArtifactCard);
 
         var picked = tutor.Resolve(_alice);
 
@@ -82,7 +84,7 @@ public class WishTutorEffectTests
         var bolt = new Instant("Lightning Bolt", "{R}") { Owner = _alice };
         _alice.Wishboard.AddCard(bolt);
 
-        var tutor = new WishTutorEffect(WishTutorEffect.Predicates.ArtifactCard);
+        var tutor = new WishTutorEffect(ArtifactCard);
 
         var picked = tutor.Resolve(_alice);
 
@@ -101,7 +103,7 @@ public class WishTutorEffectTests
         agent.QueueFromPile((ICard?)null); // decline
         AgentRegistry.Set(_alice, agent);
 
-        var tutor = new WishTutorEffect(WishTutorEffect.Predicates.ArtifactCard);
+        var tutor = new WishTutorEffect(ArtifactCard);
 
         var picked = tutor.Resolve(_alice);
 
@@ -123,7 +125,7 @@ public class WishTutorEffectTests
         agent.QueueFromPile(candidates => candidates.Last());
         AgentRegistry.Set(_alice, agent);
 
-        var tutor = new WishTutorEffect(WishTutorEffect.Predicates.ArtifactCard);
+        var tutor = new WishTutorEffect(ArtifactCard);
 
         var picked = tutor.Resolve(_alice);
 
@@ -151,7 +153,7 @@ public class WishTutorEffectTests
         });
         AgentRegistry.Set(_alice, agent);
 
-        var tutor = new WishTutorEffect(WishTutorEffect.Predicates.ArtifactCard);
+        var tutor = new WishTutorEffect(ArtifactCard);
         tutor.Resolve(_alice);
 
         observedCandidates.Should().NotBeNull();
@@ -193,7 +195,7 @@ public class WishTutorEffectTests
         agent.QueueFromPile(_ => ghostCard); // not in candidates
         AgentRegistry.Set(_alice, agent);
 
-        var tutor = new WishTutorEffect(WishTutorEffect.Predicates.ArtifactCard);
+        var tutor = new WishTutorEffect(ArtifactCard);
         var picked = tutor.Resolve(_alice);
 
         picked.Should().BeNull("an illegal pick of a may choice takes nothing");
@@ -207,7 +209,7 @@ public class WishTutorEffectTests
         var solRing = new Artifact("Sol Ring", "{1}") { Owner = _alice };
         _alice.Wishboard.AddCard(solRing);
 
-        var effect = new WishTutorEffect(WishTutorEffect.Predicates.ArtifactCard)
+        var effect = new WishTutorEffect(ArtifactCard)
             .AsEffect(_alice);
 
         effect.Execute();
@@ -240,7 +242,7 @@ public class WishTutorEffectTests
                 return Task.FromResult<ICard?>(cands[1]);
             });
 
-        var tutor = new WishTutorEffect(WishTutorEffect.Predicates.ArtifactCard);
+        var tutor = new WishTutorEffect(ArtifactCard);
         var picked = await tutor.ResolveAsync(_alice, Majik.Core.Decisions.AgentDecisions.Of(agent.Object), game: null);
 
         picked.Should().BeSameAs(wurmcoil, "the agent's pick must be honoured, not candidates[0]");
@@ -264,7 +266,7 @@ public class WishTutorEffectTests
         var agent = new ScriptedAgent();
         agent.QueueFromPile(cands => cands.Last()); // pick the second
 
-        var effect = new WishTutorEffect(WishTutorEffect.Predicates.ArtifactCard)
+        var effect = new WishTutorEffect(ArtifactCard)
             .AsEffect(_alice);
 
         var rc = ResolutionContext.For(_alice, agent, game: null, chosenTargets: null);

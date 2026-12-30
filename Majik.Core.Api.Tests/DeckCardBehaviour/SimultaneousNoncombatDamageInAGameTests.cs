@@ -157,6 +157,73 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
 
     // ── Triggers and recipients see all of it (CR 120.4, 603.2) ─────────
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LinkedDamageAffectsBothTargetsBeforePublishingEitherHit(bool fourSeats)
+    {
+        var extra = fourSeats ? new TestSeat() : null;
+        using var game = new TestGame(carol: extra, dave: extra);
+        var wall = Wall(game, game.Bob);
+        var seen = new List<(int, int)>();
+        game.Services.EventBus.Subscribe<DamageDealtEvent>(_ => seen.Add((game.Bob.LifeTotal, wall.MarkedDamage)));
+
+        await CastAsync(game, game.Alice, "Searing Blaze", "{R}{R}", game.Bob, wall);
+        await game.ResolveAsync();
+
+        Assert.Equal([(19, 1), (19, 1)], seen);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LinkedCreatureUsesTheWalkersControllerWhenTheWalkerLeavesOrPhasesOut(bool phasesOut)
+    {
+        using var game = new TestGame();
+        var walker = (Permanent)await game.EnterAsync(game.Alice, "Karn Liberated");
+        var wall = Wall(game, game.Bob);
+        using (game.Game.EnterScope())
+            game.Services.Effects.Register(ControlEffects.Gain(walker, game.Bob));
+        await CastAsync(game, game.Alice, "Searing Blaze", "{R}{R}", walker, wall);
+        if (phasesOut) await CastAsync(game, game.Bob, "Clever Concealment", "{2}{W}{W}", walker);
+        else await CastAsync(game, game.Alice, "Beast Within", "{2}{G}", walker);
+        await game.ResolveAsync();
+
+        Assert.False(walker.IsPresentOnBattlefield);
+        Assert.Equal(phasesOut ? ZoneType.Battlefield : ZoneType.Graveyard, walker.Zone);
+        Assert.Equal(1, wall.MarkedDamage);
+    }
+
+    [Fact]
+    public async Task LinkedCreatureBecomesIllegalWhenThePlaneswalkerChangesController()
+    {
+        using var game = new TestGame();
+        var walker = (Permanent)await game.EnterAsync(game.Bob, "Karn Liberated");
+        var wall = Wall(game, game.Bob);
+        var loyalty = walker.GetEffectiveLoyalty();
+        await CastAsync(game, game.Alice, "Searing Blaze", "{R}{R}", walker, wall);
+        using (game.Game.EnterScope())
+            game.Services.Effects.Register(ControlEffects.Gain(walker, game.Alice));
+        await game.ResolveAsync();
+
+        Assert.Equal(loyalty - 1, walker.GetEffectiveLoyalty());
+        Assert.Equal(0, wall.MarkedDamage);
+    }
+
+    [Fact]
+    public async Task LinkedCreaturePhasingOutDoesNotStopDamageToThePlayer()
+    {
+        using var game = new TestGame();
+        var wall = Wall(game, game.Bob);
+        await CastAsync(game, game.Alice, "Searing Blaze", "{R}{R}", game.Bob, wall);
+        await CastAsync(game, game.Bob, "Clever Concealment", "{2}{W}{W}", wall);
+        await game.ResolveAsync();
+
+        Assert.False(wall.IsPresentOnBattlefield);
+        Assert.Equal(0, wall.MarkedDamage);
+        Assert.Equal(19, game.Bob.LifeTotal);
+    }
+
     [Fact]
     public async Task AtTheFirstDamageEvent_EveryCreatureHasBeenDealtItsDamage()
     {
@@ -445,19 +512,55 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
         Assert.Equal([(mine, 4), (bobs, 4)], hits.Select(h => ((Permanent)h.TargetCard!, h.Amount)));
     }
 
-    private static GameFacade Position()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task LinkedDamageRespectsDeparturesDuringReplacementOrdering(int departingSeat)
     {
         var table = LiveTable.Create(
-            // Bob orders Furnace against Soul-Scar Mage: two -1/-1 counters, or four.
-            new Seat(Battlefield: ["Mountain", "Mountain", "Furnace of Rath", "Soul-Scar Mage"]),
-            new Seat(Battlefield: ["Wall of Stone"]));
-        table.StartInHand(table.Alice, table.Facade.Game.CreateCard(table.Alice, "Pyroclasm"));
-        return table.Facade;
+            new Seat(Hand: ["Searing Blaze"], Battlefield: ["Mountain", "Mountain", "Furnace of Rath"]),
+            new Seat(Battlefield: ["Wall of Stone"]), new Seat(), new Seat());
+        using var game = table.Facade;
+        var wall = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Wall of Stone");
+        var blaze = table.In(table.Alice, ZoneType.Hand, "Searing Blaze");
+        game.Game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(wall, 1));
+        table.TargetOrder.Enqueue(table.Bob.Id);
+        table.TargetOrder.Enqueue(wall.InstanceId);
+        var hits = new List<DamageDealtEvent>();
+        game.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
+        Task? departure = null;
+        table.CancelPrompt = prompt =>
+        {
+            if (departure is not null || prompt.ModeOptions is null) return false;
+            Assert.Empty(hits);
+            departure = game.ConcedeAsync(game.Seats[departingSeat].Id);
+            return true;
+        };
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(blaze))).WaitAsync(HangGuard.Bound);
+        await Assert.IsAssignableFrom<Task>(departure).WaitAsync(HangGuard.Bound);
+        Assert.Empty(table.Problems);
+        if (departingSeat == 2)
+            Assert.Equal(2, Assert.Single(hits, hit => hit.TargetPlayer == table.Bob).Amount);
+        else
+            Assert.Empty(hits);
     }
 
-    [Fact]
-    public async Task SavingAtTheReplacementQuestion_ResumesTheWholeEventExactlyOnce()
+    [Theory]
+    [InlineData("Pyroclasm", 2)]
+    [InlineData("Searing Blaze", 2)]
+    [InlineData("Searing Blaze", 4)]
+    public async Task SavingAtTheReplacementQuestion_ResumesTheWholeEventExactlyOnce(string name, int seats)
     {
+        GameFacade Position()
+        {
+            // Bob orders Furnace against Soul-Scar Mage for the damage to the Wall.
+            var caster = new Seat(Hand: [name], Battlefield: ["Mountain", "Mountain", "Furnace of Rath", "Soul-Scar Mage"]);
+            var recipient = new Seat(Battlefield: ["Wall of Stone"]);
+            return (seats == 4 ? LiveTable.Create(caster, recipient, new Seat(), new Seat()) : LiveTable.Create(caster, recipient)).Facade;
+        }
+
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         using var live = Position();
         var prompts = Channel.CreateUnbounded<PromptDto>();
@@ -467,9 +570,14 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
         PromptDto prompt;
         while (true)
         {
-            prompt = await Next(prompts);
+            var next = Next(prompts);
+            Assert.Same(next, await Task.WhenAny(next, live.FullGameTask!));
+            prompt = await next;
             if (prompt.ModeOptions is not null) break;
-            GameCommand command = prompt.LegalActions?.CastableCardIds.Contains(spell.InstanceId) == true
+            GameCommand command = prompt.TargetsView is not null
+                ? new ChooseTargetsCommand(prompt.PlayerCandidates?.Any(candidate => candidate.Id == live.Bob.Id) == true
+                    ? [live.Bob.Id] : [Wall(live).InstanceId])
+                : prompt.LegalActions?.CastableCardIds.Contains(spell.InstanceId) == true
                 ? LiveTable.Cast(spell)
                 : prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
                 : prompt.ExpectedKinds.Contains(nameof(DeclareAttackersCommand)) ? new DeclareAttackersCommand([])
@@ -487,15 +595,28 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
         PromptDto restored;
         do { restored = await Next(replayPrompts); } while (restored.ModeOptions is null);
         Assert.Equal(prompt.ModeOptions, restored.ModeOptions);
+        List<(Guid Recipient, int Amount)>? expected = null;
         foreach (var (game, queue) in new[] { (live, prompts), (replay, replayPrompts) })
         {
             var hits = new List<DamageDealtEvent>();
             game.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
             await game.SubmitAsync(new ChooseModeCommand(0) { PlayerId = game.Bob.Id }).WaitAsync(HangGuard.Bound);
             Assert.Contains(nameof(PassPriorityCommand), (await Next(queue)).ExpectedKinds);
-            // The Mage's own damage; the Wall got counters instead.
-            Assert.Equal("Soul-Scar Mage", Assert.Single(hits).TargetCard!.Name);
-            Assert.Contains(Wall(game).Counters.Count(CounterType.MinusOneMinusOne), new[] { 2, 4 });
+            var hit = Assert.Single(hits);
+            if (name == "Searing Blaze")
+            {
+                Assert.Same(game.Bob, hit.TargetPlayer);
+                Assert.Equal(2, hit.Amount);
+                Assert.Contains(Wall(game).Counters.Count(CounterType.MinusOneMinusOne), new[] { 1, 2 });
+            }
+            else
+            {
+                Assert.Equal("Soul-Scar Mage", hit.TargetCard!.Name);
+                Assert.Contains(Wall(game).Counters.Count(CounterType.MinusOneMinusOne), new[] { 2, 4 });
+            }
+            List<(Guid, int)> actual = [(hit.TargetInstanceId, hit.Amount)];
+            if (expected is null) expected = actual;
+            else Assert.Equal(expected, actual);
         }
         Assert.Equal(Fingerprint(live.Game), Fingerprint(replay.Game));
 

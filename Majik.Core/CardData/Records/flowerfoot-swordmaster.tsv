@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flowerfoot Swordmaster	hash	2119f47b97af71b2	
+Flowerfoot Swordmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Mouse Soldier 1/2
+Flowerfoot Swordmaster	1	family:printed-offspring({2})	Offspring {2}
+Flowerfoot Swordmaster	2	family:triggered(watched-event;Valiant — Whenever ~ becomes the target of a spell or ability you control for the first time each turn^ Mice you control get +1/+0 until end of turn.)	Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn, Mice you control get +1/+0 until end of turn.

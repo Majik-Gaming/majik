@@ -33,6 +33,18 @@ public sealed partial class NewCardDefinitionGuardTests(ITestOutputHelper output
     }
 
     [Fact]
+    public void ALevelerIsReadOnTheSuppliedRow()
+    {
+        const string name = "Joraga Treespeaker";
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var renamed = new RenamedCard(row);
+        var expected = DefinitionText.Write(DefinitionGenerator.ClassName(name), NamedCardFactory.DeclaredDefinitionOf(name)!);
+        Assert.Null(EmbeddedCardRepository.Shared.GetByName(renamed.Row.Name));
+        Assert.Empty(Differences(name, DefinitionGenerator.Generate(renamed.Row),
+            generated => renamed.RestoreData(generated, DefinitionGenerator.ClassName(name)), expected));
+    }
+
+    [Fact]
     public void GeneratedDefinitionsAreIndependentOfTheCardName()
     {
         var cards = Fixture.Cards;
