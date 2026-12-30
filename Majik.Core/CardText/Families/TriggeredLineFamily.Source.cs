@@ -75,6 +75,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.EntersOrAttacksSelf t => t.PrintedReference,
         TriggerDef.AttacksOrBlocksSelf t => t.PrintedReference,
         TriggerDef.CombatDamageSelf t => t.PrintedReference,
+        TriggerDef.CombatDamageCreatureSelf t => t.PrintedReference,
         TriggerDef.ObjectEnters { PrintedReference: { } reference } => reference,
         TriggerDef.ObjectLeaves { PrintedReference: { } reference } => reference,
         _ => frame.When.PrintedSourceReference ?? frame.Effect.SelfWords,
@@ -197,6 +198,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.ObjectEnters t => ObjectEnters(t, writer),
         TriggerDef.CombatDamageSelf t => $"new TriggerDef.CombatDamageSelf(TriggerPlayer.{t.To}"
             + (t.PrintedReference is null ? ")" : $", {writer.Self(t.PrintedReference)})"),
+        TriggerDef.CombatDamageCreatureSelf t => "new TriggerDef.CombatDamageCreatureSelf("
+            + (t.PrintedReference is null ? ")" : $"{writer.Self(t.PrintedReference)})"),
         TriggerDef.AttachedCreatureHitsAPlayer t => $"new TriggerDef.AttachedCreatureHitsAPlayer(Attachment.{t.Attachment})",
         TriggerDef.YourCreatureSubtypeHitsAPlayer t => writer.Using("Majik.Core.Cards.Types",
             $"new TriggerDef.YourCreatureSubtypeHitsAPlayer(CardSubtype.{t.Subtype})"),
