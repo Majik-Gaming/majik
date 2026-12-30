@@ -261,8 +261,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     private const string OtherPlayerCycles = "Whenever a player cycles a card";
 
-    private const string EntersAndDraws = @"When ~ enters and whenever "
-        + @"(?:an opponent draws a card except the first one they draw in each of their draw steps|you draw your third card each turn)";
+    private const string EntersAndJoined = @"When ~ enters and whenever "
+        + @"(?:an opponent draws a card except the first one they draw in each of their draw steps|you draw your third card each turn"
+        + @"|you cast [^,]+? spell(?: with mana value [^,]+)?)";
 
     [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters or is put into a graveyard from the battlefield|enters(?: untapped)?|attacks for the first time each turn|attacks|dies"
         + @"|is put into a graveyard from the battlefield"
@@ -272,9 +273,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|" + LifeGainEventGame.Head
         + @"|" + GraveyardDepartureEventGame.Head
         + @"|" + TriggeredLineGames.SacrificeHead + @"[^,]+"
-        + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+)?"
+        + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+| with mana value [^,]+)?"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card(?: except the first one they draw in each of their draw steps)?|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
-        + @"|" + EntersAndDraws
+        + @"|" + EntersAndJoined
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
         + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
@@ -1090,7 +1091,12 @@ internal static partial class TriggeredLineGames
         {
             case "When ~ enters" or "When ~ enters untapped":
                 return;
-            case var joined when joined.StartsWith("When ~ enters and whenever ", StringComparison.Ordinal):
+            // CR 603.2: the entry was played above; the same ability triggers again for the other event.
+            case var joined when joined.StartsWith(EntersAndWhenever + "you cast ", StringComparison.Ordinal):
+                var second = words with { Trigger = "Whenever " + joined[EntersAndWhenever.Length..] };
+                await Cast(game, you, you, second, bearer, board, sourceLeaves);
+                return;
+            case var joined when joined.StartsWith(EntersAndWhenever, StringComparison.Ordinal):
                 await DrawsAfterEntry(game, you, foe, words, bearer, board, sourceLeaves);
                 return;
             case AttachedAttackEventGame.Equipped or AttachedAttackEventGame.Enchanted:
@@ -1178,6 +1184,8 @@ internal static partial class TriggeredLineGames
                 return;
         }
     }
+
+    private const string EntersAndWhenever = "When ~ enters and whenever ";
 
     // CR 603.2c: a creature card of the controller's leaves their graveyard.
     private static void LeaveGraveyard(TestGame game, Player you)
@@ -1299,7 +1307,11 @@ internal static partial class TriggeredLineGames
         }
 
         if (NoManaSpentConditionGame.IsWording(words.If)) match = match with { Cost = "{0}", Pool = null };
+        // CR 603.2: the number of counters is the one the source has as the spell is cast.
+        if (words.Trigger.EndsWith("counters on ~", StringComparison.Ordinal))
+            source.Counters.Add(CounterType.Charge, CastSpells.CountersForManaValue);
         var card = CastSpells.Hold(game, caster, match);
+        var countered = game.Record<Majik.Core.Domain.DomainEvents.SpellCounteredEvent>();
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var libraryTop = words.Own is ThatPlayerDrawEffectGame
             ? caster.Zones.Library.GetCards().Take(ThatPlayerDrawEffectGame.Cards(words.OwnWords!)).ToArray()
@@ -1334,7 +1346,12 @@ internal static partial class TriggeredLineGames
             before = Look(game, words, source, you, targets, [], board);
             game.Script(caster).QueuePriorityAt(step, _ =>
             {
-                card.Zone.Should().Be(ZoneType.Stack, "the trigger resolves over the spell that caused it");
+                // An instant reaches the graveyard either way, so the counter itself is asked for.
+                if (words.Own is CounterCastEffectGame)
+                    countered.Should().ContainSingle("the spell that caused it is countered (CR 701.6a)")
+                        .Which.CounteredSpell.Card.Should().BeSameAs(card);
+                else
+                    card.Zone.Should().Be(ZoneType.Stack, "the trigger resolves over the spell that caused it");
                 after = Capture(game, words);
                 return PriorityAction.Pass;
             });

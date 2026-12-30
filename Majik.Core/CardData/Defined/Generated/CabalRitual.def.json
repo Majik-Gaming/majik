@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CabalRitual", "name": "Cabal Ritual",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "InsteadIf",
+      "if": {"$type": "GraveyardCount",
+        "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Graveyard"
+        }},
+        "comparison": "AtLeast", "count": 7
+      },
+      "usually": {"$type": "AddFixedMana", "mana": "{B}{B}{B}"},
+      "instead": {"$type": "AddFixedMana", "mana": "{B}{B}{B}{B}{B}"}
+    }}
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "EtheriumSpinner", "name": "Etherium Spinner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Human", "Wizard"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+        "manaValue": {"$type": "AtLeast", "value": 4}
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Thopter"], "keywords": ["Flying"], "extraTypes": ["Artifact"]
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tribute to the Wild	hash	8426f0dff8ff8769	
+Tribute to the Wild	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Tribute to the Wild	1	family:spell-instruction(opponents-sacrifice-nontoken;each opponent sacrifices an artifact or enchantment of their choice)	Each opponent sacrifices an artifact or enchantment of their choice.

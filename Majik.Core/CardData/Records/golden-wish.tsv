@@ -1,0 +1,4 @@
+card	line	proved by	text
+Golden Wish	hash	682a9e3c686edb3a	
+Golden Wish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Sorcery
+Golden Wish	1	family:ordered-steps-spell(you may reveal an artifact or enchantment card you own from outside the game and put it into your hand. Exile Golden Wish)	You may reveal an artifact or enchantment card you own from outside the game and put it into your hand. Exile Golden Wish.

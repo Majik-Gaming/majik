@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kulrath Mystic	hash	4db907d35d021d4f	
+Kulrath Mystic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Elemental Wizard 2/4
+Kulrath Mystic	1	family:triggered(watched-event;Whenever you cast a spell with mana value 4 or greater^ ~ gets +2/+0 and gains vigilance until end of turn.)	Whenever you cast a spell with mana value 4 or greater, this creature gets +2/+0 and gains vigilance until end of turn.

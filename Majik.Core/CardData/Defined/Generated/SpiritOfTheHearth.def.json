@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SpiritOfTheHearth", "name": "Spirit of the Hearth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Cat", "Spirit"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "PlayerKeywordDef", "given": "Hexproof"}]
+  }]}
+}

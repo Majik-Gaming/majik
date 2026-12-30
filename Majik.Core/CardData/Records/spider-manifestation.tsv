@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spider Manifestation	hash	22f65244caeb6127	
+Spider Manifestation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R/G} Creature — Spider Avatar 2/2
+Spider Manifestation	1	family:combat-keyword(reach)	Reach
+Spider Manifestation	2	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.
+Spider Manifestation	3	family:triggered(watched-event;Whenever you cast a spell with mana value 4 or greater^ untap ~.)	Whenever you cast a spell with mana value 4 or greater, untap this creature.

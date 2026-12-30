@@ -1,3 +1,4 @@
+using System.Globalization;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 
@@ -15,6 +16,11 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     private const string Targets = " that targets ";
     private static readonly TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount CountTargets = new();
     private const string EachTurn = " each turn";
+    private const string WithManaValue = " spell with mana value ";
+    private const string OrGreater = " or greater";
+    private const string OrLess = " or less";
+    private const string EqualToCounters = "equal to the number of ";
+    private const string CountersOn = " counters on ";
     private static readonly string[] Ordinals = ["first", "second", "third", "fourth"];
 
     public string Id => "trigger.spell-cast";
@@ -29,6 +35,15 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
         var ordinal = text.EndsWith(EachTurn, StringComparison.Ordinal);
         if (ordinal) text = text[..^EachTurn.Length];
         TriggerDef.SpellCast.AnnouncedTargetTest? targets = null;
+        if (text.IndexOf(WithManaValue, StringComparison.Ordinal) is >= 0 and var bound)
+        {
+            // CR 202.3, 601.2i. The test stands after "spell"; no line adds an ordinal or a target test to it.
+            var test = ReadManaValue(text[(bound + WithManaValue.Length)..].ToString(), phrase);
+            var untested = text[..(bound + Suffix.Length)].ToString();
+            return !ordinal && test is not null && Read(phrase with { Text = untested }, grammar) is { Nth: null } cast
+                && cast.TargetsAtCast is TriggerDef.SpellCast.AnnouncedTargetTest.None
+                    ? cast with { ManaValue = test } : null;
+        }
         if (text.EndsWith(WithTargets, StringComparison.Ordinal))
         {
             targets = CountTargets;
@@ -63,6 +78,47 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             ? targets is null ? new(who, filter) : new(who, filter, null, targets)
             : null;
     }
+
+    private static TriggerDef.SpellCast.ManaValueTest? ReadManaValue(string words, Phrase phrase)
+    {
+        if (words.StartsWith(EqualToCounters, StringComparison.Ordinal))
+        {
+            var at = words.IndexOf(CountersOn, StringComparison.Ordinal);
+            if (at < EqualToCounters.Length) return null;
+            var self = words[(at + CountersOn.Length)..];
+            return CounterWords.Of(words[EqualToCounters.Length..at]) is { } counter
+                && SelfReference.IsWholeReference(self, phrase.Card)
+                    ? new TriggerDef.SpellCast.ManaValueTest.EqualsCounters(counter.Counter, self) : null;
+        }
+
+        var greater = words.EndsWith(OrGreater, StringComparison.Ordinal);
+        if (!greater && !words.EndsWith(OrLess, StringComparison.Ordinal)) return null;
+        var number = words.AsSpan()[..^(greater ? OrGreater : OrLess).Length];
+        if (!int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var value)
+            || !number.SequenceEqual(value.ToString(CultureInfo.InvariantCulture))) return null;
+        return greater ? new TriggerDef.SpellCast.ManaValueTest.AtLeast(value) : new TriggerDef.SpellCast.ManaValueTest.AtMost(value);
+    }
+
+    private static string PrintManaValue(TriggerDef.SpellCast.ManaValueTest? test) => test switch
+    {
+        null => "",
+        TriggerDef.SpellCast.ManaValueTest.AtLeast least => $" with mana value {least.Value}{OrGreater}",
+        TriggerDef.SpellCast.ManaValueTest.AtMost most => $" with mana value {most.Value}{OrLess}",
+        TriggerDef.SpellCast.ManaValueTest.EqualsCounters counters =>
+            $" with mana value {EqualToCounters}{CounterWords.Of(counters.Counter)!.Word}{CountersOn}{counters.PrintedReference}",
+        _ => throw new InvalidOperationException($"No words for the mana value test {test}."),
+    };
+
+    private static string? SourceOf(TriggerDef.SpellCast.ManaValueTest test, DefinitionSourceWriter writer) => test switch
+    {
+        TriggerDef.SpellCast.ManaValueTest.AtLeast least => $"new TriggerDef.SpellCast.ManaValueTest.AtLeast({least.Value})",
+        TriggerDef.SpellCast.ManaValueTest.AtMost most => $"new TriggerDef.SpellCast.ManaValueTest.AtMost({most.Value})",
+        TriggerDef.SpellCast.ManaValueTest.EqualsCounters counters =>
+            "new TriggerDef.SpellCast.ManaValueTest.EqualsCounters("
+                + writer.Using("Majik.Core.Counters", $"new CounterType({DefinitionLiterals.Literal(counters.Counter.Name)})")
+                + $", {writer.Self(counters.PrintedReference)})",
+        _ => null,
+    };
 
     private static string Possessive(TriggerPlayer who) => who == TriggerPlayer.You ? "your " : "their ";
 
@@ -169,7 +225,9 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
                 + $"TriggerDef.SpellCast.TargetCardinality.{matching.Cardinality}, {source}))";
         }
         var nth = cast.Nth is { } n ? $", {n}" : "";
-        return $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}{nth})";
+        var made = $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}{nth})";
+        if (cast.ManaValue is not { } test) return made;
+        return SourceOf(test, writer) is { } bound ? $"{made} {{ ManaValue = {bound} }}" : null;
     }
 
     internal static string WordsOf(TriggerDef.SpellCast node)
@@ -192,8 +250,9 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             TriggerDef.SpellCast.AnnouncedTargetTest.Matching matching => Targets + CastTargetPhrase.Print(matching),
             _ => "",
         };
-        if (node.Spell is null) return $"{caster}a{Suffix}{targetWords}";
+        var tail = targetWords + PrintManaValue(node.ManaValue);
+        if (node.Spell is null) return $"{caster}a{Suffix}{tail}";
         var words = PrintKind(node.Spell);
-        return $"{caster}{LineText.Article(words)} {words}{Suffix}{targetWords}";
+        return $"{caster}{LineText.Article(words)} {words}{Suffix}{tail}";
     }
 }

@@ -329,4 +329,7 @@ public enum DecisionReason
 
     /// <summary>CR 702.144a — whether to copy a demonstrated spell and give an opponent a copy.</summary>
     Demonstrate,
+
+    /// <summary>CR 103.6 — the order of a player's own opening-hand actions.</summary>
+    OpeningHandOrder,
 }

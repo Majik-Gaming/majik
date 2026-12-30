@@ -48,6 +48,9 @@ public abstract partial record EffectDef
             return count > 0 ? new(TokenFactory.PredefinedSpec(Token), count, Tapped) : null;
         }
 
+        internal override string? CastInstructionOnStack(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Creator is null && Count is QuantityDef.Fixed { Value: 1 } ? OptionalQuestion(targets) : null;
+
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Investigate && targets.Count == 0 ? "investigate" : null;
 

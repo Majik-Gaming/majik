@@ -86,7 +86,7 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Then?.ReadsCastSpellPower == true || Otherwise?.ReadsCastSpellPower == true;
 
-        internal override bool CopiesTriggeringCast => Then?.CopiesTriggeringCast == true || Otherwise?.CopiesTriggeringCast == true;
+        internal override bool NamesTriggeringCast => Then?.NamesTriggeringCast == true || Otherwise?.NamesTriggeringCast == true;
 
         internal override TriggerOffer EventAmountNeeds => (Then?.EventAmountNeeds ?? TriggerOffer.None)
             | (Otherwise?.EventAmountNeeds ?? TriggerOffer.None)
@@ -115,7 +115,7 @@ public abstract partial record EffectDef
         internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) =>
             Write(writer, InCast(Then, writer), InCast(Otherwise, writer));
 
-        private static string? InCast(EffectDef? arm, DefinitionSourceWriter writer) => arm?.CopiesTriggeringCast == true
+        private static string? InCast(EffectDef? arm, DefinitionSourceWriter writer) => arm?.NamesTriggeringCast == true
             ? arm.SourceInCastTrigger(writer) : arm?.SourceIn(writer);
 
         private string? Write(DefinitionSourceWriter writer, string? then, string? otherwise)

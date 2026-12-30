@@ -884,25 +884,62 @@ public sealed class ConstructedTriggerTests
             .Build(card, card.Owner!), "the effect differs");
     });
 
+    // CR 603.2: "enters and whenever you cast" is one ability with two events, and the line is unproved without it.
+    [Fact]
+    public void TheOneRegistrationOfATwoEventLineGoneLeavesItUnproved() => Visit(Beanstalk, (row, card, record) =>
+    {
+        ConstructedTriggers.Own(card).Should().ContainSingle();
+        Check(row, card, record).Problems.Should().BeEmpty();
+        Check(row, card, record, triggers: []).Problems.Should().NotBeEmpty();
+    });
+
+    // CR 603.2. No pool card still installs one registration per event. Split the line only in this
+    // fixture so replay must still find a game that depends on each half independently.
+    private static IDisposable SplitEntryAndCast() => DefinitionBuild.Altering(definition =>
+        {
+            if (definition.Name != Beanstalk) return definition;
+            var face = definition.Faces.Single();
+            var ability = Assert.IsType<TriggeredAbilityDef>(face.Abilities.Single());
+            var joined = Assert.IsType<TriggerDef.EntersOrWatched>(ability.When);
+            var parts = Seq.Of<Layers.AbilityDef>(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), ability.Effect),
+                new TriggeredAbilityDef(joined.Watched, ability.Effect));
+            return new CardDefinition(definition.Name, definition.Layout, Seq.Of(new FaceDef(face.Printed, parts)));
+        });
+
+    [Fact]
+    public async Task NeedsBothEntryAndCastRegistrations()
+    {
+        // ProofCases runs each replay on a fresh flow, so the fixture belongs inside the game too.
+        using var split = SplitEntryAndCast();
+        await new Families.SpellCastValueTriggersInAGameTests().Beanstalk_DrawsAsItEntersAndForEachBigSpellOfItsController();
+    }
+
     [Theory]
     [InlineData(typeof(CardMovedEvent), "Enters")]
     [InlineData(typeof(SpellCastEvent), "Casts")]
-    public void EitherRegistrationOfATwoEventLineGoneLeavesItUnproved(Type gone, string verb) =>
-        Visit(Beanstalk, (row, card, record) =>
+    public void EitherRegistrationOfATwoEventLineGoneLeavesItUnproved(Type gone, string verb)
     {
+        using var split = SplitEntryAndCast();
+        using var game = new TestGame();
+        var row = EmbeddedCardRepository.Shared.GetByName(Beanstalk)!;
+        var card = (Card)game.Place(game.Alice, Beanstalk);
         var sites = ActivationReplay.Sites(card).ToArray();
-        var lines = Check(row, card, record).Replay;
-        var replay = new ActivationReplay();
-
-        replay.Match(Beanstalk, lines, sites.ToDictionary(s => s.Site, s => s.Paragraph), new HashSet<ActivationSite>())
+        sites.Should().HaveCount(2);
+        var method = typeof(ConstructedTriggerTests).GetMethod(nameof(NeedsBothEntryAndCastRegistrations))!;
+        var claim = new LineProofClaim($"{method.DeclaringType!.Name}.{method.Name}", [], Method: method);
+        var text = PrintedLines.Of(row).Single(line => line.Number == 1).Text;
+        var line = new ReplayLine(1, text, 0, new FaceParagraph(1, text), [claim.Test], Triggered: true,
+            Events: Assert.IsType<LineEvents>(LineEvents.Of(SelfReference.Normalise(text, row))));
+        var replay = new ActivationReplay(claims: new[] { claim }.ToLookup(_ => (Beanstalk, 1)));
+        replay.Match(Beanstalk, [line], sites.ToDictionary(s => s.Site, s => s.Paragraph), new HashSet<ActivationSite>())
             .Problems.Should().BeEmpty();
-        var (matched, problems) = replay.Match(Beanstalk, lines,
+        var (matched, problems) = replay.Match(Beanstalk, [line],
             sites.Where(s => ((TriggeredAbility)s.Ability).Condition.EventType != gone).ToDictionary(s => s.Site, s => s.Paragraph),
             new HashSet<ActivationSite>());
 
         matched.Should().BeEmpty();
         problems.Should().ContainSingle().Which.Should().Contain("no game depends on an installed ability for").And.Contain(verb);
-    });
+    }
 
     [Theory]
     [InlineData("When ~ enters or dies, put a +1/+1 counter on target creature you control.")]

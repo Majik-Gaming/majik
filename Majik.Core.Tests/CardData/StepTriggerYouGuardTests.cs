@@ -48,8 +48,9 @@ public sealed class StepTriggerYouGuardTests(ITestOutputHelper output)
         output.WriteLine($"{sites.Count} step triggers");
         foreach (var s in sites) output.WriteLine($"{s.File}: {s.Player}{(s.UsesIt ? "  USES IT in: " + s.Why : "")}");
 
+        // Echo, Rotting Regisaur and Hulking Raptor use typed step frames and no longer have legacy closures.
         // Lunar Convocation's two end-step triggers and Emeria's upkeep now use shared frames.
-        sites.Count.Should().BeGreaterThanOrEqualTo(36, "the inventory finds the legacy step triggers");
+        sites.Count.Should().BeGreaterThanOrEqualTo(35, "the inventory finds the legacy step triggers");
         var offenders = sites.Where(s => s.UsesIt).Select(s => s.File).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList();
         offenders.Except(Known.Keys).Should().BeEmpty(
             "a \"your <step>\" trigger's effects read \"you\" from the resolution (rc.Controller, CR 603.3a), not the player it was built for");

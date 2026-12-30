@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "AkkiRockspeaker", "name": "Akki Rockspeaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "AddFixedMana", "mana": "{R}"}
+    }]
+  }]}
+}

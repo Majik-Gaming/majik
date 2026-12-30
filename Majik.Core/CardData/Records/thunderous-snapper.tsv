@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thunderous Snapper	hash	f2099fb2fa7089c7	
+Thunderous Snapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G/U}{G/U}{G/U}{G/U} Creature — Turtle Hydra 4/4
+Thunderous Snapper	1	family:triggered(watched-event;Whenever you cast a spell with mana value 5 or greater^ draw a card.)	Whenever you cast a spell with mana value 5 or greater, draw a card.

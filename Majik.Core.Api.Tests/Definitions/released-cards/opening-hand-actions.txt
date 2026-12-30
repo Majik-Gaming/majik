@@ -1,0 +1,10 @@
+# Cards you can begin the game with from your opening hand, and cards that give you hexproof or shroud, can now be played.
+Aegis of the Gods
+Chancellor of the Forge
+Ivory Mask
+Leyline of Abundance
+Leyline of Lifeforce
+Leyline of Vitality
+Leyline of the Meek
+Spirit of the Hearth
+True Believer

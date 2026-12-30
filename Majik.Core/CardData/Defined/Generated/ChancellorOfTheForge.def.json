@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "ChancellorOfTheForge", "name": "Chancellor of the Forge",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}{R}", "types": ["Creature"], "subtypes": ["Phyrexian", "Giant"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "OpeningHandActionDef", "moment": "TheFirstUpkeep",
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Phyrexian", "Goblin"], "keywords": ["Haste"]
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "power": 1, "toughness": 1, "colors": ["Red"], "subtypes": ["Phyrexian", "Goblin"],
+          "keywords": ["Haste"]
+        }
+      }
+    ]
+  }]}
+}

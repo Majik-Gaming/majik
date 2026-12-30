@@ -1,0 +1,5 @@
+card	line	proved by	text
+Infernal Plunge	hash	25da2d8a2d9b592e	
+Infernal Plunge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Infernal Plunge	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Infernal Plunge	2	family:spell-instruction(add-mana;add {R}{R}{R})	Add {R}{R}{R}.

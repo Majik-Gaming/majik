@@ -66,7 +66,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Live player provider</b>: like the other resolve-time multi-player
-///   factories (e.g. <see cref="AllIsDustFactory"/>), the opponent set is
+///   factories (e.g. <c>AllIsDustFactory</c>), the opponent set is
 ///   passed in explicitly rather than read off a live game accessor inside
 ///   the closure. Production callers supply <c>caster</c> + its opponents;
 ///   when only the caster is supplied (no opponents) neither clause can fire

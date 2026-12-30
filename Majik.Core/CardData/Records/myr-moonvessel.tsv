@@ -1,0 +1,4 @@
+card	line	proved by	text
+Myr Moonvessel	hash	367f997a041a454f	
+Myr Moonvessel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact Creature — Myr 1/1
+Myr Moonvessel	1	family:triggered(watched-event;When ~ dies^ add {C}.)	When this creature dies, add {C}.

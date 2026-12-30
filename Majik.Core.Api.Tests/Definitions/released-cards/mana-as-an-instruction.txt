@@ -1,0 +1,15 @@
+# Cards whose effect adds mana now work, such as rituals and creatures that add mana as they enter or die.
+Akki Rockspeaker
+Cathodion
+Channel the Suns
+Culling the Weak
+Dal R'El, Augment Orphan
+Famished Foragers
+Flamecache Gecko
+Infernal Plunge
+Myr Moonvessel
+Priest of Gix
+Priest of Urabrask
+Quirion Sentinel
+Rodeo Pyromancers
+Su-Chi

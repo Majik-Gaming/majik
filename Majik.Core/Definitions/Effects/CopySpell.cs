@@ -29,7 +29,7 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer) => SourceIn(writer, capturesCast: false);
 
-        internal override bool CopiesTriggeringCast => Subject is SpellCopySubject.TriggeringCast;
+        internal override bool NamesTriggeringCast => Subject is SpellCopySubject.TriggeringCast;
 
         internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) => SourceIn(writer, capturesCast: true);
 

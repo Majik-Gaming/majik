@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	take-from-outside-the-game	Baseline	passed	TakeFromOutsideProofTests.Baseline	-
+spell-instruction	take-from-outside-the-game	ControlChange	passed	TakeFromOutsideProofTests.TheCardTakenIsTheControllersAsItResolves	-
+spell-instruction	take-from-outside-the-game	LastKnownInformation	passed	TakeFromOutsideProofTests.TheCardTakenIsTheControllersAsItResolves	-
+spell-instruction	take-from-outside-the-game	ThreeSeats	passed	TakeFromOutsideProofTests.TheCardTakenIsTheControllersAsItResolves	-
+spell-instruction	take-from-outside-the-game	Replacement	passed	TakeFromOutsideProofTests.TheCardTakenIsTheControllersAsItResolves	-
+spell-instruction	take-from-outside-the-game	Copy	passed	TakeFromOutsideProofTests.TheCardTakenIsTheControllersAsItResolves	-

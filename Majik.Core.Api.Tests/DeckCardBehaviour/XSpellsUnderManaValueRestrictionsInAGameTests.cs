@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
@@ -19,6 +20,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// Alice casts the restriction; Bob casts into it.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("the rows show which X a restriction on mana value lets each card be cast with")]
 public sealed class XSpellsUnderManaValueRestrictionsInAGameTests
 {
     private static readonly string[] AliceLands =

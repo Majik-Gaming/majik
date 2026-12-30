@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "SheoldredsEdict", "name": "Sheoldred's Edict",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Each opponent sacrifices a nontoken creature of their choice.", "targets": [],
+          "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "And", "operands": [
+            {"$type": "Not", "a": "IsAToken"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        },
+        {
+          "text": "Each opponent sacrifices a creature token of their choice.", "targets": [],
+          "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "IsAToken"
+          ]}}
+        },
+        {
+          "text": "Each opponent sacrifices a planeswalker of their choice.", "targets": [],
+          "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "HasCardType", "type": "Planeswalker"}}
+        }
+      ]
+    }}
+  }]}
+}

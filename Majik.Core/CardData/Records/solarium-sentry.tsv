@@ -1,0 +1,4 @@
+card	line	proved by	text
+Solarium Sentry	hash	cac69622e0584b7b	
+Solarium Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Cat Soldier 3/3
+Solarium Sentry	1	family:triggered(watched-event;Whenever an opponent casts a spell with mana value 2 or less^ you gain 2 life.)	Whenever an opponent casts a spell with mana value 2 or less, you gain 2 life.

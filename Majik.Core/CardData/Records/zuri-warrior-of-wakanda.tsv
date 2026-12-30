@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zuri, Warrior of Wakanda	hash	cb705b1896fa3e52	
+Zuri, Warrior of Wakanda	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Legendary Creature — Human Warrior Hero 2/2
+Zuri, Warrior of Wakanda	1	family:combat-keyword(trample)	Trample
+Zuri, Warrior of Wakanda	2	family:triggered(watched-event;Whenever you cast an artifact spell with mana value 4 or greater^ put a +1/+1 counter on each creature you control.)	Whenever you cast an artifact spell with mana value 4 or greater, put a +1/+1 counter on each creature you control.

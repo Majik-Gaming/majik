@@ -545,10 +545,10 @@ public static class BaselineAnswers
 
         candidates = LegendRulePolicy.WorthChoosing(candidates, chooser, optional, intent);
         if (optional && candidates.Count == 0) return null;
-        // PLAN 01 (Slice C) shim — declarative PickOne, first-candidate default.
+        // Ask through ChooseAsync so recording and replay see the same pick (CR 608.2d).
         var req = new ChoiceRequest(
             ChoiceKind.PickOne, pileLabel, Min: 1, Max: 1,
-            Candidates: candidates, Intent: intent, Optional: false);
+            Candidates: candidates, Intent: intent, Optional: false) { Chooser = chooser };
         var chosen = await agent.ChooseAsync(null!, req, ct).ConfigureAwait(false);
         return chosen.Count > 0 ? (ICard)chosen[0] : null;
     }

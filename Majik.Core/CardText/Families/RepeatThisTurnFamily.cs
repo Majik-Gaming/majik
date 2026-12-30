@@ -57,7 +57,7 @@ public sealed class RepeatThisTurnFamily : INodeFamily<EffectDef.RepeatThisTurn>
     internal static bool Proved(TriggeredAbilityDef frame) => frame is
     {
         When: TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: CostSpellFilter.Type { Value: Cards.Types.CardType.Creature },
-            Nth: null, TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None },
+            Nth: null, ManaValue: null, TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None },
         Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } },
         Targets.Count: 0,
         If: null,

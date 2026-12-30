@@ -1,0 +1,5 @@
+card	line	proved by	text
+Screamer-Killer	hash	0f40a885e47c790a	
+Screamer-Killer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Tyranid 5/5
+Screamer-Killer	1	family:combat-keyword(trample)	Trample
+Screamer-Killer	2	family:triggered(watched-event;Bio-Plasmic Scream — Whenever you cast a creature spell with mana value 5 or greater^ ~ deals 5 damage to any target.)	Bio-Plasmic Scream — Whenever you cast a creature spell with mana value 5 or greater, this creature deals 5 damage to any target.

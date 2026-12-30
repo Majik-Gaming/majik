@@ -39,6 +39,7 @@ internal static class CardKindPhrase
         CostSpellFilter.Subtype subtype =>
             writer.Using("Majik.Core.Cards.Types", $"new CostSpellFilter.Subtype(CardSubtype.{subtype.Value})"),
         CostSpellFilter.PermanentCard => "new CostSpellFilter.PermanentCard()",
+        CostSpellFilter.Multicolored => "new CostSpellFilter.Multicolored()",
         CostSpellFilter.Either { UsesAnd: false } either
             when SourceIn(either.Left, writer) is { } left && SourceIn(either.Right, writer) is { } right =>
             $"new CostSpellFilter.Either({left}, {right}, UsesAnd: false)",

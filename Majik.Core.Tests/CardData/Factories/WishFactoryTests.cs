@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// <see cref="Majik.Core.Effects.WishTutorEffect.Predicates.AnyCard"/>.
 ///
 /// v1 posture (same as every wish-cycle factory — see
-/// <see cref="BurningWishFactory"/> for the shared deferral notes):
+/// WishTutorEffect for the shared deferral notes):
 /// "play a card ... from outside the game this turn" is modelled as the
 /// supported wishboard → hand tutor primitive. The engine has no
 /// "grant permission to play from outside the game for the rest of the

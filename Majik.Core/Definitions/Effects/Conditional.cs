@@ -16,7 +16,7 @@ public abstract partial record EffectDef
         internal override string? SelfWords => Then.SelfWords;
         internal override bool ReadsAnnouncedX => Then.ReadsAnnouncedX;
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;
-        internal override bool CopiesTriggeringCast => Then.CopiesTriggeringCast;
+        internal override bool NamesTriggeringCast => Then.NamesTriggeringCast;
         internal override Payments.PaymentPreference? PaymentWish =>
             (Condition as ConditionDef.CountAtLeast)?.PaymentWish() ?? Then.PaymentWish;
         internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
@@ -30,6 +30,14 @@ public abstract partial record EffectDef
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
             Math.Min(0, Then.LifeChange(probe, player));
+
+        // A condition about the target leaves the instruction's worth what it is, for the targets that pass it
+        // (ConditionalTargetPolicy keeps the others from the bots).
+        public override RecipientChange? DescribeRecipientChange() =>
+            Condition is ConditionDef.TargetIs ? Then.DescribeRecipientChange() : null;
+
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
+            Condition is ConditionDef.TargetIs ? Then.ModeWorth(view) : base.ModeWorth(view);
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             writer.Condition(Condition) is { } test && Then.SourceIn(writer) is { } step

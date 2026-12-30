@@ -126,15 +126,22 @@ internal static class TargetedRemovalSpellGame
                 if (p.HasEffectiveKeyword("flying")) return false;
                 more = true;
             }
-            else if (Regex.Match(text, @" with (mana value|power|toughness) (\d+)( or greater| or less)?$") is { Success: true } m)
+            else if (Regex.Match(text, @" with (mana value|power or toughness|power|toughness) (\d+)( or greater| or less)?$") is { Success: true } m)
             {
                 text = text[..m.Index];
                 var n = int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
                 var stat = m.Groups[1].Value;
                 if (stat != "mana value" && !p.HasType(CardType.Creature)) return false;
-                var actual = stat == "mana value" ? p.GetEffectiveManaValue()
-                    : stat == "power" ? p.GetEffectivePower() : p.GetEffectiveToughness();
-                if (m.Groups[3].Value == " or greater" ? actual < n : m.Groups[3].Value == " or less" ? actual > n : actual != n)
+                // "with power or toughness 4 or greater" asks each of the two; either one is enough.
+                IEnumerable<int> actual = stat switch
+                {
+                    "mana value" => [p.GetEffectiveManaValue()],
+                    "power" => [p.GetEffectivePower()],
+                    "toughness" => [p.GetEffectiveToughness()],
+                    _ => [p.GetEffectivePower(), p.GetEffectiveToughness()],
+                };
+                if (!actual.Any(value => m.Groups[3].Value == " or greater" ? value >= n
+                    : m.Groups[3].Value == " or less" ? value <= n : value == n))
                     return false;
                 more = true;
             }

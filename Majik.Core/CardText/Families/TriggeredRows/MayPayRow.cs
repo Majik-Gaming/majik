@@ -59,7 +59,7 @@ internal sealed class MayPayRow : TriggerInstructionRow
 
     // A paid instruction needs its own source form to retain the exact triggering spell (CR 608.2h).
     private static TriggerInstructionRow? Inner(EffectDef then) =>
-        then is EffectDef.MayPay or EffectDef.InsteadIf || then.CopiesTriggeringCast ? null : TriggerProduct.InstructionOf(then);
+        then is EffectDef.MayPay or EffectDef.InsteadIf || then.NamesTriggeringCast ? null : TriggerProduct.InstructionOf(then);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
@@ -70,7 +70,7 @@ internal sealed class MayPayRow : TriggerInstructionRow
         var then = TriggerProduct.ReadOwnWords(rest, session, Words.Rows)
             ?? session.Read<EffectDef>(NodeKind.Effect, rest)
             ?? session.Read<EffectDef>(NodeKind.Effect, rest with { Text = SliceInfo.Sentence(rest.Text) });
-        return then is null || then.CopiesTriggeringCast ? null : new EffectDef.MayPay(price, then);
+        return then is null || then.NamesTriggeringCast ? null : new EffectDef.MayPay(price, then);
     }
 
     internal static (CostDef Price, Phrase Then)? ReadOffer(Phrase phrase, IGrammar grammar)

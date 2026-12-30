@@ -65,6 +65,12 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
         if (enabled && condition is ConditionDef.GraveyardCount graveyard)
             foreach (var caster in casters.Distinct()) GraveyardCountArrangement.Enable(game, caster, graveyard);
 
+        if (words.Contains("add {", StringComparison.OrdinalIgnoreCase))
+        {
+            var riders = words.Split(ConditionedSpellRow.BasisSeparator);
+            return AddManaSpellGame.Held(game, casters, AddManaSpellGame.Printed(enabled ? riders[^1] : riders[0]));
+        }
+
         // Revolt: a permanent of each caster's leaves first.
         if (enabled && condition is ConditionDef.CountAtLeast
             { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.Departures } })

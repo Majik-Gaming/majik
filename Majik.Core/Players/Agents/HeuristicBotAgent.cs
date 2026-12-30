@@ -511,8 +511,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // Blood Moon a Steam Vents makes only {R}.
             .Where(p => HasActivatableManaAbility(p, spend))
             .Count();
-        if (untapped < cost.CheapestTotal + reserve) return false;
-        return TryPickManaSources(self, cost, spend) != null;
+        if (untapped < reserve || untapped + self.SpendablePool(spend).Total < cost.CheapestTotal + reserve) return false;
+        // A floating unit of the wrong color might not save a tap (CR 106.4).
+        return TryPickManaSources(self, cost, spend) is { } sources && sources.Count <= untapped - reserve;
     }
 
     /// <summary>Sequencing bonus to break CMC ties:
@@ -695,6 +696,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     private static List<ICard>? TryPickPlainManaSources(Player self, ManaCost cost, Majik.Core.Mana.ManaSpendContext spend)
     {
+        // CR 106.4. If the pool covers the whole payment, no source need be searched or tapped.
+        if (self.ManaPool.Total > 0 && cost.PhyrexianPips.Count == 0
+            && self.SpendablePool(spend).CanPay(cost.ForPaymentBy(self))) return [];
+
         // CR 305.6 — same null-layers fallback as CanAffordWithReserve.
         // When the bot is wired with a ContinuousEffectsService accessor
         // in the future, switch from null to the real service here so
@@ -707,10 +712,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .ToList();
 
         // One activation may supply several pips, but it still spends the source once (CR 106.1, 605.3a).
-        // Ask the payment search when one source can make more than one mana. The single-pip
-        // estimate below cannot compare a counted output with the other abilities on that source.
-        if (cost.CheapestTotal > 1 && cost.PhyrexianPips.Count == 0
-            && pool.Any(p => ActivatableManaAbilities(p, spend).Any(a => a.ManaGenerated.CheapestTotal > 1)))
+        // Ask the payment search when one source can make more than one mana, or mana is already floating. The
+        // single-pip estimate below cannot compare a counted output with the other abilities on that source, and
+        // counts no floating mana (CR 106.4).
+        if (cost.PhyrexianPips.Count == 0
+            && (self.ManaPool.Total > 0 || cost.CheapestTotal > 1
+                && pool.Any(p => ActivatableManaAbilities(p, spend).Any(a => a.ManaGenerated.CheapestTotal > 1))))
         {
             var resolver = Majik.Core.Payments.PaymentContext.For(self).Search;
             if (resolver.TryAutoSelectSources(self, cost, out var payment, exclude: null, spend))
@@ -1555,6 +1562,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var candidates = req.Candidates ?? Array.Empty<object>();
         if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return Task.FromResult(recipient);
         if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return Task.FromResult(mana);
+        if (OutsideCardPolicy.Choose(req) is { } outside) return Task.FromResult(outside);
         // CR 603.12 / 701.21 — the policy shared with the client's bot.
         if (SacrificeTradePolicy.TryChoose(ctx, req, out var policyAnswer))
             return Task.FromResult(policyAnswer);
