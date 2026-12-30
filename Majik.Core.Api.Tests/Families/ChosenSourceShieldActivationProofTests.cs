@@ -6,6 +6,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -32,6 +33,35 @@ public sealed class ChosenSourceShieldActivationProofTests
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task ThePaidAbilityPreventsOnlyTheChosenSource(string name) => Play(name);
+
+    [Fact]
+    public async Task TheShieldWaitsUntilItsChosenSourceHasTheRightColorAgain()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var circle = game.Place(you, "Circle of Protection: Red");
+        var pinger = (Permanent)game.Place(game.Bob, "Prodigal Pyromancer");
+        pinger.ClearSummoningSickness();
+        var shield = Assert.Single(circle.Abilities.OfType<IActivatedAbility>());
+        var ping = Assert.Single(pinger.Abilities.OfType<IActivatedAbility>());
+        game.Script(you).QueueFromPile(pinger);
+        game.AddMana(you, "1");
+        Assert.True(await game.ActivateAsync(you, shield));
+        await game.ResolveAsync();
+
+        // Rule 609.7b checks the source again when it would deal damage.
+        var blue = ColorEffects.SetColors(pinger, Selector.Source, [ManaColor.Blue]);
+        game.Services.Effects.Register(blue);
+        Assert.True(await game.ActivateAsync(game.Bob, ping, you));
+        await game.ResolveAsync();
+        Assert.Equal(19, you.LifeTotal);
+
+        game.Services.Effects.Unregister(blue);
+        pinger.Untap();
+        Assert.True(await game.ActivateAsync(game.Bob, ping, you));
+        await game.ResolveAsync();
+        Assert.Equal(19, you.LifeTotal);
+    }
 
     private static async Task Play(string name)
     {

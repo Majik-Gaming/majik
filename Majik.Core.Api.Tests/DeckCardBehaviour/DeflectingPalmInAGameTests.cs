@@ -60,6 +60,44 @@ public sealed class DeflectingPalmInAGameTests
         seen.Where(e => ReferenceEquals(e.TargetPlayer, t.Alice)).Should().BeEmpty("the Bolt's damage was prevented");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APlayerCanChooseEitherTheOriginalSpellOrItsCopy(bool chooseCopy)
+    {
+        using var game = new TestGame(carol: new TestSeat(), dave: new TestSeat());
+        var you = game.Alice;
+        var originalController = game.Bob;
+        var copyController = game.Carol;
+        var bolt = game.Place(originalController, "Lightning Bolt", ZoneType.Hand);
+        var twincast = game.Place(copyController, "Twincast", ZoneType.Hand);
+        var palm = game.Place(you, "Deflecting Palm", ZoneType.Hand);
+        game.AddMana(originalController, "R");
+        game.AddMana(copyController, "UU");
+        game.AddMana(you, "RW");
+        Assert.True(await game.CastAsync(originalController, bolt, you));
+        var stack = game.Services.Stack;
+        var original = Assert.IsType<Majik.Core.Spells.Spell>(Assert.Single(stack.GetAll()));
+        Assert.True(await game.CastAsync(copyController, twincast, original));
+        game.Script(copyController).QueueTargets([you]);
+        using (game.Game.EnterScope())
+            await game.Services.Resolver.ResolveTopAsync(stack, game.Script, game.Context());
+        Assert.Equal(2, stack.Count);
+
+        game.Script(you).QueueFromPile(options =>
+        {
+            Assert.Contains(palm, options); // The resolving spell is still on the stack (CR 609.7a).
+            return bolt;
+        });
+        game.Script(you).QueueMode(chooseCopy ? 1 : 0);
+        Assert.True(await game.CastAsync(you, palm));
+        await game.ResolveAsync();
+
+        Assert.Equal(17, you.LifeTotal);
+        Assert.Equal(chooseCopy ? 20 : 17, originalController.LifeTotal);
+        Assert.Equal(chooseCopy ? 17 : 20, copyController.LifeTotal);
+    }
+
     private sealed class Steps
     {
         private readonly List<(Func<PromptDto, bool> When, Func<PromptDto, GameCommand?> Do)> _steps = [];

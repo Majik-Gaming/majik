@@ -21,10 +21,12 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
 {
     /// <summary>CR 609.7a. A source need not be able to deal damage and the choice does not target it.</summary>
     internal static async Task<DamageSourceChoice?> ChooseAsync(
-        ResolutionContext resolution, Player you, ICard? effectSource, ReplacementBus bus, ObjectFilter? quality)
+        ResolutionContext resolution, Player you, ReplacementBus bus, ObjectFilter? quality)
     {
         if (resolution.Game is not { } game) return null;
-        var stack = ResolvingGame.Stack(resolution, null)?.TargetableEntries() ?? [];
+        var stack = ResolvingGame.Stack(resolution, null)?.TargetableOnStack() ?? [];
+        var resolving = DamageSourceScope.Current is Spells.Spell { Card: Card card } spell
+            ? (ObjectRef?)SpellObject(card, spell) : null;
         var services = ResolvingGame.Services(resolution);
         var referred = stack.Cast<object>().Concat(services?.Triggers.WaitingOrDelayed ?? [])
             .Select(entry => (Card: DamageSourceScope.SourceOf(Stack.StackEntry.Unwrap(entry)) as Card, Entry: entry))
@@ -35,30 +37,55 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
                 .SelectMany(player => player.Zones.Command.CardsView)
                 .Where(card => card is not Card { HasFaceDownState: true }))
             .OfType<Card>().Select(card => Of(card, null));
+        var shields = bus.Registered<DamageIntent>().OfType<PreventNextDamageFromChosenSourceShield>();
         var candidates = referred.Concat(current)
-            .Concat(bus.All.OfType<IReplacementSource>().Select(effect => effect.Source).OfType<Card>()
+            .Concat(bus.All.OfType<IReplacementSource>().Where(effect => effect is not PreventNextDamageFromChosenSourceShield)
+                .Select(effect => effect.Source).OfType<Card>()
                 .Select(card => Of(card, null)))
-            .Concat(bus.Registered<DamageIntent>().OfType<PreventNextDamageFromChosenSourceShield>()
-                .Select(shield => shield.Chosen).OfType<DamageSourceChoice>())
+            .Concat(shields.SelectMany(NamedBy))
             .Where(candidate => !candidate.Card.HasLeftTheGame && !candidate.Card.IsExiledFaceDown
-                && (candidate.Card.IsPresentOnBattlefield || !ReferenceEquals(candidate.Card, effectSource))
                 && candidate.Matches(quality))
-            .OrderBy(candidate => ReferenceEquals(candidate.Card.Controller, you) ? 2 : candidate.Card.IsPresentOnBattlefield ? 1 : 0)
+            .OrderBy(candidate => candidate.Object == resolving ? 3
+                : ReferenceEquals(candidate.Card.Controller, you) ? 2 : candidate.Card.IsPresentOnBattlefield ? 1 : 0)
             .ThenBy(candidate => candidate.AsSpell ? 0 : CurrentCharacteristics.IsCreature(candidate.Card) ? 1 : 2)
-            .DistinctBy(candidate => candidate.Card)
+            .DistinctBy(candidate => candidate.Object)
             .ToList();
         if (candidates.Count == 0) return null;
+        if (!resolution.Decisions.IsSeated(you)) return candidates[0];
 
-        var picked = resolution.Decisions.IsSeated(you)
-            ? await resolution.Decisions.FromPileAsync(you, candidates.Select(candidate => (ICard)candidate.Card).ToArray(),
-                "source of your choice", BotIntent.Protection, resolution.Ct).ConfigureAwait(false)
-            : candidates[0].Card;
-        return candidates.Find(candidate => ReferenceEquals(candidate.Card, picked));
+        var cards = candidates.Select(candidate => (ICard)candidate.Card).Distinct().ToArray();
+        var picked = await resolution.Decisions.FromPileAsync(you, cards, "source of your choice",
+            BotIntent.Protection, resolution.Ct).ConfigureAwait(false);
+        var matches = candidates.Where(candidate => ReferenceEquals(candidate.Card, picked)).ToArray();
+        if (matches.Length < 2) return matches.FirstOrDefault();
+
+        // A spell copy and the original can share a card representation. Let the player name either object.
+        var options = matches.Select((candidate, index) => candidate.Label(stack, index + 1)).ToArray();
+        var choice = new ChooseOption(you,
+            new DecisionContext(DecisionReason.Modes, "Choose the source object.") { View = game }, options);
+        var answer = await resolution.Decisions.Ask(choice, resolution.Ct).ConfigureAwait(false);
+        return matches[answer.Count == 0 ? 0 : answer[0]];
+    }
+
+    private static IEnumerable<DamageSourceChoice> NamedBy(PreventNextDamageFromChosenSourceShield shield)
+    {
+        if (shield.Chosen is { } chosen) yield return chosen;
+        if (shield.Aftermath is PreventionAftermath.ReturnDamage { Source: Card source } rider)
+            yield return new(source, rider.RememberedSource?.Object ?? source.Ref, rider.FromSpell);
+    }
+
+    private string Label(IReadOnlyList<Stack.IStackObject> stack, int number)
+    {
+        var spell = stack.OfType<Spells.Spell>()
+            .FirstOrDefault(entry => ReferenceEquals(entry.Card, Card) && SpellObject(Card, entry) == Object);
+        if (spell is not null)
+            return $"{number}. {Card.Name} ({(spell.IsCopy ? "spell copy" : "spell")}, controlled by {spell.Controller.Name})";
+        return $"{number}. {Card.Name} ({(Card.Ref == Object ? "current object" : "earlier object")})";
     }
 
     private bool Matches(ObjectFilter? quality)
     {
-        var reference = AsSpell && Object.CardId != Card.Ref.CardId ? Card.Ref : Object;
+        var reference = Object.IsSpellCopy ? Card.Ref : Object;
         return Matches(quality, reference);
     }
 
@@ -76,18 +103,26 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
     internal static DamageSourceChoice Of(Card card, object? entry)
     {
         if (entry is Spells.Spell spell)
-            return new(card, spell.IsCopy ? ObjectRef.ForSpellCopy(spell.Id) : spell.SourceObject ?? card.Ref, true);
+            return new(card, SpellObject(card, spell), true);
         var named = entry is null ? null : Stack.StackEntry.SourceObjectOf(entry);
         return new(card, named is { } source && source.CardId == card.Ref.CardId ? source : card.Ref, false);
     }
 
-    internal bool IsSourceOf(DamageIntent intent)
+    internal static ObjectRef SpellObject(Card card, Spells.Spell spell) =>
+        spell.IsCopy ? ObjectRef.ForSpellCopy(spell.Id) : spell.SourceObject ?? card.Ref;
+
+    internal bool IsSourceOf(DamageIntent intent, ObjectFilter? quality)
     {
         if (!ReferenceEquals(intent.Source, Card)) return false;
-        var dealing = intent.SourceInfo?.Object ?? Card.Ref;
-        if (dealing == Object) return true;
+        var dealing = intent.SourceInfo?.Object
+            ?? (DamageSourceScope.Current is Spells.Spell spell && ReferenceEquals(spell.Card, Card)
+                ? SpellObject(Card, spell) : Card.Ref);
         // From the stack straight to the battlefield: the spell resolved and became this permanent.
-        return AsSpell && dealing.CardId == Object.CardId && dealing.Incarnation == Object.Incarnation + 1
-            && (intent.SourceInfo?.LastKnown?.Zone ?? Card.Zone) == ZoneType.Battlefield;
+        if (dealing != Object && !(AsSpell && dealing.CardId == Object.CardId && dealing.Incarnation == Object.Incarnation + 1
+            && (intent.SourceInfo?.LastKnown?.Zone ?? Card.Zone) == ZoneType.Battlefield)) return false;
+
+        // CR 609.7b, 615.9: the same object must still have the required quality at the damage event.
+        var reference = intent.SourceInfo?.LastKnown?.Ref ?? (dealing.IsSpellCopy ? Card.Ref : dealing);
+        return Matches(quality, reference);
     }
 }

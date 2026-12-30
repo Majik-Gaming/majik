@@ -1,18 +1,29 @@
+using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Effects;
 
 internal abstract record PreventionAftermath
 {
-    internal sealed record ReturnDamage(object Source, DamageSourceInfo? RememberedSource = null) : PreventionAftermath;
+    internal sealed record ReturnDamage(
+        object Source, DamageSourceInfo? RememberedSource = null, bool FromSpell = false) : PreventionAftermath
+    {
+        internal static ReturnDamage Capture(object source)
+        {
+            var info = DamageSourceInfo.Of(source);
+            return source is Card card && DamageSourceScope.Current is Spells.Spell spell && ReferenceEquals(spell.Card, card)
+                ? new(source, info with { Object = DamageSourceChoice.SpellObject(card, spell) }, FromSpell: true)
+                : new(source, info);
+        }
+    }
     internal sealed record GainLife : PreventionAftermath;
 }
 
 /// <summary>
 /// CR 615 — one-shot "the next time a source of your choice would deal
 /// damage to you this turn, prevent that damage" shield. Backs the
-/// Deflecting Palm / Honorable Passage / Intervention Pact / Reverse
-/// Damage family.
+/// chosen-source shield family.
 ///
 /// The shield is registered on resolution and fires at most once: the
 /// first <see cref="DamageIntent"/> aimed at <see cref="Beneficiary"/>
@@ -36,16 +47,16 @@ public sealed class PreventNextDamageFromChosenSourceShield
         OnPrevent is null && Aftermath is null ? null : $"and {Source?.Name ?? "the shield"} does the rest";
 
     /// <inheritdoc />
-    public Majik.Core.Cards.ICard? Source { get; }
+    public ICard? Source { get; }
 
     /// <summary>
-    /// The player the damage is being prevented for ("you" in oracle
-    /// text). v1 templates target the caster.
+    /// The player the damage is being prevented for ("you" in the ability).
     /// </summary>
     public Player Beneficiary { get; }
 
     /// <summary>CR 609.7 - the source chosen as the shield was made; null only for an effect run with no game.</summary>
     internal DamageSourceChoice? Chosen { get; init; }
+    internal ObjectFilter? Quality { get; init; }
 
     /// <summary>
     /// Optional rider — invoked with the amount of damage prevented
@@ -67,7 +78,7 @@ public sealed class PreventNextDamageFromChosenSourceShield
     public PreventNextDamageFromChosenSourceShield(
         Player beneficiary,
         Action<int, DamageIntent>? onPrevent = null,
-        Majik.Core.Cards.ICard? source = null)
+        ICard? source = null)
     {
         Source = source;
         Beneficiary = beneficiary ?? throw new ArgumentNullException(nameof(beneficiary));
@@ -80,7 +91,7 @@ public sealed class PreventNextDamageFromChosenSourceShield
 
     public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
         intent.Amount > 0 && ReferenceEquals(intent.TargetPlayer, Beneficiary)
-        && (Chosen?.IsSourceOf(intent) ?? true);
+        && (Chosen?.IsSourceOf(intent, Quality) ?? true);
 
     public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
     {
@@ -95,7 +106,9 @@ public sealed class PreventNextDamageFromChosenSourceShield
                 switch (AftermathFor(intent))
                 {
                     case DamageIntent { TargetPlayer: { } player } hit:
-                        DamageFunnel.DealWithResult(player, hit.Amount, hit.Source, rememberedSource: hit.SourceInfo);
+                        DamageFunnel.DealWithResult(player, hit.Amount, hit.Source,
+                            spell: Aftermath is PreventionAftermath.ReturnDamage { FromSpell: true },
+                            rememberedSource: hit.SourceInfo);
                         break;
                     case LifeGainIntent gain:
                         Primitives.Fx.GainLife(gain.Target, gain.Amount);

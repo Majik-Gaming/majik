@@ -43,16 +43,16 @@ public abstract partial record EffectDef
                 if (color is null) return;
                 filter = ObjectFilter.Is(color.Value);
             }
-            var chosen = await DamageSourceChoice.ChooseAsync(resolution, you, source, bus, filter).ConfigureAwait(false);
+            var chosen = await DamageSourceChoice.ChooseAsync(resolution, you, bus, filter).ConfigureAwait(false);
             if (chosen is null || you.HasLost) return;
             var damageSource = (object?)source ?? you;
             bus.Register(new PreventNextDamageFromChosenSourceShield(you, source: source)
             {
                 Chosen = chosen,
+                Quality = filter,
                 Aftermath = Then switch
                 {
-                    PreventedThen.ReturnDamage => new PreventionAftermath.ReturnDamage(
-                        damageSource, DamageSourceInfo.Of(damageSource)),
+                    PreventedThen.ReturnDamage => PreventionAftermath.ReturnDamage.Capture(damageSource),
                     PreventedThen.GainLife => new PreventionAftermath.GainLife(),
                     _ => null,
                 },

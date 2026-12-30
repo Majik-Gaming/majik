@@ -123,10 +123,8 @@ public sealed record DamageSourceInfo(
     {
         var resolving = DamageSourceScope.Current;
         var departed = Departed(source, resolving);
-        var spellObject = resolving is Spells.Spell spell && ReferenceEquals(spell.Card, source)
-            ? spell.IsCopy ? ObjectRef.ForSpellCopy(spell.Id) : spell.SourceObject : null;
         return From(source, ControllerOf(source, resolving, departed),
-            departed?.DamageKeywords ?? DamageKeywords.Of(source as Card), spellObject ?? departed?.Ref, departed);
+            departed?.DamageKeywords ?? DamageKeywords.Of(source as Card), departed?.Ref, departed);
     }
 
     /// <summary>CR 608.2h. An instruction naming the triggering permanent reads that object,
