@@ -388,7 +388,9 @@ public static class TargetCollection
             {
                 var dealer = index == 1 ? collected[0].OfType<Permanent>().FirstOrDefault() : null;
                 var recipients = index == 0 ? Candidates(recipient.Spec, ctx, who, current) : [];
-                promptReq = new Players.Agents.BotPolicies.ObjectDamageTargetRequest(promptReq, dealer, recipients,
+                var role = index == 0 ? "deals the damage" : "takes the damage";
+                promptReq = new Players.Agents.BotPolicies.ObjectDamageTargetRequest(
+                    promptReq with { Description = $"{promptReq.Description} ({role})" }, dealer, recipients,
                     recipient.DistinctFromRequest == 0);
             }
             var question = new ChooseTargets(controller,

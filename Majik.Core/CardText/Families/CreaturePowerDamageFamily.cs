@@ -29,12 +29,11 @@ public sealed class CreaturePowerDamageFamily : WholeLineFamily, IAbilitySourceW
         Info = Info with { Item = "Majik-Gaming/majik#6403", Form = ProofForm.Scenarios,
             Partitions = [CreatureOrPlaneswalker, TrampleExcess, RecipientPartition] };
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (!text.StartsWith(PrintedDealer + SourceDamagePhrase.Deals + SourceDamagePhrase.ObjectDamage, StringComparison.Ordinal)
-            || card is null || card.Faces.Count != 0 || !LineText.HasOneFace(card)
-            || !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")
-            || LineText.UnconditionalParagraph(card, text) is not { Face: null }) return null;
+            || printed.Face is not null || card.Faces.Count != 0 || !LineText.HasOneFace(card)
+            || !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")) return null;
 
         if (text == PrintLine(Plain)) return Plain;
         if (text == PrintLine(Excess)) return Excess;

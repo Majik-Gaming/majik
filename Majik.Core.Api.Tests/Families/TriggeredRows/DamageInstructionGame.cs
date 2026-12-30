@@ -96,7 +96,8 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         if (words.Contains("damage equal to ", StringComparison.Ordinal))
         {
             if (words.EndsWith("to that player", StringComparison.Ordinal)) return (0, Hit.ThatPlayer);
-            if (words.Contains(" to target creature", StringComparison.Ordinal)) return (0, Hit.OpposingCreature);
+            if (words.Contains(" to target creature", StringComparison.Ordinal)
+                || words.EndsWith(" to up to one target creature", StringComparison.Ordinal)) return (0, Hit.OpposingCreature);
             if (words.EndsWith("to any target", StringComparison.Ordinal)) return (0, Hit.LastOpponent);
             if (words.EndsWith("to target player or planeswalker", StringComparison.Ordinal)) return (0, Hit.LastOpponent);
         }
@@ -132,7 +133,15 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         var flying = words.Contains("with flying", StringComparison.Ordinal);
         _victims[game] = [Victim(game, foe, flying), Victim(game, foe, flying)];
         if (on == Hit.OpposingCreature)
-            for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([_victims[game][0]]);
+        {
+            var upToOne = words.EndsWith("to up to one target creature", StringComparison.Ordinal);
+            for (var i = 0; i < Spares; i++)
+                game.Script(you).QueueTargetChoice(request =>
+                {
+                    if (upToOne) Assert.Equal((0, 1), (request.MinTargets, request.MaxTargets));
+                    return [_victims[game][0]];
+                });
+        }
         else if (on == Hit.LastOpponent)
             for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([foe]);
     }

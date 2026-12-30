@@ -795,7 +795,7 @@ internal sealed partial class SimpleActivationGame
         var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
         _sourceBeforePayment = _source.Ref;
         if (_line.Contains("the sacrificed creature's power", StringComparison.Ordinal) && _fodder.Count > 0)
-            _sacrificedPower = Math.Max(0, _fodder[0].GetEffectivePower());
+            _sacrificedPower = ObjectAmountWitness.MeasurePayment(_game, _fodder[0]);
         _activated = await _game.ActivateAsync(_you, ability);
         if (_activated && _printed.SharedInstruction is { UntapsSource: true } untap)
             _observeInstruction = untap.Watch(_game, _you, _source, null);

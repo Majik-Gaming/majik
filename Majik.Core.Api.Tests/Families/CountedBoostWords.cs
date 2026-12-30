@@ -186,7 +186,7 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
         if ((Noun == "its toughness" || Noun.EndsWith("'s toughness", StringComparison.Ordinal)) && source is not null)
             return Math.Max(0, source.GetEffectiveToughness());
         if (Noun == "its mana value" && target is not null) return target.GetEffectiveManaValue();
-        if (Noun == "the sacrificed creature's power") return 2; // The required-cast fixture supplies Grizzly Bears.
+        if (Noun == "the sacrificed creature's power") return ObjectAmountWitness.PaidPower(game);
         if (Noun.EndsWith("'s power", StringComparison.Ordinal) && Noun != "that creature's power" && source is not null)
             return Math.Max(0, source.GetEffectivePower());
         var board = game.Players.Where(p => p.IsInGame).SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()

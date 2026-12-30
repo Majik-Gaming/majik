@@ -53,6 +53,10 @@ internal abstract partial class BoardSpellGame : SpellRowGame
             else if (includeEmpty || Chosen.Count > 0) agent.QueueTargets(Chosen);
         }
 
+        internal Func<string>? ExpectedAfterPayment { get; init; }
+
+        internal string ExpectedResult() => ExpectedAfterPayment?.Invoke() ?? Expected;
+
         /// <summary>Checks the instruction while the rest of the stack is still waiting to resolve.</summary>
         public Func<bool>? CheckAtResolution { get; init; }
 
@@ -124,6 +128,7 @@ internal abstract partial class BoardSpellGame : SpellRowGame
             var payment = RequiredCastPaymentFixture.Supply(game, you, costs);
             payment.PreferReturnsAndSacrifices();
             sacrifice = payment.FirstSacrifice;
+            ObjectAmountWitness.MeasurePayment(game, sacrifice);
         }
         var card = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
         game.AddMana(you, new string('C', FixtureX));
@@ -134,7 +139,7 @@ internal abstract partial class BoardSpellGame : SpellRowGame
         await game.ResolveAsync();
         await board.Then();
         scene.Facts["seen"] = board.Observe();
-        scene.Facts["expected"] = board.Expected;
+        scene.Facts["expected"] = board.ExpectedResult();
     }
 
     internal override void Check(Snapshot before, Snapshot after) =>
@@ -176,6 +181,7 @@ internal abstract partial class BoardSpellGame : SpellRowGame
     {
         Chosen = [.. boards.SelectMany(b => b.Chosen)],
         Named = boards.Select(b => b.Named).FirstOrDefault(named => named is not null),
+        ExpectedAfterPayment = () => string.Join(" | ", boards.Select(b => b.ExpectedResult())),
         Slots = boards.Any(board => board.Slots is not null)
             ? [.. boards.SelectMany(ExplicitSlots)]
             : null,
@@ -301,7 +307,7 @@ internal abstract partial class BoardSpellGame : SpellRowGame
             + (cost?.Contains("{X}", StringComparison.Ordinal) == true
                 ? new string('C', X * Majik.Core.ValueObjects.ManaCost.Parse(cost).XSymbols) : "");
         game.Script(caster).QueueX(X);
-        var payment = ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
+        var payment = SupplyCosts();
 
         if (variant == Variant.Copy)
         {
@@ -352,7 +358,7 @@ internal abstract partial class BoardSpellGame : SpellRowGame
                 {
                     using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, caster);
                     game.AddMana(caster, mana);
-                    ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
+                    SupplyCosts();
                     game.Script(caster).QueueX(X);
                     board.QueueTargets(game.Script(caster));
                     (await Cast(caster, spell)).Should().BeTrue($"{name} is cast again");
@@ -368,13 +374,21 @@ internal abstract partial class BoardSpellGame : SpellRowGame
         copies?.Should().HaveCount(stormCopies);
         await board.Then();
         originalAsked.Should().BeFalse("an original with no legal target does not resolve");
-        var expected = board.Expected;
+        var expected = board.ExpectedResult();
         // CR 704.5f: the copy resolves first, so a 3/3 it lets its controller cast is there for the original's -3/-3.
         if (variant == Variant.Copy && words.StartsWith("all creatures get -3/-3 until end of turn. you may cast", StringComparison.Ordinal))
             expected = expected.Replace($"Centaur Courser:Battlefield:{you.Name}", $"Centaur Courser:Graveyard:{you.Name}",
                 StringComparison.Ordinal);
         board.Observe().Should().Be(expected, $"{name}: {words}");
         game.Services.Stack.GetAll().Should().BeEmpty();
+
+        Card? SupplyCosts()
+        {
+            var sacrificed = ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
+            if (words.Contains("the sacrificed creature's power", StringComparison.Ordinal))
+                ObjectAmountWitness.MeasurePayment(game, sacrificed);
+            return sacrificed;
+        }
 
         async Task<bool> Cast(Player player, Card spell)
         {

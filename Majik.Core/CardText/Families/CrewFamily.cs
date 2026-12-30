@@ -42,7 +42,7 @@ public sealed partial class CrewFamily : WholeLineFamily, IAbilitySourceWriter
     internal static bool Crews(CardEntity card) =>
         PrintedLines.Of(card).Any(line => LineText.IsUnconditional(line) && Parameters(line.RecordText, card) is not null);
 
-    private static bool IsVehicle(CardEntity card)
+    internal static bool IsVehicle(CardEntity card)
     {
         var dash = card.TypeLine.IndexOf('—', StringComparison.Ordinal);
         return dash >= 0 && card.TypeLine[dash..].Contains("Vehicle", StringComparison.Ordinal);

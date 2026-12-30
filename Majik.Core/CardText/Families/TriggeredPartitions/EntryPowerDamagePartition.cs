@@ -14,8 +14,11 @@ internal sealed class EntryPowerDamagePartition : TriggeredLinePartition
 
     internal override string Id => Name;
 
-    // Preserve the earlier citation for unqualified creature entry; other event and recipient pairs use the product.
-    internal override bool Owns(TriggeredAbilityDef frame) => Matches(frame);
+    // Keep the established citation and refuse other entrant-power frames unless a product row proves them.
+    internal override bool Owns(TriggeredAbilityDef frame) => Matches(frame)
+        || frame.When is not TriggerDef.YourCreatureSubtypeGroupHitsAPlayer
+        && frame.Effect is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCreaturePower }
+        && !WatchedEventPartition.Matches(frame);
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 

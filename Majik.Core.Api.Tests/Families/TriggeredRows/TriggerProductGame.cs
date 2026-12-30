@@ -181,6 +181,35 @@ internal static class TriggerProductGame
         foreach (var words in then.Words)
         foreach (var head in then.HeadsFor(at, words))
             yield return (at, then, head, words);
+        foreach (var (on, head, row, words) in ObjectAmountPairs)
+            yield return (TriggerEventGame.All.Single(game => game.Id == on),
+                TriggerInstructionGame.All.Single(game => game.Id == row), head, words);
+    }
+
+    // Additional printed variations of the shared rows. Keep these in the product's normal proof scenarios.
+    internal static IReadOnlyList<(string Event, string Head, string Instruction, string Words)> ObjectAmountPairs { get; } =
+    [
+        ("entry", WatchedEntryEventGame.TokenBatch, "draw", "draw a card"),
+        ("entry", WatchedEntryEventGame.AnotherDemon, "damage", "it deals damage equal to its power to any target"),
+        ("self-attack", "Whenever this creature attacks", "turn-change-group",
+            "each other Hero you control gets +X/+X until end of turn, where X is this creature's toughness"),
+        ("self-attack", "Whenever this creature attacks", "turn-change-group",
+            "you may have other attacking creatures get +X/+X until end of turn, where X is this creature's power"),
+        ("self-attack", "Whenever this creature attacks", "turn-change-target",
+            "another target legendary creature you control gets +X/+0 until end of turn, where X is this creature's power"),
+        ("self-attack", "Whenever this creature attacks", "turn-change-target",
+            "another target attacking creature gets +X/+X until end of turn, where X is this creature's power"),
+        ("your-cast", "Whenever you cast a noncreature spell", "turn-change-target",
+            "target creature gets +X/+0 until end of turn, where X is that spell's mana value"),
+        ("your-cast", YourCastEventGame.TargetsOpposingCreature, "damage",
+            "this creature deals damage equal to its power to up to one target creature"),
+    ];
+
+    internal static void PrepareObjectAmountSource(CardDefinitionBuilder card, string head, string words)
+    {
+        if (head == WatchedEntryEventGame.AnotherDemon) card.WithSubtype(CardSubtype.Demon);
+        if (words.StartsWith("each other Hero ", StringComparison.Ordinal)) card.WithSubtype(CardSubtype.Hero);
+        if (words.StartsWith("another target legendary ", StringComparison.Ordinal)) card.WithSupertype(CardSupertype.Legendary);
     }
 
     internal static TriggeredAbilityDef Frame(string head, string words)
@@ -226,8 +255,10 @@ internal static class TriggerProductGame
                     : CardDefinition.Creature(SourceName, "", 2, 8))
             .WithAbility(Frame(head, words));
         on.Prepare(card);
+        PrepareObjectAmountSource(card, head, words);
         var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner), on.StartsIn(half));
         if (owner != you && source.Zone == ZoneType.Battlefield) source.ChangeController(you);
+        if (on is WatchedEntryEventGame) WatchedEntryEventGame.CheckOwnEntry(game, you, source, head);
         if (words.StartsWith(May, StringComparison.Ordinal))
             for (var i = 0; i < 16; i++) game.Script(you).QueueYesNo(accepts);
         var looked = 0;

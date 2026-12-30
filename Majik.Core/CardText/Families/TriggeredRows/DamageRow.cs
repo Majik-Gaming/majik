@@ -137,19 +137,19 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         var namesAttackedRecipient = text.EndsWith(SourceDamagePhrase.To + Attacked, StringComparison.Ordinal);
         // "have it deal 2" after "you may", "it deals 2" otherwise: the frame prints back which.
         var have = text.StartsWith(Have, StringComparison.Ordinal);
+        var entrantOrDepartedCreatureDealsItsPower = phrase.Referent is Referent.TriggeringPermanent or Referent.None
+            && text.StartsWith("it" + Deals + SourceDamagePhrase.ObjectDamage + ObjectAmountWords.ItsPower + " to ", StringComparison.Ordinal);
         if (SourceDamagePhrase.Read(have ? text[Have.Length..] : text, have ? Deal : Deals,
-                sourcePower: !have, card: phrase.Card,
+                sourcePower: !have, card: phrase.Card, triggeringPossessive: entrantOrDepartedCreatureDealsItsPower,
                 combatDamage: !have && phrase.EventAmount == TriggerAmountKind.CombatDamage
                     && text.EndsWith(SourceDamagePhrase.To + OtherOpponents, StringComparison.Ordinal)) is not var (source, amount, recipient))
             return null;
         // "It" names the source only where the event or preceding instruction established it (CR 603.2, 608.2c).
-        if (source == "it" && amount == QuantityDef.SourcePower.Its
-            && phrase.Referent is Referent.TriggeringPermanent or Referent.None)
+        if (entrantOrDepartedCreatureDealsItsPower)
         {
             return SourceDamagePhrase.TargetOf(recipient, phrase.Card, session, upToOne: false) is { } damaged
                 ? new EffectDef.DealDamage(new Affected.Target(session.DeclareTarget(damaged)),
-                    ObjectAmountWords.Read(ObjectAmountWords.ItsPower, triggeringPossessive: true)!,
-                    new Affected.TriggeringPermanent())
+                    amount, new Affected.TriggeringPermanent())
                 : null;
         }
 

@@ -5,7 +5,10 @@ using Majik.Core.Definitions;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>The printed projection of one object, for a value read once at resolution (CR 208.3, 608.2h).
-/// The enclosing instruction supplies the antecedent for a possessive and checks availability in its frame.</summary>
+/// The surrounding phrase supplies the source, target, event object, or sacrifice receipt. A temporary bonus keeps the
+/// projected value until cleanup (CR 611.2d); a copied spell keeps the payment receipt (CR 707.10).
+/// A damage instruction can name its dealer and recipient independently, using the dealer's own characteristics
+/// (CR 113.7a, 120.7).</summary>
 internal static class ObjectAmountWords
 {
     internal const string ItsPower = "its power";
@@ -17,7 +20,7 @@ internal static class ObjectAmountWords
     private const string CreatureToughness = "that creature's toughness";
     private const string PermanentManaValue = "that permanent's mana value";
     private const string SpellManaValue = "that spell's mana value";
-    private const string ManaSpent = "the amount of mana spent to cast that spell";
+    private const string CastManaSpentWords = "the amount of mana spent to cast that spell";
     private const string SacrificedArtifactValue = "the sacrificed artifact's mana value";
     internal const string SacrificedCreaturePower = "the sacrificed creature's power";
 
@@ -29,18 +32,22 @@ internal static class ObjectAmountWords
         (CreatureToughness, new QuantityDef.TriggeringCreatureToughness()),
         (PermanentManaValue, new QuantityDef.TriggeringPermanentManaValue()),
         (SpellManaValue, new QuantityDef.TriggeringSpellManaValue()),
-        (ManaSpent, new QuantityDef.TriggeringCastManaSpent()),
+        (CastManaSpentWords, new QuantityDef.TriggeringCastManaSpent()),
         (SacrificedCreaturePower, new QuantityDef.SacrificedPower()),
         (SacrificedArtifactValue, new QuantityDef.SacrificedManaValue()),
     ];
+
+    // CR 208.3, 301.7b: ordinary noncreatures have no power or toughness. Vehicles can be creatures.
+    internal static bool SourceHasBody(CardEntity? card) => card is null || LineText.IsA(card, "Creature")
+        || LineText.IsA(card, "Vehicle") || CrewFamily.IsVehicle(card);
 
     internal static QuantityDef? Read(string words, CardEntity? card = null, int? targetSlot = null,
         bool triggeringPossessive = false) => words switch
     {
         ItsPower when targetSlot is int slot => new QuantityDef.TargetPower(slot),
         ItsPower when triggeringPossessive => TriggeringPower,
-        ItsPower => QuantityDef.SourcePower.Its,
-        ItsToughness => new QuantityDef.SourceToughness("its"),
+        ItsPower => SourceHasBody(card) ? QuantityDef.SourcePower.Its : null,
+        ItsToughness => SourceHasBody(card) ? new QuantityDef.SourceToughness("its") : null,
         CreaturePower when targetSlot is int slot => new QuantityDef.TargetPower(slot) { SaysThatCreature = true },
         ItsManaValue when targetSlot is int slot => new QuantityDef.TargetPermanentManaValue(slot),
         _ => ReadNamed(words, card),
@@ -54,7 +61,7 @@ internal static class ObjectAmountWords
             : words.EndsWith(ToughnessSuffix, StringComparison.Ordinal) ? ToughnessSuffix : null;
         if (suffix is null) return null;
         var source = words[..^suffix.Length];
-        return !SelfReference.IsWholeReference(source, card) ? null
+        return !SourceHasBody(card) || !SelfReference.IsWholeReference(source, card) ? null
             : suffix == PowerSuffix ? new QuantityDef.SourcePower(source) : new QuantityDef.SourceToughness(source);
     }
 

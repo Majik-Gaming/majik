@@ -52,7 +52,8 @@ public sealed class ObjectAmountGames
     {
         using var game = copy ? new TestGame(carol: new(), dave: new()) : new TestGame();
         var fodder = (Permanent)game.Place(game.Alice, "Grizzly Bears");
-        game.Services.Effects.Register(PtEffects.BecomesPt(fodder, 5, 5));
+        game.Services.Effects.Register(PtEffects.BecomesPt(fodder, 5, 7));
+        var paidPower = fodder.GetEffectivePower();
         var old = fodder.Ref;
         game.Script(game.Alice).QueueChoice(_ => [fodder]);
         var hits = game.Record<DamageDealtEvent>();
@@ -68,10 +69,10 @@ public sealed class ObjectAmountGames
                 AgentDecisions.Of(game.Script(game.Alice)), game.Context(game.Alice), game.Alice);
         }
         await game.ResolveAsync();
-        Assert.Equal(15, game.Bob.LifeTotal);
-        if (copy) Assert.Equal(15, game.Carol.LifeTotal);
+        Assert.Equal(20 - paidPower, game.Bob.LifeTotal);
+        if (copy) Assert.Equal(20 - paidPower, game.Carol.LifeTotal);
         Assert.Equal(copy ? 2 : 1, hits.Count);
-        Assert.All(hits, hit => Assert.Equal(5, hit.Amount));
+        Assert.All(hits, hit => Assert.Equal(paidPower, hit.Amount));
     }
 
     [Theory]
@@ -124,7 +125,7 @@ public sealed class ObjectAmountGames
         var hits = game.Record<DamageDealtEvent>();
         game.Script(game.Alice).QueueTargets([game.Bob]);
         game.Enter(game.Alice, entrant);
-        game.Services.Effects.Register(PtEffects.BecomesPt(entrant, 5, 5));
+        game.Services.Effects.Register(PtEffects.BecomesPt(entrant, 5, 7));
 
         await game.ResolveAsync();
 
@@ -134,13 +135,49 @@ public sealed class ObjectAmountGames
         Assert.Equal(15, game.Bob.LifeTotal);
     }
 
+    [Theory]
+    [InlineData("another creature you control", "any target", false, false)]
+    [InlineData("another creature you control", "any target", false, true)]
+    [InlineData("a Dragon you control", "any target", false, false)]
+    [InlineData("a creature an opponent controls", "any target", true, false)]
+    [InlineData("a creature you control", "target creature", false, false)]
+    public async Task TheEntrantDealsItsOwnCurrentOrLastPower(string noun, string targetWords, bool opponent, bool leaves)
+    {
+        const string name = "Fixture Source";
+        var line = $"Whenever {noun} enters, it deals damage equal to its power to {targetWords}.";
+        var row = new CardEntity { Name = name, TypeLine = "Enchantment", OracleText = line, Layout = "normal" };
+        var family = new TriggeredLineFamily();
+        var reading = Assert.IsType<Majik.Core.CardText.LineReading>(family.Read(row, line));
+        var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
+        using var game = new TestGame(carol: new(), dave: new());
+        game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Enchantment(name, "{1}").WithAbility(frame).Build(), game.Alice));
+        var entrantOwner = opponent ? game.Carol! : game.Alice;
+        var dragon = CardDefinition.Creature("Fixture Dragon", "{2}", 4, 7)
+            .WithSubtype(Majik.Core.Cards.Types.CardSubtype.Dragon).WithKeyword("Lifelink").Build();
+        var entrant = Assert.IsAssignableFrom<Permanent>(DefinitionBuild.Build(dragon, entrantOwner));
+        var victim = targetWords == "target creature" ? game.Place(game.Bob, "Wall of Stone") : (object)game.Bob;
+        game.Script(game.Alice).QueueTargets([victim]);
+        var hits = game.Record<DamageDealtEvent>();
+        game.Enter(entrantOwner, entrant);
+        var power = entrant.GetEffectivePower();
+        if (leaves) game.Leave(entrant, ZoneType.Exile);
+
+        await game.ResolveAsync();
+
+        var hit = Assert.Single(hits);
+        Assert.Same(entrant, hit.SourceCard);
+        Assert.Equal(power, hit.Amount);
+        Assert.Same(victim, (object?)hit.TargetPlayer ?? hit.TargetCard);
+        Assert.Equal(20 + power, entrantOwner.LifeTotal);
+    }
+
     [Fact]
     public async Task ATemporaryBonusKeepsTheValueReadOnResolution()
     {
         using var game = new TestGame();
         var creature = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         await ScenarioKit.Cast(game, game.Alice, "Rush of Blood", "{2}{R}", creature);
-        var beforeResolution = PtEffects.BecomesPt(creature, 4, 4);
+        var beforeResolution = PtEffects.BecomesPt(creature, 4, 7);
         game.Services.Effects.Register(beforeResolution);
         await game.ResolveAsync();
         Assert.Equal(8, creature.GetEffectivePower());

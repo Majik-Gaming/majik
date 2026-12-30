@@ -64,6 +64,9 @@ internal sealed class ActivationTurnChangeBoard
         (_game, _you, _source, _subject, _change, _forbidBlocks) = (game, you, source, subject, change, forbidBlocks);
         _counted = counted;
         counted?.Arrange(game);
+        if (counted is { IsObjectAmount: true, Noun: var noun } && noun.EndsWith("'s power", StringComparison.Ordinal)
+            && noun is not ("that creature's power" or "the sacrificed creature's power"))
+            ObjectAmountWitness.SeparateBody(game, source);
         _sourceRef = source.Ref;
         _attachedHost = source.AttachedTo;
         var foe = InstructionGame.Opponent(game, you);
@@ -126,6 +129,9 @@ internal sealed class ActivationTurnChangeBoard
         var candidates = Offered.OfType<Permanent>().ToArray();
         Assert.True(candidates.Length >= _target.Min, _subject);
         Choices = [.. candidates.OrderByDescending(p => p.GetEffectiveToughness()).Take(_target.Max)];
+        if (_counted?.Noun is "that creature's power" or "its power" or "its mana value")
+            foreach (var creature in Choices.OfType<Permanent>())
+                ObjectAmountWitness.SeparateBody(_game, creature);
     }
 
     internal Action<int> Watch(int? sacrificedPower = null)
