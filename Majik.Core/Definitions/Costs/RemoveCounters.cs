@@ -10,16 +10,15 @@ public abstract partial record CostDef
     {
         internal override int PointsGivenUp(Cards.Permanent source) => 1;
 
-        // The source dies of losing the counter. It is spent all the same when the source is leaving anyway, or the damage
-        // takes an opponent out (CR 704.5a).
-        internal override bool BotKeeps(Players.Agents.BotCostQuestion question) => Counter == CounterType.PlusOnePlusOne
-            && question.Source.IsEffectivelyCreature() && question.Source.GetEffectiveToughness() - Count <= question.Source.MarkedDamage
-            && !Players.Agents.SacrificeSituation.IsDoomed(question.Source) && !TakesAnOpponentOut(question);
+        /// <summary>Whether the source dies of losing the counters (CR 704.5f, 704.5g).</summary>
+        internal bool TakesItsSource(Cards.Permanent source) => Counter == CounterType.PlusOnePlusOne
+            && source.IsEffectivelyCreature() && source.GetEffectiveToughness() - Count <= source.MarkedDamage;
 
-        private static bool TakesAnOpponentOut(Players.Agents.BotCostQuestion question) =>
-            question.Effect is EffectDef.DealDamage { Recipient: Affected.Target, Amount: QuantityDef.Fixed damage }
-            && question.Game.AllPlayers.Any(player => !ReferenceEquals(player, question.Self) && !player.HasLost
-                && Players.Agents.TargetedDamageActivationPolicy.TakesOut(player, damage.Value));
+        // Damage to a chosen target is weighed against the source where its target is chosen; for anything else the source is
+        // kept unless it is leaving anyway.
+        internal override bool BotKeeps(Players.Agents.BotCostQuestion question) => TakesItsSource(question.Source)
+            && !Players.Agents.TargetedDamageActivationPolicy.Judges(question.Ability)
+            && !Players.Agents.SacrificeSituation.IsDoomed(question.Source);
 
         internal override ICost Bind(CostContext context) => AdditionalCost.RemoveCounters(context.Permanent, Counter, Count);
     }
