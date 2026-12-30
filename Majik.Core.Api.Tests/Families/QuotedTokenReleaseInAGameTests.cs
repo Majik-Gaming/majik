@@ -70,7 +70,7 @@ public sealed class QuotedTokenReleaseInAGameTests
             expected.Check(you, made, expected.Token.Count * (doubled ? 2 : 1));
             var payer = made[0];
             payer.Tap();
-            var mana = Assert.Single(payer.EffectiveAbilities.OfType<ManaAbility>());
+            var mana = QuotedTokenEvidence.OwnMana(you, payer);
             game.SetTurn(game.Bob);
             Assert.False(await game.ActAsync(game.Bob, new PriorityAction.ActivateManaAbility(payer, mana)));
             Assert.True(payer.IsPresentOnBattlefield);

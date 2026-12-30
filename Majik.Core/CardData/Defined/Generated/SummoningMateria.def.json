@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "SummoningMateria", "name": "Summoning Materia",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      "LibraryTopLookDef",
+      {"$type": "StandingZonePlayDef", "from": "Library", "action": "Cast", "ofType": "Creature",
+        "while": "AttachedToCreature"
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Vigilance"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "StaticTapManaGrant",
+        "affected": {"$type": "And", "operands": [
+          "IsTheAttachedHost",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]},
+        "granted": {"outputs": ["{G}"]}
+      },
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

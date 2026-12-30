@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rok-Tahk, Budding Scientist	hash	f45c2acead38860d	
+Rok-Tahk, Budding Scientist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Legendary Creature — Brikar Scientist 5/5
+Rok-Tahk, Budding Scientist	1	family:group-tap-mana({G}{G};Creatures you control)	Creatures you control have "{T}: Add {G}{G}."
+Rok-Tahk, Budding Scientist	2	family:triggered(self-trigger-creature-token;When ~ enters^ create Murf^ a legendary 0/1 green Ooze Slug creature token with indestructible.)	When Rok-Tahk enters, create Murf, a legendary 0/1 green Ooze Slug creature token with indestructible.

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SpringleafParade", "name": "Springleaf Parade",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "CreateCreatureTokens", "count": "X", "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Shapeshifter"], "keywords": ["Changeling"]
+        }
+      },
+      {"$type": "StaticTapManaGrant",
+        "affected": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsAToken", "ControlledByYou"
+        ]},
+        "granted": {"outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+      }
+    ]
+  }]}
+}
