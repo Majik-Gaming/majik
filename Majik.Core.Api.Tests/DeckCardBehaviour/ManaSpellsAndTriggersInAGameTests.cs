@@ -9,13 +9,14 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>Spells and triggered abilities whose instruction adds mana (CR 106.4, 605.1b, 605.5b).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("NotAGuard", "Plays mana spells and mana triggers in real games, with both bots.")]
-public sealed class ManaSpellsAndTriggersInAGameTests
+public sealed class ManaSpellsAndTriggersInAGameTests(ITestOutputHelper output)
 {
     private const string Ritual = "Dark Ritual";
     private const string Song = "Seething Song";
@@ -323,6 +324,31 @@ public sealed class ManaSpellsAndTriggersInAGameTests
 
         (await Bot(game.Alice, seat).ChoosePriorityActionAsync(game.Context(game.Alice)))
             .Should().Be(PriorityAction.Pass);
+    }
+
+    [Theory]
+    [InlineData(Ritual)]
+    [InlineData("Walking Corpse")]
+    public void TheHoldsQuestionStaysSmallWithAFullHand(string name)
+    {
+        using var game = new TestGame();
+        for (var i = 0; i < 8; i++) game.Place(game.Alice, "Swamp");
+        var asked = game.Place(game.Alice, name, ZoneType.Hand);
+        foreach (var other in new[] { "Grave Titan", "Hypnotic Specter", "Wind Drake", "Fire Elemental", "Lightning Bolt", "Shivan Dragon" })
+            game.Place(game.Alice, other, ZoneType.Hand);
+        using var scope = game.Game.EnterScope();
+        var context = game.Context(game.Alice);
+        var definition = context.SpellDefinitions?.Invoke(asked, game.Alice);
+        const int Calls = 100;
+
+        var bytes = AllocationMeasurement.MeasureBytes(() =>
+        {
+            for (var i = 0; i < Calls; i++)
+                if (definition is not null) CastJudge.AddsManaForNothing(context, asked, definition);
+        });
+
+        output.WriteLine($"{name}: {bytes.ObservedBytes / Calls} bytes a question");
+        bytes.AtMost(Calls * (name == Ritual ? 400_000 : 64), "eight lands and a full hand");
     }
 
     [Theory]
