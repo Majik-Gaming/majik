@@ -35,7 +35,7 @@ public class OpeningHandLeylineTests
     [Fact]
     public void EveryLeyline_HasAnOpeningHandAction()
     {
-        foreach (var card in (Card[])[
+        foreach (var card in (ICard[])[
             LeylineOfTheVoidFactory.Create(_alice), NamedCardFactory.Create("Leyline of Sanctity", _alice),
             LeylineOfAnguishFactory.Create(_alice), LeylineOfLightningFactory.Create(_alice),
             LeylineOfCombustionFactory.Create(_alice)])
