@@ -29,7 +29,8 @@ internal sealed class DamageReceivedSelfRow : TriggerEventRow
         || ExcludesSource(target.Filter);
 
     private static bool ExcludesSource(Selector selector) =>
-        selector is ZoneSelector zone && (zone.Zone != ZoneType.Battlefield || ExcludesSource(zone.Filter));
+        selector is ZoneSelector { Zone: not ZoneType.Battlefield }
+        || selector is ZoneSelector { Filter: var filter } && ExcludesSource(filter);
 
     private static bool ExcludesSource(ObjectFilter filter) => filter switch
     {
