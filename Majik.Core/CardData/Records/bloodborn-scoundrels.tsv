@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloodborn Scoundrels	hash	b6b1a640f09074b4	
+Bloodborn Scoundrels	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Vampire Rogue 4/4
+Bloodborn Scoundrels	1	family:convoke(assist)	Assist
+Bloodborn Scoundrels	2	family:triggered(watched-event;When ~ enters^ target opponent loses 2 life and you gain 2 life.)	When this creature enters, target opponent loses 2 life and you gain 2 life.

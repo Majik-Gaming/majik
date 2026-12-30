@@ -36,7 +36,6 @@ Corrupted Crossroads		2	{T}, Pay 1 life: Add one mana of any color. Spend this m
 Corrupted Grafstone		2	{T}: Choose a color of a card in your graveyard. Add one mana of that color.	unverified output expression
 Cradle Clearcutter		2	{T}: Add an amount of {G} equal to this creature's power.	unverified output expression
 Creeping Peeper		1	{T}: Add {U}. Spend this mana only to cast an enchantment spell, unlock a door, or turn a permanent face up.	no exact bound mode
-Crossroads Candleguide		2	{2}: Add one mana of any color.	no exact bound mode
 Crossroads Village		2	{T}: Add one mana of the chosen color.	unverified output expression
 Crucible of the Spirit Dragon		3	{T}, Remove X storage counters from this land: Add X mana in any combination of colors. Spend this mana only to cast Dragon spells or activate abilities of Dragons.	splitting mana from removed storage counters and limiting its use to Dragon spells and abilities
 Cryptex		1	{T}, Collect evidence 3: Add one mana of any color. Put an unlock counter on this artifact.	unverified cost component

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TheTormentOfGollum", "name": "The Torment of Gollum",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+          "quality": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "to": "Discard"
+        }},
+        {
+          "effect": {"$type": "KeywordAction", "action": {"$type": "Amass", "subtype": "Orc"}, "amount": 2},
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

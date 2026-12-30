@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "LostInALabyrinth", "name": "Lost in a Labyrinth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -3,
+          "toughness": {"$type": "Negated", "inner": 0},
+          "duration": "UntilEndOfTurnDuration"
+        }},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

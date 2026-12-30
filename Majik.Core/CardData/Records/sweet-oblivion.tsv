@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sweet Oblivion	hash	ba07a4f7c14f8971	
+Sweet Oblivion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Sweet Oblivion	1	family:mill(target player;4)	Target player mills four cards.
+Sweet Oblivion	2	family:escape-keyword({3}{U};4)	Escape—{3}{U}, Exile four other cards from your graveyard.

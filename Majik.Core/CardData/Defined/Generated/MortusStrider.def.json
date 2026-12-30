@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "MortusStrider", "name": "Mortus Strider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{B}", "types": ["Creature"], "subtypes": ["Skeleton"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource", "to": "Hand"}
+    }]
+  }]}
+}

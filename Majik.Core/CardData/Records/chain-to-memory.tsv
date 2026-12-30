@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chain to Memory	hash	1384a40782f40253	
+Chain to Memory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Chain to Memory	1	family:ordered-steps-spell(target creature gets -4/-0 until end of turn. Scry 2)	Target creature gets -4/-0 until end of turn. Scry 2.

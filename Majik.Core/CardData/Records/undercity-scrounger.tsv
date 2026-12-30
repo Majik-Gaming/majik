@@ -1,0 +1,4 @@
+card	line	proved by	text
+Undercity Scrounger	hash	d401cf1f1fbc104c	
+Undercity Scrounger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact Creature — Human Rogue 1/4
+Undercity Scrounger	1	family:simple-activation(predefined-tokens;{T}: Create a Treasure token. Activate only if a creature died this turn.)	{T}: Create a Treasure token. Activate only if a creature died this turn.

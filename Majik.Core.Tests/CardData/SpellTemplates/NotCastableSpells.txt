@@ -728,7 +728,6 @@ Necrotic Wound
 Neutralize the Guards
 Never // Return
 Neverending Torment
-Night Terrors
 Nightcreep
 Nightmare Incursion
 Nightmare Void
@@ -829,7 +828,6 @@ Radiant Flames
 Rags // Riches
 Raise the Past
 Rakdos's Return
-Rally of Wings
 Rally the Ancestors
 Rally the Forces
 Random Encounter
@@ -1167,7 +1165,6 @@ Trade the Helm
 Tragic Arrogance
 Trait Doctoring
 Traitor's Clutch
-Transgress the Mind
 Trapfinder's Trick
 Traumatize
 Treacherous Urge

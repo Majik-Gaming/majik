@@ -96,7 +96,13 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
         var conditionalDiscards = GeneratedCardInventory.Names.Where(name =>
             ConditionalStepInAGameTests.DrawsBeforeAnArtifactCheck(EmbeddedCardRepository.Shared.GetByName(name)!.OracleText) > 0);
-        Family.PlayedCards().Should().BeEquivalentTo(expected.Union(quotedBatches).Union(conditionalDiscards));
+        var generatedJoinedParagraphs = GeneratedCardInventory.Entries.Where(entry =>
+            entry.Declaration.Faces.Any(face => face.Spell is { Effect: EffectDef.Instructions } spell && !SpellParagraphs.IsComposed(spell))
+            && CardImplementation.IsPlayable(entry.Name, out _))
+            .Select(entry => EmbeddedCardRepository.Shared.GetByName(entry.Name)!)
+            .Where(card => PrintedLines.Of(card).Any(line => Family.Read(card, line) is not null))
+            .Select(card => card.Name);
+        Family.PlayedCards().Should().BeEquivalentTo(expected.Union(quotedBatches).Union(conditionalDiscards).Union(generatedJoinedParagraphs));
     }
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target (?:player|opponent)|each player|each opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"
@@ -188,6 +194,33 @@ public sealed partial class OrderedStepsSpellInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
+        var printed = Family.LinesOf(name)[0].Text;
+        if (EarlierCreature().Match(printed) is { Success: true } earlier)
+        {
+            foreach (var seats in new[] { 2, 4 }) await GrantsToEarlierCreature(name, seats, earlier);
+            return;
+        }
+        if (OptionalCreatureBoost().Match(printed) is { Success: true } optionalBoost)
+        {
+            foreach (var seats in new[] { 2, 4 }) await BoostsAndFinishesWithAnyLegalTarget(name, seats, optionalBoost);
+            return;
+        }
+        if (ConditionalDrawAfterChange().Match(printed) is { Success: true } conditionalDraw)
+        {
+            foreach (var seats in new[] { 2, 4 }) await ChangesThenChecksForDraw(name, seats, conditionalDraw);
+            return;
+        }
+        if (SweepThenScry().Match(printed) is { Success: true } sweep)
+        {
+            foreach (var seats in new[] { 2, 4 }) await ShrinksTheTableBeforeScrying(name, seats, sweep);
+            return;
+        }
+        if (printed.Split(". ", 2) is ["Exile target card from a graveyard", var make]
+            && make.StartsWith("Create ", StringComparison.Ordinal))
+        {
+            foreach (var seats in new[] { 2, 4 }) await ExileBeforeCreatingCreatures(name, seats, make);
+            return;
+        }
         if (Family.LinesOf(name)[0].Text.StartsWith("Players can't gain life this turn. Damage can't be prevented this turn.", StringComparison.Ordinal))
         {
             foreach (var seats in new[] { 2, 4 }) await TurnProhibitionsInAGameTests.PlayDamageSpell(name, seats, bounce: false);
@@ -616,6 +649,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.Add($"{(e.ToZone == ZoneType.Graveyard ? "destroy" : e.ToZone == ZoneType.Exile ? "exile" : "return")} {e.Card.Name}");
             // A card put into the graveyard by surveil is kept on top here, so a card from the library is milled.
             if (e.FromZone == ZoneType.Library && e.ToZone == ZoneType.Graveyard) events.Add($"mill {e.Card.Owner!.Name}");
+            if (e.FromZone == ZoneType.Graveyard && e.ToZone == ZoneType.Exile) events.Add($"exile {e.Card.Name}");
             if (e.FromZone == ZoneType.Hand && e.ToZone == ZoneType.Library) events.Add($"back {e.Card.Owner!.Name}");
             if (e.FromZone == ZoneType.Hand && e.ToZone == ZoneType.Battlefield && e.ArrivedCard is Permanent entered)
                 events.Add($"enter {entered.Controller!.Name} {entered.Name.ToLowerInvariant()}{(entered.IsTapped ? " tapped" : "")}");

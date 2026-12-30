@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "ResistanceReunited", "name": "Resistance Reunited",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Equipment"}},
+                "ControlledByYou"
+              ]
+            }}},
+            "keywords": [{"name": "Indestructible"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

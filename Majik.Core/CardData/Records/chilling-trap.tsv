@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chilling Trap	hash	d598e54e2632c5d6	
+Chilling Trap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Chilling Trap	1	family:ordered-steps-spell(target creature gets -4/-0 until end of turn. If you control a Wizard; draw a card)	Target creature gets -4/-0 until end of turn. If you control a Wizard, draw a card.

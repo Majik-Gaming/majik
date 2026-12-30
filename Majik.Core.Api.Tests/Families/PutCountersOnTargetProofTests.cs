@@ -105,7 +105,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     // Each of these cards still has a separate unproved line, or the two-face build is refused (#4917).
     private static readonly string[] RefusedFiltered =
     [
-        "Ascendant Dustspeaker", "Basri's Lieutenant", "Byrke, Long Ear of the Law",
+        "Basri's Lieutenant", "Byrke, Long Ear of the Law",
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
         "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver",
         "Miles Morales // Ultimate Spider-Man", "Overgrowth Elemental",
@@ -892,7 +892,8 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         {
             var source = (Permanent)game.Place(table.Owner, name, variant == Variant.Copy ? ZoneType.Battlefield : ZoneType.Hand);
             if (omitLine)
-                source.RemoveAbility(source.Abilities.OfType<TriggeredAbility>().Single(a => a.TargetRequests.Count == 1));
+                source.RemoveAbility(source.Abilities.OfType<TriggeredAbility>().Single(a =>
+                    a.TargetRequests.Count == 1 && (a.Definition is null || a.DefinedEffect is EffectDef.PutCounters)));
 
             entered = source;
             if (variant == Variant.Copy)
@@ -955,8 +956,8 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         bystander.Counters.Count(put.Counter).Should().Be(0);
         if (variant == Variant.ThreeSeats)
             ScenarioKit.Unchanged(before, Snapshot.Of(game), PutCountersOnTargetProof.Untouched(partition));
-        // Counters stay: nothing in the turn takes them off.
-        if (!PutCountersOnTargetProof.Attacks(partition)) await game.RunTurnAsync(table.Active);
+        // CR 514.2: cleanup ends temporary changes, but it does not take these counters off.
+        if (!PutCountersOnTargetProof.Attacks(partition)) await game.BeginStepAsync(StepStateType.Cleanup);
         targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == expected);
         bystander.Counters.Count(put.Counter).Should().Be(0);
     }

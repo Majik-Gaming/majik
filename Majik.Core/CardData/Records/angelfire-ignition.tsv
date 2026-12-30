@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angelfire Ignition	hash	98e11e18ae805d90	
+Angelfire Ignition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Sorcery
+Angelfire Ignition	1	family:ordered-steps-spell(put two +1/+1 counters on target creature. It gains vigilance; trample; lifelink; indestructible; and haste until end of turn)	Put two +1/+1 counters on target creature. It gains vigilance, trample, lifelink, indestructible, and haste until end of turn.
+Angelfire Ignition	2	family:flashback-keyword({2}{R}{W})	Flashback {2}{R}{W}

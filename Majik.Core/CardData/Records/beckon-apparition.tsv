@@ -1,0 +1,4 @@
+card	line	proved by	text
+Beckon Apparition	hash	67ed01e83fd34abb	
+Beckon Apparition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W/B} Instant
+Beckon Apparition	1	family:ordered-steps-spell(exile target card from a graveyard. Create a 1/1 white and black Spirit creature token with flying)	Exile target card from a graveyard. Create a 1/1 white and black Spirit creature token with flying.

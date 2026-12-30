@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arrogant Outlaw	hash	4d933fee1678dc45	
+Arrogant Outlaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Noble 3/2
+Arrogant Outlaw	1	family:triggered(watched-event;When ~ enters^ if an opponent lost life this turn^ each opponent loses 2 life and you gain 2 life.)	When this creature enters, if an opponent lost life this turn, each opponent loses 2 life and you gain 2 life.

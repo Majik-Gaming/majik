@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "DuergarHedgeMage", "name": "Duergar Hedge-Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R/W}", "types": ["Creature"], "subtypes": ["Dwarf", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target artifact",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+        }],
+        "if": {"$type": "YouControlAtLeast", "count": 2,
+          "filter": {"$type": "HasCardSubtype", "subtype": "Mountain"}
+        },
+        "optional": true
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+        }],
+        "if": {"$type": "YouControlAtLeast", "count": 2,
+          "filter": {"$type": "HasCardSubtype", "subtype": "Plains"}
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

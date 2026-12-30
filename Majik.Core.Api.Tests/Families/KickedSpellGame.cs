@@ -111,6 +111,8 @@ internal sealed partial class KickedSpellGame : SpellRowGame
     {
         foreach (var kicked in new[] { false, true })
             await Cast(name, null, variant, seats, kicked, restInPeace);
+        if (variant == Variant.Plain && !restInPeace && WordsOf(name, null) == DestroyTappedAndScry)
+            await Cast(name, null, variant, seats, kicked: true, targetUntaps: true);
     }
 
     // The family supplies the same paragraph on its own, including when it plays the fixture without the line.
@@ -199,7 +201,7 @@ internal sealed partial class KickedSpellGame : SpellRowGame
 
     /// <summary>One cast of a pool card, or of the fixture instant with <paramref name="fixture"/>'s spell.</summary>
     private async Task Cast(string name, SpellDef? fixture, Variant variant, int seats, bool kicked, bool restInPeace = false,
-        bool countered = false, Scene? scene = null)
+        bool countered = false, Scene? scene = null, bool targetUntaps = false)
     {
         using var game = scene is null ? Table.New(variant, ScenarioKit.Library, atLeast: seats) : null;
         var at = scene?.Game ?? game!;
@@ -278,11 +280,13 @@ internal sealed partial class KickedSpellGame : SpellRowGame
 
         // CR 614.1: in force as the spell resolves, and no candidate of its targets.
         if (restInPeace) at.Place(foe, ScenarioKit.GraveyardReplacement);
+        // CR 608.2b: the sole target is now illegal. The paid kicker cannot make the spell scry.
+        if (targetUntaps) ((Permanent)board[Giant]).Untap();
         await at.ResolveAsync();
 
-        var gone = way.Leaves && Foes.Contains(way.Chosen) ? [way.Chosen!] : Array.Empty<string>();
+        var gone = !targetUntaps && way.Leaves && Foes.Contains(way.Chosen) ? [way.Chosen!] : Array.Empty<string>();
         // CR 608.2b: the original's only target left with the copy, so it does nothing.
-        var ways = variant == Variant.Copy ? new[] { way, way.Leaves ? null : way } : [way];
+        var ways = variant == Variant.Copy ? new[] { way, way.Leaves ? null : way } : [targetUntaps ? null : way];
         // And "you control" is illegal for the copy, which another player controls, so the copy does nothing.
         if (variant == Variant.Copy && way.Boost > 0) ways = [null, way];
         // Counters put on each creature of its controller by both spells land on each one's own.
