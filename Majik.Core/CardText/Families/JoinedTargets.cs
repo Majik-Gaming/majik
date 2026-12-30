@@ -4,7 +4,11 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>Each independent occurrence of "target" declares a request in printed order (CR 115.3, 601.2c).
-/// Rows that read a whole instruction in isolation describe its target as slot zero.</summary>
+/// Rows that read a whole instruction in isolation describe its target as slot zero.
+/// <para>Two requests can name the same object. A later "another target" excludes what the earlier request chose, also when
+/// a copy chooses new targets (CR 115.7d, 707.10c). With every chosen target illegal nothing happens; otherwise each
+/// instruction uses its own targets that are left (CR 608.2b). A group stated in a sentence of its own is gathered when that
+/// instruction begins, so it includes a token an earlier one created (CR 608.2c, 611.2c).</para></summary>
 internal static class JoinedTargets
 {
     internal static int? Slot(EffectDef step) => step.JoinedTargetSlot;

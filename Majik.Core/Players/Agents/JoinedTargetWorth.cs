@@ -1,6 +1,7 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Spells;
@@ -8,7 +9,10 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>Values each announced request against the instruction that names it (CR 601.2c, 608.2c).</summary>
+/// <summary>Values each announced request against the instruction that names it (CR 601.2c, 608.2c). What ends at cleanup
+/// counts for the cast or activation only when it matters now (<see cref="TurnChangePolicy.MattersNow"/>), so an instant waits
+/// for its moment. Two requests for different objects are chosen as a pair, and an object the first instruction moves
+/// is worth nothing to the second (CR 400.7).</summary>
 internal static class JoinedTargetWorth
 {
     internal static bool Reads(EffectDef.Instructions joined) =>
@@ -81,33 +85,25 @@ internal static class JoinedTargetWorth
         ContextOpponents.AreOpposed(game.Self, controller) == helpful ? -1 : 1;
 
     internal static (int Value, object? Aim)? Value(EffectDef.Instructions joined, Func<int, TargetSpec> spec,
-        GameContext game, TargetChooser chooser, Func<Permanent, bool>? givesUp = null)
+        GameContext game, TargetChooser chooser, Func<Permanent, bool>? givesUp = null, bool sorcery = false)
     {
         if (!Reads(joined)) return null;
+        sorcery |= chooser is { SourceIsSpell: true, Source: ICard card } && CurrentCharacteristics.HasType(card, CardType.Sorcery);
         var first = spec(0);
         var second = spec(1);
         var a = Offer(0, first);
         var b = Offer(1, second);
         if (a.Count < first.Min || b.Count < second.Min) return (int.MinValue, null);
         var other = second.Rules.DistinctFromRequest == 0;
-        var (value, aim) = Best(first, a, null);
-        if (other && first.Max == 1 && second.Max == 1)
+        var (value, aim) = Best(a, first.Min, first.Max, null);
+        if ((other || Moves(ForSlot(joined, 0)!)) && first.Max == 1 && second.Max == 1)
         {
-            // Only the best two in slot two matter. At most one can be excluded by a choice in slot one.
-            var full = Best(second, b, null);
-            var fallback = Best(second, b, full.Aim);
-            var best = int.MinValue;
-            foreach (var (candidate, score) in a)
-            {
-                var next = ReferenceEquals(candidate, full.Aim) ? fallback.Value : full.Value;
-                if (next == int.MinValue || score + next <= best) continue;
-                (best, aim) = (score + next, candidate);
-            }
-            value = best;
+            (value, aim) = BestPair(a, b, second.Min, mustDiffer: other);
+            if (first.Min == 0 && Best(b, second.Min, 1, null).Value is var alone && alone >= value) (value, aim) = (alone, null);
         }
         else
         {
-            var next = Best(second, b, null).Value;
+            var next = Best(b, second.Min, second.Max, null).Value;
             if (value == int.MinValue || next == int.MinValue) return (int.MinValue, null);
             value += next;
         }
@@ -122,18 +118,48 @@ internal static class JoinedTargetWorth
             var result = new List<(object, int)>();
             foreach (var candidate in TargetEvaluator.Candidates(target, game, chooser))
                 if (candidate is not Permanent permanent || givesUp?.Invoke(permanent) != true)
-                    result.Add((candidate, Score(step, game, candidate)));
+                    result.Add((candidate, ScoreNow(step, candidate)));
             return result;
+        }
+
+        int ScoreNow(EffectDef step, object candidate)
+        {
+            var score = Score(step, game, candidate);
+            return score > 0 && Brief(step) is { } change && candidate is Permanent permanent
+                && !TurnChangePolicy.MattersNow(change, permanent, game, sorcery) ? 0 : score;
         }
     }
 
-    private static (int Value, object? Aim) Best(TargetSpec spec, List<(object Candidate, int Value)> pool, object? excluded)
+    private static TurnChange? Brief(EffectDef step) => TurnChangeRows.Of(step, anySlot: true);
+
+    // It is another object, or gone, when the next instruction looks for it (CR 400.7, 608.2b).
+    private static bool Moves(EffectDef step) => step is EffectDef.ReturnFromGraveyard or EffectDef.ReturnToOwnersHand
+        or EffectDef.Destroy or EffectDef.Exile;
+
+    // Only the best two in slot two matter. At most one can be excluded by a choice in slot one.
+    private static (int Value, object? Aim) BestPair(List<(object Candidate, int Value)> firsts,
+        List<(object Candidate, int Value)> seconds, int secondMin, bool mustDiffer)
+    {
+        var full = Best(seconds, secondMin, 1, null);
+        var top = seconds.Count == 0 ? null : seconds.MaxBy(pick => pick.Value).Candidate;
+        var fallback = Best(seconds, secondMin, 1, top).Value;
+        if (!mustDiffer) fallback = Math.Max(fallback, 0);
+        var best = (Value: int.MinValue, Aim: (object?)null);
+        foreach (var (candidate, score) in firsts)
+        {
+            var next = ReferenceEquals(candidate, top) ? fallback : full.Value;
+            if (next != int.MinValue && score + next > best.Value) best = (score + next, candidate);
+        }
+        return best;
+    }
+
+    private static (int Value, object? Aim) Best(List<(object Candidate, int Value)> pool, int min, int max, object? excluded)
     {
         var picks = pool.Where(pick => !ReferenceEquals(pick.Candidate, excluded))
-            .OrderByDescending(pick => pick.Value).Take(spec.Max).ToArray();
-        if (picks.Length < spec.Min) return (int.MinValue, null);
-        return (picks.Take(spec.Min).Sum(pick => pick.Value) + picks.Skip(spec.Min).Sum(pick => Math.Max(0, pick.Value)),
-            picks.Length == 0 || spec.Min == 0 && picks[0].Value <= 0 ? null : picks[0].Candidate);
+            .OrderByDescending(pick => pick.Value).Take(max).ToArray();
+        if (picks.Length < min) return (int.MinValue, null);
+        return (picks.Take(min).Sum(pick => pick.Value) + picks.Skip(min).Sum(pick => Math.Max(0, pick.Value)),
+            picks.Length == 0 || min == 0 && picks[0].Value <= 0 ? null : picks[0].Candidate);
     }
 
     internal static IReadOnlyList<object>? Pick(GameContext game, TargetRequest request)
@@ -141,8 +167,23 @@ internal static class JoinedTargetWorth
         var (effect, slot) = TargetEffect.PlayerInstruction(game, request);
         if (effect is not EffectDef.Instructions joined || !Reads(joined) || ForSlot(joined, slot) is not { } step) return null;
         if (request.LegalCandidates.Count < request.MinTargets) return null;
-        return [.. request.LegalCandidates.Select(candidate => (Candidate: candidate, Value: Score(step, game, candidate)))
-            .OrderByDescending(pick => pick.Value).Take(request.MaxTargets)
+        var gone = slot == 1 && Moves(ForSlot(joined, 0)!) ? request.EarlierPicks : [];
+        var picks = request.LegalCandidates.Select(candidate => (Candidate: candidate, Value: Rank(step, candidate))).ToList();
+        if (slot == 0 && request is { MinTargets: 1, MaxTargets: 1, LaterDistinct: { MaxTargets: 1 } later } && ForSlot(joined, 1) is { } next
+            && BestPair(picks, [.. later.LegalCandidates.Select(candidate => (candidate, Rank(next, candidate)))],
+                later.MinTargets, mustDiffer: true).Aim is { } aim) return [aim];
+        return [.. picks.OrderByDescending(pick => pick.Value).Take(request.MaxTargets)
             .Where((pick, index) => index < request.MinTargets || pick.Value > 0).Select(pick => pick.Candidate)];
+
+        int Rank(EffectDef instruction, object candidate)
+        {
+            if (gone.Contains(candidate)) return 0;
+            var score = Score(instruction, game, candidate);
+            return score > 0 && Brief(instruction) is { } change && candidate is Permanent permanent
+                && TurnChangePolicy.MattersNow(change, permanent, game, sorcery: true) ? score + MattersMost : score;
+        }
     }
+
+    // More than a change is worth on any one permanent: first one it matters for now.
+    private const int MattersMost = 1000;
 }

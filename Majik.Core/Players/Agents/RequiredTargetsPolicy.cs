@@ -46,20 +46,20 @@ public static class RequiredTargetsPolicy
         // CR 702.29c, 603.3d: the trigger of a paid cycling cost must have its targets too.
         if (TriggerDef.SelfCycles.RequiredBy(ability) is { } cycled)
             return Worth(cycled.Effect, cycled.Targets.Count, slot => cycled.Targets[slot], atLeast: 2,
-                new TargetChooser(ctx.Self, (ICard)ability.Source), ctx);
+                new TargetChooser(ctx.Self, (ICard)ability.Source), ctx, sorcery: true);
         if (PairedDrawPolicy.Worth(ability, ctx) is { } pairedDraw) return pairedDraw;
         if (NamedCounterTargetPolicy.Worth(ability, ctx) is { } worth) return worth;
         return ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: ICard source }
             || ability.Costs.OfType<ISacrificeChoiceCost>().Any()
             || Worth(frame.Effect, frame.Targets.Count, slot => frame.Targets[slot], atLeast: 2,
-                new TargetChooser(ctx.Self, source), ctx);
+                new TargetChooser(ctx.Self, source), ctx, frame.Timing.SorcerySpeed);
     }
 
     private static bool Worth(EffectDef effect, int slots, Func<int, TargetSpec> spec, int atLeast, TargetChooser chooser,
-        GameContext ctx)
+        GameContext ctx, bool sorcery = false)
     {
         if (slots == 2 && effect is EffectDef.Instructions independent
-            && JoinedTargetWorth.Value(independent, spec, ctx, chooser) is { } joined) return joined.Value > 0;
+            && JoinedTargetWorth.Value(independent, spec, ctx, chooser, sorcery: sorcery) is { } joined) return joined.Value > 0;
         if (slots == 1 && effect is EffectDef.Instructions bound && InstructionWorth.JudgesBoundTarget(bound))
         {
             var target = spec(0);

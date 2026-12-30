@@ -388,6 +388,13 @@ public static class TargetCollection
                 RequirementCount = requirementTotal ?? count,
                 EstimatedDamage = TargetEffect.JoinedSourceDamage(req.Effect, who),
             };
+            if (requests.Count == 2 && req.Effect is Definitions.EffectDef.Instructions)
+                promptReq = promptReq with
+                {
+                    EarlierPicks = index == 1 ? collected[0] : [],
+                    LaterDistinct = index == 0 && requests[1] is { DistinctFromRequest: 0 } next
+                        ? next.WithCandidates(Candidates(next.Spec, ctx, who, current)) : null,
+                };
             if (fightPartners is not null && req.Effect is Definitions.EffectDef.Fight scoredFight)
                 promptReq = new FightTargetRequest(promptReq, fightPartners, scoredFight.CardsPerDeath);
             if (firing is not null) promptReq = Players.Agents.ObjectAmountWorth.ForTrigger(firing, promptReq);

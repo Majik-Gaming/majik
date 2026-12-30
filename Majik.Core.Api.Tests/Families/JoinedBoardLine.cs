@@ -139,21 +139,25 @@ internal sealed partial class JoinedBoardLine
         var foe = game.Players.Last(seat => seat != you);
         var board = new Dictionary<Part, Permanent[]>(ReferenceEqualityComparer.Instance);
         var aimed = new Dictionary<Part, object[]>(ReferenceEqualityComparer.Instance);
+        // Creatures of each group and creatures just outside it: an opponent's, one that isn't attacking, one of another type.
+        var witnesses = new List<Permanent>();
         foreach (var part in _parts.Where(part => part.AGroup))
         {
             var noun = part.Who.Split(' ')[0];
             var subtype = noun is "all" or "creatures" or "attacking" ? null : PluralSubtype(noun);
             var own = Creature(game, you, subtype);
             var opposing = Creature(game, foe, subtype);
+            witnesses.AddRange([own, opposing]);
+            if (subtype is not null) witnesses.Add(Creature(game, you));
             if (part.Who == "attacking creatures")
             {
                 game.SetTurn(foe, StepStateType.DeclareBlockers);
                 game.Game.BeginCombat(foe).DeclareAttackers([new(opposing, you)]);
                 board[part] = [opposing];
             }
-            if (part.Verb == "untap")
-                foreach (var creature in new[] { own, opposing }) creature.Tap();
         }
+        if (_parts.Any(part => part is { AGroup: true, Verb: "untap" }))
+            foreach (var creature in witnesses) creature.Tap();
 
         foreach (var part in _parts.Where(part => part.Aims))
         {
@@ -246,6 +250,17 @@ internal sealed partial class JoinedBoardLine
             Permanent[] Subjects(Part part) => part.AGroup ? board[part]
                 : part.Source && source() is Permanent self ? [self] : [.. aimed.GetValueOrDefault(part, []).OfType<Permanent>()];
 
+            foreach (var witness in witnesses)
+            {
+                var changes = _parts.Where(change => change.Verb == "change" && Subjects(change).Contains(witness)).ToArray();
+                Assert.Equal(((Creature)witness).BasePower + changes.Sum(change => change.Power), witness.GetEffectivePower());
+                Assert.Equal(((Creature)witness).BaseToughness + changes.Sum(change => change.Toughness), witness.GetEffectiveToughness());
+                foreach (var keyword in _parts.Where(part => part.AGroup).SelectMany(Keywords).Except(changes.SelectMany(Keywords)))
+                    Assert.False(witness.HasEffectiveKeyword(keyword), keyword);
+                if (_parts.FirstOrDefault(part => part is { AGroup: true, Verb: "untap" }) is { } untap)
+                    Assert.Equal(!Subjects(untap).Contains(witness), witness.IsTapped);
+            }
+
             foreach (var part in _parts)
             {
                 if (part.Source && source() is null) continue;
@@ -260,7 +275,7 @@ internal sealed partial class JoinedBoardLine
                             var changes = _parts.Where(change => change.Verb == "change" && Subjects(change).Contains(subject)).ToArray();
                             Assert.Equal(((Creature)subject).BasePower + changes.Sum(change => change.Power), subject.GetEffectivePower());
                             Assert.Equal(((Creature)subject).BaseToughness + changes.Sum(change => change.Toughness), subject.GetEffectiveToughness());
-                            foreach (var keyword in part.Detail.Split([", and ", ", ", " and "], StringSplitOptions.RemoveEmptyEntries))
+                            foreach (var keyword in Keywords(part))
                                 Assert.True(subject.HasEffectiveKeyword(keyword), keyword);
                         }
                         break;
@@ -336,6 +351,9 @@ internal sealed partial class JoinedBoardLine
             }
         }
     }
+
+    private static string[] Keywords(Part part) => part.Verb == "change"
+        ? part.Detail.Split([", and ", ", ", " and "], StringSplitOptions.RemoveEmptyEntries) : [];
 
     private static bool MatchesGroup(Permanent permanent, string group)
     {
