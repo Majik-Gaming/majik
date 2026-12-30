@@ -85,7 +85,7 @@ public sealed class CountedSizeMovesInAGameTests
         Assert.Equal("1/5", Size(game, connoisseur));
     }
 
-    // CR 701.27h, 712.8e: a modal card played with its back face up is transformed though it never turned over.
+    // CR 701.27h, 712.6e: a modal card played with its back face up is transformed though it never turned over.
     [Fact]
     public async Task AModalCardPlayedByItsBackFaceIsTransformed()
     {
@@ -226,7 +226,7 @@ public sealed class CountedSizeMovesInAGameTests
         Assert.Equal("7/7", Size(game, twin));
     }
 
-    // CR 109.5, 712.8a, 715.4, 800.4a: a card in a graveyard is its owner's and has its front or its whole characteristics.
+    // CR 109.5, 709.4, 712.6a, 716.4, 800.4a: a card in a graveyard is its owner's and has its front or its whole characteristics.
     [Fact]
     public void GraveyardsCountEachCardOnceByWhatItIsThere()
     {

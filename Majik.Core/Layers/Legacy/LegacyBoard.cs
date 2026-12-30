@@ -102,6 +102,13 @@ internal static class LegacyBoard
     /// <summary>Reads <paramref name="game"/> as it is now. Call inside the game's scope.</summary>
     public static LegacyCapture Capture(LiveGame game) => Capture(game, null);
 
+    /// <summary>The board as it would be with <paramref name="entry"/> made.</summary>
+    internal static LegacyCapture CaptureAfter(LiveGame game, ZoneMoveIntent entry)
+    {
+        using var scope = game.EnterScope();
+        return Capture(game, entry, replacements: null);
+    }
+
     /// <summary>Project the public board at a combat declaration. Hidden zones contribute counts only (CR 400.2).</summary>
     internal static LegacyCapture CaptureForCombat(LiveGame game)
     {

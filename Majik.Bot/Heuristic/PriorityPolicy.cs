@@ -177,6 +177,18 @@ public class PriorityPolicy
             }
         }
 
+        // A creature that counts the hand is cast before the land leaves it, when it would not live after (CR 704.5f).
+        if (LandPlayPreference.CardIn(best) is { } leaving)
+        {
+            var firstScore = current;
+            foreach (var (action, projected, _) in candidates)
+            {
+                if (projected <= firstScore || action is not PriorityAction.CastSpell cast || LandPlayPreference.CardIn(cast) is not null
+                    || !EntrySizePolicy.NeedsTheLandInHand(cast.Card, leaving, self)) continue;
+                (best, bestScore, firstScore) = (action, projected, projected);
+            }
+        }
+
         // CR 603.7: each action is scored alone, but a copy of the next cast has to be set up before the cast it is for.
         if (best is PriorityAction.CastSpell { Card: var copyFollowUp } && LandPlayPreference.CardIn(best) is null)
         {

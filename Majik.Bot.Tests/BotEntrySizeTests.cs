@@ -100,8 +100,7 @@ public sealed class BotEntrySizeTests
     public async Task ABotsTurnLosesNoneOfThem(string? strategy, int seats)
     {
         using var game = Table(seats);
-        game.SetAgent(game.Alice, strategy is null ? new HeuristicBotAgent()
-            : BotSeat.Create(game.Alice, "Burn", 1, strategy));
+        game.SetAgent(game.Alice, Bot(game, strategy));
         for (var i = 0; i < 6; i++) { game.Place(game.Alice, "Swamp"); game.Place(game.Alice, "Forest"); }
         var ride = (Permanent)game.Place(game.Alice, "The Last Ride");
         ride.ClearSummoningSickness();
@@ -116,6 +115,74 @@ public sealed class BotEntrySizeTests
         Assert.Equal(ZoneType.Battlefield, ride.Zone);
         Assert.Equal(ZoneType.Battlefield, rats.Zone);
     }
+
+    public static TheoryData<string, string?, int> HandSized
+    {
+        get
+        {
+            var rows = new TheoryData<string, string?, int>();
+            foreach (var name in new[] { "Maro", "Masumaro, First to Live", "Kagemaro, First to Suffer", "Soramaro, First to Dream", "Psychosis Crawler", "Sturmgeist", "Tishana, Voice of Thunder" })
+                foreach (var strategy in new[] { "heuristic", null })
+                    foreach (var seats in new[] { 2, 4 }) rows.Add(name, strategy, seats);
+            rows.Add("Maro", "mcts", 2);
+            return rows;
+        }
+    }
+
+    // CR 604.3, 704.5f: the drawn land is the one card that counts for it. It is cast first, and the land stays for as long
+    // as the creature needs it: Tishana draws cards as she enters, and then the land is played.
+    [Theory]
+    [MemberData(nameof(HandSized))]
+    public async Task ACreatureThatCountsTheHandIsCastBeforeTheLastLandLeavesIt(string name, string? strategy, int seats)
+    {
+        using var game = Table(seats);
+        game.SetAgent(game.Alice, Bot(game, strategy));
+        for (var i = 0; i < 8; i++)
+            foreach (var land in new[] { "Swamp", "Island", "Forest" }) game.Place(game.Alice, land);
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, "Grizzly Bears");
+        var creature = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        var lands = Lands(game);
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(ZoneType.Battlefield, creature.Zone);
+        Assert.True(creature.GetEffectiveToughness() > 0);
+        if (name.StartsWith("Tishana", StringComparison.Ordinal)) Assert.Equal(lands + 1, Lands(game));
+        else if (name == "Maro") Assert.Equal(lands, Lands(game));
+    }
+
+    // One already there keeps the last land in the hand. With a second card there, or an Anthem, the land is played.
+    [Theory]
+    [InlineData("heuristic", "", "", false)]
+    [InlineData("heuristic", "Craw Wurm", "", true)]
+    [InlineData("heuristic", "", "Glorious Anthem", true)]
+    [InlineData(null, "", "", false)]
+    [InlineData(null, "Craw Wurm", "", true)]
+    [InlineData(null, "", "Glorious Anthem", true)]
+    [InlineData("mcts", "", "", false)]
+    public async Task ALandThatKeepsACreatureAliveStaysInTheHand(string? strategy, string held, string beside, bool plays)
+    {
+        using var game = Table(2);
+        game.SetAgent(game.Alice, Bot(game, strategy));
+        var maro = (Permanent)game.Place(game.Alice, "Maro");
+        if (held.Length > 0) game.Place(game.Alice, held, ZoneType.Hand);
+        if (beside.Length > 0) game.Place(game.Alice, beside);
+        var land = game.Place(game.Alice, "Forest", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+
+        var offered = strategy is null
+            ? await new HeuristicBotAgent().ChoosePriorityActionAsync(game.Context(game.Alice)) is PriorityAction.PlayLand
+            : LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice).OfType<PriorityAction.PlayLand>().Any();
+
+        Assert.Equal(plays, offered);
+        Assert.Equal((ZoneType.Battlefield, ZoneType.Hand), (maro.Zone, land.Zone));
+    }
+
+    private static int Lands(TestGame game) => game.Alice.Zones.Battlefield.CardsView.OfType<Land>().Count();
+
+    private static IPlayerAgent Bot(TestGame game, string? strategy) =>
+        strategy is null ? new HeuristicBotAgent() : BotSeat.Create(game.Alice, "Burn", 1, strategy);
 
     private static TestGame Table(int seats) => seats == 2
         ? new(alice: Library(), bob: Library(), playersGame: true)
