@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "BlistercoilWeird", "name": "Blistercoil Weird",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U/R}", "types": ["Creature"], "subtypes": ["Weird"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Instant"},
+          "right": {"$type": "Type", "value": "Sorcery"},
+          "usesAnd": false
+        },
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "it"}},
+          "join": "Sentence", "subject": "It"
+        }
+      ]}
+    }]
+  }]}
+}

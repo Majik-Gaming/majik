@@ -1,6 +1,7 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText;
@@ -32,6 +33,19 @@ internal static class SpellParagraphs
             && first.Spell.Kicked is null && second.Spell.Kicked is null
             && choice.Usually == first.Spell.Effect && second.Spell.Targets == first.Spell.Targets)
             return second.Spell;
+        // A complete bound paragraph may be followed by a fixed draw or scry. Its pronoun is internal to that
+        // paragraph and both paragraphs still depend on the spell's one announced target (CR 601.2c, 608.2b–c).
+        if (paragraphs is [var opening, var follow]
+            && opening.Spell is { Kicked: null, Targets.Count: 1, Effect: EffectDef.Instructions bound }
+            && OrderedSteps.HasPermanentRider(bound)
+            && follow.Spell is { Kicked: null, Targets.Count: 0, Effect: var last }
+            && last is EffectDef.Draw { Count: QuantityDef.Fixed }
+                or EffectDef.LibraryLook { Operation: LibraryOperation.Scry, Count: QuantityDef.Fixed })
+            return new SpellDef(opening.Spell.Targets, new EffectDef.Instructions(Seq.Of<EffectDef>(bound, last))
+            {
+                Joins = Seq.Of(EffectDef.StepJoin.Paragraph),
+            });
+
         var session = Grammar.Engine.Start(face);
         var steps = new List<EffectDef>(paragraphs.Count);
         var divides = false;

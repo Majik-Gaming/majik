@@ -252,6 +252,13 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The target slot whose permanent this changes and leaves where it is (CR 400.7), for a later "it".</summary>
     internal virtual int? ChangedTargetSlot => null;
 
+    /// <summary>The permanent of a tap, untap or counter instruction, which a later step may name (CR 608.2c).</summary>
+    internal virtual Affected? PermanentForFollowingStep() => null;
+
+    internal virtual string? PermanentStepWords(string subject, bool continues) => null;
+
+    internal virtual void ProjectBoundStep(ref Players.Agents.BoundStepWorth worth) => worth.Change(this);
+
     /// <summary>This change of the permanent of <paramref name="slot"/>, for "it" and "that creature"; null where a pronoun
     /// does not carry it.</summary>
     internal virtual EffectDef? OfEarlierTarget(int slot) => null;

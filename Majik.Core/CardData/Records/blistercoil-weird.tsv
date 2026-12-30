@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blistercoil Weird	hash	b5a70177af1c5937	
+Blistercoil Weird	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U/R} Creature — Weird 1/1
+Blistercoil Weird	1	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ ~ gets +1/+1 until end of turn. Untap it.)	Whenever you cast an instant or sorcery spell, this creature gets +1/+1 until end of turn. Untap it.

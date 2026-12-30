@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cryogenic Stasis	hash	3467881bfe5ffe92	
+Cryogenic Stasis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Cryogenic Stasis	1	family:ordered-steps-spell(tap target creature and put a stun counter on it)	Tap target creature and put a stun counter on it.
+Cryogenic Stasis	2	family:draw-cards(1)	Draw a card.

@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
@@ -12,16 +13,25 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Projects the public changes of an independent sequence in order (CR 608.2c, 704.3).</summary>
 internal ref struct SequenceWorth(GameContext game, ICard? source, object? target, Func<Permanent, bool>? givesUp)
 {
+    internal static EffectDef.Instructions? BoundPart(EffectDef.Instructions joined) =>
+        OrderedSteps.HasPermanentRider(joined) ? joined
+        : joined is { Joins: [EffectDef.StepJoin.Paragraph], Steps: [EffectDef.Instructions first, _] }
+            && OrderedSteps.HasPermanentRider(first) ? first : null;
+
     internal static bool Supports(EffectDef.Instructions joined) => Supports(joined, out _);
 
     internal static bool Supports(EffectDef.Instructions joined, out bool createsPredefinedTokens)
     {
         createsPredefinedTokens = false;
         if (joined.Steps.Count is < 2 or > 3) return false;
+        var bound = BoundPart(joined);
         var targets = 0;
         for (var index = 0; index < joined.Steps.Count; index++)
         {
             var step = joined.Steps[index];
+            if (ReferenceEquals(step, bound) && Supports(bound!)
+                || ReferenceEquals(joined, bound) && OrderedSteps.ChangedPermanent(step) is Affected.Target or Affected.ThisObject)
+                continue;
             if (!Supports(step) || Targets(step) && ++targets > 1) return false;
             createsPredefinedTokens |= step is EffectDef.CreatePredefinedTokens;
         }
@@ -61,8 +71,18 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         Func<Permanent, bool>? givesUp = null)
     {
         var projection = new SequenceWorth(game, source, target, givesUp);
+        var bound = BoundPart(joined);
+        if (bound is not null)
+        {
+            if (target is Permanent recipient) projection._worth += BoundStepWorth.For(bound, game, recipient, source: false);
+            if (source is Permanent permanent && givesUp?.Invoke(permanent) != true)
+                projection._worth += BoundStepWorth.For(bound, game, permanent, source: true);
+        }
         foreach (var step in joined.Steps)
         {
+            if (ReferenceEquals(step, bound)
+                || ReferenceEquals(joined, bound) && OrderedSteps.ChangedPermanent(step) is Affected.Target or Affected.ThisObject)
+                continue;
             step.ProjectSequenceWorth(ref projection);
             if (projection._failed) return int.MinValue;
         }

@@ -25,7 +25,8 @@ public sealed class JoinedActivationLineGames
         .Any(ability => ((IAbilitySourceWriter)Reader).TryPrintAbility(ability) is not null) == true;
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
-        Reader.Read(card, line) is not null && JoinedInstructionObservation.Read(Words(line.Text)) is not null;
+        Reader.Read(card, line) is not null && (JoinedInstructionObservation.Read(Words(line.Text)) is not null
+            || PermanentRiderObservation.Read(Words(line.Text)) is not null);
 
     public static IPlaysLine LineGame { get; } = new CardLineGame(async (name, lines) =>
     {
@@ -60,7 +61,8 @@ public sealed class JoinedActivationLineGames
     private static async Task Play(string name, LineReading reading)
     {
         var line = Reader.TryRender(reading)!;
-        var printed = Assert.IsType<JoinedInstructionObservation>(JoinedInstructionObservation.Read(Words(line)));
+        var permanent = PermanentRiderObservation.Read(Words(line));
+        var printed = permanent is null ? Assert.IsType<JoinedInstructionObservation>(JoinedInstructionObservation.Read(Words(line))) : null;
         var frame = Reader.From(reading);
         using var game = Table.New();
         var you = game.Alice;
@@ -73,15 +75,20 @@ public sealed class JoinedActivationLineGames
         game.SetTurn(you, turn: 2);
         payment.Arrange();
         var foe = InstructionGame.Opponent(game, you);
-        if (printed.TargetsPlayer) game.Place(foe, "Island", ZoneType.Library);
-        object? target = printed.TargetsPlayer ? foe
-            : printed.TargetsCreature ? game.Place(you, "Grizzly Bears")
-            : printed.TargetsLand ? game.Place(foe, "Mountain") : null;
+        if (printed?.TargetsPlayer == true) game.Place(foe, "Island", ZoneType.Library);
+        object? target = permanent?.Aims == true
+            ? game.Place(permanent.Opposing ? foe : you, permanent.Subject.Contains("enchantment creature", StringComparison.Ordinal)
+                ? "Nyxborn Courser" : "Grizzly Bears")
+            : printed?.TargetsPlayer == true ? foe
+            : printed?.TargetsCreature == true ? game.Place(you, "Grizzly Bears")
+            : printed?.TargetsLand == true ? game.Place(foe, "Mountain") : null;
         Assert.True(await payment.ActivateAsync(ability, target));
         payment.CheckPaid();
         if (target is not null)
             Assert.Contains(target, Assert.Single(game.Script(you).TargetRequestsSeen).LegalCandidates);
-        var watch = printed.Watch(game, you, source, target);
+        var recipient = target as Permanent ?? source;
+        permanent?.Prepare(recipient);
+        var watch = permanent?.Watch(recipient) ?? printed!.Watch(game, you, source, target);
         await game.ResolveAsync();
         watch();
     }

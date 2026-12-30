@@ -1,0 +1,4 @@
+card	line	proved by	text
+Burst of Strength	hash	9cfa9a13105dbfe9	
+Burst of Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Burst of Strength	1	family:ordered-steps-spell(put a +1/+1 counter on target creature and untap it)	Put a +1/+1 counter on target creature and untap it.

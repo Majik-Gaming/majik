@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "GuacMarshmallowPizza", "name": "Guac & Marshmallow Pizza",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Artifact"], "subtypes": ["Food"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+            "join": "Sentence", "subject": "It"
+          }
+        ]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "GainLife", "amount": 3}
+      }
+    ]
+  }]}
+}

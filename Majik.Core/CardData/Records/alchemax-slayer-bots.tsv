@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alchemax Slayer-Bots	hash	333d53a4b900212b	
+Alchemax Slayer-Bots	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Robot Villain 2/2
+Alchemax Slayer-Bots	1	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls and put a stun counter on it.)	When this creature enters, tap target creature an opponent controls and put a stun counter on it.

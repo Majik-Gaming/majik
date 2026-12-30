@@ -1,0 +1,159 @@
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+
+namespace Majik.Core.CardText.Families;
+
+internal static partial class OrderedSteps
+{
+    private const string TapVerb = "tap ";
+    private const string UntapVerb = "untap ";
+    private const string PutVerb = "put ";
+    private const string On = " on ";
+    private const string TurnEnd = " until end of turn";
+
+    // Only ordered steps with printed continuation words ask the extra readers.
+    internal static bool HasPermanentRider(ReadOnlySpan<char> words) =>
+        words.Contains(" it", StringComparison.OrdinalIgnoreCase)
+        || words.Contains(" that creature", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsPermanentRider(EffectDef.StepSubject subject) =>
+        subject is EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature;
+
+    internal static bool HasPermanentRider(EffectDef.Instructions steps)
+    {
+        for (var i = 0; i < steps.Subjects.Count; i++)
+            if (IsPermanentRider(steps.Subjects[i])) return true;
+        return false;
+    }
+
+    internal static Affected? ChangedPermanent(EffectDef step) => step.PermanentForFollowingStep()
+        ?? (step is not (EffectDef.WhereX or EffectDef.Instructions) ? TurnChangeRows.Of(step)?.Who : null);
+
+    private static bool PreservesPermanent(EffectDef step) => step is EffectDef.Draw
+        or EffectDef.GainLife { Who: null or Drawers.You } or EffectDef.LoseLife { Who: LifeLosers.You };
+
+    private static bool IsSinglePermanent(TargetSpec spec) => spec is
+    {
+        Min: 0 or 1, Max: 1, CountIsX: false, MaximumQuantity: null,
+        Filter: ZoneSelector { Zone: ZoneType.Battlefield },
+        Rules: { ControlledByRequest: null, DistinctFromRequest: null },
+    };
+
+    private static bool IsCreature(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.HasCardType { Type: CardType.Creature } => true,
+        ObjectFilter.And and => IsCreature(and.A) || IsCreature(and.B),
+        ObjectFilter.Or or => IsCreature(or.A) && IsCreature(or.B),
+        _ => false,
+    };
+
+    private static bool IsOnePermanent(IReadOnlyList<TargetSpec> targets, EffectDef.StepSubject word) =>
+        targets is [var only] && IsSinglePermanent(only)
+        && (word == EffectDef.StepSubject.It || IsCreature(((ZoneSelector)only.Filter).Filter));
+
+    // The declaration belongs to the first instruction. Each rider reuses that slot, including an empty optional slot.
+    internal static bool PermanentLayoutFits(EffectDef.Instructions joined, IReadOnlyList<TargetSpec> targets,
+        Func<EffectDef, bool> joins)
+    {
+        var aimed = false;
+        for (var i = 0; i < joined.Steps.Count; i++)
+        {
+            var step = joined.Steps[i];
+            var subject = joined.Subjects[i];
+            var who = ChangedPermanent(step);
+            if (who is Affected.Target { Slot: 0, Distributive: false, JoinedSource: null })
+            {
+                if (aimed != IsPermanentRider(subject) || !IsOnePermanent(targets, subject == EffectDef.StepSubject.ThatCreature
+                    ? subject : EffectDef.StepSubject.It)) return false;
+                aimed = true;
+            }
+            else if (who is not Affected.ThisObject && (!PreservesPermanent(step) || !joins(step))) return false;
+        }
+        return targets.Count == (aimed ? 1 : 0);
+    }
+
+    private static string? TapOrUntapVerb(string words) =>
+        words.StartsWith(TapVerb, StringComparison.Ordinal) ? TapVerb
+        : words.StartsWith(UntapVerb, StringComparison.Ordinal) ? UntapVerb : null;
+
+    private static EffectDef TapOrUntap(string verb, Affected who) =>
+        verb == TapVerb ? new EffectDef.Tap(who) : new EffectDef.Untap(who);
+
+    /// <summary>A fixed change can establish a single permanent as the subject of what follows (CR 608.2c).
+    /// Read in isolation first, so a group or another zone leaves the declaration list untouched.</summary>
+    private static EffectDef? ReadPermanentOpening(Phrase phrase, IGrammar grammar)
+    {
+        var words = phrase.Text;
+        var verb = TapOrUntapVerb(words);
+        if (verb is null && !words.StartsWith(PutVerb, StringComparison.Ordinal)
+            && !words.EndsWith(TurnEnd, StringComparison.Ordinal)) return null;
+
+        var apart = Grammar.Engine.Start(phrase.Card);
+        var step = verb is not null ? ReadTapOrUntap(phrase, apart, verb)
+            : words.StartsWith(PutVerb, StringComparison.Ordinal)
+                ? apart.Read<EffectDef.PutCounters>(NodeKind.Effect, phrase)
+                : TurnChangeRows.Read(phrase, apart);
+        if (step is null) return null;
+        var who = ChangedPermanent(step);
+        if (who is Affected.ThisObject { PrintedReference: not (null or "it") } && apart.Targets.Count == 0)
+            return step;
+        if (who is not Affected.Target { Slot: 0, Distributive: false } || grammar.Targets.Count != 0
+            || apart.Targets is not [var target] || !IsSinglePermanent(target)) return null;
+        grammar.DeclareTarget(target);
+        return step;
+    }
+
+    private static EffectDef? ReadTapOrUntap(Phrase phrase, IGrammar grammar, string verb)
+    {
+        var words = phrase.Text[verb.Length..];
+        var who = (Affected?)TapWords.ReadSource(phrase, verb, grammar)
+            ?? RemovalPhrase.Read(phrase, words, grammar);
+        return who is null ? null : TapOrUntap(verb, who);
+    }
+
+    private static EffectDef.StepSubject? Pronoun(string piece)
+    {
+        if (piece.EndsWith(TurnEnd, StringComparison.Ordinal))
+        {
+            if (piece.StartsWith("it ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
+            if (piece.StartsWith("that creature ", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatCreature;
+        }
+
+        if (TapOrUntapVerb(piece) is null && !piece.StartsWith(PutVerb, StringComparison.Ordinal)) return null;
+        if (piece.EndsWith(" it", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
+        if (piece.EndsWith(" that creature", StringComparison.Ordinal)) return EffectDef.StepSubject.ThatCreature;
+        return null;
+    }
+
+    private static EffectDef? AboutPermanent(Phrase phrase, IStepReader reader, Affected who, EffectDef.StepSubject pronoun)
+    {
+        var words = phrase.Text;
+        var name = PronounWords(pronoun);
+        if (TapOrUntapVerb(words) is { } verb && words.AsSpan(verb.Length).SequenceEqual(name))
+            return TapOrUntap(verb, who);
+        if (words.StartsWith(PutVerb, StringComparison.Ordinal)
+            && words.IndexOf(On, StringComparison.Ordinal) is var on and > 4
+            && words.AsSpan(on + On.Length).SequenceEqual(name)
+            && PutCountersEffectFamily.ReadCounter(words[PutVerb.Length..on], onSource: false, bounded: true) is { } counter)
+            return new EffectDef.PutCounters(who, counter.Counter, counter.Count);
+
+        if (!words.StartsWith(name + " ", StringComparison.Ordinal)) return null;
+        var apart = Grammar.Engine.Start(phrase.Card);
+        var named = phrase with { Text = TargetCreature + words[name.Length..], AsStep = true };
+        if (reader.ReadChange(named, apart) is not { } change || apart.Targets is not [_]) return null;
+        return who is Affected.Target target ? change.OfEarlierTarget(target.Slot) : change.ChangeAbout(who);
+    }
+
+    private static string? RenderPermanentStep(EffectDef step, IRenderer renderer, EffectDef.StepSubject subject)
+    {
+        if (ChangedPermanent(step) is not { } who) return null;
+        var rider = IsPermanentRider(subject);
+        if (!rider && step is not (EffectDef.Tap or EffectDef.Untap)) return null;
+        var name = rider ? PronounWords(subject)
+            : who is Affected.Target target ? renderer.Target(target.Slot).Description
+            : who is Affected.ThisObject self ? self.PrintedReference : null;
+        return name is null ? null : step.PermanentStepWords(name, rider);
+    }
+}

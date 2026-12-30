@@ -1,0 +1,4 @@
+card	line	proved by	text
+Big Play	hash	90e575ca73e3f195	
+Big Play	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Big Play	1	family:ordered-steps-spell(target creature gets +2/+2 and gains reach until end of turn. Put a +1/+1 counter on it)	Target creature gets +2/+2 and gains reach until end of turn. Put a +1/+1 counter on it.

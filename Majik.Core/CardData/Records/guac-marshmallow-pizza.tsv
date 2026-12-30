@@ -1,0 +1,6 @@
+card	line	proved by	text
+Guac & Marshmallow Pizza	hash	a40acb68308401c3	
+Guac & Marshmallow Pizza	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Artifact — Food
+Guac & Marshmallow Pizza	1	family:flash(this)	Flash
+Guac & Marshmallow Pizza	2	family:triggered(watched-event;When ~ enters^ target creature gets +2/+2 until end of turn. Untap it.)	When this artifact enters, target creature gets +2/+2 until end of turn. Untap it.
+Guac & Marshmallow Pizza	3	family:simple-activation(gain-life;{2}%2C {T}%2C Sacrifice this artifact: You gain 3 life.)	{2}, {T}, Sacrifice this artifact: You gain 3 life.

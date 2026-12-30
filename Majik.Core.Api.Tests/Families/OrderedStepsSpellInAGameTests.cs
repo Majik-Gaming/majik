@@ -87,6 +87,14 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Voyage's End", "Vraska's Contempt", "Warleader's Helix", "Wicked Pact", "Winds of Rebuke",
             "Winter's Intervention", "Withering Torment", "Your Fate Ends Here"];
 
+        var permanentRiders = GeneratedCardInventory.Entries
+            .Where(entry => entry.Declaration.Faces[0].Spell is { Effect: EffectDef.Instructions }
+                && CardImplementation.IsPlayable(entry.Name, out _)
+                && PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(entry.Name)!)
+                    .Any(line => PermanentRiderObservation.Read(line.Text) is not null))
+            .Select(entry => entry.Name);
+        expected = [.. expected, .. permanentRiders];
+
         var quotedBatches = GeneratedCardInventory.Entries
             .Where(entry => entry.Declaration.Faces[0].Spell is { Effect: EffectDef.Instructions steps } spell
                 && !SpellParagraphs.IsComposed(spell)
@@ -233,6 +241,17 @@ public sealed partial class OrderedStepsSpellInAGameTests
             return;
         }
 
+        if (PermanentRiderObservation.Read(Family.LinesOf(name)[0].Text) is { } permanent)
+        {
+            foreach (var seats in new[] { 2, 4 })
+            {
+                if (SpellParagraphsInAGameTests.Composes(name))
+                    await new SpellParagraphsInAGameTests().EveryPrintedLineHasItsEffect_InPrintedOrder(name, seats);
+                else await PlayPermanentRider(name, permanent, seats);
+            }
+            return;
+        }
+
         foreach (var seats in new[] { 2, 4 })
         {
             using var game = NewGame(seats);
@@ -298,7 +317,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
             .Where(entry => entry.Split || !ActsOnAnObject(entry.Line.Text) && !ContainsConditionalStep(entry.Line.Text)
                 || AnnouncedTokenBatchesInAGameTests.PlaysJoined(entry.Card.Name))
             // These need cards outside the game or the card's own name: the whole-card games play them.
-            .Where(entry => !WishStepsInAGameTests.Plays(entry.Line.Text))
+            .Where(entry => !WishStepsInAGameTests.Plays(entry.Line.Text)
+                && PermanentRiderObservation.Read(entry.Line.Text) is null)
             .DistinctBy(entry => entry.Line.RecordText, StringComparer.Ordinal).ToList();
         var text = lines.Select(entry => entry.Line.Text);
         text.Should().Contain(line => line.Contains("Each opponent loses")).And.Contain(line => line.StartsWith("Target opponent"))

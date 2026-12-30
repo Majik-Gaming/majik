@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fractal Mascot	hash	1fb6b4d061976809	
+Fractal Mascot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{U} Creature — Fractal Elk 6/6
+Fractal Mascot	1	family:combat-keyword(trample)	Trample
+Fractal Mascot	2	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls. Put a stun counter on it.)	When this creature enters, tap target creature an opponent controls. Put a stun counter on it.

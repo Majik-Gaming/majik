@@ -367,6 +367,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 CopiesForOriginalController = copy.Groups["controller"].Success,
             };
         }
+        if (effect.Contains("that creature", StringComparison.OrdinalIgnoreCase)
+            && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<PermanentRiderEffectGame>())
+                is { } bound) return bound;
         if (GrantAfterChange().Match(effect) is { Success: true, Index: > 0 } addsKeyword)
         {
             var putOn = Of($"{trigger}, {effect[..addsKeyword.Index]}.");

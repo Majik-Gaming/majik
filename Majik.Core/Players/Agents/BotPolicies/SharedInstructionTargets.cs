@@ -11,6 +11,9 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         if (request.MaxTargets != 1) return null;
         var (effect, _) = TargetEffect.InstructionOf(request.Effect, request, request.RequirementIndex);
         if (request.Effect is EffectDef.Instructions { HasInstructionValue: true } joined) effect = joined;
+        else if (request.Effect is null && request.LegalCandidates is [Majik.Core.Cards.Permanent, ..]
+            && TargetEffect.PlayerInstruction(game, request).Effect is EffectDef.Instructions bound
+            && InstructionWorth.JudgesBoundTarget(bound)) effect = bound;
         else if (request.LegalCandidates is [Player, ..] && effect is null or EffectDef.Sequence)
         {
             var (printed, slot) = TargetEffect.PlayerInstruction(game, request);

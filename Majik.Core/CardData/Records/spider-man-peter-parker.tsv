@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spider-Man, Peter Parker	hash	af2609b3e8ad3c34	
+Spider-Man, Peter Parker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Legendary Creature — Spider Human Hero 4/4
+Spider-Man, Peter Parker	1	family:combat-keyword(flying)	Flying
+Spider-Man, Peter Parker	2	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on target creature you control. It gains indestructible until end of turn.)	Whenever you gain life, put a +1/+1 counter on target creature you control. It gains indestructible until end of turn.

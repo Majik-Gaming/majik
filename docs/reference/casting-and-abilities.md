@@ -216,8 +216,12 @@ activation proof for each exposed host. Add a game when the frame changes what t
 that a chosen sacrifice can make the regeneration target illegal, and that a source can still deal damage after it leaves
 (CR 113.7a, 400.7, 608.2b, 608.2h). The games exercise the same record independently at two and four seats.
 
-"It" is read as the source. An event says whether it is; in an activation the costs do (`ActivatedLineFamily.ItIsTheSource`,
-CR 201.5): one names the source and none names another object.
+In an ordered instruction, a tap, untap, fixed counter placement or turn change can establish one permanent for
+“it” or “that creature” (CR 608.2c). A rider keeps the earlier target slot or the same source object. It does not
+declare a target or depend on whether the earlier action changed the permanent. Target legality is checked as the
+ability resolves and an empty optional slot changes nothing (CR 400.7, 608.2b, 701.26). Unrelated draws and life
+changes preserve the binding when they name no other recipient. Outside such a continuation, the event or activation
+costs still determine whether “it” refers to the source (CR 201.5).
 
 To add an instruction, for example "mill N cards":
 

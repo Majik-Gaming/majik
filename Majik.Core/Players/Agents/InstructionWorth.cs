@@ -11,6 +11,16 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Values a bound instruction from public state and the targets the rules offer.</summary>
 public static class InstructionWorth
 {
+    /// <summary>Whether target choice and cast evaluation should value all steps on the same permanent together.</summary>
+    public static bool JudgesBoundTarget(EffectDef.Instructions steps) =>
+        SequenceWorth.BoundPart(steps) is not null && SequenceWorth.Supports(steps);
+
+    /// <summary>Values the best legal choice for the one shared slot, including no target when allowed.</summary>
+    public static bool BoundTargetHasValue(EffectDef.Instructions steps, GameContext game,
+        IEnumerable<object> candidates, bool optional) =>
+        optional && SequenceWorth.Of(steps, game, null, null) > 0
+        || candidates.Any(candidate => SequenceWorth.Of(steps, game, null, candidate) > 0);
+
     internal static TurnChange? ObservedTurnChange(EffectDef? effect, Player you, ICard? spell = null,
         Permanent? source = null, bool sacrificesSource = false)
     {
