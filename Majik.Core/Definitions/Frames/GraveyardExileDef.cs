@@ -70,9 +70,9 @@ public sealed record GraveyardExileDef(
 
     internal override void Materialize(FrameBuildContext context)
     {
-        context.Add(new FrameBuildContext.StaticAbility());
+        var ability = context.Add(new FrameBuildContext.StaticAbility());
         var clause = GraveyardExileClause.Parse(PrintedText())
             ?? throw new NotSupportedException($"{context.Card.Name}: no replacement reads these words.");
-        context.Replace(new GraveyardExileReplacement((Permanent)context.Card, clause));
+        context.Replace(new GraveyardExileReplacement((Permanent)context.Card, clause, ability));
     }
 }

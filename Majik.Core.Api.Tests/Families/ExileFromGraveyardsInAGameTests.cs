@@ -9,6 +9,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -191,5 +192,89 @@ public sealed class ExileFromGraveyardsInAGameTests
 
         cards.Select(card => card.Zone).Should().Equal(
             ZoneType.Graveyard, ZoneType.Exile, ZoneType.Graveyard, ZoneType.Exile);
+    }
+
+    // CR 608.2d: the target player picks the card, whatever its place in the graveyard.
+    [Fact]
+    public async Task RelicOfProgenitus_TheTargetPlayerChoosesTheCard()
+    {
+        using var game = new TestGame();
+        var relic = game.Place(game.Alice, "Relic of Progenitus");
+        var cards = new[] { "Grizzly Bears", "Hill Giant", "Shock" }
+            .Select(name => game.Place(game.Bob, name, ZoneType.Graveyard)).ToArray();
+        game.Script(game.Bob).QueueFromPile(cards[1]);
+
+        (await game.ActivateAsync(game.Alice, relic.Abilities.OfType<ActivatedAbility>().Single(a => a.TargetRequests.Count == 1), game.Bob))
+            .Should().BeTrue();
+        await game.ResolveAsync();
+
+        cards.Select(card => card.Zone).Should().Equal(ZoneType.Graveyard, ZoneType.Exile, ZoneType.Graveyard);
+    }
+
+    // CR 603.2c: the cards leave in one event, so what counts "one or more" triggers once.
+    [Fact]
+    public async Task RelicOfProgenitus_ExilesAllGraveyardsInOneEvent()
+    {
+        using var game = new TestGame(new TestSeat(Deck: ["Island", "Island"]));
+        var relic = game.Place(game.Alice, "Relic of Progenitus");
+        game.Place(game.Alice, "Insidious Roots");
+        game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+        game.Place(game.Alice, "Hill Giant", ZoneType.Graveyard);
+        game.AddMana(game.Alice, "1");
+
+        (await game.ActivateAsync(game.Alice, relic.Abilities.OfType<ActivatedAbility>().Single(a => a.TargetRequests.Count == 0)))
+            .Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Graveyard.Count.Should().Be(0);
+        game.Alice.Zones.Battlefield.GetCards().Count(card => card is Permanent { IsToken: true }).Should().Be(1);
+    }
+
+    // CR 115.6, 603.3d: "up to one" with no card to choose still puts the trigger on the stack.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WreckRemover_GainsLife_WithNoCardChosen(bool aCardIsThere)
+    {
+        using var game = new TestGame();
+        var card = aCardIsThere ? game.Place(game.Bob, "Hill Giant", ZoneType.Graveyard) : null;
+        var remover = game.Place(game.Alice, "Wreck Remover", ZoneType.Hand);
+        game.AddMana(game.Alice, "4");
+        game.Script(game.Alice).QueueTargets([]);
+        (await game.CastAsync(game.Alice, remover)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Alice.LifeTotal.Should().Be(21);
+        if (card is not null) card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 702.138a: the printed escape cost is part of the card in a copy of the game too.
+    [Fact]
+    public void ClingToDust_InACopyOfTheGame_KeepsItsEscapeCost()
+    {
+        using var game = new TestGame();
+        var cling = game.Place(game.Alice, "Cling to Dust", ZoneType.Graveyard);
+        var fork = SandboxGame.From(game.Players, new Majik.Core.Random.GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+
+        var cost = Majik.Core.Costs.PrintedCastCosts.Escapes(fork.State.CardMap[cling.InstanceId]).Single().Cost;
+        cost.Description.Should().Be(Majik.Core.Costs.PrintedCastCosts.Escapes(cling).Single().Cost.Description);
+    }
+
+    // CR 614.6, 700.4, 702.93a: a bot does not count on a creature that would be exiled instead of dying.
+    [Theory]
+    [InlineData("Rest in Peace")]
+    [InlineData("Samurai of the Pale Curtain")]
+    public void ABot_DoesNotExpectAnUndyingCreatureBack(string source)
+    {
+        using var game = new TestGame();
+        var wolf = (Permanent)game.Place(game.Bob, "Young Wolf");
+        ReturningCreaturePolicy.KeptPoints(wolf, Majik.Core.Keywords.UndyingFactory.Keyword).Should().BePositive();
+
+        var replacer = game.Place(game.Alice, source);
+        ReturningCreaturePolicy.KeptPoints(wolf, Majik.Core.Keywords.UndyingFactory.Keyword).Should().Be(0);
+
+        game.Leave(replacer, ZoneType.Hand);
+        ReturningCreaturePolicy.KeptPoints(wolf, Majik.Core.Keywords.UndyingFactory.Keyword).Should().BePositive();
     }
 }
