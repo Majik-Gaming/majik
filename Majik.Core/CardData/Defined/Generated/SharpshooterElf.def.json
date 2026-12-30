@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "SharpshooterElf", "name": "Sharpshooter Elf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Ranger"], "toughness": 2,
+      "printedPower": "*", "printedToughness": "2"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+        }}},
+        "toughness": null
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "SourcePower", "printedReference": "its"},
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{
+          "description": "target creature with flying an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "flying"},
+            "ControlledByAnOpponent"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

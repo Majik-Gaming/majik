@@ -13,6 +13,7 @@ internal static class CountedDamageWorth
 
     internal static bool HoldsSpell(GameContext game, ICard source, SpellDefinition spell)
     {
+        if (ObjectAmountWorth.HoldsDamagePair(game, source, spell)) return true;
         if (spell.Effect?.CountedDamage() is not { } damage
             || InstructionWorth.DamageAmount(spell.Effect, game.Self, spell: source as Card) is not { } amount) return false;
         if (amount <= 0) return true;
@@ -26,13 +27,14 @@ internal static class CountedDamageWorth
     }
 
     internal static object? Best(Player self, object source, int amount, IReadOnlyList<object> candidates,
-        int? price = null, DamageSourceInfo? sourceInfo = null)
+        int? price = null, DamageSourceInfo? sourceInfo = null, Permanent? excluded = null)
     {
         if (amount <= 0) return null;
         var best = (Target: (object?)null, Rank: Priority.None, Value: 0);
         sourceInfo ??= DamageSourceInfo.Of(source);
         foreach (var target in candidates)
         {
+            if (ReferenceEquals(target, excluded)) continue;
             if (DamageFunnel.IntentFor(target, amount, source, combat: false, sourceInfo) is not { } hit) continue;
             var bus = self.Game?.Services.Replacements;
             var result = bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: false)(hit) : hit;

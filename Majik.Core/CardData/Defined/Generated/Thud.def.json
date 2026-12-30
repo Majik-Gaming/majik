@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Thud", "name": "Thud",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 1, "noun": "a creature"
+    }]}],
+    "spell": {
+      "effect": {"$type": "WhereX", "amount": "SacrificedPower",
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Thud"
+        },
+        "amountPlacement": "EqualToBeforeRecipient"
+      },
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

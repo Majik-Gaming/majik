@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MisterFantasticReedRichards", "name": "Mister Fantastic, Reed Richards",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Scientist", "Hero"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": "IsAToken", "oneOrMore": true},
+        "effect": {"$type": "Draw", "count": 1},
+        "optional": true
+      }
+    ]
+  }]}
+}

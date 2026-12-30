@@ -35,19 +35,27 @@ internal sealed class CountedDamageSpellGame : BoardSpellGame
             : printed.Aims ? printed.Target(game, casters[0], foe) : null;
         var hits = game.Record<DamageDealtEvent>();
         var life = casters.Distinct().ToDictionary(seat => seat, seat => seat.LifeTotal);
-        var expected = casters.Select((seat, i) =>
+        var recipients = casters.Select(seat => printed.Recipients(game, seat, target).ToArray()).ToArray();
+        var paidPower = printed.Count.Noun == "the sacrificed creature's power";
+
+        string Expected()
         {
-            // The copier is in its controller's graveyard by the time the copy resolves (CR 608.2n).
-            var copier = i == 1 && printed.Count.Noun == "instant and sorcery cards in your graveyard" ? 1 : 0;
-            return (Seat: seat, Amount: printed.Amount(game, seat) + copier);
-        }).ToArray();
-        var dealt = expected.SelectMany(x => printed.Recipients(game, x.Seat, target)
-            .Select(recipient => CountDamageWords.Receipt(recipient, x.Amount)));
+            var expected = casters.Select((seat, i) =>
+            {
+                // The copier is in its controller's graveyard by the time the copy resolves (CR 608.2n).
+                var copier = i == 1 && printed.Count.Noun == "instant and sorcery cards in your graveyard" ? 1 : 0;
+                return (Seat: seat, Amount: printed.Amount(game, seat) + copier);
+            }).ToArray();
+            var dealt = expected.SelectMany((entry, i) => recipients[i]
+                .Select(recipient => CountDamageWords.Receipt(recipient, entry.Amount)));
+            return Summarize(dealt, life.Keys.Select(seat => printed.Gain ? expected.Where(x => x.Seat == seat).Sum(x => x.Amount) : 0));
+        }
         return new Board(
             () => Summarize(hits.Select(CountDamageWords.FromPacket), life.Select(seat =>
                 seat.Key.LifeTotal - seat.Value + hits.Where(hit => hit.TargetPlayer == seat.Key).Sum(hit => hit.Amount))),
-            Summarize(dealt, life.Keys.Select(seat => printed.Gain ? expected.Where(x => x.Seat == seat).Sum(x => x.Amount) : 0)))
+            paidPower ? "" : Expected())
         {
+            ExpectedAfterPayment = paidPower ? Expected : null,
             Chosen = target is null ? [] : [target],
         };
 

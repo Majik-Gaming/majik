@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rocky Rebuke	hash	79321bb2b5fa2ea2	
+Rocky Rebuke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Rocky Rebuke	1	family:creature-power-damage(recipient;target creature an opponent controls)	Target creature you control deals damage equal to its power to target creature an opponent controls.

@@ -45,6 +45,18 @@ public abstract partial record QuantityDef : IDefinitionData
     /// <summary>The source quantity's wording after "where X is", when it has such wording (CR 608.2h).</summary>
     internal virtual string? SourceCountWords => null;
 
+    internal virtual string? PrintedObjectAmount => null;
+
+    internal virtual string? ObjectAmountSelf => null;
+
+    internal virtual TriggerOffer ObjectAmountOffer => EventAmountOffer;
+
+    internal virtual int? ForecastOnTarget(Cards.Permanent target) => null;
+
+    internal virtual int? ForecastOnPayment(Cards.Permanent payment) => null;
+
+    internal virtual int? ForecastFromFiring(Abilities.TriggeredAbility firing) => null;
+
     internal virtual string? ResolutionManaWords(int basis, int targetSlot) =>
         basis == 0 && CountQuantityFamily.CountedWords(this) is { } words ? CounterManaWords.Where + words : null;
 

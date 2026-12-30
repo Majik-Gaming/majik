@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aerie Ouphes	hash	874d27836761286f	
+Aerie Ouphes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Ouphe 3/3
+Aerie Ouphes	1	family:targeted-damage-activation(permanent;Sacrifice this creature: It deals damage equal to its power to target creature with flying.)	Sacrifice this creature: It deals damage equal to its power to target creature with flying.
+Aerie Ouphes	2	family:triggered-keyword(Persist)	Persist

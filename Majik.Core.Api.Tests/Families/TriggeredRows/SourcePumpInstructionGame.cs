@@ -15,8 +15,19 @@ internal sealed partial class SourcePumpInstructionGame : TriggerInstructionGame
 
     internal override IReadOnlyList<string> Words => ["this creature gets +2/+1 until end of turn"];
 
-    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
-        CountedBoostWords.Of(words)?.Arrange(game);
+    private readonly PerGame<int> _eventAmount = new();
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        var count = CountedBoostWords.Of(words);
+        count?.Arrange(game);
+        if (count?.Noun == "that creature's power") _eventAmount[game] = 1;
+        if (count?.Noun is "that spell's mana value" or "the amount of mana spent to cast that spell")
+        {
+            var spell = CastSpells.Of(head).Match!;
+            _eventAmount[game] = ValueObjects.ManaCost.Parse(spell.Cost).TotalValue;
+        }
+    }
 
     [GeneratedRegex(@" gets ([+-]\d+)/([+-]\d+) until end of turn$")]
     private static partial Regex FixedBoost();
@@ -27,7 +38,8 @@ internal sealed partial class SourcePumpInstructionGame : TriggerInstructionGame
         var stays = source.IsPresentOnBattlefield;
         if (CountedBoostWords.Of(words) is { } counted)
         {
-            var check = counted.Change(game, you, source).Watch(source);
+            var check = (counted.Noun is "that creature's power" or "that spell's mana value" or "the amount of mana spent to cast that spell"
+                ? counted.Change(_eventAmount[game]) : counted.Change(game, you, source)).Watch(source);
             return times => check(stays ? times : 0);
         }
         var boost = FixedBoost().Match(words);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hemosymbic Mite	hash	2cd4da0a35d15acb	
+Hemosymbic Mite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Mite 1/1
+Hemosymbic Mite	1	family:triggered(watched-event;Whenever ~ becomes tapped^ another target creature you control gets +X/+X until end of turn^ where X is ~'s power.)	Whenever this creature becomes tapped, another target creature you control gets +X/+X until end of turn, where X is this creature's power.

@@ -26,8 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// The base shape (name, Creature, Avatar subtype, {6}{B}{B}, 6/5, Fear) is
 /// materialised from the embedded JSON definition (<c>avatar-of-woe.json</c>)
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
-/// <see cref="CardDefinitionFactory.Build"/> (same posture as
-/// <see cref="SpikeshotGoblinFactory"/>). The single activated ability is
+/// <see cref="CardDefinitionFactory.Build"/>. The single activated ability is
 /// layered on here.
 ///
 /// ## Implemented (v1)

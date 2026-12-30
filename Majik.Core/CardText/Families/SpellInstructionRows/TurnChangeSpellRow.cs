@@ -58,6 +58,8 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
     internal override bool Accepts(SpellDef spell) =>
         IsShrinkByX(spell.Effect) && spell.Targets.Count == 0
         || TurnChangeRows.Of(spell.Effect) is { } change
+        && (spell.Effect is not EffectDef.WhereX boundAmount || ObjectAmountWords.Print(boundAmount.Amount) is null
+            || boundAmount.Amount is QuantityDef.TargetPower or QuantityDef.TargetPermanentManaValue or QuantityDef.SacrificedPower)
         // The two parts of one sentence print the duration in one place.
         && Parts(spell.Effect is EffectDef.WhereX bound ? bound.Then : spell.Effect)
             .Select(part => part.DurationFirst).Distinct().Count() == 1

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skarrgan Skybreaker	hash	49c326a834fa656c	
+Skarrgan Skybreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R}{G} Creature — Giant Shaman 3/3
+Skarrgan Skybreaker	1	family:bloodthirst(3)	Bloodthirst 3
+Skarrgan Skybreaker	2	family:targeted-damage-activation(any-target;{1}%2C Sacrifice this creature: It deals damage equal to its power to any target.)	{1}, Sacrifice this creature: It deals damage equal to its power to any target.

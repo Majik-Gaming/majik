@@ -40,7 +40,7 @@ public abstract partial record EffectDef
                         : Then.Intent
                 : Then.Intent;
 
-        internal override string? SelfWords => Then.SelfWords;
+        internal override string? SelfWords => Then.SelfWords ?? Amount.ObjectAmountSelf;
 
         internal override DealDamage? CountedDamage()
         {
@@ -63,7 +63,9 @@ public abstract partial record EffectDef
             CountedDamage()?.MustDamage(targets);
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
-            DamageRow.CountedQuestion(this, targets);
+            DamageRow.CountedQuestion(this, targets)
+            ?? (ObjectAmountWords.Print(Amount) is not null && IsTurnChange
+                ? TurnChangeRows.Question(this, targets) : null);
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             IsTurnChange || CountedDamage() is not null ? 0

@@ -697,8 +697,6 @@ Wick, the Whorled Mind	TriggerManager	Factory:owner/name/args	-	-
 Wick, the Whorled Mind	ZoneService	Factory:owner/name/args	-	-
 Wickerfolk Thresher	TriggerManager	Factory:owner/name/args	-	-
 Wildgrowth Walker	TriggerManager	Factory:owner/name/args	-	-
-Wildwood Mentor	ContinuousEffectsService	Factory:owner/name/args	-	-
-Wildwood Mentor	TriggerManager	Factory:owner/name/args	-	-
 Wistfulness	TriggerManager	Factory:owner/name/args	LivingEnd | Rhinos	-
 Witch Enchanter	TriggerManager	FrontFactory:owner/name/args	Belcher | EsperBlink	-
 Witch's Oven	ZoneService	Factory:owner/name/args	-	-

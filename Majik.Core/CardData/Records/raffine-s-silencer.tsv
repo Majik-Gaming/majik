@@ -1,0 +1,5 @@
+card	line	proved by	text
+Raffine's Silencer	hash	5a9a884c87f63d58	
+Raffine's Silencer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Assassin 1/1
+Raffine's Silencer	1	family:triggered(watched-event;When ~ enters^ it connives.)	When this creature enters, it connives.
+Raffine's Silencer	2	family:triggered(watched-event;When ~ dies^ target creature an opponent controls gets -X/-X until end of turn^ where X is ~'s power.)	When this creature dies, target creature an opponent controls gets -X/-X until end of turn, where X is this creature's power.

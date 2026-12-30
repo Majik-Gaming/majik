@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kaervek the Merciless	hash	fdb13baa1504f233	
+Kaervek the Merciless	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{R} Legendary Creature — Human Shaman 5/4
+Kaervek the Merciless	1	family:triggered(watched-event;Whenever an opponent casts a spell^ ~ deals damage equal to that spell's mana value to any target.)	Whenever an opponent casts a spell, Kaervek deals damage equal to that spell's mana value to any target.

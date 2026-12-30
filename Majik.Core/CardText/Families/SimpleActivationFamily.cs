@@ -126,6 +126,12 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     private static TriggerInstructionRow? Exposed(ActivatedAbilityDef frame)
     {
+        // The installed self-pump rider already owns the unqualified "its power" activation.
+        if (frame.Effect is EffectDef.WhereX
+            { Amount: QuantityDef.SourcePower { PrintedReference: "its" }, Then: EffectDef.ModifyPt { Who: Affected.ThisObject } })
+            return null;
+        if (frame.Effect is EffectDef.WhereX { Amount: QuantityDef.SacrificedPower }
+            && !ObjectAmountCosts.PaysOneCreature(frame.Costs)) return null;
         if (frame.CostsLess is not null || frame.Costs.Any(cost => cost is CostDef.PutCounters || PaysTokenBatchX(cost)))
             return null;
 

@@ -67,9 +67,10 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     {
         if (words == EachOtherOpponent)
             return at.NoCombatDamageAmount(head) ?? at.NoNamedPlayer(head);
-        if (words is PowerAny or PowerOpponents && at is not (SelfDeathEventGame or SelfLeavesEventGame or SelfEntryOrDeathEventGame))
-            return "CR 603.10a, 608.2h: this wording is read with the departed source as its antecedent.";
-        if (words.StartsWith("it ", StringComparison.Ordinal) && !at.ItNamesSource)
+        if (words is PowerAny or PowerOpponents && at is SelfCastEventGame or SelfCyclesEventGame)
+            return "CR 608.2h: this instruction needs the source on the battlefield or its last known state there.";
+        if (words.StartsWith("it ", StringComparison.Ordinal) && !at.ItNamesSourceFor(head)
+            && !(words == PowerAny && NamesAnotherDealer(at, head)))
             return "CR 603.2: 'it' needs an event that refers to the source.";
         if (words.EndsWith("that player", StringComparison.Ordinal)) return at.NoNamedPlayer(head);
         if (words.EndsWith("damage to them", StringComparison.Ordinal))
@@ -83,12 +84,23 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
 
     internal override IReadOnlyList<string> Words => [.. Wordings.Keys, EachOtherOpponent];
 
+    private static bool NamesAnotherDealer(TriggerEventGame at, string head) =>
+        at is WatchedEntryEventGame || at is WatchedDepartureEventGame && head.EndsWith(" dies", StringComparison.Ordinal);
+
     [GeneratedRegex(@"\bdeals (\d+) damage to (target creature(?: an opponent controls)?|any target|target opponent or planeswalker|that player|them|you)$")]
     private static partial Regex FixedTargetDamage();
 
     private static (int Amount, Hit On) Read(string words)
     {
         if (Wordings.TryGetValue(words, out var example)) return example;
+        if (words.Contains("damage equal to ", StringComparison.Ordinal))
+        {
+            if (words.EndsWith("to that player", StringComparison.Ordinal)) return (0, Hit.ThatPlayer);
+            if (words.Contains(" to target creature", StringComparison.Ordinal)
+                || words.EndsWith(" to up to one target creature", StringComparison.Ordinal)) return (0, Hit.OpposingCreature);
+            if (words.EndsWith("to any target", StringComparison.Ordinal)) return (0, Hit.LastOpponent);
+            if (words.EndsWith("to target player or planeswalker", StringComparison.Ordinal)) return (0, Hit.LastOpponent);
+        }
         var printed = FixedTargetDamage().Match(words);
         Assert.True(printed.Success, words);
         var recipient = printed.Groups[2].Value switch
@@ -101,10 +113,21 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         return (int.Parse(printed.Groups[1].Value, CultureInfo.InvariantCulture), recipient);
     }
 
-    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    internal override void ArrangeFor(TriggerEventGame at, TestGame game, Player you, Permanent source, string head, string words) =>
+        Arrange(game, you, source, head, words, NamesAnotherDealer(at, head));
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
+        Arrange(game, you, source, head, words, anotherDealer: false);
+
+    private void Arrange(TestGame game, Player you, Permanent source, string head, string words, bool anotherDealer)
     {
         if (words == EachOtherOpponent) return;
-        if (words is PowerAny or PowerOpponents) _power[game] = Math.Max(0, source.GetEffectivePower());
+        if (words.Contains("equal to its power", StringComparison.Ordinal))
+            _power[game] = anotherDealer ? 1 : Math.Max(0, source.GetEffectivePower());
+        if (words.Contains("equal to that creature's power", StringComparison.Ordinal))
+            _power[game] = 1;
+        if (words.Contains("equal to that spell's mana value", StringComparison.Ordinal))
+            _power[game] = ValueObjects.ManaCost.Parse(CastSpells.Of(head).Match!.Cost).TotalValue;
         var (_, on) = Read(words);
         if (words.Contains("Mountains you control", StringComparison.Ordinal))
         {
@@ -113,34 +136,49 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         }
         var foe = game.Players.Last(seat => seat != you);
         // Creatures of a side no head watches; a creature of yours too, so "an opponent controls" has one to refuse.
-        _victims[game] = [Victim(game, foe), Victim(game, foe)];
+        var flying = words.Contains("with flying", StringComparison.Ordinal);
+        _victims[game] = [Victim(game, foe, flying), Victim(game, foe, flying)];
         if (on == Hit.OpposingCreature)
         {
             var expected = _victims[game][0];
-            if (words.EndsWith(" an opponent controls", StringComparison.Ordinal))
-            {
-                // A mutant that targets your creature can hit a decoy without starting a new damage-received trigger.
-                var friendly = Victim(game, you);
-                for (var i = 0; i < Spares; i++) game.Script(you).QueueTargetChoice(request =>
-                    request.LegalCandidates.Contains(expected) ? [expected]
-                    : request.LegalCandidates.Contains(friendly) ? [friendly] : [.. request.LegalCandidates.Take(request.MinTargets)]);
-            }
-            else
-                for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([expected]);
+            var upToOne = words.EndsWith("to up to one target creature", StringComparison.Ordinal);
+            // A mutant that targets your creature can hit a decoy without starting a new damage-received trigger.
+            var friendly = words.EndsWith(" an opponent controls", StringComparison.Ordinal) ? Victim(game, you, flying) : null;
+            for (var i = 0; i < Spares; i++)
+                game.Script(you).QueueTargetChoice(request =>
+                {
+                    if (upToOne) Assert.Equal((0, 1), (request.MinTargets, request.MaxTargets));
+                    return friendly is null || request.LegalCandidates.Contains(expected) ? [expected]
+                        : request.LegalCandidates.Contains(friendly) ? [friendly] : [.. request.LegalCandidates.Take(request.MinTargets)];
+                });
         }
         else if (on == Hit.LastOpponent)
             for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([foe]);
     }
 
     // Tough enough that no number of triggers kills it.
-    private static Permanent Victim(TestGame game, Player owner) => (Permanent)game.Place(owner,
-        (Card)DefinitionBuild.Build(CardDefinition.Creature("Fixture Bulwark", "", 1, 20).Build(), owner));
+    private static Permanent Victim(TestGame game, Player owner, bool flying)
+    {
+        var card = CardDefinition.Creature("Fixture Bulwark", "", 1, 20);
+        if (flying) card.WithKeyword("Flying");
+        return (Permanent)game.Place(owner, DefinitionBuild.Build(card.Build(), owner));
+    }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+        => Watch(game, you, source, words, readsCurrentSource: false);
+
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words) => Watch(game, you, source, words,
+            readsCurrentSource: !NamesAnotherDealer(at, head) && source.IsPresentOnBattlefield);
+
+    private Action<int> Watch(TestGame game, Player you, Permanent source, string words, bool readsCurrentSource)
     {
         if (words == EachOtherOpponent) return WatchHit(game, you, source);
         var (amount, on) = Read(words);
-        if (words is PowerAny or PowerOpponents) amount = _power[game];
+        if (readsCurrentSource && words.Contains("equal to its power", StringComparison.Ordinal))
+            amount = Math.Max(0, source.GetEffectivePower());
+        else if (words.Contains("damage equal to ", StringComparison.Ordinal) && !words.Contains("the number of ", StringComparison.Ordinal))
+            amount = _power[game];
         var foe = game.Players.Last(seat => seat != you);
         var victims = _victims[game];
         var lives = game.Players.Select(seat => (seat, seat.LifeTotal)).ToArray();

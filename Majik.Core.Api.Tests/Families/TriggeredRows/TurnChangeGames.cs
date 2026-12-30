@@ -38,9 +38,13 @@ internal sealed record TurnChangeWords(int Power, int Toughness, string[] Keywor
         };
     }
 
-    internal static Permanent Put(TestGame game, Player owner, params CardSubtype[] subtypes)
+    internal static Permanent Put(TestGame game, Player owner, params CardSubtype[] subtypes) =>
+        Put(game, owner, "Fixture Grunt", legendary: false, subtypes);
+
+    internal static Permanent Put(TestGame game, Player owner, string name, bool legendary, params CardSubtype[] subtypes)
     {
-        var definition = CardDefinition.Creature("Fixture Grunt", "", 1, 4);
+        var definition = CardDefinition.Creature(name, "", 1, 4);
+        if (legendary) definition.WithSupertype(CardSupertype.Legendary);
         if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
         return (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(definition.Build(), owner));
     }
@@ -122,16 +126,47 @@ internal sealed class TurnChangeTargetInstructionGame : TriggerInstructionGame
     {
         var counted = CountedBoostWords.Of(words);
         counted?.Arrange(game);
+        var excludesSource = words.Contains("another target ", StringComparison.Ordinal);
+        if (TargetsAttacker(words))
+        {
+            game.Script(you).QueueTargetChoice(request =>
+            {
+                if (excludesSource) Assert.DoesNotContain(source, request.LegalCandidates);
+                return [OtherAttacker(game, you, source)];
+            });
+            return;
+        }
         var owner = (counted?.FixedWords ?? words).Contains("you control", StringComparison.Ordinal) ? you : Opponents(game, you)[0];
         var picks = Picks(words);
-        var victims = _victims[game] = [.. Enumerable.Range(0, Spares * picks).Select(_ => TurnChangeWords.Put(game, owner))];
+        var legendary = words.Contains("target legendary creature ", StringComparison.Ordinal);
+        var victims = _victims[game] = [.. Enumerable.Range(0, Spares * picks).Select(i => legendary
+            ? TurnChangeWords.Put(game, owner, $"Fixture Legend {i}", legendary: true)
+            : TurnChangeWords.Put(game, owner))];
         foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargets([.. chosen]);
     }
 
-    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    private static bool TargetsAttacker(string words) => words.Contains("target attacking creature ", StringComparison.Ordinal);
+
+    private static Permanent OtherAttacker(TestGame game, Player you, Permanent source) =>
+        Assert.Single(you.Zones.Battlefield.CardsView.OfType<Permanent>(),
+            card => card != source && game.Context(you).Combat?.IsAttacking(card) == true);
+
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words) => Watch(game, you, source, words, head);
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
+        Watch(game, you, source, words, head: null);
+
+    private Action<int> Watch(TestGame game, Player you, Permanent source, string words, string? head)
     {
-        var change = CountedBoostWords.Of(words)?.Change(game, you, source) ?? TurnChangeWords.Of(words);
-        var checks = _victims[game].Select(change.Watch).ToArray();
+        var count = CountedBoostWords.Of(words);
+        var fixedChange = TurnChangeWords.Of(words);
+        var castValue = count?.Noun == "that spell's mana value" && head is not null
+            ? ValueObjects.ManaCost.Parse(CastSpells.Of(head).Match!.Cost).TotalValue : (int?)null;
+        var victims = TargetsAttacker(words) ? [OtherAttacker(game, you, source)] : _victims[game];
+        var checks = victims.Select(victim =>
+            (count is null ? fixedChange
+                : castValue is { } amount ? count.Change(amount) : count.Change(game, you, source, victim)).Watch(victim)).ToArray();
         return times =>
         {
             for (var i = 0; i < checks.Length; i++) checks[i](i < times * Picks(words) ? 1 : 0);
@@ -188,6 +223,9 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
                 ([TurnChangeWords.Put(game, you, CardSubtype.Mouse)], [mine, klingon, warrior, theirs,
                     TurnChangeWords.Put(game, Opponents(game, you)[0], CardSubtype.Mouse)]),
             var text when text.StartsWith("Klingons ", StringComparison.Ordinal) => ([klingon, warrior], [mine, theirs]),
+            var text when text.StartsWith("each other Hero ", StringComparison.Ordinal) =>
+                ([TurnChangeWords.Put(game, you, CardSubtype.Hero)], [mine, klingon, warrior, theirs,
+                    TurnChangeWords.Put(game, Opponents(game, you)[0], CardSubtype.Hero)]),
             _ => ([mine, klingon, warrior], [theirs]),
         };
     }
@@ -197,10 +235,20 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
         var change = TurnChangeWords.Of(words);
         change = CountedBoostWords.Of(words)?.Change(game, you, source) ?? change;
         var (changed, left) = _board[game];
+        var subject = words.StartsWith("you may have ", StringComparison.Ordinal) ? words["you may have ".Length..] : words;
+        if (subject.StartsWith("other attacking creatures ", StringComparison.Ordinal))
+        {
+            var combat = game.Context(you).Combat;
+            var attackers = you.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(permanent => permanent != source && combat?.AttackOf(permanent) is not null).ToArray();
+            left = [.. left, .. changed.Except(attackers)];
+            changed = attackers;
+        }
         var inside = changed.Select(change.Watch).ToArray();
         var outside = left.Select(change.Watch).ToArray();
         // "Other" leaves the source out; a source that left is no permanent to look at.
-        var itself = source.Zone == ZoneType.Battlefield && words.StartsWith("other ", StringComparison.Ordinal)
+        var itself = source.IsPresentOnBattlefield
+            && (subject.StartsWith("other ", StringComparison.Ordinal) || subject.StartsWith("each other ", StringComparison.Ordinal))
             ? change.Watch(source) : null;
         return times =>
         {

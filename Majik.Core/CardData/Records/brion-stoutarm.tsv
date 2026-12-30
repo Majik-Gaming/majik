@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brion Stoutarm	hash	b372f225a5af38b3	
+Brion Stoutarm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Legendary Creature — Giant Warrior 4/4
+Brion Stoutarm	1	family:combat-keyword(lifelink)	Lifelink
+Brion Stoutarm	2	family:targeted-damage-activation(player;{R}%2C {T}%2C Sacrifice another creature: Brion Stoutarm deals damage equal to the sacrificed creature's power to target player or planeswalker.)	{R}, {T}, Sacrifice another creature: Brion Stoutarm deals damage equal to the sacrificed creature's power to target player or planeswalker.
