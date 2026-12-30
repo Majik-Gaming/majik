@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "ManticoreOfTheGauntlet", "name": "Manticore of the Gauntlet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Manticore"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "-1/-1"},
+          "count": 1
+        }},
+        {
+          "effect": {"$type": "DealDamage", "amount": 3,
+            "recipient": {"$type": "Target", "slot": 1},
+            "printedSource": "this creature"
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        },
+        {"description": "target opponent or planeswalker"}
+      ]
+    }]
+  }]}
+}

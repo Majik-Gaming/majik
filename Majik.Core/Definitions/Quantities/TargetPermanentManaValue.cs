@@ -9,6 +9,8 @@ public abstract partial record QuantityDef
     /// <summary>The mana value of the legal permanent target at resolution (CR 202.3e, 608.2b, 708.2a).</summary>
     internal sealed record TargetPermanentManaValue(int Slot) : QuantityDef
     {
+        internal override bool ReadsTargetSlot => true;
+
         internal override string PrintedObjectAmount => ObjectAmountWords.ItsManaValue;
 
         internal override int? ForecastOnTarget(Permanent target) => target.GetEffectiveManaValue();

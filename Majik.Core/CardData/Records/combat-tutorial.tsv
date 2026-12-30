@@ -1,0 +1,4 @@
+card	line	proved by	text
+Combat Tutorial	hash	73aa07d561372f45	
+Combat Tutorial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Combat Tutorial	1	family:ordered-steps-spell(target player draws two cards. Put a +1/+1 counter on up to one target creature you control)	Target player draws two cards. Put a +1/+1 counter on up to one target creature you control.

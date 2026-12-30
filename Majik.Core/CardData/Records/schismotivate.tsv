@@ -1,0 +1,4 @@
+card	line	proved by	text
+Schismotivate	hash	c022320d31f6bc3a	
+Schismotivate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Instant
+Schismotivate	1	family:ordered-steps-spell(target creature gets +4/+0 until end of turn. Another target creature gets -4/-0 until end of turn)	Target creature gets +4/+0 until end of turn. Another target creature gets -4/-0 until end of turn.

@@ -16,6 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class StationActivationCardsInAGameTests
 {
     private const string Crusher = "Debris Field Crusher";
+    private const string Kavaron = "Kavaron, Memorial World";
 
     [Theory]
     [InlineData(2)]
@@ -65,7 +66,59 @@ public sealed partial class StationActivationCardsInAGameTests
         Assert.NotNull(new OfferDryRun(game.Context(game.Alice), game.Services.Effects).WhyNotActivate(ability));
     }
 
-    internal static Task PlayPrintedActivation(string name, int seats) => name == Crusher
-        ? new StationActivationCardsInAGameTests().CrusherPaysForItsPumpOnlyAtEightChargeCounters(seats)
-        : throw new InvalidOperationException($"No station activation game for {name}.");
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates(Kavaron, 4)]
+    public async Task KavaronCreatesTheRobotBeforeGivingItsCreaturesPowerAndHaste(int seats)
+    {
+        using var game = Table.New(atLeast: seats);
+        var you = game.Alice;
+        var planet = Assert.IsAssignableFrom<Permanent>(await game.EnterAsync(you, Kavaron));
+        Assert.True(planet.IsTapped);
+        planet.Untap();
+        Assert.True(await game.ActAsync(you, new Majik.Core.Players.Agents.PriorityAction.ActivateManaAbility(planet, Assert.Single(planet.Abilities.OfType<IManaAbility>()))));
+        Assert.Equal(1, you.ManaPool.Total);
+        planet.Untap();
+
+        var firstPilot = Assert.IsAssignableFrom<Permanent>(game.Place(you, "Craw Wurm"));
+        var secondPilot = Assert.IsAssignableFrom<Permanent>(game.Place(you, "Craw Wurm"));
+        var station = Assert.Single(planet.Abilities.OfType<ActivatedAbility>(), ability =>
+            ability.Definition is Definitions.ActivatedAbilityDef frame && Station.Is(frame));
+        foreach (var pilot in new[] { firstPilot, secondPilot })
+        {
+            Assert.Null(UnderSymbol(planet));
+            if (ReferenceEquals(pilot, firstPilot)) game.Script(you).QueueChoice(_ => [pilot]);
+            Assert.True(await game.ActivateAsync(you, station));
+            await game.ResolveAsync();
+            Assert.True(pilot.IsTapped);
+        }
+
+        var land = game.Place(you, "Mountain");
+        var foe = Assert.IsAssignableFrom<Permanent>(game.Place(game.Bob, "Hill Giant"));
+        game.AddMana(you, "1");
+        game.Script(you).QueueChoice(_ => [land]);
+        Assert.True(await game.ActivateAsync(you, Assert.IsType<ActivatedAbility>(UnderSymbol(planet))));
+        await game.ResolveAsync();
+
+        Assert.True(planet.IsTapped);
+        Assert.Equal(ZoneType.Graveyard, land.Zone);
+        Assert.Equal(0, you.ManaPool.Total);
+        Assert.Equal(12, planet.Counters.Count(CounterType.Charge));
+        var robot = Assert.Single(you.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
+        Assert.True(robot.HasType(Majik.Core.Cards.Types.CardType.Artifact));
+        Assert.Equal((3, 2), (robot.GetEffectivePower(), robot.GetEffectiveToughness()));
+        Assert.True(robot.HasEffectiveKeyword("Haste"));
+        Assert.Equal(7, firstPilot.GetEffectivePower());
+        Assert.True(firstPilot.HasEffectiveKeyword("Haste"));
+        Assert.Equal(3, foe.GetEffectivePower());
+        Assert.False(foe.HasEffectiveKeyword("Haste"));
+    }
+
+    internal static Task PlayPrintedActivation(string name, int seats) => name switch
+    {
+        Crusher => new StationActivationCardsInAGameTests().CrusherPaysForItsPumpOnlyAtEightChargeCounters(seats),
+        Kavaron => new StationActivationCardsInAGameTests().KavaronCreatesTheRobotBeforeGivingItsCreaturesPowerAndHaste(seats),
+        _ => throw new InvalidOperationException($"No station activation game for {name}."),
+    };
 }

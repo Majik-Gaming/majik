@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seismic Shift	hash	a430626671132e99	
+Seismic Shift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Seismic Shift	1	family:ordered-steps-spell(destroy target land. Up to two target creatures can't block this turn)	Destroy target land. Up to two target creatures can't block this turn.

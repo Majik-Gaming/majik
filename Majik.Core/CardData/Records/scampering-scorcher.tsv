@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scampering Scorcher	hash	3e82b2d7aa0216c3	
+Scampering Scorcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental 1/1
+Scampering Scorcher	1	family:triggered(watched-event;When ~ enters^ create two 1/1 red Elemental creature tokens. Elementals you control gain haste until end of turn.)	When this creature enters, create two 1/1 red Elemental creature tokens. Elementals you control gain haste until end of turn.

@@ -768,7 +768,8 @@ internal sealed partial class SimpleActivationGame
 
     // A look is left to the scripted seat's default: scry puts every card it sees on the bottom, surveil into the
     // graveyard, so that a look that did not happen shows.
-    internal async Task<bool> ActivateAsync(ActivatedAbility ability, object? target = null, bool checkOffer = false)
+    internal async Task<bool> ActivateAsync(ActivatedAbility ability, object? target = null, bool checkOffer = false,
+        Action? queueTargets = null)
     {
         if (ConditionArrangement.PrintedCondition(_line, _source) is { } condition)
         {
@@ -809,6 +810,7 @@ internal sealed partial class SimpleActivationGame
         _sourceWasToken = _source.IsToken;
         RememberPermanents();
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) await CheckTimingAsync(ability);
+        queueTargets?.Invoke();
         if (target is not null) _game.Script(_you).QueueTargets([target]);
         QueueAnswers();
         if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(AnnouncedX);

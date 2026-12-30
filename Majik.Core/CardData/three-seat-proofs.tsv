@@ -416,6 +416,7 @@ Groundling Pouncer	1	an opponent	MorbidPumpAndDiscardThreeSeatTests.TheThirdSeat
 Grove of the Burnwillows	2	each opponent	ThreeSeatEachOpponentTests.GroveOfTheBurnwillows_TappedForColour_EachOpponentGainsOne	{T}: Add {R} or {G}. Each opponent gains 1 life.
 Gruesome Fate	1	each opponent	ReleasedBatch3ThreeSeatTests.GruesomeFateTakesLifeFromBothOpponentsForYourCreatures	Each opponent loses 1 life for each creature you control.
 Gruesome Scourger	1	target opponent	ThreeSeatCountedDamageTests.EnteringCanDamageTheThirdSeat	When this creature enters, it deals damage to target opponent or planeswalker equal to the number of creatures you control.
+Gurmag Rakshasa	2	an opponent	ThreeSeatJoinedTargetGames.EachPumpHasItsOwnSide	When this creature enters, target creature an opponent controls gets -2/-2 until end of turn and target creature you control gets +2/+2 until end of turn.
 Gutterbones	2	an opponent	ThreeSeatAnOpponentTests.Gutterbones_ReturnsOnceTheThirdSeatAloneLostLife	{1}{B}: Return this card from your graveyard to your hand. Activate only during your turn and only if an opponent lost life this turn.
 Guttersnipe	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast an instant or sorcery spell, this creature deals 2 damage to each opponent.
 Guul Draz Specter	2	an opponent	StaticPlayerFactsThreeSeatTests.TheThirdSeatsEmptyHandCanGiveTheBonus	This creature gets +3/+3 as long as an opponent has no cards in hand.
@@ -430,6 +431,7 @@ Harsh Scrutiny	1	target opponent	ThreeSeatTargetOpponentTests.ADiscardSpell_Take
 Haunted Library	1	an opponent	ThreeSeatMayPayTests.HauntedLibrary_SeesEitherOpponentsCreatureDie	Whenever a creature an opponent controls dies, you may pay {1}. If you do, create a 1/1 white Spirit creature token with flying.
 Haunter of Nightveil	1	an opponent	StaticClauseThreeSeatTests.TheReductionFollowsTheControllersOpponents	Creatures your opponents control get -1/-0.
 Havoc	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a white spell, they lose 2 life.
+Hazel's Nocturne	1	each opponent	ThreeSeatJoinedTargetGames.ReturningOneCardStillDrainsBothOpponentsAndGainsLifeOnce	Return up to two target creature cards from your graveyard to your hand. Each opponent loses 2 life and you gain 2 life.
 Hazoret the Fervent	3	each opponent	ThreeSeatEachOpponentTests.Hazoret_DiscardACard_DealsTwoToEachOpponent	{2}{R}, Discard a card: Hazoret deals 2 damage to each opponent.
 Heartfire Hero	2	each opponent	ThreeSeatEachOpponentTests.HeartfireHero_WhenItDies_DealsItsPowerToEachOpponent	When this creature dies, it deals damage equal to its power to each opponent.
 Hearthborn Battler	2	target opponent	OrdinalCastThreeSeatTests.TheAnyPlayerTriggerCanAimAtAnOpponentOtherThanTheCaster	Whenever a player casts their second spell each turn, this creature deals 2 damage to target opponent.
@@ -468,6 +470,7 @@ Impact Tremors	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouContro
 Infectious Horror	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 2 life.
 Inferno	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Inferno deals 6 damage to each creature and each player.
 Inferno Jet	1	target opponent	ThreeSeatDamageSpellTests.InfernoJet_DamagesTheTargetedOpponent	Inferno Jet deals 6 damage to target opponent or planeswalker.
+Inquisitor Greyfax	3	an opponent	ThreeSeatJoinedTargetGames.ActivationCanTapEitherOpponentsCreature	Hunt for Heresy — {1}, {T}: Tap target creature an opponent controls. Investigate.
 Insight	1	an opponent	DrawAndCycleTriggerThreeSeatTests.EachOpponentsSpellOfTheColorDrawsOnce	Whenever an opponent casts a green spell, you draw a card.
 Inspired Sphinx	2	an opponent	ReleaseOpponentCountThreeSeatTests.TheSphinxDrawsForOpponentsStillInTheGame	When this creature enters, draw cards equal to the number of opponents you have.
 Interstellar Effigy	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, return target creature an opponent controls to its owner's hand.
@@ -580,6 +583,7 @@ Malleable Impostor	3	an opponent	EntersAsCopyThreeSeatTests.MalleableImpostorIsO
 Mana Geyser	1	an opponent	ManaGeyserThreeSeatTests.TheThirdSeatsManaIncludesTappedLandsOfBothOpponents	Add {R} for each tapped land your opponents control.
 Mangara, the Diplomat	2	an opponent	MangaraThreeSeatTests.EachOpponentCanTriggerTheDefenderWithOneDeclaration	Whenever an opponent attacks with creatures, if two or more of those creatures are attacking you and/or planeswalkers you control, draw a card.
 Mangara, the Diplomat	3	an opponent	MangaraThreeSeatTests.EachOpponentCanCastTheirOwnSecondSpellOnTheSameTurn	Whenever an opponent casts their second spell each turn, draw a card.
+Manticore of the Gauntlet	1	target opponent	ThreeSeatJoinedTargetGames.EntryPutsTheCounterOnACreatureAndDamagesOnlyTheChosenOpponent	When this creature enters, put a -1/-1 counter on target creature you control. This creature deals 3 damage to target opponent or planeswalker.
 Marauding Blight-Priest	1	each opponent	ThreeSeatEachOpponentTests.WhenYouGainLife_EachOpponentLosesOne	Whenever you gain life, each opponent loses 1 life.
 Marauding Knight	2	an opponent	CountedOpponentsThreeSeatTests.EachOpponentAddsOneUntilThatOpponentLeaves	This creature gets +1/+1 for each Plains your opponents control.
 Marionette Apprentice	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.
@@ -745,6 +749,7 @@ Robber of the Rich	2	defending player	ThreeSeatDefendingPlayerTests.RobberOfTheR
 Rocky Rebuke	1	an opponent	ObjectAmountThreeSeatTests.CreatureYouControlHitsTheChosenOpponentsCreature	Target creature you control deals damage equal to its power to target creature an opponent controls.
 Roiling Vortex	1	each player	ThreeSeatEachPlayerTests.AtEachPlayersUpkeep_ThatPlayerIsDealtDamage	At the beginning of each player's upkeep, this enchantment deals 1 damage to them.
 Roiling Vortex	3	an opponent	ThreeSeatAnOpponentControlsTests.RoilingVortex_NeitherOpponentGainsLife	{R}: Your opponents can't gain life this turn.
+Roiling Waters	1	an opponent	ThreeSeatJoinedTargetGames.TheReturnRequestCanChooseCreaturesFromBothOpponents	Return up to two target creatures your opponents control to their owners' hands. Target player draws two cards.
 Rolling Earthquake	1	each player	ThreeSeatEachPlayerTests.HorsemanshipDamageReachesEverySeatAndThePrintedCreatures	Rolling Earthquake deals X damage to each creature without horsemanship and each player.
 Rotting Rats	1	each player	ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, each player discards a card.
 Rowdy Snowballers	1	an opponent	PermanentRiderThreeSeatTests.TheChosenOpponentPermanentIsTheOnlyOneTappedAndStunned	When this creature enters, tap target creature an opponent controls and put a stun counter on it.
@@ -772,6 +777,7 @@ Scrawling Crawler	2	an opponent	EachPlayerDrawsThreeSeatTests.ThirdSeatsDrawCost
 Screeching Buzzard	2	each opponent	ThreeSeatPlayerDiscardTests.DyingDiscardsFromTheNamedSeats	When this creature dies, each opponent discards a card.
 Screeching Soulbreaker	2	each opponent	PrintedOpponentLinesInAGameTests.ADrainReachesTheOpponentsThatItsWordsName	Whenever this creature attacks, it deals 1 damage to each opponent and you gain 1 life.
 Scuttling Doom Engine	2	target opponent	SourceDamageThreeSeatTests.TheEnginesDeathDamagesOnlyTheOpponentItTargets	When this creature dies, it deals 6 damage to target opponent or planeswalker.
+Sea God's Revenge	1	an opponent	ThreeSeatJoinedTargetGames.TheReturnRequestCanChooseCreaturesFromBothOpponents	Return up to three target creatures your opponents control to their owners' hands. Scry 1.
 Sea Monster	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Sea of Clouds	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Seal Away	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target tapped creature an opponent controls until this enchantment leaves the battlefield.

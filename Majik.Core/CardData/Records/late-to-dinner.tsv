@@ -1,0 +1,4 @@
+card	line	proved by	text
+Late to Dinner	hash	0df468c83d4ca43a	
+Late to Dinner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Late to Dinner	1	family:ordered-steps-spell(return target creature card from your graveyard to the battlefield. Create a Food token)	Return target creature card from your graveyard to the battlefield. Create a Food token.

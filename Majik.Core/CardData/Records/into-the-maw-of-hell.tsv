@@ -1,0 +1,4 @@
+card	line	proved by	text
+Into the Maw of Hell	hash	d52336acd8230579	
+Into the Maw of Hell	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Sorcery
+Into the Maw of Hell	1	family:ordered-steps-spell(destroy target land. Into the Maw of Hell deals 13 damage to target creature)	Destroy target land. Into the Maw of Hell deals 13 damage to target creature.
