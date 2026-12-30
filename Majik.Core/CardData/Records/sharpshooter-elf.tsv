@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sharpshooter Elf	hash	deba307da95b279e	
+Sharpshooter Elf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Ranger */2
+Sharpshooter Elf	1	family:combat-keyword(reach)	Reach
+Sharpshooter Elf	2	family:counted-size(power the number of creatures you control)	Sharpshooter Elf's power is equal to the number of creatures you control.
+Sharpshooter Elf	3	family:triggered(watched-event;When ~ enters^ it deals damage equal to its power to target creature with flying an opponent controls.)	When this creature enters, it deals damage equal to its power to target creature with flying an opponent controls.

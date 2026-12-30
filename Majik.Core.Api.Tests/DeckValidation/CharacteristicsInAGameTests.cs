@@ -833,7 +833,8 @@ public sealed partial class CharacteristicsInAGameTests
         var combat = NeedsCombatTarget(printed);
         // CR 704.5f. A creature whose size counts cards in a graveyard has one there; one that counts snow lands is paid
         // for with them, so no extra land changes what its price can be paid with.
-        var counted = GraveyardForCountedSize(printed.Name);
+        var counted = text.Contains("the number of other creature cards in your graveyard", StringComparison.Ordinal)
+            ? new[] { "Grizzly Bears" } : GraveyardForCountedSize(printed.Name);
         if (printed.Name == "Drift of the Dead" && lands.Contains("Swamp")) lands = lands.Select(_ => "Snow-Covered Swamp").ToList();
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
@@ -890,7 +891,9 @@ public sealed partial class CharacteristicsInAGameTests
             && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
         // CR 704.5f. Broodstar is as large as its caster's artifacts.
-        var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" } : [];
+        var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" }
+            : text.Contains("the total mana value of other creatures you control", StringComparison.Ordinal)
+                ? new[] { "Grizzly Bears" } : [];
         // CR 704.5f. Sturmgeist, Soramaro, Maro, Masumaro, Psychosis Crawler and Tishana are as large as their caster's hand.
         var held = printed.Name is "Sturmgeist" or "Soramaro, First to Dream" or "Psychosis Crawler"
                 or "Tishana, Voice of Thunder" or "Masumaro, First to Live" or "Maro"
@@ -909,6 +912,8 @@ public sealed partial class CharacteristicsInAGameTests
                 Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
                 Graveyard: [.. counted, .. own, .. ForPrice(ZoneType.Graveyard)]),
             new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. multicolored, .. plains, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
+        // CR 704.5f. A creature with a life-total penalty needs to enter while the caster's life is low enough.
+        if (text.Contains(" gets -X/-X, where X is your life total", StringComparison.Ordinal)) t.Alice.SetLifeTotal(9);
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
         if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal)
             || text.Contains("Return target tapped creature", StringComparison.Ordinal)

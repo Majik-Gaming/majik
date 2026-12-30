@@ -83,6 +83,10 @@ public sealed class CrewLinesInAGameTests
         // Exactly N: the creatures are tapped as the cost, then it resolves.
         var t = LiveTable.Create(new Seat(Battlefield: [name, .. Look.Of(Crewmate, power)]), new Seat());
         var card = (Permanent)t.In(t.Alice, ZoneType.Battlefield, name);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var lifePenalty = PrintedLines.Of(row).Any(line =>
+            line.Text.EndsWith("gets -X/-X, where X is your life total.", StringComparison.Ordinal));
+        if (lifePenalty) t.Alice.SetLifeTotal(9);
         var mates = t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == Crewmate).Cast<Permanent>().ToList();
         var activation = Crew(card, frame);
         t.ChoiceAnswer = p => p.Candidates is { } offered && offered.All(c => mates.Any(m => m.InstanceId == c.InstanceId))
@@ -128,9 +132,12 @@ public sealed class CrewLinesInAGameTests
         tappedWhileWaiting.Should().Be(power, "tapping the crew is the cost, paid before the ability resolves (CR 602.2b)");
         after!.Types.Should().Contain(before.Types).And.Contain("Creature").And.Contain("Artifact");
         after.Subtypes.Should().Contain("Vehicle");
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         if (int.TryParse(row.Power, out var printedPower) && int.TryParse(row.Toughness, out var printedToughness))
-            (after.Power, after.Toughness).Should().Be((printedPower, printedToughness), $"{name} has its printed power and toughness (CR 301.7a)");
+        {
+            var penalty = lifePenalty ? 9 : 0;
+            (after.Power, after.Toughness).Should().Be((printedPower - penalty, printedToughness - penalty),
+                $"{name} has its power and toughness after the static effects (CR 301.7a, 613.4c)");
+        }
         else
             after.Power.Should().NotBeNull();
         creatureNextTurn.Should().BeFalse($"{name} is a creature only until end of turn (CR 514.2)");

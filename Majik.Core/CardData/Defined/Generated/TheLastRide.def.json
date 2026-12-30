@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "TheLastRide", "name": "The Last Ride",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Artifact"], "subtypes": ["Vehicle"], "supertypes": ["Legendary"],
+      "power": 13, "toughness": 13
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "Product", "a": {"$type": "AtLeastZero", "a": "LifeOfYou"}, "times": -1},
+          "toughness": {"$type": "Product", "a": {"$type": "AtLeastZero", "a": "LifeOfYou"}, "times": -1}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{B}"}, {"$type": "Life", "amount": 2}],
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 2, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

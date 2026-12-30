@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "AerieOuphes", "name": "Aerie Ouphes",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Ouphe"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "SourcePower", "printedReference": "its"},
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "It"
+        },
+        "targets": [{
+          "description": "target creature with flying",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "flying"}
+          ]}}
+        }]
+      },
+      {"$type": "Keyword", "name": "Persist"}
+    ]
+  }]}
+}

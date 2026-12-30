@@ -1,0 +1,5 @@
+card	line	proved by	text
+Erratic Cyclops	hash	f3d2a74be5e137ce	
+Erratic Cyclops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Cyclops Shaman 0/8
+Erratic Cyclops	1	family:combat-keyword(trample)	Trample
+Erratic Cyclops	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ ~ gets +X/+0 until end of turn^ where X is that spell's mana value.)	Whenever you cast an instant or sorcery spell, this creature gets +X/+0 until end of turn, where X is that spell's mana value.

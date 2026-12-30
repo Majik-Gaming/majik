@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soul's Fire	hash	750201b7f794766c	
+Soul's Fire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Soul's Fire	1	family:creature-power-damage(recipient;any target)	Target creature you control deals damage equal to its power to any target.

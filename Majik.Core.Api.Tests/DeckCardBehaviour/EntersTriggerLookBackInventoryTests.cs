@@ -161,10 +161,10 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     /// <summary>Everything a resolving ability can change, except the
     /// permanent itself.</summary>
-    private static string Snapshot(LiveTable t, ICard self, bool kicked, bool trackGoad, bool trackGroupTap,
+    private static string Snapshot(LiveTable t, ICard self, bool trackCreatureState, bool trackGoad, bool trackGroupTap,
         bool tapsOwnLands, bool trackHexproof)
     {
-        static string KickedChanges(Permanent permanent)
+        static string CreatureState(Permanent permanent)
         {
             // Land taps also pay for Boomerang. Record the nonland taps and
             // combat changes from the kicked triggers before leaving main.
@@ -178,7 +178,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         {
             var counters = string.Concat(permanent.Counters.All.Where(pair => pair.Value > 0)
                 .Select(pair => $"[{pair.Key}{pair.Value}]"));
-            var changes = kicked ? KickedChanges(permanent) : "";
+            var changes = trackCreatureState ? CreatureState(permanent) : "";
             var goad = trackGoad ? $":goad={Game.Game.GoadersOf(permanent)}" : "";
             // Ignore Alice's mana payments, except when the effect taps all her lands in both games.
             var tap = trackGroupTap && (tapsOwnLands || permanent.Controller == t.Bob || !permanent.HasType(CardType.Land))
@@ -235,6 +235,11 @@ public sealed class EntersTriggerLookBackInventoryTests
         var trackGroupTap = EntryTapsGroup.IsMatch(SelfAsTilde(name, row.OracleText ?? ""));
         var tapsHost = EntryTapsHost.IsMatch(SelfAsTilde(name, row.OracleText ?? ""));
         var destroysFlier = EntryDestroysFlier.IsMatch(SelfAsTilde(name, row.OracleText ?? ""));
+        var damageByPower = triggers.Any(frame => frame is
+            { When: TriggerDef.EntersSelf, Effect: EffectDef.DealDamage { Amount: QuantityDef.SourcePower } });
+        var bonusByPower = triggers.Any(frame => frame is
+            { When: TriggerDef.EntersSelf, Effect: EffectDef.WhereX { Amount: QuantityDef.SourcePower } });
+        var needsFlier = damageByPower && oracle.Contains("target creature with flying", StringComparison.Ordinal);
         var tapsOwnLands = trackGroupTap && row.OracleText!.Contains("tap all lands you control", StringComparison.OrdinalIgnoreCase);
         var witness = QualifiedSearchInAGameTests.LibraryWitness(name)
             ?? (NamedCardFactory.DeclaredDefinitionOf(name) is null ? null
@@ -245,7 +250,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             .Any(line => counters.ParametersOf(row, line.RecordText)?.StartsWith(
                 PutCountersOnTargetFamily.EntersFiltered + ";", StringComparison.Ordinal) == true);
         string[] board = needsExtraTarget ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
-        string[] oppositeBoard = printedKickedEntry || destroysFlier ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board];
+        string[] oppositeBoard = printedKickedEntry || destroysFlier || needsFlier ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board];
         // CR 700.8. Give a party-counting entry trigger all four roles with or without its source.
         if (PrintedLines.Of(row).Any(line => line.RecordText.Contains(" in your party", StringComparison.Ordinal)
             && EntersSelf.IsMatch(SelfAsTilde(name, line.RecordText))))
@@ -313,6 +318,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             TriggeredAbilityDef { When: TriggerDef.EntersSelf, Effect: EffectDef.LibraryLook { Operation: LibraryOperation.Surveil } }) == true;
         var card = t.In(t.Alice, ZoneType.Hand, name);
         var kicked = printedKickedEntry && card is Card { PrintedKickerCost: not null };
+        var trackCreatureState = kicked || damageByPower || bonusByPower;
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);
         if (simpleDiscard)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Hand, "Lightning Bolt").InstanceId);
@@ -324,6 +330,10 @@ public sealed class EntersTriggerLookBackInventoryTests
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Universal Automaton").InstanceId);
         if (kicked || tapsHost)
             t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
+        if (needsFlier)
+            t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, "Wind Drake").InstanceId);
+        if (bonusByPower)
+            t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
         if (trackGroupTap || needsBlackPermanent) t.PreferTargets.Add(t.Bob.Id);
         string? before = null, after = null;
         var newlyExiled = false;
@@ -332,7 +342,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             .Where(exiled => !ReferenceEquals(exiled, card)).Select(exiled => exiled.InstanceId);
         void TakeAfter()
         {
-            after = Snapshot(t, card, kicked, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
+            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
             newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
         }
         if (hasSeparateTrigger)
@@ -379,7 +389,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)
                         ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
-                before = Snapshot(t, card, kicked, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
+                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
                 exileBefore.UnionWith(Exiled());
                 return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null };
             },

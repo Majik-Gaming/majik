@@ -16,7 +16,9 @@ internal sealed class WatchedDepartureRow : TriggerEventRow
     // change (CR 400.7). An Equipment stays on the battlefield.
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Once | TriggerOffer.NewToken
         | (trigger is TriggerDef.ObjectLeaves { Host.Attachment: Attachment.Enchanted }
-            ? TriggerOffer.Source : TriggerOffer.Source | TriggerOffer.SourcePermanent);
+            ? TriggerOffer.Source : TriggerOffer.Source | TriggerOffer.SourcePermanent)
+        | (trigger is TriggerDef.ObjectLeaves { OneOrMore: false, OrSelf: false, To: DepartureEvent.Dies } leaves
+            && OnlyCreatures(leaves.What) ? TriggerOffer.DamageDealer : TriggerOffer.None);
 
     internal override bool ReservesRecords => true;
 

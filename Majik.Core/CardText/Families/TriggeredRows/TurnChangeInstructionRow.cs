@@ -23,7 +23,13 @@ internal abstract class TurnChangeInstructionRow : TriggerInstructionRow
     protected abstract bool Holds(TurnChange change);
 
     internal override TriggerOffer Needs(EffectDef effect) =>
-        effect is EffectDef.WhereX bound && CountedSentence.NeedsSource(bound.Amount) ? TriggerOffer.Source : TriggerOffer.None;
+        effect is EffectDef.WhereX bound ? AmountNeeds(bound.Amount) : TriggerOffer.None;
+
+    internal static TriggerOffer AmountNeeds(QuantityDef amount) =>
+        amount.ObjectAmountOffer | (CountedSentence.NeedsSource(amount) ? TriggerOffer.Source : TriggerOffer.None);
+
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        effect is not EffectDef.WhereX { Amount: QuantityDef.SacrificedPower };
 
     internal override bool Joins(EffectDef effect) => false;
 

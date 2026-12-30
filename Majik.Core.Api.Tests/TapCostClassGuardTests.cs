@@ -5,6 +5,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
@@ -85,6 +86,7 @@ public sealed class TapCostClassGuardTests
             // Payable: activate it and see what it became.
             var t = LiveTable.Create(new Seat(Battlefield: [name, "Craw Wurm", "Craw Wurm"]), new Seat());
             var card = (Permanent)t.In(t.Alice, ZoneType.Battlefield, name);
+            CountedSizeGame.BalanceLifePenalty(entity, card);
             // A position's permanents are placed, not entered: a printed 0/0
             // that enters with counters needs one to stay.
             if (entity.Toughness == "0") card.Counters.Add(CounterType.PlusOnePlusOne, 1);

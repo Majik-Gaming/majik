@@ -31,7 +31,11 @@ internal sealed class WatchedDepartureEventGame : TriggerEventGame
 
     // Two die, one is exiled, and a creature of the other side dies: "dies" counts two, "leaves the battlefield" three
     // of the two it is shown here (CR 700.4, 603.6c).
-    internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
+    internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch) =>
+        Cause(game, you, source, head, watch, beforeResolution: null, checkOwnDeath: false);
+
+    internal async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch,
+        Action? beforeResolution, bool checkOwnDeath)
     {
         if (WatchesReturnsToHand(head))
         {
@@ -63,13 +67,22 @@ internal sealed class WatchedDepartureEventGame : TriggerEventGame
         for (var death = 0; death < 2; death++)
         {
             DiesDrawProof.Kill(game, Creature(game, actor));
-            await game.ResolveAsync();
+            if (beforeResolution is null) await game.ResolveAsync();
         }
 
         game.Leave(Creature(game, actor), ZoneType.Exile);
-        await game.ResolveAsync();
+        if (beforeResolution is null) await game.ResolveAsync();
         DiesDrawProof.Kill(game, Creature(game, other));
+        beforeResolution?.Invoke();
         await game.ResolveAsync();
         happened(head.EndsWith("dies", StringComparison.Ordinal) ? 2 : 3);
+
+        // CR 603.10a: the source was present before its own death, but "another" excludes it.
+        if (checkOwnDeath && head.StartsWith("Whenever another ", StringComparison.Ordinal) && source.IsPresentOnBattlefield)
+        {
+            var pending = game.Services.Triggers.PendingCount;
+            DiesDrawProof.Kill(game, source);
+            Assert.DoesNotContain(game.Services.Triggers.QueuedSince(pending), firing => firing.Source == source);
+        }
     }
 }

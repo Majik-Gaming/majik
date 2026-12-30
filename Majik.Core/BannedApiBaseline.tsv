@@ -1262,7 +1262,6 @@ CardDef.Sorcery(string, string)	CardData/Factories/MurderousCompulsionFactory.cs
 non-static card lambda	CardData/Factories/MurderousCompulsionFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/MurderousCutFactory.cs	1
 non-static card lambda	CardData/Factories/MurderousCutFactory.cs	2
-non-static card lambda	CardData/Factories/MurderousRedcapFactory.cs	2
 non-static card lambda	CardData/Factories/MurderousRiderFactory.cs	2
 non-static card lambda	CardData/Factories/MurktideRegentFactory.cs	2
 non-static card lambda	CardData/Factories/MurmuringBoskFactory.cs	2
@@ -1796,8 +1795,6 @@ non-static card lambda	CardData/Factories/SpiderFoodFactory.cs	2
 non-static card lambda	CardData/Factories/SpikeFeederFactory.cs	2
 class test: Creature	CardData/Factories/SpikefieldHazardFactory.cs	1
 non-static card lambda	CardData/Factories/SpikefieldHazardFactory.cs	3
-class test: Creature	CardData/Factories/SpikeshotGoblinFactory.cs	1
-non-static card lambda	CardData/Factories/SpikeshotGoblinFactory.cs	1
 non-static card lambda	CardData/Factories/SpineseekerCentipedeFactory.cs	1
 class test: Creature	CardData/Factories/SpinewoodsPaladinFactory.cs	1
 non-static card lambda	CardData/Factories/SpireOfIndustryFactory.cs	2
@@ -2201,9 +2198,6 @@ class test: Land	CardData/Factories/WildernessReclamationFactory.cs	1
 non-static card lambda	CardData/Factories/WildernessReclamationFactory.cs	1
 non-static card lambda	CardData/Factories/WildfireHowlFactory.cs	3
 non-static card lambda	CardData/Factories/WildgrowthWalkerFactory.cs	2
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/WildwoodMentorFactory.cs	1
-class test: Creature	CardData/Factories/WildwoodMentorFactory.cs	2
-non-static card lambda	CardData/Factories/WildwoodMentorFactory.cs	3
 non-static card lambda	CardData/Factories/WindingConstrictorFactory.cs	2
 non-static card lambda	CardData/Factories/WinterOrbFactory.cs	2
 non-static card lambda	CardData/Factories/WirewoodSymbioteFactory.cs	1

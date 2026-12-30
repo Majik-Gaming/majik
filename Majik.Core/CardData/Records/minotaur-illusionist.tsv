@@ -1,0 +1,5 @@
+card	line	proved by	text
+Minotaur Illusionist	hash	7a34b0a1838a8c4e	
+Minotaur Illusionist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Creature — Minotaur Wizard 3/4
+Minotaur Illusionist	1	family:self-keyword-grant({1}{U};Shroud)	{1}{U}: This creature gains shroud until end of turn.
+Minotaur Illusionist	2	family:targeted-damage-activation(permanent;{R}%2C Sacrifice this creature: It deals damage equal to its power to target creature.)	{R}, Sacrifice this creature: It deals damage equal to its power to target creature.

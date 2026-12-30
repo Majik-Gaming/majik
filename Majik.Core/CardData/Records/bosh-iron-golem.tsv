@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bosh, Iron Golem	hash	59aeb77445ac9266	
+Bosh, Iron Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8} Legendary Artifact Creature — Golem 6/7
+Bosh, Iron Golem	1	family:combat-keyword(trample)	Trample
+Bosh, Iron Golem	2	family:targeted-damage-activation(any-target;{3}{R}%2C Sacrifice an artifact: Bosh deals damage equal to the sacrificed artifact's mana value to any target.)	{3}{R}, Sacrifice an artifact: Bosh deals damage equal to the sacrificed artifact's mana value to any target.

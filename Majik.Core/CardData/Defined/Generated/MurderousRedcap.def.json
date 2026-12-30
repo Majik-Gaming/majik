@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MurderousRedcap", "name": "Murderous Redcap",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B/R}{B/R}", "types": ["Creature"], "subtypes": ["Goblin", "Assassin"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "SourcePower", "printedReference": "its"},
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{"description": "any target"}]
+      },
+      {"$type": "Keyword", "name": "Persist"}
+    ]
+  }]}
+}

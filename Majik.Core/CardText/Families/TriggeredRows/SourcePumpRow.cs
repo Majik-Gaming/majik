@@ -10,7 +10,10 @@ internal sealed class SourcePumpRow : TriggerInstructionRow
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
     internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.ModifyPt pump && IsPump(pump);
     internal override TriggerOffer Needs(EffectDef effect) => Changes((effect as EffectDef.ModifyPt)?.Who ?? TurnChangeRows.Of(effect)?.Who)
-        | (effect is EffectDef.WhereX bound && CountedSentence.NeedsSource(bound.Amount) ? TriggerOffer.Source : TriggerOffer.None);
+        | (effect is EffectDef.WhereX bound ? TurnChangeInstructionRow.AmountNeeds(bound.Amount) : TriggerOffer.None);
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        effect is not EffectDef.WhereX { Amount: QuantityDef.SacrificedPower };
+
     internal override bool Records(EffectDef effect) => effect is EffectDef.ModifyPt or EffectDef.WhereX { AmountPlacement: not null };
     internal override bool Matches(EffectDef effect) => effect is EffectDef.ModifyPt pump && IsPump(pump)
         || effect is EffectDef.WhereX { AmountPlacement: not null, Then: EffectDef.ModifyPt }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+War Machine, Legacy of Iron	hash	4819c9ae39bbfe1f	
+War Machine, Legacy of Iron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R/W} Legendary Artifact Creature — Human Hero 1/3
+War Machine, Legacy of Iron	1	family:combat-keyword(flying)	Flying
+War Machine, Legacy of Iron	2	family:triggered(watched-event;At the beginning of combat on your turn^ another target creature you control gets +X/+0 until end of turn^ where X is ~'s power.)	At the beginning of combat on your turn, another target creature you control gets +X/+0 until end of turn, where X is War Machine's power.

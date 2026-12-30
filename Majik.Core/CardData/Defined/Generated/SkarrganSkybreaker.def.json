@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "SkarrganSkybreaker", "name": "Skarrgan Skybreaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}{G}", "types": ["Creature"], "subtypes": ["Giant", "Shaman"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bloodthirst", "value": 3},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "SourcePower", "printedReference": "its"},
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "It"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

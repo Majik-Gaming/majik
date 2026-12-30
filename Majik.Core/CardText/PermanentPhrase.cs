@@ -60,8 +60,8 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
         }
 
         var filter = noun.Count == 0 ? null
-            // "a token": a departing permanent is asked this with no type beside it (CR 111.1).
-            : departure && noun is ["token" or "tokens"] ? (noun[0].EndsWith('s') == plural ? ObjectFilter.Token : null)
+            // A token can enter or depart without a type in the printed phrase (CR 111.1, 603.6).
+            : noun is ["token" or "tokens"] ? (noun[0].EndsWith('s') == plural ? ObjectFilter.Token : null)
             : (either && !plural ? ReadEither(noun) : null) ?? AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase);
         if (filter is null) return null;
         if (toughness is not null) filter &= toughness;
@@ -93,7 +93,7 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
                 toughness = " " + ToughnessWords(limit);
             }
 
-            var noun = (departure && what is ObjectFilter.IsAToken
+            var noun = (what is ObjectFilter.IsAToken
                 ? (plural ? "tokens" : "token") + (whose is null ? "" : " " + whose)
                 : either && !plural && EitherWords(what) is { } pair
                     ? pair + (whose is null ? "" : " " + whose)

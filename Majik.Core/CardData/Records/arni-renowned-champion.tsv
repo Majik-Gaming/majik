@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arni, Renowned Champion	hash	7fa63634978029ae	
+Arni, Renowned Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Human Berserker 1/5
+Arni, Renowned Champion	1	family:combat-keyword(trample)	Trample
+Arni, Renowned Champion	2	family:triggered(watched-event;Whenever another creature you control enters^ ~ gets +X/+0 until end of turn^ where X is that creature's power.)	Whenever another creature you control enters, Arni gets +X/+0 until end of turn, where X is that creature's power.

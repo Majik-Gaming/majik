@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flame Elemental	hash	80b259708531223b	
+Flame Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Elemental 3/2
+Flame Elemental	1	family:targeted-damage-activation(permanent;{R}%2C {T}%2C Sacrifice this creature: It deals damage equal to its power to target creature.)	{R}, {T}, Sacrifice this creature: It deals damage equal to its power to target creature.

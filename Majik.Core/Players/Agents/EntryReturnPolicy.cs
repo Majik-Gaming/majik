@@ -99,6 +99,7 @@ public static class EntryReturnPolicy
 
     internal static bool WorthEntry(ICard card, Player self, IReadOnlyList<Player> players)
     {
+        if (EntrySizePolicy.DiesAsItEnters(card, self)) return false;
         foreach (var ability in card.Abilities)
         {
             if (card is Permanent entrant && GroupRemovalPolicy.SweepAfterEntry(ability) is { } sweep && Asks(sweep, card, self)

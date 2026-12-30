@@ -109,6 +109,7 @@ public sealed record SpellDef : IDefinitionData
                         || spec.Rules is { DistinctFromRequest: not null } or { ControlledByRequest: not null }
                         || Targets.Count == 2 && effect is EffectDef.Instructions joined && JoinedTargetWorth.Reads(joined)
                         || effect is EffectDef.InsteadIf { Usually: EffectDef.DealDamageTogether }
+                        || effect is EffectDef.DealDamage { Dealer: Affected.Target, Amount: QuantityDef.TargetPower }
                         || effect is EffectDef.Fight or EffectDef.PutIntoLibrary or EffectDef.WhereX { AmountPlacement: not null }
                         || TokenCopyPolicy.Judges(effect)
                         || SpellCopyPolicy.Of(effect, slot) is not null || DoubleCountersPolicy.At(effect, slot) is not null

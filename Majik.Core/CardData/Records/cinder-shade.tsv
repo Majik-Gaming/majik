@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cinder Shade	hash	86d41abffd07078b	
+Cinder Shade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Shade 1/1
+Cinder Shade	1	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.
+Cinder Shade	2	family:targeted-damage-activation(permanent;{R}%2C Sacrifice this creature: It deals damage equal to its power to target creature.)	{R}, Sacrifice this creature: It deals damage equal to its power to target creature.

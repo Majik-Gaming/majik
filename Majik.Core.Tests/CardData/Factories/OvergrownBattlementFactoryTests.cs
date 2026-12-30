@@ -1,7 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
+
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -13,7 +13,7 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="OvergrownBattlementFactory"/>.
+/// Unit tests for the generated Overgrown Battlement definition.
 ///
 /// Overgrown Battlement (Rise of the Eldrazi, {1}{G}) — Creature — Wall 0/4.
 /// Oracle text:
@@ -60,7 +60,7 @@ public class OvergrownBattlementFactoryTests
     [Fact]
     public void OvergrownBattlement_Identity()
     {
-        var c = OvergrownBattlementFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Overgrown Battlement", _alice);
 
         c.Name.Should().Be("Overgrown Battlement");
         c.ManaCost.Should().Be("{1}{G}");
@@ -75,7 +75,7 @@ public class OvergrownBattlementFactoryTests
     [Fact]
     public void OvergrownBattlement_IsNotLegendary()
     {
-        var c = OvergrownBattlementFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Overgrown Battlement", _alice);
 
         c.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
     }
@@ -84,7 +84,7 @@ public class OvergrownBattlementFactoryTests
     [Fact]
     public void OvergrownBattlement_HasDefenderKeyword()
     {
-        var c = OvergrownBattlementFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Overgrown Battlement", _alice);
 
         // CR 702.3 — Defender wired as a KeywordAbility marker.
         c.Abilities.OfType<KeywordAbility>()
@@ -97,7 +97,7 @@ public class OvergrownBattlementFactoryTests
     [Fact]
     public void OvergrownBattlement_HasManaAbility()
     {
-        var c = OvergrownBattlementFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Overgrown Battlement", _alice);
 
         c.Abilities.OfType<ManaAbility>().Should().HaveCount(1,
             "Overgrown Battlement has one mana ability: {T}: Add {G} per defender you control.");
@@ -109,7 +109,7 @@ public class OvergrownBattlementFactoryTests
         // Only defender in play is the Battlement itself — count = 1
         // (oracle reads "each creature you control with defender" with no
         // "other" qualifier, and the Battlement has defender).
-        var battlement = OvergrownBattlementFactory.Create(_alice);
+        var battlement = (Creature)NamedCardFactory.Create("Overgrown Battlement", _alice);
         battlement.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(battlement);
         // CR 302.6 — clear summoning sickness so this test exercises the
@@ -128,7 +128,7 @@ public class OvergrownBattlementFactoryTests
     [Fact]
     public void OvergrownBattlement_ManaAbility_ScalesWithDefenderCount()
     {
-        var battlement = OvergrownBattlementFactory.Create(_alice);
+        var battlement = (Creature)NamedCardFactory.Create("Overgrown Battlement", _alice);
         battlement.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(battlement);
         // CR 302.6 — clear summoning sickness so Activate() is legal.
@@ -149,7 +149,7 @@ public class OvergrownBattlementFactoryTests
     [Fact]
     public void OvergrownBattlement_ManaAbility_IgnoresNonDefenderCreatures()
     {
-        var battlement = OvergrownBattlementFactory.Create(_alice);
+        var battlement = (Creature)NamedCardFactory.Create("Overgrown Battlement", _alice);
         battlement.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(battlement);
         battlement.ClearSummoningSickness();
@@ -167,7 +167,7 @@ public class OvergrownBattlementFactoryTests
     [Fact]
     public void OvergrownBattlement_ManaAbility_IgnoresOpponentDefenders()
     {
-        var battlement = OvergrownBattlementFactory.Create(_alice);
+        var battlement = (Creature)NamedCardFactory.Create("Overgrown Battlement", _alice);
         battlement.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(battlement);
         battlement.ClearSummoningSickness();
