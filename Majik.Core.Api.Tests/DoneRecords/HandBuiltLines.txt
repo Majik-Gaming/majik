@@ -21,9 +21,6 @@ Cryptcaller Chariot: line 2
 Cursed Totem: line 1
 Cynical Loner: line 2
 Defense Grid: line 1
-Demilich: line 1
-Demilich: line 2
-Demilich: line 3
 Depthshaker Titan: line 1
 Depthshaker Titan: line 2
 Devourer of Destiny: line 2
@@ -32,7 +29,6 @@ Dreadwing: line 1
 Drogskol Reinforcements: line 2
 Drogskol Reinforcements: line 3
 Dross Hopper: line 1
-Endurance: line 3
 False Dawn: line 1
 Field of the Dead: line 3
 Fledgling Imp: line 1

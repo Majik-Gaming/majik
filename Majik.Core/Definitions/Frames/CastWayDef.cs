@@ -1,5 +1,6 @@
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
@@ -13,7 +14,7 @@ namespace Majik.Core.Definitions;
 /// <para>Everything that must know the required price asks <see cref="RequiredOf(FaceDef)"/>, never whether a face holds
 /// this frame: a price that is optional or replaces the mana cost is another kind of it and is not required.</para>
 /// </summary>
-internal sealed record CastWayDef(Seq<CostDef> Costs) : FrameDef
+internal sealed record CastWayDef(Seq<CostDef> Costs, ZoneType? From = null) : FrameDef
 {
     public Seq<CostDef> Costs { get; } = Costs.Count > 0 && Costs.All(cost =>
         CastCostRows.Print(cost) is { } words && CastCostRows.ReadPart(words) == cost)
@@ -23,7 +24,7 @@ internal sealed record CastWayDef(Seq<CostDef> Costs) : FrameDef
     internal static CastWayDef? RequiredOf(FaceDef face)
     {
         for (var i = 0; i < face.Abilities.Count; i++)
-            if (face.Abilities[i] is CastWayDef way) return way;
+            if (face.Abilities[i] is CastWayDef { From: null } way) return way;
         return null;
     }
 
@@ -31,9 +32,21 @@ internal sealed record CastWayDef(Seq<CostDef> Costs) : FrameDef
     internal static CastWayDef? RequiredOf(ICard card) =>
         card is Card { Definition: { } printed } source ? RequiredOf(printed.AnnouncedFace(source) ?? printed.Faces[0]) : null;
 
+    /// <summary>CR 601.3, 118.8. A spell's own permission and additional cost to cast from its owner's graveyard.</summary>
+    internal static CastWayDef? GraveyardOf(ICard card) =>
+        card is Card { Definition: { } definition }
+            ? definition.Faces[0].Abilities.OfType<CastWayDef>().SingleOrDefault(way => way.From == ZoneType.Graveyard)
+            : null;
+
+    internal string CostWords => string.Join(" and ", Costs.Select(CastCostRows.Print));
+
     internal override void Materialize(FrameBuildContext context)
     {
-        if (context.Face is { } face && face.Definition.Faces[context.FaceOrdinal].Abilities.OfType<CastWayDef>().Count() > 1)
+        if (From is not (null or ZoneType.Graveyard))
+            throw new NotSupportedException("Only the graveyard has a defined cast permission with an added price.");
+        if (context.Face is { } face
+            && face.Definition.Faces[context.FaceOrdinal].Abilities.OfType<CastWayDef>().Count(way => way.From == From) > 1)
             throw new InvalidOperationException("A face cannot declare its required cast costs more than once.");
+        if (From == ZoneType.Graveyard) context.PrintedGraveyardCast(CostWords);
     }
 }

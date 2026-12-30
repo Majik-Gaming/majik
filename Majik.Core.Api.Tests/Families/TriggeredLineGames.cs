@@ -405,6 +405,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 { Blinks = (blink.Groups["later"].Success, blink.Groups["under"].Value == "your"), Optional = blink.Groups["may"].Success };
         // A card of a graveyard is no permanent: these words are read before the removals of the battlefield.
         if (Buried(trigger, effect) is { } exiling) return exiling;
+        if (effect.EndsWith(". Copy it. You may cast the copy", StringComparison.Ordinal)
+            && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<ExileThenCastCopyEffectGame>())
+                is { } copiedCard) return copiedCard;
         // CR 608.2c: "destroy target ... and you gain N life" is both.
         if (effect.Contains(" from a graveyard. If it was ", StringComparison.Ordinal)
             && TriggeredEffectGame.Reading(trigger, effect) is { } graveyardBranch) return graveyardBranch;

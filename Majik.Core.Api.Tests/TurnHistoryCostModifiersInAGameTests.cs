@@ -335,11 +335,11 @@ public sealed class TurnHistoryCostModifiersInAGameTests(ITestOutputHelper outpu
     [Fact]
     public async Task Demilich_TakesBlueOff_ForItsCastersInstantsAndSorceriesThisTurn()
     {
-        using var game = new TestGame(carol: new());
+        using var game = new TestGame();
         Stock(game);
         var lich = Hand(game, game.Alice, Demilich);
         Quote(game, game.Alice, lich).Should().Be("{U}{U}{U}{U}");
-        await Cast(game, game.Bob, Hand(game, game.Bob, "Shock"), "R", game.Carol);
+        await Cast(game, game.Bob, Hand(game, game.Bob, "Shock"), "R", game.Players[^1]);
         await Cast(game, game.Alice, Hand(game, game.Alice, "Memnite"), "");
         Quote(game, game.Alice, lich).Should().Be("{U}{U}{U}{U}", "Bob's instant and Alice's creature do not count");
         await Cast(game, game.Alice, Hand(game, game.Alice, "Shock"), "R", game.Bob);

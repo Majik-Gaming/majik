@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spikewheel Acrobat	hash	381c4eb8ea2f7ada	
+Spikewheel Acrobat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Rogue 5/2
+Spikewheel Acrobat	1	family:alternative-cast-price(Spectacle {2}{R})	Spectacle {2}{R}

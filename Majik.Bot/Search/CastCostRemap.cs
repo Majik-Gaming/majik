@@ -6,7 +6,7 @@ using Majik.Core.Players.Agents;
 namespace Majik.Bot.Search;
 
 /// <summary>
-/// Moves a cast's kicker (CR 702.33), evoke (CR 702.74) and spectacle (CR 702.118) costs from one game
+/// Moves a cast's kicker (CR 702.33), evoke (CR 702.74) and spectacle (CR 702.137) costs from one game
 /// copy to another (live game to search sandbox, or back). Both costs hold card
 /// references: a kicker marks the spell it was paid for as kicked, and an evoke
 /// that exiles a card names the card to exile. Reusing the other copy's objects
@@ -25,7 +25,7 @@ internal static class CastCostRemap
         IReadOnlyList<Player> players)
     {
         var alternative = action.AlternativeCost;
-        // CR 702.118a — a spectacle cost reads the opponents' life lost this
+        // CR 702.137a — a spectacle cost reads the opponents' life lost this
         // turn: rebuild it against this game's players.
         if (alternative is SpectacleAlternativeCost)
         {

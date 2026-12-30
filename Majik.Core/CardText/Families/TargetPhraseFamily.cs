@@ -92,6 +92,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     private static TargetSpec? PlayerTarget(string text) => text switch
     {
         "target player" => TargetSpec.Player(),
+        "up to one target player" => TargetSpec.UpToOnePlayer(),
         "target opponent" => TargetSpec.Opponent(),
         "target player or planeswalker" => TargetSpec.PlayerOrPlaneswalker(),
         "target opponent or planeswalker" => TargetSpec.OpponentOrPlaneswalker(),

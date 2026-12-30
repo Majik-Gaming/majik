@@ -4,6 +4,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Random;
+using Majik.Core.Services;
 
 namespace Majik.Core.Zones;
 
@@ -12,11 +13,14 @@ public static class LibraryShuffle
 {
     /// <summary>CR 401.4. Randomize only the arriving cards, then put the whole
     /// graveyard on the bottom as one event (CR 603.2c).</summary>
-    internal static void PutGraveyardOnBottomInRandomOrder(Player player)
+    internal static ValueTask PutGraveyardOnBottomInRandomOrderAsync(Player player, ResolutionContext context)
     {
-        var cards = player.Zones.Graveyard.GetCards().ToList();
-        GameRandomRegistry.ForOrder(player).Shuffle(cards);
-        Services.ZoneService.MoveNonbattlefieldCards(cards, ZoneType.Library);
+        if (player.Zones.Graveyard.Count == 0) return ValueTask.CompletedTask;
+        var moves = player.Zones.Graveyard.GetCards()
+            .Select(card => new ZoneMove(card, ZoneType.Library) { ExpectedObject = (card as Card)?.Ref })
+            .ToArray();
+        var zones = ResolvingGame.Zones(context, ZoneServiceRegistry.Get(player)) ?? Game.GameBuilder.BuildDetached().Services.Zones;
+        return zones.MoveToRandomLibraryBottomAsync(moves, player, context);
     }
 
     /// <summary>

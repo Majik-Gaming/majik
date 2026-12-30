@@ -101,7 +101,7 @@ internal static class PrintedCastOptions
                 CurrentCharacteristics.HasType(built, CardType.Creature)
                     ? PrintedCastCostParser.Evoke(costText)
                     : null,
-                // CR 702.118a — spectacle, on any card type that prints it.
+                // CR 702.137a — spectacle, on any card type that prints it.
                 PrintedCastCostParser.Spectacle(costText),
                 // CR 702.138a — escape, on any card type that prints it.
                 PrintedCastCostParser.Escape(costText));

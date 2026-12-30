@@ -40,6 +40,8 @@ internal static class CastCostRows
             return (count, noun) switch
             {
                 (1, "creature card") or (> 1, "creature cards") => new CostDef.ExileGraveyardCards(count, CardType.Creature),
+                (1, "instant or sorcery card") or (> 1, "instant and/or sorcery cards") =>
+                    new CostDef.ExileGraveyardCards(count, CardType.Instant, CardType.Sorcery),
                 (> 1, "cards") => new CostDef.ExileGraveyardCards(count),
                 _ => null,
             };

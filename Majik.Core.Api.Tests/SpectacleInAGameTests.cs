@@ -7,10 +7,10 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// CR 702.118 spectacle, chosen at cast (CR 601.2b) through the priority
+/// CR 702.137 spectacle, chosen at cast (CR 601.2b) through the priority
 /// prompt's cast options, in a real game with deck-built cards. Spectacle is
 /// offered only while an opponent of the caster has lost life this turn
-/// (CR 702.118a).
+/// (CR 702.137a).
 /// </summary>
 public partial class FactorySpellsInAGameTests
 {
@@ -52,7 +52,7 @@ public partial class FactorySpellsInAGameTests
 
         var done = await Play(t, alice, bob, 1, 0, spectacle);
 
-        offered.Should().BeFalse("no opponent has lost life this turn (CR 702.118a)");
+        offered.Should().BeFalse("no opponent has lost life this turn (CR 702.137a)");
         done.Should().NotContain(spectacle);
         t.Bob.LifeTotal.Should().Be(20);
     }
@@ -72,7 +72,7 @@ public partial class FactorySpellsInAGameTests
             new Step(false, "Lightning Bolt", () => true) { Targets = ["Alice"] });
 
         t.Alice.LifeTotal.Should().Be(17, "Bob's Bolt hit Alice");
-        offered.Should().BeFalse("spectacle needs an OPPONENT of the caster to have lost life (CR 702.118a)");
+        offered.Should().BeFalse("spectacle needs an OPPONENT of the caster to have lost life (CR 702.137a)");
     }
 
     [Fact]
@@ -95,6 +95,6 @@ public partial class FactorySpellsInAGameTests
             new Step(true, "Lightning Bolt", () => true) { Targets = ["Bob"] });
 
         t.Bob.LifeTotal.Should().Be(17);
-        offeredOnTurn.Should().OnlyContain(n => n == 1, "life lost on an earlier turn does not count (CR 702.118a: this turn)");
+        offeredOnTurn.Should().OnlyContain(n => n == 1, "life lost on an earlier turn does not count (CR 702.137a: this turn)");
     }
 }

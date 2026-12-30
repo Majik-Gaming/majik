@@ -200,9 +200,6 @@ public class ThreeSeatCardShortcutTests
 
     // ── "Until the end of your next turn" (CR 500.7, 611.2a) ────────────
 
-    // #3789 — Light Up the Stage's cast has no rules yet, so its effect is resolved by
-    // a spell of the game's own; the other two are cast from their definitions. The
-    // duration is the one every live card uses (ExilePlayPermission).
     [Theory]
     [InlineData("Light Up the Stage")]
     [InlineData("Reckless Impulse")]
@@ -211,16 +208,9 @@ public class ThreeSeatCardShortcutTests
     {
         foreach (var player in Everyone) GiveLibrary(player, 8);
         _game.SetTurn(Alice);
-        if (name == "Light Up the Stage")
-        {
-            _game.PushSpell(Alice, new Sorcery(name, "{1}{R}"), [.. LightUpTheStageFactory.BuildResolveEffect(Alice)]);
-        }
-        else
-        {
-            var spell = _game.Place(Alice, name, ZoneType.Hand);
-            _game.AddMana(Alice, "1R");
-            (await _game.CastAsync(Alice, spell)).Should().BeTrue();
-        }
+        var spell = _game.Place(Alice, name, ZoneType.Hand);
+        _game.AddMana(Alice, name == "Light Up the Stage" ? "2R" : "1R");
+        (await _game.CastAsync(Alice, spell)).Should().BeTrue();
         await _game.ResolveAsync();
 
         var exiled = Alice.Zones.Exile.GetCards().OfType<Card>().Where(c => c.Name == "Island").ToList();

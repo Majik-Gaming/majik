@@ -67,7 +67,7 @@ namespace Majik.Core.CardData.Factories;
 ///   When an <see cref="IEventBus"/> is supplied the grant is revoked on
 ///   the first <see cref="StepStateType.Cleanup"/> step seen afterwards
 ///   ("until end of turn" — CR 514.2), mirroring
-///   <see cref="LightUpTheStageFactory"/> / Containment Construct's
+///   Light Up the Stage / Containment Construct's
 ///   end-of-turn clear. Without a bus the stamp persists until cleared
 ///   manually (test posture).
 ///

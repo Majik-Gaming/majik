@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dead Revels	hash	c3dc818543534bd7	
+Dead Revels	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Dead Revels	1	family:alternative-cast-price(Spectacle {1}{B})	Spectacle {1}{B}
+Dead Revels	2	family:graveyard-return-spell(hand;up to two target creature cards)	Return up to two target creature cards from your graveyard to your hand.

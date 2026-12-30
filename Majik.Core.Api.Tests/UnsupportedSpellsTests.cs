@@ -141,7 +141,6 @@ public class UnsupportedSpellsTests
         ["Irencrag Feat"] = 4407,
         ["Kazuul's Fury"] = 3641,
         ["Lead the Stampede"] = 4406,
-        ["Light Up the Stage"] = 3836,
         ["Memory Deluge"] = 4076,
         ["Pelakka Predation"] = 3641,
         ["Punishment"] = 3730,
@@ -207,18 +206,20 @@ public class UnsupportedSpellsTests
     [Fact]
     public void AnUnsupportedSpell_IsReportedAsNotImplemented()
     {
-        Repo.GetByName("Light Up the Stage")!.HasRules.Should().BeFalse();
-        Repo.HasRules("Light Up the Stage").Should().BeFalse();
+        var name = UnsupportedRedSorcery();
+        Repo.GetByName(name)!.HasRules.Should().BeFalse();
+        Repo.HasRules(name).Should().BeFalse();
         Repo.GetByName("Lightning Bolt")!.HasRules.Should().BeTrue();
-        ImplementedCardNames.Contains("Light Up the Stage").Should().BeTrue(
+        ImplementedCardNames.Contains(name).Should().BeTrue(
             "the factory still builds the card; only its spell cannot be cast");
     }
 
+    private static string UnsupportedRedSorcery() => UnsupportedSpells.Names.Order(StringComparer.Ordinal)
+        .First(name => Repo.GetByName(name) is { TypeLine: "Sorcery", ManaCost: "{R}" or "{1}{R}" or "{2}{R}" });
+
     /// <summary>
-    /// In a real game Light Up the Stage (no live definition) is never offered,
-    /// while Lightning Bolt, with the same mana, is; a remote cast of
-    /// Light Up the Stage is rejected with a reason that says it is not
-    /// supported, and no cast of it begins.
+    /// With enough mana for both spells, only Lightning Bolt is offered.
+    /// A remote cast of the unsupported spell is rejected before any cast begins.
     /// </summary>
     [Fact]
     public async Task InAGame_AnUnsupportedSpellIsNotOffered_AndARemoteCastIsRejected()
@@ -226,24 +227,25 @@ public class UnsupportedSpellsTests
         ICard Wastes() => new Land("Wastes");
         List<ICard> Deck(params string[] real) => Enumerable.Range(0, 20).Select(_ => Wastes())
             .Concat(real.Select(n => DeckCardShellBuilder.Build(Repo.GetByName(n)!))).ToList();
-        var f = GameFacade.Create("Alice", "Bob", Deck("Light Up the Stage", "Lightning Bolt"), Deck(), cardRepo: Repo);
+        var unsupportedName = UnsupportedRedSorcery();
+        var f = GameFacade.Create("Alice", "Bob", Deck(unsupportedName, "Lightning Bolt"), Deck(), cardRepo: Repo);
         var alice = f.Alice;
-        foreach (var name in new[] { "Light Up the Stage", "Lightning Bolt" })
+        foreach (var name in new[] { unsupportedName, "Lightning Bolt" })
         {
             var c = alice.Zones.Library.GetCards().First(x => x.Name == name);
             f.Place(alice, c, ZoneType.Hand);
         }
-        foreach (var _ in Enumerable.Range(0, 2))
+        foreach (var _ in Enumerable.Range(0, 3))
         {
             var land = new Land("Mountain", supertypes: new[] { CardSupertype.Basic }, subtypes: new[] { CardSubtype.Mountain });
             land.SetOwner(alice); land.ChangeController(alice);
             OracleManaBinder.BindBasicLandMana(land, alice);
             f.Place(alice, land, ZoneType.Battlefield);
         }
-        var impulse = alice.Zones.Hand.GetCards().First(c => c.Name == "Light Up the Stage");
+        var unsupported = alice.Zones.Hand.GetCards().First(c => c.Name == unsupportedName);
         var bolt = alice.Zones.Hand.GetCards().First(c => c.Name == "Lightning Bolt");
 
-        var offeredImpulse = false;
+        var offeredUnsupported = false;
         var offeredBolt = false;
         string? rejection = null;
         var attempted = 0;
@@ -262,7 +264,7 @@ public class UnsupportedSpellsTests
                 answer = new PassPriorityCommand();
                 if (p.PlayerId == alice.Id && p.LegalActions is { } legal)
                 {
-                    offeredImpulse |= legal.CastableCardIds.Contains(impulse.InstanceId);
+                    offeredUnsupported |= legal.CastableCardIds.Contains(unsupported.InstanceId);
                     if (legal.CastableCardIds.Contains(bolt.InstanceId))
                     {
                         offeredBolt = true;
@@ -270,9 +272,9 @@ public class UnsupportedSpellsTests
                         {
                             try
                             {
-                                f.SubmitAsync(new CastSpellCommand(impulse.InstanceId, Array.Empty<Guid>(), null, null)
+                                f.SubmitAsync(new CastSpellCommand(unsupported.InstanceId, Array.Empty<Guid>(), null, null)
                                     with { PlayerId = alice.Id }).Wait(HangGuard.Bound);
-                                lock (problems) problems.Add("the cast of Light Up the Stage was accepted");
+                                lock (problems) problems.Add($"the cast of {unsupportedName} was accepted");
                                 return;
                             }
                             catch (Exception ex) { rejection = (ex as AggregateException)?.InnerException?.Message ?? ex.Message; }
@@ -296,9 +298,9 @@ public class UnsupportedSpellsTests
 
         problems.Should().BeEmpty();
         offeredBolt.Should().BeTrue("the control spell is castable with the same mana");
-        offeredImpulse.Should().BeFalse("the cast path has no definition for Light Up the Stage");
+        offeredUnsupported.Should().BeFalse("the cast path has no definition for the unsupported sorcery");
         rejection.Should().Contain("not supported yet");
-        cast.Should().NotContain("Light Up the Stage", "the rejected cast never began");
+        cast.Should().NotContain(unsupportedName, "the rejected cast never began");
     }
     /// <summary>
     /// Issue 3640 — the split-card index covers every

@@ -60,8 +60,10 @@ public sealed class PrintedSacrificeCostFamily : WholeLineFamily, IAbilitySource
         if (ability is not CastWayDef cast) return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal);
         var parts = cast.Costs.Select(cost => Write(cost, cardName, namespaces)).ToArray();
+        if (cast.From is not null) namespaces.Add("Majik.Core.Zones");
+        var zone = cast.From is { } from ? $", ZoneType.{from}" : "";
         return parts.Any(part => part is null) ? null
-            : AbilitySourceCall.Needing($"WithAbility(new CastWayDef(Seq.Of<CostDef>({string.Join(", ", parts)})))", [.. namespaces]);
+            : AbilitySourceCall.Needing($"WithAbility(new CastWayDef(Seq.Of<CostDef>({string.Join(", ", parts)}){zone}))", [.. namespaces]);
     }
 
     internal static string? Write(CostDef cost, string cardName, SortedSet<string> namespaces)
@@ -71,7 +73,8 @@ public sealed class PrintedSacrificeCostFamily : WholeLineFamily, IAbilitySource
             var count = DefinitionLiterals.Number(exile.Count);
             if (exile.Type is not { } type) return $"new CostDef.ExileGraveyardCards({count})";
             namespaces.Add("Majik.Core.Cards.Types");
-            return $"new CostDef.ExileGraveyardCards({count}, CardType.{type})";
+            var or = exile.OrType is { } other ? $", CardType.{other}" : "";
+            return $"new CostDef.ExileGraveyardCards({count}, CardType.{type}{or})";
         }
         if (cost is CostDef.PutCounters put)
         {

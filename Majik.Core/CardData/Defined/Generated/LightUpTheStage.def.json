@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "LightUpTheStage", "name": "Light Up the Stage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{R}", "life": 0, "parts": [], "keyword": "Spectacle"
+    }}],
+    "spell": {"effect": {"$type": "ExileTopForPlay", "count": 2, "expiry": "EndOfYourNextTurn"}}
+  }]}
+}

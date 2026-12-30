@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blade Juggler	hash	1a4e698116d55ee6	
+Blade Juggler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Human Rogue 3/2
+Blade Juggler	1	family:alternative-cast-price(Spectacle {2}{B})	Spectacle {2}{B}
+Blade Juggler	2	family:triggered(watched-event;When ~ enters^ it deals 1 damage to you and you draw a card.)	When this creature enters, it deals 1 damage to you and you draw a card.

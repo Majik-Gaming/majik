@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SpikewheelAcrobat", "name": "Spikewheel Acrobat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 5, "toughness": 2
+    },
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{2}{R}", "life": 0, "parts": [], "keyword": "Spectacle"
+    }}]
+  }]}
+}

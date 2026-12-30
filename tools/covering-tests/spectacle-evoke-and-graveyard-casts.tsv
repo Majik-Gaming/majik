@@ -1,0 +1,9 @@
+# Files changed by the spectacle, evoke and graveyard cast slice.
+Majik.Core/CardText/Families/AlternativeCastPriceFamily.cs	Majik.Core.Api.Tests	class	Families.AlternativeCastPriceInAGameTests	-	printed alternative prices at two and four seats
+Majik.Core.Api/OfferedPriorityActions.cs	Majik.Core.Api.Tests	class	Families.SpectacleLinesInAGameTests	-	spectacle offer replay retains the exact price
+Majik.Core/Costs/EvokeAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.EvokeLinesInAGameTests	-	pitch payment, entry trigger order and library placement
+Majik.Core/Definitions/Effects/GraveyardToLibraryBottom.cs	Majik.Core.Api.Tests	class	Families.EvokeLinesInAGameTests	-	random bottom and commander replacement
+Majik.Core/Definitions/Effects/ExileThenCastCopy.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ResolvingCastCostsInAGameTests	-	copied spells keep their face choice and payments
+Majik.Core/CardText/Families/PricedGraveyardCastFamily.cs	Majik.Core.Api.Tests	class	Families.PricedGraveyardCastInAGameTests	-	typed cards at the threshold of the graveyard price
+Majik.Core/Definitions/Frames/CastWayDef.cs	Majik.Core.Api.Tests	class	Families.PricedGraveyardCastInAGameTests	-	graveyard price through the regular cast proposal
+Majik.Core/Players/Agents/BotPolicies/SharedInstructionTargets.cs	Majik.Core.Api.Tests	class	Families.SpectacleAndGraveyardBotSmokeTests	-	both bots play the cards and Endurance picks the reusable graveyard

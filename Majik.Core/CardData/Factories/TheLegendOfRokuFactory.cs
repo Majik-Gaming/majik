@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///       (<see cref="Card.GrantRuntimeExileCast"/>) so the controller may
 ///       play them; the grant clears at the end of the controller's NEXT turn
 ///       (CR 514.2) when an <see cref="IEventBus"/> is supplied — same
-///       Cleanup-counting shape as <see cref="LightUpTheStageFactory"/>.
+///       Cleanup-counting shape as Light Up the Stage.
 ///     * <b>II</b> — add one mana of any color to the controller's pool
 ///       (CR 106.1). The color is supplied by the chapter-II color chooser
 ///       (default {R} — matches the deck's red theme).

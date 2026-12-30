@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SkewerTheCritics", "name": "Skewer the Critics",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "", "mana": "{R}", "life": 0, "parts": [], "keyword": "Spectacle"
+    }}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

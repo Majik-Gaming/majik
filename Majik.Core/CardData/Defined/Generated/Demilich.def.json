@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "Demilich", "name": "Demilich",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{U}{U}{U}", "types": ["Creature"], "subtypes": ["Skeleton", "Wizard"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 0,
+        "pips": {"blue": 1},
+        "quantity": {"$type": "TurnCount", "fact": "InstantOrSorcerySpellsCast"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExileThenCastCopy", "targetSlot": 0},
+        "targets": [{
+          "description": "up to one target instant or sorcery card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Instant"},
+                {"$type": "HasCardType", "type": "Sorcery"}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          },
+          "min": 0
+        }]
+      },
+      {"$type": "CastWayDef",
+        "costs": [{"$type": "ExileGraveyardCards", "count": 4, "type": "Instant", "orType": "Sorcery"}],
+        "from": "Graveyard"
+      }
+    ]
+  }]}
+}

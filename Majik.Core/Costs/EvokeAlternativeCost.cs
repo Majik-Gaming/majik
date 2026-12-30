@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -15,7 +16,7 @@ namespace Majik.Core.Costs;
 ///      the Modern Horizons 2 incarnation cycle — Solitude, Endurance, Fury,
 ///      Grief, Subtlety — whose evoke cost is "exile a [color] card from your
 ///      hand"). When <see cref="PitchColor"/> is non-null, <see cref="ExiledCard"/>
-///      must be supplied and is exiled by <see cref="OnResolved"/>.
+///      must be supplied and is exiled by <see cref="PayAtCast"/>.
 ///   3. On resolution, sets <see cref="Creature.EvokeWasPaid"/> on the spell's
 ///      Creature so the printed "When ~ enters, if evoke was paid, sacrifice it"
 ///      trigger (CR 702.74a) can fire after the card enters the battlefield.
@@ -33,7 +34,7 @@ public sealed class EvokeAlternativeCost : IAlternativeCost
     public ManaCost AlternativeManaCost { get; }
 
     /// <summary>When non-null, the evoke cost also requires exiling a card of
-    /// this color from the caster's hand (CR 118.9 + CR 701.21). Null when
+    /// this color from the caster's hand (CR 118.9, 701.13a). Null when
     /// the evoke cost is purely mana (e.g. classic Lorwyn evokers like Mulldrifter:
     /// "Evoke {3}{U}").</summary>
     public ManaColor? PitchColor { get; }
@@ -121,9 +122,7 @@ public sealed class EvokeAlternativeCost : IAlternativeCost
     {
         if (PitchColor.HasValue && ExiledCard != null && ExiledCard.Zone == ZoneType.Hand)
         {
-            caster.Zones.Hand.RemoveCard(ExiledCard);
-            caster.Zones.Exile.AddCard(ExiledCard);
-            ExiledCard.SetZone(ZoneType.Exile);
+            ZoneService.MoveNonbattlefieldCards([ExiledCard], ZoneType.Exile);
         }
     }
 }

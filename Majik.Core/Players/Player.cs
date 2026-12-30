@@ -105,7 +105,7 @@ public class Player
     public void MarkTriedToDrawFromEmptyLibrary() => TriedToDrawFromEmptyLibrary = true;
 
     /// <summary>
-    /// CR 119.3 / 702.118 — total life lost this turn from any source. Reset
+    /// CR 119.3 / 702.137 — total life lost this turn from any source. Reset
     /// at turn start by <see cref="ResetTurnTrackers"/>. Consulted by
     /// alt-costs like Spectacle ("if an opponent lost life this turn") and
     /// by Revolt-style effects that key on life loss. Incremented inside

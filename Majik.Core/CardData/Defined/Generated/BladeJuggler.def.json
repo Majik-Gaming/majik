@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BladeJuggler", "name": "Blade Juggler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{2}{B}", "life": 0, "parts": [], "keyword": "Spectacle"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 1, "players": "You", "printedSource": "it"}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "And", "subject": "Named"}
+        ]}
+      }
+    ]
+  }]}
+}

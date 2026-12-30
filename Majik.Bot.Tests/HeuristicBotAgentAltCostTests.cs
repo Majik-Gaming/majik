@@ -62,9 +62,7 @@ public class HeuristicBotAgentAltCostTests
         // Skewer the Critics — printed {2}{R}, spectacle {R}. Opponent
         // at 18 (lost 2 this turn) → spectacle is legal. Bot must prefer
         // the cheaper alt cost over the printed cost.
-        var skewer = new Sorcery("Skewer the Critics", "2R");
-        skewer.ChangeOwner(_alice);
-        _game.Place(_alice, skewer, ZoneType.Hand);
+        var skewer = _game.Place(_alice, "Skewer the Critics", ZoneType.Hand);
 
         // Only one Mountain — enough for spectacle's {R}, not enough
         // for printed {2}{R}. That guarantees the bot can't fall into

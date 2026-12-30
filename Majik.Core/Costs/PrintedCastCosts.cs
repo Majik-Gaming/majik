@@ -28,7 +28,7 @@ public static class PrintedCastCosts
             : null;
 
     /// <summary>
-    /// CR 702.118a — the spectacle cost of <paramref name="card"/> for
+    /// CR 702.137a — the spectacle cost of <paramref name="card"/> for
     /// <paramref name="caster"/>, or null when the card has none. It may be
     /// paid only if an opponent lost life this turn: the cost's
     /// <see cref="SpectacleAlternativeCost.CanCastFor"/> reads each opponent's
@@ -40,7 +40,7 @@ public static class PrintedCastCosts
             ? new SpectacleAlternativeCost(cost, allPlayers.Where(p => ContextOpponents.AreOpposed(caster, p)).ToList())
             : null;
 
-    /// <summary>CR 702.118a — the printed spectacle cost the cast options
+    /// <summary>CR 702.137a — the printed spectacle cost the cast options
     /// offer, or null. The one read of it (#3963: the keyword table reads
     /// this too).</summary>
     public static ValueObjects.ManaCost? SpectacleCost(ICard card) =>

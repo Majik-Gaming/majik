@@ -131,6 +131,8 @@ public sealed record TargetSpec(
     public static TargetSpec AnyTarget() => Target("any target");
     /// <summary>"target player".</summary>
     public static TargetSpec Player() => Target("target player");
+    /// <summary>"up to one target player" (CR 115.1).</summary>
+    internal static TargetSpec UpToOnePlayer() => Target("up to one target player", min: 0, max: 1);
     /// <summary>"target opponent".</summary>
     public static TargetSpec Opponent() => Target("target opponent");
     /// <summary>"target player or planeswalker".</summary>
