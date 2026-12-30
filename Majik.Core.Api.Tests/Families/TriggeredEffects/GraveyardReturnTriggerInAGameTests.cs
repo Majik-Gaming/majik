@@ -1,3 +1,5 @@
+using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -13,6 +15,29 @@ namespace Majik.Core.Api.Tests.Families.TriggeredEffects;
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class GraveyardReturnTriggerInAGameTests
 {
+    /// <summary>CR 400.7e, 603.10a, 704.5m: an unattached Aura goes to the graveyard before its own return.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAuraReturnsAfterItsEnchantedCreatureDies(bool fourSeats)
+    {
+        using var game = NewGame(fourSeats);
+        var you = game.Alice;
+        var creature = game.Place(you, "Grizzly Bears");
+        var aura = game.Place(you, "Rancor", ZoneType.Hand);
+        game.SetTurn(you);
+        game.AddMana(you, "{G}");
+        Assert.True(await game.CastAsync(you, aura, creature));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, aura.Zone);
+
+        await Cast(game, you, "Pyroclasm", "{1}{R}");
+
+        Assert.Equal(ZoneType.Graveyard, creature.Zone);
+        Assert.Contains(aura, you.Zones.Hand.GetCards());
+        Assert.True(DefinitionGenerator.CanGenerateReplacing(EmbeddedCardRepository.Shared.GetByName("Rancor")!));
+    }
+
     /// <summary>CR 400.7, 603.10a: two that die together each return the other, never themselves.</summary>
     [Theory]
     [InlineData(false)]

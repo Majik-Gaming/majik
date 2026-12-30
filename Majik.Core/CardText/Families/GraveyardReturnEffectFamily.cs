@@ -17,6 +17,7 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
     private const string Put = "put ";
     private const string OnBottom = " on the bottom of your library";
     private const string OnTop = " on top of your library";
+    private const string ReturnIt = "return it to its owner's hand";
 
     public string Id => "effect.return-from-graveyard";
 
@@ -26,7 +27,7 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 110.4", "CR 115.1", "CR 400.7", "CR 401.4", "CR 603.6a", "CR 608.2b"],
+        Rules = ["CR 110.4", "CR 115.1", "CR 400.7e", "CR 401.4", "CR 603.6a", "CR 608.2b"],
         Item = GraveyardReturnSpellFamily.Item,
         // The enclosing whole-line family's games prove it.
         Form = ProofForm.PerCardGames,
@@ -36,6 +37,8 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
     {
         var printed = phrase.Text;
         var text = SliceInfo.Lower(printed);
+        if (text == ReturnIt && phrase.Referent == Referent.DepartedSource)
+            return new(new Affected.DepartedSource(), new ReturnTo.Hand());
         var verb = text.StartsWith(Put, StringComparison.Ordinal) ? Put : Verb;
         if (!text.StartsWith(verb, StringComparison.Ordinal)) return null;
         var definition = GraveyardTargetPhrase.DefinitionStart(printed);
@@ -64,6 +67,8 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
 
     public string Render(EffectDef.ReturnFromGraveyard node, IRenderer renderer)
     {
+        if (node is { Who: Affected.DepartedSource, To: ReturnTo.Hand, MayReturn: false })
+            return ReturnIt;
         if (node.Who is not Affected.Target { JoinedSource: null } target
             || renderer.Target(target.Slot) is var spec && target.Distributive != spec.Max > 1
             || GraveyardTargetPhrase.Print(spec) is not { } words
