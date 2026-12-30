@@ -184,7 +184,7 @@ internal static class AttackDeclaring
                         new DecisionContext(DecisionReason.May, $"Exert {attack.Attacker.Name} as it attacks? {cost.Description}")
                         {
                             View = context.View,
-                            Intent = cost.Intent,
+                            Intent = cost.IntentFor(attack.Attacker, context.View),
                             SourceName = attack.Attacker.Name,
                         }) { RetryAction = true }, ct).ConfigureAwait(false);
                     if (pays) chosen.Add((attack.Attacker, cost));

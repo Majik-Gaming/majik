@@ -18,6 +18,9 @@ internal abstract class WatchedTriggerEventRow : TriggerEventRow
     // Name a constructor parameter only when SourceIn uses the writer's Self for it.
     internal virtual string? SourceReferenceParameter => null;
 
+    // A constructor parameter that holds the printed words naming the host, such as "enchanted land".
+    internal virtual string? HostReferenceParameter => null;
+
     internal abstract string? SourceIn(TriggerDef trigger, DefinitionSourceWriter writer);
 }
 

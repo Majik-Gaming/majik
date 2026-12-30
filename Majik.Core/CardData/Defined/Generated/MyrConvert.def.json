@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MyrConvert", "name": "Myr Convert",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Myr"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Toxic", "value": 1},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "materialCost": {"$type": "Life", "amount": 2}
+      }
+    ]
+  }]}
+}

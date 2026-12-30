@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Riddlesmith", "name": "Riddlesmith",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Type", "value": "Artifact"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "DrawIfYouDoDiscard", "drawing": {"count": 1}, "discarding": {"count": 1}},
+      "optional": true
+    }]
+  }]}
+}

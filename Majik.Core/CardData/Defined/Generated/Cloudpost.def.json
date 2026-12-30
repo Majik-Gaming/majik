@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Cloudpost", "name": "Cloudpost",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Locus"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": [],
+        "counted": {
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Locus"}
+          }}},
+          "type": "Colorless"
+        }
+      }
+    ]
+  }]}
+}

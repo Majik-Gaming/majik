@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// The Land shell (identity / owner / controller) is declared declaratively
 /// in <c>Majik.Core/CardData/Cards/forbidden-orchard.json</c> and
 /// materialized via <see cref="CardDefinitionFactory"/> — the same posture
-/// as <see cref="ManaConfluenceFactory"/>. The "any color" mana abilities
+/// as Mana Confluence. The "any color" mana abilities
 /// and the tap-for-mana trigger are attached on top in C# because the
 /// data-only <see cref="ManaAbilityDefinition"/> schema only carries a
 /// <c>Produces</c> string (it cannot express the five-colour fan-out) and
@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Land identity (non-Basic, no subtype, colourless) via JSON.
 /// - <b>{T}: Add one mana of any color.</b> — modelled as five
 ///   <see cref="ManaAbility"/> instances, one per WUBRG (same any-colour
-///   fan-out as <see cref="ManaConfluenceFactory"/> / Aether Hub's coloured
+///   fan-out as Mana Confluence / Aether Hub's coloured
 ///   modes). There is NO <c>{C}</c> mode and — unlike Mana Confluence /
 ///   City of Brass — NO pay-life / pain additional cost. The mana picker
 ///   chooses whichever colour is needed when paying spell costs.

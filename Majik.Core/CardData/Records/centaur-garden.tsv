@@ -1,0 +1,5 @@
+card	line	proved by	text
+Centaur Garden	hash	5841709568e045a1	
+Centaur Garden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Centaur Garden	1	family:tap-for-mana-and-damage(G;1)	{T}: Add {G}. This land deals 1 damage to you.
+Centaur Garden	2	family:pump-activation(target;Threshold — {G}%2C {T}%2C Sacrifice this land: Target creature gets +3/+3 until end of turn. Activate only if there are seven or more cards in your graveyard.)	Threshold — {G}, {T}, Sacrifice this land: Target creature gets +3/+3 until end of turn. Activate only if there are seven or more cards in your graveyard.

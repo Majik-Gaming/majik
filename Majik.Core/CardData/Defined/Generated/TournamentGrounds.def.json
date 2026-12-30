@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TournamentGrounds", "name": "Tournament Grounds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{W}", "{B}"],
+        "spendOnly": {
+          "spells": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Knight"},
+            "right": {"$type": "Subtype", "value": "Equipment"},
+            "usesAnd": false
+          },
+          "words": "cast a Knight or Equipment spell"
+        }
+      }
+    ]
+  }]}
+}

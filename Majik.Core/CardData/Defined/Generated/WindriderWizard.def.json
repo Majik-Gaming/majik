@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "WindriderWizard", "name": "Windrider Wizard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Either",
+              "left": {"$type": "Type", "value": "Sorcery"},
+              "right": {"$type": "Subtype", "value": "Wizard"},
+              "usesAnd": false
+            },
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "DrawIfYouDoDiscard", "drawing": {"count": 1}, "discarding": {"count": 1}},
+        "optional": true
+      }
+    ]
+  }]}
+}

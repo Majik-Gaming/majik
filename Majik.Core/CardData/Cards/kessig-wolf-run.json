@@ -1,7 +1,0 @@
-{
-  "name": "Kessig Wolf Run",
-  "types": ["Land"],
-  "abilities": [
-    { "kind": "mana", "produces": "C" }
-  ]
-}

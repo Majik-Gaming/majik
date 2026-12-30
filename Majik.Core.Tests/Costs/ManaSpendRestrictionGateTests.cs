@@ -41,7 +41,7 @@ public class ManaSpendRestrictionGateTests
     {
         // Ancient Ziggurat: "{T}: Add one mana of any color. Spend this mana
         // only to cast a creature spell." Paying {G} on an instant must fail.
-        var ziggurat = AncientZigguratFactory.Create(_alice);
+        var ziggurat = (Land)NamedCardFactory.Create("Ancient Ziggurat", _alice);
         _game.Place(_alice, ziggurat);
 
         var bolt = MakeInstant("Lightning Helix"); // instant, costs {G} here
@@ -62,7 +62,7 @@ public class ManaSpendRestrictionGateTests
     [Fact]
     public void Pay_RestrictedMana_OnMatchingCreatureSpell_Succeeds()
     {
-        var ziggurat = AncientZigguratFactory.Create(_alice);
+        var ziggurat = (Land)NamedCardFactory.Create("Ancient Ziggurat", _alice);
         _game.Place(_alice, ziggurat);
 
         var bear = MakeCreature("Grizzly Bears"); // creature, costs {G} here
@@ -85,7 +85,7 @@ public class ManaSpendRestrictionGateTests
     {
         // CR 106.4 — a restriction limited to "creature spell" can't pay a
         // non-spell context (ability activation cost, spentOn == null).
-        var ziggurat = AncientZigguratFactory.Create(_alice);
+        var ziggurat = (Land)NamedCardFactory.Create("Ancient Ziggurat", _alice);
         _game.Place(_alice, ziggurat);
         var resolver = new ManaPaymentResolver();
 
@@ -109,7 +109,7 @@ public class ManaSpendRestrictionGateTests
         // the Forest's unrestricted green — the restricted unit stays unspent.
         var forest = NamedCardFactory.Create("Forest", _alice);
         _game.Place(_alice, forest);
-        var ziggurat = AncientZigguratFactory.Create(_alice);
+        var ziggurat = (Land)NamedCardFactory.Create("Ancient Ziggurat", _alice);
         _game.Place(_alice, ziggurat);
 
         var instant = MakeInstant("Vines of Vastwood");

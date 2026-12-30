@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -17,6 +19,8 @@ internal static partial class OrderedSteps
     private const int MostJoins = 6;
     private const string YouDraw = "you draw ";
     private const string You = "you ";
+    private const string TargetPlayer = "target player";
+    private const string TargetCreature = "target creature";
 
     // The longer joiner first where one starts another.
     [GeneratedRegex(@"\. Then |\. |, then |, and |, | and |(?<="") (?=[A-Z])")]
@@ -92,7 +96,7 @@ internal static partial class OrderedSteps
         var found = new List<List<(int From, int To)>>(2);
         var chosen = new List<(int From, int To)>();
         // A piece is probed once, in a session of its own, so a failed division declares no target.
-        var probes = new Dictionary<(int, int, bool, Referent), EffectDef?>();
+        var probes = new Dictionary<(int, int, Subject, Referent), EffectDef?>();
         // CR 608.2c. A later step's "it" is what the steps before it say (Antecedent), not what the event says.
         Phrase WordsOf(int start, int end, Referent it)
         {
@@ -101,15 +105,17 @@ internal static partial class OrderedSteps
                 : words with { Referent = it == Referent.Source ? it : Referent.None };
         }
 
-        void Divide(int start, EffectDef? previous, Referent it)
+        void Divide(int start, EffectDef? previous, Referent it, Subject subject)
         {
             for (var end = start; end <= cuts.Count && found.Count < 2; end++)
             {
                 var words = WordsOf(start, end, it);
-                var afterYou = previous is not null && IsYours(previous);
-                var key = (start, end, afterYou, words.Referent);
+                // Only words about an earlier target read differently after another one, so only they are probed again.
+                var asked = reader.ReadsEarlierTargets && (Pronoun(words.Text) is not null || StartsWithABareVerb(words.Text))
+                    ? subject : subject with { Player = null, Permanent = null };
+                var key = (start, end, asked, words.Referent);
                 if (!probes.TryGetValue(key, out var probe))
-                    probes[key] = probe = ReadStep(words, Grammar.Engine.Start(card), afterYou, reader,
+                    probes[key] = probe = ReadStep(words, Grammar.Engine.Start(card), asked, reader,
                         AllowsConditional(start, end))?.Step;
                 if (probe is null || probe is EffectDef.Conditional { Condition: ConditionDef.CountersPutThisWay count }
                     && !count.Follows(previous)) continue;
@@ -118,28 +124,34 @@ internal static partial class OrderedSteps
                 {
                     if (chosen.Count > 1) found.Add([.. chosen]);
                 }
-                else Divide(end + 1, probe, Antecedent(probe, it));
+                else Divide(end + 1, probe, Antecedent(probe, it), subject.After(probe));
                 chosen.RemoveAt(chosen.Count - 1);
             }
         }
-        Divide(0, null, phrase.Referent);
+        Divide(0, null, phrase.Referent, default);
         if (found.Count > 1) throw new Grammar.ConflictException(text, ["effect.sequence", "effect.sequence"]);
         if (found.Count == 0) return null;
 
         var steps = new List<EffectDef>();
         var subjects = new List<EffectDef.StepSubject>();
         var between = new List<EffectDef.StepJoin>();
-        var lastYours = false;
+        var earlier = default(Subject);
         var named = phrase.Referent;
         foreach (var (from, to) in found[0])
         {
             // A step that is one only with the first target slot is none after another target.
-            if (ReadStep(WordsOf(from, to, named), grammar, lastYours, reader,
-                    AllowsConditional(from, to)) is not { } read) return null;
+            var said = WordsOf(from, to, named);
+            var pronoun = earlier.Permanent is not null && reader.ReadsEarlierTargets ? Pronoun(said.Text) : null;
+            // The probe of a step after two targets was asked about other slots, so it is not found and the step is read again.
+            if ((pronoun is { } word && probes.GetValueOrDefault((from, to, earlier, said.Referent)) is { } probed ? (probed, word)
+                    : ReadStep(said, grammar, earlier, reader, AllowsConditional(from, to))) is not { } read) return null;
+            // "It" is one object only while the spell has one target, a permanent (CR 608.2c).
+            if (read.Subject is EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature
+                && !IsOnePermanent(grammar.Targets, read.Subject)) return null;
             if (from > 0) between.Add(JoinOf(cuts[from - 1].Value));
             steps.Add(read.Step);
             subjects.Add(read.Subject);
-            lastYours = IsYours(read.Step);
+            earlier = earlier.After(read.Step);
             named = Antecedent(read.Step, named);
         }
 
@@ -155,6 +167,14 @@ internal static partial class OrderedSteps
         bool AllowsConditional(int start, int end) => start > 0
             && text[cuts[start - 1].Index] == '.'
             && (end == cuts.Count || text[cuts[end].Index] == '.');
+    }
+
+    // The words after the target phrase that a step begins with.
+    private static string WithoutTarget(string words, IRenderer renderer, int slot)
+    {
+        var named = renderer.Target(slot).Description + " ";
+        return words.StartsWith(named, StringComparison.Ordinal) ? words[named.Length..]
+            : throw new InvalidOperationException("This instruction does not begin with its target.");
     }
 
     private static bool OutsideQuote(string text, int index)
@@ -176,19 +196,61 @@ internal static partial class OrderedSteps
             or EffectDef.Discard or EffectDef.Mill { Who: Drawers.You } or EffectDef.LibraryLook
             or EffectDef.CreatePredefinedTokens or EffectDef.CreateCreatureTokens;
 
+    /// <summary>Whom a later step without words of its own for it is about (CR 608.2c): "you", the player of a target slot
+    /// for a bare verb, and the permanent of a target slot for "it" and "that creature".</summary>
+    private readonly record struct Subject(bool You, int? Player, int? Permanent)
+    {
+        public Subject After(EffectDef step)
+        {
+            var player = step.TargetPlayerSlot;
+            var permanent = step.ChangedTargetSlot ?? (NamesNoObject(step) ? Permanent : null);
+            return new Subject(IsYours(step), player, permanent);
+        }
+    }
+
+    /// <summary>Whether <paramref name="step"/> names no object, so that a later pronoun means what it meant before it.</summary>
+    internal static bool NamesNoObject(EffectDef step) =>
+        step is EffectDef.Draw or EffectDef.GainLife or EffectDef.LoseLife or EffectDef.LibraryLook;
+
+    private static bool IsOnePermanent(IReadOnlyList<TargetSpec> targets, EffectDef.StepSubject word) =>
+        targets is [{ Min: 1, Max: 1, Filter: ZoneSelector { Zone: ZoneType.Battlefield } } only]
+        && (word == EffectDef.StepSubject.It || only.Description.StartsWith(TargetCreature, StringComparison.Ordinal));
+
+    // A step printed after an earlier target's: it is read as a step about a target of its own, apart, so that none is
+    // declared, and then given the earlier slot.
+    private static EffectDef? About(Phrase phrase, string words, IStepReader reader, int slot)
+    {
+        var apart = Grammar.Engine.Start(phrase.Card);
+        return reader.Read(phrase with { Text = words, AsStep = true }, apart)?.AboutTargetPlayer(slot);
+    }
+
+    // As About, for a pronoun: "it gains hexproof" is what "target creature gains hexproof" is, of the earlier target.
+    private static EffectDef? AboutPermanent(Phrase phrase, string rest, IStepReader reader, int slot)
+    {
+        var apart = Grammar.Engine.Start(phrase.Card);
+        return reader.ReadChange(phrase with { Text = TargetCreature + " " + rest, AsStep = true }, apart) is { } read
+            && apart.Targets is [_] ? read.OfEarlierTarget(slot) : null;
+    }
+
     private static (EffectDef Step, EffectDef.StepSubject Subject)? ReadStep(
-        Phrase phrase, IGrammar grammar, bool afterYou, IStepReader reader, bool allowsConditional)
+        Phrase phrase, IGrammar grammar, Subject earlier, IStepReader reader, bool allowsConditional)
     {
         var piece = phrase.Text;
         if (allowsConditional && piece.StartsWith("if ", StringComparison.Ordinal)
             && ConditionalStep.Read(phrase, grammar, reader) is { } conditional)
             return (conditional, EffectDef.StepSubject.Usual);
+        if (reader.ReadsEarlierTargets && earlier.Permanent is { } permanent && Pronoun(piece) is { } pronoun)
+            return AboutPermanent(phrase, piece[(PronounWords(pronoun).Length + 1)..], reader, permanent) is { } changed
+                ? (changed, pronoun) : null;
         var subject = EffectDef.StepSubject.Usual;
         if (piece.StartsWith(YouDraw, StringComparison.Ordinal))
             (piece, subject) = (piece[You.Length..], EffectDef.StepSubject.Named);
+        else if (reader.ReadsEarlierTargets && earlier.Player is { } player && StartsWithABareVerb(piece))
+            return About(phrase, TargetPlayer + " " + piece, reader, player) is { } theirs
+                && reader.Joins(theirs, grammar.Targets) ? (theirs, EffectDef.StepSubject.Shared) : null;
         else if (piece.StartsWith("lose ", StringComparison.Ordinal) || piece.StartsWith("gain ", StringComparison.Ordinal))
         {
-            if (!afterYou) return null;
+            if (!earlier.You) return null;
             (piece, subject) = (You + piece, EffectDef.StepSubject.Shared);
         }
 
@@ -196,6 +258,19 @@ internal static partial class OrderedSteps
             || !reader.Joins(step, grammar.Targets)) return null;
         return (step, subject);
     }
+
+    private static bool StartsWithABareVerb(string piece) => piece.StartsWith("loses ", StringComparison.Ordinal)
+        || piece.StartsWith("gains ", StringComparison.Ordinal) || piece.StartsWith("draws ", StringComparison.Ordinal)
+        || piece.StartsWith("mills ", StringComparison.Ordinal) || piece.StartsWith("discards ", StringComparison.Ordinal);
+
+    // What a pronoun step can be is a change that lasts until end of turn, so words that name no duration are not one.
+    private static EffectDef.StepSubject? Pronoun(string piece) =>
+        !piece.EndsWith(" until end of turn", StringComparison.Ordinal) ? null
+        : piece.StartsWith("it ", StringComparison.Ordinal) ? EffectDef.StepSubject.It
+        : piece.StartsWith("that creature ", StringComparison.Ordinal) ? EffectDef.StepSubject.ThatCreature : null;
+
+    private static string PronounWords(EffectDef.StepSubject pronoun) =>
+        pronoun == EffectDef.StepSubject.It ? "it" : "that creature";
 
     /// <summary>The words of <paramref name="node"/> as <see cref="Read"/> takes them.</summary>
     internal static string Render(EffectDef.Instructions node, IRenderer renderer) =>
@@ -216,8 +291,11 @@ internal static partial class OrderedSteps
             {
                 EffectDef.StepSubject.Named => You + words,
                 EffectDef.StepSubject.Shared when words.StartsWith(You, StringComparison.Ordinal) => words[You.Length..],
-                EffectDef.StepSubject.Shared => throw new InvalidOperationException("This instruction carries no subject."),
-                _ => words,
+                EffectDef.StepSubject.Shared when node.Steps[i].TargetPlayerSlot is { } slot => WithoutTarget(words, renderer, slot),
+                EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature when node.Steps[i].ChangedTargetSlot is { } slot =>
+                    PronounWords(subject) + " " + WithoutTarget(words, renderer, slot),
+                EffectDef.StepSubject.Usual => words,
+                _ => throw new InvalidOperationException("This instruction carries no subject."),
             };
             if (i > 0)
             {

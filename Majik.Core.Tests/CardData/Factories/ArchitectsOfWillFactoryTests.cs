@@ -183,7 +183,7 @@ public class ArchitectsOfWillFactoryTests
     /// — the same surface Lightning Rift / Living End cycle-shell
     /// payoffs subscribe to. This sanity test exercises the publish
     /// posture rather than re-testing Lightning Rift's trigger queuing
-    /// (that's covered by <see cref="LightningRiftFactoryTests"/>).
+    /// (that's covered by <see cref="LightningRiftCardTests"/>).
     /// </summary>
     [Fact]
     public void ArchitectsOfWill_Cycle_PublishesEventAsLivingEndEnabler()

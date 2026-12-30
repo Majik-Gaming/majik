@@ -7,10 +7,13 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Definitions;
 
-/// <summary>CR 106.4, 106.6 — "Spend this mana only to cast <paramref name="Spells"/> spells" and, when
-/// <paramref name="AbilitiesOf"/> is given, "or activate abilities of" such permanents (CR 109.2). Without it the mana
-/// pays for a creature spell of a named creature type only; with it, a card type or subtype describes each half.</summary>
-public sealed record SpendOnlyDef(CostSpellFilter Spells, CostSpellFilter? AbilitiesOf = null);
+/// <summary>CR 106.4, 106.6 — "Spend this mana only to cast <paramref name="Spells"/> spells" and what else it names.
+/// <paramref name="AbilitiesOf"/> is "or activate abilities of" such sources: permanents (CR 109.2), or with
+/// <paramref name="AnySource"/> sources in any zone ("abilities of artifact sources"). <paramref name="AnyAbility"/> is
+/// "or activate an ability". <paramref name="Words"/> are the printed words after "to", for what the mana is shown with;
+/// without them the line is "a [type] creature spell" or "[type] spells or activate abilities of [type]s".</summary>
+public sealed record SpendOnlyDef(CostSpellFilter Spells, CostSpellFilter? AbilitiesOf = null, bool AnyAbility = false,
+    bool AnySource = false, string? Words = null);
 
 /// <summary>CR 106.1b, 605.3b, 608.2h. Add the counted amount of one printed type, or of one chosen color
 /// when <paramref name="Type"/> is null. The amount must be stable or projectable during payment.</summary>
@@ -36,7 +39,8 @@ public sealed record CountedTapManaDef(QuantityDef Amount, ManaColor? Type = nul
 /// <paramref name="SacrificeSelf"/> adds "Sacrifice this permanent" to the cost (CR 701.21).
 /// <paramref name="Tap"/> says whether {T} is part of that cost.
 /// <paramref name="OnceEachTurn"/> shares one activation limit across the printed line's outputs (CR 602.5b).
-/// <paramref name="MaterialCost"/> is a separate instruction to tap or sacrifice chosen permanents (CR 602.2b, 701.21a, 701.26a).
+/// <paramref name="MaterialCost"/> is the part of the cost that is not mana or {T}: tapping or sacrificing chosen
+/// permanents (CR 602.2b, 701.21a, 701.26a), "Pay N life" (CR 119.4) or "Pay {E}" (CR 107.14).
 /// </summary>
 public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null, int DamageToController = 0,
     ManaOutputSet? Set = null, ManaRiderDef? Rider = null, SpendOnlyDef? SpendOnly = null,
@@ -68,9 +72,13 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
         ArgumentOutOfRangeException.ThrowIfNegative(DamageToController);
         if (MaterialCost is { } material)
         {
-            if (material is not (CostDef.Sacrifice { Group: null } or CostDef.TapPermanents { ChoosesX: false, PowerCounts: false })
-                || !IsFixedOutput || Price is not null || SacrificeSelf || OnceEachTurn || context.Card is not Permanent source)
-                throw new InvalidOperationException("A material mana cost requires a fixed output and a fixed selection of permanents.");
+            var resource = material is CostDef.Life { Amount: > 0 } or CostDef.Energy;
+            // A price in life or energy takes what a plain line takes: a restriction and a rider of its mana.
+            var output = resource ? Outputs.Count > 0 && Tap && DamageToController == 0 && Set is null && ActivationCondition is null
+                && DoubleOutputIf is null && Counted is null && !HoldsSource : IsFixedOutput;
+            if (!resource && material is not (CostDef.Sacrifice { Group: null } or CostDef.TapPermanents { ChoosesX: false, PowerCounts: false })
+                || !output || Price is not null || SacrificeSelf || OnceEachTurn || context.Card is not Permanent source)
+                throw new InvalidOperationException("A material mana cost requires a fixed output and a fixed cost.");
             foreach (var ability in MaterialAbilities(source, context.Owner, material)) context.Add(ability);
             return;
         }
@@ -88,8 +96,10 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
 
         if (Counted is { } counted)
         {
+            // A mana price is paid before the count is read, so only a count of the board, which a payment can foresee.
             if (Outputs.Count != 0 || Set is not null || DoubleOutputIf is not null || ActivationCondition is not null
-                || Price is not null || DamageToController != 0 || context.Card is not Permanent source)
+                || Price is not null && ManaRead.BattlefieldCount(counted.Amount) is null
+                || DamageToController != 0 || context.Card is not Permanent source)
                 throw new InvalidOperationException("Counted tap mana requires a permanent, a tap cost and no other output or activation condition.");
 
             ManaRead.ValidateTapCount(counted.Amount);
@@ -122,7 +132,8 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
 
     private ManaAbility BuildCounted(Permanent source, Player owner, CountedTapManaDef counted,
         ManaColor type, SpendRestriction? restriction, ManaRider? rider) =>
-        new(source, owner, ManaRead.CountedTapOutput(counted.Amount, type), restriction, counted.Lasts)
+        new(source, owner, ManaRead.CountedTapOutput(source, counted.Amount, type), restriction, counted.Lasts,
+            Price is null ? null : ManaAbilityCosts.PayMana(ManaCost.Parse(Price.Cost)))
         {
             Rider = rider,
             RebuildFor = (copy, you) => BuildCounted(copy, you, counted, type, restriction, Rider?.Build(copy)),
@@ -142,18 +153,27 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
 
     private Action<Player> MaterialPayer(Permanent source, Player controller, CostDef material)
     {
+        // CR 119.4, 107.14: paid and refused by the one payer of each, as a printed line bound from text is.
+        if (material is CostDef.Life life) return ManaAbilityCosts.PayLife(life.Amount);
+        if (material is CostDef.Energy energy) return ManaAbilityCosts.PayEnergy(energy.Amount);
         var pay = ManaAbilityCosts.Pays(material.Bind(new CostContext(source, controller) { TapsSource = Tap }));
         return material is CostDef.TapPermanents tap
             ? ManaAbilityCosts.Declared(new ManaAbilityCost(Other: $"Taps {tap.Object}", OnlyTaps: true), pay)
             : pay;
     }
 
-    private ManaAbility BuildMaterial(Permanent source, Player controller, ManaCost mana, CostDef material, Action<Player> pay) =>
-        new(source, controller, mana, ManaRead.Cost(() => source.IsPresentOnBattlefield && (!Tap || !source.IsTapped)), pay, tapsAsCost: Tap)
+    private ManaAbility BuildMaterial(Permanent source, Player controller, ManaCost mana, CostDef material, Action<Player> pay)
+    {
+        var ability = new ManaAbility(source, controller, mana,
+            ManaRead.Cost(() => source.IsPresentOnBattlefield && (!Tap || !source.IsTapped)), pay, tapsAsCost: Tap)
         {
             SacrificeChoiceCost = ManaAbilityCosts.DeclaredFor(pay)?.Component as ISacrificeChoiceCost,
+            Rider = Rider?.Build(source),
             RebuildFor = (copy, you) => BuildMaterial(copy, you, mana, material, MaterialPayer(copy, you, material)),
         };
+        if (SpendOnly is { } only) ability.RestrictSpending(SpendRestriction.For(only));
+        return ability;
+    }
 
     private IEnumerable<ManaAbility> OrdinaryFixedAbilities(ICard source, Player controller)
     {

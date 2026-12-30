@@ -193,7 +193,7 @@ public sealed class AutoPayPrefersFreeSourcesInAGameTests(ITestOutputHelper outp
                 if (abilities.All(ManaPaymentResolver.IsFree)) break;
                 if (!counted) { checkedSources++; counted = true; }
                 var resolver = new ManaPaymentResolver(t.Facade.ContinuousEffects);
-                if (!resolver.TryAutoSelectSources(t.Alice, cost, out var auto)) { wrong.Add($"{name} {cost.ToBraceString()}: auto-pay failed"); continue; }
+                if (!resolver.TryAutoSelectSources(t.Alice, cost, out var auto, exclude: null, ManaSpendContext.None)) { wrong.Add($"{name} {cost.ToBraceString()}: auto-pay failed"); continue; }
                 // A free ability of the same source (a Talisman's {C}) may pay; one with a cost may not.
                 if (resolver.AutoPayCosts(t.Alice, cost, ManaSpendContext.None, exclude: null) is { Count: > 0 } paid)
                     wrong.Add($"{name} {cost.ToBraceString()}: announced {string.Join("; ", paid)}");

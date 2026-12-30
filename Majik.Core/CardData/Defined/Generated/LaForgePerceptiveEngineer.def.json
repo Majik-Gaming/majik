@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "LaForgePerceptiveEngineer", "name": "La Forge, Perceptive Engineer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Artificer"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TapManaDef", "outputs": ["{U}"],
+        "spendOnly": {"spells": {"$type": "Type", "value": "Artifact"}, "words": "cast an artifact spell"}
+      }
+    ]
+  }]}
+}

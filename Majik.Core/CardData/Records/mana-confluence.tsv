@@ -1,4 +1,4 @@
 card	line	proved by	text
 Mana Confluence	hash	befbd8e56667e5b2	
-Mana Confluence	0	-	(no mana cost) Land
-Mana Confluence	1	-	{T}, Pay 1 life: Add one mana of any color.
+Mana Confluence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Mana Confluence	1	family:pay-and-tap-for-mana(Pay 1 life;any color;tap;)	{T}, Pay 1 life: Add one mana of any color.

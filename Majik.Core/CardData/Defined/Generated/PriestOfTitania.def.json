@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PriestOfTitania", "name": "Priest of Titania",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": [],
+      "counted": {
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Elf"}
+        }}},
+        "type": "Green"
+      }
+    }]
+  }]}
+}

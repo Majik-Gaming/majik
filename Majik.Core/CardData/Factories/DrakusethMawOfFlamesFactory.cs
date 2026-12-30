@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// the attack burn trigger are attached in code below — the JSON
 /// <c>AbilityDefinition</c> schema doesn't yet express attack triggers or
 /// multi-"any target" damage (same posture as
-/// <see cref="BloodhallPriestFactory"/> / <see cref="GlorybringerFactory"/>).
+/// <see cref="BloodhallPriestFactory"/> / Glorybringer).
 ///
 /// ## Implemented (v1)
 /// - <b>7/7 Legendary Creature — Dragon at {4}{R}{R}{R}</b>, owner/controller

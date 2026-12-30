@@ -38,6 +38,18 @@ internal static class OtherLines
                 && ReferenceEquals(resolving.Controller, player) ? false : null;
     }
 
+    /// <summary>A game of another line attacks without paying the optional exert cost (CR 508.1g).</summary>
+    public static void DeclineUnscriptedExert(TestGame game)
+    {
+        foreach (var player in game.Players)
+        {
+            var script = game.Script(player);
+            var other = script.OtherDeclarativeYesNoAnswer;
+            script.OtherDeclarativeYesNoAnswer = prompt =>
+                prompt.StartsWith("Exert ", StringComparison.Ordinal) ? false : other?.Invoke(prompt);
+        }
+    }
+
     /// <summary>Decline the extra attackers before the printed combat-damage ability is played (CR 702.116a).</summary>
     internal static void DeclineMyriad(TestGame game, Player controller, Player defender, IEnumerable<Permanent> attackers)
     {

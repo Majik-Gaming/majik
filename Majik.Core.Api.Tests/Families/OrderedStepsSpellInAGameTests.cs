@@ -74,12 +74,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Reckless Ransacking", "Reckless Spite", "Refute", "Release the Gremlins", "Rewind", "Rise of Eagles",
             "Rise of the Ants", "Risky Research", "Risky Shortcut", "Romantic Rendezvous", "Rootgrapple", "Rubble Reading", "Sacred Fire",
             "Sage's Dousing", "Salt Road Skirmish", "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
-            "Green Sun's Zenith", "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions",
+            "Green Sun's Zenith", "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions", "Sign in Blood", "Snakeskin Veil",
             "Shelob's Ambush", "Silverstrike", "Skullcrack", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering",
             "Sorin's Thirst", "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt",
             "Spectral Reserves", "Spoils of Adventure", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain", "Strength of Arms",
             "Storm Strike", "Stymied Hopes", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage", "Surge of Thoughtweft", "Swell of Growth",
-            "Syphon Essence", "Syphon Fuel", "Taken by Nightmares", "Tamiyo's Epiphany", "Taste of Blood", "Tel-Jilad Justice",
+            "Syphon Essence", "Syphon Fuel", "Taken by Nightmares", "Tamiyo's Epiphany", "Take Up the Shield", "Tamiyo's Safekeeping", "Taste of Blood", "Tel-Jilad Justice",
             "Temporal Machinations", "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "Thoughtweft Gambit", "Time Wipe",
             "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall", "United Front",
             "Unsubtle Mockery", "Unwind", "Vampire's Kiss", "Vampiric Feast", "Vampiric Touch", "Vampiric Tutor",
@@ -100,6 +100,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     }
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target (?:player|opponent)|each player|each opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"
+        + @"|^target player draws (?<td>a|two|three|four) cards?$|^loses (?<ls>\d+) life$"
         + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<hand>you may put a land card from your hand onto the battlefield)(?<tapped> tapped)?$|^put (?<back>a|two) cards? from your hand on top of your library(?: in any order)?$|^(?<u>untap) up to (?<un>two|three|four) lands$"
         + @"|^(?:you )?create (?<q>a|two|three|four) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
     private static partial Regex Clause();
@@ -138,6 +139,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 };
                 events.AddRange(recipients.Select(player => $"life {player.Name} -{Group("l")}"));
             }
+            else if (clause.Groups["td"].Success)
+                events.AddRange(Enumerable.Repeat($"draw {target.Name}", Count(Group("td"))));
+            // A second verb keeps the subject of the first: the target player.
+            else if (clause.Groups["ls"].Success)
+                events.Add($"life {target.Name} -{Group("ls")}");
             else if (clause.Groups["em"].Success)
                 events.AddRange(game.Players.SelectMany(player => Enumerable.Repeat($"mill {player.Name}", 2)));
             else if (Group("k") is "discard" or "mill")
@@ -314,7 +320,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 }
                 else if (Clauses(line).Any(words => words.Contains("target ", StringComparison.Ordinal)))
                     game.Script(game.Alice).QueueTargets([game.Bob]);
-                (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
+                (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue(line);
                 var events = Watch(game);
                 WatchTopSearch(game, line, events);
                 await game.ResolveAsync();
@@ -619,7 +625,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             }
         }
         else if (target is not null) game.Script(game.Alice).QueueTargets([target]);
-        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue(name);
         return card;
     }
 }

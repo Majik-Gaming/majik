@@ -229,7 +229,7 @@ Dragonlord Atarka	2	an opponent	DragonlordAtarkaThreeSeatTests.DragonlordAtarkaD
 Drana's Emissary	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	At the beginning of your upkeep, each opponent loses 1 life and you gain 1 life.
 Drana's Silencer	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_TheCountedShrinkCanAffectEitherOpponent	When this creature enters, target creature an opponent controls gets -X/-X until end of turn, where X is the number of creatures in your party.
 Drannith Magistrate	1	an opponent	ThreeSeatAnOpponentControlsTests.DrannithMagistrate_NeitherOpponentCastsFromTheGraveyard	Your opponents can't cast spells from anywhere other than their hands.
-Drannith Stinger	1	each opponent	-	Whenever you cycle another card, this creature deals 1 damage to each opponent.
+Drannith Stinger	1	each opponent	DrawAndCycleTriggerThreeSeatTests.CyclingDamagesBothOpponents	Whenever you cycle another card, this creature deals 1 damage to each opponent.
 Dream Beavers	2	each opponent	SequenceStepThreeSeatTests.DreamBeavers_DrainsBothOpponents	When this creature enters, each opponent loses 1 life and you gain 1 life. Scry 1.
 Dreg Recycler	1	each opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{T}, Sacrifice an artifact or creature: Each opponent loses 1 life and you gain 1 life.
 Drossclaw	3	each opponent	AttachedAttackThreeSeatTests.BothOpponentsOfTheEquipmentControllerLoseLife	Whenever equipped creature attacks, each opponent loses 1 life.
@@ -321,6 +321,7 @@ Forlorn Flats	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters
 Fractured Identity	1	each player	CopyCreatorsThreeSeatTests.AnyOfTheThreeSeatsCanBeTheOneWhoGetsNoCopy	Exile target nonland permanent. Each player other than its controller creates a token that's a copy of it.
 Fractured Sanity	1	each opponent	FracturedSanityThreeSeatTests.CastingAndCyclingEachMillBothOpponents	Each opponent mills fourteen cards.
 Fractured Sanity	3	each opponent	FracturedSanityThreeSeatTests.CastingAndCyclingEachMillBothOpponents	When you cycle this card, each opponent mills four cards.
+Freyalise's Charm	1	an opponent	DrawAndCycleTriggerThreeSeatTests.EachOpponentsSpellOfTheColorDrawsOnce	Whenever an opponent casts a black spell, you may pay {G}{G}. If you do, you draw a card.
 Friendly Teddy	1	each player	EachPlayerDrawsThreeSeatTests.ADeathDrawsForAllThree	When this creature dies, each player draws a card.
 Frilled Sparkshooter	2	an opponent	OwnEntryCountersThreeSeatTests.EntryReadsTheThirdSeatsLifeLossEvenAfterThatPlayerLeaves	This creature enters with a +1/+1 counter on it if an opponent lost life this turn.
 Front Porch Sentries	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.
@@ -426,6 +427,7 @@ Impact Tremors	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouContro
 Infectious Horror	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 2 life.
 Inferno	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Inferno deals 6 damage to each creature and each player.
 Inferno Jet	1	target opponent	ThreeSeatDamageSpellTests.InfernoJet_DamagesTheTargetedOpponent	Inferno Jet deals 6 damage to target opponent or planeswalker.
+Insight	1	an opponent	DrawAndCycleTriggerThreeSeatTests.EachOpponentsSpellOfTheColorDrawsOnce	Whenever an opponent casts a green spell, you draw a card.
 Inspired Sphinx	2	an opponent	ReleaseOpponentCountThreeSeatTests.TheSphinxDrawsForOpponentsStillInTheGame	When this creature enters, draw cards equal to the number of opponents you have.
 Interstellar Effigy	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, return target creature an opponent controls to its owner's hand.
 Intimidation Tactics	1	target opponent	-	Target opponent reveals their hand. You choose an artifact or creature card from it. Exile that card.
@@ -760,6 +762,7 @@ Slithery Stalker	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItT
 Smallpox	1	each player	ThreeSeatEachPlayerTests.Smallpox_EachPlayerLosesOneDiscardsAndSacrificesACreatureAndALand	Each player loses 1 life, discards a card, sacrifices a creature of their choice, then sacrifices a land of their choice.
 Smelt-Ward Minotaur	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpellCastTriggerCanDenyEitherOpponentsBlocker	Whenever you cast an instant or sorcery spell, target creature an opponent controls can't block this turn.
 Smog Elemental	2	an opponent	ThreeSeatAnOpponentControlsTests.AStaticPenaltyReachesBothOpponentsFliers	Creatures with flying your opponents control get -1/-1.
+Snare Tactician	1	an opponent	DrawAndCycleTriggerThreeSeatTests.CyclingTapsTheThirdSeatsCreature	Whenever you cycle a card, tap target creature an opponent controls.
 Sneering Shadewriter	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
 Soaring Show-Off	2	each player	EachPlayerDrawsThreeSeatTests.SoaringShowOffsEntryDrawsForAllThree	When this creature enters, each player draws a card.
 Soaring Thought-Thief	3	an opponent	-	As long as an opponent has eight or more cards in their graveyard, Rogues you control get +1/+0.
@@ -832,6 +835,7 @@ Teferi's Tutelage	2	target opponent	MillThreeSeatTests.ThePrintedEventMillsTheNa
 Teferi, Hero of Dominaria	3	an opponent	ThreeSeatAnOpponentTests.TeferisEmblem_ExilesAPermanentOfEitherOpponent	−8: You get an emblem with "Whenever you draw a card, exile target permanent an opponent controls."
 Teferi, Time Raveler	1	each opponent	ThreeSeatEachOpponentTests.Teferi_EachOpponentCastsOnlyAtSorcerySpeed	Each opponent can cast spells only any time they could cast a sorcery.
 Tempest Caller	1	target opponent	TapGroupThreeSeatTests.CanChooseEitherOpponentAndTapsOnlyTheOneChosen	When this creature enters, tap all creatures target opponent controls.
+Temple Bell	1	each player	DrawAndCycleTriggerThreeSeatTests.TheBellDrawsForAllThree	{T}: Each player draws a card.
 Temporal Cascade	1	each player	PaidSpellsThreeSeatTests.AllThreePlayersShuffleBeforeDrawingSeven	Choose one — • Each player shuffles their hand and graveyard into their library. • Each player draws seven cards.
 Terisian Mindbreaker	1	defending player	-	Whenever this creature attacks, defending player mills half their library, rounded up.
 Territorial Hammerskull	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever this creature attacks, tap target creature an opponent controls.

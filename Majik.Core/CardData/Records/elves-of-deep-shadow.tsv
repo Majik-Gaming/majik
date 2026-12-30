@@ -1,4 +1,4 @@
 card	line	proved by	text
 Elves of Deep Shadow	hash	d85aba3aa68c4148	
-Elves of Deep Shadow	0	-	{G} Creature — Elf Druid 1/1
-Elves of Deep Shadow	1	-	{T}: Add {B}. This creature deals 1 damage to you.
+Elves of Deep Shadow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Druid 1/1
+Elves of Deep Shadow	1	family:tap-for-mana-and-damage(B;1)	{T}: Add {B}. This creature deals 1 damage to you.

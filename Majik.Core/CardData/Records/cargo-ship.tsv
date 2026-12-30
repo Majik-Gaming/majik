@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cargo Ship	hash	110295613ce587ed	
+Cargo Ship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact — Vehicle 2/3
+Cargo Ship	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Cargo Ship	2	family:pay-and-tap-for-mana(;C;tap;;cast an artifact spell or activate an ability of an artifact source)	{T}: Add {C}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.
+Cargo Ship	3	family:crew(1)	Crew 1
