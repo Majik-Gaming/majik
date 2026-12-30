@@ -593,6 +593,20 @@ public sealed partial class ManaPaymentResolver
         // CR 601.2g, 613. Only the permanents an effect can change during this payment need every order.
         var material = materialVaries && !unknownVictims ? openingReads?.Material : null;
         if (material is not null) chosenFromElsewhere.UnionWith(material.Changing);
+        var fixedProduction = !NoGrouping && !OutputBoundOff.Value && filters.Length > 0 && !materialVaries
+            && !unknownVictims && payer.Game is { } fixedGame && !fixedGame.Services.Triggers.HasManaAdded
+            && !fixedGame.Services.Replacements.Has<ManaAddition>()
+            && !DampingSphereCappedManaAbility.AnyDampingSphereOnBattlefield(fixedGame.Players)
+            && groups.All(group => group.Abilities.All(ability =>
+                !ManaPaymentState.IsOpaque(ability) && !ManaPaymentState.HasOpaqueRead(ability)
+                && (!ManaPaymentState.HasVariableOutput(ability) || openingReads?.FixedOutput(ability) == true)));
+        var netDepartures = fixedProduction ? departures ?? PossibleDepartures(groups, sacrificeVictims) : null;
+        if (netDepartures is not null && !PaymentCharacteristicStability.IsFixed(payer, CharacteristicSet.None,
+                PaymentReadInputs.All, departures: netDepartures, manaTriggers: true, localManaGrantsMayChange: true))
+            netDepartures = null;
+        if (netDepartures is not null && spend?.SpendsAsAnyColor != true
+            && CannotReachNamedMana(groups, netDepartures, opening, cost))
+            return null;
         var lifeKeptBack = reservedLife + (spend?.ReservedLife ?? 0);
         var preserveCostOrder = false;
         // A trigger may force ordered payment without distinguishing the
@@ -673,6 +687,9 @@ public sealed partial class ManaPaymentResolver
         if (preserveCostOrder)
             plainGroups = plainGroups.Where(group => group.Abilities.All(OnlyTapsAndPaysMana)).ToArray();
         var ordered = groups.Where(g => !plainGroups.Any(p => ReferenceEquals(p.Source, g.Source))).ToArray();
+        var netCapacity = netDepartures is null ? null : NetManaCapacity.On(ordered, netDepartures,
+            ability => ProjectedManaAbility.UnitsOf(ability).Count - (ability.ExtraCost?.Mana?.CheapestTotal ?? 0),
+            countTapChoices: true);
         var pending = ordered.ToDictionary(group => group.Source, group => group.Required);
         var exchangeDepartures = !readsBoard && !unknownVictims && tapOrder == TapOrder.Free
             && openingReads?.StableDepartures == true && !manual && !everySource && required < 0;
@@ -766,9 +783,10 @@ public sealed partial class ManaPaymentResolver
                 if (missing > 0) starts.RemoveAll(steps => steps.Sum(a => ProjectedManaAbility.UnitsOf(a).Count) < missing);
             }
 
-            int? MaximumOrderedNet()
+            long? MaximumOrderedNet()
             {
                 if (usedOnce) return MostNet(ordered.Select(group => group.Abilities).ToArray());
+                if (netCapacity is not null) return netCapacity.Maximum;
                 if ((material?.Departures ?? departures) is not { } leaving) return null;
                 var repeated = ordered.Where(group => group.Repeated || ManaPaymentState.CanUseMoreThanOnce(group.Abilities)).ToArray();
                 if (repeated.Length == 0 || repeated.Any(group => group.Abilities.Any(ability =>
@@ -939,6 +957,8 @@ public sealed partial class ManaPaymentResolver
             }
             if (path.Count == depthLimit || !CanImprove(path.Count + 1, state)) return;
             if (bound?.CanReach(state, counts, pending) == false) return;
+            if (netCapacity is not null && state.Pool.Units.Length + netCapacity.Remaining(state) < cost.CheapestTotal)
+                return;
             if (remainingCapacity is not null && (remainingCapacity.LeastActivations(state) is not { } least
                 || !CanImprove(path.Count + Math.Max(1, least), state))) return;
 
