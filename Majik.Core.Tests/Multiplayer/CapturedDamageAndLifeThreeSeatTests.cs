@@ -61,7 +61,7 @@ public sealed class CapturedDamageAndLifeThreeSeatTests
         using var game = new TestGame(seat, seat, seat);
         game.Place(game.Alice, "Xyris, the Writhing Storm");
         await game.RunTurnAsync(game.Bob);
-        Assert.Empty(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken));
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
 
         using (game.Game.EnterScope())
         {

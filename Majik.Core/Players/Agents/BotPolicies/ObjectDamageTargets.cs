@@ -10,7 +10,7 @@ internal sealed class ObjectDamageTargets() : TargetChoice(83, 63, 63, 63)
         ref object? aim, IEnumerable<object>? ranked)
     {
         if (request is ObjectDamageAmountTargetRequest counted)
-            return PickCounted(self, counted);
+            return PickCounted(game, self, counted);
         if (request is not ObjectDamageTargetRequest damage) return null;
         if (damage.Dealer is { } picked)
             return CountedDamageWorth.Best(self, picked, picked.GetEffectivePower(), request.LegalCandidates) is { } hit
@@ -20,7 +20,7 @@ internal sealed class ObjectDamageTargets() : TargetChoice(83, 63, 63, 63)
             is { } dealer ? [dealer] : null;
     }
 
-    private static IReadOnlyList<object>? PickCounted(Player self, ObjectDamageAmountTargetRequest request)
+    private static IReadOnlyList<object>? PickCounted(GameContext game, Player self, ObjectDamageAmountTargetRequest request)
     {
         if (CountedDamageWorth.Best(self, request.Dealer, request.Amount, request.LegalCandidates,
                 sourceInfo: request.Traits) is { } target) return [target];
@@ -30,9 +30,11 @@ internal sealed class ObjectDamageTargets() : TargetChoice(83, 63, 63, 63)
             return null;
 
         // A legal target away from the source ends a repeating firing even when the damage is prevented (CR 733.3).
-        var other = (object?)request.LegalCandidates.OfType<Player>().OrderBy(player => ReferenceEquals(player, self)).FirstOrDefault()
-            ?? request.LegalCandidates.FirstOrDefault(candidate => !ReferenceEquals(candidate, request.Dealer));
-        return other is null ? null : [other];
+        foreach (var opponent in OpponentThreat.Rank(game, self))
+            if (request.LegalCandidates.Contains(opponent.Opponent)) return [opponent.Opponent];
+        if (request.LegalCandidates.Contains(self)) return [self];
+        return request.LegalCandidates.FirstOrDefault(candidate => !ReferenceEquals(candidate, request.Dealer)) is { } other
+            ? [other] : null;
     }
 }
 
