@@ -38,12 +38,13 @@ public sealed class TargetedDamageActivationFamily : ActivatedLineFamily
         Partitions = [AnyTargetPartition, PermanentPartition, PlayerPartition],
     };
 
-    private protected override bool Candidate(string line) => line.Contains(SourceDamagePhrase.To, StringComparison.Ordinal)
+    private protected override bool Candidate(string line) => (line.Contains(SourceDamagePhrase.To, StringComparison.Ordinal)
+        || line.Contains(SourceDamagePhrase.ObjectDamage, StringComparison.Ordinal))
         && line.Contains(SourceDamagePhrase.Deals, StringComparison.Ordinal) && line.Contains(": ", StringComparison.Ordinal);
 
     private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar)
     {
-        if (SourceDamagePhrase.Read(phrase.Text) is not var (source, amount, recipient)
+        if (SourceDamagePhrase.Read(phrase.Text, sourcePower: true, card: phrase.Card) is not var (source, amount, recipient)
             || SourceDamagePhrase.TargetOf(recipient, phrase.Card, grammar, upToOne: false) is not { } target) return null;
         // The sentence's capital is the frame's: the reference is kept as the definition spells it (CR 201.5).
         if (source.StartsWith("This ", StringComparison.Ordinal)) source = SliceInfo.Lower(source);
@@ -56,7 +57,7 @@ public sealed class TargetedDamageActivationFamily : ActivatedLineFamily
             Recipient: Affected.Target chosen, Players: DamagedPlayers.None, Dealer: null, TrampleExcessToController: false,
             PrintedSource: { } source,
         } damage
-            ? SourceDamagePhrase.Print(source, damage.Amount, renderer.Target(chosen.Slot).Description)
+            ? SourceDamagePhrase.Print(source, damage.Amount, renderer.Target(chosen.Slot).Description, sourcePower: true)
             : null;
 
     private static string PartitionOfTarget(TargetSpec target) =>
@@ -85,7 +86,9 @@ public sealed class TargetedDamageActivationFamily : ActivatedLineFamily
         var announced = frame.Costs.Count(c => ActivationCostRows.Accepts(ActivationCostRows.AnnouncedMana, c));
         return damage.Amount == QuantityDef.AnnouncedX
             ? announced == 1
-            : announced == 0 && damage.Amount is QuantityDef.Fixed { Value: > 0 };
+            : announced == 0 && (damage.Amount is QuantityDef.Fixed { Value: > 0 } or QuantityDef.SourcePower or QuantityDef.SourceToughness
+                || damage.Amount is QuantityDef.SacrificedPower && ObjectAmountCosts.PaysOneCreature(frame.Costs)
+                || damage.Amount is QuantityDef.SacrificedManaValue && ObjectAmountCosts.PaysOneArtifact(frame.Costs));
     }
 
     private protected override string PartitionOfFrame(ActivatedAbilityDef frame) => PartitionOfTarget(frame.Targets[0]);

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Squawkroaster", "name": "Squawkroaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "toughness": 4,
+      "printedPower": "*", "printedToughness": "4"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Double strike"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "DistinctOf",
+          "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject", "ControlledByYou"
+          ]}},
+          "measure": "Color"
+        },
+        "toughness": null
+      }
+    ]
+  }]}
+}

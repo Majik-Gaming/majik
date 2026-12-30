@@ -102,7 +102,7 @@ public sealed partial class CreaturePowerDamageInAGameTests
             first => Assert.Same(dealer, Assert.Single(first.LegalCandidates)),
             second =>
             {
-                Assert.Equal("target creature you don't control", second.Description);
+                Assert.Equal("target creature you don't control (takes the damage)", second.Description);
                 Assert.Equal(2, second.LegalCandidates.Count);
                 Assert.Contains(recipient, second.LegalCandidates);
                 Assert.Contains(otherRecipient, second.LegalCandidates);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hellhole Flailer	hash	3aeaf714dd50f97b	
+Hellhole Flailer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Ogre Warrior 3/2
+Hellhole Flailer	1	family:unleash(this)	Unleash
+Hellhole Flailer	2	family:targeted-damage-activation(player;{2}{B}{R}%2C Sacrifice this creature: It deals damage equal to its power to target player or planeswalker.)	{2}{B}{R}, Sacrifice this creature: It deals damage equal to its power to target player or planeswalker.

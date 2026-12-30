@@ -1,0 +1,5 @@
+card	line	proved by	text
+Academy Instructor	hash	250a46fe1f306972	
+Academy Instructor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Bolian Officer 0/3
+Academy Instructor	1	family:self-count-bonus(+1/+0 Officer token you control)	This creature gets +1/+0 for each Officer token you control.
+Academy Instructor	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ create a 1/1 red Officer creature token.)	Whenever you cast a noncreature spell, create a 1/1 red Officer creature token.

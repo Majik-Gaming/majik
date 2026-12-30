@@ -1,0 +1,6 @@
+card	line	proved by	text
+Be'lakor, the Dark Master	hash	987769900b598dbc	
+Be'lakor, the Dark Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{B}{R} Legendary Creature — Demon Noble 6/5
+Be'lakor, the Dark Master	1	family:combat-keyword(flying)	Flying
+Be'lakor, the Dark Master	2	family:triggered(watched-event;Prince of Chaos — When ~ enters^ you draw X cards and you lose X life^ where X is the number of Demons you control.)	Prince of Chaos — When Be'lakor enters, you draw X cards and you lose X life, where X is the number of Demons you control.
+Be'lakor, the Dark Master	3	family:triggered(watched-event;Lord of Torment — Whenever another Demon you control enters^ it deals damage equal to its power to any target.)	Lord of Torment — Whenever another Demon you control enters, it deals damage equal to its power to any target.

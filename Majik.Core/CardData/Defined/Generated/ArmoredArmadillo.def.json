@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ArmoredArmadillo", "name": "Armored Armadillo",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Armadillo"], "power": 0, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{1}"}},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{W}"}],
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "SourceToughness", "printedReference": "its"},
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "This creature"},
+            "power": "X", "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "DefinedX"
+        }
+      }
+    ]
+  }]}
+}

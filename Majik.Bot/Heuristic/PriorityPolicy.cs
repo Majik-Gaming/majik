@@ -177,6 +177,18 @@ public class PriorityPolicy
             }
         }
 
+        // A creature that counts the hand is cast before the land leaves it, when it would not live after (CR 704.5f).
+        if (LandPlayPreference.CardIn(best) is { } leaving)
+        {
+            var firstScore = current;
+            foreach (var (action, projected, _) in candidates)
+            {
+                if (projected <= firstScore || action is not PriorityAction.CastSpell cast || LandPlayPreference.CardIn(cast) is not null
+                    || !EntrySizePolicy.NeedsTheLandInHand(cast.Card, leaving, self)) continue;
+                (best, bestScore, firstScore) = (action, projected, projected);
+            }
+        }
+
         // CR 603.7: each action is scored alone, but a copy of the next cast has to be set up before the cast it is for.
         if (best is PriorityAction.CastSpell { Card: var copyFollowUp } && LandPlayPreference.CardIn(best) is null)
         {
@@ -501,10 +513,12 @@ public class PriorityPolicy
         switch (card)
         {
             case Creature crt:
-                delta += _weights.BoardPower * Math.Max(0, crt.Power);
-                delta += _weights.BoardToughness * Math.Max(0, crt.Toughness);
+                // The size it enters with, for one that counts it (CR 604.3, 614.12).
+                var (power, toughness) = EntrySizePolicy.SizeAsItEnters(crt, self) ?? (crt.Power, crt.Toughness);
+                delta += _weights.BoardPower * Math.Max(0, power);
+                delta += _weights.BoardToughness * Math.Max(0, toughness);
                 // Big creatures count as a "key card" payoff.
-                if (crt.Power >= 4) delta += _weights.KeyCardInPlay;
+                if (power >= 4) delta += _weights.KeyCardInPlay;
                 break;
             case Permanent _:
                 // Artifact / Enchantment / Planeswalker — broadly board-positive.

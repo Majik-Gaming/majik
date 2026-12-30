@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aberrant Manawurm	hash	0ad6b4600950fe38	
+Aberrant Manawurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Wurm 2/5
+Aberrant Manawurm	1	family:combat-keyword(trample)	Trample
+Aberrant Manawurm	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ ~ gets +X/+0 until end of turn^ where X is the amount of mana spent to cast that spell.)	Whenever you cast an instant or sorcery spell, this creature gets +X/+0 until end of turn, where X is the amount of mana spent to cast that spell.

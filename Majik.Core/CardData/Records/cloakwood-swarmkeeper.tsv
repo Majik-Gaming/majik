@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cloakwood Swarmkeeper	hash	664424faebab8a0c	
+Cloakwood Swarmkeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Ranger 1/1
+Cloakwood Swarmkeeper	1	family:triggered(watched-event;Gathered Swarm — Whenever one or more tokens you control enter^ put a +1/+1 counter on ~.)	Gathered Swarm — Whenever one or more tokens you control enter, put a +1/+1 counter on this creature.

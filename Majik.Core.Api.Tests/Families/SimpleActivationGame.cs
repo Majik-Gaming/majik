@@ -377,6 +377,7 @@ internal sealed partial class SimpleActivationGame
     private bool _sourceWasToken;
     private Dictionary<Player, ICard[]> _libraries = [];
     private readonly List<ICard> _objects = [];
+    private Permanent? _tappedSacrificeDecoy;
 
     private sealed record Seen(int Life, int Hand, int Library, int Graveyard, int Battlefield, int Exile);
 
@@ -393,13 +394,19 @@ internal sealed partial class SimpleActivationGame
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
     private ObjectRef _sourceBeforePayment;
+    private int? _sacrificedPower;
     private Player? _instructionPlayer;
     private QualifiedLibrarySearchObserver? _search;
     private IReadOnlyList<ICard> _searchWitnesses = [];
 
+    internal void RememberTurnChangeSourceBeforeDeparture()
+    {
+        if (_instructionTarget is ActivationTurnChangeBoard board) board.RememberSourceBeforeDeparture();
+    }
+
     internal void ObserveTurnChangeNow()
     {
-        if (_instructionTarget is ActivationTurnChangeBoard board) _observeInstruction = board.Watch();
+        if (_instructionTarget is ActivationTurnChangeBoard board) _observeInstruction = board.Watch(_sacrificedPower);
     }
 
     // Read from the board once the costs are paid: nothing a life gain does changes what is counted.
@@ -520,6 +527,11 @@ internal sealed partial class SimpleActivationGame
             _objects.Add(cost.Kind == "discard"
                 ? _game.Place(_you, "Grizzly Bears", ZoneType.Hand)
                 : TapNouns.Fodder(_game, _you, cost.Noun, i));
+        if (cost.Kind == "sacrifice" && cost.Noun.StartsWith("untapped ", StringComparison.Ordinal))
+        {
+            _tappedSacrificeDecoy = TapNouns.Fodder(_game, _you, cost.Noun, cost.Count + 1);
+            _tappedSacrificeDecoy.Tap();
+        }
     }
 
     // CR 601.2h: each chosen object is where the cost puts it, and the one not chosen has not moved.
@@ -673,6 +685,8 @@ internal sealed partial class SimpleActivationGame
             for (var i = 0; i < counted.Count; i++)
                 _game.Script(_you).QueueChoice(candidates =>
                 {
+                    if (_tappedSacrificeDecoy is { } tapped)
+                        candidates.Should().NotContain(tapped, "a tapped creature cannot pay an untapped sacrifice cost");
                     var picks = left.Where(card => candidates.Contains(card)).ToList();
                     left.RemoveAll(picks.Contains);
                     return [.. picks];
@@ -807,6 +821,9 @@ internal sealed partial class SimpleActivationGame
         var tapped = _game.Record<PermanentTappedEvent>();
         var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
         _sourceBeforePayment = _source.Ref;
+        if (_printed.SacrificesSource) RememberTurnChangeSourceBeforeDeparture();
+        if (_line.Contains("the sacrificed creature's power", StringComparison.Ordinal) && _fodder.Count > 0)
+            _sacrificedPower = ObjectAmountWitness.MeasurePayment(_game, _fodder[0]);
         _activated = await _game.ActivateAsync(_you, ability);
         if (_activated && counter?.Named is { } legal)
             _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates.Should().BeEquivalentTo(legal, _line);

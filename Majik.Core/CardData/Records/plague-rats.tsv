@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plague Rats	hash	d114f58b0d16ca60	
+Plague Rats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Rat */*
+Plague Rats	1	family:counted-size(each the number of creatures named Plague Rats on the battlefield)	Plague Rats's power and toughness are each equal to the number of creatures named Plague Rats on the battlefield.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quarrel	hash	e99289eb91c64c2c	
+Quarrel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Quarrel	1	family:creature-power-damage(recipient;target creature an opponent controls)	Target creature you control deals damage equal to its power to target creature an opponent controls.

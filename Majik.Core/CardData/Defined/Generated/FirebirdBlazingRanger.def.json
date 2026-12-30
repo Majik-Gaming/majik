@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "FirebirdBlazingRanger", "name": "Firebird, Blazing Ranger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Ranger", "Hero"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Firebird"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "SourcePower", "printedReference": "Firebird"},
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "IsAttackingNow", "NotTheSource"]
+            }}},
+            "power": "X", "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "DefinedX"
+        }
+      }
+    ]
+  }]}
+}

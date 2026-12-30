@@ -1,0 +1,6 @@
+card	line	proved by	text
+The Last Ride	hash	9ff9e908c04d0071	
+The Last Ride	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Legendary Artifact — Vehicle 13/13
+The Last Ride	1	family:self-count-bonus(-X/-X your life total)	The Last Ride gets -X/-X, where X is your life total.
+The Last Ride	2	family:simple-activation(draw;{2}{B}%2C Pay 2 life: Draw a card.)	{2}{B}, Pay 2 life: Draw a card.
+The Last Ride	3	family:crew(2)	Crew 2

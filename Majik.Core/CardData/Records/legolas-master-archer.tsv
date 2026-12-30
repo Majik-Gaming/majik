@@ -1,0 +1,6 @@
+card	line	proved by	text
+Legolas, Master Archer	hash	71adeb66dceed3b7	
+Legolas, Master Archer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Legendary Creature — Elf Archer 1/4
+Legolas, Master Archer	1	family:combat-keyword(reach)	Reach
+Legolas, Master Archer	2	family:triggered(watched-event;Whenever you cast a spell that targets ~^ put a +1/+1 counter on ~.)	Whenever you cast a spell that targets Legolas, put a +1/+1 counter on Legolas.
+Legolas, Master Archer	3	family:triggered(watched-event;Whenever you cast a spell that targets a creature you don't control^ ~ deals damage equal to its power to up to one target creature.)	Whenever you cast a spell that targets a creature you don't control, Legolas deals damage equal to its power to up to one target creature.

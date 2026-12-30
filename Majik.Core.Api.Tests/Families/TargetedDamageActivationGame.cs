@@ -26,7 +26,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 internal static partial class TargetedDamageActivationGame
 {
-    [GeneratedRegex(@"^(?<costs>[^:]+): (?<source>[^:]+?) deals (?<amount>\d+|X) damage to (?<words>[^.]+)\.(?<timing> Activate only [^.]+\.)?$")]
+    [GeneratedRegex(@"^(?<costs>[^:]+): (?<source>[^:]+?) deals (?:(?<amount>\d+|X) damage|damage equal to (?<object>its power|its toughness|the sacrificed creature\x27s power|the sacrificed artifact\x27s mana value)) to (?<words>[^.]+)\.(?<timing> Activate only [^.]+\.)?$")]
     private static partial Regex Line();
 
     /// <summary>A battle of the board (CR 310), named by "any target" only.</summary>
@@ -35,7 +35,7 @@ internal static partial class TargetedDamageActivationGame
     /// <summary>The doubling enchantment of the replacement scenario (CR 614, 120.4b).</summary>
     private const string Doubler = "Furnace of Rath";
 
-    internal sealed record Printed(IReadOnlyList<string> Costs, int Amount, string Words, string Timing)
+    internal sealed record Printed(IReadOnlyList<string> Costs, int Amount, string Words, string Timing, string ObjectAmount)
     {
         internal static Printed Of(string line)
         {
@@ -46,8 +46,8 @@ internal static partial class TargetedDamageActivationGame
             var label = costs.IndexOf(" — ", StringComparison.Ordinal);
             if (label >= 0) costs = costs[(label + 3)..];
             return new Printed(costs.Split(", "),
-                amount == "X" ? ActivationCostGame.X : int.Parse(amount, System.Globalization.CultureInfo.InvariantCulture),
-                match.Groups["words"].Value, match.Groups["timing"].Value.Trim());
+                amount == "X" ? ActivationCostGame.X : amount.Length == 0 ? 0 : int.Parse(amount, System.Globalization.CultureInfo.InvariantCulture),
+                match.Groups["words"].Value, match.Groups["timing"].Value.Trim(), match.Groups["object"].Value);
         }
 
         internal bool HasX => Costs.Any(c => c.Contains("{X}", StringComparison.Ordinal));
@@ -196,6 +196,16 @@ internal static partial class TargetedDamageActivationGame
         var infect = EmbeddedCardRepository.Shared.GetByName(source.Name) is { } printedSource
             && PrintedLines.Of(printedSource).Any(line => line.Text == "Infect");
         var hits = game.Record<DamageDealtEvent>();
+        var measured = printed.ObjectAmount is "its power" or "its toughness" ? source
+            : printed.ObjectAmount.Length > 0 ? fodder : null;
+        if (measured is not null)
+            game.Services.Effects.Register(Effects.PtEffects.BecomesPt(measured, 3, 7));
+        var amount = measured is null ? printed.Amount : printed.ObjectAmount switch
+        {
+            "its toughness" => measured.GetEffectiveToughness(),
+            "the sacrificed artifact's mana value" => measured.GetEffectiveManaValue(),
+            _ => measured.GetEffectivePower(),
+        };
         Pay();
         game.Script(you).QueueTargets([picked]);
         (await game.ActivateAsync(you, ability!)).Should().BeTrue($"{line} is activated ({source.Name})");
@@ -242,7 +252,7 @@ internal static partial class TargetedDamageActivationGame
         if (twist == Twist.SourceLeaves && source.Zone == ZoneType.Battlefield)
             using (game.Game.EnterScope()) game.Services.Zones.MoveCard((Card)source, ZoneType.Battlefield, ZoneType.Hand);
 
-        var dealt = twist == Twist.Doubled ? printed.Amount * 2 : printed.Amount;
+        var dealt = twist == Twist.Doubled ? amount * 2 : amount;
         // CR 310.12b: a defeated Siege's controller may cast its back face, and does not here.
         if (twist == Twist.AtABattle && dealt >= defense) game.Script(foe).QueueYesNo(false);
         await game.ResolveAsync();
@@ -279,7 +289,8 @@ internal static partial class TargetedDamageActivationGame
         }
 
         foreach (var (player, life) in lives)
-            if (!ReferenceEquals(player, picked)) player.LifeTotal.Should().Be(life, line);
+            if (!ReferenceEquals(player, picked))
+                player.LifeTotal.Should().Be(life + (player == you && Combat.CombatAbilities.HasLifelink(source) ? dealt : 0), line);
     }
 
     /// <summary>Every line of the family on the card, at the table of the scenario.</summary>

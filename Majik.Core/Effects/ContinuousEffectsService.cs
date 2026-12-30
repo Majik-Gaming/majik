@@ -1707,7 +1707,9 @@ public sealed partial class ContinuousEffectsService
         if (chars is not CreatureCharacteristics { CharacteristicPowerToughness: { } ability } cc) return;
         if (Majik.Core.Cards.CharacteristicContext.For(permanent, this, inLayerPass: true) is not { } ctx) return;
         if (ability.Power is { } power) cc.Power = power(ctx);
-        if (ability.Toughness is { } toughness) cc.Toughness = toughness(ctx);
+        if (ability.Toughness is { } toughness)
+            cc.Toughness = ability.Formula is { Power: not null } formula && formula.Power == formula.Toughness
+                ? cc.Power : toughness(ctx);
     }
 
     private void ApplyOwnPowerToughnessModifier(PermanentCharacteristics chars, Permanent permanent)

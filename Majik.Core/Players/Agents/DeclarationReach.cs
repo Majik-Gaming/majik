@@ -144,12 +144,14 @@ internal static class DeclarationReach
         Quantity.CountOf(var objects) => IsSettled(objects, nouns),
         Quantity.CardTypesOf(var objects) => IsSettled(objects, nouns),
         Quantity.GreatestManaValueOf(var objects) => IsSettled(objects, nouns),
+        Quantity.TotalManaValueOf(var objects) => IsSettled(objects, nouns),
         Quantity.ManaValuesOf(var objects) => IsSettled(objects, nouns),
         Quantity.BasicLandTypesOf(var objects) => IsSettled(objects, nouns),
         Quantity.DistinctOf(var objects, _) => IsSettled(objects, nouns),
         Quantity.Sum(var a, var b) => IsSettled(a, nouns) && IsSettled(b, nouns),
         Quantity.Product(var a, _) => IsSettled(a, nouns),
         Quantity.Negated(var a) => IsSettled(a, nouns),
+        Quantity.AtLeastZero(var a) => IsSettled(a, nouns),
         _ => false,
     };
 
@@ -180,6 +182,7 @@ internal static class DeclarationReach
         Quantity.Sum(var a, var b) => Counts(a) || Counts(b),
         Quantity.Product(var a, _) => Counts(a),
         Quantity.Negated(var a) => Counts(a),
+        Quantity.AtLeastZero(var a) => Counts(a),
         _ => true,
     };
 }

@@ -31,6 +31,8 @@ public abstract partial record ObjectFilter
     /// <param name="now">Its characteristics in the view.</param>
     public abstract bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now);
 
+    internal virtual bool ReadsModified => false;
+
     internal bool MatchesCurrent(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
         obj is { FaceDown: true, Zone: ZoneType.Exile }
             ? MatchesFaceDownExile((scope, obj, now), static (filter, state) =>
@@ -618,6 +620,7 @@ public abstract partial record ObjectFilter
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             A.Matches(scope, obj, now) && B.Matches(scope, obj, now);
         internal override CharacteristicSet Reads => A.Reads | B.Reads;
+        internal override bool ReadsModified => A.ReadsModified || B.ReadsModified;
     }
 
     internal sealed record Or(
@@ -638,12 +641,14 @@ public abstract partial record ObjectFilter
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             A.Matches(scope, obj, now) || B.Matches(scope, obj, now);
         internal override CharacteristicSet Reads => A.Reads | B.Reads;
+        internal override bool ReadsModified => A.ReadsModified || B.ReadsModified;
     }
 
     internal sealed record Not(ObjectFilter A) : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => !A.Matches(scope, obj, now);
         internal override CharacteristicSet Reads => A.Reads;
+        internal override bool ReadsModified => A.ReadsModified;
     }
 
     /// <summary>CR 607.2a — "a card exiled with it is a <paramref name="Card"/>".</summary>
@@ -658,6 +663,37 @@ public abstract partial record ObjectFilter
     internal sealed record IsAToken : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => obj.IsToken;
+        internal override CharacteristicSet Reads => CharacteristicSet.None;
+    }
+
+    /// <summary>CR 700.9: a counter, Equipment, or an Aura its controller controls.</summary>
+    internal sealed record IsModified : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            obj.Counters.Any(counter => counter.Count > 0)
+            || (scope.ModifiedByAttachment ?? ModifiedHosts(scope.View)).Contains(obj.Ref);
+
+        internal static HashSet<ObjectRef> ModifiedHosts(CharacteristicsView view)
+        {
+            var modified = new HashSet<ObjectRef>();
+            foreach (var index in view.Board.ExistingBattlefield())
+            {
+                if (view.Board.Objects[index].AttachedTo is not { } host || !view.TryGet(host, out var bearer)) continue;
+                var attachment = view.Row(index);
+                if (attachment.Subtypes.Contains(CardSubtype.Equipment)
+                    || attachment.Subtypes.Contains(CardSubtype.Aura) && attachment.Controller == bearer.Controller)
+                    modified.Add(host);
+            }
+            return modified;
+        }
+
+        internal override CharacteristicSet Reads => CharacteristicSet.Subtypes | CharacteristicSet.Controller;
+        internal override bool ReadsModified => true;
+    }
+
+    internal sealed record IsTransformed : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => obj.Transformed;
         internal override CharacteristicSet Reads => CharacteristicSet.None;
     }
 

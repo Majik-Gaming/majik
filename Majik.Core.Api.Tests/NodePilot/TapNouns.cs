@@ -33,6 +33,7 @@ internal static class TapNouns
         "token" or "tokens" => permanent.IsToken,
         "nontoken" => !permanent.IsToken,
         "permanent" or "permanents" => true,
+        "untapped" => !permanent.IsTapped,
         "legendary" => permanent.HasSupertype(CardSupertype.Legendary),
         "snow" => permanent.HasSupertype(CardSupertype.Snow),
         _ when Colors.Contains(word) => CardColors.GetColors(permanent).Contains(Enum.Parse<ManaColor>(word, ignoreCase: true)),
@@ -52,7 +53,7 @@ internal static class TapNouns
         var types = words.Select(Type).OfType<CardType>().ToList();
         var subtypes = words.Where(word => !Colors.Contains(word) && Type(word) is null
             && !word.StartsWith("non-", StringComparison.Ordinal)
-            && word is not ("token" or "tokens" or "nontoken" or "permanent" or "permanents" or "legendary" or "snow"))
+            && word is not ("token" or "tokens" or "nontoken" or "permanent" or "permanents" or "legendary" or "snow" or "untapped"))
             .Select(Subtype).ToArray();
         var creature = types.Contains(CardType.Creature)
             || subtypes.Any(s => !LandSubtypes.Contains(s) && !ArtifactSubtypes.Contains(s));

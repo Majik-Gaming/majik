@@ -737,7 +737,6 @@ WickTheWhorledMindFactory
 WickerfolkThresherFactory
 WildernessReclamationFactory
 WildgrowthWalkerFactory
-WildwoodMentorFactory
 WinterOrbFactory
 WishclawTalismanFactory
 WistfulnessFactory

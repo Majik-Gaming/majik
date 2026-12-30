@@ -99,9 +99,16 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         foreach (var reading in PoolReadings())
         {
             using var game = Table.New(deck: ScenarioKit.Library);
-            if (!IsDeparture(reading))
+            if (!IsDeparture(reading) || ProductLine(reading) is { Event: WatchedDepartureEventGame })
             {
-                await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: false, sourceLeaves: true);
+                try
+                {
+                    await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: false, sourceLeaves: true);
+                }
+                catch (Exception failure)
+                {
+                    throw new InvalidOperationException($"Source departure scenario for {reading.Parameters}", failure);
+                }
                 continue;
             }
 
@@ -165,6 +172,21 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (!IsDeparture(reading))
             {
                 await PlayEntryOrAttackWithReplacements(game, reading);
+                continue;
+            }
+
+            if (ProductLine(reading) is { Event: WatchedDepartureEventGame } death)
+            {
+                var watcher = CardDefinition.Creature("Fixture Source", "", 2, 8)
+                    .WithAbility(TriggeredLineFamily.Frame(reading)!);
+                game.Place(game.Alice, DefinitionBuild.Build(watcher.Build(), game.Alice));
+                await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
+                var named = TriggerEventGame.Creature(game, death.Head.Contains("an opponent controls", StringComparison.Ordinal)
+                    ? game.Bob : game.Alice);
+                DiesDrawProof.Kill(game, named);
+                Assert.Equal(ZoneType.Exile, named.Zone);
+                Assert.Equal(death.Head.EndsWith("leaves the battlefield", StringComparison.Ordinal) ? 1 : 0,
+                    game.Services.Triggers.PendingCount);
                 continue;
             }
 
@@ -265,6 +287,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     : product.ControlCondition == YouControlConditionGame.ExactlyOneCreature
                         ? CardDefinition.Enchantment("Fixture Source", "")
                         : CardDefinition.Creature("Fixture Source", "", 2, 8);
+            TriggerProductGame.PrepareObjectAmountSource(fixture, product.Head, product.Words);
             if (frame is not null) fixture.WithAbility(frame);
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice),
                 product.Event.SourceStartsIn);
@@ -381,8 +404,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null })
-            && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
-                or EffectDef.DealDamage { Amount: QuantityDef.SourcePower } or EffectDef.SacrificeSource))
+            && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether or EffectDef.SacrificeSource)
+            && (frame.Effect switch
+            {
+                EffectDef.DealDamage damage => ObjectAmountWords.Print(damage.Amount),
+                EffectDef.WhereX bound => ObjectAmountWords.Print(bound.Amount),
+                _ => null,
+            }) is null)
             return null;
         var head = line[..at].Replace("~", "this creature", StringComparison.Ordinal);
         if (frame.Word is { } word && head.StartsWith(word + " — ", StringComparison.Ordinal))
@@ -394,7 +422,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             words = words[(condition.Length + 2)..];
         }
         var @event = TriggerEventGame.All.Single(game => game.Id == on.Id);
-        if (!@event.Heads.Contains(head, StringComparer.Ordinal) && !@event.HostedHeads.Contains(head, StringComparer.Ordinal))
+        if (!@event.PlaysPrintedHead(head) && !@event.HostedHeads.Contains(head, StringComparer.Ordinal))
             return null;
         if (frame.OnceEachTurn && words.EndsWith(GraveyardReturnTriggerInAGameTests.Once, StringComparison.Ordinal))
             words = words[..^GraveyardReturnTriggerInAGameTests.Once.Length];
@@ -424,6 +452,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             else if (controlCondition == "you control another nonland permanent")
                 game.Place(you, "Sol Ring");
         }
+        if (on is WatchedEntryEventGame) WatchedEntryEventGame.CheckOwnEntry(game, you, source, head);
+        var sourceBody = words.Contains("damage equal to its power", StringComparison.Ordinal) && on is (SelfDeathEventGame or SelfEntryEventGame)
+            || CountedBoostWords.Of(words) is { IsObjectAmount: true, Noun: var noun }
+                && (noun.EndsWith("'s power", StringComparison.Ordinal) && noun != "that creature's power"
+                    || noun.EndsWith("'s toughness", StringComparison.Ordinal));
+        if (sourceBody && source.IsPresentOnBattlefield) ObjectAmountWitness.SeparateBody(game, source);
         if (tapped) source.Tap();
         if (words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
             game.Script(you).QueueYesNo(true);
@@ -433,10 +467,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var losesGraveyardCondition = sourceLeaves && on.SourceStartsIn == ZoneType.Graveyard;
             if (losesGraveyardCondition)
                 game.Services.Zones.MoveCard(source, ZoneType.Graveyard, ZoneType.Exile);
-            else if (sourceLeaves && !tapped && source.IsPresentOnBattlefield)
+            else if (sourceLeaves && !tapped && on is not (WatchedEntryEventGame or WatchedDepartureEventGame)
+                && source.IsPresentOnBattlefield)
                 game.Leave(source, ZoneType.Exile);
             var check = then.WatchFor(on, game, you, source, head, words);
-            return losesGraveyardCondition ? _ => check(0) : check;
+            return losesGraveyardCondition || sourceLeaves && !tapped && then is SourcePumpInstructionGame
+                ? _ => check(0) : check;
         }
 
         if (on is SelfDeathEventGame && !source.IsToken
@@ -447,9 +483,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             Assert.DoesNotContain(game.Services.Triggers.QueuedSince(start), firing => firing.Source == source);
             game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Battlefield);
             if (!ReferenceEquals(source.Controller, you)) source.ChangeController(you);
+            if (sourceBody) ObjectAmountWitness.SeparateBody(game, source);
         }
         if (on is PlayerDiscardsEventGame && limited)
             await PlayerDiscardsEventGame.Play(game, you, source, head, Watch, limited: true);
+        else if (sourceLeaves && on is WatchedEntryEventGame entry)
+            await entry.Cause(game, you, source, head, Watch, beforeResolution: () => game.Leave(source, ZoneType.Exile));
+        else if (on is WatchedDepartureEventGame departure)
+            await departure.Cause(game, you, source, head, Watch,
+                beforeResolution: sourceLeaves ? () => game.Leave(source, ZoneType.Exile) : null, checkOwnDeath: !sourceLeaves);
         else if (enter is null)
             await on.Cause(game, you, source, head, Watch);
         else
@@ -457,6 +499,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (on is ControlStateEventGame && head is ControlStateEventGame.Dwarf or ControlStateEventGame.SmallCreature)
                 ControlStateEventGame.MatchingCreature(game, you, head);
             source = enter();
+            if (sourceBody) ObjectAmountWitness.SeparateBody(game, source);
             var check = Watch();
             await game.ResolveAsync();
             check(1);
@@ -721,6 +764,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     : line.Replace("tap another untapped ", "tap an untapped ", StringComparison.Ordinal)
                         .Replace("another ", "a ", StringComparison.Ordinal),
                 line.Replace("other ", "", StringComparison.Ordinal),
+                line.Replace("may have other attacking creatures get", "may have other creatures you control get", StringComparison.Ordinal),
                 Regex.Replace(line, @"tap X untapped [^.]+ you control", "tap X untapped creatures you control"),
                 line.Replace("gets +X/+0", "gets +1/+0", StringComparison.Ordinal),
                 line.Replace("deals X damage to the player or planeswalker it's attacking", "deals X damage to defending player", StringComparison.Ordinal),
@@ -729,6 +773,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace(" is put into a graveyard from the battlefield,", " leaves the battlefield,", StringComparison.Ordinal),
                 line.Replace("nontoken ", "", StringComparison.Ordinal),
                 line.Replace("creature token", "nontoken creature", StringComparison.Ordinal),
+                line.Replace("one or more tokens you control enter", "a token you control enters", StringComparison.Ordinal),
+                line.Replace("one or more tokens you control enter", "one or more creature tokens you control enter", StringComparison.Ordinal),
+                line.Contains("damage equal to ", StringComparison.Ordinal)
+                    ? line.Replace("to up to one target creature.", "to target creature.", StringComparison.Ordinal) : line,
                 Regex.Replace(line, @"(power|toughness) (\d+)", m => $"{m.Groups[1].Value} {int.Parse(m.Groups[2].Value) + 2}"),
                 line.Replace("nonbasic ", "", StringComparison.Ordinal),
                 line.Replace("noncreature permanents are returned to hand", "nonland permanents are returned to hand", StringComparison.Ordinal),
@@ -736,6 +784,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace(" for the first time each turn", "", StringComparison.Ordinal),
                 line.Replace("counter that spell unless its controller discards a card", "counter that spell", StringComparison.Ordinal),
                 line.Replace("deals damage equal to its power", "deals 1 damage", StringComparison.Ordinal),
+                line.Replace("damage equal to its power", "damage equal to its toughness", StringComparison.Ordinal),
+                line.Replace("damage equal to its power", "damage equal to that creature's power", StringComparison.Ordinal),
+                line.Replace("damage equal to that creature's power", "damage equal to its power", StringComparison.Ordinal),
                 line.Replace("if this card is in your graveyard, ", "", StringComparison.Ordinal),
                 Regex.Replace(line, @"each opponent loses (\d+) life", "~ deals $1 damage to each opponent"),
                 Regex.Replace(line, @"~ deals (\d+) damage to each opponent", "each opponent loses $1 life"),

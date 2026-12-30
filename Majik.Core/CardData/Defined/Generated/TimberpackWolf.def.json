@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "TimberpackWolf", "name": "Timberpack Wolf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Wolf"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "PtModify", "delta": {
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou",
+            {"$type": "HasName", "name": "Timberpack Wolf"},
+            "NotTheSource"
+          ]
+        }}},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou",
+            {"$type": "HasName", "name": "Timberpack Wolf"},
+            "NotTheSource"
+          ]
+        }}}
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

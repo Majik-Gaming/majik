@@ -274,6 +274,8 @@ internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSe
                 return Array.Empty<ObjectRef>();
             filter = members;
         }
+        if (filter.ReadsModified)
+            scope = scope with { ModifiedByAttachment = ObjectFilter.IsModified.ModifiedHosts(view) };
         // Only the objects of the zone are looked at: a board is mostly libraries.
         foreach (var index in view.Board.IndexesIn(Zone))
         {

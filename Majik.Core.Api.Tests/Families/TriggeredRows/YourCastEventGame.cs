@@ -23,12 +23,20 @@ internal sealed class YourCastEventGame : TriggerEventGame
     private static string NormalHead(string head) => head.StartsWith("When ", StringComparison.Ordinal)
         ? "Whenever " + head["When ".Length..] : head;
 
+    private const string OpponentNoncreature = "Whenever an opponent casts a noncreature spell";
+
+    internal const string TargetsOpposingCreature = "Whenever you cast a spell that targets a creature you don't control";
+
+    internal override bool PlaysPrintedHead(string head) =>
+        head is OpponentNoncreature or TargetsOpposingCreature || base.PlaysPrintedHead(head);
+
     internal static bool CountsSpellTargets(string head) => head == CastWithTargetsInAGameTests.Head;
 
     // An Aura spell has a target of its own, which would take the one queued for the ability: its line game plays it.
     internal override IReadOnlyList<string> Heads =>
         [.. CastSpells.Kinds.Keys.Where(kind => kind != "an Aura").Select(kind => $"Whenever you cast {kind} spell"),
-            "Whenever an opponent casts a creature spell", "Whenever a player casts a noncreature spell",
+            "Whenever an opponent casts a creature spell", "Whenever an opponent casts a spell",
+            "Whenever a player casts a noncreature spell",
             "When you cast a spell", "When you cast a creature spell", "When an opponent casts a creature spell",
             CastWithTargetsInAGameTests.Head, "Whenever you cast an instant or sorcery spell that targets a creature",
             CopyTriggeringCastInAGameTests.Head,
@@ -62,6 +70,11 @@ internal sealed class YourCastEventGame : TriggerEventGame
             .Where(cast => cast.Item2 is not null)
             .Select((cast, index) => (cast.Item1, Card: CastSpells.Hold(game, cast.Item1, cast.Item2!, index), cast.Item3)).ToArray();
         foreach (var (player, card, aimedAt) in casts) await CastSpells.Cast(game, player, card, aimedAt);
+        if (head == TargetsOpposingCreature)
+        {
+            var yours = Creature(game, you);
+            await CastSpells.Cast(game, caster, CastSpells.Hold(game, caster, matching!), yours);
+        }
         // CR 115.9a: one target each. The spell's mana value is two, so it cannot stand in for the count.
         if (matching is { TargetsPlayer: true })
             Assert.Equal([1, 1], game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)

@@ -233,6 +233,8 @@ public sealed class CharacteristicSetGuardTests
         { "token", ObjectFilter.Token, (int)(CharacteristicSet.None) },
         { "tapped", ObjectFilter.Tapped, (int)(CharacteristicSet.None) },
         { "monstrous", ObjectFilter.Monstrous, (int)CharacteristicSet.None },
+        { "modified", new ObjectFilter.IsModified(), (int)(CharacteristicSet.Subtypes | CharacteristicSet.Controller) },
+        { "transformed", new ObjectFilter.IsTransformed(), (int)CharacteristicSet.None },
         { "attacking", ObjectFilter.Attacking, (int)(CharacteristicSet.None) },
         { "entered this turn", new ObjectFilter.EnteredThisTurn(), (int)CharacteristicSet.None },
         { "source entered this turn", new ObjectFilter.SourceMatches(new ObjectFilter.EnteredThisTurn()), (int)CharacteristicSet.None },
@@ -291,7 +293,8 @@ public sealed class CharacteristicSetGuardTests
             : filter is ObjectFilter.IsHistoricObject ? Read(Select, probeSubtype: CardSubtype.Saga, probeType: CardType.Artifact)
             : filter == ObjectFilter.PermanentCard ? Read(Select, probeType: CardType.Artifact)
             : filter is ObjectFilter.GraveyardQuantity ? Read(Select, probeInGraveyard: true)
-            : Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached, probeIsExiled: filter is ObjectFilter.ExiledWithIt);
+            : Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached or ObjectFilter.IsModified,
+                probeIsExiled: filter is ObjectFilter.ExiledWithIt);
         // At strength 2, changing only the type cannot reveal a threshold of 3.
         // Test the boundary too, so a noncreature with a retained P/T row is distinguishable.
         if (filter is ObjectFilter.PowerCompared power) observed |= Read(Select, power.Value);
@@ -352,15 +355,20 @@ public sealed class CharacteristicSetGuardTests
                 (int)(CharacteristicSet.Types | CharacteristicSet.Controller | CharacteristicSet.Power) },
             { "greatest mana value", Quantity.GreatestManaValue(Selector.Permanents(Creatures & ObjectFilter.YouControl)),
                 (int)(CharacteristicSet.Types | CharacteristicSet.Controller | CharacteristicSet.ManaCost) },
+            { "total mana value", Quantity.TotalManaValue(Selector.Permanents(Creatures & ObjectFilter.YouControl)),
+                (int)(CharacteristicSet.Types | CharacteristicSet.Controller | CharacteristicSet.ManaCost) },
             { "card types among", Quantity.CardTypesAmong(Selector.Permanents(ObjectFilter.Is(CardSubtype.Elf))), (int)(CharacteristicSet.Subtypes | CharacteristicSet.Types) },
             { "distinct mana values in graveyard", Quantity.ManaValuesAmong(Selector.CardsIn(ZoneType.Graveyard)),
                 (int)CharacteristicSet.ManaCost },
             { "distinct names", Quantity.DistinctNamesAmong(Selector.Permanents()), (int)CharacteristicSet.Name },
+            { "distinct colors", Quantity.ColorsAmong(Selector.Permanents()), (int)CharacteristicSet.Colors },
             { "basic land types", Quantity.BasicLandTypesAmong(Selector.Permanents(Creatures)),
                 (int)(CharacteristicSet.Types | CharacteristicSet.Subtypes) },
             { "twice a count", creatures * 2, (int)(CharacteristicSet.Types) },
             { "your unspent green", Quantity.Unspent(ManaColor.Green), (int)CharacteristicSet.None },
             { "your life", Quantity.YourLife, (int)(CharacteristicSet.None) },
+            { "your party", Quantity.YourParty, (int)(CharacteristicSet.Types | CharacteristicSet.Subtypes | CharacteristicSet.Controller) },
+            { "a nonnegative count", Quantity.Nonnegative(creatures), (int)CharacteristicSet.Types },
             { "your greatest commander mana value", Quantity.YourGreatestCommanderManaValue, (int)CharacteristicSet.ManaCost },
             { "counters on the source", Quantity.CountersOnSource(CounterType.Charge), (int)(CharacteristicSet.None) },
             { "by counters on the source", Quantity.ByCountersOnSource(CounterType.Level, [(0, 1, 2)]), (int)(CharacteristicSet.None) },
@@ -381,7 +389,12 @@ public sealed class CharacteristicSetGuardTests
         Read(scope => quantity.Evaluate(scope, scope.Source).ToString(),
             probeIsCommander: quantity is Quantity.GreatestCommanderManaValueOfYou,
             // CR 305.6. A count of basic land types sees only a basic land type come and go.
-            probeSubtype: quantity is Quantity.BasicLandTypesOf ? CardSubtype.Forest : null,
+            probeSubtype: quantity switch
+            {
+                Quantity.BasicLandTypesOf => CardSubtype.Forest,
+                Quantity.PartyOfYou => CardSubtype.Cleric,
+                _ => null,
+            },
             probeIsExiled: quantity is Quantity.OfLastExiled,
             probeInGraveyard: quantity is Quantity.ManaValuesOf,
             secondGraveyardCard: quantity is Quantity.ManaValuesOf).Should().Be(expected, name);

@@ -1,4 +1,5 @@
 using FluentAssertions;
+using FluentAssertions.Execution;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
@@ -38,12 +39,27 @@ public sealed class TriggeredLineEntryPowerWriterTests
 
     [Theory]
     [InlineData("Whenever another creature you control enters, " + Body)]
-    [InlineData("Whenever one or more creatures you control enter, " + Body)]
     [InlineData("Whenever a creature an opponent controls enters, " + Body)]
     [InlineData("Whenever a Dragon you control enters, " + Body)]
+    [InlineData(Head + ", it deals damage equal to its power to target creature.")]
+    public void QualifiedEntrantDamageWritesAndReadsThroughTheWatchedEvent(string line)
+    {
+        var row = Row("Fixture", "Enchantment", line);
+        var reading = Assert.IsType<LineReading>(Family.Read(row, line));
+        var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(Family.Define(reading)!.Value));
+        var damage = Assert.IsType<EffectDef.DealDamage>(frame.Effect);
+        Assert.IsType<WatchedEventPartition>(TriggeredLinePartition.OwnerOf(frame));
+        Assert.IsType<Affected.TriggeringPermanent>(damage.Dealer);
+        Assert.IsType<QuantityDef.TriggeringCreaturePower>(damage.Amount);
+        Family.TryRender(reading).Should().Be(line);
+        Family.Uncite(Family.Cite(reading), row).Should().Be(reading);
+        ((IAbilitySourceWriter)Family).TryWriteAbility(frame, row.Name).Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("Whenever one or more creatures you control enter, " + Body)]
     [InlineData("When this creature enters, " + Body)]
     [InlineData(Head + ", it deals damage equal to its toughness to any target.")]
-    [InlineData(Head + ", it deals damage equal to its power to target creature.")]
     [InlineData(Head + ", this enchantment deals damage equal to its power to any target.")]
     [InlineData(Head + ", it deals damage equal to its power to any target. Draw a card.")]
     public void DifferentAntecedentsOrInstructionsHaveNoWholeLineClaim(string line) =>
@@ -70,7 +86,7 @@ public sealed class TriggeredLineEntryPowerWriterTests
     }
 
     [Fact]
-    public void EveryChangedTriggerDealerTargetZoneOrConditionIsOwnedButNeitherProvedNorWritten()
+    public void ChangedFramesKeepTheirExpectedProofAndWriter()
     {
         var row = Pool("Warstorm Surge");
         var printed = PrintedLines.Of(row).Single(line => line.RecordText == Line);
@@ -108,7 +124,7 @@ public sealed class TriggeredLineEntryPowerWriterTests
             ["optional"] = frame with { Optional = true },
             ["word"] = frame with { Word = "Landfall" },
             ["no targets"] = new TriggeredAbilityDef(frame.When, frame.Effect, Seq.Of<TargetSpec>()),
-            ["creature target"] = new TriggeredAbilityDef(frame.When, frame.Effect, Seq.Of(TargetSpec.Creature())),
+            ["description-only creature target"] = new TriggeredAbilityDef(frame.When, frame.Effect, Seq.Of(TargetSpec.Creature())),
             ["targeted dealer"] = Made(effect: new EffectDef.DealDamage(damage.Recipient!, damage.Amount, new Affected.Target(0))),
             ["no dealer"] = Made(effect: new EffectDef.DealDamage(damage.Recipient!, damage.Amount)),
             ["other recipient"] = Made(effect: new EffectDef.DealDamage(new Affected.TriggeringPlayer(), damage.Amount, damage.Dealer)),
@@ -116,12 +132,24 @@ public sealed class TriggeredLineEntryPowerWriterTests
             ["trample excess"] = Made(effect: damage with { TrampleExcessToController = true }),
             ["fixed amount"] = Made(effect: new EffectDef.DealDamage(damage.Recipient!, QuantityDef.Of(2), damage.Dealer)),
         };
+        using var checks = new AssertionScope();
         foreach (var (name, variant) in changed)
         {
             new EntryPowerDamagePartition().Accepts(variant).Should().BeFalse(name);
-            if (variant.Effect is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCreaturePower })
-                Assert.IsType<EntryPowerDamagePartition>(TriggeredLinePartition.OwnerOf(variant));
-            writer.TryWriteAbility(variant, row.Name).Should().BeNull(name);
+            var owner = TriggeredLinePartition.OwnerOf(variant);
+            var written = writer.TryWriteAbility(variant, row.Name);
+            if (name is "another" or "opponent" or "any player" or "subtype" or "word")
+            {
+                owner.Should().BeOfType<WatchedEventPartition>(name);
+                written.Should().NotBeNull(name);
+            }
+            else
+            {
+                if (variant.Effect is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCreaturePower })
+                    owner.Should().BeOfType<EntryPowerDamagePartition>(name);
+                TriggeredLineFamily.ProofOf(variant).Should().BeNull(name);
+                written.Should().BeNull(name);
+            }
         }
     }
 }

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "GleefulArsonist", "name": "Gleeful Arsonist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "AnOpponent",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "SourcePower", "printedReference": "its"},
+          "recipient": "TriggeringPlayer", "printedSource": "this creature"
+        }
+      },
+      {"$type": "Keyword", "name": "Undying"}
+    ]
+  }]}
+}
