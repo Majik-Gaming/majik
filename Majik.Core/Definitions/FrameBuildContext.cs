@@ -405,6 +405,16 @@ public sealed class FrameBuildContext
                 LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities },
                 LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }])
             return Layer.Type;
+        // CR 305.7: a land type change uses layer 4 for the types and the loss of printed abilities.
+        var changesLandTypes = parts is [LayerPart.Type { Change: var change }]
+            && (ability.Effect.Affects is ZoneSelector { Zone: ZoneType.Battlefield } group && SelectsLands(group.Filter)
+                || ability.Effect.Affects is AttachedToSelector attachedLand && SelectsLands(attachedLand.Filter))
+            && change switch
+            {
+                TypeChange.SetLandSubtypes set => !set.LandTypes.IsDefaultOrEmpty && set.LandTypes.All(BasicLandManaColors.IsBasicLandSubtype),
+                TypeChange.AddTypes([], var types, []) => !types.IsDefaultOrEmpty && types.All(BasicLandManaColors.IsBasicLandSubtype),
+                _ => false,
+            };
         // "Enchanted artifact is a creature with base power and toughness 5/5 in addition to its other types" (CR 205.1b,
         // 613.6): one effect, first in layer 4.
         if (ability.Effect.Affects == Selector.AttachedTo && parts is
@@ -439,7 +449,7 @@ public sealed class FrameBuildContext
                     $"{_card.Name}: a static animation of its source replaces its creature types and sets a fixed base power and "
                     + "toughness (CR 205.1a, 613.6).");
         }
-        else if (changesType || setsBase > 0)
+        else if (!changesLandTypes && (changesType || setsBase > 0))
         {
             // CR 613.6: one part per layer, starting with the earliest. Adding the card type
             // Creature is an animation and still needs a size. Adding a subtype alone does not.
@@ -457,7 +467,7 @@ public sealed class FrameBuildContext
                 throw new NotSupportedException(
                     $"{_card.Name}: a static group can add creature or land subtypes or set a fixed base power and toughness (CR 613.6).");
         }
-        else if (!changesColor && (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length))
+        else if (!changesLandTypes && !changesColor && (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length))
             throw new NotSupportedException(
                 $"{_card.Name}: only one power and toughness change and one ability change have a static ability frame yet "
                 + "(CR 613.1f, 613.4c, 613.6).");

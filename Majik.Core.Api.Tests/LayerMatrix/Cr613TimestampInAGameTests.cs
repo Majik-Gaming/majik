@@ -98,12 +98,8 @@ public sealed class Cr613TimestampInAGameTests
     /// (the older object) becomes a copy of Blood Moon after Dryad of the Ilysian
     /// Grove entered, so Blood Moon's effect is the later one: Mutavault is only a
     /// Mountain, though the Woodland itself is older than the Dryad.</summary>
-    // Refused while a game builds Dryad of the Ilysian Grove with less than its factory gives (#4786, #4887); runs as written once it is built in full.
     [Fact]
-    public Task Rule613_7a_AnAbilityGainedFromACopyEffect_HasTheCopyEffectsTimestamp() =>
-        Majik.TestSupport.RefusedCard.WhileRefusedAsync("Dryad of the Ilysian Grove", Rule613_7a_AnAbilityGainedFromACopyEffect_HasTheCopyEffectsTimestamp_WhenCast);
-
-    private async Task Rule613_7a_AnAbilityGainedFromACopyEffect_HasTheCopyEffectsTimestamp_WhenCast()
+    public async Task Rule613_7a_AnAbilityGainedFromACopyEffect_HasTheCopyEffectsTimestamp()
     {
         var t = LiveTable.Create(
             new Seat(Hand: ["Dryad of the Ilysian Grove"],
@@ -125,8 +121,7 @@ public sealed class Cr613TimestampInAGameTests
             () => { after = Look.At(t, vault); copy = Look.At(t, woodland); return null; }));
 
         t.Problems.Should().BeEmpty();
-        ExpectedFailure.Because(LayerIssues.LongerOverloadNotDispatched, () =>
-            underDryad!.Subtypes.Should().Contain(EveryBasicType));
+        underDryad!.Subtypes.Should().Contain(EveryBasicType);
         copy!.Types.Should().BeEquivalentTo(["Enchantment"], "the Woodland is a copy of Blood Moon (CR 707.2)");
         after!.Subtypes.Should().BeEquivalentTo(["Mountain"], "the copy effect is later than the Dryad (CR 613.7a)");
         copy.Subtypes.Should().NotContain("Mountain", "the Woodland is an enchantment before Blood Moon selects lands");

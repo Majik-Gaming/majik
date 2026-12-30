@@ -20,7 +20,7 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
 [PlaysFamily(StaticBaseAndTypeFamily.FamilyName)]
-public sealed class StaticBaseAndTypeLinesInAGameTests
+public sealed partial class StaticBaseAndTypeLinesInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
     private static readonly StaticBaseAndTypeFamily Family = new();
@@ -30,14 +30,19 @@ public sealed class StaticBaseAndTypeLinesInAGameTests
         && Family.Read(card, line) is { } reading && Family.Define(reading) is { Count: 1 } defined
         && face.Abilities.Contains(defined[0]);
 
-    public static IPlaysLine LineGame => new CardLineGame((name, lines) => Play(name, lines.Single()));
+    public static IPlaysLine LineGame => new CardLineGame(PlayLines);
 
     public static TheoryData<string> Cards() => Family.Cards();
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public Task TheGroupChangesOnlyWhileTheSourceIsPresent(string name) => Play(name, Family.LinesOf(name).Single());
+    public Task TheGroupChangesOnlyWhileTheSourceIsPresent(string name) => PlayLines(name, Family.LinesOf(name));
+
+    private static async Task PlayLines(string name, IReadOnlyList<FoundLine> lines)
+    {
+        foreach (var line in lines) await Play(name, line);
+    }
 
     [Theory]
     [InlineData(2)]
@@ -53,6 +58,17 @@ public sealed class StaticBaseAndTypeLinesInAGameTests
 
     private static async Task Play(string? name, FoundLine line)
     {
+        if (line.Text == StaticBaseAndTypeFamily.AllColorsText)
+        {
+            await PlayAllColors(name, line);
+            return;
+        }
+        if (line.Reading.Parameters.StartsWith("land ", StringComparison.Ordinal))
+        {
+            await PlayLandChange(name, line);
+            return;
+        }
+
         string[] commanderNames = ["Ghalta, Primal Hunger"];
         using var game = Table.New(deck: ScenarioKit.Library,
             commanders: [commanderNames, ["Isamaru, Hound of Konda"], commanderNames, commanderNames]);

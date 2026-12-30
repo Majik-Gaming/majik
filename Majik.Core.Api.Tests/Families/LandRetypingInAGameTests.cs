@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Threading.Channels;
 using FluentAssertions;
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
@@ -214,6 +215,40 @@ public sealed class LandRetypingInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task ATriggeredManaAbilityReadsTheTypeTheLandHasWhenTapped(int seats)
+    {
+        using var game = Table(seats);
+        var land = (Permanent)game.Place(game.Alice, "Bayou");
+        game.Place(game.Alice, "Vernal Bloom");
+
+        await Tap("G");
+        game.Alice.ManaPool.Green.Should().Be(2);
+
+        land.Untap();
+        game.Alice.EmptyManaPool();
+        var aura = await Set(game, "Sea's Claim", land);
+        game.Alice.EmptyManaPool();
+
+        await Tap("U");
+        game.Alice.ManaPool.Blue.Should().Be(1);
+        game.Alice.ManaPool.Green.Should().Be(0);
+
+        land.Untap();
+        game.Alice.EmptyManaPool();
+        ScenarioKit.Leave(game, aura);
+        await Tap("G");
+        game.Alice.ManaPool.Green.Should().Be(2);
+
+        async Task Tap(string mana)
+        {
+            var ability = Payment.AbilitiesOf(land, game.Services.Effects).Single(a => a.ManaGenerated.ToString() == mana);
+            (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(land, ability))).Should().BeTrue();
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task RemovingTheSetterInAForkLeavesTheOriginalPaymentIntact(int seats)
     {
         using var game = Table(seats);
@@ -302,6 +337,78 @@ public sealed class LandRetypingInAGameTests
         {
             Snapshot(facade).Subtypes.Should().Equal("Mountain");
             Snapshot(facade).ProducedManaColors.Should().Be("R");
+        }
+    }
+
+    [Fact]
+    public async Task TheFiveConvertedCardsPlayTogetherInASeededBotGame()
+    {
+        using var game = new TestGame(carol: new(), dave: new(), seed: 3057);
+        var bots = game.Players.Select((seat, index) => new BotPlayerAgent(seat,
+            new BotConfig("Default", RandomSeed: 3057 + index, PrioritySearchEnabled: false))).ToArray();
+        for (var i = 0; i < bots.Length; i++)
+        {
+            var player = game.Players[i];
+            var bot = bots[i];
+            game.Script(player).OtherTargets = request =>
+                bot.ChooseTargetsAsync(game.Context(player), request).GetAwaiter().GetResult();
+            game.Place(player, "Bayou");
+            game.Place(player, "Forest");
+            for (var draw = 0; draw < (player == game.Alice ? 8 : 3); draw++)
+                game.Place(player, draw % 2 == 0 ? "Forest" : "Grizzly Bears", ZoneType.Library);
+        }
+
+        using var faults = EngineDiagnostics.Collect();
+        await Cast(0, Harbinger, "1UU");
+        await Cast(1, Magus, "2R");
+        await Cast(2, "Sea's Claim", "U");
+        await Cast(3, "Spreading Seas", "1U");
+        await Cast(0, "Leyline of the Guildpact", "GGGG");
+
+        for (var i = 0; i < bots.Length; i++) game.SetAgent(game.Players[i], bots[i]);
+        await game.PlayOnAsync(game.Alice, turn: 3, lastTurn: 24).WaitAsync(HangGuard.Bound);
+        faults.Faults.Should().BeEmpty();
+        game.Players.Should().ContainSingle(seat => !seat.HasLost);
+
+        async Task Cast(int seat, string name, string mana)
+        {
+            var player = game.Players[seat];
+            game.SetTurn(player);
+            var source = (Permanent)await ScenarioKit.Cast(game, player, name, mana);
+            await game.ResolveAsync();
+            source.Zone.Should().Be(ZoneType.Battlefield);
+            if (source.HasSubtype(CardSubtype.Aura))
+            {
+                source.AttachedTo.Should().NotBeNull();
+                source.AttachedTo!.Controller.Should().NotBeSameAs(player);
+            }
+        }
+    }
+
+    // CR 303.4a, 305.7: one set type takes from the land, several types or an addition give it colors.
+    [Theory]
+    [InlineData("Lush Growth", true)]
+    [InlineData("Nylea's Presence", true)]
+    [InlineData("Sea's Claim", false)]
+    [InlineData("Evil Presence", false)]
+    public async Task ABotEnchantsItsOwnLandOnlyWhereTheAuraHelpsIt(string name, bool own)
+    {
+        foreach (var clientBot in new[] { false, true })
+        {
+            using var game = Table(2);
+            foreach (var land in new[] { "Forest", "Island", "Swamp", "Forest" }) game.Place(game.Alice, land);
+            foreach (var land in new[] { "Bayou", "Mountain" }) game.Place(game.Bob, land);
+            var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+            foreach (var player in game.Players)
+            {
+                IPlayerAgent bot = clientBot ? BotSeat.Create(player, "Default", 1, "heuristic") : new HeuristicBotAgent();
+                game.SetAgent(player, bot);
+            }
+
+            await game.PlayOnAsync(game.Alice, turn: 3, lastTurn: 3).WaitAsync(HangGuard.Bound);
+
+            aura.AttachedTo.Should().NotBeNull();
+            aura.AttachedTo!.Controller.Should().BeSameAs(own ? game.Alice : game.Bob);
         }
     }
 

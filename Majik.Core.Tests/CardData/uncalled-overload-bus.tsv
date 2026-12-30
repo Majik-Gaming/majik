@@ -4,7 +4,6 @@ Bandit's Talent	IEventBus	Factory:owner/name/args	-	-
 Borborygmos Enraged	IEventBus	Factory:owner/name/args	-	handler:CombatDamageDealtEvent
 Caretaker's Talent	IEventBus	Factory:owner/name/args	-	-
 Conversion	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
-Dryad of the Ilysian Grove	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Emberheart Challenger	IEventBus	Factory:owner/name/args	-	-
 Endbringer	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Esper Sentinel	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent

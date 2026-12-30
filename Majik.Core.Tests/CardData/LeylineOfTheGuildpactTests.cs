@@ -1,16 +1,10 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
-using Majik.Core.Events;
-using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.Services;
 using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -24,22 +18,13 @@ namespace Majik.Core.Tests.CardData;
 public class LeylineOfTheGuildpactTests
 {
     private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
-    private readonly EventBus _bus = new();
-    private readonly ContinuousEffectsService _effects = new();
-    private readonly ZoneService _zones;
-
-    public LeylineOfTheGuildpactTests()
-    {
-        _zones = new ZoneService(_bus);
-    }
 
     // ---- Shape / identity ----
 
     [Fact]
     public void Leyline_IsEnchantment_WithFiveColorHybridCost()
     {
-        var leyline = LeylineOfTheGuildpactFactory.Create(_alice);
+        var leyline = NamedCardFactory.Create("Leyline of the Guildpact", _alice);
 
         leyline.Name.Should().Be("Leyline of the Guildpact");
         leyline.HasType(CardType.Enchantment).Should().BeTrue();
@@ -66,7 +51,7 @@ public class LeylineOfTheGuildpactTests
 
     [Fact]
     public void Leyline_CarriesOpeningHandLeylineAction() =>
-        LeylineOfTheGuildpactFactory.Create(_alice).Abilities.OfType<Majik.Core.Abilities.OpeningHandAbility>()
+        NamedCardFactory.Create("Leyline of the Guildpact", _alice).Abilities.OfType<Majik.Core.Abilities.OpeningHandAbility>()
             .Should().ContainSingle().Which.Action.Effect.Should().BeNull("it may begin the game on the battlefield (CR 103.6a)");
 
     // ---- Clause (b): lands are every basic land type ----

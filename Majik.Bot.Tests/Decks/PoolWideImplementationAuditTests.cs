@@ -56,30 +56,6 @@ public class PoolWideImplementationAuditTests
             "Reality Smasher",
         };
 
-    /// <summary>
-    /// Stub-heuristic false positives: <see cref="ICard.IsVanillaShell"/> is
-    /// true (the binder chain attached no <c>card.Abilities</c>) but the card's
-    /// printed behaviour DOES run — it lives in an OFF-CARD effect the
-    /// classifier cannot see (a continuous/replacement effect registered on a
-    /// live per-game service, not a <c>card.Ability</c>). Verified working via
-    /// the GameFacade prod path in
-    /// <c>Majik.Core.Api.Tests.OffCardEffectLandBinderTests</c>. Each entry
-    /// names WHY. Only provably-working cards belong here — do NOT use this to
-    /// silence a genuine gap (those go in <see cref="KnownPartialImplementations"/>).
-    /// </summary>
-    private static readonly HashSet<string> StubHeuristicAllowlist =
-        new(StringComparer.Ordinal)
-        {
-            // CR 305.7 — additive land-retype static ("Each land is a [basic]
-            // in addition to its other land types"). Bound by
-            // AdditiveLandSubtypeBinder as a GrantLandSubtypeStaticEffect on the
-            // game's ContinuousEffectsService — an off-card continuous effect,
-            // not a card.Ability — so the land has zero card.Abilities yet the
-            // static is live.
-            "Urborg, Tomb of Yawgmoth",
-            "Yavimaya, Cradle of Growth",
-        };
-
     private enum Status { Ok, Stub, Partial, MissingTrigger, Skipped }
 
     /// <summary>
@@ -154,7 +130,7 @@ public class PoolWideImplementationAuditTests
         // GameFacade.BuildDeckCard stamps IsVanillaShell only on the non-routed
         // binder-chain path; routed (factory-backed) cards are implemented by
         // definition. Same semantics as the bot-deck gate.
-        if (card.IsVanillaShell && !StubHeuristicAllowlist.Contains(name))
+        if (card.IsVanillaShell)
             return Status.Stub;
 
         var entity = Repo.GetByName(name);
@@ -225,9 +201,7 @@ public class PoolWideImplementationAuditTests
     ///   <item>The bound lands (Reflecting Pool / Boseiju / Sunken Citadel /
     ///   Temple of the Dragon Queen / Glimmervoid / Abraded Bluffs / Witch's
     ///   Cottage) now carry real card.Abilities through the prod binder chain.</item>
-    ///   <item>The off-card-effect lands (Urborg / Yavimaya / Vesuva) are
-    ///   cleared by the StubHeuristicAllowlist — their behaviour is provably
-    ///   live but lives off-card.</item>
+    ///   <item>Urborg, Yavimaya and Vesuva carry their abilities in their definitions.</item>
     ///   <item>Overgrowth / Fertile Ground now wire their tap-for-mana trigger
     ///   into card.Abilities on the prod dispatch path (a real bug fix, not an
     ///   allowlist).</item>
@@ -235,7 +209,7 @@ public class PoolWideImplementationAuditTests
     /// Unlike <see cref="PrintPoolWideHealth"/> this one FAILS on regression.
     /// </summary>
     [Fact]
-    public void BoundAndAllowlistedCards_AreNotInBacklog()
+    public void BoundAndDefinedCards_AreNotInBacklog()
     {
         string[] mustBeOk =
         {
@@ -244,7 +218,7 @@ public class PoolWideImplementationAuditTests
             "Temple of the Dragon Queen",
             // MissingTrigger → now bound (triggered abilities).
             "Glimmervoid", "Abraded Bluffs", "Witch's Cottage",
-            // Stub → cleared by the off-card-effect allowlist.
+            // Stub → real abilities from their definitions.
             "Urborg, Tomb of Yawgmoth", "Yavimaya, Cradle of Growth", "Vesuva",
             // MissingTrigger → real prod fix (trigger now in card.Abilities).
             "Overgrowth", "Fertile Ground",

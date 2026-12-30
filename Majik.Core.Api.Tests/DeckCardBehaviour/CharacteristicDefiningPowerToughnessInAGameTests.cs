@@ -142,6 +142,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Slag Fiend"] = ((1, 1), (1, 1), (1, 1)),
             ["Squelching Leeches"] = ((1, 1), (1, 1), (1, 1)),
             ["Sumala Rumblers"] = ((4, 4), (3, 4), (3, 4)),
+            ["Swampbenders"] = ((5, 5), (1, 1), (1, 1)), // It grants Swamp only while on the battlefield.
             ["Swarm of Rats"] = ((1, 1), (0, 1), (0, 1)),
             ["Ulvenwald Hydra"] = ((5, 5), (5, 5), (5, 5)),
             ["Zendikar Incarnate"] = ((5, 4), (5, 4), (5, 4)),

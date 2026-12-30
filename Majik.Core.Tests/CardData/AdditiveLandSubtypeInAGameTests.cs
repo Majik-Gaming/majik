@@ -3,7 +3,6 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Zones;
@@ -12,53 +11,22 @@ using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData;
 
-/// <summary>
-/// Tests the PRODUCTION wiring of the additive land-retype static (CR 305.7)
-/// via <see cref="AdditiveLandSubtypeBinder"/> — the binder-chain entry point
-/// that <c>GameFacade.BindCardAbilities</c> calls for Land cards.
-///
-/// <para>The per-card <c>UrborgTombOfYawgmothFactory</c> /
-/// <c>YavimayaCradleOfGrowthFactory</c> only wire the
-/// <see cref="GrantLandSubtypeStaticEffect"/> on a test-only overload; lands
-/// are never routed through their factory in prod (see
-/// <see cref="FactoryRouting"/>), so without this binder the additive grant was
-/// silently dropped at the live table. These tests exercise the binder against
-/// the REAL oracle text from <see cref="EmbeddedCardRepository"/>, exactly as
-/// the production binder pipeline does.</para>
-/// </summary>
-public class AdditiveLandSubtypeBinderTests
+/// <summary>CR 305.6–7: the live land grant preserves existing types and mana, including on the source.</summary>
+public class AdditiveLandSubtypeInAGameTests
 {
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
-    private Majik.Core.Events.IEventBus _bus => _game.Services.EventBus;
     private ContinuousEffectsService _effects => _game.Services.Effects;
-    private Majik.Core.Services.ZoneService _zones => _game.Services.Zones;
-    private readonly EmbeddedCardRepository _repo = new();
+    private ZoneService _zones => _game.Services.Zones;
 
-    /// <summary>Build a bare Land shell from the repo entity and bind the
-    /// additive static the way the production pipeline does.</summary>
-    private Land BuildAndBind(string name)
-    {
-        var entity = _repo.GetByName(name);
-        entity.Should().NotBeNull($"{name} should exist in the embedded card pool");
-
-        var land = new Land(name,
-            supertypes: new[] { CardSupertype.Legendary },
-            subtypes: null);
-        land.SetOwner(_alice);
-        land.SetController(_alice);
-
-        var bound = AdditiveLandSubtypeBinder.Bind(land, entity!, _effects, _bus);
-        bound.Should().BeTrue($"{name}'s oracle text is an 'Each land is a [basic]' grant");
-        return land;
-    }
+    private Land BuildLand(string name) => (Land)_game.Game.CreateCard(_alice, name);
 
     // -----------------------------------------------------------------------
     // Urborg — "Each land is a Swamp in addition to its other land types."
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Urborg_BoundViaBinder_GrantsSwampAndBlackManaToEveryLand()
+    public void Urborg_GrantsSwampAndBlackManaToEveryLand()
     {
         // A basic Mountain already on the battlefield.
         var mountain = new Land("Mountain",
@@ -66,7 +34,7 @@ public class AdditiveLandSubtypeBinderTests
         OracleManaBinderBasic(mountain);
         _zones.MoveCard(mountain, ZoneType.Library, ZoneType.Battlefield, _alice);
 
-        var urborg = BuildAndBind("Urborg, Tomb of Yawgmoth");
+        var urborg = BuildLand("Urborg, Tomb of Yawgmoth");
         _zones.MoveCard(urborg, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         var subtypes = _effects.Compute(mountain).Subtypes;
@@ -79,9 +47,9 @@ public class AdditiveLandSubtypeBinderTests
     }
 
     [Fact]
-    public void Urborg_BoundViaBinder_SelfTapsForBlack()
+    public void Urborg_SelfTapsForBlack()
     {
-        var urborg = BuildAndBind("Urborg, Tomb of Yawgmoth");
+        var urborg = BuildLand("Urborg, Tomb of Yawgmoth");
         _zones.MoveCard(urborg, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         var abilities = EffectiveManaAbilities.For(urborg, _effects, _alice);
@@ -96,7 +64,7 @@ public class AdditiveLandSubtypeBinderTests
             new[] { CardSupertype.Basic }, new[] { CardSubtype.Mountain });
         _zones.MoveCard(mountain, ZoneType.Library, ZoneType.Battlefield, _alice);
 
-        var urborg = BuildAndBind("Urborg, Tomb of Yawgmoth");
+        var urborg = BuildLand("Urborg, Tomb of Yawgmoth");
         _zones.MoveCard(urborg, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         _effects.Compute(mountain).Subtypes.Should().Contain(CardSubtype.Swamp);
@@ -120,7 +88,7 @@ public class AdditiveLandSubtypeBinderTests
         OracleManaBinderBasic(swamp);
         _zones.MoveCard(swamp, ZoneType.Library, ZoneType.Battlefield, _alice);
 
-        var urborg = BuildAndBind("Urborg, Tomb of Yawgmoth");
+        var urborg = BuildLand("Urborg, Tomb of Yawgmoth");
         _zones.MoveCard(urborg, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         _effects.Compute(swamp).Subtypes.Should().Contain(CardSubtype.Swamp);
@@ -134,14 +102,14 @@ public class AdditiveLandSubtypeBinderTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Yavimaya_BoundViaBinder_GrantsForestAndGreenManaToEveryLand()
+    public void Yavimaya_GrantsForestAndGreenManaToEveryLand()
     {
         var mountain = new Land("Mountain",
             new[] { CardSupertype.Basic }, new[] { CardSubtype.Mountain });
         OracleManaBinderBasic(mountain);
         _zones.MoveCard(mountain, ZoneType.Library, ZoneType.Battlefield, _alice);
 
-        var yavimaya = BuildAndBind("Yavimaya, Cradle of Growth");
+        var yavimaya = BuildLand("Yavimaya, Cradle of Growth");
         _zones.MoveCard(yavimaya, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         var subtypes = _effects.Compute(mountain).Subtypes;
@@ -153,9 +121,9 @@ public class AdditiveLandSubtypeBinderTests
     }
 
     [Fact]
-    public void Yavimaya_BoundViaBinder_SelfTapsForGreen()
+    public void Yavimaya_SelfTapsForGreen()
     {
-        var yavimaya = BuildAndBind("Yavimaya, Cradle of Growth");
+        var yavimaya = BuildLand("Yavimaya, Cradle of Growth");
         _zones.MoveCard(yavimaya, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         var abilities = EffectiveManaAbilities.For(yavimaya, _effects, _alice);
@@ -168,17 +136,14 @@ public class AdditiveLandSubtypeBinderTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Bind_NonGrantLand_ReturnsFalse()
+    public void APrintedForestDoesNotGiveItsSubtypeToOtherLands()
     {
-        var entity = _repo.GetByName("Forest");
-        entity.Should().NotBeNull();
+        var mountain = (Land)_game.Place(_alice, "Mountain");
+        _game.Enter(_alice, "Forest");
 
-        var forest = new Land("Forest",
-            new[] { CardSupertype.Basic }, new[] { CardSubtype.Forest });
-        forest.SetOwner(_alice);
-
-        AdditiveLandSubtypeBinder.Bind(forest, entity!, _effects, _bus)
-            .Should().BeFalse("a basic Forest is not an 'Each land is a [basic]' grant");
+        _effects.Compute(mountain).Subtypes.Should().Equal(CardSubtype.Mountain);
+        EffectiveManaAbilities.For(mountain, _effects, _alice).Should().ContainSingle()
+            .Which.ManaGenerated.Red.Should().Be(1);
     }
 
     /// <summary>Give a basic land its printed tap-for-color mana ability so
