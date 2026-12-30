@@ -342,8 +342,9 @@
 # (ci-slow-legs.yml) has the runs GitHub starts after CI read too, by one more REST
 # call at most every 30 minutes, and they count as its scheduled runs. A loop (not --once, not --dry-run) on the default repository reads
 # for all of them with at most one REST call in 15 minutes (tools/pr-shepherd-scheduled.py:
-# the scheduled runs; the runs started by hand, while something is red; the log of a run
-# that just went red), so a red is said up to 45 minutes after the run ends. The
+# the scheduled runs; the runs started by hand, while something is red; and the logs
+# that confirm a failure or a slow-leg recovery), so a red is said up to 45 minutes
+# after the run ends. The
 # record is DIR/scheduled.json.
 # The same loop reads the client's scheduled runs (it has no checkout of the client, so
 # every workflow with a completed scheduled run there counts), with at most one REST
@@ -2033,7 +2034,8 @@ for pr in (node for page in prs for node in page['nodes']):
             changed_at = max((epoch(e['createdAt']) for e in pr['changes']['nodes']), default=0)
             if carried or (approved_at >= committed_at and approved_at > changed_at):
                 idle = now - max(approved_at, held_since, epoch(commit.get('pushedDate') or commit['committedDate']))
-                if idle >= max(quiet_after, APPROVED_HOLD_WAIT) and 'quiet-approved:%d:%s' % (num, sha) not in state:
+                if (not enqueued and idle >= max(quiet_after, APPROVED_HOLD_WAIT)
+                        and 'quiet-approved:%d:%s' % (num, sha) not in state):
                     reason = 'hold, approved head %s still waiting to land after %d min' % (short(sha), idle // 60)
                     out('PR', num, 'NEEDS-AGENT', reason, 'wake:quiet-approved', sha, reason, '0')
                 continue
@@ -2687,6 +2689,11 @@ for fields in json.loads(sys.argv[1]):
         fi
         [[ -s $log ]] || continue
         if runner_was_lost "$id" "${conclusions[$id]}" "${steps[$id]}" "$name" "$log"; then
+            # The guards leg has its own name inside the matrix job name.
+            if [[ $name == 'bot-server-gate (guards-'*')' ]]; then
+                name=${name#'bot-server-gate ('}
+                name=${name%)}
+            fi
             local key="$pr:$head:$identity"
             if grep -q "^runner-retried:$key " "$STATE" 2>/dev/null; then
                 state_put "runner-loss:$id"
@@ -2750,7 +2757,7 @@ runner_was_lost() {
         fi
         if grep -Eq "^($deadline)" <<<"$messages"; then return 1; fi
     fi
-    grep -aFq 'The runner has received a shutdown signal.' <<<"$text" ||
+    grep -aEq '^([^[:space:]]+ +)?(##\[error\])?The runner has received a shutdown signal\.' <<<"$text" ||
         [[ $conclusion == failure && $failed_step == false ]]
 }
 

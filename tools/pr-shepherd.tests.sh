@@ -418,7 +418,7 @@ gap_red() {
     local job=$1 conclusion=$2 suite=$3 sha=$4
     world '[{"n":746,"sha":"'"$sha"'","started":true,"labels":["hold"],"run_id":700,
              "suite_status":"'"$suite"'","comments":["<!-- review:approved '"$sha"' -->"],
-             "ci_runs":[[1,"FAILURE",700,[["core-tests (engine)","COMPLETED","'"$conclusion"'",0,"'"$job"'"],
+             "ci_runs":[[1,"FAILURE",700,[["bot-server-gate (guards-api-families-products)","COMPLETED","'"$conclusion"'",0,"'"$job"'"],
              ["build-test","COMPLETED","FAILURE"]],"CI",".github/workflows/ci.yml","pull_request"]],
              "contexts":[["dco","COMPLETED","SUCCESS"],["client-contract","COMPLETED","SUCCESS"]]}]'
 }
@@ -434,17 +434,17 @@ gap_loss() {
     gap_red 801 FAILURE COMPLETED "$sha"
     loop 2
     check "runner loss: rerun failed jobs once after completion" test "$(count_calls 'POST repos/Majik-Gaming/majik/actions/runs/700/rerun-failed-jobs')" == 1
-    check "runner loss: say which job lost its machine" test "$(event_count 'RERUN 746 core-tests (engine) lost its machine')" == 1
+    check "runner loss: say which job lost its machine" test "$(event_count 'RERUN 746 guards-api-families-products lost its machine')" == 1
     loop 1
     check "runner loss: a restart does not repeat the same attempt" test "$(count_calls 'POST repos/Majik-Gaming/majik/actions/runs/700/rerun-failed-jobs')" == 1
     check "runner loss: old attempt is not reported as a second loss" test "$(event_count 'WAKE 746 NEEDS-AGENT: ')" == 0
     gap_job 802 runner-shutdown false
     gap_red 802 FAILURE COMPLETED "$sha"
     loop 2
-    check "runner loss: a second loss is reported once" test "$(event_count 'WAKE 746 NEEDS-AGENT: core-tests (engine) lost its machine again')" == 1
+    check "runner loss: a second loss is reported once" test "$(event_count 'WAKE 746 NEEDS-AGENT: guards-api-families-products lost its machine again')" == 1
     check "runner loss: a second loss does not rerun a job" test "$(count_calls 'POST repos/Majik-Gaming/majik/actions/runs/700/rerun-failed-jobs')" == 1
     world '[{"n":746,"sha":"'"$sha"'","started":true,"labels":["hold"],
-             "comments":["<!-- review:approved '"$sha"' -->"],"contexts":'"${CI_GREEN%]}"',["client-contract","COMPLETED","SUCCESS"]]}]'
+             "comments":["<!-- review:approved '"$sha"' -->"],"contexts":'"${CI_GREEN%]}"',["client-contract","COMPLETED","SUCCESS"],["bot-server-gate (guards-api-families-products)","COMPLETED","SUCCESS"]]}]'
     loop 1
     check "runner loss: the green retry can enqueue the original approved head" called "pr merge 746 -R Majik-Gaming/majik --squash --auto --match-head-commit $sha"
 
@@ -474,7 +474,7 @@ gap_loss() {
     gap_red 805 FAILURE COMPLETED "$sha"
     loop 1
     check "runner loss: a failed job with no failed step can retry without the shutdown message" \
-        test "$(event_count 'RERUN 746 core-tests (engine) lost its machine')" == 1
+        test "$(event_count 'RERUN 746 guards-api-families-products lost its machine')" == 1
     gap_job 806 runner-shutdown true cancelled
     gap_red 806 CANCELLED COMPLETED bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
     loop 1
@@ -623,6 +623,41 @@ p.write_text(json.dumps(state), encoding="utf-8")' "$record" "$id"
             4) check "slow report: a job can cross 70% again" grep -q 'job A.*8m00s.*80%' <<<"$result"
                check "slow report: another new crossing does not repeat job B" test "${result/job B/}" == "$result" ;;
         esac
+    done
+
+    # A successful dry run still reports the same over-budget jobs. It does
+    # not re-arm their alerts. A later, genuinely empty report does.
+    local previous="$T/slow-log" recovery
+    for id in 5 6; do
+        "$PY" -c 'from pathlib import Path
+import json, sys
+p = Path(sys.argv[1])
+s = json.loads(p.read_text(encoding="utf-8"))
+run, now = map(int, sys.argv[2:])
+s["green"]["ci-slow-legs.yml"] = {"id": run, "created": str(run), "conclusion": "success",
+                               "url": f"https://github.com/Majik-Gaming/majik/actions/runs/{run}"}
+s["after"]["ci-slow-legs.yml"] = now
+s["last_call"] = 0
+p.write_text(json.dumps(s), encoding="utf-8")' "$record" "$id" "$NOW"
+        recovery=$("$PY" -I "$here/pr-shepherd-scheduled.py" plan "$record" "$NOW" "$folder")
+        check "slow report: inspect the possible recovery of run $id within the normal read budget" \
+            test "$recovery" == "logs $id ci-slow-legs.yml"
+        if [[ $id == 6 ]]; then
+            previous=$T/slow-green-log
+            "$PY" -c 'import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    z.writestr("0_report.txt", "Slowest green run of each leg among the last 10 green CI runs on main.\n"
+               "Legs over 70% on 3 or more branches among the last 20 completed pull request runs.\n"
+               "None.\nLegs over 70% of their limit: none.\n")' "$previous"
+        fi
+        result=$("$PY" -I "$here/pr-shepherd-scheduled.py" apply "$record" "$record.next" "$folder" Majik-Gaming/majik logs "$previous" ci-slow-legs.yml)
+        mv "$record.next" "$record"
+        if [[ $id == 5 ]]; then
+            check "slow report: a successful preview with slow jobs is not a recovery" test -z "$result"
+        else
+            check "slow report: a report with no slow jobs is a recovery" \
+                test "$result" == 'SCHEDULED-OK ci-slow-legs.yml https://github.com/Majik-Gaming/majik/actions/runs/6'
+        fi
     done
 }
 
@@ -3192,16 +3227,16 @@ route_samples=( Majik.Core/Stack/Stack.cs Majik.Core/Game/Casting/CastPipeline.c
 # its file. The cases share the fixture setup and the watcher startup.
 fresh
 route_specs=
-for i in "\${!route_samples[@]}"; do
-    route_specs+=\${route_specs:+,}'{"n":'"$((2200 + i))"',"draft":true,"contexts":'"$CI_GREEN"'}'
+for i in "${!route_samples[@]}"; do
+    route_specs+=${route_specs:+,}'{"n":'"$((2200 + i))"',"draft":true,"contexts":'"$CI_GREEN"'}'
 done
 world "[$route_specs]"
-for i in "\${!route_samples[@]}"; do
-    described "$((2200 + i))" "" "" "\${route_samples[i]}"
+for i in "${!route_samples[@]}"; do
+    described "$((2200 + i))" "" "" "${route_samples[i]}"
 done
 shep --once
-for i in "\${!route_samples[@]}"; do
-    path=\${route_samples[i]}
+for i in "${!route_samples[@]}"; do
+    path=${route_samples[i]}
     check "architect: $path" ready_has "$((2200 + i))" "route architect ("
 done
 route_of 223 Majik.Core/CardData/Catalog/rows.tsv Majik.Core/CardText/Families/EquipFamily.cs \
@@ -3661,7 +3696,7 @@ check "a green remote job does not hide a red required check" no_merge
 # Running, missing or unreadable checks are waits, not decisions: no merge, no event.
 for ctx in "$CI_RUNNING" '[]' "$CI_NO_BUILD_TEST" "$SIDE_ONLY"; do
     fresh
-    world "$(apr 307 '"contexts":'"$ctx")"
+    world "$(apr 307 '"contexts":'"$ctx"',"comments":[["'"$(approved_body "$(sha_of 307)")"'",3600,3600]]')"
     loop 2
     check "checks not finished ($ctx): nothing enqueued" no_merge
     check "and no event" test -z "$(events)"
@@ -5622,7 +5657,7 @@ for runs in "$CI_PASSED,$LINT_RED,$LINT_GREEN" "$LINT_GREEN,$LINT_RED,$CI_PASSED
     shep --once
     check "another workflow's green job does not hide a red one of the same name" has "checks failed on the approved head: lint"
     check "so the approved head is not enqueued" no_merge
-    check "the poll reads each run's workflow" grep -qF 'workflowRun { runNumber event workflow { name resourcePath } }' "$FAKE_GH/queries"
+    check "the poll reads each run's workflow" grep -qF 'workflowRun { url runNumber event workflow { name resourcePath } }' "$FAKE_GH/queries"
 done
 
 # Two attempts with the same times: the failed one counts, whichever the list has first.

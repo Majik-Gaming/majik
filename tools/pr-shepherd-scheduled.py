@@ -50,7 +50,8 @@ NO_ANSWER = re.compile(r'HTTP (?:429|50[0-4])|API rate limit exceeded|secondary 
 
 def read_state(path):
     state = {'last_call': 0, 'last_list': '', 'dispatch_at': 0, 'fails': 0, 'after': {},
-             'scheduled': {}, 'green': {}, 'new': {}, 'reported': {}, 'slow_jobs': []}
+             'scheduled': {}, 'green': {}, 'new': {}, 'reported': {},
+             'slow_jobs': [], 'slow_green_checked': 0}
     try:
         with open(path, encoding='utf-8') as f:
             state.update(json.load(f))
@@ -136,6 +137,15 @@ def candidates(state, workflows, folder):
     return found
 
 
+def slow_recovery(state, folder):
+    if folder == ELSEWHERE or SLOW_REPORT not in state['reported']:
+        return None
+    run = latest(state, SLOW_REPORT)
+    if run and run['conclusion'] == 'success' and run['id'] != state['slow_green_checked']:
+        return run
+    return None
+
+
 def plan(state_path, now, folder):
     state = read_state(state_path)
     now = int(now)
@@ -151,9 +161,12 @@ def plan(state_path, now, folder):
         return
     waiting = candidates(state, workflows, folder)
     confirmed = [w for w in waiting if w in state['new'] and state['dispatch_at'] > state['new'][w]['at']]
+    recovery = slow_recovery(state, folder) if SLOW_REPORT in workflows else None
     if confirmed:
         run = state['scheduled'][confirmed[0]]
         what = 'logs %d %s' % (run['id'], confirmed[0])
+    elif recovery:
+        what = 'logs %d %s' % (recovery['id'], SLOW_REPORT)
     elif waiting or (state['last_list'] == 'schedule'
                      and any(is_red(state, w) for w in workflows if w in state['reported'])):
         what = 'list workflow_dispatch'
@@ -184,7 +197,7 @@ def job_logs(answer):
         with zipfile.ZipFile(answer) as archive:
             # The root files are the whole log of each job.
             return [archive.read(n).decode('utf-8', 'replace') for n in archive.namelist() if '/' not in n]
-    except (OSError, zipfile.BadZipFile, RuntimeError, NotImplementedError):
+    except Exception:  # A damaged log must not suppress the red event.
         return []
 
 def unreadable(jobs):
@@ -284,13 +297,22 @@ def apply(state_path, new_path, folder, repo, what, answer, workflow=None):
         if slow is not None:
             state['slow_jobs'] = sorted(slow)
         state['reported'][workflow] = {'id': run['id'], 'cause': cause, 'url': run['url']}
+    recovery = slow_recovery(state, folder) if what == 'logs' and workflow == SLOW_REPORT else None
+    if recovery:
+        # A preview can succeed even while the report still names slow jobs.
+        # Confirm an empty report before allowing those jobs to wake again.
+        state['slow_green_checked'] = recovery['id']
+        if slow_jobs(job_logs(answer)) == {}:
+            print('SCHEDULED-OK %s %s' % (SLOW_REPORT, recovery['url']))
+            del state['reported'][SLOW_REPORT]
+            state['slow_jobs'] = []
     for name in sorted(state['reported']):
+        if name == SLOW_REPORT and folder != ELSEWHERE:
+            continue
         run = latest(state, name)
         if run and run['conclusion'] == 'success':
             print('SCHEDULED-OK %s%s %s' % (named, name, run['url']))
             del state['reported'][name]
-            if folder != ELSEWHERE and name == SLOW_REPORT:
-                state['slow_jobs'] = []
     waiting = candidates(state, workflows, folder)
     state['new'] = {w: state['new'][w] if w in state['new'] and state['new'][w]['id'] == state['scheduled'][w]['id']
                     else {'id': state['scheduled'][w]['id'], 'at': now} for w in waiting}
