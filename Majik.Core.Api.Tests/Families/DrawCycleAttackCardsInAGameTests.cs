@@ -108,6 +108,47 @@ public sealed class DrawCycleAttackCardsInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task Aurelia_UntapsOnlyYoursAndAddsOneCombatEachTurn(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var aurelia = (Creature)game.Place(you, "Aurelia, the Warleader");
+        var yours = (Creature)game.Place(you, "Grizzly Bears");
+        var theirs = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        aurelia.ClearSummoningSickness();
+        game.SetTurn(you);
+        yours.Tap();
+        theirs.Tap();
+        var looked = false;
+        game.Script(you).QueueAttackers(Attack(game, "Aurelia, the Warleader"));
+        game.Script(you).QueueAttackers(Attack(game, "Aurelia, the Warleader"));
+        // The first priority of the combat has the trigger waiting; the next one comes once it has resolved.
+        game.Script(you).QueuePriorityAt(StepStateType.DeclareAttackers, _ => PriorityAction.Pass);
+        game.Script(you).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            Assert.False(yours.IsTapped);
+            Assert.True(theirs.IsTapped);
+            looked = true;
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(you);
+
+        // The added combat's attack is not the first of the turn, so it adds none.
+        Assert.True(looked);
+        Assert.Equal(2, game.Services.TurnState.CombatPhasesThisTurn);
+
+        game.Script(you).QueueAttackers(Attack(game, "Aurelia, the Warleader"));
+        game.Script(you).QueueAttackers(Attack(game, "Aurelia, the Warleader"));
+
+        await game.RunTurnAsync(you, turn: 3);
+
+        Assert.Equal(2, game.Services.TurnState.CombatPhasesThisTurn);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task Aurelia_OneThatReturnsAttacksForTheFirstTimeAgain(int seats)
     {
         using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);

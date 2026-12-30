@@ -136,6 +136,10 @@ internal static class GeneratedDataReview
         (EffectDef.DealDamage, nameof(EffectDef.DealDamage.PrintedSource)) =>
             text == SelfReference.Mark || Source(row, text, scope, token),
         (ConditionDef.SourceEnteredThisTurn, nameof(ConditionDef.SourceEnteredThisTurn.Subject)) => Source(row, text, scope, token),
+        // A linked "when you do" prints the instruction the card itself prints.
+        (TriggerDef.Reflexive, nameof(TriggerDef.Reflexive.Instruction)) =>
+            PrintedLines.Of(row).Any(line => line.Text.Contains(text, StringComparison.Ordinal)),
+        (TriggerDef.BecomesTapped, nameof(TriggerDef.BecomesTapped.Attached)) => IsHostReference(text),
         (CostDef.PutCounters { Recipient: CounterRecipient.ControlledCreature } put, "PrintedReference") =>
             AdditionalCostSentence.Find(row.OracleText) is { } clause && CastCostRows.ReadRequired(clause).Contains(put),
         (TriggerDef or Affected.ThisObject or CopiedObject.ThisObject or ConditionDef.SelfHasFewerCounters

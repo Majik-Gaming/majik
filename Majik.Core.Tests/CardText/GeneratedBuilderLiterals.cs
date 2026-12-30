@@ -25,7 +25,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, ProtectionQualityText, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, KeywordFamilySequence, KeywordFamily, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
         CardMana, ManaCost, FixedManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
-        HeldSubject, PrintedFilterName, ExileDurationSource,
+        HeldSubject, PrintedFilterName, ExileDurationSource, PrintedClause, HostReference,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -82,9 +82,14 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(EffectDef.BecomeCreatureForm),
             (nameof(EffectDef.BecomeCreatureForm.PrintedReference), Rule.Source),
             (nameof(EffectDef.BecomeCreatureForm.Keyword), Rule.PlainKeyword)),
+        Constructor(typeof(TriggerDef.Reflexive), nameof(TriggerDef.Reflexive.Instruction), Rule.PrintedClause),
     }.Concat(TriggerProduct.Events.OfType<WatchedTriggerEventRow>()
         .Where(row => row.SourceReferenceParameter is not null)
-        .Select(row => Constructor(row.TriggerType, row.SourceReferenceParameter!, Rule.Source)))
+        .Select(row => row.TriggerType == typeof(TriggerDef.BecomesTapped)
+            // An Aura's or Equipment's form also names its host.
+            ? Constructor(row.TriggerType, (row.SourceReferenceParameter!, Rule.Source),
+                (nameof(TriggerDef.BecomesTapped.Attached), Rule.HostReference))
+            : Constructor(row.TriggerType, row.SourceReferenceParameter!, Rule.Source)))
         .SelectMany(entry => Names(entry.Owner).Select(name => (name, entry.Calls)))
         .ToFrozenDictionary(entry => entry.name, entry => entry.Calls, StringComparer.Ordinal);
 
@@ -177,10 +182,15 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.FixedManaCost => IsManaCost(value) && ManaCostFamily.IsFixedCost(value),
             Rule.ManaOutput => IsProducedMana(value),
             Rule.PrintedTokenName => IsPrintedTokenName(CardAt(literal), value),
+            Rule.PrintedClause => CardAt(literal)?.OracleText?.Contains(value, StringComparison.Ordinal) == true,
+            Rule.HostReference => IsHostReference(value),
             Rule.VoteWord => IsPrintedVoteWord(CardAt(literal), value),
             _ => false,
         };
     }
+
+    internal static bool IsHostReference(string value) => value == "equipped creature"
+        || value.StartsWith("enchanted ", StringComparison.Ordinal) && PermanentNoun.Parse(value["enchanted ".Length..]) is not null;
 
     private static bool HeldNoun(string value) =>
         value.StartsWith("that ", StringComparison.Ordinal) && PermanentNoun.Parse(value["that ".Length..]) is not null
