@@ -5,6 +5,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -26,6 +27,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>When the costs of a simple activation are paid and what may happen around it, with the printed cards
 /// (CR 602.2b, 601.2g, 601.2h, 603.3, 302.6, 701.21a).</summary>
 [Trait("Category", "Guard")]
+[OwnCardRows("Checks activation timing, the state before resolution and replay of an ability already on the stack.")]
 public sealed class SimpleActivationTimingTests
 {
     private const string Market = "High Market";
