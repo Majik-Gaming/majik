@@ -1,0 +1,6 @@
+card	line	proved by	text
+Deep-Slumber Titan	hash	09b86a130723eb13	
+Deep-Slumber Titan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Giant Warrior 7/7
+Deep-Slumber Titan	1	family:enters-tapped(this)	This creature enters tapped.
+Deep-Slumber Titan	2	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Deep-Slumber Titan	3	family:triggered(watched-event;Whenever ~ is dealt damage^ untap it.)	Whenever this creature is dealt damage, untap it.

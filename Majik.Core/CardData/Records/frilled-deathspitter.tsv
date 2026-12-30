@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frilled Deathspitter	hash	0bc8fc48650d030f	
+Frilled Deathspitter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dinosaur 3/2
+Frilled Deathspitter	1	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ it deals 2 damage to target opponent or planeswalker.)	Enrage — Whenever this creature is dealt damage, it deals 2 damage to target opponent or planeswalker.

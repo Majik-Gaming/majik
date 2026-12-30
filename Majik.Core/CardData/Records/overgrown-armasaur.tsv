@@ -1,0 +1,4 @@
+card	line	proved by	text
+Overgrown Armasaur	hash	74fb664f180e9fbe	
+Overgrown Armasaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Dinosaur 4/4
+Overgrown Armasaur	1	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ create a 1/1 green Saproling creature token.)	Enrage — Whenever this creature is dealt damage, create a 1/1 green Saproling creature token.

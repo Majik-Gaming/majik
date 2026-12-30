@@ -75,6 +75,9 @@ public abstract partial record EffectDef
         internal override double OpenHitReward => Count is QuantityDef.Fixed cards
             ? cards.Value * (CreatureSacrificeActivationPolicy.PointsPerCard / 2d) : 0;
 
+        internal override double SurvivingSourceDamageReward(Player controller) => Count is QuantityDef.Fixed count
+            && controller.Zones.Library.Count > count.Value ? OpenHitReward : 0;
+
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder)
         {
             var count = Count is QuantityDef.SacrificedPower ? fodder.GetEffectivePower() : Count.Evaluate(context);

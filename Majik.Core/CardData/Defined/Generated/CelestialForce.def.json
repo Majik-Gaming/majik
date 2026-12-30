@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "CelestialForce", "name": "Celestial Force",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}{W}{W}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 7, "toughness": 7
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EachUpkeep",
+      "effect": {"$type": "GainLife", "amount": 3}
+    }]
+  }]}
+}

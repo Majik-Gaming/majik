@@ -73,7 +73,7 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
         {
             Assert.Equal(Number(words) * firings * multiplier, Count(yours));
             Assert.All(opponents, creature => Assert.Equal(0, Count(creature)));
-            if (words == OtherCreatures || targets) Assert.Equal(0, Count(source));
+            if (words.Contains("each other creature", StringComparison.Ordinal) || targets) Assert.Equal(0, Count(source));
         };
     }
 

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CopperTablet", "name": "Copper Tablet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachUpkeep", "namesEachPlayer": true},
+      "effect": {"$type": "DealDamage", "amount": 1, "recipient": "TriggeringPlayer",
+        "printedSource": "this artifact"
+      }
+    }]
+  }]}
+}
