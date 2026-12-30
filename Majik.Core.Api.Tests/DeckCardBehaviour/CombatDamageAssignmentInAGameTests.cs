@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
@@ -21,6 +22,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// not lower it). Alice attacks in her turn; Bob blocks.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("the rows name attackers, and show how their damage is divided, not what their lines do")]
 public sealed class CombatDamageAssignmentInAGameTests
 {
     private sealed record Seen(string Source, string Target, int Amount);

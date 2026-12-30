@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -15,6 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// "Whenever [a player] casts a spell ..." with a mana value or a color to meet (CR 202.3, 601.2i, 603.2), and the counter,
 /// damage, life and draw that follow. The mana value and the number of counters are asked as the spell is cast.
 /// </summary>
+[OwnCardRows("the rows name the spells cast at one card and show which of them its trigger answers")]
 public sealed class SpellCastValueTriggersInAGameTests
 {
     private const string Chalice = "Chalice of the Void";
