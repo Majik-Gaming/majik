@@ -1667,6 +1667,8 @@ internal static partial class TriggeredLineGames
         if (words.Own is ExileGraveyardCardsEffectGame buried)
             buried.Check(game, you, words, moment.Named, moment.Snap.Seats, snap.Seats, firings);
         else if (words.Own is not null) { CompareOwn(game, you, words, moment, snap, firings, sacrificed); return; }
+        // CR 118.12: a chosen target is still untouched when the required payment cannot be made.
+        if (firings == 0) moment = moment with { Named = [] };
         // CR 603.5: "you may" is asked, and a line without it asks nothing.
         if (words.Destroys || words.Returns || words.Blinks is not null)
             game.Script(you).YesNoAsked.Any().Should().Be(words.Optional && !words.NothingToAsk, "'you may' is asked and only then");
