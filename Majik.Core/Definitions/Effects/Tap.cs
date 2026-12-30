@@ -28,12 +28,8 @@ public abstract partial record EffectDef
 
         // CR 603.5: "you may" is asked as the ability resolves.
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
-            Who switch
-            {
-                Affected.ThisObject { PrintedReference: { } source } => "tap " + source,
-                Affected.Target when targets is [var target] => "tap " + target.Description,
-                _ => null,
-            };
+            Who is Affected.ThisObject self ? "tap " + (self.PrintedReference ?? "this permanent")
+                : Who is Affected.Target && targets is [var target] ? "tap " + target.Description : null;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who ? $"new EffectDef.Tap({who})" : null;
