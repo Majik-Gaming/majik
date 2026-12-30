@@ -64,6 +64,24 @@ public sealed class StepsOnOneTargetInAGameTests
         bear.HasEffectiveKeyword("Hexproof").Should().BeFalse();
     }
 
+    // CR 122.1, 514.2: the counter stays; both keywords end with the turn.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TakeUpTheShieldsCounterStaysWhenItsKeywordsEnd(int seats)
+    {
+        using var game = Seats(seats);
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        await ScenarioKit.Cast(game, game.Alice, "Take Up the Shield", "1W", bear);
+        await game.ResolveAsync();
+
+        Stats(bear).Should().Be((3, 3));
+        (bear.HasEffectiveKeyword("Lifelink"), bear.HasEffectiveKeyword("Indestructible")).Should().Be((true, true));
+        game.Services.Effects.ExpireEndOfTurn();
+        (bear.HasEffectiveKeyword("Lifelink"), bear.HasEffectiveKeyword("Indestructible")).Should().Be((false, false));
+        Stats(bear).Should().Be((3, 3));
+    }
+
     // CR 107.3a, 608.2c, 613.4c: one object may be both the target and the source.
     [Theory]
     [InlineData(2, 0)]
