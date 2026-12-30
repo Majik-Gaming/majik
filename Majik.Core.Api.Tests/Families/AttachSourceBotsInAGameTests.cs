@@ -118,12 +118,11 @@ public sealed class AttachSourceBotsInAGameTests
         Assert.Same(strong, equipment.AttachedTo);
         Assert.Equal(mandatory ? 1 : 0, spends.Count);
 
-        if (mandatory) return;
         var equal = (Permanent)await game.EnterAsync(game.Alice, "Craw Wurm");
         equal.HasSummoningSickness = strong.HasSummoningSickness;
         await game.ResolveAsync();
-        Assert.Same(strong, equipment.AttachedTo);
-        Assert.Empty(spends);
+        Assert.Same(mandatory ? equal : strong, equipment.AttachedTo);
+        Assert.Equal(mandatory ? 1 : 0, spends.Count);
     }
 
     [Theory]

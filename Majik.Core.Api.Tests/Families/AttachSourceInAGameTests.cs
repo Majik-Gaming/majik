@@ -27,11 +27,11 @@ public sealed class AttachSourceInAGameTests
     {
         var card = EmbeddedCardRepository.Shared.GetByName("Bespoke Battlegarb")!;
         var reading = Assert.Single(PrintedLines.Of(card).Select(line => new TriggeredLineFamily().Read(card, line))
-            .OfType<LineReading>().Where(line => line.Parameters.Contains("Celebration", StringComparison.Ordinal)));
+            .OfType<LineReading>(), line => line.Parameters.Contains("Celebration", StringComparison.Ordinal));
         var runner = ProofRunner.For(new TriggeredLineProof());
         await runner.Baseline(reading);
-        var mutant = Assert.Single(runner.Mutations(reading).OfType<LineReading>().Where(line =>
-            line.Parameters.Contains("target creature an opponent controls", StringComparison.Ordinal)));
+        var mutant = Assert.Single(runner.Mutations(reading).OfType<LineReading>(), line =>
+            line.Parameters.Contains("target creature an opponent controls", StringComparison.Ordinal));
         Assert.True(await runner.Kills(reading, mutant));
     }
 
