@@ -9,7 +9,7 @@ public abstract partial record ConditionDef
 {
     /// <summary>CR 400.7, 603.4, 608.2a. The source must still be the very object that triggered.
     /// For a player's own zone, "your" is the firing's controller (CR 109.5, 400.3).</summary>
-    internal sealed record SourceInZone(ZoneType Zone) : ConditionDef
+    public sealed record SourceInZone(ZoneType Zone) : ConditionDef
     {
         internal override bool AsksTheSource => true;
 

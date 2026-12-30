@@ -53,6 +53,8 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         frame is { RequiredAnchor: null }
         && !KickedEntryTokenFamily.Owns(frame)
         && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.FunctionsIn
+        && (on.FunctionsIn != Zones.ZoneType.Graveyard || frame.When is not TriggerDef.ObjectLeaves
+            || frame.If is ConditionDef.SourceInZone { Zone: Zones.ZoneType.Graveyard })
         && (frame.If is null || TriggerProduct.Asks(on, frame.When, frame.If))
         && TriggerProduct.InstructionFor(frame) is { } then
         && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If)

@@ -1,7 +1,9 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Zones;
 using Majik.Core.Keywords;
 using Majik.Core.Payments;
 using Majik.Core.Simulation;
@@ -58,7 +60,7 @@ public static class WardPricePolicy
             if (OpposingPermanent(candidates[i], self) is not { } permanent) continue;
             var abilities = permanent.Abilities;
             for (var j = 0; j < abilities.Count; j++)
-                if (Price(abilities[j]) is not null) return true;
+                if (Price(abilities[j]) is not null || AsksForDiscard(abilities[j])) return true;
         }
         return false;
     }
@@ -69,6 +71,15 @@ public static class WardPricePolicy
 
     private static ManaCost? Price(IAbility ability) => ability is TriggeredAbility
         { Program: TriggerProgram.WardProgram { Payment: WardTriggerWiring.WardPayment.Mana, Mana: { } price } } ? price : null;
+
+    private static bool AsksForDiscard(IAbility ability) => ability is TriggeredAbility
+    {
+        Definition:
+        {
+            When: TriggerDef.BecomesTarget { Who: TriggerPlayer.AnOpponent, Self: not null, SpellOnly: true },
+            Effect: EffectDef.CounterTriggeringCast { TargetingSpell: true, UnlessControllerDiscards: true },
+        },
+    };
 
     /// <summary>Whether a cast leaves the mana for the wards waiting to resolve against the bot's own spells and abilities.</summary>
     internal static bool LeavesWhatIsOwed(GameContext game, ICard card, IAlternativeCost? alternative,
@@ -115,10 +126,11 @@ public static class WardPricePolicy
         private readonly ICard? _spell;
         private readonly ManaCost _reserved;
         private readonly bool _uncounterable;
+        private readonly int _spareCards;
         private ManaAvailability? _mana;
 
-        private Toll(Player self, ICard? spell, ManaCost reserved, bool uncounterable) =>
-            (_self, _spell, _reserved, _uncounterable) = (self, spell, reserved, uncounterable);
+        private Toll(Player self, ICard? spell, ManaCost reserved, bool uncounterable, int spareCards = 0) =>
+            (_self, _spell, _reserved, _uncounterable, _spareCards) = (self, spell, reserved, uncounterable, spareCards);
 
         internal static Toll ForAbility(GameContext game) => new(game.Self, null, Owed(game), uncounterable: false);
 
@@ -127,15 +139,33 @@ public static class WardPricePolicy
             new(game.Self, card,
                 Owed(game).Combine(withoutPayingManaCost ? ManaCost.Zero : PriceOf(game, card, alternative, additional)),
                 card is Card { PendingCastUncounterable: true }
-                    || card.Abilities.OfType<KeywordAbility>().Any(KeywordMarkers.IsUncounterable));
+                    || card.Abilities.OfType<KeywordAbility>().Any(KeywordMarkers.IsUncounterable),
+                SpareCards(game, card, additional));
+
+        private static int SpareCards(GameContext game, ICard card, IReadOnlyList<IAdditionalCost>? additional)
+        {
+            var spare = game.Self.Zones.Hand.Count - (card.Zone == ZoneType.Hand ? 1 : 0);
+            if (additional is not null)
+                foreach (var price in additional)
+                    if (price is IChooseCardToDiscardCost) spare--;
+                    else if (price is DiscardCardsAdditionalCost many) spare -= many.Count;
+            if (spare <= 0 || game.Stack.IsEmpty) return spare;
+            foreach (var entry in game.Stack.GetAll())
+                if (StackEntry.Unwrap(entry) is TriggeredAbility { Firing.TargetingEntry: Spells.ISpell named } trigger
+                    && ReferenceEquals(named.Controller, game.Self) && game.Stack.Contains(named)
+                    && TargetPoolDefaults.IsCounterable(named) && AsksForDiscard(trigger)) spare--;
+            return spare;
+        }
 
         internal bool IsOutOfReach(object candidate)
         {
             if (_uncounterable || OpposingPermanent(candidate, _self) is not { } permanent) return false;
             var needed = _reserved;
             var warded = false;
+            var spare = _spareCards;
             foreach (var ability in permanent.Abilities)
             {
+                if (_spell is not null && AsksForDiscard(ability) && --spare < 0) return true;
                 if (Price(ability) is not { } price) continue;
                 if (!PaymentOfferPolicy.KeepsFromCounter(price.CheapestTotal, _spell)) return true;
                 needed = needed.Combine(price);

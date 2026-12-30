@@ -9,8 +9,8 @@ namespace Majik.Core.CardText.Families;
 /// leaves the battlefield]", "Whenever one or more [other] [permanents] [you control] [die | ...]" and "When[ever]
 /// [enchanted|equipped] creature [dies | leaves the battlefield]" (CR 700.4, 603.6c, 603.10a, 603.2c). The permanent is read by
 /// <see cref="PermanentPhrase"/>, with the words a departing permanent is asked (its counters and toughness), and the host by
-/// the family of <see cref="Affected.AttachedHost"/>; this family reads only what is around them. "Your graveyard" asks the
-/// card's owner, which the record does not carry, and is not read.
+/// the family of <see cref="Affected.AttachedHost"/>; this family reads only what is around them. "Your graveyard" and
+/// "an opponent's graveyard" ask the departing card's owner (CR 400.3).
 /// </summary>
 public sealed class ObjectLeavesTriggerFamily : INodeFamily<TriggerDef.ObjectLeaves>
 {
@@ -34,6 +34,9 @@ public sealed class ObjectLeavesTriggerFamily : INodeFamily<TriggerDef.ObjectLea
         if (!saysWhen && !text.StartsWith(Whenever, StringComparison.Ordinal)) return null;
         var rest = text[(saysWhen ? When.Length : Whenever.Length)..];
 
+        if (rest.EndsWith(" graveyard from the battlefield", StringComparison.Ordinal)
+            && ReadGraveyardDestination(rest, phrase, saysWhen) is { } destination) return destination;
+
         var plural = rest.StartsWith(ObjectLeavesWords.OneOrMore, StringComparison.Ordinal);
         if (plural) rest = rest[ObjectLeavesWords.OneOrMore.Length..];
         foreach (var to in Enum.GetValues<DepartureEvent>())
@@ -48,6 +51,20 @@ public sealed class ObjectLeavesTriggerFamily : INodeFamily<TriggerDef.ObjectLea
                     : null;
             if (saysWhen) return null;
             return plural ? ReadGroup(subject, to, phrase) : ReadOne(subject, to, phrase);
+        }
+
+        return null;
+    }
+
+    private static TriggerDef.ObjectLeaves? ReadGraveyardDestination(string rest, Phrase phrase, bool saysWhen)
+    {
+        const DepartureEvent to = DepartureEvent.PutIntoGraveyard;
+        foreach (var whose in new[] { TriggerPlayer.You, TriggerPlayer.AnOpponent })
+        {
+            var verb = ObjectLeavesWords.Verb(to, plural: false, whose);
+            if (!rest.EndsWith(verb, StringComparison.Ordinal)) continue;
+            return ReadOne(rest[..^verb.Length], to, phrase) is { } read
+                ? read with { GraveyardOf = whose, SaysWhen = saysWhen } : null;
         }
 
         return null;
@@ -134,7 +151,7 @@ internal static class ObjectLeavesWords
                     PrintedReference: null, What: ObjectFilter.HasCardType { Type: CardType.Creature } }
                 ? (host.Attachment == Attachment.Enchanted ? EnchantedCreature : EquippedCreature) + verb
                 : null;
-        if (trigger.SaysWhen) return null;
+        if (trigger.SaysWhen && trigger.GraveyardOf is null) return null;
         var noun = PermanentPhrase.Print(
             new PermanentPhrase(trigger.What, trigger.Whose, trigger.Another && !trigger.OneOrMore), trigger.OneOrMore,
             departure: trigger.To != DepartureEvent.ReturnsToHand, either: true);

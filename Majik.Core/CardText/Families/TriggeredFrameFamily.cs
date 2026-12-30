@@ -102,7 +102,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
         if (found is not { } result || limited && !result.Node.When.SupportsOnceEachTurn) return null;
         foreach (var target in result.Targets) grammar.DeclareTarget(target);
-        return limited ? result.Node with { OnceEachTurn = true } : result.Node;
+        return limited || result.Node.When is TriggerDef.BecomesTarget { FirstEachTurn: true }
+            ? result.Node with { OnceEachTurn = true } : result.Node;
     }
 
     /// <summary>The word before a dash is a keyword that says when the ability works or is used, not an ability word or a
@@ -172,6 +173,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // These events have no older owners. An entry has several, asked first.
         if (TriggerProduct.WatchedOnly(trigger) is not null
             || trigger is TriggerDef.ObjectLeaves or TriggerDef.ObjectAttacks { Host: not null }
+                or TriggerDef.BecomesTarget { Self: not null }
                 or TriggerDef.AttachedCreatureHitsAPlayer)
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)
@@ -361,7 +363,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var intervening = node.If is null ? "" : IfWord + SliceInfo.Lower(renderer.Render(NodeKind.Condition, node.If)) + Comma;
         var optional = node.Optional ? MayWords : "";
         var stop = effect.EndsWith('"') ? "" : ".";
-        var limit = node.OnceEachTurn ? OnceEachTurn : "";
+        var limit = node.OnceEachTurn && node.When is not TriggerDef.BecomesTarget { FirstEachTurn: true } ? OnceEachTurn : "";
         return $"{word}{renderer.Render(NodeKind.Trigger, node.When)}{Comma}{intervening}{optional}{effect}{stop}{limit}";
     }
 }

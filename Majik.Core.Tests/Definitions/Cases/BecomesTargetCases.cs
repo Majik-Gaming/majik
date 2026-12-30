@@ -8,7 +8,12 @@ internal sealed class BecomesTargetCase : RecordCase<TriggerDef.BecomesTarget>
 {
     protected override TriggerDef.BecomesTarget Make() => new(ObjectFilter.Is(CardSubtype.Dragon));
 
-    internal override IEnumerable<object> Different() => [new TriggerDef.BecomesTarget(ObjectFilter.Is(CardSubtype.Bird))];
+    internal override IEnumerable<object> Different() =>
+    [
+        new TriggerDef.BecomesTarget(ObjectFilter.Is(CardSubtype.Bird)),
+        new TriggerDef.BecomesTarget(ObjectFilter.Any, "this creature", TriggerPlayer.You, FirstEachTurn: true),
+        new TriggerDef.BecomesTarget(ObjectFilter.Any, "this creature", SpellOnly: true),
+    ];
 }
 
 internal sealed class TriggeringPlayerCase : RecordCase<Affected.TriggeringPlayer>

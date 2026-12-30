@@ -78,6 +78,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             or { Recipient: Affected.TriggeringPlayer, Players: DamagedPlayers.None, Amount: not QuantityDef.SourcePower }
             or { Recipient: Affected.AttackedByIt, Players: DamagedPlayers.None, Amount: QuantityDef.Fixed }
             or { Recipient: null, Players: DamagedPlayers.You or DamagedPlayers.DefendingPlayer, Amount: not QuantityDef.SourcePower }
+            or { Recipient: null, Players: DamagedPlayers.Opponents, Amount: QuantityDef.SourcePower }
             or { Recipient: null, Players: DamagedPlayers.OpponentsExceptTriggeringPlayer, Amount: QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage };
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
@@ -129,7 +130,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         // "have it deal 2" after "you may", "it deals 2" otherwise: the frame prints back which.
         var have = text.StartsWith(Have, StringComparison.Ordinal);
         if (SourceDamagePhrase.Read(have ? text[Have.Length..] : text, have ? Deal : Deals,
-                sourcePower: phrase.AsStep && !have,
+                sourcePower: !have && (phrase.AsStep || phrase.Referent == Referent.DepartedSource),
                 combatDamage: !have && phrase.EventAmount == TriggerAmountKind.CombatDamage
                     && text.EndsWith(SourceDamagePhrase.To + OtherOpponents, StringComparison.Ordinal)) is not var (source, amount, recipient))
             return null;
@@ -139,7 +140,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             : SelfReference.IsWholeReference(source, phrase.Card);
         if (!named) return null;
 
-        if (amount is QuantityDef.SourcePower && recipient is not ("any target" or "target player" or "target opponent"))
+        if (amount is QuantityDef.SourcePower && recipient is not ("any target" or "target player" or "target opponent" or "each opponent"))
             return null;
 
         if (counted)
@@ -153,6 +154,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         if (namesAttackedRecipient) return recipient == Attacked && !have && amount is QuantityDef.Fixed
             ? new EffectDef.DealDamage(new Affected.AttackedByIt(), amount) { PrintedSource = source }
             : null;
+        if (recipient == "each opponent" && amount is QuantityDef.SourcePower)
+            return new EffectDef.DealDamage(DamagedPlayers.Opponents, amount) { PrintedSource = source };
         if (recipient == You) return new EffectDef.DealDamage(DamagedPlayers.You, amount) { PrintedSource = source };
         if (recipient == DefendingPlayer)
             return new EffectDef.DealDamage(DamagedPlayers.DefendingPlayer, amount) { PrintedSource = source };

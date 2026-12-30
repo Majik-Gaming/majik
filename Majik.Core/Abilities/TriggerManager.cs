@@ -1289,7 +1289,8 @@ public class TriggerManager
             var trigger = registered is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.RepeatingProgram }
                 || registered.HasTypedMode ? registered.NewFiring() : NextFiringOf(registered);
             var values = match.Values with { ChoiceCircle = BotChoiceCircle.FromResolution(trigger, match.Event) };
-            if (match.Event is TargetsChosenEvent chosen && trigger.Condition is not PermanentsBecomeTargetsCondition)
+            if (match.Event is TargetsChosenEvent chosen
+                && trigger.Condition is not PermanentsBecomeTargetsCondition { KeepsTargetingEntry: false })
                 values = values with { TargetingEntry = chosen.TargetingEntry };
             trigger.RestoreFiring(values);
             trigger.RestoreSourceObject(match.Source.Object);

@@ -150,6 +150,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         if (t.PrintedReference is not null) flags.Add($"PrintedReference: {writer.Self(t.PrintedReference)}");
         var init = new List<string>(2);
         if (t.Host is { } host) init.Add($"Host = new Affected.AttachedHost(Attachment.{host.Attachment})");
+        if (t.GraveyardOf is { } whose) init.Add($"GraveyardOf = TriggerPlayer.{whose}");
         if (t.SaysWhen) init.Add("SaysWhen = true");
         var wording = init.Count == 0 ? "" : $" {{ {string.Join(", ", init)} }}";
         return $"new TriggerDef.ObjectLeaves(TriggerPlayer.{t.Whose}, {what}, DepartureEvent.{t.To}{string.Concat(flags.Select(flag => ", " + flag))}){wording}";
@@ -221,6 +222,9 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.YourStep t => writer.Using("Majik.Core.StateMachine", $"new TriggerDef.YourStep(StepStateType.{t.Step})"),
         TriggerDef.YourMainPhase => "new TriggerDef.YourMainPhase()",
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",
+        TriggerDef.BecomesTarget { Self: { } self } t when writer.Filter(t.What) is { } filter =>
+            $"new TriggerDef.BecomesTarget({filter}, {writer.Self(self)}, TriggerPlayer.{t.Who}, "
+            + $"SpellOnly: {(t.SpellOnly ? "true" : "false")}, FirstEachTurn: {(t.FirstEachTurn ? "true" : "false")})",
         TriggerDef.BecomesTarget t => writer.Filter(t.What) is { } what ? $"new TriggerDef.BecomesTarget({what})" : null,
         TriggerDef.SpellCastFromHand => "new TriggerDef.SpellCastFromHand()",
         TriggerDef.SpellCastOfChosenCreatureType => "new TriggerDef.SpellCastOfChosenCreatureType()",

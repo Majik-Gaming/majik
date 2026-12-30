@@ -24,6 +24,8 @@ internal static class AmountForecast
             var count = firing.TriggeringAmount ?? 0;
             return ContextOpponents.AreOpposed(firing.Controller, source.Controller) ? -count : count;
         }
+        // CR 603.4: the condition fails for other firings of this object once it exiles itself.
+        if (trigger is TriggeredAbility { DefinedEffect: EffectDef.ExileSourceFromGraveyard }) return -1;
         return TokenTriggerValue.Of(trigger);
     }
 

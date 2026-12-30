@@ -55,6 +55,8 @@ public static class PaymentOfferPolicy
                 return true;
 
             case UnpaidConsequence.SpellCountered:
+                if (onlyDiscards && offer.AtStake is Stack.IStackObject threatened)
+                    return BotPolicies.CounterPaymentPolicy.KeepsFromCounter(threatened, mana);
                 if (hasOther) return false;
                 return offer.UsesLiveCounterValue && offer.AtStake is Stack.IStackObject target
                     ? BotPolicies.CounterPaymentPolicy.KeepsFromCounter(target, mana)

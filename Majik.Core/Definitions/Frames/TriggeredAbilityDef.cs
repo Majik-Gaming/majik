@@ -617,15 +617,17 @@ public abstract partial record TriggerDef : IDefinitionData
                 && ReferenceEquals(cast.Spell.Controller, Triggers.You(ability, builtFor)));
     }
 
-    /// <summary>A permanent you control becomes a target of a spell or ability an opponent controls (CR 115.7, 603.2c).</summary>
-    public sealed record BecomesTarget(ObjectFilter What) : TriggerDef
+    /// <summary>The source or a permanent you control becomes a target (CR 115.7, 603.2c, 707.10c).</summary>
+    public sealed record BecomesTarget(ObjectFilter What, string? Self = null, TriggerPlayer Who = TriggerPlayer.AnOpponent,
+        bool SpellOnly = false, bool FirstEachTurn = false) : TriggerDef
     {
-        internal override Referent Referent => Referent.TriggeringPlayer;
+        internal override string? PrintedSourceReference => Self;
+        internal override Referent Referent => Self is null ? Referent.TriggeringPlayer : Referent.Source;
 
         internal override string Words => CardText.Families.BecomesTargetTriggerFamily.WordsOf(this);
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
-            new PermanentsBecomeTargetsCondition(What, builtFor);
+            new PermanentsBecomeTargetsCondition(What, builtFor, Self is not null, Who, SpellOnly);
     }
 
     // CR 102.1, 603.2. A step of every player's turn names the player whose turn it is, for any instruction to read.
@@ -689,6 +691,9 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         ArgumentNullException.ThrowIfNull(when);
         ArgumentNullException.ThrowIfNull(effect);
+        if (effect is EffectDef.CounterTriggeringCast { TargetingSpell: true }
+            && when is not TriggerDef.BecomesTarget { SpellOnly: true })
+            throw new ArgumentException("Naming the targeting spell requires a trigger that watches its targets.", nameof(when));
         if (effect.NamesTriggeringCast && !when.NamesExactCast)
             throw new ArgumentException("Naming the triggering spell requires a trigger that names the cast.", nameof(when));
         if (when is TriggerDef.SpellCast { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount }
@@ -904,7 +909,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         else if (effect is EffectDef.KeywordAction action)
             description += $", {action.WordsOnTheStack(Targets)}";
         else if (When is TriggerDef.SpellCast or TriggerDef.EntersOrWatched { Watched: TriggerDef.SpellCast }
-            && CastInstructionOnStack() is { } instruction)
+            or TriggerDef.BecomesTarget { SpellOnly: true } && CastInstructionOnStack() is { } instruction)
             description += $", {instruction}";
         else if (If is ConditionDef.GiftWasPromised && effect is EffectDef.Destroy && Targets.Count == 1)
             description += $", destroy {Targets[0].Description}";
