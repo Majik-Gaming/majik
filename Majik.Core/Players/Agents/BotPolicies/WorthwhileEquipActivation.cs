@@ -12,5 +12,6 @@ internal sealed class WorthwhileEquipActivation() : ActivationCheck(85, 146)
         || (source.AttachedTo is null || game.CurrentPhase != StepStateType.PostCombatMain || game.CombatStillAhead)
             && !game.Stack.GetAll().Any(action => action is ActivatedAbility pending && pending.ActivatedFromId == equip.Id)
             && ActivationTargetPreview.Single(equip, game, source.ActiveEffects) is { } prompt
-            && AttachmentWorth.Best(self, source, prompt.LegalCandidates).Gain > 0;
+            // Judge the creatures the bot will choose from: not its own one that is sacrificed when it becomes the target.
+            && AttachmentWorth.Best(self, source, TargetChoice.Prepare(game, prompt, []).LegalCandidates).Gain > 0;
 }

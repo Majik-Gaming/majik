@@ -81,6 +81,59 @@ public sealed class AttachSourceBotsInAGameTests
         Assert.Same(strong, aura.AttachedTo);
     }
 
+    // CR 603.2, 701.21a. The dragon would be the best bearer, but it is sacrificed when an ability targets it.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task NoBotPaysToEquipBesideACreatureLostWhenItIsTargeted(bool desktop, bool worn)
+    {
+        using var game = new TestGame();
+        game.SetAgent(game.Alice, Bot(game, desktop));
+        var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var dragon = (Permanent)game.Place(game.Alice, "Phantasmal Dragon");
+        var scimitar = (Permanent)game.Place(game.Alice, "Leonin Scimitar");
+        if (worn) scimitar.AttachTo(bears);
+        var spends = game.Record<AbilityActivatedEvent>();
+        for (var turn = 1; turn <= 5; turn += 2)
+        {
+            game.SetTurn(game.Alice, turn: turn);
+            game.AddMana(game.Alice, "4");
+            await game.ResolveAsync();
+        }
+        Assert.Same(bears, scimitar.AttachedTo);
+        Assert.True(dragon.IsPresentOnBattlefield);
+        Assert.Equal(worn ? 0 : 1, spends.Count);
+
+        var bat = (Permanent)await game.EnterAsync(game.Alice, "Baseball Bat");
+        await game.ResolveAsync();
+        Assert.Same(bears, bat.AttachedTo);
+        Assert.True(dragon.IsPresentOnBattlefield);
+    }
+
+    // The entry trigger of the Rig has no target, so the dragon can wear it, and keeps it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACreatureLostWhenTargetedCanBeGivenAnEquipmentThatDoesNotTarget(bool desktop)
+    {
+        using var game = new TestGame();
+        game.SetAgent(game.Alice, Bot(game, desktop));
+        var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var rig = (Permanent)game.Place(game.Alice, "Stormrider Rig");
+        rig.AttachTo(bears);
+        var spends = game.Record<AbilityActivatedEvent>();
+        var dragon = (Permanent)await game.EnterAsync(game.Alice, "Phantasmal Dragon");
+        await game.ResolveAsync();
+        game.SetTurn(game.Alice, turn: 3);
+        game.AddMana(game.Alice, "4");
+        await game.ResolveAsync();
+        Assert.Same(dragon, rig.AttachedTo);
+        Assert.True(dragon.IsPresentOnBattlefield);
+        Assert.Empty(spends);
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
