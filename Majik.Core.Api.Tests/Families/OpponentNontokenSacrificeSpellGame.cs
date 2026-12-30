@@ -31,8 +31,14 @@ internal sealed class OpponentNontokenSacrificeSpellGame : BoardSpellGame
 
     internal static string PermanentThat(EffectDef.OpponentsSacrifice effect)
     {
-        // The last kind the words name, so that a reading of fewer kinds finds nothing to take.
         var noun = OpponentsSacrificeNontokenEffectFamily.Noun(effect.What)!;
+        return noun.Contains("artifact", StringComparison.Ordinal) ? "Mind Stone"
+            : noun.Contains("enchantment", StringComparison.Ordinal) ? "Glorious Anthem" : "Grizzly Bears";
+    }
+
+    // The last kind the words name, so that a reading of fewer kinds finds nothing to take.
+    private static string LastNamed(string noun)
+    {
         bool Ends(string word) => noun.EndsWith(word, StringComparison.Ordinal);
         return Ends("flying") ? "Storm Crow" : Ends("artifact") ? "Mind Stone" : Ends("enchantment") ? "Glorious Anthem"
             : Ends("land") ? "Forest" : Ends("planeswalker") ? "Jace Beleren" : "Grizzly Bears";
@@ -42,7 +48,7 @@ internal sealed class OpponentNontokenSacrificeSpellGame : BoardSpellGame
     {
         var effect = OpponentsSacrificeNontokenEffectFamily.ReadWords(words)!;
         var noun = OpponentsSacrificeNontokenEffectFamily.Noun(effect.What)!;
-        var name = PermanentThat(effect);
+        var name = LastNamed(noun);
         var pick = noun.EndsWith("token", StringComparison.Ordinal) ? Token(game, foe, name)
             // A planeswalker gets its loyalty as it enters (CR 306.5b); one with none would leave on its own.
             : name == "Jace Beleren" ? (Card)game.Enter(foe, name) : game.Place(foe, name);
