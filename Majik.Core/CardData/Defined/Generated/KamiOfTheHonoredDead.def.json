@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "KamiOfTheHonoredDead", "name": "Kami of the Honored Dead",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"
+        }}
+      },
+      {"$type": "Keyword", "name": "Soulshift", "value": 6}
+    ]
+  }]}
+}

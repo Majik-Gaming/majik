@@ -111,8 +111,12 @@ public abstract partial record EffectDef
 
         // CR 603.5: "you may" before damage to a target; the target was chosen before.
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
-            Recipient is Affected.Target && Amount is QuantityDef.Fixed amount && targets is [var target]
-                ? $"deal {DefinitionLiterals.Number(amount.Value)} damage to {target.Description}" : null;
+            Recipient is Affected.Target && targets is [var target] ? Amount switch
+            {
+                QuantityDef.Fixed amount => $"deal {DefinitionLiterals.Number(amount.Value)} damage to {target.Description}",
+                QuantityDef.TriggeringCombatDamage => $"deal that much damage to {target.Description}",
+                _ => null,
+            } : null;
 
         internal override BotIntent Intent => Recipient is Affected.Each ? BotIntent.Wrath : BotIntent.Burn;
 

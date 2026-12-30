@@ -10,6 +10,7 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
 {
     private const string EachPlayer = "each player draws ";
     private const string EachOpponent = "each opponent draws a card";
+    private const string Both = "you and that player each draw that many cards";
 
     internal override string Id => "players-draw";
     private static readonly OpponentDrawsSpellRow OpponentDraw = new();
@@ -29,10 +30,19 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.PlayersDraw { Who: not Drawers.TriggeringPlayer };
 
-    internal override bool Matches(EffectDef effect) => MatchesJoined(effect) || IsPaired(effect) || effect is EffectDef.PlayersDraw
+    internal override bool Matches(EffectDef effect) => MatchesJoined(effect) || IsPaired(effect) || IsEventDraw(effect) || effect is EffectDef.PlayersDraw
     {
         Who: Drawers.Each each, Count: QuantityDef.Fixed { Value: var cards }, CountedByDrawer: false, Additional: false,
     } && (each.Group == DamagedPlayers.Each ? cards is 1 or 2 : cards == 1);
+
+    private static bool IsEventDraw(EffectDef effect) => effect is EffectDef.PlayersDraw
+    {
+        Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer }, Count: QuantityDef.TriggeringCombatDamage,
+        CountedByDrawer: false, Additional: false,
+    };
+
+    internal override TriggerOffer Needs(EffectDef effect) =>
+        IsEventDraw(effect) ? TriggerOffer.Player | effect.EventAmountNeeds : TriggerOffer.None;
 
     private static bool IsPaired(EffectDef effect) => effect is EffectDef.PlayersDraw { Additional: false }
         && PairedDrawPhrase.Render(effect, slot: 0) is not null;
@@ -44,6 +54,8 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         var text = phrase.Text;
+        if (text == Both && phrase.EventAmount == TriggerAmountKind.CombatDamage)
+            return new EffectDef.PlayersDraw(new Drawers.YouAnd(new Drawers.TriggeringPlayer()), new QuantityDef.TriggeringCombatDamage());
         if (text == EachOpponent)
             return new EffectDef.PlayersDraw(new Drawers.Each(DamagedPlayers.Opponents), QuantityDef.Of(1));
         return ReadEach(text) ?? OpponentDraw.Read(phrase, session) ?? PairedDrawPhrase.Read(phrase, session);
@@ -57,6 +69,7 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
         var draw = (EffectDef.PlayersDraw)effect;
+        if (IsEventDraw(draw)) return Both;
         if (draw.Who is Drawers.Target) return OpponentDrawsSpellRow.Print(draw.Count);
         if (draw.Who is Drawers.YouAnd) return PairedDrawPhrase.Render(draw, slot: 0);
         return draw.Who is Drawers.Each { Group: DamagedPlayers.Opponents }

@@ -332,6 +332,8 @@ internal static class CombatSearch
     {
         var (botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled)
             = ProjectCombatGreedy(attackers, oppBlockers, memo, weights.Abilities, boosted, defender);
+        if (botLifeLost > 0 && attackers[0].Controller is { } self && botLifeLost >= self.LifeTotal)
+            return -SacrificeGain.Win;
         return CombatEval.Score(botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled, weights, defender.LifeTotal);
     }
 
@@ -417,7 +419,8 @@ internal static class CombatSearch
 
             var (botLifeLost, oppLifeLost, botKilled, oppKilled) =
                 ProjectCombatWithAssignment(attackers, oppBlockers, assignment, weights.Abilities, boosted, memo.Combat, defender);
-            var score = CombatEval.Score(botLifeLost, oppLifeLost, botKilled, oppKilled, weights, oppLifeBefore);
+            var score = botLifeLost > 0 && attackers[0].Controller is { } self && botLifeLost >= self.LifeTotal
+                ? -SacrificeGain.Win : CombatEval.Score(botLifeLost, oppLifeLost, botKilled, oppKilled, weights, oppLifeBefore);
 
             if (!anyEvaluated || score < worstForBot)
             {
@@ -457,13 +460,21 @@ internal static class CombatSearch
             if (blocker == null)
                 blocker = avail.Where(b => memo.CanBlock(b, att) && b.CombatDamagePower() >= toughness)
                                .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
-            if (blocker == null) { oppLifeLost += damage; continue; }
+            if (blocker == null)
+            {
+                oppLifeLost += damage;
+                if (att.Controller is { } seat) botLifeLost += DamageEventCombatRisk.OnOpenAttack(seat, att, damage);
+                continue;
+            }
             avail.Remove(blocker);
             if (projectedBlocks is not null)
             {
                 projectedBlocks.Add(new(blocker, att));
                 continue;
             }
+            if (att.Controller is { } controller)
+                botLifeLost += DamageEventCombatRisk.ForHit(controller, att, blocker, damage)
+                    + DamageEventCombatRisk.ForHit(controller, blocker, att, BlockKeywordForecast.BlockerDamage(blocker, att));
             if (blocker.CombatDamagePower() >= toughness) botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
             if (damage    >= blocker.GetEffectiveToughness()) oppPowerKilled += PermanentWorth.CombatLoss(blocker, abilities);
         }
@@ -523,7 +534,13 @@ internal static class CombatSearch
             for (int bi = 0; bi < assignment.Length; bi++)
                 if (assignment[bi] == ai) blockersForThis.Add(oppBlockers[bi]);
 
-            if (blockersForThis.Count == 0) { oppLifeLost += (boosted?[att].Damage ?? att.CombatDamagePower()); continue; }
+            if (blockersForThis.Count == 0)
+            {
+                var hit = boosted?[att].Damage ?? att.CombatDamagePower();
+                oppLifeLost += hit;
+                if (att.Controller is { } seat) botLifeLost += DamageEventCombatRisk.OnOpenAttack(seat, att, hit);
+                continue;
+            }
 
             // Sum blocker damage → does it kill attacker?
             var totalBlockerDamage = blockersForThis.Sum(b => b.CombatDamagePower());
@@ -535,6 +552,9 @@ internal static class CombatSearch
             int remaining = (boosted?[att].Damage ?? att.CombatDamagePower());
             foreach (var blk in blockersForThis.OrderBy(b => b.GetEffectiveToughness()))
             {
+                if (att.Controller is { } seat)
+                    botLifeLost += DamageEventCombatRisk.ForHit(seat, att, blk, Math.Min(remaining, blk.GetEffectiveToughness()))
+                        + DamageEventCombatRisk.ForHit(seat, blk, att, BlockKeywordForecast.BlockerDamage(blk, att));
                 if (remaining >= blk.GetEffectiveToughness())
                 {
                     oppPowerKilled += PermanentWorth.CombatLoss(blk, abilities);

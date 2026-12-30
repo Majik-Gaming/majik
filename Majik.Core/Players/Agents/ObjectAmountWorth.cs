@@ -44,7 +44,7 @@ internal static class ObjectAmountWorth
     internal static TargetRequest ForTrigger(TriggeredAbility firing, TargetRequest request)
     {
         if (request.Effect is not EffectDef.DealDamage { Recipient: Affected.Target } damage
-            || firing.Source is not Card source || damage.Amount.ForecastFromFiring(firing) is not { } amount) return request;
+            || firing.Source is not Card source || AmountForecast.OnFiring(damage.Amount, firing) is not { } amount) return request;
 
         var (dealer, reference) = damage.Dealer is Affected.TriggeringPermanent && firing.TriggeringObject is { } creature
             ? (creature.Card, creature.Object) : (source, firing.SourceObject ?? source.Ref);

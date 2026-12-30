@@ -193,7 +193,7 @@ internal static class GeneratedDataReview
 
     private static readonly HashSet<TargetSpec> FixedTargets =
     [
-        TargetSpec.CreatureDefendingPlayerControls, TargetSpec.ArtifactThatOpponentControls,
+        TargetSpec.CreatureThatPlayerControls, TargetSpec.CreatureDefendingPlayerControls, TargetSpec.ArtifactThatOpponentControls,
         TargetSpec.OpposingNonlandPermanentWithinCastManaValue, TargetSpec.PlaneswalkerThatPlayerControls,
         TargetSpec.CreaturePermanentYouDontControl,
         TargetSpec.CreatureOrPlaneswalkerYouDontControl, TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl,

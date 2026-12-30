@@ -51,6 +51,8 @@ internal abstract class TriggerEventGame : ITriggeredPartition
     internal virtual string? NoCombatDamageAmount(string head) =>
         "CR 120.4b, 510.2: the instruction needs the amount of combat damage from a single hit.";
 
+    internal virtual string? NoDamageAmount(string head) => NoCombatDamageAmount(head);
+
     /// <summary>Where the source is before the event: on the battlefield, or in its owner's hand for its own entry, which
     /// <see cref="Cause"/> then makes under "you".</summary>
     internal virtual ZoneType SourceStartsIn => ZoneType.Battlefield;
@@ -149,7 +151,7 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
 
     protected static int HitDamage(TestGame game, Permanent source)
     {
-        var amount = game.Services.Stack.GetAll().OfType<TriggeredAbility>()
+        var amount = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed).OfType<TriggeredAbility>()
             .Where(firing => firing.Source == source)
             .Sum(firing => firing.TriggeringAmount ?? throw new InvalidOperationException("The hit must supply an amount."));
         Assert.True(amount > 0);

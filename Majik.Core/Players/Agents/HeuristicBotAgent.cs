@@ -1116,6 +1116,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         foreach (var atk in eligibleAttackers)
         {
             if (holdBack.Contains(atk)) continue;
+            if (DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, defenderCreatures)) continue;
 
             // Suicidal-attack guard: if every defender creature can
             // profitably kill the attacker (and attacker doesn't trade or
@@ -1258,7 +1259,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
             // CR 509.1b — only creatures that may legally block this attacker
             // (flying and reach, protection, "can't be blocked" effects, …).
-            var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, null)).ToList();
+            var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, null)
+                && (!DamageEventCombatRisk.CanMatter(ctx.Self)
+                    || DamageEventCombatRisk.ForBlock(ctx.Self, b, atk) < ctx.Self.LifeTotal)).ToList();
             var projected = DamageReceivedWorth.CanMatter(ctx.Self)
                 ? able.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, atk))
                 : null;

@@ -14,15 +14,16 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
     internal override string Id => "players-draw";
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        at is PlayerDrawsEventGame
+        words == EventPair ? at.NoCombatDamageAmount(head) ?? at.NoNamedPlayer(head) : at is PlayerDrawsEventGame
             ? PlayerDrawsEventGame.DrawAgain(head, drawsForOtherPlayers: true)
             : null;
 
     internal override IReadOnlyList<string> Words =>
         ["each player draws a card", "each player draws two cards", "each opponent draws a card",
-            "target opponent draws a card", Paired];
+            "target opponent draws a card", Paired, EventPair];
 
     private const string Paired = "you and target opponent each draw a card";
+    private const string EventPair = "you and that player each draw that many cards";
 
     private static bool HasTarget(string words) => words.StartsWith("target ", StringComparison.Ordinal) || words == Paired;
 
@@ -37,7 +38,9 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
     {
         var before = game.Players.Select(seat => (seat, seat.Zones.Hand.GetCards().Count())).ToArray();
         var target = HasTarget(words) ? Opponents(game, you)[0] : null;
-        var cards = Number(words);
+        var eventPair = words == EventPair;
+        var eventPlayer = eventPair ? InstructionGame.Opponent(game, you) : null;
+        var cards = eventPair ? HitDamage(game, source) : Number(words);
         var everyone = words.StartsWith("each player", StringComparison.Ordinal);
         // Two cards to each other opponent are their second card of the turn: each of those is a trigger of its own.
         var more = cards == 2 && _heads.TryGetValue(game, out var head)
@@ -59,8 +62,8 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
             }
             foreach (var (seat, hand) in before)
             {
-                var draws = everyone || (target is null ? seat != you : seat == target || words == Paired && seat == you);
-                var expected = hand + (draws ? times * (1 + more) * cards : 0);
+                var draws = eventPair ? seat == you || seat == eventPlayer : everyone || (target is null ? seat != you : seat == target || words == Paired && seat == you);
+                var expected = hand + (draws ? (eventPair && times > 0 ? 1 : times) * (1 + more) * cards : 0);
                 var actual = seat.Zones.Hand.GetCards().Count();
                 if (expected != actual) Assert.Fail($"{source.Name}, {words}: expected {expected} cards in {seat.Name}'s hand, found {actual}.");
             }

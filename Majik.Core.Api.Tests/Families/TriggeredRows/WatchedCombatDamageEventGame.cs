@@ -17,12 +17,14 @@ internal sealed class WatchedCombatDamageEventGame : TriggerEventGame
     internal override string? NoCombatDamageAmount(string head) =>
         head == HitsYou
         || head.StartsWith("Whenever a creature you control deals combat damage to ", StringComparison.Ordinal)
+        || head.StartsWith("Whenever a creature you control with flying deals combat damage to ", StringComparison.Ordinal)
         || head.StartsWith("Whenever a Saproling you control deals combat damage to ", StringComparison.Ordinal)
             ? null : base.NoCombatDamageAmount(head);
 
     internal override IReadOnlyList<string> Heads =>
     [
         "Whenever an artifact creature you control deals combat damage to a player",
+        "Whenever a creature you control deals combat damage to a player",
         "Whenever a creature you control deals combat damage to an opponent",
         HitsYou,
         "Whenever a creature you control with flying deals combat damage to a player",

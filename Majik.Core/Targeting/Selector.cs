@@ -373,7 +373,10 @@ internal sealed record TriggeringPlayerPermanentSelector(Cards.Types.CardType Ty
         && CurrentCharacteristics.HasType(permanent, Type);
 
     public override IReadOnlyList<object> Select(SelectorView view) =>
-        view.ThatPlayer is not { HasLost: false } player ? []
+        ControlledPermanents(view.ThatPlayer);
+
+    internal IReadOnlyList<object> ControlledPermanents(Player? controller) =>
+        controller is not { HasLost: false } player ? []
             : [.. player.Zones.Battlefield.GetCards().Where(card => Matches(card, player))];
 }
 

@@ -16,7 +16,7 @@ internal sealed class DrawInstructionGame : TriggerInstructionGame
             return at is PlayerDrawsEventGame ? PlayerDrawsEventGame.DrawAgain(head) : null;
 
         if (at is YourCastEventGame && YourCastEventGame.CountsSpellTargets(head)) return null;
-        return at.NoCombatDamageAmount(head) is null
+        return at.NoDamageAmount(head) is null
             ? null : "CR 115.9a, 120.4b: these words need the amount of a combat hit or the cast's announced target count.";
     }
 
@@ -25,6 +25,12 @@ internal sealed class DrawInstructionGame : TriggerInstructionGame
         "draw a card", "draw two cards", "you draw a card", "you may draw a card", "draw that many cards",
         "you may draw that many cards",
     ];
+
+    internal override void ArrangeFor(TriggerEventGame at, TestGame game, Player you, Permanent source, string head, string words)
+    {
+        if (at is DamageReceivedSelfEventGame && source.GetEffectiveToughness() <= 0)
+            game.Place(you, "Forest", Majik.Core.Zones.ZoneType.Hand);
+    }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {

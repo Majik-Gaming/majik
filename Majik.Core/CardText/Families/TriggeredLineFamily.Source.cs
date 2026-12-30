@@ -68,6 +68,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.DiesSelf t => t.PrintedReference,
         TriggerDef.LeavesSelf t => t.PrintedReference,
         TriggerDef.AttacksSelf t => t.PrintedReference,
+        TriggerDef.DamageDealtSelf t => t.PrintedReference,
         TriggerDef.DamageReceivedSelf t => t.PrintedReference,
         TriggerDef.SelfCounterState t => t.PrintedReference,
         TriggerDef.EntersOrDiesSelf t => t.PrintedReference,
@@ -180,7 +181,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             $"new TriggerDef.EntersSelfDuringStep(StepStateType.{t.Step}, {writer.Self(t.PrintedReference)})"),
         TriggerDef.DiesSelf t => $"new TriggerDef.DiesSelf({writer.Self(t.PrintedReference)})" + LongForm(t.SaysPutIntoAGraveyard),
         TriggerDef.LeavesSelf t => $"new TriggerDef.LeavesSelf({writer.Self(t.PrintedReference)})",
-        TriggerDef.DamageReceivedSelf t => $"new TriggerDef.DamageReceivedSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.DamageReceivedSelf t => $"new TriggerDef.DamageReceivedSelf({writer.Self(t.PrintedReference)}{(t.CombatOnly ? ", CombatOnly: true" : "")})",
         TriggerDef.AttacksSelf { While: null } t => $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksSelf t => writer.Condition(t.While!) is { } qualification
             ? $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)}) {{ While = {qualification} }}" : null,

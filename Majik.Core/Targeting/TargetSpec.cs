@@ -144,6 +144,10 @@ public sealed record TargetSpec(
     /// <summary>"target creature or planeswalker".</summary>
     public static TargetSpec CreatureOrPlaneswalker() => Target("target creature or planeswalker");
 
+    internal static TargetSpec CreatureThatPlayerControls { get; } =
+        new(new TriggeringPlayerPermanentSelector(CardType.Creature), 1, 1, TargetRules.None)
+            { Description = "target creature that player controls" };
+
     internal static TargetSpec PlaneswalkerThatPlayerControls { get; } =
         new(new TriggeringPlayerPermanentSelector(CardType.Planeswalker), 1, 1, TargetRules.None)
             { Description = "target planeswalker that player controls" };

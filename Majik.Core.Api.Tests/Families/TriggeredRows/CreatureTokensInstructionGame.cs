@@ -17,6 +17,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 {
     private const string TappedBatch = "create that many tapped 2/2 black Zombie creature tokens";
+    private const string Insects = "create that many 1/1 green Insect creature tokens with flying and deathtouch";
 
     private sealed record Token(int Count, string Name, int Power, int Toughness, ManaColor[] Colors, CardSubtype[] Subtypes,
         bool Artifact, string[] Keywords, bool TemporaryHaste = false, bool PerOpponent = false, bool Tapped = false);
@@ -30,6 +31,9 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         ["create a 2/2 black Zombie creature token"] =
             new(1, "Zombie Token", 2, 2, [ManaColor.Black], [CardSubtype.Zombie], false, []),
         [TappedBatch] = new(0, "Zombie Token", 2, 2, [ManaColor.Black], [CardSubtype.Zombie], false, [], Tapped: true),
+        ["create that many 1/1 green Insect creature tokens"] =
+            new(0, "Insect Token", 1, 1, [ManaColor.Green], [CardSubtype.Insect], false, []),
+        [Insects] = new(0, "Insect Token", 1, 1, [ManaColor.Green], [CardSubtype.Insect], false, ["Flying", "Deathtouch"]),
         ["for each opponent, you create a 2/1 black Villain creature token with menace"] =
             new(1, "Villain Token", 2, 1, [ManaColor.Black], [CardSubtype.Villain], false, ["Menace"], PerOpponent: true),
         ["create a 1/1 colorless Soldier artifact creature token"] =
@@ -53,7 +57,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
             ? "CR 603.10a, 608.2h: this count is proved for a creature's own death." : null)
         ?? (MakesDamageCountedTokens(words) && at is not (PlayerDiscardsEventGame or LifeGainEventGame)
             ? words == TappedBatch ? "CR 603.2c, 701.7a: this tapped batch is proved for discards and life gains."
-                : at.NoCombatDamageAmount(head)
+                : at.NoDamageAmount(head)
             : null)
         ?? (words.Contains(" creature token", StringComparison.Ordinal) && at is WatchedEntryEventGame
             ? WatchedEntryEventGame.TokenEntersAgain(head) : null)
@@ -109,6 +113,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words.StartsWith("you may create ", StringComparison.Ordinal)) words = words["you may ".Length..];
         var multiplier = TokenAndCounterMultiplier(you);
         if (AttackingTokensEffectGame.TokenOf(words) is { } attacking) return WatchAttacking(game, you, attacking);
         if (QuotedTokenEvidence.Read(words) is { } quoted)

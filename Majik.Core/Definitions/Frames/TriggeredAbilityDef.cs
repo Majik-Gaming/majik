@@ -146,13 +146,14 @@ public abstract partial record TriggerDef : IDefinitionData
     }
 
     /// <summary>"Whenever this creature is dealt damage" (CR 120.4, 603.2): once per damage event to this object.</summary>
-    public sealed record DamageReceivedSelf(string? PrintedReference = null) : TriggerDef
+    public sealed record DamageReceivedSelf(string? PrintedReference = null, bool CombatOnly = false) : TriggerDef
     {
-        internal override string Words => "is dealt damage";
+        internal override string Words => CombatOnly ? "is dealt combat damage" : "is dealt damage";
         internal override Referent Referent => Referent.Source;
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
             new EventTriggerCondition<DamageReceivedEvent>((damage, ability) => ability.Source is Permanent bearer
-                && ReferenceEquals(damage.Recipient, bearer) && damage.RecipientObject == bearer.Ref);
+                && ReferenceEquals(damage.Recipient, bearer) && damage.RecipientObject == bearer.Ref
+                && (!CombatOnly || damage.IsCombat));
     }
 
     /// <summary>"When this creature becomes monstrous" (CR 603.1, 701.37).</summary>
@@ -888,7 +889,8 @@ public sealed record TriggeredAbilityDef : FrameDef
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt($"{card.Name}: put a +1/+1 counter on this creature?", put.Intent);
             else if (CanOfferOptionalDraw)
                 prompt = restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw a card");
-            else if (effect is EffectDef.Draw { Count: QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringCastTargetCount })
+            else if (effect is EffectDef.Draw { Count: QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringCastTargetCount
+                or QuantityDef.TriggeringEventAmount })
                 prompt = restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw that many cards");
             else if (OptionalFight is { } fight)
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt(fight.Question, Cards.BotIntent.Removal);

@@ -88,6 +88,8 @@ public abstract partial record EffectDef
                 Drawers.Each group => LifeGainRiderPolicy.Includes(group, probe.Controller, player),
                 Drawers.Target => probe.Targeted.Contains(player),
                 Drawers.TriggeringPlayer => ReferenceEquals(probe.TriggeringPlayer, player),
+                Drawers.YouAnd { Others: Drawers.TriggeringPlayer } => ReferenceEquals(probe.Controller, player)
+                    || ReferenceEquals(probe.TriggeringPlayer, player),
                 _ => false,
             };
             return named ? player.PreviewLifeGain(LifeAmount(probe, Amount)) : 0;

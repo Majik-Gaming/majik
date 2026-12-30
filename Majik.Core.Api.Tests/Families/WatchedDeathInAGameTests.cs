@@ -416,6 +416,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null }
                 or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
+            && !(frame.Effect.EventAmountNeeds != TriggerOffer.None
+                && (frame.When is TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf or TriggerDef.ObjectHitsAPlayer
+                    || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
                 or EffectDef.PlayersDraw { Who: Drawers.YouAnd })
             && (frame.Effect switch
@@ -427,13 +430,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             return null;
         var head = frame.When switch
         {
-            TriggerDef.DamageReceivedSelf => "Whenever this creature is dealt damage",
+            TriggerDef.DamageReceivedSelf or TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf =>
+                "Whenever this creature " + frame.When.Words,
             TriggerDef.AttacksOrBlocksSelf => "Whenever this creature attacks or blocks",
             _ => line[..at].Replace("~", "this creature", StringComparison.Ordinal),
         };
         if (frame.Word is { } word && head.StartsWith(word + " — ", StringComparison.Ordinal))
             head = head[(word.Length + " — ".Length)..];
-        if (frame.When is TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
+        if (frame.When is TriggerDef.DamageReceivedSelf or TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf
+            or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
         {
             if (frame.If is not null && controlCondition is null) return null;
             words = words.Replace("~", "this creature", StringComparison.Ordinal);

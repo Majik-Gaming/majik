@@ -17,6 +17,7 @@ internal static class TargetSpecSource
         if (spec.HasConflictingExactCount || spec.CountIsX && spec.Filter is not ZoneSelector { Zone: ZoneType.Battlefield })
             return null;
         if (spec == TargetSpec.PlaneswalkerThatPlayerControls) return "TargetSpec.PlaneswalkerThatPlayerControls";
+        if (spec == TargetSpec.CreatureThatPlayerControls) return "TargetSpec.CreatureThatPlayerControls";
         if (spec == TargetSpec.CreatureDefendingPlayerControls) return "TargetSpec.CreatureDefendingPlayerControls";
         if (spec == TargetSpec.ArtifactThatOpponentControls) return "TargetSpec.ArtifactThatOpponentControls";
         if (spec == TargetSpec.OpposingNonlandPermanentWithinCastManaValue)

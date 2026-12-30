@@ -57,6 +57,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Dakkon Blackblade"] = ((5, 5), (5, 5), (5, 5)),
             ["Dakmor Sorceress"] = ((1, 4), (1, 4), (1, 4)),
             ["Dauntless Dourbark"] = ((2, 2), (1, 1), (1, 1)), // one Forest, and itself on the battlefield
+            ["Doubtless One"] = ((1, 1), (0, 0), (0, 0)),
             ["Drift of the Dead"] = ((0, 0), (0, 0), (0, 0)),
             ["Drove of Elves"] = ((2, 2), (1, 1), (1, 1)),
             ["Squawkroaster"] = ((2, 4), (1, 4), (1, 4)), // Green Bears and the red source itself.
@@ -92,6 +93,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Soulsurge Elemental"] = ((4, 1), (3, 1), (3, 1)),
             ["Spellheart Chimera"] = ((2, 3), (2, 3), (2, 3)),
             ["Splinterfright"] = ((1, 1), (1, 1), (2, 2)),
+            ["Body of Knowledge"] = ((0, 0), (1, 1), (0, 0)),
             ["Soramaro, First to Dream"] = ((0, 0), (1, 1), (0, 0)),
             ["Kagemaro, First to Suffer"] = ((0, 0), (1, 1), (0, 0)),
             ["Sturmgeist"] = ((0, 0), (1, 1), (0, 0)),

@@ -8,11 +8,16 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class DamageReceivedSelfEventGame : TriggerEventGame
 {
     internal override string Id => "self-damage-received";
-    internal override IReadOnlyList<string> Heads => ["Whenever this creature is dealt damage"];
+    internal const string Head = "Whenever this creature is dealt damage";
+    internal const string CombatHead = "Whenever this creature is dealt combat damage";
+
+    internal override IReadOnlyList<string> Heads => [Head, CombatHead];
+    internal override string? NoDamageAmount(string head) => null;
     internal override bool ItNamesSource => true;
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
         then is SeparateTargetDamageInstructionGame || then is DamageInstructionGame && CanTargetSource(words)
+            && !(head == Head && words.EndsWith("that much damage to any target", StringComparison.Ordinal))
             ? "CR 104.4b: dealing damage to the source can repeat this trigger indefinitely." : null;
 
     private static bool CanTargetSource(string words) =>
@@ -29,7 +34,7 @@ internal sealed class DamageReceivedSelfEventGame : TriggerEventGame
         var otherRecipient = Creature(game, you);
         using (DamageFunnel.Simultaneously())
         {
-            DamageFunnel.Deal(source, 1, dealer);
+            DamageFunnel.Deal(source, 1, dealer, combat: head == CombatHead);
             DamageFunnel.Deal(otherRecipient, 1, dealer);
         }
 

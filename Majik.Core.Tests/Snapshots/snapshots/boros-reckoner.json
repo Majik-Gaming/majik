@@ -29,8 +29,10 @@
       ]
     },
     "triggered": {
-      "count": 0,
-      "list": []
+      "count": 1,
+      "list": [
+        "trig:DamageReceivedEvent=\u003EEffect"
+      ]
     },
     "static": {
       "count": 0,

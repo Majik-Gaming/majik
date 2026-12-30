@@ -105,6 +105,12 @@ internal enum TriggerOffer : long
     /// <summary>The individual creature that entered or left, able to deal damage even after departure (CR 608.2h).</summary>
     DamageDealer = 1L << 36,
 
+    /// <summary>Actual damage to or from the bearer of a trigger in one event (CR 120.4, 603.2c).</summary>
+    DamageReceivedAmount = Amount | (1L << 37),
+    CombatDamageReceivedAmount = Amount | (1L << 38),
+    DamageDealtAmount = Amount | (1L << 39),
+    CombatDamageDealtAmount = Amount | (1L << 40),
+
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,
@@ -138,6 +144,10 @@ internal enum TriggerAmountKind : byte
     CastTargetCount,
     Discard,
     LifeGain,
+    DamageReceived,
+    CombatDamageReceived,
+    DamageDealt,
+    CombatDamageDealt,
 }
 
 /// <summary>
@@ -400,7 +410,7 @@ internal static class TriggerProduct
         return new(words, card, trigger.Referent)
         {
             EventAmount = words.Contains("that many", StringComparison.Ordinal)
-                || words.Contains("that much damage to " + DamageRow.OtherOpponents, StringComparison.Ordinal)
+                || words.Contains("that much", StringComparison.Ordinal)
                 ? AmountKind(offers) : TriggerAmountKind.None,
             HasExactCast = (offers & TriggerOffer.ExactCast) != 0,
             HasTargetingSpell = (offers & TriggerOffer.TargetingSpell) != 0,
@@ -418,6 +428,10 @@ internal static class TriggerProduct
 
     private static TriggerAmountKind AmountKind(TriggerOffer offers) => offers switch
     {
+        _ when offers.HasFlag(TriggerOffer.DamageReceivedAmount) => TriggerAmountKind.DamageReceived,
+        _ when offers.HasFlag(TriggerOffer.CombatDamageReceivedAmount) => TriggerAmountKind.CombatDamageReceived,
+        _ when offers.HasFlag(TriggerOffer.DamageDealtAmount) => TriggerAmountKind.DamageDealt,
+        _ when offers.HasFlag(TriggerOffer.CombatDamageDealtAmount) => TriggerAmountKind.CombatDamageDealt,
         _ when (offers & TriggerOffer.CombatDamageAmount) == TriggerOffer.CombatDamageAmount => TriggerAmountKind.CombatDamage,
         _ when (offers & TriggerOffer.CastTargetCountAmount) == TriggerOffer.CastTargetCountAmount => TriggerAmountKind.CastTargetCount,
         _ when (offers & TriggerOffer.DiscardAmount) == TriggerOffer.DiscardAmount => TriggerAmountKind.Discard,
@@ -433,6 +447,7 @@ internal static class TriggerProduct
             {
                 CastManaValuePermanentSelector => TriggerOffer.SpellManaValueAmount,
                 GraveyardManaValueSelector live => live.Maximum.EventAmountOffer,
+                TriggeringPlayerPermanentSelector => TriggerOffer.Player,
                 _ => TriggerOffer.None,
             };
         if (effect is EffectDef.Modal modal)
