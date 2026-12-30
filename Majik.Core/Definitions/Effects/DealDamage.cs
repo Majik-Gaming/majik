@@ -29,6 +29,14 @@ public abstract partial record EffectDef
     /// </summary>
     public sealed record DealDamage : EffectDef
     {
+        internal override int? JoinedTargetSlot => Dealer is null && Recipient is Affected.Target target ? target.Slot : null;
+
+        internal override EffectDef? AtJoinedTarget(int slot) => Dealer is null && Recipient is Affected.Target target
+            ? new DealDamage(target with { Slot = slot }, Amount)
+            {
+                Players = Players, PrintedSource = PrintedSource, TrampleExcessToController = TrampleExcessToController,
+            } : null;
+
         internal override string? CastInstructionOnStack(IReadOnlyList<TargetSpec> targets) =>
             Recipient is Affected.TriggeringPlayer && Dealer is null && Players == DamagedPlayers.None
                 && Amount is QuantityDef.Fixed amount ? $"{amount.Value} damage to the spell's caster" : null;

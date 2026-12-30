@@ -11,6 +11,11 @@ public abstract partial record EffectDef
     /// A joined source is affected only if it is still the same present object (CR 400.7).</summary>
     public sealed record PhaseOut(Affected Who) : EffectDef
     {
+        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
+
+        internal override EffectDef? AtJoinedTarget(int slot) =>
+            Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
+
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (Who is Affected.Target { JoinedSource: { } source } target)
