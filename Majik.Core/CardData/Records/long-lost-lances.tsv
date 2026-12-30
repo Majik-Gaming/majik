@@ -1,0 +1,6 @@
+card	line	proved by	text
+Long-Lost Lances	hash	90dc769cd3a5835d	
+Long-Lost Lances	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Long-Lost Lances	1	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Long-Lost Lances	2	family:static-bonus(group-clause During your turn%2C creatures you control that are equipped have first strike and vigilance.)	During your turn, creatures you control that are equipped have first strike and vigilance.
+Long-Lost Lances	3	family:equip({2})	Equip {2}

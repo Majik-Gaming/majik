@@ -192,23 +192,24 @@ public static class CreatureTypes
 
     /// <summary>
     /// The types to list first for <paramref name="chooser"/>: for a choice that
-    /// hurts (Plague Engineer), the types most common among the opponents'
-    /// creatures on the battlefield; otherwise the types most common among the
+    /// hurts (Plague Engineer), what it does to the creatures on the battlefield
+    /// (<see cref="StaticTypeChoicePolicy"/>); otherwise the types most common among the
     /// chooser's own creature cards (battlefield, hand, library, graveyard: the
     /// deck, which its player knows). The bot takes
     /// the first; a person sees them at the top of the list.
     /// </summary>
-    public static IReadOnlyList<string> Ranked(Player chooser, IReadOnlyList<Player> players, bool againstOpponents)
+    /// <param name="hurtsOwnCreatures">The type is hurt on the chooser's side too (Engineered Plague).</param>
+    public static IReadOnlyList<string> Ranked(Player chooser, IReadOnlyList<Player> players, bool againstOpponents,
+        bool hurtsOwnCreatures = false)
     {
-        IEnumerable<ICard> pool = againstOpponents
-            ? ContextOpponents.Of(players, chooser).SelectMany(p => p.Zones.Battlefield.GetCards())
-            // The chooser's own deck: what they control and every card of
-            // theirs in hand, library and graveyard. A player knows their own
-            // decklist, so the library's contents (never its order) are fair
-            // to count; a turn-one Cavern of Souls names the deck's type even
-            // before a creature is drawn.
-            : chooser.Zones.Battlefield.GetCards().Concat(chooser.Zones.Hand.GetCards())
-                .Concat(chooser.Zones.Library.GetCards()).Concat(chooser.Zones.Graveyard.GetCards());
+        if (againstOpponents) return StaticTypeChoicePolicy.RankedToHurt(chooser, players, hurtsOwnCreatures);
+        // The chooser's own deck: what they control and every card of
+        // theirs in hand, library and graveyard. A player knows their own
+        // decklist, so the library's contents (never its order) are fair
+        // to count; a turn-one Cavern of Souls names the deck's type even
+        // before a creature is drawn.
+        var pool = chooser.Zones.Battlefield.GetCards().Concat(chooser.Zones.Hand.GetCards())
+            .Concat(chooser.Zones.Library.GetCards()).Concat(chooser.Zones.Graveyard.GetCards());
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var c in pool.Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)))
             foreach (var name in All)
@@ -260,6 +261,7 @@ public sealed class ChooseCreatureTypeReplacement : IReplacementEffect<ZoneMoveI
     public bool RequiresChoice => true;
 
     internal ReplacementBus? SynchronousChoices { get; init; }
+    internal bool HurtsOwnCreatures { get; init; }
     public bool AsksOnEveryPath => SynchronousChoices is not null;
 
     internal void StampCopy(Layers.Timestamp copyEffect) => _copyEffect = copyEffect;
@@ -311,7 +313,7 @@ public sealed class ChooseCreatureTypeReplacement : IReplacementEffect<ZoneMoveI
     private async ValueTask<ZoneMoveIntent> ChooseAsync(ZoneMoveIntent intent, Player chooser, IDecisions decisions,
         Game.GameContext? view, CancellationToken ct)
     {
-        var ranked = CreatureTypes.Ranked(chooser, _players(), _againstOpponents);
+        var ranked = CreatureTypes.Ranked(chooser, _players(), _againstOpponents, HurtsOwnCreatures);
         var req = new ChoiceRequest(
             ChoiceKind.PickOne,
             $"{_card.Name}: choose a creature type",

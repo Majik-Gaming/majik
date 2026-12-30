@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skyward Spider	hash	25c0e59922aa94ce	
+Skyward Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W/U}{W/U} Creature — Spider Human Hero 2/2
+Skyward Spider	1	family:printed-mana-ward(Ward {2})	Ward {2}
+Skyward Spider	2	family:conditional-self-static(last;;flying;it's modified;)	This creature has flying as long as it's modified.

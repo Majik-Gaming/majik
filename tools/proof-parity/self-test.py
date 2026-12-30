@@ -73,9 +73,42 @@ def tap_fixture(root):
     assert str(Path.home()).lower() not in parity.public(repr([str(Path.home() / "file")])).lower()
 
 
+def keyword_fixture(root):
+    project = parity.API
+    classes = parity.GROUPS["keywords"][project]
+    cases = [[f"{project}.{owner}.Check", "case", ["Check", "Passed"]] for owner in classes]
+    reference = [[owner, kind, ["required"]] for owner in classes for kind in parity.REQUIRED_EVIDENCE[owner]]
+    for kind in parity.KEYWORD_EVIDENCE - {entry[1] for entry in reference}:
+        reference.append([parity.UNPROVEN, kind, ["required"]])
+    reference.append(["TestGame", "construction", [2, 7]])
+
+    def write(name, rows):
+        folder = root / name
+        folder.mkdir()
+        parity.write_jsonl(folder / f"{project}.cases.jsonl", cases)
+        parity.write_jsonl(folder / f"{project}.probe.jsonl", rows)
+        (folder / "receipt.json").write_text(parity.canonical({"schema": 1, "group": "keywords"}), encoding="utf-8")
+        return folder
+
+    before = write("reference", reference)
+    for index, entry in enumerate(reference):
+        changed = [*reference]
+        changed[index] = [*entry[:2], ["altered"]]
+        with redirect_stdout(io.StringIO()) as report:
+            assert parity.compare(before, write(f"change-{index}", changed)) == 1, entry
+        assert "Receipts differ" in report.getvalue(), entry
+        with redirect_stdout(io.StringIO()):
+            dropped = write(f"drop-{index}", [*reference[:index], *reference[index + 1:]])
+            try:
+                assert parity.compare(before, dropped) == 1, entry
+            except ValueError as error:
+                assert f"missing {entry[1]}" in str(error), entry
+
+
 if __name__ == "__main__":
     with TemporaryDirectory(prefix="proof-parity-self-test-") as directory:
         root = Path(directory)
         merge_fixture(root)
         tap_fixture(root)
-    print("Passed 2 merge controls, 7 receipt controls and the path check")
+        keyword_fixture(root)
+    print("Passed merge, tap and keyword receipt controls and the path check")

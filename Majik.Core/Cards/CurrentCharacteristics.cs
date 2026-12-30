@@ -24,8 +24,11 @@ public static class CurrentCharacteristics
     /// <summary>CR 700.9: a counter, any Equipment, or an Aura controlled by the creature's controller.</summary>
     internal static bool IsModified(Permanent permanent) =>
         permanent.Counters.HasAny || permanent.Attachments.Any(attachment => attachment.IsPresentOnBattlefield
-            && (HasSubtype(attachment, CardSubtype.Equipment) || HasSubtype(attachment, CardSubtype.Aura)
-                && ReferenceEquals(attachment.Controller, permanent.Controller)));
+            && Modifies(HasSubtype(attachment, CardSubtype.Equipment),
+                ReferenceEquals(attachment.Controller, permanent.Controller), HasSubtype(attachment, CardSubtype.Aura)));
+
+    internal static bool Modifies(bool equipment, bool sameController, bool aura) =>
+        equipment || sameController && aura;
 
     // CR 701.27h: the face showing matters, including when the back face entered directly.
     internal static bool IsTransformed(Permanent permanent) =>

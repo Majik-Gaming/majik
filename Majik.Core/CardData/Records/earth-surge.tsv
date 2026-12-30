@@ -1,0 +1,4 @@
+card	line	proved by	text
+Earth Surge	hash	930a4576beb0ce66	
+Earth Surge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment
+Earth Surge	1	family:static-bonus(group-clause Each land gets +2/+2 as long as it's a creature.)	Each land gets +2/+2 as long as it's a creature.

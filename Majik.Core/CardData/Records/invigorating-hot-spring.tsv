@@ -1,0 +1,6 @@
+card	line	proved by	text
+Invigorating Hot Spring	hash	64b9f2f355b6b123	
+Invigorating Hot Spring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Enchantment
+Invigorating Hot Spring	1	family:own-entry-counters(;;;;four;+1/+1;it;)	This enchantment enters with four +1/+1 counters on it.
+Invigorating Hot Spring	2	family:static-bonus(group-clause Modified creatures you control have haste.)	Modified creatures you control have haste.
+Invigorating Hot Spring	3	family:put-counters-activation(Remove a +1/+1 counter from this enchantment;1;target creature you control;Activate only as a sorcery and only once each turn.)	Remove a +1/+1 counter from this enchantment: Put a +1/+1 counter on target creature you control. Activate only as a sorcery and only once each turn.
