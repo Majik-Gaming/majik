@@ -10,6 +10,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.Stack;
@@ -103,6 +104,69 @@ public sealed class OwnSourceInAGameTests
         await game.BeginStepAsync(StepStateType.Upkeep);
         Assert.True(source.IsTapped);
         Assert.False(bystander.IsTapped);
+    }
+
+    [Fact]
+    public async Task TigerSealsSecondDrawUntapsItBeforeThePendingUpkeepTapResolves()
+    {
+        using var game = new TestGame(new TestSeat(Deck: ["Island", "Island"]));
+        var you = game.Alice;
+        var source = (Permanent)game.Place(you, "Tiger-Seal");
+        game.SetTurn(you);
+        source.Tap();
+        var changes = new List<string>();
+        game.Services.EventBus.Subscribe<PermanentUntappedEvent>(e => { if (e.Permanent == source) changes.Add("untap"); });
+        game.Services.EventBus.Subscribe<PermanentTappedEvent>(e => { if (e.Permanent == source) changes.Add("tap"); });
+        game.Script(you).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            var pending = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Stack.GetAll()));
+            Assert.Same(source, pending.Source);
+            game.PushSpell(you, game.Game.CreateCard(you, "Think Twice"),
+                new Effect("Draw twice", async context => await Fx.DrawCardsAsync(you, 2, context)));
+            return PriorityAction.Pass;
+        });
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal(new[] { "untap", "tap" }, changes);
+        Assert.True(source.IsTapped);
+    }
+
+    // CR 201.5, 603.4: the condition names the source and the event supplies a distinct entrant.
+    [Theory]
+    [InlineData("tap it", false)]
+    [InlineData("return it to its owner's hand", true)]
+    public async Task ItNamesTheSourceInTheConditionInsteadOfTheEntrant(string words, bool returns)
+    {
+        const string when = "Whenever another creature you control enters, if this creature has no charge counters on it";
+        var frame = TriggerProductGame.Frame(when, words);
+        var (source, entrant) = await Play(frame);
+        Check(source, entrant);
+
+        var wrong = returns ? (EffectDef)new EffectDef.ReturnToOwnersHand(new Affected.TriggeringPermanent())
+            : new EffectDef.Tap(new Affected.TriggeringPermanent());
+        var (wrongSource, wrongEntrant) = await Play(frame with { Effect = wrong });
+        Assert.Equal(returns ? ZoneType.Hand : ZoneType.Battlefield, wrongEntrant.Zone);
+        if (!returns) Assert.True(wrongEntrant.IsTapped);
+        Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => Check(wrongSource, wrongEntrant));
+
+        void Check(Permanent original, Permanent other)
+        {
+            Assert.Equal(returns ? ZoneType.Hand : ZoneType.Battlefield, original.Zone);
+            Assert.Equal(!returns, original.IsTapped);
+            Assert.Equal(ZoneType.Battlefield, other.Zone);
+            Assert.False(other.IsTapped);
+        }
+
+        static async Task<(Permanent Source, Permanent Entrant)> Play(TriggeredAbilityDef ability)
+        {
+            using var game = new TestGame();
+            var source = (Permanent)game.Place(game.Alice,
+                DefinitionBuild.Build(CardDefinition.Creature("Fixture Source", "", 2, 2).WithAbility(ability).Build(), game.Alice));
+            var entrant = (Permanent)game.Enter(game.Alice, "Grizzly Bears");
+            await game.ResolveAsync();
+            return (source, entrant);
+        }
     }
 
     [Fact]
