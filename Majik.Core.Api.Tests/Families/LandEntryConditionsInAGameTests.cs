@@ -1,5 +1,3 @@
-using Majik.Core.CardData;
-using Majik.Core.CardText;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -21,13 +19,8 @@ public sealed class LandEntryConditionsInAGameTests
     public async Task GingerbreadCabin_CountsOnlyOtherForests(int seats, int forests, bool tapped)
     {
         const string name = "Gingerbread Cabin";
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var generated = Assert.IsType<GeneratedCard>(DefinitionGenerator.GenerateReplacing(row).Card);
         using var table = TestGame.AtLeastSeats(seats);
-        using var game = new TestGame(definitions: new Dictionary<string, Majik.Core.Definitions.CardDefinition>
-        {
-            [name] = generated.Definition,
-        });
+        using var game = new TestGame();
         game.Place(game.Bob, "Forest");
         game.Place(game.Alice, "Wastes");
         for (var i = 0; i < forests; i++)
@@ -53,12 +46,7 @@ public sealed class LandEntryConditionsInAGameTests
     {
         using var table = TestGame.AtLeastSeats(seats);
         const string name = "Gingerbread Cabin";
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var generated = Assert.IsType<GeneratedCard>(DefinitionGenerator.GenerateReplacing(row).Card);
-        using var game = new TestGame(definitions: new Dictionary<string, Majik.Core.Definitions.CardDefinition>
-        {
-            [name] = generated.Definition,
-        });
+        using var game = new TestGame();
         for (var i = 0; i < 3; i++) game.Place(game.Alice, "Forest");
         var cabin = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
         var context = ResolutionContext.For(game.Alice, null, null, chosenTargets: null);
