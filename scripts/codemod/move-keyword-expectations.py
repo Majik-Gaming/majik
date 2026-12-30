@@ -140,8 +140,16 @@ def convert(path, source, sources):
                         for row in entries(match[1], rf"({NAME})")]
                 value_type = "IReadOnlySet<string>"
                 reader = f'GuardExpectations.Membership("{group}", StringComparer.OrdinalIgnoreCase)'
-            replacement = f"    private static readonly {value_type} {old_member} =\n        {reader};"
+            replacement = f"    private static readonly {value_type} {member} =\n        {reader};"
+            if old_member == "Triggering":
+                # Give the historical check the same call site as the newer check,
+                # keeping each revision's own trigger membership.
+                replacement += "\n\n    private static bool IsTriggering(string keyword) => OtherTriggeredKeywords.Contains(keyword);"
             yield Edit(old_member, *match.span(), replacement, GUARD_TABLE, rows)
+            if old_member == "Triggering":
+                for call in re.finditer(r"(?m)^ +[^\n]*\bTriggering\.Contains\([^\n]+$", source):
+                    replacement = call[0].replace("Triggering.Contains(", "IsTriggering(")
+                    yield Edit("Triggering call", *call.span(), replacement, "IsTriggering", [])
 
 
 def table_lines(rows, key_columns):

@@ -345,7 +345,7 @@ mkdir -p Majik.Core Majik.Core.Api.Tests Majik.DefinitionPack
 echo "$project" >Majik.Core/Majik.Core.csproj
 echo "$project" >Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
 echo "$project" >Majik.DefinitionPack/Majik.DefinitionPack.csproj
-dotnet sln Fixture.sln add Majik.Core.Api.Tests Majik.DefinitionPack >/dev/null
+dotnet sln Fixture.sln add Majik.Core Majik.Core.Api.Tests Majik.DefinitionPack >/dev/null
 git add -A
 git -c user.name=test -c user.email=test@example.invalid commit -q -m guards
 git update-ref refs/remotes/origin/main HEAD
@@ -473,9 +473,12 @@ echo '// new test' >Majik.Core.Api.Tests/NewGuardTests.cs
 echo '// offers' >"$offer_file"
 echo '// reads' >Majik.Bot/pick.cs
 echo '// payment preference' >Majik.Core.Api.Tests/PaymentPreferenceGuardTests.cs
+echo 'keyword row' >"$keyword_table"
+echo 'guard row' >"$guard_table"
 guard_run >/dev/null
 all=$(cat "$work/guard-calls")
-check "a record, a test and a bot change select every guard" "$tables|$payment|$traits|$sagas|$stars|$taps|$counted|$catalog|$mutants|$offers|$pips" "$all"
+check "changes to every guard input select all guards" \
+    "$tables|$payment|$traits|$sagas|$stars|$taps|$keywords|$constructed|$counted|$catalog|$mutants|$offers|$pips" "$all"
 # A guard added to the script and not selected above would be checked by nothing.
 check "and no guard the script names is left out of that" \
     "$(grep -cE '^ +(add_guard |guards\+=\()[A-Za-z]' "$root/tools/full-check.sh")" "$(tr '|' '\n' <<<"$all" | grep -c .)"
@@ -485,6 +488,7 @@ check "a renamed guard method is named" "$renamed" "$(undeclared "FullyQualified
 moved=Majik.Core.Api.Tests.Moved.GuardTraitTests.EveryGuardClass_CarriesTheGuardTrait
 check "a guard of another namespace is named" "$moved" "$(undeclared "FullyQualifiedName=$moved")"
 rm Majik.Core/CardData/Records/card.tsv Majik.Core.Api.Tests/NewGuardTests.cs Majik.Core.Api.Tests/PaymentPreferenceGuardTests.cs Majik.Bot/pick.cs "$offer_file"
+rm "$keyword_table" "$guard_table"
 
 # Two worktrees can request a graph for the same project at the same time.
 # This uses the build and guard stand-ins above.

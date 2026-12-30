@@ -427,7 +427,9 @@ internal static class ConstructedTriggers
                         else Report($"the printed {name} price is missing");
                     }
                     else if (LaterKeywords.ContainsKey(name)) NotCompared($"Keyword, {name} ({LaterKeywords[name]})");
-                    else Report($"the keyword {name} has no comparison. Add its installation check in " +
+                    else Report($"the keyword {name} has no comparison. When an existing comparison applies, " +
+                        $"add its row to {GuardExpectations.Path} (e.g. constructed.trigger | Cascade | true, using tabs). " +
+                        "A new comparison belongs in " +
                         $"Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs, {nameof(Check)} → {nameof(Keywords)}()");
                 }
             }

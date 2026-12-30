@@ -1,5 +1,6 @@
 """Replay the historical keyword conflicts through the registered row driver."""
 
+import argparse
 import importlib.util
 import os
 from pathlib import Path
@@ -143,18 +144,20 @@ def historical(repo, first, second):
     replay = Replay(repo)
     ancestor = replay.write(before)
     tree, conflicts = trial(repo, replay.write(a, ancestor), replay.write(b, ancestor))
-    assert not set(TABLES) & set(conflicts), conflicts
+    assert not conflicts, conflicts
     for path, key_columns in zip(TABLES, (2, 1)):
         check_merge(before[path], a[path], b[path], git(repo, "show", f"{tree}:{path}"), key_columns)
-    print(f"#{first} × #{second}: {len(expected_conflicts)} source conflicts before; both row tables merge."
-          f" Remaining source conflicts: {', '.join(conflicts) or 'none'}.")
+    print(f"#{first} × #{second}: {len(expected_conflicts)} source conflicts before; both rewritten hosts and row tables merge.")
 
 
-def independent(repo):
-    code, rows, guards = project(BASE)
-    # The current files must still contain exactly the values extracted from the old members.
-    current = keywords.Sources()
-    for path, extracted, size in ((keywords.ENFORCEMENT_TABLE, rows, 1), (keywords.GUARD_TABLE, guards, 2)):
+def verify_migration(ref):
+    old_sources = keywords.Sources(BASE)
+    _, edits = keywords.extract(old_sources)
+    production, *guards = edits
+    rows = production["rows"]
+    guard_rows = [row for edit in guards for row in edit["rows"]]
+    current = keywords.Sources(ref)
+    for path, extracted, size in ((keywords.ENFORCEMENT_TABLE, rows, 1), (keywords.GUARD_TABLE, guard_rows, 2)):
         actual = table_rows(current.read(path), size)
         old = table_rows(keywords.table_lines(extracted, size), size)
         if size == 2:
@@ -163,10 +166,14 @@ def independent(repo):
         assert actual == old, path
     for path in HOSTS:
         using = current.read(path)
-        for edit in keywords.extract(keywords.Sources(BASE))[1]:
+        for edit in edits:
             if edit["path"] == path:
                 assert using.count(edit["replacement"]) == 1, edit["member"]
+    print("The migration contains every extracted row from the pinned base.")
 
+
+def independent(repo):
+    code, rows, _ = project(BASE)
     replay = Replay(repo)
     path = keywords.ENFORCEMENT_TABLE
     before = keywords.table_lines(rows, 1)
@@ -186,7 +193,10 @@ def independent(repo):
     print("Two same-rank additions merge without a host edit; a divergent value for one key conflicts.")
 
 
-if __name__ == "__main__":
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify-migration", metavar="REF", help="compare the migration-only ref with the pinned base")
+    args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     if any(name in os.environ for name in ("GIT_DIR", "GIT_WORK_TREE")):
         sys.exit("run without Git repository overrides")
@@ -199,3 +209,9 @@ if __name__ == "__main__":
         repo = root / "independent"
         repo.mkdir()
         independent(repo)
+    if args.verify_migration:
+        verify_migration(args.verify_migration)
+
+
+if __name__ == "__main__":
+    main()

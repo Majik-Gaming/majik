@@ -114,7 +114,7 @@ def hook(tree, file, member, anchor, inserted, *, replace=False):
     path = tree / (file + ".cs")
     text = path.read_text(encoding="utf-8")
     members = list(re.finditer(
-        rf"(?m)^( +)(?:public|private|protected|internal) [^\n]*\b{member}\(", text))
+        rf"(?m)^( +)(?:public|private|protected|internal) [^\n=]*\b{member}\(", text))
     if len(members) != 1:
         raise ValueError(f"{file}.{member}: expected one member, got {len(members)}")
     start = members[0].end()
