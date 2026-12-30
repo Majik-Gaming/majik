@@ -123,10 +123,11 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
     /// <summary>"Each player may search their library …": in turn order each chooses whether to search and what to take
     /// (CR 101.4, 701.23), everything found enters the battlefield or goes to hand as one event, and then whoever
     /// searched shuffles (CR 701.24a). A player who declines looked at nothing and shuffles nothing.</summary>
-    internal async ValueTask SearchEachAsync(ResolutionContext ctx, IReadOnlyList<Player> players, string sourceName)
+    internal async ValueTask SearchEachAsync(ResolutionContext ctx, Player you, bool opponentsOnly, string sourceName)
     {
-        var searched = new List<(Player Searcher, IReadOnlyList<ICard> Found, bool Library)>(players.Count);
-        foreach (var player in players)
+        var order = EachPlayer.Of(ctx, you, opponentsOnly);
+        var searched = new List<(Player Searcher, IReadOnlyList<ICard> Found, bool Library)>(order.Count);
+        foreach (var player in order)
         {
             if (player.HasLost) continue;
             if (await ChooseAsync(ctx, player, sourceName).ConfigureAwait(false) is { } chosen)

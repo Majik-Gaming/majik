@@ -175,9 +175,8 @@ public abstract partial record EffectDef
             };
             if (Searchers != LibrarySearchers.You)
             {
-                var players = Searchers == LibrarySearchers.EachPlayer
-                    ? EachPlayer.Of(context.Resolution) : EachPlayer.OpponentsOf(context.Resolution, searcher);
-                await rider.SearchEachAsync(context.Resolution, players, context.SourceName).ConfigureAwait(false);
+                await rider.SearchEachAsync(context.Resolution, searcher, Searchers == LibrarySearchers.EachOpponent,
+                    context.SourceName).ConfigureAwait(false);
                 return;
             }
             var found = await rider.SearchAsync(context.Resolution, searcher, context.SourceName).ConfigureAwait(false);
