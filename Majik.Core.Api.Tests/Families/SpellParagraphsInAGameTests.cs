@@ -698,7 +698,14 @@ public sealed partial class SpellParagraphsInAGameTests
         // "It can't be regenerated": the shield saves it from any other destruction.
         if (instruction.Contains("can't be regenerated", StringComparison.Ordinal)) target.AddRegenerationShield();
         var expected = exiles ? ZoneType.Exile : ZoneType.Graveyard;
-        return new([target], [.. permanents], () => ((Card)target).Zone == expected || target.IsToken && target.Zone != ZoneType.Battlefield);
+        // CR 608.2c: its controller "may search"; they decline, so the library is as it was for the draw.
+        if (instruction.Contains(" may search their library ", StringComparison.Ordinal))
+            game.Script(target.Controller!).QueueYesNo(false);
+        // CR 608.2b: a copier whose own permanent is named has no legal target among what "an opponent controls".
+        var copiers = casters is [_, var copier] && instruction.Contains(" an opponent controls", StringComparison.Ordinal)
+            && ReferenceEquals(target.Controller, copier);
+        return new([target], [.. permanents], () => ((Card)target).Zone == expected || target.IsToken && target.Zone != ZoneType.Battlefield,
+            TargetsAreTheCasters: copiers);
     }
 
     private static bool ReturnsWhatItExiles(string instruction) =>

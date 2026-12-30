@@ -1,0 +1,4 @@
+card	line	proved by	text
+Erode	hash	4e053d6e5f7464c4	
+Erode	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Erode	1	family:target-controller-spell(search;destroy target creature or planeswalker. Its controller may search their library for a basic land card%2C put it onto the battlefield tapped%2C then shuffle)	Destroy target creature or planeswalker. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.

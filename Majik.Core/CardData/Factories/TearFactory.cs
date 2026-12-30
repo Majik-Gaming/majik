@@ -105,7 +105,7 @@ public static class TearFactory
     /// <see cref="OracleSpellBinder.MoveToGraveyard"/> with
     /// <see cref="ZoneMoveReason.Destroy"/> (CR 701.7) so indestructible /
     /// regeneration shields are honoured. Mirrors
-    /// <see cref="NaturesClaimFactory"/> (enchantment branch, no life rider).
+    /// Nature's Claim (enchantment branch, no life rider).
     /// </summary>
     /// <param name="targetResolver">Maps the agent-supplied raw target token
     /// to the live engine object. Pass <c>o =&gt; o</c> for tests that hand

@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// "Search your library for a basic land card, put it onto the
 /// battlefield tapped, then shuffle." — agent-driven basic-land tutor,
-/// same shape as <see cref="PathToExileFactory"/>'s tutor rider but
+/// same shape as Path to Exile's tutor rider but
 /// puts the basic in tapped (CR 305.4 / CR 701.20a).
 ///
 /// ## Lifecycle
@@ -262,7 +262,7 @@ public static class SwordOfHearthAndHomeFactory
     /// Offer <paramref name="player"/>'s registered agent the basic-land
     /// tutor and put the chosen card onto the battlefield tapped
     /// (CR 305.4 / CR 701.20a). Mirrors
-    /// <see cref="PathToExileFactory"/>'s tutor rider — agent picks
+    /// Path to Exile's tutor rider — agent picks
     /// among basic-land candidates (deterministic first-candidate
     /// fallback when no agent is registered); the result is tapped on
     /// arrival.

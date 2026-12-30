@@ -1,0 +1,36 @@
+# Removal spells that give the target's controller tokens, life, damage or a land search now work.
+Afterlife
+Angelic Ascension
+Bovine Intervention
+Buy Your Silence
+Consign to the Pit
+Crib Swap
+Cryoclasm
+Death Bomb
+Despoil
+Destructive Revelry
+Emergency Eject
+Erode
+Excavation Technique
+Geomancer's Gambit
+Glissa's Scorn
+Harsh Annotation
+Hideous End
+Last Breath
+Launch Party
+Melt Terrain
+Peak Eruption
+Poison the Well
+Price of Freedom
+Reduce to Memory
+Resculpt
+Secure the Scene
+Spreading Rot
+Structural Distortion
+Victorious Destruction
+Zuko's Exile
+Assassin's Trophy
+Cleansing Wildfire
+Generous Gift
+Sip of Hemlock
+Stroke of Midnight
