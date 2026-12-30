@@ -32,6 +32,23 @@ public sealed class GuardExpectationTableTests
         Assert.Contains(example, failure.Message);
     }
 
+    [Theory]
+    [InlineData("counted.size\tGatebreaker Ram\t[2]", "Gatebreaker Ram | [2,2]")]
+    [InlineData("counted.size\tGatebreaker Ram\t[2,2.5]", "Gatebreaker Ram | [2,2]")]
+    [InlineData("counted.size\tGatebreaker Ram\t[2,2]\ncounted.size\tGatebreaker Ram\t[2,2]", "Gatebreaker Ram | [2,2]")]
+    [InlineData("pump.claim.enters\tAffa Guard Hound\t0", "Affa Guard Hound | 1")]
+    [InlineData("pump.claim.enters\tAffa Guard Hound\t1\twhy", "Affa Guard Hound | 1")]
+    [InlineData("pump.claim.invalid\tAffa Guard Hound\t1", "Affa Guard Hound | 1")]
+    [InlineData("pump.read.spell-team\t[\"Charge\",0]\t\"text\"", "[\"Charge\",1]")]
+    [InlineData("pump.read.spell-team\t[\"Charge\",1]\t\" \"", "[\"Charge\",1]")]
+    [InlineData("pump.read.spell-team\t[\"Charge\",1]\t\"text\"\npump.read.spell-grant\t[\"Charge\", 1]\t\"text\"", "[\"Charge\",1]")]
+    public void CountAndPumpRowsRequireTheirOwnSchema(string text, string example)
+    {
+        var failure = Assert.Throws<InvalidOperationException>(() => GuardExpectations.Read(text));
+        Assert.Contains(GuardExpectations.Path, failure.Message);
+        Assert.Contains(example, failure.Message);
+    }
+
     [Fact]
     public void ATapBoardTestsOneAbility_ChosenByItsPrintedLine()
     {

@@ -13,6 +13,13 @@ internal sealed class RestrictCombatRow : TriggerInstructionRow
     internal override InstructionExposure Exposure { get; } =
         new(typeof(EffectDef.RestrictCombat), InstructionHost.Activation, [], "can't be blocked this turn");
 
+    internal override InstructionHost JoinedHosts => InstructionHost.Spell;
+    internal override bool MatchesJoined(EffectDef effect) =>
+        effect is EffectDef.RestrictCombat { Who: Affected.Target, Duration: null };
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) =>
+        phrase.Text.EndsWith(" this turn", StringComparison.Ordinal)
+        && grammar.Read<EffectDef.RestrictCombat>(NodeKind.Effect, phrase) is { } rule && MatchesJoined(rule) ? rule : null;
+
     internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.RestrictCombat
         { Duration: null, Restrictions: [CombatRestriction.CannotBeBlocked],
             Who: Affected.ThisObject or Affected.Target { Slot: 0, JoinedSource: null } };

@@ -179,6 +179,8 @@ public sealed class SacrificeOwnSourceInAGameTests
 
     [Theory]
     [InlineData(Targeted, "sacrifice it, then draw a card")]
+    [InlineData(Targeted, "sacrifice it. You gain 2 life")]
+    [InlineData(NoIslands, "sacrifice this creature and draw a card")]
     [InlineData(EndStep, "sacrifice it")]
     [InlineData(NoIslands, "you may sacrifice this creature")]
     [InlineData(NoIslands, "draw a card")]

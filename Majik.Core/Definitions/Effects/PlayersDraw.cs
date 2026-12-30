@@ -20,6 +20,8 @@ public abstract partial record EffectDef
     /// separate from the turn's draw (CR 504.1–2).</para></summary>
     public sealed record PlayersDraw(Drawers Who, QuantityDef Count, bool CountedByDrawer = false, bool Additional = false) : EffectDef
     {
+        internal override EffectDef? AtJoinedTarget(int slot) => Count.ReadsTargetSlot ? null : AboutTargetPlayer(slot);
+
         internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;
 
         internal override EffectDef? AboutTargetPlayer(int slot) => Who is Drawers.Target ? this with { Who = new Drawers.Target(slot) } : null;

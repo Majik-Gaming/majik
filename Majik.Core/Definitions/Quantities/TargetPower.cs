@@ -10,6 +10,8 @@ public abstract partial record QuantityDef
     /// <summary>The current power of the legal creature in a target slot (CR 208.3, 608.2b, 608.2h).</summary>
     internal sealed record TargetPower(int Slot) : QuantityDef
     {
+        internal override bool ReadsTargetSlot => true;
+
         internal bool SaysThatCreature { get; init; }
 
         internal override string PrintedObjectAmount => SaysThatCreature ? ObjectAmountWords.CreaturePower : ObjectAmountWords.ItsPower;

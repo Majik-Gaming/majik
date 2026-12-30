@@ -297,6 +297,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (JoinedBoardTrigger.Read(TriggeredLineProof.Line(printed)) is { } joined)
+        {
+            var fixture = CardDefinition.Creature("Fixture Source", "", 2, 8);
+            if (joined.AimsAtAnArtifact) fixture.WithType(CardType.Artifact);
+            if (frame is not null) fixture.WithAbility(frame);
+            var source = DefinitionBuild.Build(fixture.Build(), game.Alice);
+            return joined.Play(game, game.Alice, () => (Permanent)game.Place(game.Alice, source),
+                () => (Permanent)game.Enter(game.Alice, source), sourceLeaves, doubled);
+        }
         if (ProductLine(printed) is { } product)
         {
             var fixture = product.Head is SelfBecomesTargetEventGame.Enchanted or SelfBecomesTargetEventGame.EnchantedSpell
@@ -672,6 +681,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     await new CounterThenCastInstructionGame().Play(game, at.You, at.Foe,
                         (Card)game.Place(at.You, card, ZoneType.Hand),
                         steal: at.Variant == Variant.ControlChange, copy: at.Variant == Variant.Copy);
+                    continue;
+                }
+                if (JoinedBoardTrigger.Read(TriggeredLineProof.Line(lines[i].Reading)) is { } joined)
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await joined.Play(game, at.You, () => at.Put(card), () => TriggeredLineProofTests.Entry(game, at, card));
                     continue;
                 }
                 if (ProductLine(lines[i].Reading) is { } product)
