@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AuriokBladewarden", "name": "Auriok Bladewarden",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "SourcePower", "printedReference": "this creature"},
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

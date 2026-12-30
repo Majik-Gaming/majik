@@ -358,7 +358,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             || (frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null })
-                && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether or EffectDef.DealDamage { Amount: QuantityDef.SourcePower }))
+                && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether)
+                && (frame.Effect switch
+                {
+                    EffectDef.DealDamage damage => ObjectAmountWords.Print(damage.Amount),
+                    EffectDef.WhereX bound => ObjectAmountWords.Print(bound.Amount),
+                    _ => null,
+                }) is null)
             || TriggerProduct.EventOf(frame.When) is not { } on || TriggerProduct.InstructionFor(frame) is not { } then)
             return null;
         var line = TriggeredLineProof.Line(reading);
@@ -374,7 +380,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             words = words[(condition.Length + 2)..];
         }
         var @event = TriggerEventGame.All.Single(game => game.Id == on.Id);
-        if (!@event.Heads.Contains(head, StringComparer.Ordinal)) return null;
+        if (!@event.PlaysPrintedHead(head)) return null;
         if (frame.OnceEachTurn && words.EndsWith(GraveyardReturnTriggerInAGameTests.Once, StringComparison.Ordinal))
             words = words[..^GraveyardReturnTriggerInAGameTests.Once.Length];
         words = words.TrimEnd('.');

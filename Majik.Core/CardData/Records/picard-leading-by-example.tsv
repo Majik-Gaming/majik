@@ -1,0 +1,4 @@
+card	line	proved by	text
+Picard, Leading by Example	hash	b7c39967a2499451	
+Picard, Leading by Example	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Human Officer 2/2
+Picard, Leading by Example	1	family:simple-activation(turn-change;{1}%2C {T}: Another target creature gets +X/+X until end of turn%2C where X is Picard's power. Activate only as a sorcery.)	{1}, {T}: Another target creature gets +X/+X until end of turn, where X is Picard's power. Activate only as a sorcery.

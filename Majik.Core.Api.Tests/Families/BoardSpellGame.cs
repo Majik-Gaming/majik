@@ -115,12 +115,21 @@ internal abstract class BoardSpellGame : SpellRowGame
         var definition = CardDefinition.Instant(Fixture, "{X}");
         if (spell is not null)
             definition.Spell(targets => { foreach (var target in spell.Targets) targets.Target(target); }, spell.Effect);
+        Card? sacrifice = null;
+        if (words.Contains("the sacrificed creature's power", StringComparison.Ordinal))
+        {
+            var costs = CastCostRows.ReadRequired("sacrifice a creature");
+            definition.WithAbility(new CastWayDef(costs));
+            var payment = RequiredCastPaymentFixture.Supply(game, you, costs);
+            payment.PreferReturnsAndSacrifices();
+            sacrifice = payment.FirstSacrifice;
+        }
         var card = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
         game.AddMana(you, new string('C', FixtureX));
         game.Script(you).QueueX(FixtureX);
         if (spell is { Targets.Count: > 0 }) board.QueueTargets(game.Script(you), includeEmpty: true);
         (await game.CastAsync(you, card)).Should().BeTrue("the fixture instant is cast");
-        if (original is not null || board.Slots is not null) CheckTargets(game.Script(you), board, words);
+        if (original is not null || board.Slots is not null) CheckTargets(game.Script(you), board, words, sacrifice);
         await game.ResolveAsync();
         await board.Then();
         scene.Facts["seen"] = board.Observe();

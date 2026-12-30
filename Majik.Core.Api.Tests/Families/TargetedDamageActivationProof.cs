@@ -70,7 +70,9 @@ public sealed class TargetedDamageActivationProof : WholeLineProof<TargetedDamag
         var deals = line.IndexOf(" deals ", StringComparison.Ordinal) + " deals ".Length;
         var to = line.IndexOf(" damage to ", StringComparison.Ordinal);
         string Amount(string amount) => line[..deals] + amount + line[to..];
-        if (!printed.HasX)
+        if (printed.ObjectAmount.Length > 0)
+            yield return With(line.Replace(" power to ", " height to ", StringComparison.Ordinal));
+        else if (!printed.HasX)
         {
             yield return With(Amount((printed.Amount + 1).ToString(CultureInfo.InvariantCulture)));
             yield return With(Amount((printed.Amount - 1).ToString(CultureInfo.InvariantCulture)));
@@ -81,7 +83,7 @@ public sealed class TargetedDamageActivationProof : WholeLineProof<TargetedDamag
         var restriction = line.IndexOf(" Activate only ", StringComparison.Ordinal);
         yield return With(restriction < 0 ? line + " Activate only as a sorcery." : line[..restriction]);
         var other = printed.Words == "any target" ? "target creature" : "any target";
-        yield return With(line.Replace(" damage to " + printed.Words, " damage to " + other, StringComparison.Ordinal),
+        yield return With(line.Replace(" to " + printed.Words, " to " + other, StringComparison.Ordinal),
             other == "any target" ? TargetedDamageActivationFamily.AnyTargetPartition
                 : TargetedDamageActivationFamily.PermanentPartition);
     }

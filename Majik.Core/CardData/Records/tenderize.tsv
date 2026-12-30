@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tenderize	hash	d586b75b4c726837	
+Tenderize	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Tenderize	1	family:creature-power-damage(recipient;target creature an opponent controls)	Target creature you control deals damage equal to its power to target creature an opponent controls.

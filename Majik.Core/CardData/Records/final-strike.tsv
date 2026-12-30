@@ -1,0 +1,5 @@
+card	line	proved by	text
+Final Strike	hash	60697d1661b2eeb3	
+Final Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Sorcery
+Final Strike	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Final Strike	2	family:spell-instruction(damage;Final Strike deals damage to target opponent or planeswalker equal to the sacrificed creature's power)	Final Strike deals damage to target opponent or planeswalker equal to the sacrificed creature's power.

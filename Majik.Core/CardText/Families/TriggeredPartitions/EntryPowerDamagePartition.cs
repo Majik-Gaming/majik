@@ -14,11 +14,8 @@ internal sealed class EntryPowerDamagePartition : TriggeredLinePartition
 
     internal override string Id => Name;
 
-    // Grouped combat damage owns its trigger even on invalid frames. For other triggers, a change to the dealer, target,
-    // the zone or the condition is refused instead of passing for a broader proof.
-    internal override bool Owns(TriggeredAbilityDef frame) =>
-        frame.When is not TriggerDef.YourCreatureSubtypeGroupHitsAPlayer
-        && frame.Effect is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCreaturePower };
+    // Preserve the earlier citation for unqualified creature entry; other event and recipient pairs use the product.
+    internal override bool Owns(TriggeredAbilityDef frame) => Matches(frame);
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 

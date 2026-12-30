@@ -23,6 +23,8 @@ internal abstract class TriggerEventGame : ITriggeredPartition
     /// <summary>The words before the comma, each a shape the row holds.</summary>
     internal abstract IReadOnlyList<string> Heads { get; }
 
+    internal virtual bool PlaysPrintedHead(string head) => Heads.Contains(head, StringComparer.Ordinal);
+
     /// <summary>The heads of an Aura's own event, played with the words that name its host only.</summary>
     internal virtual IReadOnlyList<string> HostedHeads => [];
 

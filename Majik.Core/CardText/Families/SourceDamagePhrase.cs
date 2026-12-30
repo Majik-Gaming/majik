@@ -21,18 +21,23 @@ internal static class SourceDamagePhrase
     internal const string AnnouncedX = FixedDamagePhrase.AnnouncedX;
     private const string ThatMuch = "that much";
     private const string AnyTarget = "any target";
-    private const string PowerDamage = "damage equal to its power to ";
-    private static readonly QuantityDef.SourcePower ItsPower = QuantityDef.SourcePower.Its;
+    internal const string ObjectDamage = "damage equal to ";
+    private const string ToRecipient = " to ";
 
     internal static (string Source, QuantityDef Amount, string Recipient)? Read(
-        string text, string verb = Deals, bool sourcePower = false, bool combatDamage = false)
+        string text, string verb = Deals, bool sourcePower = false, bool combatDamage = false,
+        CardEntity? card = null, int? targetSlot = null, bool triggeringPossessive = false)
     {
         var at = text.IndexOf(To, StringComparison.Ordinal);
         if (at <= 0)
         {
             if (!sourcePower) return null;
-            var powerAt = text.IndexOf(Deals + PowerDamage, StringComparison.Ordinal);
-            return powerAt > 0 ? (text[..powerAt], ItsPower, text[(powerAt + (Deals + PowerDamage).Length)..]) : null;
+            var splitAt = text.IndexOf(verb + ObjectDamage, StringComparison.Ordinal);
+            if (splitAt <= 0) return null;
+            var from = splitAt + verb.Length + ObjectDamage.Length;
+            var to = text.IndexOf(ToRecipient, from, StringComparison.Ordinal);
+            return to > from && ObjectAmountWords.Read(text[from..to], card, targetSlot, triggeringPossessive) is { } value
+                ? (text[..splitAt], value, text[(to + ToRecipient.Length)..]) : null;
         }
         var head = text[..at];
         var split = head.LastIndexOf(verb, StringComparison.Ordinal);
@@ -42,8 +47,10 @@ internal static class SourceDamagePhrase
     }
 
     /// <summary>The words <see cref="Read"/> reads, or null for an amount it does not.</summary>
-    internal static string? Print(string source, QuantityDef amount, string recipient, bool sourcePower = false, bool combatDamage = false) =>
-        sourcePower && amount == ItsPower ? source + Deals + PowerDamage + recipient
+    internal static string? Print(string source, QuantityDef amount, string recipient, bool sourcePower = false,
+        bool combatDamage = false, bool triggeringPossessive = false) =>
+        sourcePower && ObjectAmountWords.Print(amount, triggeringPossessive) is { } words
+            ? source + Deals + ObjectDamage + words + ToRecipient + recipient
         : combatDamage && amount is QuantityDef.TriggeringCombatDamage ? source + Deals + ThatMuch + To + recipient
         : IsRead(amount)
             ? source + Deals + (amount is QuantityDef.Fixed number ? DefinitionLiterals.Number(number.Value) : AnnouncedX)
@@ -53,7 +60,7 @@ internal static class SourceDamagePhrase
     /// <summary>A positive number or the announced X (CR 107.3a, 107.3m).</summary>
     internal static bool IsRead(QuantityDef amount, bool sourcePower = false, bool combatDamage = false) =>
         amount == QuantityDef.AnnouncedX || amount is QuantityDef.Fixed { Value: > 0 }
-        || sourcePower && amount == ItsPower || combatDamage && amount is QuantityDef.TriggeringCombatDamage;
+        || sourcePower && ObjectAmountWords.Print(amount) is not null || combatDamage && amount is QuantityDef.TriggeringCombatDamage;
 
     /// <summary>The target the recipient's words name, when damage can be dealt to it.</summary>
     /// <param name="recipient">The words after "damage to".</param>

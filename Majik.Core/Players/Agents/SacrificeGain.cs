@@ -99,6 +99,16 @@ public static class SacrificeGain
         var fodder = eligible[0];
         if (concrete.Definition is ActivatedAbilityDef definition)
         {
+            if (definition.Effect is EffectDef.DealDamage && definition.Targets is [var damageTarget]
+                && ObjectAmountWorth.SacrificeAmount(definition.Effect, fodder) is { } damage
+                && self.Game is { } damageGame)
+            {
+                var view = new GameContext(self, players, self, 0, null, damageGame.Services.Stack);
+                var candidates = TargetEvaluator.Candidates(damageTarget, view, new TargetChooser(self, source))
+                    .Where(candidate => !ReferenceEquals(candidate, fodder)).ToArray();
+                return ObjectAmountWorth.Damage(self, source, damage, candidates, out aim);
+            }
+
             if (definition.Effect.HasInstructionValue && self.Game?.Services.Stack is { } liveStack
                 && InstructionWorth.OfActivation(concrete, new GameContext(self, players, self, 0, null, liveStack),
                     permanent => payment.Takes(permanent, 1)) is { } instruction)
@@ -184,7 +194,11 @@ public static class SacrificeGain
         }
 
         if (concrete.Definition is ActivatedAbilityDef { Effect: var effect } && TurnChangeRows.Of(effect) is { } change)
+        {
+            if (change.Amount is QuantityDef.SacrificedPower)
+                change = InstructionWorth.ObservedTurnChange(effect, self, payment: fodder)!;
             return TurnChangeGain(change, source, self, players, payment, out aim);
+        }
 
         var described = string.Join(" ", concrete.Effects.Select(e => e.Description));
         var line = PrintedEffect(source, (cost as ICost)?.Description ?? (cost as IAdditionalCost)?.Description);
@@ -256,6 +270,21 @@ public static class SacrificeGain
 
     internal static int? OfSpell(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder, out object? aim)
     {
+        if (card is Card { Definition: { } printed } casting
+            && (printed.AnnouncedFace(casting) ?? printed.Faces[0]).Spell is { Targets: [var target] } typed
+            && typed.Effect.CountedDamage() is not null
+            && ObjectAmountWorth.SacrificeAmount(typed.Effect, fodder) is { } damage && self.Game is { } game)
+        {
+            var view = new GameContext(self, players, self, 0, null, game.Services.Stack);
+            var candidates = TargetEvaluator.Candidates(target, view, new TargetChooser(self, card, SourceIsSpell: true))
+                .Where(candidate => !ReferenceEquals(candidate, fodder)).ToArray();
+            return ObjectAmountWorth.Damage(self, card, damage, candidates, out aim);
+        }
+
+        if (TargetEffect.PrintedEffect(card) is EffectDef.WhereX { Amount: QuantityDef.SacrificedPower } bound
+            && InstructionWorth.ObservedTurnChange(bound, self, payment: fodder) is { } change)
+            return TurnChangeGain(change, card, self, players, new([fodder], 1, 1), out aim);
+
         if (DefinedCastValue(card, self, players, fodder) is { } defined)
         {
             aim = null;

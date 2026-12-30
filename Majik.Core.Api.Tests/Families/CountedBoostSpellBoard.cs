@@ -24,11 +24,13 @@ internal static class CountedBoostSpellBoard
         var aimed = words.Contains("target creature", StringComparison.OrdinalIgnoreCase);
         var axes = TurnChangeWords.Of(words.EndsWith("until end of turn", StringComparison.Ordinal)
             ? words : words + " until end of turn");
-        var chosen = foe.Zones.Battlefield.GetCards().Single(c => c.Name == "Witness");
+        var chosen = (Permanent)foe.Zones.Battlefield.GetCards().Single(c => c.Name == "Witness");
         var subjects = game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards()).OfType<Permanent>()
             .Where(c => c.IsEffectivelyCreature()).ToArray();
-        var changes = casters.Select((caster, index) => (caster, count: counted.Count(game, caster)
+        var changes = casters.Select((caster, index) => (caster, count: counted.Count(game, caster, target: chosen)
             + (index == 1 && counted.CountsGraveyardCards ? 1 : 0))).ToArray();
+        if (counted.Noun == "its power" && changes.Length == 2)
+            changes[0] = (changes[0].caster, Math.Max(0, changes[0].count + axes.Power * changes[1].count));
         if (counted.CountsGraveyardCardTypes && changes is [var original, var copy])
         {
             // The copy resolves first. Its shrink can put a new card type into the original caster's graveyard.
@@ -75,7 +77,7 @@ internal static class CountedBoostSpellBoard
     }
 
     private static Permanent Put(TestGame game, Player player, string name, int toughness) =>
-        (Permanent)game.Place(player, DefinitionBuild.Build(CardDefinition.Creature(name, "", 3, toughness).Build(), player));
+        (Permanent)game.Place(player, DefinitionBuild.Build(CardDefinition.Creature(name, "{2}", 3, toughness).Build(), player));
 
     private static string Seen(Permanent creature) => creature.IsPresentOnBattlefield
         ? Line(creature.GetEffectivePower(), creature.GetEffectiveToughness(),

@@ -1,0 +1,17 @@
+using Majik.Core.Cards;
+using Majik.Core.CardText;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record QuantityDef
+{
+    /// <summary>The mana value of the legal permanent target at resolution (CR 202.3e, 608.2b, 708.2a).</summary>
+    internal sealed record TargetPermanentManaValue(int Slot) : QuantityDef
+    {
+        internal override int Evaluate(EffectContext context) =>
+            context.Target(Slot) is Permanent { IsPresentOnBattlefield: true } target ? target.GetEffectiveManaValue() : 0;
+
+        internal override string SourceIn(DefinitionSourceWriter writer) =>
+            $"new QuantityDef.TargetPermanentManaValue({DefinitionLiterals.Number(Slot)})";
+    }
+}

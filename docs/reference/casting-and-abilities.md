@@ -239,6 +239,12 @@ To add an instruction, for example "mill N cards":
 6. Compare the claims of the whole pool with `main`: none lost, none changed. Then
    [release the cards that are whole](card-data.md#releasable-cards).
 
+An object's power, toughness, or mana value in an instruction is projected once by its quantity record (CR 608.2h).
+The surrounding phrase establishes whether the object is the source, a legal target, an event's subject, or the object
+recorded by a sacrifice payment. A temporary bonus keeps the resulting value until cleanup (CR 611.2d). A damage
+instruction can name its dealer separately from its recipient, and damage uses that object's own characteristics
+as required by CR 113.7a and 120.7. A spell copy carries the original payment receipt (CR 707.10).
+
 An instant or sorcery that reads differently when kicked holds that reading as a second whole spell, `SpellDef.Kicked`, with its own targets and effect. `SpellDefinition.AsAnnounced` chooses between the two from the announced costs, before modes and targets, and is the only place that does (CR 601.2b, 601.2c, 702.33g): the cast, its dry run, a bound `SpellProgram` (a copy, a fork, a saved game) and the bot's offer ask it, and nothing asks again as the spell resolves. Another choice made at announcement that rewrites the spell (a second kicker, bargain, a promised gift, cleave, overload) extends that one method and replaces `Kicked` with a list of spells keyed by the choice; it does not add a second field beside it. A choice that only counts (multikicker) is a quantity of the effect, and a permanent's kick is a condition on the object it becomes.
 
 A shortened “instead” clause inherits the first instruction's recipient or token description. `KickedAmountForms` checks the expanded wording and target list and supplies the replacing spell to that same announcement path. The bot reads the chosen effect from its target request, including on a copy. For conditions first known during resolution, `EffectDef.InsteadIf` checks the game state when the instruction is reached (CR 608.2c, 608.2h).

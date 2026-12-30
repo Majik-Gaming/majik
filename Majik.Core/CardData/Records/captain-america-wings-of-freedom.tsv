@@ -1,0 +1,5 @@
+card	line	proved by	text
+Captain America, Wings of Freedom	hash	4038e5a77abe22a1	
+Captain America, Wings of Freedom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Soldier Hero 3/1
+Captain America, Wings of Freedom	1	family:printed-mana-ward(Flying%2C first strike%2C ward {1})	Flying, first strike, ward {1}
+Captain America, Wings of Freedom	2	family:triggered(watched-event;Whenever ~ attacks^ each other Hero you control gets +X/+X until end of turn^ where X is ~'s toughness.)	Whenever Captain America attacks, each other Hero you control gets +X/+X until end of turn, where X is Captain America's toughness.

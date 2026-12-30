@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SifsSpearmaster", "name": "Sif's Spearmaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["God", "Warrior", "Hero"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "DealDamage",
+        "amount": {"$type": "SourcePower", "printedReference": "its"},
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{"description": "target opponent"}]
+    }]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nantuko Mentor	hash	60c1f3f6ede93262	
+Nantuko Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect Druid 1/1
+Nantuko Mentor	1	family:simple-activation(turn-change;{2}{G}%2C {T}: Target creature gets +X/+X until end of turn%2C where X is that creature's power.)	{2}{G}, {T}: Target creature gets +X/+X until end of turn, where X is that creature's power.

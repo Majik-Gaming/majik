@@ -128,7 +128,7 @@ internal sealed class ActivationTurnChangeBoard
         Choices = [.. candidates.OrderByDescending(p => p.GetEffectiveToughness()).Take(_target.Max)];
     }
 
-    internal Action<int> Watch()
+    internal Action<int> Watch(int? sacrificedPower = null)
     {
         var scope = new LiveScope(_source, _you, _game.Services.Effects);
         var sourcePresent = _source.IsPresentOnBattlefield && _source.Ref == _sourceRef;
@@ -142,7 +142,9 @@ internal sealed class ActivationTurnChangeBoard
             _ => Choices.Contains(card) && legal.Contains(card),
         };
 
-        var change = _counted?.Change(_game, _you, _source) ?? _change;
+        var change = _counted is { Noun: "the sacrificed creature's power" } && sacrificedPower is { } paid
+            ? _counted.Change(paid)
+            : _counted?.Change(_game, _you, _source, Choices.OfType<Permanent>().FirstOrDefault()) ?? _change;
         var board = Battlefield().Select(card => (Card: card, card.Ref, Named: Named(card), Toughness: card.GetEffectiveToughness(),
             Check: change.Watch(card), Unblockable: _game.Services.Effects.HasRestriction(card, CombatRestriction.CannotBeBlocked))).ToArray();
         if (sourcePresent && !HasTargets) Assert.True(board.Any(entry => entry.Named), _subject);

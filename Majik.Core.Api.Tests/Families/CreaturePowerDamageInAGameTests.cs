@@ -97,8 +97,6 @@ public sealed partial class CreaturePowerDamageInAGameTests
 
     [Theory]
     [InlineData("Devouring Tendrils")]
-    [InlineData("Rabid Bite")]
-    [InlineData("Gravitic Punch")]
     [InlineData("Chandra's Ignition")]
     [InlineData("Compel Brutality")]
     public void OtherTargetShapesAndRidersRemainOutsideTheReader(string name)

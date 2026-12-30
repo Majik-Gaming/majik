@@ -68,6 +68,5 @@ UroTitanFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, e
 WeddingAnnouncementFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 WeddingInvitationFactory.cs	1	sacrifices, exiles or moves itself
 WickedWolfFactory.cs	1	fights (CR 701.14b: no fight once it has left)
-WildwoodMentorFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 WishclawTalismanFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 YavimayaElderFactory.cs	1	sacrifices, exiles or moves itself

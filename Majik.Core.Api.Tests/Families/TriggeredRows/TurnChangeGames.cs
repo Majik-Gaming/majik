@@ -121,6 +121,16 @@ internal sealed class TurnChangeTargetInstructionGame : TriggerInstructionGame
     {
         var counted = CountedBoostWords.Of(words);
         counted?.Arrange(game);
+        if (words.Contains("target attacking creature ", StringComparison.Ordinal))
+        {
+            game.Script(you).QueueTargetChoice(request =>
+            {
+                var attacker = request.LegalCandidates.OfType<Permanent>().First(p => p != source);
+                _victims[game] = [attacker];
+                return [attacker];
+            });
+            return;
+        }
         var owner = (counted?.FixedWords ?? words).Contains("you control", StringComparison.Ordinal) ? you : Opponents(game, you)[0];
         var picks = Picks(words);
         var victims = _victims[game] = [.. Enumerable.Range(0, Spares * picks).Select(_ => TurnChangeWords.Put(game, owner))];
@@ -129,8 +139,9 @@ internal sealed class TurnChangeTargetInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var change = CountedBoostWords.Of(words)?.Change(game, you, source) ?? TurnChangeWords.Of(words);
-        var checks = _victims[game].Select(change.Watch).ToArray();
+        var count = CountedBoostWords.Of(words);
+        var checks = _victims[game].Select(victim =>
+            (count?.Change(game, you, source, victim) ?? TurnChangeWords.Of(words)).Watch(victim)).ToArray();
         return times =>
         {
             for (var i = 0; i < checks.Length; i++) checks[i](i < times * Picks(words) ? 1 : 0);
@@ -180,6 +191,12 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
         var change = TurnChangeWords.Of(words);
         change = CountedBoostWords.Of(words)?.Change(game, you, source) ?? change;
         var (changed, left) = _board[game];
+        if (words.StartsWith("other attacking creatures ", StringComparison.Ordinal))
+        {
+            var combat = game.Context(you).Combat;
+            changed = you.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(permanent => permanent != source && combat?.AttackOf(permanent) is not null).ToArray();
+        }
         var inside = changed.Select(change.Watch).ToArray();
         var outside = left.Select(change.Watch).ToArray();
         // "Other" leaves the source out; a source that left is no permanent to look at.

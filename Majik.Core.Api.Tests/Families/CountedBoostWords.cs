@@ -36,6 +36,11 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
     private static readonly CardSubtype[] PartyRoles =
         [CardSubtype.Cleric, CardSubtype.Rogue, CardSubtype.Warrior, CardSubtype.Wizard];
 
+    internal bool IsObjectAmount => Noun.EndsWith("'s power", StringComparison.Ordinal)
+        || Noun.EndsWith("'s toughness", StringComparison.Ordinal)
+        || Noun is "its power" or "its toughness" or "its mana value" or "that spell's mana value"
+            or "the amount of mana spent to cast that spell";
+
     internal bool CountsGraveyardCards => Noun == "cards in your graveyard";
 
     internal bool CountsGraveyardCardTypes => Noun == "card types among cards in your graveyard";
@@ -48,6 +53,7 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
 
     internal void Arrange(TestGame game)
     {
+        if (IsObjectAmount) return;
         foreach (var (seat, index) in game.Players.Select((seat, index) => (seat, index)))
         {
             for (var copy = 0; copy <= index; copy++)
@@ -171,8 +177,18 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
         }
     }
 
-    internal int Count(TestGame game, Player you, Permanent? source = null)
+    internal int Count(TestGame game, Player you, Permanent? source = null, Permanent? target = null)
     {
+        if (Noun is "its power" or "that creature's power" && target is not null)
+            return Math.Max(0, target.GetEffectivePower());
+        if (Noun is "its toughness" or "that creature's toughness" && target is not null)
+            return Math.Max(0, target.GetEffectiveToughness());
+        if ((Noun == "its toughness" || Noun.EndsWith("'s toughness", StringComparison.Ordinal)) && source is not null)
+            return Math.Max(0, source.GetEffectiveToughness());
+        if (Noun == "its mana value" && target is not null) return target.GetEffectiveManaValue();
+        if (Noun == "the sacrificed creature's power") return 2; // The required-cast fixture supplies Grizzly Bears.
+        if (Noun.EndsWith("'s power", StringComparison.Ordinal) && Noun != "that creature's power" && source is not null)
+            return Math.Max(0, source.GetEffectivePower());
         var board = game.Players.Where(p => p.IsInGame).SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
             .Where(p => p.IsPresentOnBattlefield).ToArray();
         var ours = board.Where(p => p.Controller == you).ToArray();
@@ -255,10 +271,14 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
     internal static int DistinctCardTypes(IEnumerable<ICard> cards) =>
         Enum.GetValues<CardType>().Count(type => cards.Any(card => card.HasType(type)));
 
-    internal TurnChangeWords Change(TestGame game, Player you, Permanent? source = null)
+    internal TurnChangeWords Change(TestGame game, Player you, Permanent? source = null, Permanent? target = null)
+    {
+        return Change(Count(game, you, source, target));
+    }
+
+    internal TurnChangeWords Change(int amount)
     {
         var axes = TurnChangeWords.Of(FixedWords);
-        var amount = Count(game, you, source);
         return axes with { Power = axes.Power * amount, Toughness = axes.Toughness * amount };
     }
 }

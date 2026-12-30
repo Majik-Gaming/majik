@@ -20,12 +20,17 @@ internal sealed class YourCastEventGame : TriggerEventGame
 
     internal override bool NamesPlayer(string head) => !head.StartsWith("Whenever you cast ", StringComparison.Ordinal);
 
+    private const string OpponentNoncreature = "Whenever an opponent casts a noncreature spell";
+
+    internal override bool PlaysPrintedHead(string head) => head == OpponentNoncreature || base.PlaysPrintedHead(head);
+
     internal static bool CountsSpellTargets(string head) => head == CastWithTargetsInAGameTests.Head;
 
     // An Aura spell has a target of its own, which would take the one queued for the ability: its line game plays it.
     internal override IReadOnlyList<string> Heads =>
         [.. CastSpells.Kinds.Keys.Where(kind => kind != "an Aura").Select(kind => $"Whenever you cast {kind} spell"),
-            "Whenever an opponent casts a creature spell", "Whenever a player casts a noncreature spell",
+            "Whenever an opponent casts a creature spell", "Whenever an opponent casts a spell",
+            "Whenever a player casts a noncreature spell",
             CastWithTargetsInAGameTests.Head, "Whenever you cast an instant or sorcery spell that targets a creature",
             CopyTriggeringCastInAGameTests.Head,
             "Whenever a player casts a spell with mana value 3 or less",

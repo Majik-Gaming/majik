@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "IchorExplosion", "name": "Ichor Explosion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{B}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 1, "noun": "a creature"
+    }]}],
+    "spell": {"effect": {"$type": "WhereX", "amount": "SacrificedPower",
+      "then": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+          "type": "Creature"
+        }}},
+        "power": {"$type": "Negated", "inner": "X"},
+        "toughness": {"$type": "Negated", "inner": "X"},
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "amountPlacement": "DefinedX"
+    }}
+  }]}
+}

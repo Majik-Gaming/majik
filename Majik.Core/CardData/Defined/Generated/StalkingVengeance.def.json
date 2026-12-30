@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "StalkingVengeance", "name": "Stalking Vengeance",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{R}", "types": ["Creature"], "subtypes": ["Avatar"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies", "another": true
+        },
+        "effect": {"$type": "DealDamage", "amount": "TriggeringCreaturePower",
+          "recipient": {"$type": "Target", "slot": 0},
+          "dealer": "TriggeringPermanent"
+        },
+        "targets": [{"description": "target player or planeswalker"}]
+      }
+    ]
+  }]}
+}

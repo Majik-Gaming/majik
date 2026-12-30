@@ -1,120 +1,40 @@
-using FluentAssertions;
-using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
+using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
-using Majik.Core.Events;
-using Majik.Core.Players;
-using Majik.Core.Services;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Zones;
-using Xunit;
-using Creature = Majik.Core.Cards.Creature;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Tests.Cards;
 
-/// <summary>
-/// Tests for Murderous Redcap (Shadowmoor, {2}{B}{R}):
-///   - 2/2 Goblin Assassin shape with the printed cost.
-///   - ETB damage trigger queues + reads the chosen any-target.
-///   - Persist (CR 702.79) returns Redcap on death-without-counter and not
-///     after the post-Persist death.
-/// </summary>
-public class MurderousRedcapTests
+public sealed class MurderousRedcapTests
 {
-    private readonly TestGame _game = new();
-    private Player _alice => _game.Alice;
-    private Player _bob => _game.Bob;
-
-    [Fact]
-    public void Shape_Is2_2_GoblinAssassin_With4ManaCost()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task PersistReturnsOnceAndItsEntryDealsTheNewPower(int seats)
     {
-        var redcap = MurderousRedcapFactory.Create(_alice);
-
-        redcap.Name.Should().Be(MurderousRedcapFactory.CardName);
-        redcap.Power.Should().Be(MurderousRedcapFactory.Power);
-        redcap.Toughness.Should().Be(MurderousRedcapFactory.Toughness);
-        redcap.Subtypes.Should().Contain(CardSubtype.Goblin).And.Contain(CardSubtype.Assassin);
-        redcap.ManaCost.Should().NotBeNull();
-    }
-
-    [Fact]
-    public void Shape_AttachesEtbDamageTriggerAndPersistTrigger()
-    {
-        var redcap = MurderousRedcapFactory.Create(_alice);
-
-        // Two TriggeredAbilities: one ETB damage trigger + one Persist death trigger.
-        redcap.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2,
-            "Murderous Redcap ships an ETB damage trigger + the Persist death trigger");
-
-        // ETB has one target request (any target).
-        var etb = redcap.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.TargetRequests.Count > 0);
-        etb.TargetRequests.Should().HaveCount(1);
-        etb.TargetRequests[0].MinTargets.Should().Be(1);
-        etb.TargetRequests[0].MaxTargets.Should().Be(1);
-
-        // Persist trigger has Graveyard in ActiveZones (Undying-shape).
-        var persist = redcap.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.TargetRequests.Count == 0);
-        persist.ActiveZones.Should().NotContain(ZoneType.Graveyard);
-    }
-
-    [Fact]
-    public void Etb_DealsDamage_ToChosenCreatureTarget()
-    {
-        var bus = _game.Services.EventBus;
-        var stack = _game.Services.Stack;
-        var triggers = _game.Services.Triggers;
-        var zones = _game.Services.Zones;
-
-        var redcap = MurderousRedcapFactory.Create(_alice);
-        _game.Place(_alice, redcap, ZoneType.Library);
-        triggers.BindCard(redcap);
-
-        // Bob's creature absorbs the 2 damage.
-        var bear = new Creature("Bear", "{1}{G}", 2, 2, subtypes: new[] { CardSubtype.Bear });
-        bear.SetOwner(_bob);
-        bear.SetController(_bob);
-        _game.Place(_bob, bear);
-
-        zones.MoveCardTo(redcap, ZoneType.Battlefield);
-
-        triggers.PendingCount.Should().BeGreaterThanOrEqualTo(1,
-            "ETB damage trigger must queue when Murderous Redcap enters");
-
-        // Wire chosen target onto the ETB trigger.
-        var etb = redcap.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.TargetRequests.Count > 0);
-        etb.SetChosenTargets(new[] { new[] { (object)bear } });
-
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        bear.Damage.Should().Be(MurderousRedcapFactory.EtbDamage,
-            "Murderous Redcap deals 2 damage to the chosen creature target");
-    }
-
-    [Fact]
-    public void Persist_DiesWithNoCounter_ReturnsWithMinusOneOneCounter()
-    {
-        var bus = _game.Services.EventBus;
-        var stack = _game.Services.Stack;
-        var triggers = _game.Services.Triggers;
-        var zones = _game.Services.Zones;
-
-        var redcap = MurderousRedcapFactory.Create(_alice);
-        _game.Place(_alice, redcap);
-        triggers.BindCard(redcap);
-
-        zones.MoveCardTo(redcap, ZoneType.Graveyard);
-
-        triggers.PendingCount.Should().Be(1, "Persist death trigger must queue");
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        redcap.Zone.Should().Be(ZoneType.Battlefield);
-        redcap.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(1,
-            "Persist places one -1/-1 counter on the returning Redcap");
+        using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
+        var victim = (Permanent)game.Place(game.Bob, "Wall of Stone");
+        game.Script(game.Alice).QueueTargets([victim]);
+        var hits = game.Record<DamageDealtEvent>();
+        var redcap = (Permanent)await game.EnterAsync(game.Alice, "Murderous Redcap");
+        Assert.True(redcap.HasSubtype(CardSubtype.Goblin) && redcap.HasSubtype(CardSubtype.Assassin));
+        Assert.Equal("{2}{B/R}{B/R}", redcap.ManaCost);
+        Assert.Equal((2, 2), (redcap.GetEffectivePower(), redcap.GetEffectiveToughness()));
+        await game.ResolveAsync();
+        Assert.Equal(2, victim.MarkedDamage);
+        game.Script(game.Alice).QueueTargets([game.Bob]);
+        game.Leave(redcap, ZoneType.Graveyard);
+        await game.ResolveAsync();
+        Assert.True(redcap.IsPresentOnBattlefield);
+        Assert.Equal(1, redcap.Counters.Count(CounterType.MinusOneMinusOne));
+        Assert.Equal(19, game.Bob.LifeTotal);
+        Assert.All(hits, hit => Assert.Same(redcap, hit.SourceCard));
+        game.Leave(redcap, ZoneType.Graveyard);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, redcap.Zone);
+        Assert.Equal(2, hits.Count);
     }
 }

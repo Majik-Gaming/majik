@@ -1,0 +1,60 @@
+# Damage and temporary bonuses based on a creature or spell.
+Aberrant Manawurm
+Aerie Ouphes
+Aggressive Instinct
+Armored Armadillo
+Arni, Renowned Champion
+Auriok Bladewarden
+Be'lakor, the Dark Master
+Bloodshot Cyclops
+Bosh, Iron Golem
+Brambleguard Captain
+Brion Stoutarm
+Call for Blood
+Captain America, Wings of Freedom
+Cinder Shade
+Dina, Soul Steeper
+Erratic Cyclops
+Fall of the Hammer
+Final Strike
+Firebird, Blazing Ranger
+Flame Elemental
+Fling
+Ghitu Fire-Eater
+Gleeful Arsonist
+Goblin Fireleaper
+Great Defender
+Gruul Beastmaster
+Heartfire Immolator
+Hellhole Flailer
+Hemosymbic Mite
+Ichor Explosion
+Jagged-Scar Archers
+Kaervek the Merciless
+Manaplasm
+Minotaur Illusionist
+Murderous Redcap
+Nantuko Mentor
+Picard, Leading by Example
+Quarrel
+Rabble-Rouser
+Rabid Bite
+Raffine's Silencer
+Resilient Khenra
+Rocky Rebuke
+Rush of Blood
+Sharpshooter Elf
+Sif's Spearmaster
+Skarrgan Skybreaker
+Soul's Fire
+Spikeshot Elder
+Spikeshot Goblin
+Stalking Vengeance
+Syr Faren, the Hengehammer
+Tail Slash
+Tenderize
+Thud
+War Machine, Legacy of Iron
+Wild Beastmaster
+Wildwood Mentor
+Wing Puncture
