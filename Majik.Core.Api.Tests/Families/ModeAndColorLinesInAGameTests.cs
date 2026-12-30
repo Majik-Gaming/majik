@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -26,6 +27,7 @@ public sealed class ModeAndColorLinesInAGameTests
         game.Script(game.Bob).OtherTargets = _ => [game.Alice];
         (await game.CastAsync(game.Bob, theirs)).Should().BeTrue();
         var onStack = game.Services.Stack.Top!;
+        var counters = game.Record<SpellCounteredEvent>();
         var blast = game.Place(game.Alice, "Pyroblast", ZoneType.Hand);
         game.AddMana(game.Alice, "R");
         game.Script(game.Alice).QueueMode(0);
@@ -34,7 +36,8 @@ public sealed class ModeAndColorLinesInAGameTests
         await game.ResolveAsync();
 
         theirs.Zone.Should().Be(ZoneType.Graveyard);
-        game.Alice.LifeTotal.Should().Be(countered || name == "Opt" ? 20 : 18);
+        counters.Any(e => e.CounteredSpell == onStack && e.CounteringController == game.Alice).Should().Be(countered);
+        game.Alice.LifeTotal.Should().Be(name == "Shock" ? 18 : 20);
     }
 
     // CR 115.1, 608.2b: a permanent that is not blue is a legal target and is left as it is.
@@ -108,6 +111,7 @@ public sealed class ModeAndColorLinesInAGameTests
         (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(scion, mana))).Should().BeTrue();
         scion.Zone.Should().NotBe(ZoneType.Battlefield);
         game.Alice.ManaPool.Total.Should().Be(1);
+        game.Alice.ManaPool.Colorless.Should().Be(1);
     }
 
     // "Power or toughness 4 or greater" is either one, as they are now (CR 208, 601.2c).
@@ -148,7 +152,7 @@ public sealed class ModeAndColorLinesInAGameTests
         var mites = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().ToArray();
         mites.Should().HaveCount(2).And.OnlyContain(mite => mite.IsToken
             && mite.HasSubtype(CardSubtype.Phyrexian) && mite.HasSubtype(CardSubtype.Mite)
-            && mite.HasType(CardType.Artifact) && mite.HasEffectiveKeyword("Toxic"));
+            && mite.HasType(CardType.Artifact) && mite.HasEffectiveKeyword("Toxic") && CombatAbilities.GetToxic(mite) == 1);
         using var scope = game.Game.EnterScope();
         mites.Should().OnlyContain(mite => !BlockLegality.CanBlock(mite, attacker, game.Services.Effects));
     }

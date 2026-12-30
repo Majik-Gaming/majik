@@ -26,7 +26,7 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             writer.Filter(What) is { } what ? $"new EffectDef.EachPlayerSacrificesAll({what})" : null;
 
-        internal bool Matches(Permanent permanent) =>
+        private bool Matches(Permanent permanent) =>
             LiveDefinition.Matches(What, new LiveScope(null, null, permanent.ActiveEffects), permanent);
 
         internal override BotIntent Intent => BotIntent.Wrath;
@@ -34,10 +34,14 @@ public abstract partial record EffectDef
         public override RecipientChange? DescribeRecipientChange() =>
             new(new Affected.Each(Selector.Permanents(What)), Helps: false, Temporary: false);
 
+        // CR 701.21a, 800.4a. Use the same sacrifice restrictions for the offer and for the bot's forecast.
+        internal IEnumerable<Permanent> Victims(GameContext game, ICard? spell) =>
+            game.AllPlayers.Where(player => !player.HasLost).SelectMany(player => SacrificeChoice.Controlled(player)
+                .Where(permanent => Matches(permanent)
+                    && SacrificeChoice.CanSacrifice(player, permanent, new(spell, IsCost: false))));
+
         internal override Func<SpellEmptinessProbe, bool> WouldChangeSpell => probe =>
-            probe.Ctx.AllPlayers.Any(player => SacrificeChoice.Controlled(player)
-                .Any(permanent => Matches(permanent)
-                    && SacrificeChoice.CanSacrifice(player, permanent, new(probe.Spell, IsCost: false))));
+            Victims(probe.Ctx, probe.Spell).Any();
 
         internal override ValueTask Resolve(EffectContext context)
         {
