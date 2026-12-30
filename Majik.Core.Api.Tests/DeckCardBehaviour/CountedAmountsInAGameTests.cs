@@ -90,6 +90,7 @@ public sealed class CountedAmountsInAGameTests
         ["Splinterfright"] = (1, 1),             // one creature card in Alice's graveyard
         ["Squelching Leeches"] = (1, 1),         // the Snow-Covered Swamp
         ["Squirrel Mob"] = (2, 2),             // no other Squirrel
+        ["Swampbenders"] = (3, 3),               // each of Alice's three lands is a Swamp
         ["Swarm of Rats"] = (2, 1),              // Typhoid Rats and itself
         ["Tempest Djinn"] = (0, 4),             // no basic Island on the battlefield
         ["Yavimaya Enchantress"] = (2, 2),       // no enchantment on the battlefield

@@ -631,6 +631,10 @@ public sealed partial class CharacteristicsInAGameTests
         var words = Repo.GetByName(printed.Name)?.OracleText ?? "";
         var returnsALand = words.Contains(Majik.Core.CardText.LandEntersReturnALandFamily.Line, StringComparison.Ordinal);
         var paysToStay = words.Contains("sacrifice it unless you pay {1}", StringComparison.Ordinal);
+        // CR 305.7: a land that adds a basic type to every land adds it to itself after it enters.
+        var selfGranted = words.Split('\n').Where(line => line.StartsWith("Each land is ", StringComparison.Ordinal)
+                && line.Contains(" in addition to its other ", StringComparison.Ordinal))
+            .SelectMany(StaticBaseAndTypeLinesInAGameTests.BasicLandTypesIn).Select(SubtypeNames.Printed).ToArray();
         var t = LiveTable.Create(
             new Seat(Hand: new[] { printed.Name, "Wastes" }, Battlefield: returnsALand || paysToStay ? new[] { "Wastes" } : []), new Seat());
         if (paysToStay) t.YesNoAnswer = true;
@@ -646,6 +650,11 @@ public sealed partial class CharacteristicsInAGameTests
             switch (step++)
             {
                 case 0:
+                    if (selfGranted.Length != 0)
+                    {
+                        var hand = t.Facade.GetStateFor(t.Alice.Id)!.Players.Single(p => p.Id == t.Alice.Id).Hand;
+                        Matches(hand.Cards.Single(c => c.InstanceId == land.InstanceId), printed, stackX: null, where: "in hand");
+                    }
                     playable = p.LegalActions?.PlayableLandIds?.Contains(land.InstanceId) == true;
                     castable = p.LegalActions?.CastableCardIds?.Contains(land.InstanceId) == true;
                     return new PlayLandCommand(land.InstanceId);
@@ -672,9 +681,10 @@ public sealed partial class CharacteristicsInAGameTests
             return;
         }
         var snap = Snapshot(t, land);
-        Matches(snap, printed, stackX: null, where: "on the battlefield");
+        var inPlay = printed with { Subtypes = [.. printed.Subtypes.Union(selfGranted)] };
+        Matches(snap, inPlay, stackX: null, where: "on the battlefield");
         foreach (var (type, colour) in BasicLandMana)
-            if (printed.Subtypes.Contains(type))
+            if (inPlay.Subtypes.Contains(type))
                 snap.ProducedManaColors.Should().Contain(colour, $"{printed.Name} is a {type}: it has \"{{T}}: Add {{{colour}}}\" (CR 305.6)");
     }
 

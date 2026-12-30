@@ -1,0 +1,5 @@
+card	line	proved by	text
+Charging Tuskodon	hash	f02858eb54116cff	
+Charging Tuskodon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Dinosaur 4/4
+Charging Tuskodon	1	family:combat-keyword(trample)	Trample
+Charging Tuskodon	2	family:damage-doubled(If this creature would deal combat damage to a player^ it deals double that damage to that player instead.)	If this creature would deal combat damage to a player, it deals double that damage to that player instead.

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SeasClaim", "name": "Sea's Claim",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+        "parts": [{"$type": "Type", "change": {"$type": "SetLandSubtypes", "landTypes": ["Island"]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -10,6 +10,7 @@ internal interface IFrameCase
     Shown<CopySighting> OnACopyFor(FrameDef frame);
 
     int ReplacementsFor(FrameDef frame);
+    int CopyReplacementsFor(FrameDef frame);
 }
 
 /// <summary>
@@ -30,11 +31,15 @@ internal abstract class FrameCase<T> : RecordCase<T>, IFrameCase where T : Frame
     /// <summary>The replacement effects this frame registers. Checked exactly, so a wrong 0 fails.</summary>
     protected virtual int Replacements(T frame) => 0;
 
+    // A standing replacement is installed when a copy reaches the battlefield, after a deck build would count it.
+    protected virtual int CopyReplacements(T frame) => Replacements(frame);
+
     Shown<BuiltAbility> IFrameCase.BuiltFor(FrameDef frame) => Built((T)frame);
 
     Shown<CopySighting> IFrameCase.OnACopyFor(FrameDef frame) => OnACopy((T)frame);
 
     int IFrameCase.ReplacementsFor(FrameDef frame) => Replacements((T)frame);
+    int IFrameCase.CopyReplacementsFor(FrameDef frame) => CopyReplacements((T)frame);
 }
 
 /// <summary>A frame no generated definition has yet: nothing is said about what it builds or shows, and a sweep that meets

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "FloodfarmVerge", "name": "Floodfarm Verge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}"],
+        "activationCondition": {"$type": "YouControl",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Plains"},
+            {"$type": "HasCardSubtype", "subtype": "Island"}
+          ]},
+          "articleEach": true
+        }
+      }
+    ]
+  }]}
+}

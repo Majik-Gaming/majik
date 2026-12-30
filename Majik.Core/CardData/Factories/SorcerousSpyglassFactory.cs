@@ -16,7 +16,7 @@ namespace Majik.Core.CardData.Factories;
 ///    activated unless they're mana abilities."
 ///
 /// Sorcerous Spyglass is the functional twin of
-/// <see cref="PithingNeedleFactory"/> — same printed static (CR 602.5c)
+/// Pithing Needle — same printed static (CR 602.5c)
 /// gated by the same name-restriction registry, made "as ~ enters"
 /// (CR 614.12). The only differences are the {2} cost and an information-
 /// only ETB rider ("look at an opponent's hand") that precedes the name
@@ -31,14 +31,14 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Artifact with mana cost {2} and correct identity / owner / controller.
 /// - <b>Printed static</b> (CR 602.5c): name-targeted activated-ability
-///   suppression. Wired via <see cref="PithingNeedleStaticEffect"/>: as the
+///   suppression. Wired via <see cref="ChosenNameRestrictionLifecycle"/>: as the
 ///   Spyglass enters the battlefield, the supplied <c>nameSelector</c> is
 ///   invoked to resolve the chosen card name; that name is registered into
 ///   <see cref="Majik.Core.Rules.ActivatedAbilityRestrictions"/>, and
 ///   <see cref="Majik.Core.Rules.ActionValidator"/> rejects activated-
 ///   ability activation whose source has that name.
 /// - <b>CR 605 mana-ability exemption</b>: inherited from
-///   <see cref="PithingNeedleStaticEffect"/> — mana abilities take the
+///   <see cref="ChosenNameRestrictionLifecycle"/> — mana abilities take the
 ///   <see cref="Majik.Core.Services.ManaAbilityActivator"/> path which
 ///   bypasses <see cref="Majik.Core.Rules.ActionValidator"/>, so they
 ///   activate normally even on a named source.
@@ -131,10 +131,10 @@ public static class SorcerousSpyglassFactory
 
         if (nameSelector != null)
         {
-            // Reuse PithingNeedleStaticEffect — identical CR 602.5c
+            // Reuse ChosenNameRestrictionLifecycle — identical CR 602.5c
             // suppression semantics, same name-restriction registry, same
             // LTB cleanup via CardMovedEvent.
-            var lifecycle = new PithingNeedleStaticEffect(
+            var lifecycle = new ChosenNameRestrictionLifecycle(
                 source: spyglass,
                 controller: owner,
                 nameSelector: nameSelector,

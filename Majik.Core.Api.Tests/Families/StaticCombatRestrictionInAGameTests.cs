@@ -33,6 +33,8 @@ public sealed class StaticCombatRestrictionInAGameTests
 
     internal static Task PlayClaimed(string name, Variant variant, bool omitLine = false)
     {
+        if (name == "Bound in Gold")
+            return DeckCardBehaviour.BoundInGoldInAGameTests.PlayRestriction(variant, omitLine);
         if (HasGroupAttack(name)) return GroupAttackRequirementCase.Play(name, variant, omitLine);
         if (AttachedCombatRestrictionInAGameTests.IsProvedHere(name))
             return AttachedCombatRestrictionInAGameTests.PlayReading(name, variant, omitLine);
@@ -52,6 +54,9 @@ public sealed class StaticCombatRestrictionInAGameTests
     {
         if (GroupAttackRequirementCase.On(card, line) is not null)
             return NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
+
+        if (line.Text.StartsWith("Enchanted permanent ", StringComparison.Ordinal))
+            return card.Name == "Bound in Gold";
 
         return !line.Text.StartsWith("Enchanted creature ", StringComparison.Ordinal)
             && !line.Text.StartsWith("Equipped creature ", StringComparison.Ordinal)

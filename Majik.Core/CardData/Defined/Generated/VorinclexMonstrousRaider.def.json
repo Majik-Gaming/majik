@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "VorinclexMonstrousRaider", "name": "Vorinclex, Monstrous Raider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Praetor"],
+      "supertypes": ["Legendary"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "CounterPlacementDef", "who": "You", "scale": "Twice"},
+      {"$type": "CounterPlacementDef", "who": "AnOpponent", "scale": "HalfRoundedDown"}
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fire Servant	hash	98b182e84d3ce149	
+Fire Servant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Elemental 4/3
+Fire Servant	1	family:damage-doubled(If a red instant or sorcery spell you control would deal damage^ it deals double that damage instead.)	If a red instant or sorcery spell you control would deal damage, it deals double that damage instead.

@@ -119,7 +119,6 @@ Patchwork Banner	typeChooser	Legacy factory overload retained until #4631.
 Pawpatch Recruit	counterRecipientResolver	Legacy factory overload retained until #4631.
 Peculiar Lighthouse	allPlayersProvider	The context build passes the game roster.
 Phyrexian Revoker	nameSelector	Legacy factory overload retained until #4631.
-Pithing Needle	nameSelector	Legacy factory overload retained until #4631.
 Plague Engineer	typeChooser	Legacy factory overload retained until #4631.
 Plaguecrafter	agent	Legacy factory overload retained until #4631.
 Priest of Forgotten Gods	sacrificeAgent	Legacy factory overload retained until #4631.

@@ -11,7 +11,6 @@ Archon of Emeria	casting-restrictionx2 | handler:TurnStartedEvent
 Borborygmos Enraged	handler:CombatDamageDealtEvent
 Conversion	effect:DefinedStaticEffect | handler:CardMovedEvent
 Cryptic Coat	effect:DefinedStaticEffectx2
-Dryad of the Ilysian Grove	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Dwynen, Gilt-Leaf Daen	effect:DefinedStaticEffect
 Endbringer	handler:CardMovedEvent
 Esper Sentinel	handler:TurnStartedEvent
@@ -26,7 +25,6 @@ Master of Waves	effect:DefinedStaticEffect
 Maul of the Skyclaves	effect:DefinedStaticEffectx3
 Mox Diamond	replacement:LambdaReplacement`1
 Muxus, Goblin Grandee	effect:DefinedStaticEffect
-Null Rod	activation-restrictionx3 | handler:CardMovedEvent
 Ocelot Pride	handler:CombatDamageDealtEvent | handler:TurnStartedEvent
 Omnath, Locus of Creation	handler:TurnStartedEvent
 Rattlechains	handler:CardMovedEvent

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GloomlakeVerge", "name": "Gloomlake Verge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{U}"]},
+      {"$type": "TapManaDef", "outputs": ["{B}"],
+        "activationCondition": {"$type": "YouControl",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Island"},
+            {"$type": "HasCardSubtype", "subtype": "Swamp"}
+          ]},
+          "articleEach": true
+        }
+      }
+    ]
+  }]}
+}

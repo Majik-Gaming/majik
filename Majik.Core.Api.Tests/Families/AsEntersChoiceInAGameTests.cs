@@ -41,6 +41,14 @@ public sealed class AsEntersChoiceInAGameTests
         foreach (var reading in Family.LinesOf(name).Select(line => line.Reading).Distinct())
         {
             var what = reading.Parameters[..reading.Parameters.IndexOf(';')];
+            if (what == AsEntersChoiceFamily.CardNameWords)
+            {
+                using var gameWithNames = new TestGame(carol: new(), dave: new());
+                gameWithNames.Script(gameWithNames.Alice).QueueCardName("Mutavault");
+                var entering = await gameWithNames.EnterAsync(gameWithNames.Alice, name);
+                entering.ChoicesMade?.CardName.Should().Be("Mutavault");
+                continue;
+            }
             using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
             var table = Table.Of(game);
             var you = table.You;

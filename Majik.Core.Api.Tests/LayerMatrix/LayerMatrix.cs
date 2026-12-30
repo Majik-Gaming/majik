@@ -18,9 +18,6 @@ namespace Majik.Core.Api.Tests.LayerMatrix;
 /// </summary>
 internal static class LayerIssues
 {
-    /// <summary>A factory whose effects overload takes more parameters than the dispatcher calls wires no effect
-    /// (Leyline of the Guildpact, Harbinger of the Seas, Dryad of the Ilysian Grove, Garruk's Uprising).</summary>
-    public const int LongerOverloadNotDispatched = 3654;
     /// <summary>Copies do not copy name or supertypes/subtypes (CR 707.2).</summary>
     public const int CopyNameAndTypes = 3960;
     /// <summary>"Creature" selectors use the C# class, so animated lands are missed.</summary>

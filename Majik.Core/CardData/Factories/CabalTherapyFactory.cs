@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///   that name").
 /// - "Name a nonland card" choice is sourced from a caller-supplied
 ///   <see cref="Func{Player, String}"/> <c>nameSelector</c> (mirrors the
-///   <see cref="PithingNeedleFactory"/> pattern). The single-arg
+///   Pithing Needle pattern). The single-arg
 ///   dispatcher path leaves the selector empty — callers building the
 ///   spell definition directly pass it through. A null / empty name
 ///   matches nothing (defensive — no discards rather than discarding
