@@ -217,8 +217,7 @@ public sealed class Cr613DependencyInAGameTests
         t.Problems.Should().BeEmpty();
         controller.Should().Be(t.Alice.Id);
         (b1!.Subtypes ?? []).Should().BeEmpty();
-        ExpectedFailure.Because(LayerIssues.LongerOverloadNotDispatched, () =>
-            a1!.Subtypes.Should().Contain(["Plains", "Island", "Swamp", "Mountain", "Forest"], "layer 2 comes before 4 (CR 613.1b)"));
+        a1!.Subtypes.Should().Contain(["Plains", "Island", "Swamp", "Mountain", "Forest"], "layer 2 comes before 4 (CR 613.1b)");
     }
 
     private static (LiveTable, ICard Mine, ICard Theirs) Conscripts(string stolen)

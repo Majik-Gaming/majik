@@ -46,7 +46,8 @@ public class AdditionalLandPlaysStaticTests
 
         var dryad = NamedCardFactory.Create("Dryad of the Ilysian Grove", _alice);
         dryad.Should().BeOfType<Creature>();
-        ((Permanent)dryad).AdditionalLandPlaysGranted.Should().Be(1);
+        PutOnBattlefield(_alice, (Permanent)dryad);
+        LandDropTracker.AdditionalLandPlaysFromBattlefield(_alice).Should().Be(1);
     }
 
     [Fact]
@@ -155,7 +156,8 @@ public class AdditionalLandPlaysStaticTests
         dryad.HasSubtype(CardSubtype.Dryad).Should().BeTrue();
         dryad.Power.Should().Be(2);
         dryad.Toughness.Should().Be(4);
-        dryad.AdditionalLandPlaysGranted.Should().Be(1);
+        PutOnBattlefield(_alice, dryad);
+        LandDropTracker.AdditionalLandPlaysFromBattlefield(_alice).Should().Be(1);
     }
 
     [Fact]
