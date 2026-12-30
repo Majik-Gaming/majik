@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RiverwiseAugur", "name": "Riverwise Augur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 3}},
+        {"effect": {"$type": "PutFromHandOnTop", "count": 2}, "join": "CommaThen"}
+      ]}
+    }]
+  }]}
+}

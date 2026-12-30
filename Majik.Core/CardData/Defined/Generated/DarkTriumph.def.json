@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "DarkTriumph", "name": "Dark Triumph",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Sacrifice a creature", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "Sacrifice", "count": 1,
+        "filter": {"type": "Creature"},
+        "words": "sacrifice a creature"
+      }],
+      "controlsSubtype": "Swamp"
+    }}],
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}}},
+      "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

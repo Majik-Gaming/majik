@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fury of the Horde	hash	331310d246d249fa	
+Fury of the Horde	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Sorcery
+Fury of the Horde	1	family:alternative-cast-price(You may exile two red cards from your hand rather than pay this spell's mana cost.)	You may exile two red cards from your hand rather than pay this spell's mana cost.
+Fury of the Horde	2	family:spell-instruction(attacker-untap-phase-pair;untap all creatures that attacked this turn. After this main phase%2C there is an additional combat phase followed by an additional main phase)	Untap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase.

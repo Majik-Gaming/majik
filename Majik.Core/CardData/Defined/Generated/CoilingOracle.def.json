@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CoilingOracle", "name": "Coiling Oracle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{U}", "types": ["Creature"], "subtypes": ["Snake", "Elf", "Druid"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "RevealTopAndPlace", "who": "You",
+        "what": {"$type": "Type", "value": "Land"},
+        "matched": "Battlefield", "otherwise": "Hand"
+      }
+    }]
+  }]}
+}

@@ -112,7 +112,7 @@ public static class WrathOfTheSkiesFactory
     /// Build the printed energy alternative cost — 4 energy
     /// (<see cref="EnergyAltCostAmount"/>). Mirrors
     /// <see cref="ChordOfCallingFactory.BuildAlternativeCost"/> /
-    /// <see cref="ForceOfWillFactory"/>'s alt-cost factory shape.
+    /// Force of Will's alternative-cost shape.
     /// </summary>
     public static EnergyAlternativeCost BuildAlternativeCost() =>
         new(EnergyAltCostAmount);

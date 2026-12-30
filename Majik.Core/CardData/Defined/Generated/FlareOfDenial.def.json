@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "FlareOfDenial", "name": "Flare of Denial",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Sacrifice a nontoken blue creature", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "Sacrifice", "count": 1,
+        "filter": {"color": "Blue", "type": "Creature", "nontoken": true},
+        "words": "sacrifice a nontoken blue creature"
+      }]
+    }}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 ///      <see cref="SeaGateOracleFactory"/>).
 /// - Controller closure re-resolves at execute time via
 ///   <c>card.Controller ?? owner</c> so blink / control-change scenarios
-///   reveal for the correct player (same as <see cref="CoilingOracleFactory"/>).
+///   reveal for the correct player (same as Coiling Oracle).
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — shape only. ETB trigger attached but not

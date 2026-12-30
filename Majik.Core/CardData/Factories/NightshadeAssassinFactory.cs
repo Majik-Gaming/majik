@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="AcidicSlimeFactory"/> (a bespoke ETB target trigger whose
 /// resolution honours an agent-set <see cref="TriggeredAbility.ChosenTargets"/>
 /// with a deterministic single-arg fallback) plus
-/// <see cref="CoilingOracleFactory"/> (a closure-captured optional
+/// Coiling Oracle (a closure-captured optional
 /// <see cref="IEventBus"/> for the CR 701.16 public reveal).
 ///
 /// ## Reveal-count-X primitive (the pay-down)

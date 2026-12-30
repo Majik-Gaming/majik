@@ -19,7 +19,7 @@ namespace Majik.Core.Tests.Players.Agents;
 /// ship-list (including Pitch and Overload).
 ///
 /// The per-mechanic probe tests live in sibling files:
-/// <see cref="PitchAltCostProbeTests"/>,
+/// PrintedAlternativeCostTests,
 /// <see cref="OverloadAltCostProbeTests"/>.
 /// </summary>
 public class AlternativeCostProbeRegistryTests
@@ -34,10 +34,9 @@ public class AlternativeCostProbeRegistryTests
     {
         var registry = AlternativeCostProbeRegistry.CreateDefault();
 
-        // Pitch + Overload + Energy + Escape + Kicker + Multikicker + Suspend + DiscardedThisTurn + Miracle + Spectacle
+        // Overload + Energy + Escape + Kicker + Multikicker + Suspend + DiscardedThisTurn + Miracle + Spectacle
         // (CR 118.9 + CR 106.13 + CR 702.138 + CR 702.33 + CR 702.32 + CR 702.62 + CR 702.94 + CR 702.118).
-        registry.Probes.Should().HaveCount(10);
-        registry.Probes.Should().ContainSingle(p => p is PitchAltCostProbe);
+        registry.Probes.Should().HaveCount(9);
         registry.Probes.Should().ContainSingle(p => p is OverloadAltCostProbe);
         registry.Probes.Should().ContainSingle(p => p is EnergyAltCostProbe);
         registry.Probes.Should().ContainSingle(p => p is EscapeAltCostProbe);
@@ -86,19 +85,6 @@ public class AlternativeCostProbeRegistryTests
         candidates.Should().HaveCount(2);
         candidates.Select(c => c.Description).Should().BeEquivalentTo(
             new[] { "stub-alpha", "stub-beta" });
-    }
-
-    [Fact]
-    public void CreateDefault_PitchProbe_EmitsForceOfWillCandidate()
-    {
-        // Smoke test that the default registry actually wires Pitch.
-        var registry = AlternativeCostProbeRegistry.CreateDefault();
-        var fow = InHand(_alice, new Instant("Force of Will", "{3}{U}{U}"));
-        InHand(_alice, new Instant("Brainstorm", "{U}"));
-        var ctx = NewContext(activePlayer: _bob);
-
-        var candidates = registry.CandidatesFor(fow, _alice, ctx).ToList();
-        candidates.Should().ContainSingle(c => c is PitchAlternativeCost);
     }
 
     [Fact]

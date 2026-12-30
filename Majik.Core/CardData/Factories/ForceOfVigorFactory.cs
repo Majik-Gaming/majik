@@ -23,8 +23,8 @@ namespace Majik.Core.CardData.Factories;
 ///     destroy-up-to factory used by
 ///     <see cref="DestroyUpToArtifactEnchantmentTemplate"/>. CR 601.2c +
 ///     CR 608.2b semantics intact.
-///   * Pitch alternative cost (<see cref="Majik.Core.Costs.PitchAlternativeCost"/>).
-///   * Bot probe — <see cref="PitchAltCostProbe"/> recognizes this card.
+///   * The pitch is the printed alternative cost, read from the text
+///     (<see cref="Majik.Core.Costs.PrintedAlternativeCost"/>).
 ///
 /// Reminder: the Force-of-cycle pitch is CR 118.9 (alternative cost).
 /// </summary>
