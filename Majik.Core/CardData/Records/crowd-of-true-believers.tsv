@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crowd of True Believers	hash	51ad52a79cf5a650	
+Crowd of True Believers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Citizen 1/2
+Crowd of True Believers	1	family:joined-activation(;{T}: Target creature you control that's attacking alone gets +1/+0 until end of turn. You gain 1 life.)	{T}: Target creature you control that's attacking alone gets +1/+0 until end of turn. You gain 1 life.

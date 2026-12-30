@@ -79,7 +79,8 @@ public static class InstructionWorth
     public static int? ActivationGain(IActivatedAbility ability, GameContext game)
     {
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: var effect } } concrete
-            || !effect.HasInstructionValue || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
+            || !effect.HasInstructionValue && (effect is not EffectDef.Instructions joined || !JoinedTargetWorth.Reads(joined))
+            || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
         // A change that is gone at cleanup is a matter of timing, which the shared policy judges whole.
         if (OrderedSteps.TurnChangeOf(effect) is not null && TurnChangePolicy.Judges(ability)) return null;
         // Mana spent on a bound change before the bot's own main phase is missing for the spells of the turn.

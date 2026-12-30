@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "MabelsMettle", "name": "Mabel's Mettle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 1},
+            "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        },
+        {
+          "description": "up to one other target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0,
+          "rules": {"distinctFromRequest": 0}
+        }
+      ]
+    }
+  }]}
+}

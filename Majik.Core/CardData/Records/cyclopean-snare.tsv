@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cyclopean Snare	hash	1669622d691abf2b	
+Cyclopean Snare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Cyclopean Snare	1	family:joined-activation(;{3}%2C {T}: Tap target creature%2C then return this artifact to its owner's hand.)	{3}, {T}: Tap target creature, then return this artifact to its owner's hand.

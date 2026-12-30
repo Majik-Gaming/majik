@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aether Helix	hash	1ba17b0d390d2763	
+Aether Helix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{U} Sorcery
+Aether Helix	1	family:ordered-steps-spell(return target permanent to its owner's hand. Return target permanent card from your graveyard to your hand)	Return target permanent to its owner's hand. Return target permanent card from your graveyard to your hand.

@@ -42,7 +42,8 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         EffectDef.PlayersDraw { Who: Drawers.Target } or EffectDef.GainLife { Who: Drawers.Target }
         or EffectDef.LoseLife { Who: LifeLosers.Target }
         or EffectDef.PutCounters { Who: Affected.Target } or EffectDef.DealDamage { Recipient: Affected.Target }
-        or EffectDef.Destroy { Who: Affected.Target } or EffectDef.CreatePredefinedTokens { Creator: not null };
+        or EffectDef.Destroy { Who: Affected.Target } or EffectDef.CreatePredefinedTokens { Creator: not null }
+        || JoinedTargetWorth.SupportsStep(step) && JoinedTargets.Slot(step) is not null;
 
     private static bool Supports(EffectDef step) => step is EffectDef.Draw { Count: QuantityDef.Fixed }
         or EffectDef.PlayersDraw { Who: Drawers.Target, Count: QuantityDef.Fixed }
@@ -55,7 +56,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         or EffectDef.DealDamage { Amount: QuantityDef.Fixed, Dealer: null, Recipient: Affected.Target, Players: DamagedPlayers.None }
         or EffectDef.DealDamage { Amount: QuantityDef.Fixed, Dealer: null, Recipient: null, Players: DamagedPlayers.You or DamagedPlayers.Opponents }
         or EffectDef.LibraryLook { Count: QuantityDef.Fixed }
-        or EffectDef.Destroy { Who: Affected.Target };
+        or EffectDef.Destroy { Who: Affected.Target } || JoinedTargetWorth.SupportsStep(step);
 
     private readonly Player _you = game.Self;
     private int _hand = game.Self.Zones.Hand.Count;
@@ -83,7 +84,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
             if (ReferenceEquals(step, bound)
                 || ReferenceEquals(joined, bound) && OrderedSteps.ChangedPermanent(step) is Affected.Target or Affected.ThisObject)
                 continue;
-            step.ProjectSequenceWorth(ref projection);
+            projection.Project(step, target);
             if (projection._failed) return int.MinValue;
         }
         return projection._life <= 0 || projection._library == 0 && projection._library < game.Self.Zones.Library.Count
@@ -95,9 +96,17 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     {
         var projection = new SequenceWorth(game, source, null, givesUp);
         foreach (var step in joined.Steps)
-            if (JoinedTargets.Slot(step) is null) step.ProjectSequenceWorth(ref projection);
+            if (JoinedTargets.Slot(step) is null) projection.Project(step, null);
         return projection._failed || projection._life <= 0
+            || projection._library == 0 && projection._library < game.Self.Zones.Library.Count
             ? int.MinValue : projection._worth + projection.LifeWorth();
+    }
+
+    private void Project(EffectDef step, object? selected)
+    {
+        if (JoinedTargetWorth.SupportsStep(step))
+            _worth += JoinedTargetWorth.Project(step, game, source, selected, givesUp);
+        else step.ProjectSequenceWorth(ref this);
     }
 
     // CR 704.3, 704.5a: life totals are judged once, after the last step. A loss for each player that ends below the bot's

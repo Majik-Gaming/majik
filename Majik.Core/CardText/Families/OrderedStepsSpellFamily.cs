@@ -41,6 +41,8 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     {
         if (spell.Effect is not EffectDef.Instructions steps || SpellParagraphs.IsComposed(spell) || IsDrawThenDiscard(steps))
             return false;
+        if (steps.Steps.Count > 3 && steps.Steps.Any(step => step is EffectDef.ReturnFromGraveyard
+            or EffectDef.RestrictCombat)) return false;
         // A search, or the spell into its owner's library, is a step only where its games play it: a card put on top, or
         // one search and then the spell shuffled away (CR 701.24c).
         if (steps.Steps.Any(step => step is EffectDef.SearchForLands { To: not FoundLandsGo.TopAfterShuffle }

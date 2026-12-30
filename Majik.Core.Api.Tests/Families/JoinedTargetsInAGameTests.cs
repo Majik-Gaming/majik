@@ -1,4 +1,3 @@
-using Majik.Core.Abilities;
 using Majik.Core.StateMachine;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -10,15 +9,26 @@ using Majik.Bot;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-[Majik.Core.Api.Tests.WholeCards.OwnCardRows("two requests are legal and resolve independently in real games")]
 public sealed class JoinedTargetsInAGameTests
 {
+    [Theory]
+    [InlineData("Target creature gets +1/+1 until end of turn. Another target creature gets -1/-1 until end of turn. Seek a card.")]
+    [InlineData("Target creature gets +1/+1 until end of turn. Another target creature gets -1/-1 until end of turn. Untap that creature.")]
+    [InlineData("Return target creature card from your graveyard to your hand. You gain 2 life. Draw a card. Scry 1.")]
+    [InlineData("Return target creature card from your graveyard to your hand. If you do, draw a card.")]
+    public void UnprovedContinuationsStayRefused(string line)
+    {
+        var row = new CardEntity { Name = "Fixture", TypeLine = "Sorcery", ManaCost = "{2}{B}{G}", OracleText = line };
+        Assert.Null(DefinitionGenerator.Generate(row).Card);
+    }
+
     [Theory]
     [InlineData(2, true)]
     [InlineData(4, false)]
@@ -28,9 +38,10 @@ public sealed class JoinedTargetsInAGameTests
         var you = game.Alice;
         var dead = game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
         var spell = Place(game, you, "Badlands Revival");
+        game.SetTurn(you);
         game.AddMana(you, "GGGBB");
         for (var slot = 0; slot < 2; slot++) game.Script(you).QueueTargets(sameCard ? [dead] : []);
-        Assert.True(await game.CastAsync(you, spell));
+        await Announce(game, you, spell);
         Assert.All(game.Script(you).TargetRequestsSeen, req => Assert.Contains(dead, req.LegalCandidates));
         var moves = game.Record<CardMovedEvent>();
         await game.ResolveAsync();
@@ -50,15 +61,16 @@ public sealed class JoinedTargetsInAGameTests
         var first = (Permanent)game.Place(you, "Hill Giant");
         var second = (Permanent)game.Place(game.Players[^1], "Hill Giant");
         var spell = Place(game, you, "Leeching Bite");
+        game.SetTurn(you);
         game.AddMana(you, "GG");
         game.Script(you).QueueTargets([first]);
         game.Script(you).QueueTargets([second]);
-        Assert.True(await game.CastAsync(you, spell));
+        await Announce(game, you, spell);
         Assert.Collection(game.Script(you).TargetRequestsSeen,
             request => Assert.Contains(first, request.LegalCandidates),
             request =>
             {
-                Assert.Equal("another target creature", request.Description);
+                Assert.EndsWith("another target creature", request.Description, StringComparison.Ordinal);
                 Assert.DoesNotContain(first, request.LegalCandidates);
                 Assert.Contains(second, request.LegalCandidates);
             });
@@ -67,6 +79,82 @@ public sealed class JoinedTargetsInAGameTests
         await game.ResolveAsync();
         if ((gone & 1) == 0) Assert.Equal(4, first.GetEffectivePower());
         if ((gone & 2) == 0) Assert.Equal(2, second.GetEffectivePower());
+    }
+
+    [Theory]
+    [InlineData(2, "Blossoming Defense", "G", 5)]
+    [InlineData(4, "Cloudshift", "W", 3)]
+    [InlineData(4, "Turn Against", "4R", 2)]
+    public async Task AResponseCanProtectOrReplaceOneTargetWithoutStoppingTheOther(
+        int seats, string response, string mana, int expectedPower)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var other = game.Players[^1];
+        var first = (Permanent)game.Place(you, "Hill Giant");
+        var second = (Permanent)game.Place(other, "Hill Giant");
+        game.AddMana(you, "GG");
+        Assert.True(await game.CastAsync(you, Place(game, you, "Leeching Bite"), first, second));
+
+        // CR 400.7, 608.2b, 702.11b: changing controllers keeps the target's identity.
+        var responder = response == "Turn Against" ? you : other;
+        await ScenarioKit.Cast(game, responder, response, mana, second);
+        await game.ResolveAsync();
+
+        Assert.Equal(4, first.GetEffectivePower());
+        Assert.Equal(expectedPower, second.GetEffectivePower());
+        if (responder == you) Assert.Same(you, second.Controller);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EmergeFromTheCocoonGainsNoLifeWhenItsOnlyTargetLeaves(int seats)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var dead = game.Place(you, "Hill Giant", ZoneType.Graveyard);
+        game.Script(you).QueueTargets([dead]);
+        game.AddMana(you, "WWWWW");
+        Assert.True(await game.CastAsync(you, Place(game, you, "Emerge from the Cocoon")));
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(dead, ZoneType.Graveyard, ZoneType.Exile);
+        await game.ResolveAsync();
+        Assert.Equal(20, you.LifeTotal);
+        Assert.Equal(ZoneType.Exile, dead.Zone);
+    }
+
+    [Fact]
+    public async Task LeechingBiteNeedsTwoDistinctCreaturesToCast()
+    {
+        using var game = Table.New();
+        var you = game.Alice;
+        game.Place(you, "Hill Giant");
+        var spell = Place(game, you, "Leeching Bite");
+        game.AddMana(you, "GG");
+        Assert.False(await game.CastAsync(you, spell));
+        Assert.Equal(ZoneType.Hand, spell.Zone);
+    }
+
+    [Fact]
+    public async Task ACopyCanRetargetBothStepsButStillNeedsDistinctCreatures()
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: 4);
+        var you = game.Alice;
+        var first = (Permanent)game.Place(you, "Hill Giant");
+        var second = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var newFirst = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var newSecond = (Permanent)game.Place(game.Carol, "Hill Giant");
+        game.AddMana(you, "GG");
+        game.Script(you).QueueTargets([first]);
+        game.Script(you).QueueTargets([second]);
+        Assert.True(await game.CastAsync(you, Place(game, you, "Leeching Bite")));
+        game.Script(game.Bob).QueueYesNo(true);
+        await ScenarioKit.CopyAndResolve(game, game.Bob, [newFirst, newSecond]);
+        Assert.Equal(4, first.GetEffectivePower());
+        Assert.Equal(2, second.GetEffectivePower());
+        Assert.Equal(4, newFirst.GetEffectivePower());
+        Assert.Equal(2, newSecond.GetEffectivePower());
+        Assert.DoesNotContain(newFirst, game.Script(game.Bob).TargetRequestsSeen[^1].LegalCandidates);
     }
 
     [Theory]
@@ -94,6 +182,32 @@ public sealed class JoinedTargetsInAGameTests
         Assert.Equal(chooseCreature ? ZoneType.Hand : ZoneType.Graveyard, spare.Zone);
     }
 
+    [Fact]
+    public void TwoDistinctTargetsInspectFortyCandidatesOncePerRequest()
+    {
+        using var game = Table.New();
+        for (var index = 0; index < 20; index++)
+        {
+            game.Place(game.Alice, "Hill Giant");
+            game.Place(game.Bob, "Hill Giant");
+        }
+
+        var card = Assert.IsAssignableFrom<Card>(Place(game, game.Alice, "Leeching Bite"));
+        var spell = card.Definition!.Faces[0].Spell!;
+        var effects = Assert.IsType<EffectDef.Instructions>(spell.Effect);
+        var visits = 0;
+        var value = JoinedTargetWorth.Value(effects, slot => spell.Targets[slot], game.Context(),
+            new TargetChooser(game.Alice, card, SourceIsSpell: true), _ =>
+            {
+                visits++;
+                return false;
+            });
+
+        Assert.NotNull(value);
+        Assert.Equal(80, visits);
+        Assert.Same(game.Alice, Assert.IsAssignableFrom<Permanent>(value.Value.Aim).Controller);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -115,6 +229,31 @@ public sealed class JoinedTargetsInAGameTests
     }
 
     [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task RallyGrantsHasteToItsNewTokensAndTheHumansAlreadyThere(int seats)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        Permanent Human(Player owner)
+        {
+            var def = CardDefinition.Creature("Human witness", "{1}", 1, 1)
+                .WithSubtypes(Majik.Core.Cards.Types.CardSubtype.Human).Build();
+            return (Permanent)game.Place(owner, DefinitionBuild.Build(def, owner));
+        }
+        var existing = Human(you);
+        var other = Human(game.Players[^1]);
+        game.AddMana(you, "RR");
+        Assert.True(await game.CastAsync(you, Place(game, you, "Rally at the Hornburg")));
+        await game.ResolveAsync();
+        var tokens = you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(token => token.IsToken).ToArray();
+        Assert.Equal(2, tokens.Length);
+        Assert.All(tokens.Append(existing), human => Assert.True(human.HasEffectiveKeyword("Haste")));
+        Assert.False(other.HasEffectiveKeyword("Haste"));
+        Assert.False(Human(you).HasEffectiveKeyword("Haste"));
+    }
+
+    [Theory]
     [InlineData(2, false)]
     [InlineData(4, true)]
     public async Task EssenceCaptureKeepsTheCounterOnItsOwnRequest(int seats, bool chooseCreature)
@@ -125,19 +264,27 @@ public sealed class JoinedTargetsInAGameTests
         var foe = game.Players[^1];
         game.SetTurn(foe);
         var creature = await ScenarioKit.Cast(game, foe, "Grizzly Bears", "GG");
+        var onStack = Assert.Single(game.Services.Stack.GetAll());
+        game.SetTurn(you);
         var spell = Place(game, you, "Essence Capture");
         game.AddMana(you, "UU");
-        game.Script(you).QueueTargets([Assert.Single(game.Services.Stack.GetAll())]);
+        game.Script(you).QueueTargets([onStack]);
         game.Script(you).QueueTargets(chooseCreature ? [friendly] : []);
-        Assert.True(await game.CastAsync(you, spell));
-        if (chooseCreature)
-            game.Services.Stack.Remove(game.Services.Stack.GetAll().Last());
+        await Announce(game, you, spell);
+        if (chooseCreature) await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", onStack);
         await game.ResolveAsync();
         Assert.Equal(chooseCreature ? 1 : 0, friendly.Counters.Count(CounterType.PlusOnePlusOne));
-        if (!chooseCreature) Assert.Equal(ZoneType.Graveyard, creature.Zone);
+        Assert.Equal(ZoneType.Graveyard, creature.Zone);
     }
 
-    private static Card Place(TestGame game, Player player, string name, ZoneType zone = ZoneType.Hand)
+    private static async Task Announce(TestGame game, Player player, ICard spell)
+    {
+        var rejected = game.Record<Majik.Core.Domain.DomainEvents.CastReversedEvent>();
+        var cast = await game.CastAsync(player, spell);
+        Assert.True(cast, $"{spell.Name} should cast. {string.Join(" ", rejected.Select(entry => entry.Reason))}");
+    }
+
+    private static ICard Place(TestGame game, Player player, string name, ZoneType zone = ZoneType.Hand)
     {
         var result = DefinitionGenerator.Generate(EmbeddedCardRepository.Shared.GetByName(name)!);
         Assert.True(result.Card is not null, string.Join("; ", result.Refusals));

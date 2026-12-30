@@ -18,7 +18,8 @@ internal sealed class TurnChangeActivationRow : TurnChangeInstructionRow
 
     internal override InstructionHost JoinedHosts => InstructionHost.Activation;
     internal override IReadOnlyList<string> JoinedWords { get; } = [" gets ", " gains ", " get ", " gain "];
-    internal override bool MatchesJoined(EffectDef effect) => effect is not EffectDef.WhereX && MatchesExposed(effect);
+    internal override bool MatchesJoined(EffectDef effect) => effect is not EffectDef.WhereX
+        && TurnChangeRows.Of(effect)?.Who is not Affected.ThisObject { PrintedReference: "it" } && MatchesExposed(effect);
 
     protected override bool Holds(TurnChange change) => false;
     internal override bool MatchesExposed(EffectDef effect) => TurnChangeRows.Of(effect)?.Who is Affected.Target

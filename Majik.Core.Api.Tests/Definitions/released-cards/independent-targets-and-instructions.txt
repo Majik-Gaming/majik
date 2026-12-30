@@ -1,0 +1,56 @@
+# Spells and abilities that carry out each instruction with its own targets.
+Aether Helix
+Badlands Revival
+Basilica Skullbomb
+Burning Prophet
+Call to Glory
+Combat Tutorial
+Consume Strength
+Consumptive Goo
+Crawl from the Cellar
+Crowd of True Believers
+Cyclopean Snare
+Dinosaur Stampede
+Drooling Groodion
+Dross Skullbomb
+Emerge from the Cocoon
+Emergency Weld
+Essence Capture
+Explosive Entry
+Gurmag Rakshasa
+Hazel's Nocturne
+Inquisitor Greyfax
+Into the Maw of Hell
+Late to Dinner
+Leeching Bite
+Lethal Protection
+Lost in the Mist
+Mabel's Mettle
+Macabre Waltz
+Manticore of the Gauntlet
+Maze Skullbomb
+Nobody
+Pull from the Grave
+Pull Through the Weft
+Rabaroo Troop
+Rally at the Hornburg
+Restore with Empathy
+Revive the Shire
+Rites of Reaping
+Roiling Waters
+Rush of Battle
+Savage Gorilla
+Scampering Scorcher
+Schismotivate
+Sea God's Revenge
+Seeds of Renewal
+Seismic Shift
+Shauku, Endbringer
+Skemfar Elderhall
+Steal Strength
+Suffocating Blast
+Surgical Skullbomb
+The Howling Commandos
+Trap Essence
+Traveling Minister
+Vibrant Outburst

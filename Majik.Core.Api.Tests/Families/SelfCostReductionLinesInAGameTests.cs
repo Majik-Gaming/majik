@@ -253,6 +253,8 @@ public sealed class SelfCostReductionLinesInAGameTests(ITestOutputHelper output)
                 return [attacker];
             }
 
+            if (text.Contains("Return up to two target cards from your graveyard", StringComparison.Ordinal))
+                return [game.Place(you, "Forest", ZoneType.Graveyard), game.Place(you, "Grizzly Bears", ZoneType.Graveyard)];
             if (text.Contains("two target creatures", StringComparison.Ordinal))
                 return [game.Place(foe, "Grizzly Bears"), game.Place(foe, "Grizzly Bears")];
             if (text.Contains("Return target artifact", StringComparison.Ordinal))

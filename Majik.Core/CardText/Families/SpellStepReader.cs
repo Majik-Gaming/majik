@@ -9,8 +9,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// The steps of a spell paragraph: the ones <see cref="OrderedSteps.Independent"/> lists, read by the grammar, and any
 /// instruction that a line family claims alone as a whole paragraph of the same card (CR 113.3a). The family's own reading
-/// is taken as it is unless the step can declare its own slot in the paragraph (CR 601.2c). A step that reads what an
-/// earlier one did is refused.
+/// can declare its own slot in the paragraph (CR 601.2c). Supported references to an earlier target are read by
+/// <see cref="OrderedSteps"/>.
 /// </summary>
 internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets, bool mayJoinTurnChanges = false) : IStepReader
 {

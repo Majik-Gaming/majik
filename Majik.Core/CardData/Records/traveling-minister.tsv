@@ -1,0 +1,4 @@
+card	line	proved by	text
+Traveling Minister	hash	547cf11770af9834	
+Traveling Minister	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 1/1
+Traveling Minister	1	family:joined-activation(;{T}: Target creature gets +1/+0 until end of turn. You gain 1 life. Activate only as a sorcery.)	{T}: Target creature gets +1/+0 until end of turn. You gain 1 life. Activate only as a sorcery.

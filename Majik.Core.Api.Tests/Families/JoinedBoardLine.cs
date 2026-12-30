@@ -1,8 +1,5 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Majik.Core.Abilities;
-using Majik.Core.CardData;
-using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -57,7 +54,8 @@ internal sealed partial class JoinedBoardLine
     internal static JoinedBoardLine? Read(string words, string? name = null)
     {
         if (name is not null)
-            words = words.Replace(" on " + name.Split(',')[0] + ".", " on ~.", StringComparison.Ordinal);
+            words = words.Replace(" on " + name.Split(',')[0] + ".", " on ~.", StringComparison.Ordinal)
+                .Replace("Exile " + name + ".", "Exile ~.", StringComparison.Ordinal);
         var parts = Joints().Split(words.TrimEnd('.')).Select(ReadPart).ToArray();
         if (parts.Length is < 2 or > 3 || parts.Any(part => part is null)) return null;
         var known = parts.OfType<Part>().ToArray();
@@ -67,6 +65,10 @@ internal sealed partial class JoinedBoardLine
                 && known.Any(part => part is { Verb: "scry" or "draw" or "gain" or "mark" or "return-self" or "create" })
             ? new JoinedBoardLine(known) : null;
     }
+
+    internal static JoinedBoardLine? ReadSpell(string printed, string name) => Read(printed, name) is { } line
+        && (line._parts.Count(part => part.Aims) > 1 || line._parts.Any(part => part.Graveyard || part.AGroup
+            || part is { Verb: "bounce", Picks: > 1 })) ? line : null;
 
     private static Part? ReadPart(string printed)
     {
@@ -90,6 +92,7 @@ internal sealed partial class JoinedBoardLine
         if (SeatVerb().Match(words) is { Success: true } seat)
             return new(seat.Groups["verb"].Success ? Word(seat, "verb")
                 : Word(seat, "who") == "each opponent" ? "lose" : "draw", Word(seat, "who"), Number(Word(seat, "count")));
+        if (words == "investigate") return new("create", Count: 1, Detail: "Clue Token");
         if (TokenWords.Of(char.ToUpperInvariant(printed[0]) + printed[1..]) is { } tokens)
             return new("create", Count: tokens.Count, Tokens: tokens);
         return words == "create a food token" || printed.EndsWith(" Food token", StringComparison.Ordinal)
@@ -117,11 +120,11 @@ internal sealed partial class JoinedBoardLine
 
     internal sealed record Scene(Action Queue, Action Check);
 
-    internal async Task<Scene> Arrange(TestGame game, Player you, Func<Permanent?> source)
+    internal async Task<Scene> Arrange(TestGame game, Player you, Func<ICard?> source)
     {
         var foe = game.Players.Last(seat => seat != you);
-        var board = new Dictionary<Part, Permanent[]>();
-        var aimed = new Dictionary<Part, object[]>();
+        var board = new Dictionary<Part, Permanent[]>(ReferenceEqualityComparer.Instance);
+        var aimed = new Dictionary<Part, object[]>(ReferenceEqualityComparer.Instance);
         foreach (var part in _parts.Where(part => part.AGroup))
         {
             var noun = part.Who.Split(' ')[0];
@@ -145,7 +148,7 @@ internal sealed partial class JoinedBoardLine
             {
                 if (step.Who is "target player" or "any target") return step.Verb == "damage" ? foe : you;
                 if (step.Who == "target opponent or planeswalker") return foe;
-                var side = step.Graveyard || step.Who.EndsWith(" you control", StringComparison.Ordinal) ? you : foe;
+                var side = step.Graveyard || step.Who.Contains(" you control", StringComparison.Ordinal) ? you : foe;
                 if (step.Graveyard)
                 {
                     var name = step.Who.Contains("land cards", StringComparison.Ordinal)
@@ -155,7 +158,13 @@ internal sealed partial class JoinedBoardLine
                 if (step.Who.Contains("target land", StringComparison.Ordinal)) return game.Place(side, "Forest");
                 if (step.Who.Contains("target artifact", StringComparison.Ordinal)) return game.Place(side, "Ornithopter");
                 if (step.Who.Contains("target Zombie", StringComparison.Ordinal)) return Creature(game, side, CardSubtype.Zombie);
-                return Creature(game, side);
+                var creature = Creature(game, side);
+                if (step.Who.EndsWith(" that's attacking alone", StringComparison.Ordinal))
+                {
+                    game.SetTurn(you, StepStateType.DeclareBlockers);
+                    game.Game.BeginCombat(you).DeclareAttackers([new(creature, foe)]);
+                }
+                return creature;
             }
 
             if (part.Verb == "counter")
@@ -200,21 +209,26 @@ internal sealed partial class JoinedBoardLine
             }
 
             foreach (var part in _parts)
+                if (part.AGroup && !board.ContainsKey(part))
+                    board[part] = [.. you.Zones.Battlefield.CardsView.OfType<Permanent>()
+                        .Where(permanent => permanent.IsEffectivelyCreature() && MatchesGroup(permanent, part.Who))];
+            Permanent[] Subjects(Part part) => part.AGroup ? board[part]
+                : part.Source && source() is Permanent self ? [self] : [.. aimed.GetValueOrDefault(part, []).OfType<Permanent>()];
+
+            foreach (var part in _parts)
             {
                 if (part.Source && source() is null) continue;
                 var picks = aimed.GetValueOrDefault(part, []);
-                var subjects = part.AGroup
-                    ? board.TryGetValue(part, out var attackers) ? attackers : you.Zones.Battlefield.CardsView.OfType<Permanent>()
-                        .Where(permanent => permanent.IsEffectivelyCreature() && MatchesGroup(permanent, part.Who)).ToArray()
-                    : part.Source && source() is { } self ? [self] : picks.OfType<Permanent>().ToArray();
+                var subjects = Subjects(part);
                 switch (part.Verb)
                 {
                     case "change":
                         Assert.NotEmpty(subjects);
                         foreach (var subject in subjects)
                         {
-                            Assert.Equal(((Creature)subject).BasePower + part.Power, subject.GetEffectivePower());
-                            Assert.Equal(((Creature)subject).BaseToughness + part.Toughness, subject.GetEffectiveToughness());
+                            var changes = _parts.Where(change => change.Verb == "change" && Subjects(change).Contains(subject)).ToArray();
+                            Assert.Equal(((Creature)subject).BasePower + changes.Sum(change => change.Power), subject.GetEffectivePower());
+                            Assert.Equal(((Creature)subject).BaseToughness + changes.Sum(change => change.Toughness), subject.GetEffectiveToughness());
                             if (part.Detail.Length > 0) Assert.True(subject.HasEffectiveKeyword(part.Detail), part.Detail);
                         }
                         break;
@@ -229,7 +243,7 @@ internal sealed partial class JoinedBoardLine
                                 ? ZoneType.Battlefield : ZoneType.Hand;
                         if (part.Verb == "discard") Assert.Single(moves, move => move.FromZone == ZoneType.Hand
                             && move.ToZone == ZoneType.Graveyard && move.Card.Owner == you);
-                        else foreach (var card in part.Verb == "return-self" ? subjects : picks.Cast<ICard>())
+                        else foreach (var card in part.Source ? [source()!] : picks.Cast<ICard>())
                         {
                             Assert.Contains(moves, move => move.Card == card && move.ToZone == destination);
                             if (part.Detail.EndsWith(" tapped", StringComparison.Ordinal)) Assert.True(((Permanent)card).IsTapped);
@@ -272,7 +286,7 @@ internal sealed partial class JoinedBoardLine
                         break;
                     case "create":
                         var created = moves.Where(move => move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true }
-                            && move.Card.Owner == you).Select(move => (Permanent)move.Card).ToArray();
+                            && move.Card.Owner == you && move.Card != source()).Select(move => (Permanent)move.Card).ToArray();
                         Assert.Equal(part.Count, created.Length);
                         foreach (var token in created)
                             if (part.Tokens is { } tokenWords) tokenWords.Check(token, part.Verb);

@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "TrapEssence", "name": "Trap Essence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{U}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "CounterSpell", "slot": 0}},
+        {
+          "effect": {"$type": "PutCounters",
+            "who": {"$type": "Target", "slot": 1},
+            "counter": {"name": "+1/+1"},
+            "count": 2
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "target creature spell",
+          "filter": {"$type": "SpellSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        },
+        {
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }
+      ]
+    }
+  }]}
+}

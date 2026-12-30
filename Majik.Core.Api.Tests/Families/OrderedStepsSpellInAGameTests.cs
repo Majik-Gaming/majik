@@ -138,10 +138,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         var you = game.Alice;
         var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
         game.SetTurn(you);
-        var scene = await joined.Arrange(game, you, () => null);
+        ICard? spell = null;
+        var scene = await joined.Arrange(game, you, () => spell);
         ScenarioKit.SupplyPrintedCastCosts(game, you, printed);
         scene.Queue();
-        await ScenarioKit.Cast(game, you, name, SpellLines.Mana(printed.ManaCost));
+        spell = await ScenarioKit.Cast(game, you, name, SpellLines.Mana(printed.ManaCost));
         await game.ResolveAsync();
         scene.Check();
     }
@@ -300,8 +301,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             return;
         }
 
-        var printed = Family.LinesOf(name).Should().ContainSingle().Subject.Text;
-        if (JoinedBoardLine.Read(printed, name) is { } joined)
+        if (JoinedBoardLine.ReadSpell(printed, name) is { } joined)
         {
             foreach (var seats in new[] { 2, 4 }) await PlayJoinedBoard(name, joined, seats);
             return;

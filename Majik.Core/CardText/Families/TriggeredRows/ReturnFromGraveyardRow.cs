@@ -28,6 +28,7 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
 
     internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) =>
         phrase.Text.StartsWith("return ", StringComparison.Ordinal)
+        && phrase.Text.Contains(" from your graveyard", StringComparison.Ordinal)
         && grammar.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, phrase) is { } back && MatchesJoined(back) ? back : null;
 
     // Only a self-death supplies the graveyard arrival (CR 400.7e).

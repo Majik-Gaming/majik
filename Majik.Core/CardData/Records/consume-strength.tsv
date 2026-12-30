@@ -1,0 +1,4 @@
+card	line	proved by	text
+Consume Strength	hash	0dacae91e2d7e864	
+Consume Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Instant
+Consume Strength	1	family:ordered-steps-spell(target creature gets +2/+2 until end of turn. Another target creature gets -2/-2 until end of turn)	Target creature gets +2/+2 until end of turn. Another target creature gets -2/-2 until end of turn.

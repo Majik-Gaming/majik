@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gurmag Rakshasa	hash	0db70ad8171f0de9	
+Gurmag Rakshasa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Demon 5/5
+Gurmag Rakshasa	1	family:combat-keyword(menace)	Menace
+Gurmag Rakshasa	2	family:triggered(watched-event;When ~ enters^ target creature an opponent controls gets -2/-2 until end of turn and target creature you control gets +2/+2 until end of turn.)	When this creature enters, target creature an opponent controls gets -2/-2 until end of turn and target creature you control gets +2/+2 until end of turn.

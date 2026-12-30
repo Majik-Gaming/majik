@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "SavageGorilla", "name": "Savage Gorilla",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Ape"], "power": 3, "toughness": 3},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{U}{B}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -3, "toughness": -3, "duration": "UntilEndOfTurnDuration"
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}
