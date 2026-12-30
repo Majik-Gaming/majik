@@ -666,6 +666,8 @@ internal static class LegacyBoard
                 Quantity.DistinctOf distinct => distinct.Selector,
                 Quantity.BasicLandTypesOf types => types.Selector,
                 Quantity.GreatestPowerOf power => power.Selector,
+                Quantity.GreatestManaValueOf greatest => greatest.Selector,
+                Quantity.TotalManaValueOf total => total.Selector,
                 _ => null,
             };
             if (payment.Unavailable.IsEmpty && selector is ZoneSelector { CanProjectMana: true } selected)
@@ -676,6 +678,7 @@ internal static class LegacyBoard
                 Quantities(second);
             }
             if (quantity is Quantity.Negated(var inner)) Quantities(inner);
+            if (quantity is Quantity.AtLeastZero(var unclamped)) Quantities(unclamped);
             if (quantity is Quantity.Product(var each, _)) Quantities(each);
         }
     }
@@ -1060,6 +1063,7 @@ internal static class LegacyBoard
                 ExiledWithIt = [.. ExiledWithIt.Select(c => ((Card)c).Ref)],
                 Tapped = Entry?.EntersTapped ?? (onBattlefield && (permanent!.IsTapped || payment?.Tapped.Contains(Card) == true)),
                 Monstrous = onBattlefield && Entry is null && permanent!.IsMonstrous,
+                Transformed = onBattlefield && CurrentCharacteristics.IsTransformed(permanent!),
                 EnteredThisTurn = Entry is not null || onBattlefield
                     && (permanent!.Controller ?? permanent.Owner)?.Game?.Services.TurnState.DidEnterThisTurn(permanent) == true,
                 IsToken = permanent is { IsToken: true },

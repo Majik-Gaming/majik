@@ -27,6 +27,11 @@ public sealed class CountedAmountFamilyWriterTests
     [InlineData("Fixture Beast's power is equal to the number of instant and sorcery cards in your graveyard.", "3", "power the number of instant and sorcery cards in your graveyard")]
     [InlineData("Fixture Beast's power is equal to the number of card types among cards in all graveyards.", "3", "power the number of card types among cards in all graveyards")]
     [InlineData("Fixture Beast's power and toughness are each equal to twice the number of creatures you control.", "*", "each twice the number of creatures you control")]
+    [InlineData("Fixture Beast's power and toughness are each equal to the number of creatures you control with flying.", "*", "each the number of creatures you control with flying")]
+    [InlineData("Fixture Beast's power and toughness are each equal to the number of creatures your opponents control.", "*", "each the number of creatures your opponents control")]
+    [InlineData("Fixture Beast's power and toughness are each equal to the number of cards in your opponents' graveyards.", "*", "each the number of cards in your opponents' graveyards")]
+    [InlineData("Fixture Beast's power is equal to the greatest mana value among cards in your graveyard.", "3", "power the greatest mana value among cards in your graveyard")]
+    [InlineData("Fixture Beast's power and toughness are each equal to the total mana value of other creatures you control.", "*", "each the total mana value of other creatures you control")]
     public void ReadsADefinedSizeAndWritesIt(string line, string toughness, string parameters)
     {
         var card = Card(line, toughness: toughness);
@@ -36,11 +41,8 @@ public sealed class CountedAmountFamilyWriterTests
     }
 
     [Theory]
-    [InlineData("Fixture Beast's power and toughness are each equal to the number of creatures you control with flying.", "*")]
     [InlineData("Fixture Beast's power and toughness are each equal to the number of creatures you control plus 1.", "*")]
-    [InlineData("Fixture Beast's power and toughness are each equal to the number of creatures your opponents control.", "*")]
     [InlineData("Fixture Beast's power and toughness are each equal to the number of creatures with power 2 or greater you control.", "*")]
-    [InlineData("Fixture Beast's power and toughness are each equal to the number of cards in your opponents' graveyards.", "*")]
     [InlineData("Fixture Beast's power and toughness are each equal to the number of Crabs, Oozes, and/or Horrors you control.", "*")]
     [InlineData("Fixture Beast's power and toughness are each equal to the number of creatures you control. It can't block.", "*")]
     [InlineData("Fixture Beast's power and toughness are each equal to the number of Forests you control.", "*")] // ForestCountCharacteristicFamily
@@ -57,6 +59,11 @@ public sealed class CountedAmountFamilyWriterTests
     [InlineData("This creature gets +2/+2 for each Aura and Equipment attached to it.", "+2/+2 Aura and Equipment attached to it")]
     [InlineData("This creature gets +1/+1 for each creature card in your graveyard.", "+1/+1 creature card in your graveyard")]
     [InlineData("This creature gets -1/-1 for each other creature on the battlefield.", "-1/-1 other creature on the battlefield")]
+    [InlineData("This creature gets +1/+1 for each creature you control with flying.", "+1/+1 creature you control with flying")]
+    [InlineData("This creature gets +1/+1 for each creature your opponents control.", "+1/+1 creature your opponents control")]
+    [InlineData("This creature gets +1/+1 for each color among permanents you control.", "+1/+1 color among permanents you control")]
+    [InlineData("This creature gets -X/-X, where X is your life total.", "-X/-X your life total")]
+    [InlineData("This creature gets +X/+1, where X is the greatest mana value among other artifacts you control.", "+X/+1 the greatest mana value among other artifacts you control")]
     [InlineData("Domain — This creature gets +1/+1 for each basic land type among lands you control.", "Domain +1/+1 basic land type among lands you control")]
     public void ReadsABonusAndWritesIt(string line, string parameters)
     {
@@ -68,10 +75,7 @@ public sealed class CountedAmountFamilyWriterTests
 
     [Theory]
     [InlineData("This creature gets +1/+1 for each artifact you control until end of turn.")]
-    [InlineData("This creature gets +1/+1 for each creature you control with flying.")]
     [InlineData("This creature gets +1/+1 for each creature you control and each creature card in your graveyard.")]
-    [InlineData("This creature gets +1/+1 for each creature your opponents control.")]
-    [InlineData("This creature gets +1/+1 for each color among permanents you control.")]
     [InlineData("This creature gets +0/+0 for each artifact you control.")]
     [InlineData("Creatures you control get +1/+1 for each artifact you control.")]
     [InlineData("This Vehicle gets +1/+1 for each Goblin you control.")]

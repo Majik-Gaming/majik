@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mutagen Connoisseur	hash	cb8d98de8ee87122	
+Mutagen Connoisseur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Creature — Vedalken Mutant 0/5
+Mutagen Connoisseur	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Mutagen Connoisseur	2	family:self-count-bonus(+1/+0 transformed permanent you control)	This creature gets +1/+0 for each transformed permanent you control.

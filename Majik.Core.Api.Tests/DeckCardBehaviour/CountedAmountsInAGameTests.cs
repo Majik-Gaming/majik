@@ -43,7 +43,7 @@ public sealed class CountedAmountsInAGameTests
             StringComparison.Ordinal) == true;
 
     private static IEnumerable<string> CardsWithExpectedSize() => Sizes.Keys
-        .Concat(ClaimedCards().Where(GetsOnePowerPerLand)).Distinct(StringComparer.Ordinal);
+        .Concat(ClaimedCards()).Distinct(StringComparer.Ordinal);
 
     public static IPlaysLine LineGame => new CardLineGame(CountedSizeGame.Play);
 
@@ -213,8 +213,16 @@ public sealed class CountedAmountsInAGameTests
 
     [Theory]
     [MemberData(nameof(EveryCardAtTwoAndFourSeats))]
-    public void TheCardHasTheSizeItsCountSays(string name, int seats)
+    public async Task TheCardHasTheSizeItsCountSays(string name, int seats)
     {
+        if (!Sizes.ContainsKey(name) && !GetsOnePowerPerLand(name))
+        {
+            var lines = FamilyRegistry.LineFamily(CountedSizeFamily.FamilyName).LinesOf(name)
+                .Concat(FamilyRegistry.LineFamily(SelfCountBonusFamily.FamilyName).LinesOf(name));
+            await CountedSizeGame.PlayAtSeats(name, lines, seats);
+            return;
+        }
+
         using var game = Board(seats);
         // A real move: a card built by its own factory registers its effect when it enters.
         var card = (Creature)game.Place(game.Alice, name, ZoneType.Hand);

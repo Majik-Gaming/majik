@@ -80,4 +80,8 @@ public sealed class CharacteristicsView
 /// <param name="You">The effect's controller: the controller of
 /// <paramref name="Source"/> in <paramref name="View"/> for a static ability's
 /// effect, the controller of the spell or ability for a created one.</param>
-public readonly record struct EffectScope(CharacteristicsView View, ObjectRef Source, PlayerRef You);
+public readonly record struct EffectScope(CharacteristicsView View, ObjectRef Source, PlayerRef You)
+{
+    // CR 700.9: attachment-based modifications for this selector's current view.
+    internal HashSet<ObjectRef>? ModifiedByAttachment { get; init; }
+}

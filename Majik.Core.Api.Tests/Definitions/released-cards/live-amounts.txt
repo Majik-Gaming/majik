@@ -1,0 +1,31 @@
+# Creature sizes and battlefield bonuses update as the board and life totals change.
+Academy Instructor
+Ancient Ooze
+Boneyard Mycodrax
+Copperhoof Vorrac
+Crusading Knight
+Death's Shadow
+Earthen Ally
+Emissary Escort
+Gaea's Avenger
+High Sentinels of Arashin
+Kraven, Proud Predator
+Marauding Knight
+Meishin, the Mind Cage
+Mutagen Connoisseur
+Nighthawk Scavenger
+Plague Rats
+Radiant, Archangel
+Runaway Trash-Bot
+Scourge of Geier Reach
+Shambling Suit
+Skycat Sovereign
+Squawkroaster
+The Last Ride
+Timberpack Wolf
+Towering Gibbon
+Upriser Renegade
+Walker of the Wastes
+Wight of Precinct Six
+Wilderness Elemental
+Xande, Dark Mage

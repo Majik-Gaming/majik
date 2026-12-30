@@ -60,6 +60,27 @@ public sealed class BotReadsACountedSizeTests
     }
 
     [Theory]
+    [InlineData("heuristic", false)]
+    [InlineData("heuristic", true)]
+    [InlineData("mcts", false)]
+    [InlineData("mcts", true)]
+    public async Task ItAimsAtTheCreatureLethalOnTheCurrentOpposingBoard(string strategy, bool anotherOpponent)
+    {
+        static TestSeat Seat() => new(Deck: [.. Enumerable.Repeat("Mountain", 10)]);
+        using var game = new TestGame(Seat(), Seat(), Seat(), dave: Seat(), playersGame: true);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Burn", 1, strategy));
+        var scourge = (Creature)game.Place(game.Bob, "Scourge of Geier Reach");
+        var bears = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        if (anotherOpponent) game.Place(game.Game.PlayersAsSetUp[3], "Wall of Stone");
+
+        game.Enter(game.Alice, "Flametongue Kavu");
+        await game.ResolveAsync();
+
+        (anotherOpponent ? bears : scourge).Zone.Should().Be(ZoneType.Graveyard);
+        (anotherOpponent ? scourge : bears).Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Theory]
     [InlineData("heuristic", 3, true)] // 3/4: 4 damage kills it
     [InlineData("heuristic", 4, false)] // 4/5: it does not, and the Bears die
     [InlineData("mcts", 3, true)]

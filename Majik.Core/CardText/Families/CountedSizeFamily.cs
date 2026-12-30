@@ -11,10 +11,11 @@ namespace Majik.Core.CardText.Families;
 /// one-faced creature: "~'s power and toughness are each equal to [value].", "~'s power is equal to [value].", "~'s toughness
 /// is equal to [value]." and "~'s power is equal to [value] and its toughness is equal to that number plus 1.".
 /// <para>The value is "your life total", "the number of [noun]", "twice the number of [noun]", "[N] plus the number of
-/// [noun]" or "the number of [noun] plus the number of [noun]", a noun of <see cref="CountNoun"/>. The line may begin
-/// with "Domain" or, for a distinct-name measure, "Strange new worlds". The stars the card prints are the ones the value supplies: "N plus" is printed "N+*".</para>
+/// [noun]", "the number of [noun] plus the number of [noun]", or the greatest or total mana value of a group.
+/// <see cref="CountNoun"/> reads the group. The ability word, when present, is retained in the citation, as is the printed
+/// offset beside a star ("N+*").</para>
 /// <para>Left unread: "Forests you control" for both stars, which is <see cref="ForestCountCharacteristicFamily"/>'s; a
-/// noun <see cref="CountNoun"/> does not read; a greatest or total value; devotion; counters; this turn's events; a chosen
+/// noun <see cref="CountNoun"/> does not read; devotion; counters on the source; this turn's events; a chosen
 /// player or an exiled card; a transforming, modal or adventure face; a Vehicle; and any word after the value.</para>
 /// <para>Parameters: <c>each</c>, <c>power</c>, <c>toughness</c> or <c>next</c>, the printed ability word when present,
 /// then the value's words: <c>each the number of lands you control</c>.</para>
@@ -35,7 +36,10 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
     private const string PowerEnding = "'s power is equal to ";
     private const string ToughnessEnding = "'s toughness is equal to ";
     private const string AndNext = " and its toughness is equal to that number plus 1";
-    private const string Life = "your life total";
+    private const string TopOfTheFoodChain = "Top of the Food Chain ";
+    private const string TopOfTheFoodChainLabel = "Top of the Food Chain — ";
+    private const string Vivid = "Vivid ";
+    private const string VividLabel = "Vivid — ";
     private const string Number = "the number of ";
     private const string Twice = "twice the number of ";
     private const string PlusNumber = " plus the number of ";
@@ -52,6 +56,7 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
     {
         if (card is not { Layout: null or "normal", Faces.Count: 0, Power: not null, Toughness: not null }
             || printed.Face is not null || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")) return null;
+        if (!text.Contains(" equal to ", StringComparison.Ordinal)) return null;
         var line = Normalised(text, card);
         var word = AbilityWord(line, printed: true);
         var label = Label(word);
@@ -99,6 +104,8 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
     {
         if (text.StartsWith(printed ? DomainLabel : Domain, StringComparison.Ordinal)) return Domain;
         if (text.StartsWith(printed ? StrangeNewWorldsLabel : StrangeNewWorlds, StringComparison.Ordinal)) return StrangeNewWorlds;
+        if (text.StartsWith(printed ? TopOfTheFoodChainLabel : TopOfTheFoodChain, StringComparison.Ordinal)) return TopOfTheFoodChain;
+        if (text.StartsWith(printed ? VividLabel : Vivid, StringComparison.Ordinal)) return Vivid;
         return "";
     }
 
@@ -106,6 +113,8 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
     {
         Domain => DomainLabel,
         StrangeNewWorlds => StrangeNewWorldsLabel,
+        TopOfTheFoodChain => TopOfTheFoodChainLabel,
+        Vivid => VividLabel,
         _ => "",
     };
 
@@ -121,24 +130,25 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
         // One family for a line: the Forest count of both stars has a family of its own.
         if (kind == Stats.Each && words == Number + "Forests you control") return null;
         var value = Value(words);
-        if (word == StrangeNewWorlds && value is not Quantity.DistinctOf) return null;
+        if (word == StrangeNewWorlds && value is not Quantity.DistinctOf { Measure: Quantity.DistinctMeasure.Name }
+            || word == Vivid && value is not Quantity.DistinctOf { Measure: Quantity.DistinctMeasure.Color }
+            || word == TopOfTheFoodChain && value is not Quantity.GreatestManaValueOf) return null;
         return value is null ? null : (kind, word, value);
     }
 
     private static Quantity? Value(string words)
     {
-        if (words == Life) return Quantity.YourLife;
         if (words.StartsWith(Twice, StringComparison.Ordinal))
             return Counted(words[Twice.Length..]) is { } twice ? twice * 2 : null;
-        if (PlusValue().Match(words) is { Success: true } plus)
+        if (words.Length > 0 && char.IsAsciiDigit(words[0]) && PlusValue().Match(words) is { Success: true } plus)
             return Counted(plus.Groups["noun"].Value) is { } counted
                 ? Quantity.Of(int.Parse(plus.Groups["k"].Value, CultureInfo.InvariantCulture)) + counted : null;
-        if (!words.StartsWith(Number, StringComparison.Ordinal)) return null;
+        if (!words.StartsWith(Number, StringComparison.Ordinal) || !words.Contains(PlusNumber, StringComparison.Ordinal))
+            return CountNoun.LiveValue(words);
         var nouns = words[Number.Length..].Split(PlusNumber);
-        if (nouns.Length == 1) return Counted(nouns[0]);
         return nouns.Length == 2 && Counted(nouns[0]) is { } first && Counted(nouns[1]) is { } second ? first + second : null;
 
-        static Quantity? Counted(string noun) => CountNoun.Read(noun, plural: true);
+        static Quantity? Counted(string noun) => CountNoun.Read(noun, plural: true, andOr: noun.Contains(" and/or ", StringComparison.Ordinal));
     }
 
     protected override string SelfOf(CardEntity? card) => OwnName;

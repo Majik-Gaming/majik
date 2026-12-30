@@ -5,9 +5,12 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
+using Majik.Core.Abilities;
+using Majik.Core.Primitives;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Tokens;
 using Majik.Core.Services;
@@ -35,6 +38,7 @@ internal static class CountedSizeGame
         "Grizzly Bears", "Hill Giant", "Darksteel Relic", "Darksteel Citadel", "Shock", "Divination", "Murder",
         "Llanowar Elves", "Typhoid Rats", "Walking Corpse", "Elite Vanguard", "Storm Crow", "Phantasmal Bear",
         "Goblin Piker", "Pacifism", "Flight", "Swiftfoot Boots", "Wall of Stone", "Isamaru, Hound of Konda", "Scurrid Colony",
+        "Ornithopter", "Stomping Ground",
     ];
 
     /// <summary>One thing put where the count can look.</summary>
@@ -46,10 +50,16 @@ internal static class CountedSizeGame
 
     internal static async Task Play(string name, IReadOnlyList<FoundLine> lines)
     {
-        foreach (var line in lines) await PlayLine(name, line);
+        foreach (var line in lines)
+            foreach (var seats in new[] { 2, 4 }) await PlayLine(name, line, seats);
     }
 
-    private static async Task PlayLine(string name, FoundLine line)
+    internal static async Task PlayAtSeats(string name, IEnumerable<FoundLine> lines, int seats)
+    {
+        foreach (var line in lines) await PlayLine(name, line, seats);
+    }
+
+    private static async Task PlayLine(string name, FoundLine line, int seats)
     {
         var family = FamilyRegistry.LineFamily(line.Reading.Family);
         var (power, toughness) = Quantities(family.Define(line.Reading)!.Value.Single());
@@ -64,12 +74,25 @@ internal static class CountedSizeGame
         var counts = new[] { power.Value, toughness.Value }.OfType<Quantity>().SelectMany(Leaves).Distinct().ToList();
         counts.Should().NotBeEmpty($"{name} counts something");
 
-        using var game = new TestGame(new TestSeat(Deck: ScenarioKitDeck), new TestSeat(Deck: ScenarioKitDeck), playersGame: true);
-        var card = (Creature)game.Place(game.Alice, name, ZoneType.Hand);
+        TestSeat Seat() => new(Deck: ScenarioKitDeck);
+        using var game = seats == 2 ? new TestGame(Seat(), Seat(), playersGame: true)
+            : new TestGame(Seat(), Seat(), Seat(), dave: Seat(), playersGame: true);
+        var card = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        if (counts.Contains(Quantity.YourLife)) game.Alice.SetLifeTotal(7);
+        var cda = line.Reading.Family == Majik.Core.CardText.Families.CountedSizeFamily.FamilyName;
+        var hand = new Put(card, row, true, ZoneType.Hand, false, IsSource: true);
+        if (cda)
+        {
+            int InHand((Quantity? Value, int Each) stat, int printed) =>
+                printed + (stat.Value is { } count ? Count(count, [hand], game.Alice) * stat.Each : 0);
+            card.CardPowerAndToughness().Should().Be((InHand(power, basePower), InHand(toughness, baseToughness)));
+        }
         Table.Count();
         var triggers = game.Services.Triggers;
         var mark = triggers.PendingCount;
         game.MoveOntoBattlefield(game.Alice, card);
+        if (!card.IsEffectivelyCreature())
+            game.Services.Effects.Register(TypeEffects.AddType(card, CardType.Creature));
         // The entry trigger has its own line game.
         triggers.Withdraw(triggers.QueuedSince(mark));
         card.ClearSummoningSickness();
@@ -87,8 +110,29 @@ internal static class CountedSizeGame
         Holds("with nothing but the card");
         var raised = 0;
         var still = 0;
+        foreach (var subtype in counts.Where(count => FilterContains<ObjectFilter.IsAToken>(count)).SelectMany(SubtypesOf).Distinct())
+        {
+            var before = Total();
+            var token = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(1, 1, [subtype]), game.Alice, game.Services.Zones);
+            puts.Add(new Put(token, new CardEntity { Name = token.Name, TypeLine = $"Creature — {subtype}" },
+                true, ZoneType.Battlefield, false));
+            Holds($"with a {subtype} token");
+            if (Total() > before) raised++;
+        }
+        if (counts.Any(count => FilterContains<ObjectFilter.IsTransformed>(count)))
+        {
+            const string nameOfFixture = "Delver of Secrets // Insectile Aberration";
+            var transform = (Permanent)game.Place(game.Alice, nameOfFixture);
+            puts.Add(new Put(transform, EmbeddedCardRepository.Shared.GetByName(nameOfFixture)!,
+                true, ZoneType.Battlefield, false));
+            Holds("with a front face up");
+            using (game.Game.EnterScope())
+                Transforming.Transform(ResolutionContext.For(game.Alice, null, game.Context(), null), transform).Should().BeTrue();
+            Holds("after it transforms");
+            raised++;
+        }
         var zones = counts.Select(ZoneOf).Distinct().Where(z => z != ZoneType.Battlefield).ToList();
-        foreach (var fixture in Fixtures.Concat(counts.SelectMany(SubtypeFixtures)).Distinct(StringComparer.Ordinal))
+        foreach (var fixture in Fixtures.Concat(counts.SelectMany(ExtraFixtures)).Distinct(StringComparer.Ordinal))
         {
             var printed = EmbeddedCardRepository.Shared.GetByName(fixture)!;
             var (types, subtypes, _) = Types(printed);
@@ -106,11 +150,20 @@ internal static class CountedSizeGame
                 }
             }
             foreach (var (where, onSource, onOther) in places)
-            foreach (var yours in new[] { true, false })
+            foreach (var player in game.Players)
             {
-                var player = yours ? game.Alice : game.Bob;
+                var yours = ReferenceEquals(player, game.Alice);
                 var before = Total();
-                var made = game.Place(player, fixture, where);
+                var sameSource = fixture == name && counts.Any(count => FilterContains<ObjectFilter.HasName>(count));
+                var makeToken = where == ZoneType.Battlefield && (sameSource || counts.Any(count => FilterContains<ObjectFilter.IsAToken>(count)));
+                var made = makeToken && !onSource && !onOther && (sameSource || types.Contains(CardType.Creature))
+                    ? TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(1, 1, subtypes,
+                        ExtraTypes: [.. types.Where(t => t != CardType.Creature)], Named: printed.Name), player, game.Services.Zones)
+                    : game.Place(player, fixture, where);
+                if (where == ZoneType.Battlefield && types.Contains(CardType.Creature)
+                    && counts.Any(count => FilterContains<ObjectFilter.WithCounters>(count)
+                        || FilterContains<ObjectFilter.IsModified>(count)))
+                    using (game.Game.EnterScope()) ((Permanent)made).Counters.Add(CounterType.PlusOnePlusOne, 1);
                 if (onSource) ((Permanent)made).AttachTo(card);
                 if (onOther) ((Permanent)made).AttachTo((Permanent)game.Place(game.Bob, "Wall of Stone"));
                 puts.Add(new Put(made, printed, yours, where, onSource)
@@ -124,7 +177,14 @@ internal static class CountedSizeGame
                 else raised++;
             }
         }
-        raised.Should().BePositive($"{name}: something put raises its count");
+        if (counts.Contains(Quantity.YourLife))
+        {
+            var before = Total();
+            game.Alice.LoseLife(1);
+            Holds("its controller loses life");
+            Total().Should().BeLessThan(before);
+        }
+        else raised.Should().BePositive($"{name}: something put raises its count");
         still.Should().BePositive($"{name}: something put is not counted");
 
         // Counted things leave and the count follows. A count of different types falls only with the last card of one,
@@ -240,7 +300,7 @@ internal static class CountedSizeGame
         var still = 0;
         int Total() => counts.Sum(c => Count(c, puts, game.Alice));
         var zones = counts.Select(ZoneOf).Distinct().Where(z => z != ZoneType.Battlefield).ToList();
-        foreach (var fixture in Fixtures.Concat(counts.SelectMany(SubtypeFixtures)).Distinct(StringComparer.Ordinal))
+        foreach (var fixture in Fixtures.Concat(counts.SelectMany(ExtraFixtures)).Distinct(StringComparer.Ordinal))
         {
             var printed = EmbeddedCardRepository.Shared.GetByName(fixture)!;
             var types = Types(printed).Types;
@@ -318,7 +378,7 @@ internal static class CountedSizeGame
         var (_, toughness) = Quantities(family.Define(reading)!.Value.Single());
         if (toughness.Value is not { } value || Printed(row.Toughness) > 0) return null;
         var leaves = Leaves(value).Where(leaf => ZoneOf(leaf) == ZoneType.Battlefield && leaf != Quantity.YourLife).ToList();
-        foreach (var fixture in Fixtures)
+        foreach (var fixture in Fixtures.Concat(leaves.SelectMany(ExtraFixtures)).Distinct(StringComparer.Ordinal))
         {
             var printed = EmbeddedCardRepository.Shared.GetByName(fixture)!;
             var types = Types(printed).Types;
@@ -354,6 +414,7 @@ internal static class CountedSizeGame
     {
         Quantity.Sum(var a, var b) => Leaves(a).Concat(Leaves(b)),
         Quantity.Product(var factor, _) => Leaves(factor),
+        Quantity.AtLeastZero(var inner) => Leaves(inner),
         Quantity.Constant => [],
         _ => [value],
     };
@@ -361,6 +422,7 @@ internal static class CountedSizeGame
     private static ZoneType ZoneOf(Quantity count) => count switch
     {
         Quantity.CountOf { Selector: ZoneSelector selector } => selector.Zone,
+        Quantity.GreatestManaValueOf { Selector: ZoneSelector selector } => selector.Zone,
         Quantity.CardTypesOf => ZoneType.Graveyard,
         _ => ZoneType.Battlefield,
     };
@@ -378,9 +440,15 @@ internal static class CountedSizeGame
             Quantity.Constant number => number.Value,
             Quantity.Sum(var a, var b) => Count(a, puts, you) + Count(b, puts, you),
             Quantity.Product(var factor, var times) => Count(factor, puts, you) * times,
+            Quantity.AtLeastZero(var inner) => Math.Max(0, Count(inner, puts, you)),
+            Quantity.TotalManaValueOf(var selector) => Among(selector).Sum(p => p.Row.Cmc ?? 0),
+            Quantity.GreatestManaValueOf(var selector) => Among(selector).Select(p => p.Row.Cmc ?? 0).DefaultIfEmpty().Max(),
             Quantity.CountOf(var selector) => Among(selector).Count(),
             Quantity.DistinctOf(var selector, Quantity.DistinctMeasure.Name) =>
                 Among(selector).Select(p => p.Row.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+            Quantity.DistinctOf(var selector, Quantity.DistinctMeasure.Color) =>
+                Among(selector).SelectMany(p => new[] { 'W', 'U', 'B', 'R', 'G' }
+                    .Where(color => p.Row.Colors.Contains($"\"{color}\"", StringComparison.Ordinal))).Distinct().Count(),
             Quantity.BasicLandTypesOf(var selector) => Among(selector).SelectMany(p => p.Subtypes)
                 .Where(s => s is CardSubtype.Plains or CardSubtype.Island or CardSubtype.Swamp or CardSubtype.Mountain
                     or CardSubtype.Forest).Distinct().Count(),
@@ -402,11 +470,19 @@ internal static class CountedSizeGame
         ObjectFilter.HasCardSupertype(var supertype) => Types(put.Row).Supertypes.Contains(supertype),
         ObjectFilter.HasColor(var color) => (put.Row.ManaCost ?? "").Contains($"{{{Letter(color)}}}", StringComparison.Ordinal),
         ObjectFilter.ControlledByYou or ObjectFilter.OwnedByTheController => put.Yours,
-        ObjectFilter.ControlledByAnOpponent => you is not null && put.Card?.Controller is { IsInGame: true } controller
-            && ContextOpponents.AreOpposed(you, controller),
+        ObjectFilter.ControlledByAnOpponent => !put.Yours
+            && (put.Card is null || (put.Zone == ZoneType.Graveyard ? put.Card.Owner : put.Card.Controller) is { IsInGame: true }),
+        ObjectFilter.HasName(var name) => put.Row.Name == name,
+        ObjectFilter.WithKeyword(var keyword) => put.Row.ScryfallKeywords.Contains(keyword, StringComparer.OrdinalIgnoreCase),
+        ObjectFilter.WithCounters(var counter, var atLeast) => counter is { } kind
+            && put.Card is Permanent counted && counted.Counters.Count(kind) >= atLeast,
         ObjectFilter.NotTheSource => !put.IsSource,
-        ObjectFilter.IsAToken => false,
-        ObjectFilter.IsTappedNow => false,
+        ObjectFilter.IsAToken => put.Card is Permanent { IsToken: true },
+        ObjectFilter.IsTappedNow => put.Card is Permanent { IsTapped: true },
+        ObjectFilter.IsTransformed => put.Card?.MdfcState?.IsBackFace == true,
+        ObjectFilter.IsModified => put.Card is Permanent modified && (modified.Counters.HasAny
+            || modified.Attachments.Any(attached => attached.Subtypes.Contains(CardSubtype.Equipment)
+                || attached.Subtypes.Contains(CardSubtype.Aura) && attached.Controller == modified.Controller)),
         ObjectFilter.IsAttachedToTheSource => put.OnSource,
         _ when filter == ObjectFilter.OwnedByYou => put.Yours,
         _ => throw new NotSupportedException($"no counted game is made for the term {filter}"),
@@ -433,17 +509,29 @@ internal static class CountedSizeGame
     }
 
     // A card with no rules text of each subtype the count names that no fixture has.
-    private static IEnumerable<string> SubtypeFixtures(Quantity count)
+    private static bool FilterContains<T>(Quantity count) where T : ObjectFilter =>
+        count is Quantity.CountOf { Selector: ZoneSelector zone } && Contains<T>(zone.Filter);
+
+    private static bool Contains<T>(ObjectFilter filter) where T : ObjectFilter => filter switch
     {
-        var named = new HashSet<CardSubtype>();
+        T => true,
+        ObjectFilter.And(var a, var b) => Contains<T>(a) || Contains<T>(b),
+        ObjectFilter.Or(var a, var b) => Contains<T>(a) || Contains<T>(b),
+        ObjectFilter.Not(var inner) => Contains<T>(inner),
+        _ => false,
+    };
+
+    private static IEnumerable<string> ExtraFixtures(Quantity count)
+    {
+        var names = new List<string>();
         if (count is Quantity.CountOf { Selector: ZoneSelector zone }) Collect(zone.Filter);
-        named.ExceptWith(Fixtures.SelectMany(f => Types(EmbeddedCardRepository.Shared.GetByName(f)!).Subtypes));
-        if (named.Count == 0) return [];
-        return named.Select(subtype => EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
+        if (FilterContains<ObjectFilter.IsAToken>(count)) return names;
+        var named = SubtypesOf(count).Except(Fixtures.SelectMany(f => Types(EmbeddedCardRepository.Shared.GetByName(f)!).Subtypes));
+        return names.Concat(named.Select(subtype => EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
             .Where(row => row.Layout == "normal" && Types(row).Subtypes.Contains(subtype))
             .OrderBy(row => !string.IsNullOrEmpty(row.OracleText)).ThenBy(row => row.Name, StringComparer.Ordinal)
             .Select(row => row.Name).FirstOrDefault()
-            ?? throw new NotSupportedException($"no card has the subtype {subtype}"));
+            ?? throw new NotSupportedException($"no card has the subtype {subtype}")));
 
         void Collect(ObjectFilter filter)
         {
@@ -452,8 +540,19 @@ internal static class CountedSizeGame
                 case ObjectFilter.And(var a, var b): Collect(a); Collect(b); break;
                 case ObjectFilter.Or(var a, var b): Collect(a); Collect(b); break;
                 case ObjectFilter.Not(var inner): Collect(inner); break;
-                case ObjectFilter.HasCardSubtype(var subtype): named.Add(subtype); break;
+                case ObjectFilter.HasName(var name): names.Add(name); break;
             }
         }
     }
+
+    private static IEnumerable<CardSubtype> SubtypesOf(Quantity count) =>
+        count is Quantity.CountOf { Selector: ZoneSelector zone } ? SubtypesOfFilter(zone.Filter) : [];
+
+    private static IEnumerable<CardSubtype> SubtypesOfFilter(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And(var a, var b) => SubtypesOfFilter(a).Concat(SubtypesOfFilter(b)),
+        ObjectFilter.Or(var a, var b) => SubtypesOfFilter(a).Concat(SubtypesOfFilter(b)),
+        ObjectFilter.HasCardSubtype(var subtype) => [subtype],
+        _ => [],
+    };
 }

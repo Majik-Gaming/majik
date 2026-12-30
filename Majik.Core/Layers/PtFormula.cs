@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Layers;
@@ -24,17 +25,28 @@ public sealed record PtFormula(Quantity? Power, Quantity? Toughness)
     internal CharacteristicSet Reads =>
         (Power?.Reads ?? CharacteristicSet.None) | (Toughness?.Reads ?? CharacteristicSet.None);
 
-    internal ObjectCharacteristics Set(ObjectCharacteristics row, in PartContext context) => row with
+    internal ObjectCharacteristics Set(ObjectCharacteristics row, in PartContext context)
     {
-        Power = Known(Power, context) ? Power!.Evaluate(context.Scope, context.Affected.Ref) : row.Power,
-        Toughness = Known(Toughness, context) ? Toughness!.Evaluate(context.Scope, context.Affected.Ref) : row.Toughness,
-    };
+        var (power, toughness) = Evaluate(context);
+        return row with { Power = power ?? row.Power, Toughness = toughness ?? row.Toughness };
+    }
 
-    internal ObjectCharacteristics Add(ObjectCharacteristics row, in PartContext context) => row with
+    internal ObjectCharacteristics Add(ObjectCharacteristics row, in PartContext context)
     {
-        Power = Known(Power, context) ? (row.Power ?? 0) + Power!.Evaluate(context.Scope, context.Affected.Ref) : row.Power,
-        Toughness = Known(Toughness, context) ? (row.Toughness ?? 0) + Toughness!.Evaluate(context.Scope, context.Affected.Ref) : row.Toughness,
-    };
+        var (power, toughness) = Evaluate(context);
+        return row with
+        {
+            Power = power is { } p ? (row.Power ?? 0) + p : row.Power,
+            Toughness = toughness is { } t ? (row.Toughness ?? 0) + t : row.Toughness,
+        };
+    }
+
+    private (int? Power, int? Toughness) Evaluate(in PartContext context)
+    {
+        int? power = Known(Power, context) ? Power!.Evaluate(context.Scope, context.Affected.Ref) : null;
+        return (power, Power == Toughness ? power
+            : Known(Toughness, context) ? Toughness!.Evaluate(context.Scope, context.Affected.Ref) : null);
+    }
 
     private static bool Known(Quantity? value, in PartContext context) =>
         value is not null && (!context.Scope.View.Board.IsManaProjection || value.CanProjectMana(context.Scope.View.Board));
@@ -84,6 +96,15 @@ public abstract record Quantity
     /// <summary>The greatest mana value among the objects the selector picks (CR 202.3, 107.2).</summary>
     public static Quantity GreatestManaValue(Selector selector) => new GreatestManaValueOf(RequireViewSelector(selector));
 
+    /// <summary>The combined mana values of the selected objects (CR 202.3).</summary>
+    public static Quantity TotalManaValue(Selector selector) => new TotalManaValueOf(RequireViewSelector(selector));
+
+    /// <summary>The number of colors represented in the selected permanents (CR 105.2).</summary>
+    public static Quantity ColorsAmong(Selector selector) => new DistinctOf(RequireViewSelector(selector), DistinctMeasure.Color);
+
+    /// <summary>A calculated modifier amount uses zero when it would be negative (CR 107.1b).</summary>
+    public static Quantity Nonnegative(Quantity quantity) => new AtLeastZero(quantity);
+
     /// <summary>The number of card types among the objects <paramref name="selector"/> picks out (Tarmogoyf).</summary>
     public static Quantity CardTypesAmong(Selector selector) => new CardTypesOf(RequireViewSelector(selector));
 
@@ -101,6 +122,9 @@ public abstract record Quantity
 
     /// <summary>The number of different basic land types among the objects <paramref name="selector"/> picks out (domain).</summary>
     public static Quantity BasicLandTypesAmong(Selector selector) => new BasicLandTypesOf(RequireViewSelector(selector));
+
+    /// <summary>The number of creatures in your party (CR 700.8).</summary>
+    public static Quantity YourParty { get; } = new PartyOfYou();
 
     /// <summary>"Your life total".</summary>
     public static Quantity YourLife { get; } = new LifeOfYou();
@@ -205,12 +229,41 @@ public abstract record Quantity
         public override int Evaluate(EffectScope scope, ObjectRef affected)
         {
             var greatest = 0;
-            foreach (var obj in Selector.Select(scope))
-                greatest = Math.Max(greatest, scope.View[obj].ManaValue);
+            if (Selector is ZoneSelector { Zone: Zones.ZoneType.Graveyard } graveyard)
+            {
+                foreach (var index in scope.View.Board.IndexesIn(Zones.ZoneType.Graveyard))
+                    if (graveyard.IncludesGraveyardCard(scope, index))
+                        greatest = Math.Max(greatest, scope.View.Row(index).ManaValue);
+            }
+            else
+                foreach (var obj in Selector.Select(scope))
+                    greatest = Math.Max(greatest, scope.View[obj].ManaValue);
             return greatest;
         }
 
         internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.ManaCost;
+        internal override bool CanProjectMana(BoardState board) => CanProject(Selector, board);
+    }
+
+    internal sealed record TotalManaValueOf(Selector Selector) : Quantity
+    {
+        public override int Evaluate(EffectScope scope, ObjectRef affected)
+        {
+            var total = 0;
+            foreach (var obj in Selector.Select(scope))
+                total += scope.View[obj].ManaValue;
+            return total;
+        }
+
+        internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.ManaCost;
+        internal override bool CanProjectMana(BoardState board) => CanProject(Selector, board);
+    }
+
+    internal sealed record AtLeastZero(Quantity A) : Quantity
+    {
+        public override int Evaluate(EffectScope scope, ObjectRef affected) => Math.Max(0, A.Evaluate(scope, affected));
+        internal override CharacteristicSet Reads => A.Reads;
+        internal override bool CanProjectMana(BoardState board) => A.CanProjectMana(board);
     }
 
     internal sealed record CardTypesOf(Selector Selector) : Quantity
@@ -265,18 +318,31 @@ public abstract record Quantity
         }
     }
 
-    internal enum DistinctMeasure { Name }
+    internal enum DistinctMeasure { Name, Color }
+
+    // CR 105.2: colorless is the absence of a color.
+    internal static uint ColorBit(ManaColor color) => color is >= ManaColor.White and <= ManaColor.Green
+        ? 1u << (int)color : 0;
 
     internal sealed record DistinctOf(Selector Selector, DistinctMeasure Measure) : Quantity
     {
         internal CharacteristicSet MeasuredCharacteristics => Measure switch
         {
             DistinctMeasure.Name => CharacteristicSet.Name,
+            DistinctMeasure.Color => CharacteristicSet.Colors,
             _ => throw new ArgumentOutOfRangeException(nameof(Measure)),
         };
 
         public override int Evaluate(EffectScope scope, ObjectRef affected)
         {
+            if (Measure == DistinctMeasure.Color)
+            {
+                uint colors = 0;
+                foreach (var obj in Selector.Select(scope))
+                    foreach (var color in scope.View[obj].Colors)
+                        colors |= ColorBit(color);
+                return System.Numerics.BitOperations.PopCount(colors);
+            }
             var names = new ObjectNames.DistinctCount();
             foreach (var obj in Selector.Select(scope))
                 names.Include(scope.View.NamesOf(obj));
@@ -318,6 +384,24 @@ public abstract record Quantity
         public override int Evaluate(EffectScope scope, ObjectRef affected) =>
             Count(scope.View.Board.Find(scope.You)?.Unspent ?? default);
         internal override CharacteristicSet Reads => CharacteristicSet.None;
+    }
+
+    internal sealed record PartyOfYou : Quantity
+    {
+        internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Subtypes | CharacteristicSet.Controller;
+
+        public override int Evaluate(EffectScope scope, ObjectRef affected)
+        {
+            var party = new PartyMembership();
+            foreach (var index in scope.View.Board.IndexesIn(Zones.ZoneType.Battlefield))
+            {
+                var row = scope.View.Row(index);
+                if (row.Controller != scope.You || !row.Types.Contains(CardType.Creature)) continue;
+                if (party.Include(row.Subtypes.Contains(CardSubtype.Cleric), row.Subtypes.Contains(CardSubtype.Rogue),
+                    row.Subtypes.Contains(CardSubtype.Warrior), row.Subtypes.Contains(CardSubtype.Wizard))) return 4;
+            }
+            return party.Size;
+        }
     }
 
     internal sealed record LifeOfYou : Quantity

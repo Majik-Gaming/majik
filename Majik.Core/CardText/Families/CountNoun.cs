@@ -11,9 +11,9 @@ namespace Majik.Core.CardText.Families;
 /// The words that name what is counted: the "creatures you control" of "the number of creatures you control" (plural) and the
 /// "creature you control" of "for each creature you control" (singular). One reader for both, as a layer
 /// <see cref="Quantity"/> (CR 613.4). No effect family reads a counted noun by itself.
-/// <para>Read: permanents on the battlefield, yours or anyone's; permanents attached to the source; cards in your
-/// graveyard or in all graveyards; cards in your hand; basic land types among lands you control; card types among cards in
-/// graveyards. A resolving count can also count other controlled creatures with an attached subtype (CR 301.5d,
+/// <para>Read: permanents on the battlefield, including those controlled by opponents; permanents attached to the
+/// source; cards in your, opposing or all graveyards; cards in your hand; your party; and distinct colors, names or types
+/// among the appropriate objects. A resolving count can also count other controlled creatures with an attached subtype (CR 301.5d,
 /// 608.2h). Each bearer contributes once regardless of who controls the attachments. A noun is read only when the
 /// quantity prints back as the same words.</para>
 /// </summary>
@@ -22,7 +22,11 @@ internal static partial class CountNoun
     private const string DifferentlyNamed = "differently named ";
     private const string DifferentNames = " with different names";
     private const string AttachedToIt = " attached to it";
-    private const string OnTheBattlefield = " on the battlefield";
+    private const string OpposingGraveyards = "your opponents' graveyards";
+    private const string GreatestMana = "the greatest mana value among ";
+    private const string TotalMana = "the total mana value of ";
+    private const string Number = "the number of ";
+    private const string Life = "your life total";
     private const string And = " and ";
     private const string AndOr = " and/or ";
     private const string YouControl = " you control";
@@ -35,7 +39,7 @@ internal static partial class CountNoun
     private static readonly Quantity Domain = Quantity.BasicLandTypesAmong(
         Selector.Permanents(ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl));
 
-    [GeneratedRegex(@"^(?:(?<noun>[A-Za-z]+(?: and(?:/or)? [a-z]+)?) )?(?<card>cards?) in (?<where>your graveyard|all graveyards)$")]
+    [GeneratedRegex(@"^(?:(?<noun>(?:other )?[A-Za-z]+(?:(?: and(?:/or)? |, )[a-z]+)?) )?(?<card>cards?) in (?<where>your graveyard|all graveyards|your opponents' graveyards)$")]
     private static partial Regex InGraveyards();
 
     [GeneratedRegex(@"^cards? named (?<name>[\p{Lu}][\p{L}\p{M}\d'’ -]*) in each graveyard$")]
@@ -44,7 +48,7 @@ internal static partial class CountNoun
     [GeneratedRegex(@"^(?<noun>[A-Za-z]+) (?<card>cards?) you own in exile and in your graveyard$")]
     private static partial Regex ExiledAndBuried();
 
-    [GeneratedRegex(@"^card types? among cards in (?<where>your graveyard|all graveyards)$")]
+    [GeneratedRegex(@"^card types? among cards in (?<where>your graveyard|all graveyards|your opponents' graveyards)$")]
     private static partial Regex CardTypes();
 
     [GeneratedRegex(@"^mana values among cards in (?<where>your graveyard|all graveyards)$")]
@@ -82,8 +86,32 @@ internal static partial class CountNoun
     internal static ZoneSelector? BattlefieldGroup(Quantity? count) =>
         count is Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group } ? group : null;
 
+    // CR 105.2, 107.1b, 202.3: read the number itself; the consumer applies the sign of a bonus.
+    internal static Quantity? LiveValue(string words)
+    {
+        if (words == Life) return Quantity.YourLife;
+        if (words.StartsWith(Number, StringComparison.Ordinal))
+            return Read(words[Number.Length..], plural: true, andOr: words.Contains(AndOr, StringComparison.Ordinal));
+        if (words.StartsWith(GreatestMana, StringComparison.Ordinal)
+            && Read(words[GreatestMana.Length..], plural: true) is Quantity.CountOf
+                { Selector: ZoneSelector { Zone: ZoneType.Battlefield or ZoneType.Graveyard } selector })
+            return Quantity.GreatestManaValue(selector);
+        return words.StartsWith(TotalMana, StringComparison.Ordinal)
+            && BattlefieldGroup(Read(words[TotalMana.Length..], plural: true)) is { } group
+            ? Quantity.TotalManaValue(group) : null;
+    }
+
+    internal static string PartyWords(bool plural) => plural ? "creatures in your party" : "creature in your party";
+
+    private static string ColorWords(bool plural) => plural ? "colors among " : "color among ";
+
     private static Quantity? Parse(string words, bool plural, bool asItResolves)
     {
+        if (words == PartyWords(plural)) return Quantity.YourParty;
+        var colors = ColorWords(plural);
+        if (words.StartsWith(colors, StringComparison.Ordinal))
+            return Battlefield(words[colors.Length..], plural: true, asItResolves)?.Filter is ZoneSelector group
+                ? Quantity.ColorsAmong(group) : null;
         if (asItResolves && ReadOtherBearer(words, plural ? OtherBearers : OtherBearer, plural) is { } bearer)
             return Quantity.Count(Selector.Permanents(bearer & ObjectFilter.YouControl));
         if (words == DomainWords(plural)) return Domain;
@@ -114,7 +142,7 @@ internal static partial class CountNoun
             if (attached.Groups["second"].Success) filter |= Subtype(attached.Groups["second"].Value);
             return Quantity.Count(Selector.Permanents(filter & ObjectFilter.AttachedToSource));
         }
-        return Battlefield(words, plural, asItResolves) is { } group ? Quantity.Count(group.Filter) : null;
+        return Battlefield(words, plural, asItResolves) is { } battlefield ? Quantity.Count(battlefield.Filter) : null;
     }
 
     // The group readers a sweep uses (CR 608.2c): "all creatures you control", "each other Rat you control".
@@ -122,12 +150,8 @@ internal static partial class CountNoun
     {
         // A count of colorless objects has no counted-amount game yet (#4625 U48), so it is not read here.
         if (words.Contains("colorless", StringComparison.Ordinal)) return null;
-        if (plural) return AffectedGroupFamily.ReadBattlefieldCount(words) is { } all && Counts(all, asItResolves) ? all : null;
-        var everyone = words.EndsWith(OnTheBattlefield, StringComparison.Ordinal);
-        if (!everyone && !words.EndsWith(YouControl, StringComparison.Ordinal)
-            && !EntryHistoryPhrase.HasRelativeClause(words)) return null;
-        var group = AffectedGroupFamily.ReadSweepGroup("each " + (everyone ? words[..^OnTheBattlefield.Length] : words));
-        return group is { ManaValue: null } && Counts(group, asItResolves) ? group : null;
+        return AffectedGroupFamily.ReadBattlefieldCount(words, singular: !plural, counted: true) is { } group
+            && Counts(group, asItResolves) ? group : null;
     }
 
     /// <summary>CR 614.12. The entrant's amount can count other creatures with counters already on them.</summary>
@@ -150,8 +174,7 @@ internal static partial class CountNoun
         _ => false,
     };
 
-    // CR 613.1: a size is read in layer 7, so a term may ask only what layers 1 to 5 and the board say. A keyword, a power
-    // or a toughness would ask a later or the same layer of the objects counted (CR 613.8).
+    // CR 613.1: layer 7 reads the earlier layers and board facts. A size filter could read the same layer (CR 613.8).
     private static bool CanCount(ObjectFilter filter) => filter switch
     {
         ObjectFilter.And(var a, var b) => CanCount(a) && CanCount(b),
@@ -159,7 +182,8 @@ internal static partial class CountNoun
         ObjectFilter.Not(var inner) => CanCount(inner),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.IsHistoricObject or ObjectFilter.HasColor or ObjectFilter.ControlledByYou or ObjectFilter.NotTheSource or ObjectFilter.IsAToken
-            or ObjectFilter.IsTappedNow => true,
+            or ObjectFilter.IsTappedNow or ObjectFilter.ControlledByAnOpponent or ObjectFilter.HasName
+            or ObjectFilter.WithKeyword or ObjectFilter.WithCounters or ObjectFilter.IsTransformed or ObjectFilter.IsModified => true,
         _ => false,
     };
 
@@ -167,6 +191,7 @@ internal static partial class CountNoun
     internal static string? Print(Quantity quantity, bool plural, bool asItResolves = false, bool andOr = false)
     {
         if (quantity == Domain) return DomainWords(plural);
+        if (quantity == Quantity.YourParty) return PartyWords(plural);
         if (quantity is Quantity.Sum(
             Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Exile, Filter: var exiled } },
             Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard, Filter: var buried } })
@@ -179,6 +204,10 @@ internal static partial class CountNoun
             return (plural || quantity is Quantity.CardTypesOf) && WhereOf(among.Filter, out var rest) is { } whose && rest is null
                 ? $"{distinct} among cards in {whose}" : null;
         }
+        if (quantity is Quantity.DistinctOf
+            { Selector: ZoneSelector { Zone: ZoneType.Battlefield } colored, Measure: Quantity.DistinctMeasure.Color })
+            return PrintBattlefield(colored, plural: true, asItResolves) is { } coloredGroup
+                ? ColorWords(plural) + coloredGroup : null;
         if (quantity is Quantity.DistinctOf
             { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group, Measure: Quantity.DistinctMeasure.Name })
             return plural && PrintBattlefield(group, plural, asItResolves) is { } namedGroup
@@ -216,12 +245,7 @@ internal static partial class CountNoun
             return worn == (Subtype("Aura") | Subtype("Equipment")) ? $"{aura} and Equipment{AttachedToIt}" : null;
         }
         if (!asItResolves && !CanCount(zone.Filter)) return null;
-        if (plural) return AffectedGroupFamily.PrintBattlefieldCount(new Affected.Each(zone));
-        if (AffectedGroupFamily.PrintSweepGroup(new Affected.Each(zone, distributive: true)) is not { } printed
-            || !printed.StartsWith("each ", StringComparison.Ordinal)) return null;
-        var words = printed["each ".Length..];
-        if (words.EndsWith(YouControl, StringComparison.Ordinal) || EntryHistoryPhrase.HasRelativeClause(words)) return words;
-        return words.EndsWith(" control", StringComparison.Ordinal) ? null : words + OnTheBattlefield;
+        return AffectedGroupFamily.PrintBattlefieldCount(new Affected.Each(zone, distributive: !plural), counted: true);
     }
 
     private static string DomainWords(bool plural) =>
@@ -268,8 +292,13 @@ internal static partial class CountNoun
 
     private static Selector Graveyards(string where, ObjectFilter? noun)
     {
-        if (where != "your graveyard") return Selector.CardsIn(ZoneType.Graveyard, noun);
-        return Selector.CardsIn(ZoneType.Graveyard, noun is null ? ObjectFilter.OwnedByYou : ObjectFilter.OwnedByYou & noun);
+        var holder = where switch
+        {
+            "your graveyard" => ObjectFilter.OwnedByYou,
+            OpposingGraveyards => ObjectFilter.AnOpponentControls,
+            _ => null,
+        };
+        return Selector.CardsIn(ZoneType.Graveyard, holder is null ? noun : noun is null ? holder : holder & noun);
     }
 
     // Whose graveyards a filter looks in, and what it asks of the card beside that.
@@ -282,12 +311,21 @@ internal static partial class CountNoun
             noun = yours;
             return "your graveyard";
         }
+        if (filter == ObjectFilter.AnOpponentControls) return OpposingGraveyards;
+        if (filter is ObjectFilter.And(ObjectFilter.ControlledByAnOpponent, var theirs))
+        {
+            noun = theirs;
+            return OpposingGraveyards;
+        }
         if (filter != ObjectFilter.Any) noun = filter;
         return "all graveyards";
     }
 
     private static ObjectFilter? CardNoun(string words)
     {
+        if (words.StartsWith("other ", StringComparison.Ordinal) && CardNoun(words["other ".Length..]) is { } other)
+            return other & ObjectFilter.Other;
+        if (words == "noncreature, nonland") return !ObjectFilter.Is(CardType.Creature) & !ObjectFilter.Is(CardType.Land);
         if (HistoricNoun.Read(words) is { } historic) return historic;
         if (words == "permanent") return ObjectFilter.PermanentCard;
         var join = words.IndexOf(" and/or ", StringComparison.Ordinal);
@@ -310,6 +348,9 @@ internal static partial class CountNoun
         _ when noun == ObjectFilter.PermanentCard => "permanent",
         ObjectFilter.Or(ObjectFilter.HasCardType { Type: var first }, ObjectFilter.HasCardType { Type: var second }) =>
             $"{first.ToString().ToLowerInvariant()} {(andOr ? "and/or" : "and")} {second.ToString().ToLowerInvariant()}",
+        ObjectFilter.And(var other, ObjectFilter.NotTheSource) when CardNounWords(other, andOr) is { } named => "other " + named,
+        ObjectFilter.And(ObjectFilter.Not(ObjectFilter.HasCardType(CardType.Creature)),
+            ObjectFilter.Not(ObjectFilter.HasCardType(CardType.Land))) => "noncreature, nonland",
         ObjectFilter.IsHistoricObject => HistoricNoun.Word,
         ObjectFilter.HasCardType t => t.Type.ToString().ToLowerInvariant(),
         ObjectFilter.HasCardSubtype s => s.Subtype.ToString(),

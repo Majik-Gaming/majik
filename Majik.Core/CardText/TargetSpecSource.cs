@@ -185,7 +185,11 @@ internal static class TargetSpecSource
         ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
         ObjectFilter.EnteredThisTurn entry => $"new ObjectFilter.EnteredThisTurn({(entry.SpellsOutBattlefield ? "true" : "false")})",
         ObjectFilter.Blocking => "new ObjectFilter.Blocking()",
+        ObjectFilter.HasName n => $"ObjectFilter.Named({DefinitionLiterals.Literal(n.Name)})",
         ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
+        ObjectFilter.IsTransformed => "new ObjectFilter.IsTransformed()",
+        ObjectFilter.IsModified => "new ObjectFilter.IsModified()",
+        ObjectFilter.Not(ObjectFilter.IsTappedNow) => "!ObjectFilter.Tapped",
         ObjectFilter.PowerCompared { Value: var value, AtLeast: var atLeast } =>
             $"ObjectFilter.PowerAt{(atLeast ? "Least" : "Most")}({DefinitionLiterals.Number(value)})",
         ObjectFilter.PermanentManaValue { Value: var value, AtLeast: var atLeast } =>
