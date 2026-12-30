@@ -18,10 +18,7 @@ public sealed class ChosenSourceShieldActivationProofTests
 {
     private static readonly ChosenSourceShieldActivationFamily Family = new();
 
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>
-    {
-        ["Prismatic Circle"] = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=362029283 The cumulative upkeep line has no definition.",
-    };
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     public static IPlaysLine LineGame { get; } = CardLineGame.OfCard(Play);
     public static TheoryData<string> Cards() => Family.Cards();
