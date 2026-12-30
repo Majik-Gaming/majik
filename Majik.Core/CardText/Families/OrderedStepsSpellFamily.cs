@@ -42,9 +42,10 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     {
         if (spell.Effect is not EffectDef.Instructions steps || SpellParagraphs.IsComposed(spell) || IsDrawThenDiscard(steps))
             return false;
-        // A search is a step only where its games play it: a card put on top, or one search and then the spell into its
-        // owner's library (CR 701.24c).
-        if (steps.Steps.Any(step => step is EffectDef.SearchForLands { To: not FoundLandsGo.TopAfterShuffle }))
+        // A search, or the spell into its owner's library, is a step only where its games play it: a card put on top, or
+        // one search and then the spell shuffled away (CR 701.24c).
+        if (steps.Steps.Any(step => step is EffectDef.SearchForLands { To: not FoundLandsGo.TopAfterShuffle }
+                || ShuffleSelfWords.Is(step)))
             return spell.Targets.Count == 0 && steps.Joins is [EffectDef.StepJoin.Sentence]
                 && steps.Steps is [EffectDef.SearchForLands { Searchers: LibrarySearchers.You }, var last]
                 && ShuffleSelfWords.Is(last);

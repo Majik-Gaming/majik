@@ -66,7 +66,6 @@ Elvish Reclaimer: line 2
 Endurance: line 3
 Engineered Explosives: line 2
 Ethereal Armor: line 2
-Eye of Ugin: line 2
 Faerie Mastermind: line 3
 Faerie Mastermind: line 4
 False Dawn: line 1
@@ -146,8 +145,6 @@ Mother of Runes: line 1
 Mounted Archers: line 2
 Nettlecyst: line 2
 Orcish Bowmasters: line 2
-Outcaster Greenblade: line 1
-Outcaster Greenblade: line 2
 Overabundance: line 1
 Pacifism: line 2
 Pernicious Deed: line 1
@@ -210,7 +207,6 @@ Urza's Power Plant: line 1
 Urza's Tower: line 1
 Utopia Sprawl: line 2
 Utopia Sprawl: line 3
-Veteran Explorer: line 1
 Viscid Lemures: line 1
 Vivien's Stampede: line 1
 Vivien's Stampede: line 2
@@ -221,6 +217,5 @@ Walking Ballista: line 3
 Wall of Frost: line 2
 Warping Wail: line 1
 Whiptongue Hydra: line 2
-Whir of Invention: line 2
 Yawgmoth, Thran Physician: line 2
 Yawgmoth, Thran Physician: line 3

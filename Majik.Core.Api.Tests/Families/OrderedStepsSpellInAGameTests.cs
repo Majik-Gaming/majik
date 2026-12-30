@@ -73,7 +73,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Reckless Ransacking", "Reckless Spite", "Refute", "Release the Gremlins", "Rewind", "Rise of Eagles",
             "Rise of the Ants", "Risky Research", "Risky Shortcut", "Romantic Rendezvous", "Rootgrapple", "Rubble Reading", "Sacred Fire",
             "Sage's Dousing", "Salt Road Skirmish", "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
-            "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions",
+            "Green Sun's Zenith", "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions",
             "Shelob's Ambush", "Silverstrike", "Skullcrack", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering",
             "Sorin's Thirst", "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt",
             "Spectral Reserves", "Spoils of Adventure", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain", "Strength of Arms",
@@ -195,6 +195,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await AnnouncedXHandCastInAGameTests.PlayWholeCard(name, seats);
             return;
         }
+        // A search and then the spell into its owner's library (CR 701.24c): its X is announced as it is cast.
+        if (BoundedSearchInAGameTests.SearchesThenShufflesItselfIn(Family.LinesOf(name)[0].Text))
+        {
+            foreach (var seats in new[] { 2, 4 }) await BoundedSearchInAGameTests.PlaySearchThenShuffleItselfIn(name, seats);
+            return;
+        }
         if (AnnouncedTokenBatchesInAGameTests.PlaysJoined(name))
         {
             foreach (var seats in new[] { 2, 4 }) await AnnouncedTokenBatchesInAGameTests.PlayJoined(name, seats);
@@ -275,6 +281,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 if (split)
                 {
                     await PlaySplitLine(row, printed, seats);
+                    continue;
+                }
+                if (BoundedSearchInAGameTests.SearchesThenShufflesItselfIn(printed.Text))
+                {
+                    await BoundedSearchInAGameTests.PlaySearchThenShuffleItselfIn(row.Name, seats);
                     continue;
                 }
                 if (AnnouncedTokenBatchesInAGameTests.PlaysJoined(row.Name))

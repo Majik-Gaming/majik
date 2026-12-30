@@ -98,7 +98,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         ["Mask of Memory: line 1"] = "ChosenAndRandomDiscardsInAGameTests.MaskOfMemory_DrawsTwoOnlyIfAccepted_ThenThePlayerChoosesTheDiscard",
         ["Rest in Peace: line 2"] = "GraveyardFunnelInAGameTests.RestInPeace_ACardDiscardedToHandSize_IsExiled",
         ["Sheltered by Ghosts: line 1"] = "BuildContextWardAndMenaceAurasInAGameTests.ShelteredByGhosts_EnchantsOnlyItsCastersCreature_ExilesAnOpponentsPermanent_AndBoostsIt",
-        ["Spellseeker: line 1"] = "PoolWideningCardsInAGameTests.Spellseeker_FindsAnInstantOrSorceryOfManaValueTwoOrLess",
         ["Violent Urge: line 1"] = "TheTargetGets, here",
         ["Violent Urge: line 2"] = "PumpUntilEndOfTurnProofTests.ViolentUrgeChecksDeliriumAsItResolves",
     };

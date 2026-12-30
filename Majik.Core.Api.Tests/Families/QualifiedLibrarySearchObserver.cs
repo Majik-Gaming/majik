@@ -14,7 +14,9 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Checks the search's printed outcome using the printed characteristics of the cards offered as witnesses.</summary>
 internal sealed partial class QualifiedLibrarySearchObserver
 {
-    [GeneratedRegex(@"^(?:you may )?search your library for (?:an? |(?<several>up to two ))(?<quality>[A-Za-z -]+?) cards?, (?<move>reveal |put ).+?, then shuffle\.?$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:(?:you may )?search your library|(?<each>each (?:player|opponent)) may search their library) for "
+        + @"(?:an? |(?<several>up to two ))(?<quality>[A-Za-z -]+?) cards?(?: or (?:an? )?[A-Za-z -]+? card)?"
+        + @"(?: with mana value (?<bound>X|[0-9]+) or less)?, (?<move>reveal |put ).+?, then shuffle\.?$", RegexOptions.IgnoreCase)]
     private static partial Regex Printed();
 
     private static readonly Lazy<ImmutableArray<CardEntity>> Witnesses = new(() =>
@@ -31,13 +33,15 @@ internal sealed partial class QualifiedLibrarySearchObserver
     private readonly string _quality;
     private readonly ZoneType _destination;
     private readonly bool _tapped;
+    private readonly string _each;
 
     internal QualifiedLibrarySearchObserver(string words)
     {
         var printed = Printed().Match(words);
         Assert.True(printed.Success, words);
         _quality = printed.Groups["quality"].Value;
-        _witness = Witness(_quality)
+        _each = printed.Groups["each"].Value;
+        _witness = Witness(_quality, printed.Groups["bound"].Value)
             ?? throw new InvalidOperationException($"No witness has the qualities in '{words}'.");
         _count = printed.Groups["several"].Success ? 2 : 1;
         _destination = printed.Groups["move"].Value.Equals("reveal ", StringComparison.OrdinalIgnoreCase)
@@ -45,7 +49,8 @@ internal sealed partial class QualifiedLibrarySearchObserver
         _tapped = words.Contains("battlefield tapped", StringComparison.OrdinalIgnoreCase);
     }
 
-    internal static bool Reads(string words) => words.StartsWith("search your library for ", StringComparison.OrdinalIgnoreCase)
+    internal static bool Reads(string words) => (words.StartsWith("search your library for ", StringComparison.OrdinalIgnoreCase)
+            || words.StartsWith("each ", StringComparison.OrdinalIgnoreCase))
         && Printed().IsMatch(words);
 
     internal static IEnumerable<string> LibraryWitnesses(string oracle, bool revealOnly = false)
@@ -56,13 +61,15 @@ internal sealed partial class QualifiedLibrarySearchObserver
             if (start < 0) continue;
             var printed = Printed().Match(line[start..]);
             if (!printed.Success || revealOnly && !printed.Groups["move"].Value.Equals("reveal ", StringComparison.OrdinalIgnoreCase)
-                || Witness(printed.Groups["quality"].Value) is not { } witness) continue;
+                || Witness(printed.Groups["quality"].Value, printed.Groups["bound"].Value) is not { } witness) continue;
             yield return witness;
             if (printed.Groups["several"].Success) yield return witness;
         }
     }
 
-    private static string? Witness(string quality) => Witnesses.Value.FirstOrDefault(card => Fits(card, quality))?.Name;
+    // Under X the witness costs nothing, so it fits whatever a game announces.
+    private static string? Witness(string quality, string bound) => Witnesses.Value.FirstOrDefault(card => Fits(card, quality)
+        && (bound.Length == 0 || (card.Cmc ?? 0) <= (bound is "X" or "x" ? 0 : int.Parse(bound, System.Globalization.CultureInfo.InvariantCulture))))?.Name;
 
     // "Instant or sorcery": either one.
     private static bool Fits(CardEntity card, string quality) =>
@@ -73,6 +80,7 @@ internal sealed partial class QualifiedLibrarySearchObserver
 
     private static bool Describes(CardEntity card, string word)
     {
+        if (word == "colorless") return card.Colors is null or "" or "[]";
         foreach (var (name, symbol) in Colors)
             if (name == word) return card.Colors.Contains($"\"{symbol}\"", StringComparison.Ordinal);
         var words = card.TypeLine.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -84,8 +92,19 @@ internal sealed partial class QualifiedLibrarySearchObserver
     internal int Count => _count;
     internal bool GoesToHand => _destination == ZoneType.Hand;
 
-    internal IReadOnlyList<ICard> Arrange(TestGame game, Player player, int resolutions = 4, bool queue = true)
+    // CR 101.4: who the words have search, in turn order.
+    internal IEnumerable<Player> Searchers(TestGame game, Player you) => _each.Length == 0 ? [you]
+        : _each.EndsWith("player", StringComparison.OrdinalIgnoreCase) ? game.Players
+        : game.Players.Where(seat => seat != you);
+
+    internal IReadOnlyList<ICard> Arrange(TestGame game, Player you, int resolutions = 4, bool queue = true) =>
+        [.. Searchers(game, you).SelectMany(player => ArrangeOne(game, player, resolutions, queue)).ToArray()];
+
+    private ICard[] ArrangeOne(TestGame game, Player player, int resolutions, bool queue)
     {
+        if (queue && _each.Length > 0)
+            for (var i = 0; i < resolutions; i++)
+                game.Script(player).QueueYesNo(true);
         var witnesses = new ICard[_count * resolutions];
         for (var i = 0; i < witnesses.Length; i++)
             witnesses[i] = game.Place(player, _witness, ZoneType.Library);
@@ -99,7 +118,13 @@ internal sealed partial class QualifiedLibrarySearchObserver
             game.Script(player).QueueLibraryPick(cards => cards.FirstOrDefault(card => card == witness));
     }
 
-    internal Func<int, string> Observe(TestGame game, Player player, bool includesEarlierEvents = false)
+    internal Func<int, string> Observe(TestGame game, Player you, bool includesEarlierEvents = false)
+    {
+        var each = Searchers(game, you).Select(player => ObserveOne(game, player, includesEarlierEvents)).ToArray();
+        return times => each.Select(observe => observe(times)).FirstOrDefault(seen => seen != "search resolved") ?? "search resolved";
+    }
+
+    private Func<int, string> ObserveOne(TestGame game, Player player, bool includesEarlierEvents)
     {
         var shuffles = 0;
         var arrived = 0;

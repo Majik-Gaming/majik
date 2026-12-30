@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -199,7 +201,7 @@ public sealed class BoundedSearchInAGameTests
     public async Task AnArtifactTappedForWhirPaysOnce_AndXCountsWhatWasAnnounced()
     {
         using var game = new TestGame();
-        foreach (var name in new[] { "Ornithopter", "Sol Ring", "Grizzly Bears" })
+        foreach (var name in new[] { "Ornithopter", "Sol Ring", "Mind Stone", "Grizzly Bears" })
             game.Place(game.Alice, name, ZoneType.Library);
         var seen = Offers(game, game.Alice);
         var ring = (Permanent)game.Place(game.Alice, "Ornithopter");
@@ -217,7 +219,7 @@ public sealed class BoundedSearchInAGameTests
         seen.Should().ContainSingle().Which.Should().BeEquivalentTo("Ornithopter", "Sol Ring");
     }
 
-    // CR 701.23d-style limit ("only the top four cards"): a card below the limit is neither seen nor taken.
+    // CR 101.2, 701.23f: limited to the top four cards, a search neither sees nor takes the fifth.
     [Theory]
     [InlineData(Zenith)]
     [InlineData("Whir of Invention")]
@@ -226,7 +228,8 @@ public sealed class BoundedSearchInAGameTests
         using var game = new TestGame();
         foreach (var _ in Enumerable.Range(0, 4)) game.Place(game.Alice, "Forest", ZoneType.Library);
         game.Place(game.Alice, spell == Zenith ? "Llanowar Elves" : "Sol Ring", ZoneType.Library);
-        game.Place(game.Bob, "Aven Mindcensor");
+        game.Services.Effects.Register(RuleEffects.LimitLibrarySearch(
+            (Permanent)game.Place(game.Bob, "Hill Giant"), topCards: 4));
         var seen = Offers(game, game.Alice);
         var card = game.Place(game.Alice, spell, ZoneType.Hand);
         game.Script(game.Alice).QueueX(3);
@@ -264,6 +267,56 @@ public sealed class BoundedSearchInAGameTests
         seen.Should().BeEquivalentTo(offered.Split(','));
         shuffled.Should().ContainSingle();
         game.Alice.Zones.Hand.GetCards().Should().ContainSingle();
+    }
+
+    // CR 601.2f, 107.3a: the other two bounded searches of a spell; Reshape's sacrifice is part of its cost.
+    [Theory]
+    [InlineData("Chord of Calling", "2GGG", "Llanowar Elves,Grizzly Bears,Ornithopter")]
+    [InlineData("Reshape", "2UU", "Ornithopter,Sol Ring,Mind Stone")]
+    public async Task ABoundedSpellOffersOnlyWhatFitsUnderX(string name, string mana, string offered)
+    {
+        using var game = new TestGame();
+        foreach (var card in new[] { "Llanowar Elves", "Grizzly Bears", "Craw Wurm", "Ornithopter", "Sol Ring", "Mind Stone",
+                     "Obelisk of Urd" })
+            game.Place(game.Alice, card, ZoneType.Library);
+        var seen = Offers(game, game.Alice);
+        var sacrificed = game.Place(game.Alice, "Ornithopter");
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        game.Script(game.Alice).QueueX(2);
+        game.AddMana(game.Alice, mana);
+
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        seen.Should().ContainSingle().Which.Should().BeEquivalentTo(offered.Split(','));
+        sacrificed.Zone.Should().Be(name == "Reshape" ? ZoneType.Graveyard : ZoneType.Battlefield);
+    }
+
+    internal static bool SearchesThenShufflesItselfIn(string line) =>
+        line.StartsWith("Search your library for ", StringComparison.Ordinal)
+        && line.EndsWith(" into its owner's library.", StringComparison.Ordinal);
+
+    /// <summary>The printed search finds its card and the spell is then in its owner's library, two shuffles in all.</summary>
+    internal static async Task PlaySearchThenShuffleItselfIn(string name, int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        NodePilot.Table.Count();
+        var line = EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!;
+        var search = new QualifiedLibrarySearchObserver(line[..line.IndexOf(". Shuffle ", StringComparison.Ordinal)]
+            .Replace("Search ", "search ", StringComparison.Ordinal));
+        var found = search.Arrange(game, game.Alice, resolutions: 1);
+        var shuffled = game.Record<LibraryShuffledEvent>();
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        game.Script(game.Alice).QueueX(2);
+        game.AddMana(game.Alice, "2G");
+
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        found.Should().ContainSingle().Which.Zone.Should().Be(ZoneType.Battlefield);
+        spell.Zone.Should().Be(ZoneType.Library);
+        shuffled.Select(e => e.Player).Should().Equal(game.Alice, game.Alice);
     }
 
     private static List<List<string>> Offers(TestGame game, Player player)
