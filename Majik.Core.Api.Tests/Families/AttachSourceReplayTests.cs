@@ -60,6 +60,21 @@ public sealed class AttachSourceReplayTests
         Assert.Equal(expected.State, actual.State);
         Assert.Equal(expected.Resolved, actual.Resolved);
 
+        if (!stacked)
+        {
+            using var departureIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+            var departurePrompts = Channel.CreateUnbounded<PromptDto>();
+            using var departure = await GameFacade.FromSnapshot(saved, Position,
+                game => game.SubscribePrompts(prompt => departurePrompts.Writer.TryWrite(prompt)), stop.Token).WaitAsync(stop.Token);
+            var interrupted = await Next(departurePrompts);
+            while (departurePrompts.Reader.TryRead(out var later)) interrupted = later;
+            Assert.NotNull(interrupted.TargetsView);
+            await departure.ConcedeAsync(interrupted.PlayerId).WaitAsync(stop.Token);
+            Assert.NotEqual(interrupted.PlayerId, (await Next(departurePrompts)).PlayerId);
+            Assert.DoesNotContain(departure.Alice.Zones.Battlefield.CardsView, card => card.Name == name);
+            Assert.True(departure.LiveStack.IsEmpty);
+        }
+
         Task Answer(GameFacade game, PromptDto prompt, GameCommand command) =>
             game.SubmitAsync(command with { PlayerId = prompt.PlayerId }, stop.Token).WaitAsync(stop.Token);
 

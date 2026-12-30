@@ -6,10 +6,12 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
+using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -89,6 +91,44 @@ public sealed class AttachSourceInAGameTests
         Assert.Same(game.Bob, foe.Controller);
     }
 
+    [Fact]
+    public async Task CopyOfTheTriggerMovesTheSameEquipmentToTheSameEntrant()
+    {
+        using var floor = TestGame.AtLeastSeats(4);
+        using var game = WithGeneratedCard("Hero's Blade");
+        var blade = (Permanent)game.Place(game.Alice, "Hero's Blade");
+        var entrant = (Permanent)await game.EnterAsync(game.Alice, "Isamaru, Hound of Konda");
+        Assert.True(await StackWaiting(game));
+
+        var original = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>());
+        using (game.Game.EnterScope())
+            OntoTheStack.CopyTriggeredMode(game.Services.Stack, original, game.Alice, game.Services.EventBus);
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueYesNo(false);
+        await game.ResolveAsync();
+
+        Assert.Same(entrant, blade.AttachedTo);
+        Assert.Same(blade, Assert.Single(entrant.Attachments));
+    }
+
+    [Fact]
+    public async Task CopyOfThePermanentMovesWithoutMovingTheOriginal()
+    {
+        using var game = WithGeneratedCard("Baseball Bat");
+        var old = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var chosen = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var bat = (Permanent)game.Place(game.Alice, "Baseball Bat");
+        bat.AttachTo(old);
+        var stamp = bat.Timestamp;
+        game.Script(game.Alice).QueueTargets([chosen]);
+
+        var copy = await DeckCardBehaviour.BuildContextAurasInAGameTests.CopyToken(game, bat);
+
+        Assert.Same(chosen, copy.AttachedTo);
+        Assert.Same(bat, Assert.Single(old.Attachments));
+        Assert.Equal(stamp, bat.Timestamp);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -140,6 +180,30 @@ public sealed class AttachSourceInAGameTests
         Assert.Same(blinkSource ? null : old, bat.AttachedTo);
         Assert.Equal(stamp, bat.Timestamp);
         Assert.Empty(chosen.Attachments);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PhasingEitherParticipantKeepsTheOldAttachment(bool phaseSource)
+    {
+        using var game = WithGeneratedCard("Baseball Bat");
+        var old = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var chosen = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var bat = (Permanent)await game.EnterAsync(game.Alice, "Baseball Bat");
+        bat.AttachTo(old);
+        game.Script(game.Alice).QueueTargets([chosen]);
+        Assert.True(await StackWaiting(game));
+
+        var phased = phaseSource ? bat : chosen;
+        PhaseGroups.Apply([phased], []);
+        var stamp = bat.Timestamp;
+        await game.ResolveAsync();
+        PhaseGroups.Apply([], [phased]);
+
+        Assert.Same(old, bat.AttachedTo);
+        Assert.Empty(chosen.Attachments);
+        Assert.Equal(stamp, bat.Timestamp);
     }
 
     [Theory]

@@ -14,14 +14,17 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class AttachSourceBotsInAGameTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task TheBotChoosesTheStrongerBearerAndDeclinesADowngrade(bool desktop)
+    [InlineData(false, "Forest")]
+    [InlineData(false, "Naturalize")]
+    [InlineData(true, "Forest")]
+    [InlineData(true, "Naturalize")]
+    public async Task TheBotChoosesTheStrongerBearerAndDeclinesADowngrade(bool desktop, string hidden)
     {
         using var game = TableWithAttachments();
         game.SetAgent(game.Alice, desktop
             ? new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 37, Strategy: "heuristic"))
             : new HeuristicBotAgent());
+        game.Place(game.Bob, hidden, ZoneType.Hand);
 
         var small = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var large = (Permanent)game.Place(game.Alice, "Craw Wurm");
