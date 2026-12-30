@@ -5,5 +5,5 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 internal sealed class HoldUnspendableMana() : CastHold(89, 89)
 {
     internal override bool Holds(ref CastHoldQuestion cast) =>
-        cast.Definition is { } spell && CastJudge.AddsManaForNothing(cast.Game, cast.Card, spell);
+        cast.Definition is { } spell && CastJudge.AddsManaForNothing(cast.Game, cast.Card, spell, alternative: cast.Alternative);
 }

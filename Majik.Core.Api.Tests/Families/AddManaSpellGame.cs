@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.TestSupport;
@@ -49,7 +50,12 @@ internal sealed partial class AddManaSpellGame : BoardSpellGame
     /// <summary>Each seat holds <paramref name="one"/> for each spell it controlled, and nothing else.</summary>
     internal static Board Held(TestGame game, IReadOnlyList<Player> casters, string one) =>
         new(
-            () => string.Join(",", game.Players.Select(player => Letters(player.ManaPool.Units.Select(unit => unit.Color)))),
+            () => string.Join(",", game.Players.Select(player =>
+            {
+                var held = player.ManaPool.Units;
+                Xunit.Assert.All(held, unit => Xunit.Assert.Equal(ManaDuration.Step, unit.Lasts));
+                return Letters(held.Select(unit => unit.Color));
+            })),
             string.Join(",", game.Players.Select(player => string.Concat(
                 string.Concat(Enumerable.Repeat(one, casters.Count(caster => caster == player))).Order()))));
 }

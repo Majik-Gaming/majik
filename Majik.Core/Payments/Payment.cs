@@ -1023,6 +1023,16 @@ public static partial class Payment
             yield return (ProjectedManaAbility.Funded(ability, paid), pool.Remove(paid).Add(makes));
     }
 
+    /// <summary>CR 601.2g-h. Forecast the units left after the proposed payment and the activations
+    /// it needs, without changing the payer's pool or activating any source.</summary>
+    internal static ManaPool? PoolAfterPayment(TotalCost cost, PaymentContext context, out List<IManaAbility>? steps) =>
+        Propose(cost, context, null, out steps) is { } plan && steps is not null && PoolAfter(context.Payer, steps) is { } pool
+            ? pool.Remove(plan.Units) : null;
+
+    /// <summary>CR 106.4, 106.6. What a further payment from a projected pool alone would leave.</summary>
+    internal static ManaPool? PoolAfterPayment(ManaPool pool, TotalCost cost) =>
+        ManaUnitSelection.Select(pool, cost.Match, cost.Spend) is { } paid ? pool.Remove(paid) : null;
+
     /// <summary>The pool once <paramref name="abilities"/> are activated in
     /// order, by what each says it makes: its own mana cost is paid from the
     /// mana that may pay an ability's cost (CR 106.4, 106.6), then its units

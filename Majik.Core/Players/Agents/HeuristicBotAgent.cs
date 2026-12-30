@@ -511,8 +511,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // Blood Moon a Steam Vents makes only {R}.
             .Where(p => HasActivatableManaAbility(p, spend))
             .Count();
-        if (untapped < cost.CheapestTotal + reserve) return false;
-        return TryPickManaSources(self, cost, spend) != null;
+        if (untapped < reserve || untapped + self.SpendablePool(spend).Total < cost.CheapestTotal + reserve) return false;
+        // A floating unit of the wrong color might not save a tap (CR 106.4).
+        return TryPickManaSources(self, cost, spend) is { } sources && sources.Count <= untapped - reserve;
     }
 
     /// <summary>Sequencing bonus to break CMC ties:
@@ -695,6 +696,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     private static List<ICard>? TryPickPlainManaSources(Player self, ManaCost cost, Majik.Core.Mana.ManaSpendContext spend)
     {
+        // CR 106.4. If the pool covers the whole payment, no source need be searched or tapped.
+        if (self.ManaPool.Total > 0 && cost.PhyrexianPips.Count == 0
+            && self.SpendablePool(spend).CanPay(cost.ForPaymentBy(self))) return [];
+
         // CR 305.6 — same null-layers fallback as CanAffordWithReserve.
         // When the bot is wired with a ContinuousEffectsService accessor
         // in the future, switch from null to the real service here so

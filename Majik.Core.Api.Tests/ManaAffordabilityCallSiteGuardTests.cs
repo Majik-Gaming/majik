@@ -32,7 +32,6 @@ public sealed class ManaAffordabilityCallSiteGuardTests
         [("Majik.Core/Players/Agents/BotManaPolicy.cs", "SelectSourcesAllowing")] = (1, BotNames), // names consumable sources after auto-pay declines
         [("Majik.Core/Players/Agents/HeuristicBotAgent.cs", "TryAutoSelectSources")] = (1, AutoPay), // choose sources that can supply more than one pip
         [("Majik.Core/Players/Agents/CastJudge.cs", "CanAutoPay")] = (1, AutoPay),                 // whether one automatic budget can fund a grant and the follow-up cast
-        [("Majik.Core/Players/Agents/CastJudge.Mana.cs", "CanAutoPay")] = (2, AutoPay),            // whether a follow-up needs, and one automatic budget can pay with, the mana a spell would add
         [("Majik.Core/Players/Agents/LandPlayPreference.cs", "CanPayWithAnySource")] = (1, AnySource), // a bot keeps a land in hand while no source can pay what it asks as it enters (CR 118.12a)
         [("Majik.Core/Players/Agents/PaymentOfferPolicy.cs", "CanPayWithAnySource")] = (2, ProvedOnly), // Can the bot pay for a card in hand, alone and together with the offer?
         [("Majik.Core/Players/Agents/TreasureExileActivationPolicy.cs", "CanPayWithAnySource")] = (2, ProvedOnly), // What can the bot still cast after the chosen Treasure is gone?
