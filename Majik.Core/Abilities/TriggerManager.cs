@@ -442,12 +442,18 @@ public class TriggerManager
         if (!_abilities.Add(ability)) return;
         if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
             (_combatForecastTriggers ??= []).Add(trigger);
+        if (ability is TriggeredAbility state && state.Condition is StateChangeTriggerCondition)
+        {
+            (_stateTriggers ??= []).Add(state);
+            _stateTriggerSnapshot = null;
+        }
         _abilitiesDirty = true;
         if (timing == ZoneTriggerTiming.LookBack && _lookBack.Add(ability)) _lookBackSnapshot = null;
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
         if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment++;
         if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen++;
         if (ability.Condition.EventType == typeof(DamageReceivedEvent)) _onDamageReceived++;
+        if (ability.Condition.EventType == typeof(LandPlayedEvent)) _onLandPlayed++;
     }
 
     /// <summary>Remove from the registered set, marking the snapshot dirty if membership changed.</summary>
@@ -457,11 +463,14 @@ public class TriggerManager
         {
             _abilitiesDirty = true;
             if (ability is TriggeredAbility trigger && ForCombatForecast(trigger)) _combatForecastTriggers?.Remove(trigger);
+            if (ability is TriggeredAbility state && _stateTriggers?.Remove(state) == true)
+                _stateTriggerSnapshot = null;
             if (_lookBack.Remove(ability)) _lookBackSnapshot = null;
             if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering--;
             if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment--;
             if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen--;
             if (ability.Condition.EventType == typeof(DamageReceivedEvent)) _onDamageReceived--;
+            if (ability.Condition.EventType == typeof(LandPlayedEvent)) _onLandPlayed--;
             return true;
         }
         return false;
@@ -1328,8 +1337,9 @@ public class TriggerManager
     /// announced or on the stack.</summary>
     private bool IsUnresolvedFor(TriggeredAbility ability, ObjectRef? source)
     {
-        bool Waits(object o) => o is TriggeredAbility firing && firing.IsFiringOf(ability) && firing.SourceObject == source;
-        return _pending.Any(Waits) || _announcing.Any(Waits) || _stack.GetAll().Any(Waits);
+        bool Waits(object? o) => o is TriggeredAbility firing && firing.IsFiringOf(ability) && firing.SourceObject == source;
+        return _pending.Any(Waits) || _announcing.Any(Waits) || Waits(_stack.ResolvingStillOnStack)
+            || _stack.GetAll().Any(Waits);
     }
 
     // A restored firing stands in for the registration's occurrence when it retains that identity
@@ -1461,29 +1471,37 @@ public class TriggerManager
         }
     }
 
-    /// <summary>
-    /// CR 603.8. A state trigger can fire again once its previous firing has left the stack.
-    /// Called by <see cref="Majik.Core.Rules.StateBasedActions"/> after each SBA pass.
-    /// </summary>
+    private List<TriggeredAbility>? _stateTriggers;
+    private TriggeredAbility[]? _stateTriggerSnapshot;
+    private bool _checkingStateTriggers;
+
+    internal bool HasStateChangeTriggers => _stateTriggers is { Count: > 0 };
+
+    /// <summary>CR 603.8. Sample the settled board as it changes, and check again before priority
+    /// after a firing has resolved or been countered.</summary>
     public void EvaluateStateChangeTriggers()
     {
-        var snapshot = AbilitiesSnapshot();
-        foreach (var ability in snapshot)
-        {
-            if (ability is not TriggeredAbility state || state.Condition is not StateChangeTriggerCondition sc)
-            {
-                continue;
-            }
+        if (!HasStateChangeTriggers || _checkingStateTriggers) return;
+        _checkingStateTriggers = true;
+        try { QueueStateChangeTriggers(); }
+        finally { _checkingStateTriggers = false; }
+    }
 
+    private void QueueStateChangeTriggers()
+    {
+        var snapshot = _stateTriggerSnapshot ??= _stateTriggers!.ToArray();
+        foreach (var state in snapshot)
+        {
             // CR 603.8, 400.7: what waits is the firing of one object. A source that left and returned is another.
             // CR 702.26b: a phased-out source triggers on no state. It is asked again once it is back.
-            if (state.Source is ICard card && !TriggeredAbility.ActiveInSourceZone(state, card)
-                || !state.IsActiveFace() || !sc.Holds() || IsUnresolvedFor(state, (state.Source as Card)?.Ref))
+            if (!_abilities.Contains(state) || state.Source is ICard card && !TriggeredAbility.ActiveInSourceZone(state, card)
+                || !state.IsActiveFace() || IsUnresolvedFor(state, (state.Source as Card)?.Ref)
+                || !((StateChangeTriggerCondition)state.Condition).Holds())
             {
                 continue;
             }
 
-            if (SourceIsSuppressed(ability))
+            if (SourceIsSuppressed(state))
             {
                 continue;
             }
@@ -1743,12 +1761,15 @@ public class TriggerManager
     {
         if (_abilities.Count > 0) _abilitiesDirty = true;
         _abilities.Clear();
+        _stateTriggers?.Clear();
+        _stateTriggerSnapshot = null;
         _combatForecastTriggers?.Clear();
         _lookBack.Clear();
         _lookBackSnapshot = null;
         _onAnotherTriggering = 0;
         _onTargetsChosen = 0;
         _onDamageReceived = 0;
+        _onLandPlayed = 0;
         _detachedTurn = 0;
         foreach (var dropped in _pending.OfType<TriggeredAbility>()) dropped.ForgetQueuedFirings();
         _pending.Clear();
@@ -1802,6 +1823,13 @@ public class TriggerManager
     }
 
     private HashSet<SimultaneousMoves>? _batches;
+
+    private int _onLandPlayed;
+
+    internal void ReportLandPlayed(Player player, ICard land)
+    {
+        if (_onLandPlayed != 0) EvaluateTriggers(new LandPlayedEvent(player, land));
+    }
 
     internal void RegisterArrival(CardMovedEvent move)
     {

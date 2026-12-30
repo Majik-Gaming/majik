@@ -1,0 +1,5 @@
+card	line	proved by	text
+Covetous Dragon	hash	4dd46cedd5db5c31	
+Covetous Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Dragon 6/5
+Covetous Dragon	1	family:combat-keyword(flying)	Flying
+Covetous Dragon	2	family:triggered(watched-event;When you control no artifacts^ sacrifice ~.)	When you control no artifacts, sacrifice this creature.

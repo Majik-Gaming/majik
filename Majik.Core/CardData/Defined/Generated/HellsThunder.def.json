@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HellsThunder", "name": "Hell's Thunder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "End", "wording": "The"},
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{4}{R}"}
+    ]
+  }]}
+}

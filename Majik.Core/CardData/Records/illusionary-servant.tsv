@@ -1,0 +1,5 @@
+card	line	proved by	text
+Illusionary Servant	hash	aece6dbb765a8aea	
+Illusionary Servant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Illusion 3/4
+Illusionary Servant	1	family:combat-keyword(flying)	Flying
+Illusionary Servant	2	family:triggered(watched-event;When ~ becomes the target of a spell or ability^ sacrifice it.)	When this creature becomes the target of a spell or ability, sacrifice it.

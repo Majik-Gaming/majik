@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PhantasmalShieldback", "name": "Phantasmal Shieldback",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Turtle", "Illusion"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+          "who": "APlayer", "saysWhen": true
+        },
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}}
+      },
+      {"$type": "TriggeredAbilityDef", "when": "DiesSelf", "effect": {"$type": "Draw", "count": 1}}
+    ]
+  }]}
+}

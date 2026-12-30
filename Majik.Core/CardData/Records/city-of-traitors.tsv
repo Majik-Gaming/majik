@@ -1,0 +1,5 @@
+card	line	proved by	text
+City of Traitors	hash	cb5e7ecefaaae75f	
+City of Traitors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+City of Traitors	1	family:triggered(watched-event;When you play another land^ sacrifice ~.)	When you play another land, sacrifice this land.
+City of Traitors	2	family:tap-for-mana(CC)	{T}: Add {C}{C}.

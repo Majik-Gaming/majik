@@ -9,7 +9,9 @@ public sealed class CommanderToHandTriggerProductTests
     public static IEnumerable<object[]> CommanderPairs() =>
         from at in TriggerEventGame.All
         from head in at.Heads
-        from words in new PutOwnedCommanderInstructionGame().Words
+        let then = new PutOwnedCommanderInstructionGame()
+        from words in then.Words
+        where at.Excludes(then, head, words) is null && then.Excludes(at, head, words) is null
         select new object[] { at.Id, head, words };
 
     [Theory]

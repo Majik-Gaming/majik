@@ -314,6 +314,7 @@ internal static partial class TargetedDamageActivationGame
         {
             using var game = Table.New(variant, TargetedRemovalSpellGame.Deck);
             var table = Table.Of(game);
+            ControlStateEventGame.SustainForOtherLines(game, name);
             var source = variant == Variant.Copy ? Copy(table, name) : table.Put(name);
             await PlayLine(game, table.You, source, line, twist);
         }

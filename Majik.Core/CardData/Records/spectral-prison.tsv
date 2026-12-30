@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spectral Prison	hash	6b44572a35c70be4	
+Spectral Prison	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Spectral Prison	1	family:enchant-creature(creature)	Enchant creature
+Spectral Prison	2	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
+Spectral Prison	3	family:triggered(watched-event;When enchanted creature becomes the target of a spell^ sacrifice ~.)	When enchanted creature becomes the target of a spell, sacrifice this Aura.

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SkitteringHorror", "name": "Skittering Horror",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Horror"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Type", "value": "Creature"},
+        "nth": null, "targetsAtCast": "None", "saysWhen": true
+      },
+      "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+    }]
+  }]}
+}

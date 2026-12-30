@@ -1,0 +1,5 @@
+card	line	proved by	text
+Viashino Sandscout	hash	c243a8081030ec16	
+Viashino Sandscout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Lizard Scout 2/1
+Viashino Sandscout	1	family:combat-keyword(haste)	Haste
+Viashino Sandscout	2	family:triggered(watched-event;At the beginning of the end step^ return ~ to its owner's hand.)	At the beginning of the end step, return this creature to its owner's hand.

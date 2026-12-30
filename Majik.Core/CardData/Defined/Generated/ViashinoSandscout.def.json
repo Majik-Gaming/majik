@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ViashinoSandscout", "name": "Viashino Sandscout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Scout"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "End", "wording": "The"},
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+      }
+    ]
+  }]}
+}

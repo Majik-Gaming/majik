@@ -224,7 +224,8 @@ internal static class TriggerProductGame
         .ReadAbilitySyntax<TriggeredAbilityDef>(words.EndsWith('"') ? $"{head}, {words}" : $"{head}, {words}.",
             TriggeredLineFamily.Host(Self(head)), out _);
 
-    private static string Self(string head) => head.Contains("this Aura", StringComparison.Ordinal) ? "this Aura"
+    private static string Self(string head) => head.Contains("this Aura", StringComparison.Ordinal)
+        || head is SelfBecomesTargetEventGame.Enchanted or SelfBecomesTargetEventGame.EnchantedSpell ? "this Aura"
         : head.Contains("this Equipment", StringComparison.Ordinal) ? "this Equipment" : "this creature";
 
     /// <summary>As <see cref="Allowed(TriggeredAbilityDef)"/>, by the words without "you may" where they read so: the grammar
@@ -255,6 +256,7 @@ internal static class TriggerProductGame
                     ? CardDefinition.Artifact(SourceName, "").WithSubtype(CardSubtype.Equipment)
                     : CardDefinition.Creature(SourceName, "", 2, 8))
             .WithAbility(Frame(head, words));
+        if (head == "When you control no other artifacts") card.WithType(Majik.Core.Cards.Types.CardType.Artifact);
         on.Prepare(card);
         PrepareObjectAmountSource(card, head, words);
         var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner), on.StartsIn(half));

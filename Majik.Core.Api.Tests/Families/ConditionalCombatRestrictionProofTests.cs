@@ -60,6 +60,8 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
         // A card may print two of these rules: what either forbids is forbidden (CR 508.1c, 509.1b).
         var readings = Family.LinesOf(name).Select(line => line.Reading).ToArray();
         Assert.NotEmpty(readings);
+        // The pair rule is proved separately. Use a creature it allows to ask about the conditional restriction.
+        var blueBlocker = new BlockingPairFamily().LinesOf(name).Any(line => line.Reading.Parameters == "except;blue creatures");
         var expected = new List<string>();
         var observed = new List<string>();
         foreach (var world in ConditionalCombatRestrictionProof.WorldsFor(readings))
@@ -83,7 +85,7 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
             expected.Add(ConditionalCombatRestrictionProof.Line(world,
                 (answers.All(a => a.Attacks), answers.All(a => a.Blocks), answers.All(a => a.IsBlocked))));
             observed.Add(ConditionalCombatRestrictionProof.Line(world,
-                ConditionalCombatRestrictionProof.Observe(game, table.You, table.Foe, card, world)));
+                ConditionalCombatRestrictionProof.Observe(game, table.You, table.Foe, card, world, blueBlocker)));
         }
 
         Assert.Equal(expected, observed);

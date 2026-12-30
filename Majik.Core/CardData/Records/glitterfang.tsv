@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glitterfang	hash	91e5e54e56c51aa5	
+Glitterfang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Spirit 1/1
+Glitterfang	1	family:combat-keyword(haste)	Haste
+Glitterfang	2	family:triggered(watched-event;At the beginning of the end step^ return ~ to its owner's hand.)	At the beginning of the end step, return this creature to its owner's hand.

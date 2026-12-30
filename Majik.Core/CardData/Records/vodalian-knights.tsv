@@ -1,0 +1,7 @@
+card	line	proved by	text
+Vodalian Knights	hash	a0cada85e2560e44	
+Vodalian Knights	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Merfolk Knight 2/2
+Vodalian Knights	1	family:combat-keyword(first strike)	First strike
+Vodalian Knights	2	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.
+Vodalian Knights	3	family:triggered(watched-event;When you control no Islands^ sacrifice ~.)	When you control no Islands, sacrifice this creature.
+Vodalian Knights	4	family:self-keyword-grant({U};Flying)	{U}: This creature gains flying until end of turn.

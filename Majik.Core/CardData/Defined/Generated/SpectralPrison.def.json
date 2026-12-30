@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SpectralPrison", "name": "Spectral Prison",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "who": "APlayer", "spellOnly": true,
+          "enchantedCreature": true, "saysWhen": true
+        },
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this Aura"}}
+      }
+    ]
+  }]}
+}

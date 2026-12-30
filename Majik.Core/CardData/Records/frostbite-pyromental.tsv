@@ -1,0 +1,6 @@
+card	line	proved by	text
+Frostbite Pyromental	hash	8c76cbceed04cbb8	
+Frostbite Pyromental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R}{R} Creature — Elemental 4/4
+Frostbite Pyromental	1	family:combat-keyword(trample;haste)	Trample, haste
+Frostbite Pyromental	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw two cards.)	Whenever this creature deals combat damage to a player, draw two cards.
+Frostbite Pyromental	3	family:triggered(watched-event;At the beginning of the end step^ sacrifice ~.)	At the beginning of the end step, sacrifice this creature.
