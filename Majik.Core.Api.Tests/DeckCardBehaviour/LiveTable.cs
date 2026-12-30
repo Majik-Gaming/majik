@@ -282,11 +282,16 @@ public sealed class LiveTable
 
     internal static LiveTable CreateWithRepository(ICardRepository cardRepo, params Seat[] seats) => Create(seats, cardRepo);
 
+    internal static LiveTable CreateWithDefinitions(
+        IReadOnlyDictionary<string, Majik.Core.Definitions.CardDefinition> definitions, params Seat[] seats) =>
+        Create(seats, definitions: definitions);
+
     internal static LiveTable CreatePrivate(PrivateGameRandomness randomness, Majik.Core.Game.KeyedIdSource ids, params Seat[] seats)
         => Create(seats, privateFactory: setup => GameFacade.CreatePrivate(setup, randomness, ids));
 
     private static LiveTable Create(Seat[] seats, ICardRepository? cardRepo = null,
-        Func<Func<Majik.Core.Game.GameSetup>, GameFacade>? privateFactory = null)
+        Func<Func<Majik.Core.Game.GameSetup>, GameFacade>? privateFactory = null,
+        IReadOnlyDictionary<string, Majik.Core.Definitions.CardDefinition>? definitions = null)
     {
         if (seats.Length < NodePilot.Table.RequestedSeats)
             seats = [.. seats, .. Enumerable.Repeat(new Seat(), NodePilot.Table.RequestedSeats - seats.Length)];
@@ -301,7 +306,11 @@ public sealed class LiveTable
             seats.Select((s, i) => new Majik.Core.Game.SeatSetup(names[i], Deck(s),
                 s.Sideboard?.Select(name => Shell(name, cards)).ToList())).ToList(),
             cards,
-            new Majik.Core.Game.GameOptions { Observers = LayerMatrix.LayerShadows.ForNewGame() });
+            new Majik.Core.Game.GameOptions
+            {
+                Observers = LayerMatrix.LayerShadows.ForNewGame(),
+                DefinitionOverrides = definitions,
+            });
         var facade = privateFactory is null ? GameFacade.Create(Setup()) : privateFactory(Setup);
         var t = new LiveTable(facade);
         for (var i = 0; i < seats.Length; i++) t.Place(facade.Seats[i], seats[i]);
@@ -377,14 +386,15 @@ public sealed class LiveTable
     }
 
     /// <summary>The card named <paramref name="name"/> in the zone; a split card
-    /// is found by its combined name ("Wear // Tear", CR 709.4a) or by the half
-    /// it is built as ("Wear").</summary>
+    /// is found by its combined name ("Wear // Tear", CR 709.4a) or by its left
+    /// half's name ("Wear").</summary>
     public ICard In(Player p, ZoneType zone, string name) =>
         p.Zones.GetZone(zone).GetCards().First(c => IsNamed(c, name));
 
     private static bool IsNamed(ICard c, string name) =>
         c.Name == CardNameAliases.Resolve(name) || Majik.Core.Game.SplitCards.PrintedName(c) == CardNameAliases.Resolve(name)
-        || (c as Card)?.PrintedDefinition?.Name == CardNameAliases.Resolve(name);
+        || (c as Card)?.PrintedDefinition?.Name == CardNameAliases.Resolve(name)
+        || Majik.Core.Game.SplitCards.For(c)?.Left.Name == CardNameAliases.Resolve(name);
 
     public bool IsMain => Facade.CurrentPhase is StepStateType.PreCombatMain or StepStateType.PostCombatMain;
     public bool AliceTurn => Facade.ActivePlayerId == Alice.Id;

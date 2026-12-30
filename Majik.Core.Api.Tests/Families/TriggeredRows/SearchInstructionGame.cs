@@ -7,6 +7,9 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class SearchInstructionGame : TriggerInstructionGame
 {
+    internal const string ColorlessCreature =
+        "search your library for a colorless creature card, reveal it, put it into your hand, then shuffle";
+
     internal override string Id => SearchInstructionRow.Name;
     internal override IReadOnlyList<string> Words =>
     [

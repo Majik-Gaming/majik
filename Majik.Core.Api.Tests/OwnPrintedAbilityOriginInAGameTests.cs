@@ -11,6 +11,7 @@ using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
@@ -249,7 +250,7 @@ public sealed class OwnPrintedAbilityOriginInAGameTests
     public void WhatALevelSymbolOfADefinitionGivesIsTheCardsOwn()
     {
         using var game = new TestGame();
-        var band = new LevelBandActivation(new PtEffects.Band(2, 4, 3, 3), Seq.Of(new ActivatedAbilityDef(
+        var band = new LevelBandActivation(new PtEffects.Band(2, 4, 3, 3), Seq.Of<AbilityDef>(new ActivatedAbilityDef(
             Seq.Of<CostDef>(new CostDef.TapSelf()), default, EffectDef.Grant(new Affected.ThisObject(), "Flying"), TimingDef.AnyTime)));
         var card = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(
             CardDefinition.Creature("Leveller", "{2}", 1, 2).WithAbility(band).Build(), game.Alice));

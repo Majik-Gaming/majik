@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CircleOfProtectionArtifacts", "name": "Circle of Protection: Artifacts",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "PreventNextFromChosenSource", "then": "Nothing",
+        "quality": {"$type": "HasCardType", "type": "Artifact"}
+      }
+    }]
+  }]}
+}

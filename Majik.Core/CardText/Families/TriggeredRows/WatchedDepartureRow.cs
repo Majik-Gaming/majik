@@ -40,5 +40,5 @@ internal sealed class WatchedDepartureRow : TriggerEventRow
         _ => false,
     };
 
-    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.ObjectLeaves;
+    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.ObjectLeaves { GraveyardOf: null };
 }

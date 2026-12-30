@@ -8,7 +8,10 @@ using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -245,6 +248,65 @@ public sealed class EldraziTronLandsInAGameTests
     [Validates("Sanctum of Ugin", 1)]
     public async Task SanctumOfUgin_TapsForOneColorless()
         => (await ColorlessAfterTapping(["Sanctum of Ugin"], "Sanctum of Ugin")).Should().Be(1);
+
+    [Theory]
+    [Validates("Sanctum of Ugin", 2)]
+    [InlineData(6, false)]
+    [InlineData(7, true)]
+    public async Task SanctumOfUgin_CountsAnnouncedX_AndSearchesBeforeTheSpellResolves(int x, bool qualifies)
+    {
+        const string name = "Sanctum of Ugin";
+        var generated = DefinitionGenerator.GenerateReplacing(EmbeddedCardRepository.Shared.GetByName(name)!).Card;
+        generated.Should().NotBeNull("the whole card must build from shared abilities");
+        using var game = new TestGame(definitions: new Dictionary<string, CardDefinition> { [name] = generated!.Definition });
+        var you = game.Alice;
+        var sanctum = game.Place(you, name);
+        var spell = game.Place(you, "Endless One", ZoneType.Hand);
+        var match = game.Place(you, "Wurmcoil Engine", ZoneType.Library);
+        var colored = game.Place(you, "Hill Giant", ZoneType.Library);
+        var noncreature = game.Place(you, "Sol Ring", ZoneType.Library);
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+        var reveals = game.Record<CardRevealedEvent>();
+        var shuffles = game.Record<LibraryShuffledEvent>();
+        ZoneType? spellZoneDuringSearch = null;
+        if (qualifies)
+        {
+            game.Script(you).QueueYesNo(true);
+            game.Script(you).QueueLibraryPick(cards =>
+            {
+                spellZoneDuringSearch = spell.Zone;
+                return cards.Single(c => ReferenceEquals(c, match));
+            });
+        }
+
+        var mana = sanctum.Abilities.OfType<IManaAbility>().Single();
+        (await game.ActAsync(you, new PriorityAction.ActivateManaAbility(sanctum, mana))).Should().BeTrue();
+        you.ManaPool.Colorless.Should().Be(1);
+        game.AddMana(you, (x - 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        game.Script(you).QueueX(x);
+        (await game.CastAsync(you, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        if (qualifies)
+        {
+            sacrifices.Should().ContainSingle(e => e.SacrificedCard == sanctum && e.SacrificingPlayer == you && e.Cause.IsCost);
+            reveals.Should().ContainSingle(e => e.Card == match && e.From == ZoneType.Library && e.Viewers == null);
+            shuffles.Should().ContainSingle(e => e.Player == you);
+            spellZoneDuringSearch.Should().Be(ZoneType.Stack);
+        }
+        else
+        {
+            sacrifices.Should().BeEmpty();
+            reveals.Should().BeEmpty();
+            shuffles.Should().BeEmpty();
+            game.Script(you).LibraryPicksSeen.Should().BeEmpty();
+        }
+        sanctum.Zone.Should().Be(qualifies ? ZoneType.Graveyard : ZoneType.Battlefield);
+        match.Zone.Should().Be(qualifies ? ZoneType.Hand : ZoneType.Library);
+        colored.Zone.Should().Be(ZoneType.Library);
+        noncreature.Zone.Should().Be(ZoneType.Library);
+        spell.Zone.Should().Be(ZoneType.Battlefield);
+    }
 
     [Theory]
     [Validates("Sanctum of Ugin", 2)]

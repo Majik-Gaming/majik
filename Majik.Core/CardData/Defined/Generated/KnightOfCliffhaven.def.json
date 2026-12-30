@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "KnightOfCliffhaven", "name": "Knight of Cliffhaven",
+  "definition": {
+    "faces": [{
+      "printed": {
+        "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Kor", "Knight"], "power": 2, "toughness": 2
+      },
+      "abilities": [
+        {"$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{3}"}],
+          "effect": {"$type": "PutCounters", "who": "ThisObject", "counter": {"name": "Level"}, "count": 1},
+          "timing": {"window": "Sorcery", "limit": "None"}
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 1, "maxLevel": 3, "power": 2, "toughness": 3},
+          "abilities": [{"$type": "Keyword", "name": "Flying"}]
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 4, "maxLevel": 2147483647, "power": 4, "toughness": 4},
+          "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Vigilance"}]
+        }
+      ]
+    }],
+    "layout": "Leveler"
+  }
+}

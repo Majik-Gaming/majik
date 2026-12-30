@@ -130,7 +130,6 @@ Disciple of the Vault	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	ZoneService	Factory:owner/name/args	-	-
 Dragonback Lancer	TriggerManager	Factory:owner/name/args	-	-
-Drakuseth, Maw of Flames	TriggerManager	Factory:owner/name/args	-	-
 Dwynen's Elite	TriggerManager	Factory:owner/name/args	-	-
 Dwynen's Elite	ZoneService	Factory:owner/name/args	-	-
 Dwynen, Gilt-Leaf Daen	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
@@ -224,7 +223,6 @@ Gorgon Recluse	TriggerManager	Factory:owner/name/args	-	-
 Grave Scrabbler	TriggerManager	Factory:effects	-	-
 Graveyard Trespasser	TriggerManager	FrontFactory:owner/name/args	MonoBlackMidrange	-
 Gray Merchant of Asphodel	TriggerManager	Factory:owner/name/args	-	-
-Grist, the Hunger Tide	ZoneService	Factory:owner/name/args	Yawg	-
 Hammer of Nazahn	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Hammer of Nazahn	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Hand That Feeds	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -443,8 +441,6 @@ Ragavan, Nimble Pilferer	ZoneService	Factory:owner/name/args	BorosEnergy | Domai
 Ranger-Captain of Eos	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Rattlechains	ContinuousEffectsService	Factory:owner/name/args	-	handler:CardMovedEvent
 Rattlechains	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
-Reality Smasher	Stack	Factory:owner/name/args	EldraziTron	-
-Reality Smasher	TriggerManager	Factory:owner/name/args	EldraziTron	-
 Reckless Bushwhacker	TriggerManager	Factory:owner/name/args	-	-
 Reckoner Bankbuster	TriggerManager	Factory:owner/name/args	-	-
 Reckoner Bankbuster	ZoneService	Factory:owner/name/args	-	-

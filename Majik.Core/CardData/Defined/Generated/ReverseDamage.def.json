@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ReverseDamage", "name": "Reverse Damage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventNextFromChosenSource", "then": "GainLife"}}
+  }]}
+}
