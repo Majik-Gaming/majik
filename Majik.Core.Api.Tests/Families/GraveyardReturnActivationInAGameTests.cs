@@ -183,14 +183,15 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
         using var game = new TestGame(carol: new(), dave: new());
         var you = game.Alice;
         var source = game.Place(you, "Tasigur, the Golden Fang");
+        var chooser = game.Players[^1];
         var land = game.Place(you, "Forest", ZoneType.Graveyard);
         var older = hasNonland ? game.Place(you, "Opt", ZoneType.Graveyard) : null;
         var asked = false;
         game.Script(you).QueueChoice(options =>
         {
             asked = true;
-            Assert.Contains(game.Dave, options);
-            return [game.Dave];
+            Assert.Contains(chooser, options);
+            return [chooser];
         });
         game.AddMana(you, "{2}{G}{U}");
 
@@ -226,7 +227,7 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
         game.Place(game.Alice, "Conjurer's Bauble");
         game.Place(game.Bob, "Tasigur, the Golden Fang");
         game.Place(game.Carol, "Rancor", ZoneType.Hand);
-        game.Place(game.Dave, "Launch", ZoneType.Hand);
+        game.Place(game.Players[^1], "Launch", ZoneType.Hand);
         var changes = game.Record<Majik.Core.Events.CardMovedEvent>();
 
         await game.PlayFromStartAsync(turns: 16).WaitAsync(HangGuard.Bound);
@@ -234,6 +235,53 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
         Assert.Contains(changes, move => move.FromZone == ZoneType.Graveyard
             && move.ToZone is ZoneType.Hand or ZoneType.Library or ZoneType.Battlefield);
         Assert.True(game.Services.Stack.IsEmpty);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void TheBotPickingForAnOpponentReadsEachCandidateOnce(int count)
+    {
+        using var game = new TestGame();
+        var cards = Enumerable.Range(0, count).Select(index => (object)game.Place(game.Alice,
+            index == count - 1 ? "Opt" : "Serra Angel", ZoneType.Graveyard)).ToArray();
+        var candidates = new MeasuredCandidates(cards);
+        var request = new ChoiceRequest(ChoiceKind.PickOne, "Choose for the other player", Candidates: candidates,
+            Min: 1, Max: 1, ForAnother: new PickForAnother(game.Alice, PickedHelpThem: true));
+
+        Assert.Equal(count != 0, PickForAnotherPlayer.TryChoose(request, out var pick));
+        Assert.Equal(count, candidates.Visits);
+        if (count > 0) Assert.Same(cards[^1], Assert.Single(pick));
+
+        const int repetitions = 32;
+        var bytes = AllocationMeasurement.MeasureBytes(() =>
+        {
+            for (var attempt = 0; attempt < repetitions; attempt++)
+                PickForAnotherPlayer.TryChoose(request, out _);
+        }).AtMost(256 * repetitions);
+        output.WriteLine($"{count} candidates: {count} visits, {bytes / repetitions} allocated bytes per pick");
+    }
+
+    private sealed class MeasuredCandidates(object[] cards) : IReadOnlyList<object>
+    {
+        public int Visits { get; private set; }
+        public int Count => cards.Length;
+        public object this[int index]
+        {
+            get
+            {
+                Visits++;
+                return cards[index];
+            }
+        }
+
+        public IEnumerator<object> GetEnumerator()
+        {
+            for (var index = 0; index < Count; index++) yield return this[index];
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     [Theory]

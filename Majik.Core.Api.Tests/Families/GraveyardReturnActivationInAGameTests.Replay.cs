@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Threading.Channels;
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -15,6 +16,67 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class GraveyardReturnActivationInAGameTests
 {
+    [Fact]
+    public async Task TheOpponentsPendingGraveyardChoiceCanBeReplayedAndAnsweredIndependently()
+    {
+        const int seed = 3880;
+        GameFacade Position() => LiveTable.Create(
+            new Seat(Battlefield: ["Tasigur, the Golden Fang", "Island", "Island", "Island", "Island"],
+                Graveyard: ["Opt", "Lightning Bolt", "Forest"]),
+            new Seat(), new Seat(), new Seat()).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var live = Position();
+        var you = live.Alice;
+        var chooser = live.Seats[^1];
+        var source = (Permanent)you.Zones.Battlefield.GetCards().Single(card => card.Name == "Tasigur, the Golden Fang");
+        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        var opt = you.Zones.Graveyard.GetCards().Single(card => card.Name == "Opt");
+        var bolt = you.Zones.Graveyard.GetCards().Single(card => card.Name == "Lightning Bolt");
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(seed));
+        var question = await Next(prompts);
+        while (!(question.LegalActions?.ActivatableAbilities.Any(action => action.PermanentInstanceId == source.InstanceId) ?? false))
+            question = await Answer(live, prompts, question, SnapshotReplayTests.NextCommand(live, question));
+        question = await Answer(live, prompts, question, new ActivateAbilityCommand(source.InstanceId, ability.Id));
+        while (question.ChoiceView is null)
+            question = await Answer(live, prompts, question, question.ExpectedKinds.Contains(nameof(ChooseManaCommand))
+                ? new ChooseManaCommand([]) : SnapshotReplayTests.NextCommand(live, question));
+        Assert.Equal(you.Id, question.PlayerId);
+        question = await Answer(live, prompts, question, new ChoiceCommand(question.ChoiceView.Kind, [chooser.Id]));
+        Assert.Equal(chooser.Id, question.PlayerId);
+        Assert.Equal((1, 1), (question.ChoiceView!.Min, question.ChoiceView.Max));
+        question.Candidates!.Select(card => card.InstanceId).Should().BeEquivalentTo([opt.InstanceId, bolt.InstanceId]);
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+
+        async Task<string> Pick(GameFacade game, Channel<PromptDto> stream, PromptDto prompt, ICard chosen)
+        {
+            await Answer(game, stream, prompt, new ChoiceCommand(prompt.ChoiceView!.Kind, [chosen.InstanceId]));
+            Assert.Contains(game.Alice.Zones.Hand.GetCards(), card => card.InstanceId == chosen.InstanceId);
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
+        }
+
+        async Task<string> Replay(ICard chosen)
+        {
+            using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+            var stream = Channel.CreateUnbounded<PromptDto>();
+            using var replay = await GameFacade.FromSnapshot(saved, Position,
+                game => game.SubscribePrompts(prompt => stream.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
+            var resumed = await Next(stream);
+            while (stream.Reader.TryRead(out var later)) resumed = later;
+            Assert.Equal(question.PlayerId, resumed.PlayerId);
+            Assert.Equal(question.ExpectedKinds, resumed.ExpectedKinds);
+            Assert.Equal(question.Candidates!.Select(card => card.InstanceId), resumed.Candidates!.Select(card => card.InstanceId));
+            return await Pick(replay, stream, resumed, chosen);
+        }
+
+        var expected = await Pick(live, prompts, question, opt);
+        Assert.Equal(expected, await Replay(opt));
+        Assert.NotEqual(expected, await Replay(bolt));
+        Assert.Equal(ZoneType.Graveyard, bolt.Zone);
+    }
+
     [Theory]
     [InlineData(Haven, Dragon, Ugin, false)]
     [InlineData(Haven, Dragon, Ugin, true)]

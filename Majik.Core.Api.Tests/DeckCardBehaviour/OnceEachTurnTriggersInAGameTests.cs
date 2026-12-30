@@ -441,7 +441,7 @@ public sealed class OnceEachTurnTriggersInAGameTests
             game.AddMana(alice, "1");
             (await game.ActivateAsync(alice, land.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
             await game.ResolveAsync();
-            land.HasType(CardType.Creature).Should().BeTrue();
+            land.IsEffectivelyCreature().Should().BeTrue();
         }
 
         game.AddMana(alice, "2W");
