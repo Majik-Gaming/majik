@@ -1562,6 +1562,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var candidates = req.Candidates ?? Array.Empty<object>();
         if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return Task.FromResult(recipient);
         if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return Task.FromResult(mana);
+        if (OutsideCardPolicy.Choose(req) is { } outside) return Task.FromResult(outside);
         // CR 603.12 / 701.21 — the policy shared with the client's bot.
         if (SacrificeTradePolicy.TryChoose(ctx, req, out var policyAnswer))
             return Task.FromResult(policyAnswer);

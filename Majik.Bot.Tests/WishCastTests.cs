@@ -122,4 +122,27 @@ public sealed class WishCastTests
 
         wish.Zone.Should().Be(ZoneType.Hand);
     }
+
+    // CR 704.5a–b — the spell has to be safe for both the library and the life total.
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task ADrawThatCostsLifeIsKeptWhenEitherWouldLose(bool clientBot)
+    {
+        foreach (var name in new[] { "Cruel Bargain", "Infernal Contract" })
+        foreach (var (life, cards) in new[] { (1, 6), (2, 3), (2, 6) })
+        {
+            using var game = new TestGame(alice: new TestSeat(Life: life, Deck: [.. Enumerable.Repeat("Wastes", cards)]));
+            var alice = game.Alice;
+            game.SetAgent(alice, clientBot ? new BotPlayerAgent(alice, new BotConfig("Default")) : new HeuristicBotAgent());
+            game.SetTurn(alice);
+            Lands(game, "Swamp", 3);
+            var spell = game.Place(alice, name, ZoneType.Hand);
+
+            await game.ResolveAsync();
+
+            alice.HasLost.Should().BeFalse();
+            spell.Zone.Should().Be(life == 1 || cards < 4 ? ZoneType.Hand : ZoneType.Graveyard,
+                "{0} draws four and takes half of {1} life with {2} cards left", name, life, cards);
+        }
+    }
 }

@@ -523,9 +523,9 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
 
             if (req.Kind == ChoiceKind.YesNo)
                 return YesNoPolicy.Answer(_self, ctx, req);
+            if (OutsideCardPolicy.Choose(req) is { } outside) return outside;
             // A wish that also reaches face-up exile (CR 400.11b, 406.3): weigh both piles as a
-            // tutor does. The sideboard is listed first, so "first candidate" would never take the
-            // exiled card. A sideboard-only wish keeps the deck's authored order below.
+            // tutor does. The sideboard is listed first, so "first candidate" would never take the exiled card.
             if (req.Kind == ChoiceKind.PickOne
                 && req.Intent.HasAny(BotIntent.Tutor)
                 && candidates.All(c => c is ICard { Zone: ZoneType.Sideboard or ZoneType.Exile })
