@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PhantasmalAbomination", "name": "Phantasmal Abomination",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+          "who": "APlayer", "saysWhen": true
+        },
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}}
+      }
+    ]
+  }]}
+}

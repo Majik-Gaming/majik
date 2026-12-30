@@ -31,7 +31,8 @@ internal sealed class ExileReturnInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         _victims[game] = DestroyTargetInstructionGame.Victims(game, you, head, words);
-        if (head == EachPlayerStepEventGame.End && words.Contains("next end step", StringComparison.Ordinal))
+        if (head is EachPlayerStepEventGame.End or EachPlayerStepEventGame.TheEnd or EachPlayerStepEventGame.EachEnd
+            && words.Contains("next end step", StringComparison.Ordinal))
             _nextEndSource[game] = source;
     }
 
@@ -74,8 +75,11 @@ internal sealed class ExileReturnInstructionGame : TriggerInstructionGame
             game.Leave(source, ZoneType.Exile);
         if (_victims[game].Any(victim => victim.Zone == ZoneType.Exile))
         {
-            // Another player's end step is the next one, which no "your end step" ability of the source sees.
-            game.SetTurn(game.Players.First(seat => seat != you));
+            // CR 603.7b: once an end step has begun, the delayed return waits for the following turn.
+            var context = game.Context();
+            var active = context.ActivePlayer ?? you;
+            var seats = game.Players.ToList();
+            game.SetTurn(seats[(seats.IndexOf(active) + 1) % seats.Count], turn: context.TurnNumber + 1);
             await game.BeginStepAsync(StepStateType.End);
             await game.ResolveAsync();
         }

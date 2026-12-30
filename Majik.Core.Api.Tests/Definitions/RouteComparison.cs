@@ -94,7 +94,12 @@ internal static partial class RouteComparison
         var prepareCounterTarget = after.Faces.Any(face => CountersStackObject(face.Spell?.Effect));
         var aimAtSource = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
             .Any(ability => ability.When is TriggerDef.SpellCast
-                { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.Matching { Source: not null } });
+                { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.Matching { Source: not null } }
+                or TriggerDef.BecomesTarget { PrintedReference: not null, Who: TriggerPlayer.APlayer });
+        var endStepWithoutArtifacts = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
+            .Any(ability => ability is { When: TriggerDef.EachPlayerStep { Step: StepStateType.End },
+                Effect: EffectDef.SacrificeSource, If: ConditionDef.YouControlNone
+                    { Filter: ObjectFilter.HasCardType { Type: CardType.Artifact } } });
         var graveyardPayments = Seq.Of<CostDef>(after.Faces.SelectMany(face => face.Abilities).OfType<ActivatedAbilityDef>()
             .Where(ability => ability.ActivatedFrom == ZoneType.Graveyard).SelectMany(ability => ability.Costs)
             .Where(cost => cost is CostDef.Sacrifice).Distinct().ToArray());
@@ -120,11 +125,13 @@ internal static partial class RouteComparison
         var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
             prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
             needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage, creatureCombat: creatureCombat,
-            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains, castWithSelfPayment: castWithSelfPayment);
+            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains, castWithSelfPayment: castWithSelfPayment,
+            endStepWithoutArtifacts: endStepWithoutArtifacts);
         var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
             prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
             needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage, creatureCombat: creatureCombat,
-            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains, castWithSelfPayment: castWithSelfPayment);
+            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains, castWithSelfPayment: castWithSelfPayment,
+            endStepWithoutArtifacts: endStepWithoutArtifacts);
         var differences = new List<string>();
         foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
@@ -159,7 +166,7 @@ internal static partial class RouteComparison
         bool prepareCounterTarget = false, Seq<CostDef> graveyardPayments = default, bool compareBlocking = false,
         bool needsUnpaidCast = false, bool needsCombatDamage = false, TriggerDef? creatureCombat = null,
         bool discards = false, bool opponentGains = false, bool attachedGains = false,
-        TriggerDef.SpellCast? castWithSelfPayment = null)
+        TriggerDef.SpellCast? castWithSelfPayment = null, bool endStepWithoutArtifacts = false)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
@@ -262,6 +269,17 @@ internal static partial class RouteComparison
                 }
                 await Game("its controller's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Alice));
                 await Game("an opponent's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Bob));
+                if (endStepWithoutArtifacts)
+                    await Game("an opponent's end step with no artifacts", ZoneType.Battlefield, async (table, _) =>
+                    {
+                        var game = table.Game;
+                        foreach (var artifact in game.Alice.Zones.Battlefield.CardsView
+                                     .Where(card => card.HasType(CardType.Artifact)).ToArray())
+                            game.Leave(artifact, ZoneType.Graveyard);
+                        game.SetTurn(game.Bob);
+                        await game.BeginStepAsync(StepStateType.End);
+                        return true;
+                    });
                 foreach (var (happens, act) in Happenings)
                     await Game(happens, ZoneType.Battlefield, async (table, _) => { await act(table.Game); return true; });
                 if (castWithSelfPayment is not null)

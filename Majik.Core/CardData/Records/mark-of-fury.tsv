@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mark of Fury	hash	9fd0531f262e634c	
+Mark of Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Mark of Fury	1	family:enchant-creature(creature)	Enchant creature
+Mark of Fury	2	family:static-bonus(enchanted haste)	Enchanted creature has haste.
+Mark of Fury	3	family:triggered(watched-event;At the beginning of the end step^ return ~ to its owner's hand.)	At the beginning of the end step, return this Aura to its owner's hand.

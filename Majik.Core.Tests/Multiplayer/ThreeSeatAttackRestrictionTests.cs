@@ -42,6 +42,40 @@ public class ThreeSeatAttackRestrictionTests
     }
 
     [Fact]
+    [ThreeSeatProof("Bog Serpent", 1, Defending)]
+    [ThreeSeatProof("Dandân", 1, Defending)]
+    [ThreeSeatProof("Gorilla Pack", 1, Defending)]
+    [ThreeSeatProof("Island Fish Jasconius", 3, Defending)]
+    [ThreeSeatProof("Manta Ray", 1, Defending)]
+    [ThreeSeatProof("Pirate Ship", 1, Defending)]
+    [ThreeSeatProof("Ronom Serpent", 1, Defending)]
+    [ThreeSeatProof("Sea Serpent", 1, Defending)]
+    [ThreeSeatProof("Vodalian Knights", 2, Defending)]
+    public async Task AThirdSeatsLandPermitsTheAttackWhileYourLandKeepsTheCreature()
+    {
+        foreach (var (name, land) in new (string, string)[]
+        {
+            ("Bog Serpent", "Swamp"), ("Dandân", "Island"), ("Gorilla Pack", "Forest"),
+            ("Island Fish Jasconius", "Island"), ("Manta Ray", "Island"), ("Pirate Ship", "Island"),
+            ("Ronom Serpent", "Snow-Covered Island"), ("Sea Serpent", "Island"), ("Vodalian Knights", "Island"),
+        })
+        {
+            using var game = new TestGame(alice: new(Deck: ["Mountain", "Mountain"]), carol: new());
+            Put(game, game.Alice, land);
+            Put(game, game.Carol, land);
+            var creature = Put(game, game.Alice, name);
+            creature.ClearSummoningSickness();
+            MayAttack(game, creature, game.Bob).Should().BeFalse();
+            game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(creature, game.Carol)]));
+            var attacks = game.Record<Majik.Core.Domain.DomainEvents.CreatureAttacksEvent>();
+            await game.RunTurnAsync(game.Alice);
+            attacks.Should().ContainSingle(attack => attack.Attacker == creature);
+            game.Carol.LifeTotal.Should().BeLessThan(20);
+            game.Bob.LifeTotal.Should().Be(20);
+        }
+    }
+
+    [Fact]
     [ThreeSeatProof("Chained Throatseeker", 2, Defending)]
     public void APoisonedThirdSeat_IsTheOnlyOneAttacked()
     {

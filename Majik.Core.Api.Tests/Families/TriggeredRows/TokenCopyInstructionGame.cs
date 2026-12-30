@@ -55,8 +55,15 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
             }
             return;
         }
-        for (var i = 0; i < Spares; i++)
-            game.Script(you).QueueTargets([TriggerEventGame.Creature(game, you)]);
+        if (words.Contains("target creature token that entered", StringComparison.Ordinal))
+        {
+            var original = TriggerEventGame.Creature(game, you);
+            var token = Majik.Core.Tokens.TokenFactory.CreateCopies(original, you, zones: game.Services.Zones).First();
+            for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([token]);
+        }
+        else
+            for (var i = 0; i < Spares; i++)
+                game.Script(you).QueueTargets([TriggerEventGame.Creature(game, you)]);
     }
 
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
@@ -101,10 +108,14 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
                 Assert.All(made, token => Assert.Contains(token.Name, new[] { original, "Fixture Grunt" }));
                 // A copy of the source can trigger on later events (CR 707.2).
                 foreach (var creator in creators)
-                    Assert.True(made.Count(token => token.Controller == creator) >= times * each,
-                        $"{made.Count} tokens for {times} triggers");
-                if (eachOpponent || targetOpponent || made.All(token => token.Name == "Fixture Grunt"))
-                    Assert.Equal(times * each * creators.Length, made.Count);
+                {
+                    var expected = times * each * TokenAndCounterMultiplier(creator);
+                    var count = made.Count(token => token.Controller == creator);
+                    if (eachOpponent || targetOpponent || made.All(token => token.Name == "Fixture Grunt"))
+                        Assert.Equal(expected, count);
+                    else
+                        Assert.True(count >= expected, $"{count} tokens for {times} triggers");
+                }
             }
         };
     }

@@ -1,6 +1,6 @@
 card	line	proved by	text
 Viashino Sandsprinter	hash	7de5d227ffaef3b3	
-Viashino Sandsprinter	0	-	{1}{R}{R} Creature — Lizard Warrior 4/1
-Viashino Sandsprinter	1	-	Trample, haste
-Viashino Sandsprinter	2	-	At the beginning of the end step, return this creature to its owner's hand.
+Viashino Sandsprinter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Lizard Warrior 4/1
+Viashino Sandsprinter	1	family:combat-keyword(trample;haste)	Trample, haste
+Viashino Sandsprinter	2	family:triggered(watched-event;At the beginning of the end step^ return ~ to its owner's hand.)	At the beginning of the end step, return this creature to its owner's hand.
 Viashino Sandsprinter	3	family:cycling({R})	Cycling {R}

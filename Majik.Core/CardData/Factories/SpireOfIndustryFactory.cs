@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// ### "{T}, Pay 1 life: Add one mana of any color. Activate only if you
 ///      control an artifact."
 /// Modelled as five <see cref="ManaAbility"/> instances (one per WUBRG) —
-/// the same any-colour pattern as <see cref="GlimmervoidFactory"/> /
+/// the same any-colour pattern as Glimmervoid /
 /// Mox Opal / City of Brass. Each uses the additional-cost overload of
 /// <see cref="ManaAbility"/>. The printed condition keeps the line out of
 /// <see cref="CostedManaLine"/>:
@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///       3. the controller controls at least one artifact ("Activate only
 ///          if you control an artifact" — a CR 602.5 activation
 ///          restriction; the gate is the negation of
-///          <see cref="GlimmervoidFactory.ControlsNoArtifacts"/>).
+///          Glimmervoid).
 ///
 /// Spire of Industry is a Land, not an Artifact, so it never satisfies its
 /// own artifact gate (mirrors Glimmervoid's "you control no artifacts"
@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   a single modal-colour ability (choose at activation) is not yet in
 ///   the engine — same gap as Glimmervoid / Mox Opal / City of Brass.
 /// - The artifact-control gate is evaluated against the controller's
-///   battlefield via <see cref="GlimmervoidFactory.ControlsNoArtifacts"/>;
+///   battlefield via Glimmervoid;
 ///   it is a live read at <c>CanActivate</c> time, so transient artifacts
 ///   are handled correctly.
 ///

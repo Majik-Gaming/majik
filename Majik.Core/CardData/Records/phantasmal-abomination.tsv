@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phantasmal Abomination	hash	f4e4b077f0a641a5	
+Phantasmal Abomination	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Illusion 5/5
+Phantasmal Abomination	1	family:combat-keyword(defender)	Defender
+Phantasmal Abomination	2	family:triggered(watched-event;When ~ becomes the target of a spell or ability^ sacrifice it.)	When this creature becomes the target of a spell or ability, sacrifice it.

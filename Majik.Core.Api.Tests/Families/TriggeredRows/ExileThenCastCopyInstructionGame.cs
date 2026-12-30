@@ -14,8 +14,11 @@ internal sealed class ExileThenCastCopyInstructionGame : TriggerInstructionGame
     internal override string Id => "exile-then-cast-copy";
     internal override IReadOnlyList<string> Words => ["exile " + Text, "exile up to one " + Text];
 
-    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
         ArrangeGraveyard(game, you);
+        if (head == AnotherLandPlayedEventGame.PrintedHead) game.Script(you).QueueYesNo(false);
+    }
 
     internal void ArrangeGraveyard(TestGame game, Player you)
     {

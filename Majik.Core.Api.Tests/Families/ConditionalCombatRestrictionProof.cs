@@ -396,7 +396,7 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
     /// <summary>Puts <paramref name="host"/> into a state and asks the offer and the judge: may it attack, block a creature
     /// of <paramref name="foe"/>, and be blocked by one.</summary>
     internal static (bool Attacks, bool Blocks, bool IsBlocked) Observe(
-        TestGame game, Player you, Player foe, Permanent host, World world)
+        TestGame game, Player you, Player foe, Permanent host, World world, bool blueBlocker = false)
     {
         var effects = game.Services.Effects;
         // At more than two seats every other player has the same, so the answer is one for every defender.
@@ -437,7 +437,7 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         effects.BumpGeneration();
 
         var attacks = CanAttack(game, host);
-        var enemy = Place(game, foe, Enemy, you);
+        var enemy = Place(game, foe, blueBlocker ? Enemy with { Mark = "blue" } : Enemy, you);
         var blocks = CanBlock(game, host, enemy);
         if (world.Attacking)
             LiveAttack.Declare(you, foe, [host, .. mine.Where(t => t.IsEffectivelyCreature())]);
@@ -459,7 +459,7 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
     {
         var builder = thing.Types switch
         {
-            "creature" => CardDefinition.Creature(thing.Name, "{2}", thing.Power, thing.Power),
+            "creature" => CardDefinition.Creature(thing.Name, thing.Mark == "blue" ? "{1}{U}" : "{2}", thing.Power, thing.Power),
             "land" => CardDefinition.Land(thing.Name),
             "artifact" => CardDefinition.Artifact(thing.Name, thing.Mark == "blue" ? "{U}" : "{2}"),
             "enchantment" => CardDefinition.Enchantment(thing.Name, "{2}"),

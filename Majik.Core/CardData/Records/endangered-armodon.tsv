@@ -1,0 +1,4 @@
+card	line	proved by	text
+Endangered Armodon	hash	9736707fbf2cc8e4	
+Endangered Armodon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Elephant 4/5
+Endangered Armodon	1	family:triggered(watched-event;When you control a creature with toughness 2 or less^ sacrifice ~.)	When you control a creature with toughness 2 or less, sacrifice this creature.

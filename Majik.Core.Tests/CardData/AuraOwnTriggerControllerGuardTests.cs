@@ -62,6 +62,10 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // The same for a creature (AttachedDepartureReturnInAGameTests).
         ["Demonic Vigor"] = "the enchanted creature's owner",
         ["Squee's Embrace"] = "the enchanted creature's owner",
+        // When the creature becomes a target, the ability belongs to the Aura's controller (CR 603.3a).
+        ["Illusionary Armor"] = "the Aura's controller",
+        ["Sleeping Potion"] = "the Aura's controller",
+        ["Spectral Prison"] = "the Aura's controller",
         // "its controller adds": the land's controller, as printed (#4240).
         ["Fertile Ground"] = "the enchanted land's controller",
         ["Market Festival"] = "the enchanted land's controller",

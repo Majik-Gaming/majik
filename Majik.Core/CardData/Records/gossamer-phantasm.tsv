@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gossamer Phantasm	hash	9d208ffd2506d952	
+Gossamer Phantasm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Illusion 2/1
+Gossamer Phantasm	1	family:combat-keyword(flying)	Flying
+Gossamer Phantasm	2	family:triggered(watched-event;When ~ becomes the target of a spell or ability^ sacrifice it.)	When this creature becomes the target of a spell or ability, sacrifice it.

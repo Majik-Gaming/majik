@@ -11,7 +11,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.Rules;
 
 /// <summary>
-/// State-change triggered abilities (Rule 603.2c) are evaluated alongside SBAs.
+/// State triggers are evaluated when the board changes and before priority (CR 603.8).
 /// </summary>
 public class StateBasedActionsTriggerTests
 {
@@ -51,5 +51,43 @@ public class StateBasedActionsTriggerTests
         _sba.CheckStateBasedActions(new[] { _alice }, Array.Empty<ICard>());
 
         _triggers.PendingCount.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void ASettledChangeChecksOnlyRegisteredStatePredicates(int sources)
+    {
+        var checks = 0;
+        for (var i = 0; i < sources; i++)
+        {
+            var bearer = _game.Place(_alice, new Creature("Watcher", "", 1, 1));
+            _triggers.RegisterTriggeredAbility(new TriggeredAbility(bearer, _alice,
+                new StateChangeTriggerCondition(() =>
+                {
+                    checks++;
+                    return false;
+                })));
+        }
+        var before = checks;
+        _game.Services.Effects.BumpGeneration();
+        (checks - before).Should().Be(sources);
+        _triggers.PendingCount.Should().Be(0);
+    }
+
+    [Fact]
+    public void CheckingAStateWithNoStateTriggersAllocatesNothing()
+    {
+        for (var i = 0; i < 100; i++) _game.Place(_alice, new Creature("Bear", "{1}{G}", 2, 2));
+        string Fingerprint() => StateFingerprint.Of(_game.Players, _game.Services.Stack, _triggers.PendingCount);
+        var before = Fingerprint();
+
+        AllocationMeasurement.MeasureBytes(() =>
+        {
+            for (var i = 0; i < 1000; i++) _triggers.EvaluateStateChangeTriggers();
+        }).AtMost(0);
+
+        Fingerprint().Should().Be(before);
     }
 }

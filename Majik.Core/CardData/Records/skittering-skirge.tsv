@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skittering Skirge	hash	e931171b225c0a67	
+Skittering Skirge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Phyrexian Imp 3/2
+Skittering Skirge	1	family:combat-keyword(flying)	Flying
+Skittering Skirge	2	family:triggered(watched-event;When you cast a creature spell^ sacrifice ~.)	When you cast a creature spell, sacrifice this creature.

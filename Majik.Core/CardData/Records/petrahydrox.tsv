@@ -1,0 +1,4 @@
+card	line	proved by	text
+Petrahydrox	hash	b11bba8555068908	
+Petrahydrox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U/R} Creature — Weird 3/3
+Petrahydrox	1	family:triggered(watched-event;When ~ becomes the target of a spell or ability^ return ~ to its owner's hand.)	When this creature becomes the target of a spell or ability, return this creature to its owner's hand.

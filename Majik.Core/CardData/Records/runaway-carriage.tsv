@@ -1,0 +1,5 @@
+card	line	proved by	text
+Runaway Carriage	hash	dcee7785610f7f72	
+Runaway Carriage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Construct 5/6
+Runaway Carriage	1	family:combat-keyword(trample)	Trample
+Runaway Carriage	2	family:triggered(watched-event;When ~ attacks or blocks^ sacrifice it at end of combat.)	When this creature attacks or blocks, sacrifice it at end of combat.

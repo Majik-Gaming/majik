@@ -41,6 +41,28 @@ public class ThreeSeatAnOpponentTests
     private Player[] Opponents => [Bob, Carol];
 
     [Fact]
+    [ThreeSeatProof("Straw Golem", 1, An)]
+    public async Task StrawGolemSeesCreatureSpellsFromEitherOpponent()
+    {
+        foreach (var opponent in Opponents)
+        {
+            var golem = _game.Place(Alice, "Straw Golem");
+            var own = _game.Place(Alice, "Ornithopter", ZoneType.Hand);
+            _game.SetTurn(Alice);
+            (await _game.CastAsync(Alice, own)).Should().BeTrue();
+            await _game.ResolveAsync();
+            golem.Zone.Should().Be(ZoneType.Battlefield);
+
+            var creature = _game.Place(opponent, "Ornithopter", ZoneType.Hand);
+            _game.SetTurn(opponent);
+            (await _game.CastAsync(opponent, creature)).Should().BeTrue();
+            _game.Services.Triggers.QueuedSince(0).Should().ContainSingle(firing => firing.Source == golem);
+            await _game.ResolveAsync();
+            golem.Zone.Should().Be(ZoneType.Graveyard);
+        }
+    }
+
+    [Fact]
     [ThreeSeatProof("Blazing Volley", 1, An)]
     public async Task BlazingVolley_DealsEachOpponentsCreatures_AndNotTheCasters()
     {

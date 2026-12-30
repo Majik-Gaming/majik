@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skittering Horror	hash	81f617ea800a1307	
+Skittering Horror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian Horror 4/3
+Skittering Horror	1	family:triggered(watched-event;When you cast a creature spell^ sacrifice ~.)	When you cast a creature spell, sacrifice this creature.

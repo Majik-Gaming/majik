@@ -1,0 +1,6 @@
+card	line	proved by	text
+Treacherous Blessing	hash	7dc06b8ecc3fd8d3	
+Treacherous Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment
+Treacherous Blessing	1	family:triggered(enters;When ~ enters^ draw three cards.)	When this enchantment enters, draw three cards.
+Treacherous Blessing	2	family:triggered(watched-event;Whenever you cast a spell^ you lose 1 life.)	Whenever you cast a spell, you lose 1 life.
+Treacherous Blessing	3	family:triggered(watched-event;When ~ becomes the target of a spell or ability^ sacrifice it.)	When this enchantment becomes the target of a spell or ability, sacrifice it.
