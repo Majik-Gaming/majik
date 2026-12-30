@@ -477,9 +477,9 @@ public class DeflectingPalmReentryTests : IDisposable
 
     // CR 615.5, 615.7. A next-N rider (e.g. Vengeful Archon) spends points before dealing damage.
     // Its own damage can use the remaining points. Only the next-instance family is OneShot.
-    private sealed class PointRider(Player beneficiary, object source) : IDamagePrevention
+    private sealed class PointRider(Player beneficiary, object source, int points = 3, int? oneRider = null) : IDamagePrevention
     {
-        private readonly PreventNextNDamageToAnyTargetShield _pool = new(3);
+        private readonly PreventNextNDamageToAnyTargetShield _pool = new(points);
         public bool OneShot => false;
         public object? Tag => this;
         public int Remaining => _pool.RemainingPool;
@@ -489,7 +489,10 @@ public class DeflectingPalmReentryTests : IDisposable
         public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
         {
             var result = _pool.Replace(intent, history);
-            DamageFunnel.Deal(beneficiary, intent.Amount - (result?.Amount ?? 0), source);
+            if (oneRider is null)
+                DamageFunnel.Deal(beneficiary, intent.Amount - (result?.Amount ?? 0), source);
+            else if (!ReferenceEquals(intent.Source, source))
+                DamageFunnel.Deal(beneficiary, oneRider.Value, source);
             return result;
         }
     }
@@ -504,6 +507,20 @@ public class DeflectingPalmReentryTests : IDisposable
         shield.Remaining.Should().Be(0);
         Alice.LifeTotal.Should().Be(19);
         DamageFunnel.Deal(Alice, 2, Bob).Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(4, 19, 0)]
+    [InlineData(6, 20, 1)]
+    public async Task APointRiderCanUseOnlyTheUnreservedPoints(int points, int life, int remaining)
+    {
+        var shield = new PointRider(Alice, Alice, points, oneRider: 2);
+        Bus.Register(shield);
+
+        await BoltAsync(Bob, Alice);
+
+        Alice.LifeTotal.Should().Be(life);
+        shield.Remaining.Should().Be(remaining);
     }
 
     // Comeuppance's noncreature case. The rider's source is controlled by the protected player.

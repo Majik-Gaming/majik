@@ -122,9 +122,9 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
 
     private void Arrange(TestGame game, Player you, Permanent source, string head, string words, bool anotherDealer)
     {
-        if (words == Group)
+        if (FixedGroupDamageWords.Read(words) is { } group)
         {
-            FixedGroupDamageWords.Read(Group)!.Arrange(game, you, onlyFlyers: true);
+            group.Arrange(game, you, onlyFlyers: words == Group);
             return;
         }
         if (words == EachOtherOpponent) return;
@@ -179,7 +179,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
 
     private Action<int> Watch(TestGame game, Player you, Permanent source, string words, bool readsCurrentSource)
     {
-        if (words == Group) return FixedGroupDamageWords.Read(Group)!.Watch(game, you, source);
+        if (FixedGroupDamageWords.Read(words) is { } group) return group.Watch(game, you, source);
         if (words == EachOtherOpponent) return WatchHit(game, you, source);
         var (amount, on) = Read(words);
         if (readsCurrentSource && words.Contains("equal to its power", StringComparison.Ordinal))

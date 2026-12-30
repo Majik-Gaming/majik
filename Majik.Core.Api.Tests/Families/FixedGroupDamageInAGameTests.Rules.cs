@@ -54,7 +54,12 @@ public sealed partial class FixedGroupDamageInAGameTests
             ? new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 173))
             : new HeuristicBotAgent();
         game.SetAgent(game.Alice, bot);
-        game.AddMana(game.Alice, "BBBBB");
+        if (twoToughness)
+        {
+            game.Place(game.Alice, "Swamp");
+            game.Place(game.Alice, "Swamp");
+        }
+        else game.AddMana(game.Alice, "BBBBB");
         await game.ResolveAsync();
         Assert.Equal(20, game.Alice.LifeTotal);
 
@@ -71,7 +76,7 @@ public sealed partial class FixedGroupDamageInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task BothBotsHoldTheGiantWhenItsEntryWouldOnlyHurtThem(bool client)
+    public async Task BothBotsWeighTheNewCreatureAgainstWhatItsSweepCosts(bool client)
     {
         using var game = new TestGame(carol: new(), dave: new());
         var giant = game.Place(game.Alice, "Magma Giant", ZoneType.Hand);
@@ -81,12 +86,43 @@ public sealed partial class FixedGroupDamageInAGameTests
             : new HeuristicBotAgent();
         game.AddMana(game.Alice, "RRRRRRR");
 
+        var worthwhile = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        Assert.Same(giant, worthwhile.Card);
+        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Grizzly Bears");
         Assert.IsNotType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
-        game.Place(game.Bob, "Grizzly Bears");
-        game.Place(game.Carol, "Grizzly Bears");
+    }
 
-        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
-        Assert.Same(giant, cast.Card);
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnIdleSweepGetsOnePriorityQuestionAndSpendsNothing(bool client)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        game.Place(game.Alice, "Pestilence Demon");
+        game.AddMana(game.Alice, "BBBBB");
+        IPlayerAgent bot = client
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 173))
+            : new HeuristicBotAgent();
+        var counted = new CountingPriority(bot);
+        game.SetAgent(game.Alice, counted);
+        var hits = game.Record<DamageDealtEvent>();
+
+        await game.ResolveAsync();
+
+        Assert.Equal(1, counted.Questions);
+        Assert.Equal(5, game.Alice.ManaPool.Total);
+        Assert.Empty(hits);
+    }
+
+    private sealed class CountingPriority(IPlayerAgent bot) : StubAgent, IPlayerAgent
+    {
+        public int Questions { get; private set; }
+
+        public Task<PriorityAction> ChoosePriorityActionAsync(GameContext context, CancellationToken ct)
+        {
+            Questions++;
+            return bot.ChoosePriorityActionAsync(context, ct);
+        }
     }
     [Theory]
     [InlineData("Magma Giant", "Grizzly Bears", false)]

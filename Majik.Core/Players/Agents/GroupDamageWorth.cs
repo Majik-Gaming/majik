@@ -5,6 +5,8 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Mana;
+using Majik.Core.Payments;
 using Majik.Core.ValueObjects;
 using Majik.Core.Rules;
 
@@ -31,9 +33,8 @@ internal static class GroupDamageWorth
         var price = frame.Costs.Sum(cost => cost.PointsGivenUp(source));
         var group = (Affected.Each)damage.Recipient!;
         var board = group.Foreseen(ability, game);
-        var twice = !ability.OnceEachTurn && frame.Costs is [CostDef.Mana mana]
-            && game.Self.ManaPool.CanPay(ManaCost.Parse(mana.Cost + mana.Cost));
-        return For(damage, game, source, board, price, twice,
+        var repeatPrice = !ability.OnceEachTurn && frame.Costs is [CostDef.Mana mana] ? mana.Cost : null;
+        return For(damage, game, source, board, price, repeatPrice,
             permanent => permanent == source && sacrificesSource || choosesSacrifice?.Invoke(permanent) == true);
     }
 
@@ -45,11 +46,12 @@ internal static class GroupDamageWorth
             .Where(permanent => group.Includes(permanent, game.Self, entrant));
         if (entrant is not null && group.IncludesItsSource(entrant, game.Self))
             board = board.Append(entrant);
-        return For(damage, game, source, board, price: 0, twice: false, entrant: entrant);
+        var entryValue = entrant is null ? 0 : SacrificeTradePolicy.Value(entrant);
+        return For(damage, game, source, board, price: -entryValue, repeatPrice: null, entrant: entrant);
     }
 
     private static int For(EffectDef.DealDamage damage, GameContext game, ICard source, IEnumerable<Permanent> board,
-        int price, bool twice, Func<Permanent, bool>? givesUp = null, Permanent? entrant = null)
+        int price, string? repeatPrice, Func<Permanent, bool>? givesUp = null, Permanent? entrant = null)
     {
         var you = game.Self;
         var amount = ((QuantityDef.Fixed)damage.Amount).Value;
@@ -64,9 +66,15 @@ internal static class GroupDamageWorth
                 || damage.Players == DamagedPlayers.Opponents && ContextOpponents.AreOpposed(you, seat))) Add(seat);
 
         var worth = Score(1);
-        if (worth != 0 || !twice || preview is not null || source is Permanent origin && !StaysAfterOne(origin)) return worth;
+        if (worth != 0 || repeatPrice is null || preview is not null
+            || source is not Permanent origin || !StaysAfterOne(origin)) return worth;
         // A second point is meaningful only when both payments are available and the first leaves its dealer in play.
-        return Math.Max(0, Score(2));
+        var followUp = Score(2);
+        if (followUp <= 0) return worth;
+        var mana = new ManaAvailability(PaymentContext.For(you), BotManaPolicy.MayTapOrSpend);
+        var twice = ManaCost.Parse(repeatPrice + repeatPrice);
+        return mana.CanPayWithAnySource(twice, ManaSpendContext.ForAbilityCost(origin), origin) == ManaAffordability.Payable
+            ? followUp : worth;
 
         bool StaysAfterOne(Permanent origin) => !hits.TryGetValue(origin, out var hit)
             || !Fells(origin, hit, info.Deathtouch) || origin.HasRegenerationShield;

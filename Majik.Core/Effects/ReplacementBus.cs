@@ -804,7 +804,7 @@ public sealed partial class ReplacementBus
         {
             if (raw is not IReplacementEffect<TIntent> effect || AlreadyApplied(effect, history)
                 || stateCheck?.HasReservedReplacement(effect) == true
-                || damage?.Group?.IsReserved(effect) == true
+                || (damage is not null && DamageGroup.IsReserved(effect, damage.Group))
                 || (unpreventable && effect is IDamagePrevention or Definitions.IFaceReplacement { PreventsDamage: true }) || ItsAbilityIsLost(raw) || !effect.Applies(intent, history))
                 return;
 
