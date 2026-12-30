@@ -1,5 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -48,5 +50,61 @@ public sealed partial class FixedDividedDamageInAGameTests
         await game.EnterAsync(game.Alice, "Dragonlord Atarka");
         await game.ResolveAsync();
         Assert.All(theirs, creature => Assert.Equal(ZoneType.Graveyard, creature.Zone));
+    }
+
+    [Theory]
+    [InlineData("engine")]
+    [InlineData("heuristic")]
+    public async Task BothBotsUseTheDamageAndControllerOfALinkedSlot(string kind)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");
+        var kill = game.Place(game.Bob, "Hill Giant");
+        var bystander = game.Place(game.Alice, "Llanowar Elves");
+        var spell = game.Place(game.Alice, "Searing Blaze", ZoneType.Hand);
+        game.Enter(game.Alice, "Mountain");
+        game.AddMana(game.Alice, "RR");
+        game.SetAgent(game.Alice, kind == "heuristic"
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 183))
+            : new HeuristicBotAgent());
+
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal(17, game.Bob.LifeTotal);
+        Assert.Equal(ZoneType.Graveyard, kill.Zone);
+        Assert.Equal(0, wall.MarkedDamage);
+        Assert.Equal(ZoneType.Battlefield, bystander.Zone);
+    }
+
+    [Fact]
+    public async Task ASeededFourSeatGameUsesTheLinkedAndDividedDamageCards()
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Mountain", 8)]);
+        using var game = new TestGame(seat, seat, seat, dave: seat, seed: 349037408, playersGame: true);
+        var names = new[] { "Drakuseth, Maw of Flames", "Fury", "Searing Blaze" };
+        for (var index = 0; index < game.Players.Count; index++)
+        {
+            var player = game.Players[index];
+            game.SetAgent(player, index % 2 == 0 ? new HeuristicBotAgent()
+                : new BotPlayerAgent(player, new BotConfig("Default", RandomSeed: index, PrioritySearchEnabled: false)));
+            for (var land = 0; land < 9; land++) game.Place(player, "Mountain");
+            game.Place(player, "Grizzly Bears");
+            game.Place(player, "Hill Giant");
+        }
+        game.Place(game.Alice, names[0], ZoneType.Hand);
+        game.Place(game.Alice, names[2], ZoneType.Hand);
+        game.Place(game.Bob, names[1], ZoneType.Hand);
+        game.Place(game.Carol, names[1], ZoneType.Hand);
+        game.Place(game.Players[^1], names[2], ZoneType.Hand);
+
+        var hits = game.Record<DamageDealtEvent>();
+        using var faults = EngineDiagnostics.Collect();
+        await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 60).WaitAsync(HangGuard.Bound);
+
+        Assert.Empty(faults.Faults);
+        Assert.Superset(names.ToHashSet(), hits.Where(hit => hit.DamageType != DamageType.Combat)
+            .Select(hit => hit.SourceCard?.Name).OfType<string>().ToHashSet());
+        Assert.Single(game.Players, player => !player.HasLost);
     }
 }

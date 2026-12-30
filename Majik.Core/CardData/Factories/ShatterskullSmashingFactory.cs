@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Real divide-damage prompt</b>: CR 601.2d announces the damage
 ///   division at cast time. No agent-driven division prompt exists yet —
 ///   the <c>distribute</c> Func is the stand-in (same posture as
-///   <see cref="ForkedBoltFactory"/> / <see cref="FuryFactory"/>).
+///   <see cref="ForkedBoltFactory"/> / Fury).
 ///
 /// ## References
 ///

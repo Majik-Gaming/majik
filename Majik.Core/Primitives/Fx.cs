@@ -50,10 +50,7 @@ namespace Majik.Core.Primitives;
 public static class Fx
 {
     // ------------------------------------------------------------------
-    // Damage (CR 119 / 120) — re-exports OracleSpellBinder.DealDamage
-    // and SearingBlazeFactory.DealDamageWithPlaneswalker so callers no
-    // longer have to know about the Searing Blaze hop for the
-    // planeswalker case.
+    // Damage (CR 120).
     // ------------------------------------------------------------------
 
     /// <summary>

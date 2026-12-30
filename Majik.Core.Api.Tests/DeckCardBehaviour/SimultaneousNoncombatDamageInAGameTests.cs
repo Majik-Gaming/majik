@@ -174,8 +174,10 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
         Assert.Equal([(19, 1), (19, 1)], seen);
     }
 
-    [Fact]
-    public async Task LinkedCreatureUsesTheWalkersControllerAsItLeft()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LinkedCreatureUsesTheWalkersControllerWhenTheWalkerLeavesOrPhasesOut(bool phasesOut)
     {
         using var game = new TestGame();
         var walker = (Permanent)await game.EnterAsync(game.Alice, "Karn Liberated");
@@ -183,11 +185,29 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
         using (game.Game.EnterScope())
             game.Services.Effects.Register(ControlEffects.Gain(walker, game.Bob));
         await CastAsync(game, game.Alice, "Searing Blaze", "{R}{R}", walker, wall);
-        await CastAsync(game, game.Alice, "Beast Within", "{2}{G}", walker);
+        if (phasesOut) await CastAsync(game, game.Bob, "Clever Concealment", "{2}{W}{W}", walker);
+        else await CastAsync(game, game.Alice, "Beast Within", "{2}{G}", walker);
         await game.ResolveAsync();
 
-        Assert.Equal(ZoneType.Graveyard, walker.Zone);
+        Assert.False(walker.IsPresentOnBattlefield);
+        Assert.Equal(phasesOut ? ZoneType.Battlefield : ZoneType.Graveyard, walker.Zone);
         Assert.Equal(1, wall.MarkedDamage);
+    }
+
+    [Fact]
+    public async Task LinkedCreatureBecomesIllegalWhenThePlaneswalkerChangesController()
+    {
+        using var game = new TestGame();
+        var walker = (Permanent)await game.EnterAsync(game.Bob, "Karn Liberated");
+        var wall = Wall(game, game.Bob);
+        var loyalty = walker.GetEffectiveLoyalty();
+        await CastAsync(game, game.Alice, "Searing Blaze", "{R}{R}", walker, wall);
+        using (game.Game.EnterScope())
+            game.Services.Effects.Register(ControlEffects.Gain(walker, game.Alice));
+        await game.ResolveAsync();
+
+        Assert.Equal(loyalty - 1, walker.GetEffectiveLoyalty());
+        Assert.Equal(0, wall.MarkedDamage);
     }
 
     [Fact]

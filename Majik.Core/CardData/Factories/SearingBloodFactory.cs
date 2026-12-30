@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implementation
 ///
 /// Same damage-to-creature + delayed "when that creature dies this turn"
-/// damage-to-controller shape as <see cref="SearingBlazeFactory"/> /
+/// damage-to-controller shape as Searing Blaze /
 /// <see cref="BerserkFactory"/>, but with fixed amounts (2 then 3) and no
 /// landfall pump.
 ///

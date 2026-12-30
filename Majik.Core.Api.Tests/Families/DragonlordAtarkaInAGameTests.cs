@@ -29,7 +29,7 @@ public sealed partial class DragonlordAtarkaInAGameTests
     private const string Dreadmaw = "Colossal Dreadmaw";
     private const string Walker = "Chandra, Torch of Defiance";
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-    public static bool Selects(CardEntity card) => card.Name == Atarka;
+    public static bool Selects(CardEntity card) => card.Name is Atarka or "Fury";
 
     [Theory]
     [InlineData(false)]

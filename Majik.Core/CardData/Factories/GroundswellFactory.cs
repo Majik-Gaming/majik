@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 ///     <see cref="Creature.ActiveEffects"/> (Layer 7c CR 613.1g; expires in
 ///     the cleanup step, CR 514.2).
 ///   - <b>Landfall resolution-time gate</b> — exactly Searing Blaze's
-///     condition (<see cref="SearingBlazeFactory.IsLandfallActive"/>): CR
+///     condition (Searing Blaze): CR
 ///     702.142 describes a triggered-ability shape, but Groundswell uses a
 ///     landfall-style condition on an instant — a resolution-time state check
 ///     ("if you had a land enter under your control this turn"), not a printed
@@ -124,7 +124,7 @@ public static class GroundswellFactory
     /// <paramref name="controller"/>'s control this turn. When no
     /// <see cref="TurnState"/> is wired the gate is treated as inactive (base
     /// +2/+2 applies). Mirrors
-    /// <see cref="SearingBlazeFactory.IsLandfallActive"/>.
+    /// Searing Blaze.
     /// </summary>
     public static bool IsLandfallActive(
         Player controller,

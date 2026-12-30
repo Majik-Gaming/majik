@@ -16,14 +16,12 @@ Defense Grid: line 1
 Depthshaker Titan: line 1
 Depthshaker Titan: line 2
 Devourer of Destiny: line 2
-Drakuseth, Maw of Flames: line 2
 Dreadwing: line 1
 Drogskol Reinforcements: line 2
 Drogskol Reinforcements: line 3
 Dross Hopper: line 1
 False Dawn: line 1
 Fledgling Imp: line 1
-Fury: line 2
 Glory to the Empire!: line 1
 Glory to the Empire!: line 2
 Gratuitous Violence: line 1
@@ -65,8 +63,6 @@ Relentless Hunter: line 1
 Sarkhan, Dragon Ascendant: line 1
 Sarkhan, Dragon Ascendant: line 2
 Sea's Claim: line 2
-Searing Blaze: line 1
-Searing Blaze: line 2
 Skyhunter Strike Force: line 3
 Spreading Seas: line 3
 Stormbreath Dragon: line 1

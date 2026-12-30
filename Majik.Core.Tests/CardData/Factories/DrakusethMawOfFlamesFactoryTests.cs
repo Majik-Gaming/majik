@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -9,7 +9,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="DrakusethMawOfFlamesFactory"/> — Drakuseth, Maw of
+/// Unit tests for the definition — Drakuseth, Maw of
 /// Flames (Core Set 2020, {4}{R}{R}{R}). Legendary Creature — Dragon 7/7.
 /// Oracle text (verified against Scryfall):
 ///   "Flying
@@ -37,7 +37,7 @@ public class DrakusethMawOfFlamesFactoryTests
     [Fact]
     public void Drakuseth_Identity_IsLegendaryDragon_SevenSeven()
     {
-        var c = DrakusethMawOfFlamesFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Drakuseth, Maw of Flames", _alice);
 
         c.Name.Should().Be("Drakuseth, Maw of Flames");
         c.ManaCost.Should().Be("{4}{R}{R}{R}");
@@ -57,7 +57,7 @@ public class DrakusethMawOfFlamesFactoryTests
     [Fact]
     public void Create_AttachesFlying()
     {
-        var c = DrakusethMawOfFlamesFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Drakuseth, Maw of Flames", _alice);
 
         c.Abilities.OfType<KeywordAbility>()
             .Select(k => k.Keyword)
@@ -67,7 +67,7 @@ public class DrakusethMawOfFlamesFactoryTests
     [Fact]
     public void HasOneAttackTrigger_WithTwoTargetRequests()
     {
-        var c = DrakusethMawOfFlamesFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Drakuseth, Maw of Flames", _alice);
 
         var triggers = c.Abilities.OfType<TriggeredAbility>().ToList();
         triggers.Should().HaveCount(1);

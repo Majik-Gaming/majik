@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Shape
 /// Two-target fixed-split burn — the same structural pattern as
-/// <see cref="SearingBlazeFactory"/> (two simultaneous 1..1 target
+/// Searing Blaze (two simultaneous 1..1 target
 /// requests, each request taking its own fixed damage amount on
 /// resolution). Unlike <see cref="ForkedBoltFactory"/>, the damage is
 /// <em>not</em> divided as the caster chooses: it is fixed per clause
@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// The second clause's target must be different from the first. The
 /// engine's target-request declaration cannot yet express a
 /// "different-from-target[0]" constraint at the <see cref="TargetRequest"/>
-/// level, so — same V1 posture as <see cref="SearingBlazeFactory"/>'s
+/// level, so — same V1 posture as Searing Blaze's
 /// "controlled by the previous target's controller" relationship — the
 /// distinctness constraint is enforced at the agent/caller level, not in
 /// the factory. The resolve effect honours both target picks and deals

@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///   wire it with <see cref="Majik.Core.Costs.EvokeAlternativeCost(Majik.Core.ValueObjects.ManaCost)"/>
 ///   at cast time (same as the classic Lorwyn evokers, e.g. Mulldrifter; no
 ///   pitch component, unlike the Modern Horizons incarnation cycle —
-///   <see cref="FuryFactory"/> / <see cref="SubtletyFactory"/>).
+///   Fury / <see cref="SubtletyFactory"/>).
 /// - <b>ETB destroy trigger (CR 603.6a)</b> over a
 ///   <see cref="EventTriggerCondition{T}"/> filtered to (this card,
 ///   ToZone = Battlefield), declaring a single 1..1

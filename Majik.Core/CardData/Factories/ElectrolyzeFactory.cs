@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Real divide-damage prompt</b>: CR 601.2d announces the division at
 ///   cast time. The engine has no agent-driven division prompt yet — the
 ///   <c>distribute</c> Func is the stand-in (same posture as
-///   <see cref="ForkedBoltFactory"/> / <see cref="FuryFactory"/>).
+///   <see cref="ForkedBoltFactory"/> / Fury).
 /// </summary>
 [CardName("Electrolyze")]
 public static class ElectrolyzeFactory

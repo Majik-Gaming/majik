@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///     every creature" (that would be a totally different card — Wrath
 ///     of God shape). Production callers thread the live TurnState in via
 ///     the <c>turnStateResolver</c> callback the same way
-///     <see cref="SearingBlazeFactory"/> does.
+///     Searing Blaze does.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Indestructible / regenerate riders</b>: same lossy gap as the rest
