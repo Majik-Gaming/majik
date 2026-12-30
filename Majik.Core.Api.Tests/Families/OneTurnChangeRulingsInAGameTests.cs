@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -16,6 +17,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Chosen protection, an animated land, an additional block and a condition on lost life beside a second effect.</summary>
+[OwnCardRows("what each line refuses as a target or an activation, and what two of these effects do together")]
 public sealed class OneTurnChangeRulingsInAGameTests
 {
     private static ActivatedAbility Ability(ICard card, int index = 0) =>
@@ -305,21 +307,5 @@ public sealed class OneTurnChangeRulingsInAGameTests
         await ScenarioKit.Cast(game, game.Alice, "Stave Off", "W", giant);
         await game.ResolveAsync();
         Protection.HasProtectionFromColor(giant, ManaColor.Black).Should().BeTrue();
-    }
-
-    // CR 608.2b: a stolen creature is no longer one "you control", so the ability doesn't resolve and nobody is asked.
-    [Fact]
-    public async Task AStolenTargetAsksNobody()
-    {
-        using var game = new TestGame();
-        game.SetTurn(game.Bob);
-        var mother = Ready(game, game.Alice, "Mother of Runes");
-        var bears = Ready(game, game.Alice, "Grizzly Bears");
-        (await game.ActivateAsync(game.Alice, Ability(mother), bears)).Should().BeTrue();
-        await ScenarioKit.Cast(game, game.Bob, "Act of Aggression", "3RR", bears);
-        foreach (var player in game.Players) game.Script(player).QueueChoice(_ => throw new InvalidOperationException("asked"));
-        await game.ResolveAsync();
-        bears.Controller.Should().Be(game.Bob);
-        bears.Abilities.OfType<ProtectionAbility>().Should().BeEmpty();
     }
 }
