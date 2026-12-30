@@ -89,7 +89,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     /// "you may") and the rest built by the factory, and the real game that plays the rest.</summary>
     private static readonly Dictionary<string, string> PartlyInCode = new(StringComparer.Ordinal)
     {
-        ["Flusterstorm: line 1"] = "StormInAGameTests.Flusterstorm_AfterTwoSpells_CountersTheBolt_ThroughItsCopies",
         ["Heritage Reclamation: line 4"] = "HeritageReclamationInAGameTests.Rule601_2c_TheExileModeExilesTheTargetCard_AndDraws",
         ["Joraga Treespeaker: line 2"] = "UncalledOverloadAbilityGrantCardsInAGameTests.Joraga_PowerAndToughness_FollowTheLevelBands",
         ["Kor Firewalker: line 2"] = "FactorySpellsInAGameTests.KorFirewalker_ARedSpell_AsksTheController_AndGainsOnlyOnYes",

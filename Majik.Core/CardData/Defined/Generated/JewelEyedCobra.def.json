@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "JewelEyedCobra", "name": "Jewel-Eyed Cobra",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Snake"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+      }
+    ]
+  }]}
+}

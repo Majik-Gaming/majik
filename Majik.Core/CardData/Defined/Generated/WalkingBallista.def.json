@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "WalkingBallista", "name": "Walking Ballista",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{X}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": "X"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}"}],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "RemoveCounters",
+          "counter": {"name": "+1/+1"},
+          "count": 1, "printedReference": "this creature"
+        }],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "It"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

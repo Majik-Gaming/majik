@@ -79,7 +79,9 @@ public sealed class PredefinedTokenGuardTests(ITestOutputHelper output)
                 .Select(name => $"{file} creates a {name} its card does not print"));
         }
 
-        read.Should().BeGreaterThan(20, "the scan reads the factories");
+        // The factories are being replaced by generated definitions, so their number only falls.
+        read.Should().BeGreaterThan(0, "the scan reads the factories");
+        Creates.IsMatch("TokenFactory.CreateTreasure(caster)").Should().BeTrue();
         wrong.Should().BeEmpty();
     }
 

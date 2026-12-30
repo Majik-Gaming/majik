@@ -86,7 +86,7 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
         }
 
         // The keywords of a joined line ("Flying, protection from red") are part of the line. Against
-        // protection from creatures no creature blocks it, so flying shows nothing more in combat.
+        // protection from creatures no creature blocks it, so flying shows when the card itself blocks.
         // Against protection from artifacts the colorless blockers would be refused for that, so two green or
         // white creatures block instead.
         var types = lines.SelectMany(line => Qualities(line.Parameters)).Select(item => item.Quality)
@@ -95,7 +95,8 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
             if (keyword != "flying") await PlayCompanion(name, keyword);
             else if (types.Contains(CardType.Artifact))
                 await CombatKeywordLinesInAGameTests.FliesPastColorless(name, "Grizzly Bears", "Suntail Hawk");
-            else if (!types.Contains(CardType.Creature)) await CombatKeywordLinesInAGameTests.FliesPastColorless(name);
+            else if (types.Contains(CardType.Creature)) BlocksAFlier(name);
+            else await CombatKeywordLinesInAGameTests.FliesPastColorless(name);
     }, containedFaults: true);
 
     private const string FamilyId = "line." + IntrinsicColorProtectionFamily.FamilyName;
@@ -477,6 +478,14 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
     private static void CheckAttachments(TestGame game) =>
         game.Services.StateBasedActions.CheckStateBasedActions(game.Players, game.Players
             .SelectMany(player => player.Zones.Battlefield.GetCards()).ToList());
+
+    // CR 702.9c. Only a creature with flying or reach blocks one with flying; protection limits no block by its bearer.
+    private static void BlocksAFlier(string name)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var table = Table.Of(game);
+        CheckBlock(game, (Permanent)game.Place(table.Foe, "Suntail Hawk"), table.Put(name), mayBlock: true);
+    }
 
     private static void CheckBlock(TestGame game, Permanent card, Permanent blocker, bool mayBlock)
     {

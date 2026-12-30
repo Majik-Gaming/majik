@@ -112,7 +112,9 @@ public sealed class ProtectionFromItselfTests : IDisposable
     [InlineData(64)]
     public void ListingTargetCandidatesChecksTheSourcesOwnProtectionOnce(int creatures)
     {
-        var ballista = Ballista();
+        // Triskelion: a data definition's described pool ("any target") asks targetability a second time.
+        var ballista = (Creature)_game.Place(Alice, "Triskelion");
+        ballista.Counters.Add(CounterType.PlusOnePlusOne, 3);
         var selfChecks = 0;
         ballista.AddAbility(new ProtectionAbility("colorless", null, () =>
         {
