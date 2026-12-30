@@ -226,9 +226,8 @@ internal static partial class TargetedRemovalActivationGame
         }
 
         await game.ResolveAsync();
-        if (printed.BlocksSource && twist == Twist.SourceLeaves)
-            picked.Zone.Should().Be(ZoneType.Battlefield, "it no longer blocks the source (CR 506.4, 608.2b)");
-        else if (replaced && !picked.IsToken) picked.Zone.Should().Be(bin, line);
+        // It blocked the source when that left, which is what counts for its ability (CR 608.2b, 608.2h).
+        if (replaced && !picked.IsToken) picked.Zone.Should().Be(bin, line);
         else if (replaced) picked.Zone.Should().NotBe(ZoneType.Battlefield, line);
         else Removed(picked, printed);
 

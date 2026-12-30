@@ -67,7 +67,7 @@ internal static class ChosenSourceShieldWorth
             : shield.Then == PreventedThen.Nothing ? stopped : 2 * stopped;
     }
 
-    private static EffectDef? EffectOf(object? item, GameContext game) => item switch
+    internal static EffectDef? EffectOf(object? item, GameContext game) => item switch
     {
         Spell { Program.Origin.Face.Spell: { } printed } spell =>
             spell.WasKicked && printed.Kicked is { } kicked ? kicked.Effect : printed.Effect,
