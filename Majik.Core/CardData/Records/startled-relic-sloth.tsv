@@ -1,0 +1,5 @@
+card	line	proved by	text
+Startled Relic Sloth	hash	f11cb9630781a01f	
+Startled Relic Sloth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Creature — Sloth Beast 4/4
+Startled Relic Sloth	1	family:combat-keyword(trample;lifelink)	Trample, lifelink
+Startled Relic Sloth	2	family:triggered(watched-event;At the beginning of combat on your turn^ exile up to one target card from a graveyard.)	At the beginning of combat on your turn, exile up to one target card from a graveyard.

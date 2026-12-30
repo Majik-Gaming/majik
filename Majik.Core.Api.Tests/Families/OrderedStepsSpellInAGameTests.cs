@@ -6,6 +6,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -104,7 +105,13 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
         var conditionalDiscards = GeneratedCardInventory.Names.Where(name =>
             ConditionalStepInAGameTests.DrawsBeforeAnArtifactCheck(EmbeddedCardRepository.Shared.GetByName(name)!.OracleText) > 0);
-        Family.PlayedCards().Should().BeEquivalentTo(expected.Union(quotedBatches).Union(conditionalDiscards));
+        var generatedJoinedParagraphs = GeneratedCardInventory.Entries.Where(entry =>
+            entry.Declaration.Faces.Any(face => face.Spell is { Effect: EffectDef.Instructions } spell && !SpellParagraphs.IsComposed(spell))
+            && CardImplementation.IsPlayable(entry.Name, out _))
+            .Select(entry => EmbeddedCardRepository.Shared.GetByName(entry.Name)!)
+            .Where(card => PrintedLines.Of(card).Any(line => Family.Read(card, line) is not null))
+            .Select(card => card.Name);
+        Family.PlayedCards().Should().BeEquivalentTo(expected.Union(quotedBatches).Union(conditionalDiscards).Union(generatedJoinedParagraphs));
     }
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target (?:player|opponent)|each player|each opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"
@@ -196,6 +203,33 @@ public sealed partial class OrderedStepsSpellInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
+        var printed = Family.LinesOf(name)[0].Text;
+        if (EarlierCreature().Match(printed) is { Success: true } earlier)
+        {
+            foreach (var seats in new[] { 2, 4 }) await GrantsToEarlierCreature(name, seats, earlier);
+            return;
+        }
+        if (OptionalCreatureBoost().Match(printed) is { Success: true } optionalBoost)
+        {
+            foreach (var seats in new[] { 2, 4 }) await BoostsAndFinishesWithAnyLegalTarget(name, seats, optionalBoost);
+            return;
+        }
+        if (ConditionalDrawAfterChange().Match(printed) is { Success: true } conditionalDraw)
+        {
+            foreach (var seats in new[] { 2, 4 }) await ChangesThenChecksForDraw(name, seats, conditionalDraw);
+            return;
+        }
+        if (SweepThenScry().Match(printed) is { Success: true } sweep)
+        {
+            foreach (var seats in new[] { 2, 4 }) await ShrinksTheTableBeforeScrying(name, seats, sweep);
+            return;
+        }
+        if (printed.Split(". ", 2) is ["Exile target card from a graveyard", var make]
+            && make.StartsWith("Create ", StringComparison.Ordinal))
+        {
+            foreach (var seats in new[] { 2, 4 }) await ExileBeforeCreatingCreatures(name, seats, make);
+            return;
+        }
         if (Family.LinesOf(name)[0].Text.StartsWith("Players can't gain life this turn. Damage can't be prevented this turn.", StringComparison.Ordinal))
         {
             foreach (var seats in new[] { 2, 4 }) await TurnProhibitionsInAGameTests.PlayDamageSpell(name, seats, bounce: false);
@@ -264,9 +298,14 @@ public sealed partial class OrderedStepsSpellInAGameTests
             var damage = game.Record<DamageDealtEvent>();
             var countered = game.Record<SpellCounteredEvent>();
             var card = await Cast(game, name, Targets(name) ? game.Bob : null);
+            AssertTargetsOffered(game, text);
             // What a cost did is no part of the line.
             events.Clear();
+            var investigations = game.Record<KeywordActionEvent>();
             await game.ResolveAsync();
+            // CR 701.16a: the Clue is made by investigating, which other abilities look for.
+            investigations.Count(e => string.Equals(e.Action, "investigate", StringComparison.OrdinalIgnoreCase))
+                .Should().Be(Clauses(text).Count(words => words == "investigate"), text);
 
             var delayed = DelayedTokenStep(text);
             events.Should().Equal(Expected(delayed?.Immediate ?? text, game), "{0}: {1}", name, text);
@@ -285,6 +324,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             card.Zone.Should().Be(destination);
             countered.Should().HaveCount(text.StartsWith("Counter target ", StringComparison.Ordinal) ? 1 : 0, text);
             AssertChanges(game, text);
+            if (delayed is null) AssertCreatureTokens(game, text);
             await CheckLiveHold(untap);
         }
     }
@@ -603,6 +643,37 @@ public sealed partial class OrderedStepsSpellInAGameTests
         game.Script(game.Alice).QueueSurveilDecision(new SurveilAction.SurveilDecision([], seen));
     }
 
+    // CR 115.1, 601.2c: the only target is offered to exactly the side its words name.
+    private static void AssertTargetsOffered(TestGame game, string line)
+    {
+        if (game.Script(game.Alice).TargetRequestsSeen is not [var only]) return;
+        if (line.StartsWith("Target player ", StringComparison.Ordinal)) only.LegalCandidates.Should().BeEquivalentTo(game.Players, line);
+        else if (line.StartsWith("Target opponent ", StringComparison.Ordinal))
+            only.LegalCandidates.Should().BeEquivalentTo(game.Players.Skip(1), line);
+        else if (line.StartsWith("Target creature you control ", StringComparison.Ordinal))
+        {
+            Bystander(game).Zone.Should().Be(ZoneType.Battlefield, "another player's creature is there to be refused");
+            Assert.All(only.LegalCandidates, card => Assert.Same(game.Alice, ((Card)card).Controller));
+        }
+    }
+
+    [GeneratedRegex(@"\bcreate ((?:a|two|three|four) \d+/\d+ (?:colorless|\w+) (?:[A-Z]\w+ )+(?:artifact |enchantment )?creature tokens?(?: with [a-z]+)?)(?=[.,]| and )", RegexOptions.IgnoreCase)]
+    private static partial Regex MakesCreatureTokens();
+
+    // CR 111.3: the tokens are what the words say, once this turn's changes have ended.
+    private static void AssertCreatureTokens(TestGame game, string line)
+    {
+        if (MakesCreatureTokens().Matches(line) is not [var made]) return;
+        game.Services.Effects.ExpireEndOfTurn();
+        var printed = FixedCreatureTokenSpellInAGameTests.PrintedCohort.Read($"Create {made.Groups[1].Value}.");
+        var tokens = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Where(card => card.IsToken && card.HasSubtype(printed.Subtypes[0])).ToList();
+        // A counter a later step put on them is that step's, checked above.
+        foreach (var token in tokens)
+            token.Counters.Remove(CounterType.PlusOnePlusOne, token.Counters.Count(CounterType.PlusOnePlusOne));
+        printed.Compare(game.Alice, tokens, printed.Count);
+    }
+
     private static TestGame NewGame(int seats = 2) =>
         NodePilot.Table.New(deck: [.. Enumerable.Repeat("Plains", 10)], atLeast: seats);
 
@@ -643,6 +714,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.Add($"{(e.ToZone == ZoneType.Graveyard ? "destroy" : e.ToZone == ZoneType.Exile ? "exile" : "return")} {e.Card.Name}");
             // A card put into the graveyard by surveil is kept on top here, so a card from the library is milled.
             if (e.FromZone == ZoneType.Library && e.ToZone == ZoneType.Graveyard) events.Add($"mill {e.Card.Owner!.Name}");
+            if (e.FromZone == ZoneType.Graveyard && e.ToZone == ZoneType.Exile) events.Add($"exile {e.Card.Name}");
             if (e.FromZone == ZoneType.Hand && e.ToZone == ZoneType.Library) events.Add($"back {e.Card.Owner!.Name}");
             if (e.FromZone == ZoneType.Hand && e.ToZone == ZoneType.Battlefield && e.ArrivedCard is Permanent entered)
                 events.Add($"enter {entered.Controller!.Name} {entered.Name.ToLowerInvariant()}{(entered.IsTapped ? " tapped" : "")}");

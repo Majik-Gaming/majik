@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TinybonesPocketNuisance", "name": "Tinybones, Pocket Nuisance",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Skeleton", "Rogue"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Tinybones"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Opponents"}, "count": 1}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDiscards", "who": "APlayer"},
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents", "printedSource": "Tinybones"}
+      }
+    ]
+  }]}
+}

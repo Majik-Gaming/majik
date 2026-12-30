@@ -171,6 +171,8 @@ public sealed partial class SpellParagraphsInAGameTests
         else if (lines is [var exileTop, var makes] && exileTop.StartsWith("Exile the top three cards", StringComparison.Ordinal)
             && PredefinedTokenWords.Read(makes.TrimEnd('.')) is { } predefined)
             await ExilesBeforeCreatingTokens(name, seats, predefined);
+        else if (lines is [var reveal, var rider] && RevealThenRider(reveal, rider))
+            await RevealsBeforeTheRider(name, seats, reveal, rider);
         else if (lines is [var returnLine, var amass]
             && FixedKeywordWords.Read(amass.TrimEnd('.')) is { Game: AmassKeywordGame } action)
             await ReturnsThenAmasses(name, seats, returnLine, action.Count);
@@ -180,10 +182,19 @@ public sealed partial class SpellParagraphsInAGameTests
             await DamageThenLandfallToken(name, seats, landfall, leaves: true);
         }
         else if (ResolvesWithGraveyardCount(name, seats, lines) is { } graveyardGame) await graveyardGame;
+        else if (PumpBeforeEquippedGrant(Row(name)) is not null)
+            await SpellRowGame.For("turn-change").PlayCard(name, Variant.Plain, seats);
         else if (Spells[name].Effect is EffectDef.InsteadIf
             or EffectDef.Instructions { Steps: [EffectDef.Destroy, EffectDef.Conditional { Then: EffectDef.GainLife }] }
             or EffectDef.Instructions { Steps: [EffectDef.Sequence, EffectDef.Conditional { Then: EffectDef.GrantKeywords }] })
             await SpellRowGame.For(ConditionedSpellRow.Name).PlayCard(name, Variant.Plain, seats: seats);
+        else if (lines.Count > 1 && lines.All(words => BoardSpellGame.Of(Row(name), words) is not null))
+        {
+            // Every paragraph has a board, so the row game arranges their targets and checks them on one cast.
+            var family = InstructionSpellInAGameTests.Family;
+            var firstReading = family.LinesOf(name)[0].Reading;
+            await SpellRowGame.For(InstructionSpellFamily.PartitionOf(firstReading)).PlayCard(name, Variant.Plain, seats);
+        }
         else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
     }
 

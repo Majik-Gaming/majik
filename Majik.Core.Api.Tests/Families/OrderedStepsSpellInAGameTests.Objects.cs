@@ -7,6 +7,7 @@ using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -39,10 +40,10 @@ public sealed partial class OrderedStepsSpellInAGameTests
         ["permanent you control"] = "Grizzly Bears",
     };
 
-    [GeneratedRegex(@"^target creature gets (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: plus gains (?<k>[a-z ]+?))? until end of turn(?: for each clue you control)?$")]
+    [GeneratedRegex(@"^target creature(?: you control)? gets (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: plus gains (?<k>[a-z ]+?))? until end of turn(?: for each clue you control)?$")]
     private static partial Regex Pumps();
 
-    [GeneratedRegex(@"^creatures you control get (?<p>\+\d+)/(?<t>\+\d+) until end of turn$")]
+    [GeneratedRegex(@"^creatures you control(?<flying> with flying)? get (?<p>\+\d+)/(?<t>\+\d+)(?: plus gains (?<k>[a-z ]+?))? until end of turn$")]
     private static partial Regex PumpsTheTeam();
 
     [GeneratedRegex(@"^put (?<n>a|two) \+1/\+1 counters? on (?:(?<one>(?:up to one )?target creature(?: you control)?)|(?<each>each creature you control))$")]
@@ -51,7 +52,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     [GeneratedRegex(@"^tap (?:up to one )?target creature$")]
     private static partial Regex Taps();
 
-    [GeneratedRegex(@"^(?:(?<it>it)|target permanent you control) gains (?<k>[a-z]+(?: plus [a-z]+)?) until end of turn$")]
+    [GeneratedRegex(@"^(?:(?<it>it|that creature)|target (?<noun>artifact or creature|creature|permanent)(?: you control)?|(?<team>creatures you control)) gains? (?<k>[a-z ]+?(?: plus [a-z ]+?)*) until end of turn$")]
     private static partial Regex Grants();
 
     private static bool Changes(string words) => Pumps().IsMatch(words) || PumpsTheTeam().IsMatch(words)
@@ -77,20 +78,20 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
             if (Grants().Match(words) is { Success: true } grant)
             {
-                var keywords = grant.Groups["k"].Value.Split(" plus ")
-                    .Select(word => char.ToUpperInvariant(word[0]) + word[1..]).ToArray();
-                chosen.Should().NotBeEmpty();
-                foreach (var keyword2 in keywords)
-                    chosen.Should().OnlyContain(c => c.HasEffectiveKeyword(keyword2), words);
+                var keywords = grant.Groups["k"].Value.Split(" plus ");
+                var given = grant.Groups["team"].Success ? mine.Cast<Permanent>().ToList() : chosen;
+                given.Should().NotBeEmpty();
+                Assert.All(keywords, keyword => Assert.All(given, card => Assert.True(card.HasEffectiveKeyword(keyword), words)));
+                Assert.All(keywords, keyword => Assert.False(Bystander(game).HasEffectiveKeyword(keyword), words));
                 game.Services.Effects.ExpireEndOfTurn();
-                foreach (var keyword2 in keywords)
-                    chosen.Should().NotContain(c => c.HasEffectiveKeyword(keyword2), words);
+                Assert.All(keywords, keyword => Assert.All(given, card => Assert.False(card.HasEffectiveKeyword(keyword), words)));
                 continue;
             }
 
             var single = Pumps().Match(words);
             var pump = single.Success ? single : PumpsTheTeam().Match(words);
             var affected = (single.Success ? chosen.Cast<Creature>().ToList() : mine)
+                .Where(c => !pump.Groups["flying"].Success || CombatAbilities.HasFlying(c))
                 .Where(c => c.Zone == ZoneType.Battlefield).ToList();
             if (!single.Success) affected.Should().NotBeEmpty();
             var others = Bystander(game);
@@ -98,7 +99,19 @@ public sealed partial class OrderedStepsSpellInAGameTests
             var keyword = pump.Groups["k"].Value is { Length: > 0 } k ? char.ToUpperInvariant(k[0]) + k[1..] : null;
             var during = affected.Select(c => (c.Power, c.Toughness)).ToList();
             var bystander = (others.Power, others.Toughness);
-            if (keyword is not null) affected.Should().OnlyContain(c => CombatAbilities.HasKeyword(c, keyword), words);
+            if (pump.Groups["flying"].Success)
+            {
+                var otherFlyer = OtherFlyers.GetValue(game, _ => throw new InvalidOperationException(words));
+                Assert.Equal((2, 2), (otherFlyer.GetEffectivePower(), otherFlyer.GetEffectiveToughness()));
+                var grounded = mine.Where(c => !CombatAbilities.HasFlying(c)).ToList();
+                grounded.Should().NotBeEmpty();
+                Assert.All(grounded, c => Assert.Equal((c.BasePower, c.BaseToughness), (c.GetEffectivePower(), c.GetEffectiveToughness())));
+            }
+            if (keyword is not null)
+            {
+                affected.Should().OnlyContain(c => CombatAbilities.HasKeyword(c, keyword), words);
+                CombatAbilities.HasKeyword(others, keyword).Should().BeFalse(words);
+            }
             game.Services.Effects.ExpireEndOfTurn();
             during.Should().Equal(affected.Select(c => (c.Power + power, c.Toughness + toughness)), words);
             (others.Power, others.Toughness).Should().Be(bystander);
@@ -107,6 +120,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     }
 
     private static readonly ConditionalWeakTable<TestGame, Creature> Bystanders = [];
+    private static readonly ConditionalWeakTable<TestGame, Permanent> OtherFlyers = [];
 
     private static Creature Bystander(TestGame game) =>
         Bystanders.GetValue(game, table => (Creature)Put(table, table.Bob, "Alpine Grizzly"));
@@ -165,12 +179,16 @@ public sealed partial class OrderedStepsSpellInAGameTests
     {
         if (IsTopSearch(printed) && printed.IndexOf(". ", StringComparison.Ordinal) is var end and > 0)
             return [printed[..end], .. Clauses(printed[(end + 2)..])];
+        printed = TeamDurationFirst().Replace(printed, ". $1 plus gains $2 until end of turn");
         // "gains hexproof and indestructible" is one grant, not two steps.
         return TwoGrants().Replace(TokenQuote().Replace(printed, quote => quote.Groups["next"].Success ? ". " : "").TrimEnd('.').ToLowerInvariant(),
                 " gains $1 plus ")
             .Replace(" and gains ", " plus gains ", StringComparison.Ordinal)
             .Split([" and ", ". then ", ", then ", ". ", ", and ", ", "], StringSplitOptions.None);
     }
+
+    [GeneratedRegex(@"\. Until end of turn, (creatures you control get [+-]\d+/[+-]\d+) and gain ([a-z ]+)(?=\.$)", RegexOptions.IgnoreCase)]
+    private static partial Regex TeamDurationFirst();
 
     [GeneratedRegex(@" gains ([a-z]+) and (?=[a-z]+ until end of turn)")]
     private static partial Regex TwoGrants();
@@ -234,6 +252,15 @@ public sealed partial class OrderedStepsSpellInAGameTests
             }
 
             var count = match.Groups["two"].Success ? 2 : 1;
+            if (what == "card from a graveyard")
+            {
+                game.Place(game.Alice, "Hill Giant", ZoneType.Graveyard);
+                var card = game.Place(game.Players[^1], "Grizzly Bears", ZoneType.Graveyard);
+                game.Script(game.Alice).QueueTargets([card]);
+                // This target is not a permanent on the battlefield; the move is checked by the recorded event.
+                GraveyardTarget.Add(game, card);
+                continue;
+            }
             var owner = what == "permanent you control" ? game.Alice : game.Bob;
             var name = Victims[what.TrimEnd('s') is var one && Victims.ContainsKey(one) ? one : what];
             var victims = Enumerable.Range(0, count).Select(_ => Put(game, owner, name)).ToList();
@@ -246,6 +273,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             chosen.AddRange(victims);
             game.Script(game.Alice).QueueTargets(victims);
         }
+
+        // CR 701.26a: only the untapped members of the group will produce tap events.
+        if (clauses.Contains(TapsOpponents))
+            OpponentsToTap.Add(game, game.Players.Skip(1).SelectMany(player => player.Zones.Battlefield.GetCards().Creatures())
+                .Where(creature => !creature.IsTapped).Select(creature => creature.Name).ToArray());
     }
 
     // A pump of positive numbers names the caster's creature, a shrink or a tap the other side's.
@@ -254,19 +286,35 @@ public sealed partial class OrderedStepsSpellInAGameTests
         Bystander(game);
         var pump = Pumps().Match(words);
         var shrinks = pump.Success && pump.Groups["t"].Value.StartsWith('-');
-        if (PumpsTheTeam().IsMatch(words) || Counters().Match(words).Groups["each"].Success)
+        if (PumpsTheTeam().Match(words) is { Success: true } team)
+        {
+            if (team.Groups["flying"].Success)
+            {
+                Put(game, game.Alice, "Wind Drake");
+                Put(game, game.Alice, "Hill Giant"); // CR 611.2c: the caster's own creature outside the printed group
+                OtherFlyers.Add(game, Put(game, game.Bob, "Wind Drake"));
+            }
+            else Put(game, game.Alice, "Hill Giant");
+            return;
+        }
+        var grant = Grants().Match(words);
+        if (grant.Groups["team"].Success || Counters().Match(words).Groups["each"].Success)
         {
             Put(game, game.Alice, "Hill Giant");
             return;
         }
 
-        var victim = shrinks || Taps().IsMatch(words) ? Put(game, game.Bob, "Grizzly Bears") : Put(game, game.Alice, "Hill Giant");
+        var victim = shrinks || Taps().IsMatch(words) ? Put(game, game.Bob, "Grizzly Bears")
+            : Put(game, game.Alice, grant.Groups["noun"].Value == "artifact or creature" ? "Mind Stone" : "Hill Giant");
         chosen.Add(victim);
         game.Script(game.Alice).QueueTargets([victim]);
     }
 
     private static Permanent Put(TestGame game, Player player, string name) =>
         (Permanent)game.Place(player, name, ZoneType.Battlefield);
+
+    private static readonly ConditionalWeakTable<TestGame, Card> GraveyardTarget = [];
+    private static readonly ConditionalWeakTable<TestGame, string[]> OpponentsToTap = [];
 
     // What an instruction on an object does, added to the events; false for any other instruction.
     private static bool ObjectClause(string words, TestGame game, List<string> events)
@@ -276,7 +324,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
         if (words == UntapsTheTeam) events.Add($"untap {game.Alice.Name}");
         if (words == TapsOpponents)
         {
-            events.AddRange(game.Players.Skip(1).Select(_ => "tap Runeclaw Bear"));
+            events.AddRange(OpponentsToTap.GetValue(game, _ => throw new InvalidOperationException(words))
+                .Select(creature => $"tap {creature}"));
             return true;
         }
         if (words is UntapsTheTeam or "if it's a combat phase" or "you may end the combat phase") return true;
@@ -307,7 +356,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
         if (removal.Success || bounce.Success)
         {
             var verb = bounce.Success ? "return" : removal.Groups["verb"].Value;
-            events.AddRange(chosen.Select(victim => $"{verb} {victim.Name}"));
+            if (removal.Groups["what"].Value == "card from a graveyard")
+                events.Add($"{verb} {GraveyardTarget.GetValue(game, _ => throw new InvalidOperationException(words)).Name}");
+            else events.AddRange(chosen.Select(victim => $"{verb} {victim.Name}"));
             return true;
         }
 

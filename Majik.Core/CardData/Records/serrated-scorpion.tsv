@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serrated Scorpion	hash	9ba378b45f53bf88	
+Serrated Scorpion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Scorpion 1/2
+Serrated Scorpion	1	family:triggered(watched-event;When ~ dies^ it deals 2 damage to each opponent and you gain 2 life.)	When this creature dies, it deals 2 damage to each opponent and you gain 2 life.

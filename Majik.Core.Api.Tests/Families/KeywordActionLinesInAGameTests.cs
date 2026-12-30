@@ -228,6 +228,8 @@ public sealed class KeywordActionLinesInAGameTests
                 if (CounterSpellGame.Offer(game, game.Alice, game.Bob, row.OracleText) is { } offered) targets = [offered];
                 (await game.CastAsync(game.Alice, card, targets.ToArray())).Should().BeTrue(
                     $"{row.Name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
+                if (lines is [{ Action.Who: "target player" }] && game.Script(game.Alice).TargetRequestsSeen is [var only])
+                    only.LegalCandidates.Should().Contain(game.Alice, $"{row.Name} may target its caster too");
                 break;
         }
         await game.ResolveAsync();

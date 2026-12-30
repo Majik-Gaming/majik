@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TransgressTheMind", "name": "Transgress the Mind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Devoid"}],
+    "spell": {
+      "effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+        "quality": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "Not", "a": {"$type": "CardManaValue", "atMost": 2}}
+        ]},
+        "to": "Exile"
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

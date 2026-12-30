@@ -64,7 +64,7 @@ public sealed class PrintedSacrificeProof : WholeLineProof<PrintedSacrificeCostF
 
 [PlaysFamily(PrintedSacrificeCostFamily.FamilyName)]
 [Trait("Category", "Guard")]
-public sealed class PrintedSacrificeProofTests
+public sealed partial class PrintedSacrificeProofTests
 {
     private const string Id = "line." + PrintedSacrificeCostFamily.FamilyName;
     private static readonly PrintedSacrificeProof Proof = new();
@@ -189,6 +189,11 @@ public sealed class PrintedSacrificeProofTests
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var family = new PrintedSacrificeCostFamily();
         var reading = Assert.Single(PrintedLines.Of(row).Select(line => family.Read(row, line)).OfType<LineReading>());
+        if (RandomDiscardDamage(name, row) is { Success: true } damage)
+        {
+            await PayRandomDiscardForDamage(row, damage);
+            return;
+        }
         using var game = Table.New(Variant.Plain, ScenarioKit.Library);
         var card = game.Place(game.Alice, name, ZoneType.Hand);
         var costs = PrintedSacrificeCostFamily.CostsOf(reading.Parameters);

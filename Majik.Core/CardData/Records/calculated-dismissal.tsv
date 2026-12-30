@@ -1,0 +1,5 @@
+card	line	proved by	text
+Calculated Dismissal	hash	154eff45cb75c660	
+Calculated Dismissal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Calculated Dismissal	1	family:spell-instruction(counter;counter target spell unless its controller pays {3})	Counter target spell unless its controller pays {3}.
+Calculated Dismissal	2	family:spell-instruction(conditioned;spell mastery — If there are two or more instant and/or sorcery cards in your graveyard%2C scry 2)	Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, scry 2.

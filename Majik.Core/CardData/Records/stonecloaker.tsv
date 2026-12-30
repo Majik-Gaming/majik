@@ -1,0 +1,7 @@
+card	line	proved by	text
+Stonecloaker	hash	037916531039fc11	
+Stonecloaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Gargoyle 3/2
+Stonecloaker	1	family:flash(this)	Flash
+Stonecloaker	2	family:combat-keyword(flying)	Flying
+Stonecloaker	3	family:triggered(watched-event;When ~ enters^ return a creature you control to its owner's hand.)	When this creature enters, return a creature you control to its owner's hand.
+Stonecloaker	4	family:triggered(watched-event;When ~ enters^ exile target card from a graveyard.)	When this creature enters, exile target card from a graveyard.

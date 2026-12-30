@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "BleakCovenVampires", "name": "Bleak Coven Vampires",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Warrior"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "Target", "amount": 4}},
+        {"effect": {"$type": "GainLife", "amount": 4}, "join": "And"}
+      ]},
+      "targets": [{"description": "target player"}],
+      "if": {"$type": "YouControlAtLeast", "count": 3,
+        "filter": {"$type": "HasCardType", "type": "Artifact"}
+      },
+      "word": "Metalcraft"
+    }]
+  }]}
+}

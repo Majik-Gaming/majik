@@ -1,0 +1,4 @@
+card	line	proved by	text
+Maximum Overdrive	hash	18e314fdd4dac018	
+Maximum Overdrive	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Maximum Overdrive	1	family:ordered-steps-spell(put a +1/+1 counter on target creature. It gains deathtouch and indestructible until end of turn)	Put a +1/+1 counter on target creature. It gains deathtouch and indestructible until end of turn.

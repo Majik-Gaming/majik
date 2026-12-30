@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dauntless Scrapbot	hash	403e53243bfe8d5f	
+Dauntless Scrapbot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Robot 3/1
+Dauntless Scrapbot	1	family:triggered(watched-event;When ~ enters^ exile each opponent's graveyard. Create a Lander token.)	When this creature enters, exile each opponent's graveyard. Create a Lander token.

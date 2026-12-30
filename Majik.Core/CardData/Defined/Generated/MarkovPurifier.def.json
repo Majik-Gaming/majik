@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MarkovPurifier", "name": "Markov Purifier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Cleric"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{2}"},
+          "then": {"$type": "Draw", "count": 1}
+        },
+        "if": {"$type": "CountAtLeast", "count": "LifeGainedThisTurn", "minimum": 1}
+      }
+    ]
+  }]}
+}
