@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cryptolith Rite	hash	b6983d2e7b6e4136	
+Cryptolith Rite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Cryptolith Rite	1	family:quoted-mana-grant(Creatures you control have;{T}: Add one mana of any color.)	Creatures you control have "{T}: Add one mana of any color."

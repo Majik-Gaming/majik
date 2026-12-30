@@ -1,0 +1,6 @@
+card	line	proved by	text
+Elven Chorus	hash	25e21e46f0a2d274	
+Elven Chorus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment
+Elven Chorus	1	family:library-top-look(private)	You may look at the top card of your library any time.
+Elven Chorus	2	family:standing-zone-play(top-creature)	You may cast creature spells from the top of your library.
+Elven Chorus	3	family:quoted-mana-grant(Creatures you control have;{T}: Add one mana of any color.)	Creatures you control have "{T}: Add one mana of any color."

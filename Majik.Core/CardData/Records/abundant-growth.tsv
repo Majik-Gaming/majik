@@ -1,0 +1,6 @@
+card	line	proved by	text
+Abundant Growth	hash	6cae25475c6a70da	
+Abundant Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Abundant Growth	1	family:enchant-creature(land)	Enchant land
+Abundant Growth	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Abundant Growth	3	family:quoted-mana-grant(Enchanted land has;{T}: Add one mana of any color.)	Enchanted land has "{T}: Add one mana of any color."

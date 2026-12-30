@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MultanisHarmony", "name": "Multani's Harmony",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "StaticTapManaGrant",
+        "affected": {"$type": "And", "operands": [
+          "IsTheAttachedHost",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]},
+        "granted": {"outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+      }
+    ]
+  }]}
+}

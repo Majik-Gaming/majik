@@ -145,23 +145,60 @@ public sealed partial class ManaPaymentResolver
         List<IManaAbility>? SearchOrdered(SearchLimitStatus? status, AvailabilityShare share, bool named, out OrderedSearchStop interrupted)
         {
             interrupted = default;
-            if (!options.Any(ManaPaymentState.CanUseMoreThanOnce) && OpeningBoundsOutput(options, reads))
+            if (SeparateUses(options) is { } uses && OpeningBoundsOutput(uses, reads))
             {
                 // CR 601.2g. Ignore filter prices and conflicts. Even when
                 // replacements change life along the way, gross mana is an
                 // upper bound for single-use sources whose output cannot grow.
-                if (HasFilters() && !NoGrouping && opening.Units.Length + MostNet(options) < cost.CheapestTotal) return null;
-                var affordable = dynamicDamage ? options : options.Select(group =>
+                if (HasFilters() && !NoGrouping && opening.Units.Length + MostNet(uses) < cost.CheapestTotal) return null;
+                var affordable = dynamicDamage ? uses : uses.Select(group =>
                     (IReadOnlyList<IManaAbility>)group.Where(CanPayItsLife).ToArray()).ToArray();
                 var optimistic = Outputs(affordable);
                 var (spends, funds) = dynamicDamage ? default : Resources(affordable, opening, life, keepLastLife, fixedDamage);
-                if (!cost.HybridResolutions().Any(plain =>
-                        SearchPayment(optimistic, counts, plain, everySource, required, spends, funds, status) != null))
-                    return null;
+                // A source with two uses need not make both, and its place in the list is no longer its own.
+                var split = !ReferenceEquals(uses, options);
+                int[]? picks = null;
+                foreach (var plain in cost.HybridResolutions())
+                {
+                    picks = SearchPayment(optimistic, counts, plain, everySource && !split, split ? -1 : required, spends, funds, status);
+                    if (picks is not null) break;
+                }
+                if (picks is null) return null;
+                // CR 601.2g, 605.3a. Whether any order pays: tap every source first, then sacrifice. The replay decides.
+                if (split && anyWitness && !everySource && required < 0 && !manual)
+                {
+                    var steps = picks.SelectMany((pick, i) => pick < 0 ? [] : new[] { affordable[i][pick] })
+                        .OrderBy(ability => ability.CostSacrificesOnlyItsSource).ToList();
+                    if (steps.Count > 0 && After(ManaPaymentState.Start(steps[0].Controller!, opening), steps, spend, keepLastLife, reservedLife, reads) is { } end
+                        && (spend is { } pays ? end.Pool.CountsFor(pays) : end.Pool.Counts).CanPay(cost)
+                        && end.CanFinish(spend, reservedLife, keepLastLife))
+                        return steps;
+                }
             }
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
                 out interrupted, anyWitness, fixedDamage, reads, stateLimit, sourcesOnly, status, share, named);
         }
+    }
+
+    /// <summary>CR 601.2g, 605.3a. The sources with each use in a group of its own: an Eldrazi Spawn that was given a
+    /// tap ability can be tapped once and then sacrificed once. Null when a source has any other way to be used again.</summary>
+    private static IReadOnlyList<IReadOnlyList<IManaAbility>>? SeparateUses(IReadOnlyList<IReadOnlyList<IManaAbility>> options)
+    {
+        if (!options.Any(ManaPaymentState.CanUseMoreThanOnce)) return options;
+        var uses = new List<IReadOnlyList<IManaAbility>>(options.Count + 1);
+        foreach (var group in options)
+        {
+            if (!ManaPaymentState.CanUseMoreThanOnce(group))
+            {
+                uses.Add(group);
+                continue;
+            }
+            if (group.Any(ability => ManaPaymentState.IsOpaque(ability) || !ability.TapsAsCost && !ability.CostSacrificesOnlyItsSource))
+                return null;
+            uses.Add(group.Where(ability => !ability.CostSacrificesOnlyItsSource).ToArray());
+            uses.Add(group.Where(ability => ability.CostSacrificesOnlyItsSource).ToArray());
+        }
+        return uses;
     }
 
     // ManaRead.Battlefield sees the opening cards minus projected departures.

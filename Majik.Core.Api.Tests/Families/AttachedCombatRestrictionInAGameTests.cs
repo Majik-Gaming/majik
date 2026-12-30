@@ -115,6 +115,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         game.AddMana(you, row.ManaCost!.Replace("{", "").Replace("}", ""));
         game.Script(you).QueueTargets([forest]);
         game.Script(you).QueueChoice(_ => [ManaColor.Green]);
+        game.Script(you).OtherTargets = request => request.LegalCandidates.Take(request.MinTargets).ToArray();
         Assert.True(await game.CastAsync(you, aura));
         await game.ResolveAsync();
         Assert.Same(forest, aura.AttachedTo);

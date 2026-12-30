@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "AbundantGrowth", "name": "Abundant Growth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "StaticTapManaGrant",
+        "affected": {"$type": "And", "operands": [
+          "IsTheAttachedHost",
+          {"$type": "HasCardType", "type": "Land"}
+        ]},
+        "granted": {"outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+      }
+    ]
+  }]}
+}

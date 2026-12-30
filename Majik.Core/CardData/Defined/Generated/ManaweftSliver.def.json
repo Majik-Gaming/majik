@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ManaweftSliver", "name": "Manaweft Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "StaticTapManaGrant",
+      "affected": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardSubtype", "subtype": "Sliver"},
+        "ControlledByYou"
+      ]},
+      "granted": {"outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    }]
+  }]}
+}

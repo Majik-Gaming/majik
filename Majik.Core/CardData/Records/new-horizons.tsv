@@ -1,0 +1,6 @@
+card	line	proved by	text
+New Horizons	hash	afbce551d5f718d3	
+New Horizons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+New Horizons	1	family:enchant-creature(land)	Enchant land
+New Horizons	2	family:triggered(enters;When ~ enters^ put a +1/+1 counter on target creature you control.)	When this Aura enters, put a +1/+1 counter on target creature you control.
+New Horizons	3	family:quoted-mana-grant(Enchanted land has;{T}: Add two mana of any one color.)	Enchanted land has "{T}: Add two mana of any one color."

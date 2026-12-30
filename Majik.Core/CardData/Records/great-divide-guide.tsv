@@ -1,0 +1,4 @@
+card	line	proved by	text
+Great Divide Guide	hash	2c02dd5119bce078	
+Great Divide Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Scout Ally 2/3
+Great Divide Guide	1	family:quoted-mana-grant(Each land and Ally you control has;{T}: Add one mana of any color.)	Each land and Ally you control has "{T}: Add one mana of any color."

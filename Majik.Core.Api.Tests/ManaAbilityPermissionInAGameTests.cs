@@ -3,7 +3,6 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.BotReplay;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -146,7 +145,7 @@ public sealed class ManaAbilityPermissionInAGameTests(ITestOutputHelper output)
     public async Task AnEquipmentsGrantEndsWhenTheEquipmentLeaves()
     {
         using var game = new TestGame();
-        var mantle = game.Place(game.Alice, ParadiseMantleFactory.Create(game.Alice, game.Services.Effects));
+        var mantle = (Permanent)game.Place(game.Alice, "Paradise Mantle");
         var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         bears.ClearSummoningSickness();
         game.AddMana(game.Alice, "1");
