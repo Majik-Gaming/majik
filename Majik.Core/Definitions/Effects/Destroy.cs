@@ -18,16 +18,30 @@ public abstract partial record EffectDef
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
         public override XGroup? DescribeXGroup() => Who is Affected.Each { ManaValue: { AtLeast: false } bound } each
-            && bound.Value == QuantityDef.AnnouncedX ? new XGroup(each, XGroupTakes.DestroyByManaValue) : null;
+            && bound.Value == QuantityDef.AnnouncedX
+                ? new XGroup(each, bound.Exactly ? XGroupTakes.DestroyByExactManaValue : XGroupTakes.DestroyByManaValue)
+                : null;
 
         /// <summary>"They can't be regenerated.": a regeneration shield neither saves a permanent nor is used up.</summary>
         public bool CantBeRegenerated { get; init; }
+
+        /// <summary>"... if it has mana value 2 or less": the permanent is a legal target whatever its mana value, and is
+        /// destroyed only if the bound admits it as the instruction is done (CR 115.1, 202.3, 608.2c, 608.2h). The bound
+        /// is a printed number.</summary>
+        public ManaValueBound? OnlyWithManaValue { get; init; }
 
         internal override string? SelfWords => Who.SelfWords;
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (Who.SourceIn(writer) is not { } who) return null;
-            var rider = CantBeRegenerated ? " { CantBeRegenerated = true }" : "";
+            var riders = new List<string>();
+            if (CantBeRegenerated) riders.Add("CantBeRegenerated = true");
+            if (OnlyWithManaValue is { } only)
+            {
+                if (only.SourceIn(writer) is not { } bound) return null;
+                riders.Add($"OnlyWithManaValue = {bound}");
+            }
+            var rider = riders.Count > 0 ? $" {{ {string.Join(", ", riders)} }}" : "";
             return $"new EffectDef.Destroy({who}){rider}";
         }
 
@@ -42,6 +56,8 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             var permanents = OnTheBattlefield(Who, context);
+            if (OnlyWithManaValue is { Value.Printed: { } value } only)
+                permanents.RemoveAll(card => !only.Admits(((Permanent)card).GetEffectiveManaValue(), value));
             return permanents.Count == 0
                 ? ValueTask.CompletedTask
                 : Fx.MoveToGraveyardAsync(permanents,

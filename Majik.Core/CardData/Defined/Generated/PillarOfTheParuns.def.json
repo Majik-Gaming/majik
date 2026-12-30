@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "PillarOfTheParuns", "name": "Pillar of the Paruns",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "spendOnly": {"spells": "Multicolored", "words": "cast a multicolored spell"}
+    }]
+  }]}
+}

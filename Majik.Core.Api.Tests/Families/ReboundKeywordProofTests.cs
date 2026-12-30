@@ -130,6 +130,10 @@ public sealed class ReboundKeywordProofTests
                 break;
             case Outcome.Copy:
                 Select(second, secondGrave, mode: null, avoid: original.ChosenTargets);
+                // The later upkeep is reached without a cleanup step, so protection from the card's own color would
+                // still be on both creatures (CR 702.16b): the copy and its original pick red.
+                if (EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!.Contains(" gains protection from ", StringComparison.Ordinal))
+                    for (var resolution = 0; resolution < 2; resolution++) InstructionGame.QueueColor(game, alice);
                 await ScenarioKit.CopyAndResolve(game, alice, []);
                 Assert.Single(copies, e => e.Spell.Card.Name == name);
                 break;

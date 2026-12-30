@@ -152,7 +152,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="RiverBoaFactory"/> now read
 ///   <see cref="Majik.Core.Abilities.ResolutionContext.Source"/> and are
 ///   <see cref="ActivatedAbility.RebindSafe"/>. The variable-X mv-sweep batch
-///   has joined: <see cref="SteelHellkiteFactory"/>'s "{X}: Destroy each nonland
+///   has joined: Steel Hellkite's "{X}: Destroy each nonland
 ///   permanent with mv X whose controller was dealt combat damage by this
 ///   creature this turn" now keys its combat-victim tracker by the
 ///   damage-SOURCE permanent and reads its victim set + X off the live

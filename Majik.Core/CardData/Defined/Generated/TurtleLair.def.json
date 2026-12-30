@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "TurtleLair", "name": "Turtle Lair",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "spendOnly": {
+          "spells": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Ninja"},
+            "right": {"$type": "Subtype", "value": "Turtle"},
+            "usesAnd": false
+          },
+          "words": "cast a Ninja or Turtle spell"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": ["CannotBeBlocked"]
+        },
+        "targets": [{
+          "description": "target Ninja or Turtle",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Ninja"},
+            {"$type": "HasCardSubtype", "subtype": "Turtle"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

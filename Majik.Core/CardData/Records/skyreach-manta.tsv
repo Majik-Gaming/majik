@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skyreach Manta	hash	60be22a23bcf0c8d	
+Skyreach Manta	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Fish 0/0
+Skyreach Manta	1	family:sunburst(1)	Sunburst
+Skyreach Manta	2	family:combat-keyword(flying)	Flying

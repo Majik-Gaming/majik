@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nomad Stadium	hash	071e00a8d03401bc	
+Nomad Stadium	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Nomad Stadium	1	family:tap-for-mana-and-damage(W;1)	{T}: Add {W}. This land deals 1 damage to you.
+Nomad Stadium	2	family:simple-activation(gain-life;Threshold — {W}%2C {T}%2C Sacrifice this land: You gain 4 life. Activate only if there are seven or more cards in your graveyard.)	Threshold — {W}, {T}, Sacrifice this land: You gain 4 life. Activate only if there are seven or more cards in your graveyard.

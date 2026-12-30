@@ -298,14 +298,28 @@ internal static class ManaRead
     internal static void ValidateTapCount(QuantityDef amount)
     {
         if (amount is not QuantityDef.OpponentsAttackedThisTurn && GreatestControlledCommanderValue(amount) is null
-            && GreatestEntrantPower(amount) is null)
+            && GreatestEntrantPower(amount) is null && BattlefieldCount(amount) is null)
             throw new InvalidOperationException("Counted tap mana requires a supported quantity that is stable during payment or has a projected read.");
     }
 
-    internal static CountedTapAmount CountedTapOutput(QuantityDef amount, ManaColor type)
+    /// <summary>The permanents <paramref name="amount"/> counts, or null when it is no count of the battlefield.</summary>
+    internal static ZoneSelector? BattlefieldCount(QuantityDef amount) =>
+        amount is QuantityDef.InView { Expression: Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group } }
+            ? group : null;
+
+    internal static CountedTapAmount CountedTapOutput(Permanent source, QuantityDef amount, ManaColor type)
     {
         if (((Quantity?)GreatestControlledCommanderValue(amount) ?? GreatestEntrantPower(amount)) is { } greatest)
             return new(null, greatest, type);
+
+        if (BattlefieldCount(amount) is { } group)
+        {
+            // CR 605.3b, 608.2h: counted as the ability resolves, after its costs. A payment that sacrifices or taps one of
+            // the counted permanents first sees what is left.
+            var read = new ManaRead<ManaCost>(ManaReadFrom.Battlefield, state => Counted(source, group, type, state),
+                boardSelection: (ViewSelector)Selector.Permanents(group.Filter), inputs: InputsOf(group.Filter));
+            return new(_ => read.Live(), null, type, read.Live);
+        }
 
         // CR 508.6, 800.4i, 605.3b. Payment neither declares attackers nor erases earlier attacks.
         var last = ManaCost.Zero;
@@ -318,6 +332,21 @@ internal static class ManaRead
             if (cached.TotalValue == count) return cached;
             return last = count == 0 ? ManaCost.Zero : ManaCost.OfType(type, count);
         }
+    }
+
+    private static ManaCost Counted(Permanent source, ZoneSelector group, ManaColor type, ManaPaymentState? after)
+    {
+        // A preview of a card outside the battlefield uses its owner (CR 109.5: on it, "you" is its controller).
+        var you = source.Controller ?? source.Owner;
+        if (you is null) return ManaCost.Zero;
+        var scope = new LiveScope(source, you, source.ActiveEffects);
+        var count = 0;
+        foreach (var player in scope.Players)
+            foreach (var card in player.Zones.Battlefield.CardsView)
+                if (card is Card { IsPresentOnBattlefield: true } candidate && after?.Unavailable.Contains(card) != true
+                    && LiveDefinition.Matches(group.Filter, scope, candidate))
+                    count++;
+        return count == 0 ? ManaCost.Zero : ManaCost.OfType(type, count);
     }
 
     private static Quantity.GreatestManaValueOf? GreatestControlledCommanderValue(QuantityDef amount) =>
@@ -376,7 +405,7 @@ internal sealed record PostCostManaOutput(Permanent Source, ObjectFilter Filter,
 }
 
 internal readonly record struct CountedTapAmount(Func<Player, ManaCost>? Fixed,
-    Quantity? Greatest, ManaColor Type);
+    Quantity? Greatest, ManaColor Type, Func<ManaCost>? Preview = null);
 
 /// <summary>CR 202.3, 605.3b, 608.2h, 903.3. Read the current mana value of each
 /// selected commander permanent. Its designation survives a copy or face-down effect.</summary>

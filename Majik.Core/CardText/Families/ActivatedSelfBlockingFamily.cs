@@ -22,7 +22,7 @@ public sealed class ActivatedSelfBlockingFamily : INodeFamily<EffectDef.BlockCap
         line.EndsWith(": " + Subject + Effect + ".", StringComparison.Ordinal);
 
     public EffectDef.BlockCapacityThisTurn? Read(Phrase phrase, IGrammar grammar) =>
-        phrase.Text == Subject + Effect ? new(new Affected.ThisObject(Subject), 1) : null;
+        SliceInfo.Sentence(phrase.Text) == Subject + Effect ? new(new Affected.ThisObject(Subject), 1) : null;
 
     public string Render(EffectDef.BlockCapacityThisTurn node, IRenderer renderer) =>
         node is { Who: Affected.ThisObject { PrintedReference: Subject }, Additional: 1 }

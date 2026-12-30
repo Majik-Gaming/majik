@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///
 /// Composes three already-supported idioms:
 /// - <c>{T}: Add {C}</c> vanilla <see cref="ManaAbility"/> (same {C} posture
-///   as <see cref="AetherHubFactory"/> — CR 107.4c, modeled as +1 generic).
+///   as Aether Hub — CR 107.4c, modeled as +1 generic).
 /// - The Evolving Wilds tutor-onto-battlefield-tapped idiom
 ///   (<c>EvolvingWilds</c>) narrowed to basic Forest / Island /
 ///   Mountain (CR 205.4a — Basic supertype + one of those land subtypes).

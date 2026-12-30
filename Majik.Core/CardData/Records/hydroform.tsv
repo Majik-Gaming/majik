@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hydroform	hash	6a0ac2c9b8a30327	
+Hydroform	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Instant
+Hydroform	1	family:spell-instruction(animate-permanent;target land becomes a 3/3 Elemental creature with flying until end of turn. It's still a land)	Target land becomes a 3/3 Elemental creature with flying until end of turn. It's still a land.

@@ -1,15 +1,12 @@
 Adriana, Captain of the Guard: line 2
 Akki Drillmaster: line 1
 All Is Dust: line 1
-Anurid Swarmsnapper: line 2
 Arena of Glory: line 1
 Arena of Glory: line 3
 Atog: line 1
 Aurelia, the Warleader: line 2
 Aven Trooper: line 2
 Badgermole Cub: line 1
-Barbarian Ring: line 1
-Barbarian Ring: line 2
 Bloodthrone Vampire: line 1
 Boa Constrictor: line 1
 Bound in Gold: line 2
@@ -39,7 +36,6 @@ Cynical Loner: line 2
 Dauntless Bodyguard: line 1
 Dauntless Bodyguard: line 2
 Defense Grid: line 1
-Delighted Halfling: line 2
 Demilich: line 1
 Demilich: line 2
 Demilich: line 3
@@ -55,21 +51,15 @@ Drogskol Reinforcements: line 3
 Dross Hopper: line 1
 Eidolon of the Great Revel: line 1
 Endurance: line 3
-Engineered Explosives: line 2
 Eye of Ugin: line 2
 Faerie Mastermind: line 3
 Faerie Mastermind: line 4
 False Dawn: line 1
-Fatal Push: line 1
-Fatal Push: line 2
 Field of the Dead: line 3
 Fledgling Imp: line 1
 Fury: line 2
-Gilded Goose: line 3
-Gilded Goose: line 4
 Gingerbread Cabin: line 1
 Gingerbread Cabin: line 2
-Giver of Runes: line 1
 Glory to the Empire!: line 1
 Glory to the Empire!: line 2
 Glorybringer: line 1
@@ -83,7 +73,6 @@ Harbinger of the Seas: line 1
 Heartfire Hero: line 1
 Heartfire Hero: line 2
 Heritage Reclamation: line 1
-Hired Claw: line 2
 Hostile Investigator: line 1
 Hostile Investigator: line 2
 Hulking Raptor: line 2
@@ -111,36 +100,28 @@ Leyline of the Guildpact: line 1
 Leyline of the Guildpact: line 2
 Leyline of the Guildpact: line 3
 Lightning Rift: line 1
-Liquimetal Coating: line 1
-Llanowar Loamspeaker: line 2
 Lotus Cobra: line 1
 Lunar Convocation: line 1
 Lunar Convocation: line 2
 Lunar Convocation: line 3
 Magmatic Channeler: line 1
 Magmatic Channeler: line 2
-Magus of the Coffers: line 1
 Magus of the Moon: line 1
 Mana Vapors: line 1
 Marauding Mako: line 1
 Market Festival: line 2
 Megatog: line 1
 Misstep: line 1
-Mother of Runes: line 1
-Mounted Archers: line 2
 Orcish Bowmasters: line 2
 Outcaster Greenblade: line 1
 Outcaster Greenblade: line 2
 Overabundance: line 1
-Pernicious Deed: line 1
 Pithing Needle: line 1
 Pithing Needle: line 2
 Plague Engineer: line 2
 Plague Engineer: line 3
 Pyroblast: line 1
 Rancor: line 3
-Ratchet Bomb: line 1
-Ratchet Bomb: line 2
 Reality Smasher: line 2
 Relentless Hunter: line 1
 Relic of Progenitus: line 1
@@ -162,7 +143,6 @@ Soul-Guide Lantern: line 2
 Splinter Twin: line 2
 Spreading Seas: line 3
 Spymaster's Vault: line 3
-Steel Hellkite: line 3
 Stormbreath Dragon: line 1
 Stormbreath Dragon: line 2
 Stormbreath Dragon: line 3

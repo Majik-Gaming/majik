@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MoonlitStrider", "name": "Moonlit Strider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+        "effect": {"$type": "GainChosenProtection", "who": {"$type": "Target", "slot": 0}, "choice": "Color"},
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "Keyword", "name": "Soulshift", "value": 3}
+    ]
+  }]}
+}

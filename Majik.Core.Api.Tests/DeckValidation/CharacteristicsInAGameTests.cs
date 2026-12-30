@@ -351,7 +351,9 @@ public sealed partial class CharacteristicsInAGameTests
             card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} copied nothing and has toughness 0 (CR 704.5f)");
         }
         else if (printed.XSymbols == 0 && printed.Toughness == 0 && asEntered is { Toughness: <= 0 }
-            && (NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities.OfType<OwnEntryCountersDef>().Any() == true
+            && (NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities.Any(ability =>
+                    // CR 702.44a: sunburst gives nothing for a cost paid with no coloured mana.
+                    ability is OwnEntryCountersDef or AbilityDef.Keyword { Name: "Sunburst" }) == true
                 || Repo.GetByName(printed.Name)?.OracleText?.Contains(" enters with ", StringComparison.Ordinal) != true))
         {
             Matches(asEntered, printed, stackX: null, where: "on the battlefield");
@@ -836,6 +838,7 @@ public sealed partial class CharacteristicsInAGameTests
         // Equip reminder text does not make a target for a spell with Convoke (CR 702.51a).
         var rulesText = System.Text.RegularExpressions.Regex.Replace(text, @"\([^)]*\)", "");
         var fodder = rulesText.Contains("target creature you control", StringComparison.OrdinalIgnoreCase)
+            || rulesText.Contains("Target artifact or creature you control", StringComparison.Ordinal)
             || costs.Length == 0 && text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
             || text.Contains("Enchant creature you control", StringComparison.Ordinal) || combat
             ? new[] { "Memnite" }

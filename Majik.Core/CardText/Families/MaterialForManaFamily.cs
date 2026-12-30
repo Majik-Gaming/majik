@@ -19,14 +19,14 @@ public sealed class MaterialForManaFamily : WholeLineFamily, IAbilitySourceWrite
     {
         if (!text.StartsWith("Tap ", StringComparison.Ordinal) && !text.StartsWith("Sacrifice ", StringComparison.Ordinal)
             && !text.StartsWith("{T}, ", StringComparison.Ordinal)) return null;
-        return FixedManaActivation.Read(text, card) is { MaterialCost: not null }
+        return FixedManaActivation.Read(text, card) is { MaterialCost: CostDef.Sacrifice or CostDef.TapPermanents, Limit: null }
             ? new LineReading(Name, text.Replace(",", "%2C", StringComparison.Ordinal)) : null;
     }
 
     private static FixedManaActivation? ActivationOf(LineReading reading) =>
         reading is { Self: null, Rest: null }
             && FixedManaActivation.Read(reading.Parameters.Replace("%2C", ",", StringComparison.Ordinal), null)
-                is { MaterialCost: not null } activation ? activation : null;
+                is { MaterialCost: CostDef.Sacrifice or CostDef.TapPermanents, Limit: null } activation ? activation : null;
 
     protected override string? PrintLine(LineReading reading) => ActivationOf(reading)?.Print();
 
@@ -35,7 +35,8 @@ public sealed class MaterialForManaFamily : WholeLineFamily, IAbilitySourceWrite
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not TapManaDef { MaterialCost: { } material } mana) return null;
+        if (ability is not TapManaDef { MaterialCost: (CostDef.Sacrifice or CostDef.TapPermanents) and { } material, Rider: null, SpendOnly: null } mana)
+            return null;
         var activation = new FixedManaActivation(FixedManaActivation.OutputOf(mana), mana.Price?.Cost, mana.Tap,
             mana.SacrificeSelf ? "this permanent" : null, mana.OnceEachTurn, material);
         if (activation.Print() is not { } printed || FixedManaActivation.Read(printed, null) is not { } roundTrip

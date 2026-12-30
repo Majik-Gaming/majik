@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
@@ -20,6 +21,7 @@ namespace Majik.Core.Api.Tests;
 /// creatures that print the line, and the two restricted lines it lowers with
 /// their spend sentence (CR 106.6).
 /// </summary>
+[OwnCardRows("paying life for mana: down to zero, when life cannot be lost, on copies and under another controller")]
 public sealed class LifeManaLinesInAGameTests
 {
     /// <summary>Name, colour, and the sacrifice abilities the card is built

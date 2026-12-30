@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skarrg Guildmage	hash	c030ba9e80cbf2b9	
+Skarrg Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Creature — Human Shaman 2/2
+Skarrg Guildmage	1	family:pump-activation(group;{R}{G}: Creatures you control gain trample until end of turn.)	{R}{G}: Creatures you control gain trample until end of turn.
+Skarrg Guildmage	2	family:simple-activation(animate-permanent;{1}{R}{G}: Target land you control becomes a 4/4 Elemental creature until end of turn. It's still a land.)	{1}{R}{G}: Target land you control becomes a 4/4 Elemental creature until end of turn. It's still a land.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Emerge Unscathed	hash	da1f74e24da24e37	
+Emerge Unscathed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Emerge Unscathed	1	family:spell-instruction(chosen-protection;target creature you control gains protection from the color of your choice until end of turn)	Target creature you control gains protection from the color of your choice until end of turn.
+Emerge Unscathed	2	family:rebound(1)	Rebound

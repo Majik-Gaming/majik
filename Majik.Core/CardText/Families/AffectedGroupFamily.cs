@@ -215,7 +215,11 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     private const string NoneHistoric = "that aren't " + HistoricNoun.Word;
 
     private static readonly System.Text.RegularExpressions.Regex ManaValueWords = new(
-        @"^(?<group>.+) with mana value (?<n>X|\d+) or (?<way>less|greater)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        @"^(?<group>.+) with mana value (?:(?<n>X|\d+) or (?<way>less|greater)|(?<x>X)|equal to the number of (?<counter>[a-z]+) counters on (?<self>this [a-z]+))$",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // CR 120.3, 510.2: the players the turn's record says the source dealt combat damage.
+    private const string DealtCombatDamage = " whose controller was dealt combat damage by this creature this turn";
 
     // "artifacts and enchantments", "artifacts, creatures, and lands": bare type nouns, all plural or all singular.
     private const string ListNoun = "(?:artifact|creature|enchantment|land|planeswalker)";
@@ -230,21 +234,21 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     /// exactly these words, so no word of them is dropped or widened. This is its own reader: the group of
     /// <see cref="Read"/> is what other families claim lines by.
     /// </summary>
-    internal static Affected.Each? ReadSweepGroup(string text, Majik.Core.CardData.CardEntity? card = null)
+    /// <param name="activated">Whether the words are of an activation, which alone reads "mana value X", "mana value equal to
+    /// the number of charge counters on this artifact" and the players its source dealt combat damage.</param>
+    internal static Affected.Each? ReadSweepGroup(string text, Majik.Core.CardData.CardEntity? card = null, bool activated = false)
     {
         var words = text.Split(' ');
         if (words is not [var head, ..] || head is not ("all" or "each")) return null;
         var each = head == "each";
         var rest = text.Length > head.Length ? text[(head.Length + 1)..] : "";
+        var damaged = activated && rest.EndsWith(DealtCombatDamage, StringComparison.Ordinal);
+        if (damaged) rest = rest[..^DealtCombatDamage.Length];
         ManaValueBound? manaValue = null;
         if (ManaValueWords.Match(rest) is { Success: true } bounded)
         {
-            var n = bounded.Groups["n"].Value;
-            QuantityDef value;
-            if (n == "X") value = QuantityDef.AnnouncedX;
-            else if (Number(n) is { } printed) value = QuantityDef.Of(printed);
-            else return null;
-            manaValue = new ManaValueBound(value, AtLeast: bounded.Groups["way"].Value == "greater");
+            if (Bound(bounded) is not { } bound || bound.Exactly && !activated) return null;
+            manaValue = bound;
             rest = bounded.Groups["group"].Value;
         }
 
@@ -252,18 +256,45 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (other) rest = rest["other ".Length..];
         if (SweepGroup(rest, each, new Phrase(rest, card)) is not { } filter) return null;
         if (other) filter &= ObjectFilter.Other;
-        var group = new Affected.Each(Selector.Permanents(filter), distributive: each) { ManaValue = manaValue };
+        if (damaged) filter &= ObjectFilter.ControllerDealtCombatDamageBySource;
+        var group = new Affected.Each(Selector.Permanents(filter), distributive: each,
+            sourceReference: damaged ? "this creature" : null) { ManaValue = manaValue };
         return PrintSweepGroup(group) == text ? group : null;
+    }
+
+    private static ManaValueBound? Bound(System.Text.RegularExpressions.Match words)
+    {
+        if (words.Groups["x"].Success) return new(QuantityDef.AnnouncedX, AtLeast: false) { Exactly = true };
+        if (words.Groups["counter"].Success)
+            return CounterWords.Of(words.Groups["counter"].Value) is { Kind: CounterWordKind.Marker } marker
+                ? new(new QuantityDef.SourceCounters(marker.Counter, words.Groups["self"].Value), AtLeast: false) { Exactly = true }
+                : null;
+        var n = words.Groups["n"].Value;
+        QuantityDef? value = n == "X" ? QuantityDef.AnnouncedX : Number(n) is { } printed ? QuantityDef.Of(printed) : null;
+        return value is null ? null : new(value, AtLeast: words.Groups["way"].Value == "greater");
+    }
+
+    private static string? BoundWords(ManaValueBound bound)
+    {
+        if (bound.Value is QuantityDef.SourceCounters counted)
+            return bound.Exactly && CounterWords.Of(counted.Counter) is { Kind: CounterWordKind.Marker } marker
+                ? $" with mana value equal to the number of {marker.Word} counters on {counted.PrintedReference}" : null;
+        var n = bound.Value == QuantityDef.AnnouncedX ? "X" : bound.Value.Printed is >= 0 and var printed
+            ? printed.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        if (n is null) return null;
+        return bound.Exactly
+            ? n == "X" ? " with mana value X" : null
+            : $" with mana value {n} or {(bound.AtLeast ? "greater" : "less")}";
     }
 
     /// <summary>The group of "destroy [words]" or "exile [words]" as one instruction of an ability (CR 608.2c): a
     /// <see cref="ReadSweepGroup"/> group of the instruction reader's proved wordings. Opponent-controlled groups
     /// are read by the whole spell family. A bound of X needs an announced value.</summary>
-    internal static Affected.Each? ReadInstructionGroup(string words, Majik.Core.CardData.CardEntity? card) =>
-        ReadSweepGroup(words, card) is { } group && PrintInstructionGroup(group) == words ? group : null;
+    internal static Affected.Each? ReadInstructionGroup(string words, Majik.Core.CardData.CardEntity? card, bool activated = false) =>
+        ReadSweepGroup(words, card, activated) is { } group && PrintInstructionGroup(group, activated) == words ? group : null;
 
-    internal static string? PrintInstructionGroup(Affected.Each group) =>
-        group.ManaValue?.Value != QuantityDef.AnnouncedX && PrintSweepGroup(group) is { } words
+    internal static string? PrintInstructionGroup(Affected.Each group, bool activated = false) =>
+        (activated || group.ManaValue?.Value != QuantityDef.AnnouncedX) && PrintSweepGroup(group) is { } words
             && !words.Contains(ControllerPhrase.OpposingPlural, StringComparison.Ordinal) ? words : null;
 
     private const string OnTheBattlefield = " on the battlefield";
@@ -385,14 +416,14 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (group.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } selector) return null;
         var terms = Terms(selector.Filter).ToList();
         var other = terms.Remove(ObjectFilter.Other);
+        var damaged = terms.Remove(ObjectFilter.ControllerDealtCombatDamageBySource);
         var bound = "";
         if (group.ManaValue is { } manaValue)
         {
-            var n = manaValue.Value == QuantityDef.AnnouncedX ? "X" : manaValue.Value.Printed is >= 0 and var printed
-                ? printed.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
-            if (n is null) return null;
-            bound = $" with mana value {n} or {(manaValue.AtLeast ? "greater" : "less")}";
+            if (BoundWords(manaValue) is not { } clause) return null;
+            bound = clause;
         }
+        if (damaged) bound += DealtCombatDamage;
         try
         {
             var words = Phrased(terms, group.Distributive, whole: true, sweep: true);

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sliver Hive	hash	7bc2aab280758ccc	
+Sliver Hive	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Sliver Hive	1	family:tap-for-mana(C)	{T}: Add {C}.
+Sliver Hive	2	family:pay-and-tap-for-mana(;any color;tap;;cast a Sliver spell)	{T}: Add one mana of any color. Spend this mana only to cast a Sliver spell.
+Sliver Hive	3	family:simple-activation(creature-token;{5}%2C {T}: Create a 1/1 colorless Sliver creature token. Activate only if you control a Sliver.)	{5}, {T}: Create a 1/1 colorless Sliver creature token. Activate only if you control a Sliver.

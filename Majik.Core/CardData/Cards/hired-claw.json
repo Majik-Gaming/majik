@@ -1,9 +1,0 @@
-{
-  "name": "Hired Claw",
-  "types": ["Creature"],
-  "subtypes": ["Lizard", "Mercenary"],
-  "manaCost": "{R}",
-  "power": 1,
-  "toughness": 2,
-  "abilities": []
-}

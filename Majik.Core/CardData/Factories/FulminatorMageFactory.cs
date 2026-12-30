@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 ///   A <see cref="TargetRequest"/> declares a 1..1 "target nonbasic land"
 ///   slot so the activating player's agent picks a nonbasic land at
 ///   activation time (CR 602.2b). The self-sacrifice is performed inline
-///   by the effect closure (mirrors <see cref="WastelandFactory"/>'s
+///   by the effect closure (mirrors Wasteland's
 ///   sac-self-then-destroy posture — <see cref="AdditionalCost.Sacrifice"/>'s
 ///   Pay() is still a no-op stub, so we route the move through the
 ///   resolution body). The resolution effect filters out non-land,
@@ -136,7 +136,7 @@ public static class FulminatorMageFactory
     /// <summary>
     /// Move the destroyed target <paramref name="card"/> from the
     /// battlefield to its owner's graveyard. Mirrors the destroy
-    /// primitive used by <see cref="WastelandFactory"/> / Boseiju's
+    /// primitive used by Wasteland / Boseiju's
     /// channel and the destroy-land spell templates.
     /// </summary>
     private static async ValueTask DestroyToOwnersGraveyardAsync(ICard card, ResolutionContext rc)

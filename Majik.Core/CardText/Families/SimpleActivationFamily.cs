@@ -38,7 +38,11 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             new(Scenario.Replacement, "CR 614.1: no rule or counter replaces a restriction on an untap step",
                 SimpleInstructionRows.HoldTarget),
             new(Scenario.Replacement, "CR 611.1, 614.1: the change is continuous.", TurnChangeActivationRow.Partition),
-            new(Scenario.Replacement, "CR 611.2a, 614.1: a combat restriction is continuous.", "restrict-combat")],
+            new(Scenario.Replacement, "CR 611.2a, 614.1: a combat restriction is continuous.", "restrict-combat"),
+            new(Scenario.Replacement, "CR 611.2a, 614.1: a blocking permission is continuous.", SimpleInstructionRows.AdditionalBlock),
+            new(Scenario.Replacement, "CR 613.1f, 614.1: a granted ability is a continuous effect.", "chosen-protection"),
+            new(Scenario.Replacement, "CR 613.1d, 614.1: a gained type is a continuous effect.", "gain-type"),
+            new(Scenario.Replacement, "CR 613.1d, 614.1: an animation is a continuous effect.", "animate-permanent")],
     };
 
     private protected override bool Candidate(string line) => SimpleInstructionRows.MayHold(line)
@@ -85,7 +89,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         var words = SliceInfo.Lower(phrase.Text);
         return (EffectDef?)HandEntryEndStepWords.Read(words)
             ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with
-                { Text = words, AsStep = true, ReadsTokenBatchAmount = TokenBatchCount.Starts(words) });
+                { Text = words, AsStep = true, ReadsTokenBatchAmount = TokenBatchCount.Starts(words), ActivatedBounds = true });
     }
 
     private protected override string? PrintInstruction(EffectDef effect, IRenderer renderer) =>
@@ -95,8 +99,11 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override bool Accepts(ActivatedAbilityDef frame)
     {
         if (SimpleInstructionRows.Of(frame) is not { } row) return Exposed(frame) is not null;
+        var sweepsByX = frame.Effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;
+        // CR 107.3a: an X of the cost is the X the instruction reads, and the other way round.
         if (frame.Costs.Any(PaysTokenBatchX)
-            && (row.Partition != SimpleInstructionRows.CreatureToken || !frame.Effect.ReadsAnnouncedX)) return false;
+            ? !(sweepsByX || row.Partition == SimpleInstructionRows.CreatureToken && frame.Effect.ReadsAnnouncedX)
+            : sweepsByX) return false;
         if (row.Partition == SimpleInstructionRows.NextCastCopy)
             return frame.Timing == TimingDef.AnyTime && frame.CostsLess is null
                 && frame.Costs.All(cost => cost is CostDef.Mana or CostDef.TapSelf or CostDef.RemoveCounters)

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "UntaidakeTheCloudKeeper", "name": "Untaidake, the Cloud Keeper",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Legendary"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{C}{C}"],
+        "spendOnly": {
+          "spells": {"$type": "Supertype", "value": "Legendary"},
+          "words": "cast legendary spells"
+        },
+        "materialCost": {"$type": "Life", "amount": 2}
+      }
+    ]
+  }]}
+}

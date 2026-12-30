@@ -506,7 +506,7 @@ public sealed class FixedManaOutputGames
     [InlineData("{U}, {T}: Add {C}{C}{C}. Activate only as a sorcery.")]
     [InlineData("{1}: Add one mana of any color. Activate only once each turn. Draw a card.")]
     [InlineData("{T}, Sacrifice this creature: Add {B}{B}. Target player draws a card.")]
-    [InlineData("{R}, Sacrifice this creature: Add {R}{R}{R}. Spend this mana only to cast creature spells.")]
+    [InlineData("{R}, Sacrifice this creature: Add {R}{R}{R}. Spend this mana only to activate abilities.")]
     [InlineData("{1}: Add {X}.")]
     [InlineData("{1}: Add {R/G}.")]
     [InlineData("{T}, Sacrifice another creature: Add {B}.")]

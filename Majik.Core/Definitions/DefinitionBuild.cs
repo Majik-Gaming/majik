@@ -264,6 +264,11 @@ public static class DefinitionBuild
                 case AbilityDef.Keyword keyword when BloodthirstReplacement.IsKeyword(keyword.Name) && card is Permanent:
                     if (markers) frames.Add(BloodthirstReplacement.Marker(card, owner, keyword.Value));
                     break;
+                // CR 702.44a, 614.1c: sunburst's own replacement; the marker tells a payment and a bot's X that colours count.
+                case AbilityDef.Keyword { Name: Keywords.SunburstFactory.Keyword, Value: null } keyword when card is Permanent:
+                    if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner));
+                    frames.Replace(Keywords.SunburstFactory.Replacement(card));
+                    break;
                 // A numbered keyword read from its markers, one for each instance (CR 702.164b).
                 case AbilityDef.Keyword { Value: > 0 } keyword when KeywordMarkers.IsNumbered(keyword.Name) && card is Permanent:
                     if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
