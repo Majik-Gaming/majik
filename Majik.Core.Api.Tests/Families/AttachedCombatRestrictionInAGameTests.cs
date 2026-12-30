@@ -77,7 +77,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
 
     private const string EnchantForest = "Enchant Forest";
 
-    private static bool EnchantsALand(CardEntity card) => NamedCardFactory.DefinitionOf(card.Name) is not null
+    internal static bool EnchantsALand(CardEntity card) => NamedCardFactory.DefinitionOf(card.Name) is not null
         && PrintedLines.Of(card).Any(line => line.Text is "Enchant land" or EnchantForest);
 
     [Theory]
