@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ScavengingOoze", "name": "Scavenging Ooze",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Ooze"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G}"}],
+      "effect": {"$type": "ExileTargetThenByType", "slot": 0, "type": "Creature",
+        "ifType": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PutCounters",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          }},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]}
+      },
+      "targets": [{
+        "description": "target card from a graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+      }]
+    }]
+  }]}
+}

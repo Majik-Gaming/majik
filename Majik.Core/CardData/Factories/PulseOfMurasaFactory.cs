@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///   condition.
 ///
 /// No new engine mechanic is required: the target shape mirrors
-/// <see cref="ClingToDustFactory"/>'s "target card in a graveyard" request
+/// Cling to Dust's "target card in a graveyard" request
 /// (any graveyard, resolver-driven), the return-to-hand resolution mirrors
 /// <see cref="BalaGedRecoveryFactory.ResolveReturnToHand"/>, and the lifegain
 /// is a direct <see cref="Player.GainLife(int)"/> call.

@@ -1409,6 +1409,9 @@ public partial class Card : ICard
     /// </summary>
     public Majik.Core.CardData.EscapeDescriptor? PrintedEscape { get; private set; }
 
+    /// <summary>A definition card's printed escape, which its definition records (CR 702.138a).</summary>
+    internal void SetPrintedEscape(Majik.Core.CardData.EscapeDescriptor escape) => PrintedEscape = escape;
+
     public void SetPrintedCastCosts(
         ValueObjects.ManaCost? kicker, Majik.Core.CardData.EvokeDescriptor? evoke, ValueObjects.ManaCost? spectacle = null,
         Majik.Core.CardData.EscapeDescriptor? escape = null)
@@ -1838,7 +1841,7 @@ public partial class Card : ICard
     /// other cards from your graveyard.'"). The
     /// <see cref="Majik.Core.Players.Agents.EscapeAltCostProbe.DefaultLookup"/>
     /// consults this field so a granted escape surfaces to the bot's
-    /// alt-cost enumeration alongside the printed-escape ship list.
+    /// alt-cost enumeration alongside a printed escape.
     /// </summary>
     public ValueObjects.ManaCost? RuntimeEscapeCost =>
         RuntimeEscapeExileCount is null ? null : ManaCostValue;

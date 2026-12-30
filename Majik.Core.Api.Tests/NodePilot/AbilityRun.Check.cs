@@ -90,10 +90,11 @@ public sealed partial class AbilityRun
     }
 
     private static IEnumerable<string?> ReferencesOf(ActivatedAbilityDef tree) =>
-        PilotReadings.Nodes(tree).Where(n => n is CostDef.SacrificeSelf or Affected.ThisObject or Affected.AttachedHost or DurationDef.Conditional)
+        PilotReadings.Nodes(tree).Where(n => n is CostDef.SacrificeSelf or CostDef.ExileSelf or Affected.ThisObject or Affected.AttachedHost or DurationDef.Conditional)
             .Select(n => n switch
             {
                 CostDef.SacrificeSelf cost => cost.PrintedReference,
+                CostDef.ExileSelf cost => cost.PrintedReference,
                 Affected.ThisObject subject => subject.PrintedReference,
                 Affected.AttachedHost attached => attached.Attachment + (attached.AnyPermanent ? " permanent" : " creature"),
                 DurationDef.Conditional duration => duration.SourceWords,
@@ -118,6 +119,9 @@ public sealed partial class AbilityRun
                 case CostDef.SacrificeSelf:
                     Source.Zone.Should().Be(Gone, "the source is sacrificed as a cost (CR 701.21a)");
                     break;
+                case CostDef.ExileSelf:
+                    Source.Zone.Should().Be(ZoneType.Exile, "the source is exiled as a cost (CR 118.3, 406.1)");
+                    break;
                 case CostDef.Sacrifice sacrifice:
                 {
                     if (_cardName is null)
@@ -128,7 +132,7 @@ public sealed partial class AbilityRun
                     sacrificed[0].Object.Zone.Should().Be(Gone);
                     foreach (var (miss, _) in _misses)
                         miss.Zone.Should().Be(ZoneType.Battlefield, $"{miss.Name} is not what the cost names: it is not sacrificed");
-                    if (!_costs.Any(c => c.Cost is CostDef.SacrificeSelf) && Variant != Variant.SourceLeaves)
+                    if (!_costs.Any(c => c.Cost is CostDef.SacrificeSelf or CostDef.ExileSelf) && Variant != Variant.SourceLeaves)
                         Source.Zone.Should().Be(ZoneType.Battlefield, "a cost that says another permanent does not take the source");
                     break;
                 }
@@ -213,7 +217,7 @@ public sealed partial class AbilityRun
 
         // Nothing leaves but what was paid, what the scenario took and a creature whose toughness is 0 (CR 704.5f).
         var paid = _sacrificeMatches.Values.SelectMany(m => m).Select(m => m.Object).Where(o => o.Zone != ZoneType.Battlefield).ToHashSet();
-        if (_costs.Any(c => c.Cost is CostDef.SacrificeSelf)) paid.Add(Source);
+        if (_costs.Any(c => c.Cost is CostDef.SacrificeSelf or CostDef.ExileSelf)) paid.Add(Source);
         foreach (var o in Universe.Select(u => u.Object).Where(o => checkDeaths && !_left.Contains(o) && !paid.Contains(o)))
         {
             var dies = o.IsEffectivelyCreature() && _before[o].Toughness + deltas.GetValueOrDefault(o).Toughness <= 0;
