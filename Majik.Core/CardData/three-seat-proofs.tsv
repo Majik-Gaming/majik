@@ -133,6 +133,7 @@ Canopy Surge	2	each player	KickedAmountCardTests.TheSweepDamagesAllThreePlayers	
 Captivating Unicorn	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Constellation — Whenever an enchantment you control enters, tap target creature an opponent controls.
 Careless Celebrant	1	an opponent	SourceDamageThreeSeatTests.TheCelebrantsDeathDamagesACreatureOfTheThirdSeat	When this creature dies, it deals 2 damage to target creature or planeswalker an opponent controls.
 Cast Out	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
+Castigate	1	target opponent	ThreeSeatTargetOpponentTests.ARevealSpell_ExilesACardFromTheTargetedOpponentsHand	Target opponent reveals their hand. You choose a nonland card from it and exile that card.
 Cauldron Familiar	1	each opponent	ThreeSeatEachOpponentTests.WhenItEnters_EachOpponentLosesLife	When this creature enters, each opponent loses 1 life and you gain 1 life.
 Cauldron of Essence	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.
 Caustic Hound	1	each player	ThreeSeatLifeRecipientTests.DeathChangesEachPlayersLife	When this creature dies, each player loses 4 life.
@@ -386,7 +387,7 @@ Hammerhead Shark	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTh
 Hammerhead Tyrant	2	an opponent	TriggeringSpellManaValueTargetsTests.HammerheadTyrantAtThreeSeatsOffersEitherOpponentAndReturnsToTheOwner	Whenever you cast a spell, return up to one target nonland permanent an opponent controls with mana value less than or equal to that spell's mana value to its owner's hand.
 Hampering Snare	1	an opponent	-	Creatures your opponents control get -2/-0 until end of turn.
 Harbinger of the Tides	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, you may return target tapped creature an opponent controls to its owner's hand.
-Harsh Scrutiny	1	target opponent	-	Target opponent reveals their hand. You choose a creature card from it. That player discards that card. Scry 1.
+Harsh Scrutiny	1	target opponent	ThreeSeatTargetOpponentTests.ADiscardSpell_TakesACardFromTheTargetedOpponentsHand	Target opponent reveals their hand. You choose a creature card from it. That player discards that card. Scry 1.
 Haunted Library	1	an opponent	ThreeSeatMayPayTests.HauntedLibrary_SeesEitherOpponentsCreatureDie	Whenever a creature an opponent controls dies, you may pay {1}. If you do, create a 1/1 white Spirit creature token with flying.
 Haunter of Nightveil	1	an opponent	StaticClauseThreeSeatTests.TheReductionFollowsTheControllersOpponents	Creatures your opponents control get -1/-0.
 Havoc	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a white spell, they lose 2 life.
@@ -430,7 +431,7 @@ Inferno Jet	1	target opponent	ThreeSeatDamageSpellTests.InfernoJet_DamagesTheTar
 Insight	1	an opponent	DrawAndCycleTriggerThreeSeatTests.EachOpponentsSpellOfTheColorDrawsOnce	Whenever an opponent casts a green spell, you draw a card.
 Inspired Sphinx	2	an opponent	ReleaseOpponentCountThreeSeatTests.TheSphinxDrawsForOpponentsStillInTheGame	When this creature enters, draw cards equal to the number of opponents you have.
 Interstellar Effigy	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, return target creature an opponent controls to its owner's hand.
-Intimidation Tactics	1	target opponent	-	Target opponent reveals their hand. You choose an artifact or creature card from it. Exile that card.
+Intimidation Tactics	1	target opponent	ThreeSeatTargetOpponentTests.ARevealSpell_ExilesACardFromTheTargetedOpponentsHand	Target opponent reveals their hand. You choose an artifact or creature card from it. Exile that card.
 Into the Flood Maw	2	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Return target creature an opponent controls to its owner's hand. If the gift was promised, instead return target nonland permanent an opponent controls to its owner's hand.
 Into the Story	1	an opponent	ReleaseOpponentCountThreeSeatTests.EitherOpponentsSeventhCardReducesThePrice	This spell costs {3} less to cast if an opponent has seven or more cards in their graveyard.
 Intruding Soulrager	2	each opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{T}, Sacrifice a Room: This creature deals 2 damage to each opponent. Draw a card.
@@ -610,6 +611,7 @@ Orcish Bowmasters	2	an opponent	ThreeSeatAnOpponentTests.OrcishBowmasters_Shoots
 Orgg	2	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsUntappedPermanent_StopsTheAttackOnThatPlayerOnly	This creature can't attack if defending player controls an untapped creature with power 3 or greater.
 Orzhov Guildmage	2	each player	ThreeSeatLifeRecipientTests.AnActivationChangesEachPlayersLife	{2}{B}: Each player loses 1 life.
 Ossuary Rats	1	an opponent	ThreeSeatCountedDamageTests.EnteringCanDamageTheThirdSeatsCreature	When this creature enters, it deals X damage to target creature or planeswalker an opponent controls, where X is the number of creature cards in your graveyard.
+Ostracize	1	target opponent	ThreeSeatTargetOpponentTests.ADiscardSpell_TakesACardFromTheTargetedOpponentsHand	Target opponent reveals their hand. You choose a creature card from it. That player discards that card.
 Own the Day	1	each opponent	OwnTheDayThreeSeatTests.OpponentsAttackedInDifferentCombatsBothDiscountTheNextSpell	Battlefront — This spell costs {1} less to cast for each opponent you attacked this turn.
 Pactdoll Terror	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsBothOpponents	Whenever this creature or another artifact you control enters, each opponent loses 1 life and you gain 1 life.
 Painful Quandary	1	an opponent	ThreeSeatAnOpponentTests.PainfulQuandary_CostsWhicheverOpponentCast	Whenever an opponent casts a spell, that player loses 5 life unless they discard a card.

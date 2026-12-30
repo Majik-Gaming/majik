@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unmask	hash	30ee99b944c89440	
+Unmask	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Unmask	1	family:alternative-cast-price(You may exile a black card from your hand rather than pay this spell's mana cost.)	You may exile a black card from your hand rather than pay this spell's mana cost.
+Unmask	2	family:spell-instruction(revealed-hand;target player reveals their hand. You choose a nonland card from it. That player discards that card)	Target player reveals their hand. You choose a nonland card from it. That player discards that card.

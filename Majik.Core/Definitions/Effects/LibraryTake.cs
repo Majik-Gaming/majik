@@ -30,6 +30,8 @@ public sealed record LibraryTakeProbe(Player Controller, ICard Source, int X, Ga
     /// <summary>The types of the cards a graveyard exile would count for the instruction being judged (CR 608.2h).</summary>
     internal ReadOnlyMemory<uint> ExiledGraveyardTypes { get; init; }
 
+    internal int ExpectedHandExiles { get; init; }
+
     // Every slot names the same players: an instruction here reads only players from a slot.
     private const int Slots = 4;
 
@@ -41,7 +43,7 @@ public sealed record LibraryTakeProbe(Player Controller, ICard Source, int X, Ga
             TriggeringAmount = TriggeringAmount,
             TriggeringCastManaSpent = TriggeringCastManaSpent,
             TriggeringPlayer = TriggeringPlayer,
-        }, Source).WithExiledGraveyard(ExiledGraveyardTypes);
+        }, Source).WithExiledGraveyard(ExiledGraveyardTypes).WithExiledFromHand(ExpectedHandExiles);
 }
 
 public abstract partial record EffectDef

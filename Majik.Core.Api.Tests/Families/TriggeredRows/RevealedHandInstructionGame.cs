@@ -22,16 +22,19 @@ internal sealed class RevealedHandInstructionGame : TriggerInstructionGame
         var target = Opponents(game, you)[0];
         for (var i = 0; i < 8; i++)
         {
-            game.Place(target, "Grizzly Bears", ZoneType.Hand);
+            game.Place(target, QualifiedCard(words), ZoneType.Hand);
             game.Script(you).QueueTargets([target]);
         }
         game.Place(target, "Island", ZoneType.Hand);
     }
 
+    private static string QualifiedCard(string words) => words.Contains("instant", StringComparison.Ordinal)
+        ? "Lightning Bolt" : "Grizzly Bears";
+
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var target = Opponents(game, you)[0];
-        var cards = target.Zones.Hand.GetCards().Where(card => card.Name == "Grizzly Bears").ToArray();
+        var cards = target.Zones.Hand.GetCards().Where(card => card.Name == QualifiedCard(words)).ToArray();
         var reveals = game.Record<CardRevealedEvent>();
         var exile = words.EndsWith("exile that card", StringComparison.Ordinal);
         return times =>

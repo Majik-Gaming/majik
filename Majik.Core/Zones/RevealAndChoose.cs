@@ -287,7 +287,7 @@ public static class RevealAndChoose
         IReadOnlyList<ICard> revealed,
         IReadOnlyList<ICard> eligible,
         bool optional,
-        string label, BotIntent intent = BotIntent.None)
+        string label)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         if (eligible.Count == 0) return null;
@@ -297,7 +297,7 @@ public static class RevealAndChoose
         if (decisions is null) return eligible[0];
         return await Majik.Core.Decisions.EffectQuestions.FromRevealedAsync(
                 decisions, (chooser ?? ctx.Controller ?? eligible[0].Owner)!, ctx.Game, revealed, eligible, optional,
-                label, ctx.Ct, intent)
+                label, ctx.Ct)
             .ConfigureAwait(false);
     }
 }

@@ -110,7 +110,7 @@ internal enum TriggerOffer
     CastSpellTypes = 2097152,
 
     /// <summary>The card object created by a discard (CR 400.7, 701.9a).</summary>
-    DiscardedCard = 1 << 31,
+    DiscardedCard = 1 << 28,
 }
 
 internal enum TriggerAmountKind : byte
@@ -139,6 +139,8 @@ internal abstract class TriggerEventRow : ITriggeredPartition
 
     /// <summary>Whether this event's row has proved the instruction.</summary>
     internal virtual bool AcceptsInstruction(EffectDef effect) => true;
+
+    internal virtual bool AcceptsControllerOnlyInstructions => true;
 
     /// <summary>No other reader of the family has this event: every frame whose effect is an instruction row's record is the
     /// product's, proved or not.</summary>
@@ -422,7 +424,7 @@ internal static class TriggerProduct
     {
         targets ??= [];
         var controllerOnly = then.UsesControllerAlone(effect);
-        if ((!controllerOnly && !on.AcceptsInstruction(effect)) || !then.Takes(effect, targets)
+        if (((!controllerOnly || !on.AcceptsControllerOnlyInstructions) && !on.AcceptsInstruction(effect)) || !then.Takes(effect, targets)
             || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect)) return false;
         var offers = OffersOf(on, trigger);
         if (condition is not null && Asks(on, trigger, condition))

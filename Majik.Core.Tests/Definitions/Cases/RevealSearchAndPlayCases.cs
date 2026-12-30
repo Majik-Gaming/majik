@@ -35,8 +35,3 @@ internal sealed class YouDiscardCardCase : RecordCase<TriggerDef.YouDiscardCard>
 {
     protected override TriggerDef.YouDiscardCard Make() => new();
 }
-
-internal sealed class YourSecondMainPhaseCase : RecordCase<TriggerDef.YourSecondMainPhase>
-{
-    protected override TriggerDef.YourSecondMainPhase Make() => new();
-}

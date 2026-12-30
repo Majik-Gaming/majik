@@ -210,6 +210,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (ProductLine(printed) is { } product)
+        {
+            var fixture = CardDefinition.Creature("Fixture Source", "", 2, 8);
+            if (frame is not null) fixture.WithAbility(frame);
+            var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice),
+                product.Event.SourceStartsIn);
+            return PlayProductLine(game, game.Alice, source, product, sourceLeaves);
+        }
         if (TriggeredLineFamily.Frame(printed) is { } growth && EntrantGrowthLineGame.Plays(growth))
             return EntrantGrowthLineGame.PlayFrame(game, growth, frame, doubled, sourceLeaves);
         var line = TriggeredLineProof.Line(printed);
@@ -280,6 +288,54 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         return words.EntersItself || TriggeredLineGames.EntryOf(words.Trigger)?.Another == true
             ? TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null, sourceLeaves)
             : TriggeredLineGames.Play(game, you, game.Bob, words, null, (Permanent)game.Place(you, card), sourceLeaves);
+    }
+
+    private sealed record ProductReading(TriggerEventGame Event, TriggerInstructionGame Instruction,
+        string Head, string Words, bool Tapped);
+
+    private static ProductReading? ProductLine(LineReading reading)
+    {
+        if (TriggeredLineFamily.Frame(reading) is not { } frame
+            || (frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain } or TriggerDef.LeavesSelf)
+                && frame.Effect is not EffectDef.ChooseFromRevealedHand)
+            || TriggerProduct.EventOf(frame.When) is not { } on || TriggerProduct.InstructionFor(frame) is not { } then)
+            return null;
+        var line = TriggeredLineProof.Line(reading);
+        var at = line.IndexOf(", ", StringComparison.Ordinal);
+        var head = line[..at].Replace("~", "this creature", StringComparison.Ordinal);
+        if (head.StartsWith("Survival — ", StringComparison.Ordinal)) head = head["Survival — ".Length..];
+        var @event = TriggerEventGame.All.Single(game => game.Id == on.Id);
+        if (!@event.Heads.Contains(head, StringComparer.Ordinal)) return null;
+        var words = line[(at + 2)..].TrimEnd('.');
+        var tapped = words.StartsWith("if ~ is tapped, ", StringComparison.Ordinal);
+        if (tapped) words = words["if ~ is tapped, ".Length..];
+        return new ProductReading(@event, TriggerInstructionGame.All.Single(game => game.Id == then.Id), head, words, tapped);
+    }
+
+    private static async Task PlayProductLine(TestGame game, Player you, Permanent source, ProductReading reading,
+        bool sourceLeaves = false, Func<Permanent>? enter = null)
+    {
+        var (on, then, head, words, tapped) = reading;
+        if (tapped) source.Tap();
+        if (words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
+            game.Script(you).QueueYesNo(true);
+        then.ArrangeFor(on, game, you, source, head, words);
+        Action<int> Watch()
+        {
+            if (sourceLeaves && !tapped && source.IsPresentOnBattlefield) game.Leave(source, ZoneType.Exile);
+            return then.WatchFor(on, game, you, source, head, words);
+        }
+
+        if (enter is null)
+            await on.Cause(game, you, source, head, Watch);
+        else
+        {
+            source = enter();
+            var check = Watch();
+            await game.ResolveAsync();
+            check(1);
+        }
+        await then.Finish(game, you);
     }
 
     private static LineReading[] PoolReadings()
@@ -381,6 +437,19 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     await new CounterThenCastInstructionGame().Play(game, at.You, at.Foe,
                         (Card)game.Place(at.You, card, ZoneType.Hand),
                         steal: at.Variant == Variant.ControlChange, copy: at.Variant == Variant.Copy);
+                    continue;
+                }
+                if (ProductLine(lines[i].Reading) is { } product)
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    if (product.Event.SourceStartsIn == ZoneType.Hand)
+                    {
+                        var entering = (Permanent)game.Place(at.Owner, card, ZoneType.Hand);
+                        await PlayProductLine(game, at.You, entering, product, enter: () => TriggeredLineProofTests.Entry(game, at, card));
+                    }
+                    else
+                        await PlayProductLine(game, at.You, at.Put(card), product);
                     continue;
                 }
                 var line = TriggeredLineProof.Line(lines[i].Reading);

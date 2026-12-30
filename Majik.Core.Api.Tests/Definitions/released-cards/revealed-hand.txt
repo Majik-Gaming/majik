@@ -1,0 +1,13 @@
+# Spells that reveal a hand and let you choose a card.
+Castigate
+Coercion
+Despise
+Distress
+Divest
+Duress
+Harsh Scrutiny
+Inquisition of Kozilek
+Intimidation Tactics
+Ostracize
+Thought Erasure
+Unmask

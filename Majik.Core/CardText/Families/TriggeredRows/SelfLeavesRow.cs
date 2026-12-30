@@ -8,6 +8,8 @@ internal sealed class SelfLeavesRow : TriggerEventRow
     internal override string Id => "self-leaves";
     internal override bool LooksBack => true;
     internal override bool ReservesRecords => true;
+    internal override bool AcceptsControllerOnlyInstructions => false;
+    internal override bool AcceptsInstruction(EffectDef effect) => effect is EffectDef.PlayersDraw { Who: Drawers.Target };
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.NewToken | TriggerOffer.Source | TriggerOffer.Once;
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.LeavesSelf;
 }

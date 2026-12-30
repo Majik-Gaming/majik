@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Zones;
@@ -16,6 +17,20 @@ public abstract partial record EffectDef
     public sealed record ChooseNameThenExile(int Slot, int? AtMost, EffectDef? Then = null) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.HandHate;
+        internal override TriggerOffer EventAmountNeeds => Then?.EventAmountNeeds ?? TriggerOffer.None;
+
+        public override bool TakesLife() => Then?.TakesLife() == true;
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player) =>
+            Then?.LifeChange(Supposing(probe), player) ?? 0;
+
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Then?.CardsTakenFromLibrary(Supposing(probe), player) ?? 0;
+
+        // The name and picks are made on resolution. The hand size is a public upper bound on the follow-up.
+        private LibraryTakeProbe Supposing(LibraryTakeProbe probe) => probe.Targeted is [{ HasLost: false } target, ..]
+            ? probe with { ExpectedHandExiles = Math.Min(target.Zones.Hand.Count, AtMost ?? int.MaxValue) }
+            : probe;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {

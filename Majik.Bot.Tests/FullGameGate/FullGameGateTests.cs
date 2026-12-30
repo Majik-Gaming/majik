@@ -121,6 +121,13 @@ public class FullGameGateTests
     }
 
     [Fact]
+    public async Task EldraziMirrorWalkingBallistaActivationsResolveWithAnEffect()
+    {
+        var result = await PlayAsync(new GateGame("EldraziTron", "EldraziTron", 1));
+        result.NoChange.Should().NotContainKey("NoChange|Activation|Walking Ballista");
+    }
+
+    [Fact]
     public async Task DomainZooUsesTribalFlamesAgainstYawg()
     {
         var game = new GateGame("Yawg", "DomainZoo", 0);

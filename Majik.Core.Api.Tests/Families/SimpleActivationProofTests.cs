@@ -121,6 +121,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "gain-type")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.AdditionalBlock)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "exile-top-choose-play")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "named-exile-search")]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -532,6 +534,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "gain-type")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = SimpleInstructionRows.AdditionalBlock)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "exile-top-choose-play")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "named-exile-search")]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 

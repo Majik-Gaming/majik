@@ -13,9 +13,7 @@ internal sealed class YouDiscardCardEventGame : TriggerEventGame
     internal override IReadOnlyList<string> Heads => ["Whenever you discard a card"];
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        words.StartsWith("discard ", StringComparison.Ordinal) || words.StartsWith("you discard ", StringComparison.Ordinal)
-            || then is DrawDiscardReflexiveInstructionGame
-            ? "CR 603.2c, 701.9a: discarding again can fire the same source." : null;
+        then is PermitDiscardedPlayInstructionGame ? null : "Only the discarded-card permission has a proof for this event.";
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {

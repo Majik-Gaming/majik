@@ -257,11 +257,11 @@ public sealed class HandBuiltLinesInAGameTests
         t.AddMana(t.Alice, "2");
         t.Script(t.Alice).QueueCardName("Lightning Bolt");
         // The one in hand first, then three of the graveyard: the fifth and the library's stay.
-        t.Script(t.Alice).QueueFromPile(cards => held);
+        t.Script(t.Alice).QueueLibraryPick(cards => cards.Single(card => card == held));
         for (var i = 1; i < 4; i++)
         {
             var next = graveyard[i];
-            t.Script(t.Alice).QueueFromPile(cards => next);
+            t.Script(t.Alice).QueueLibraryPick(cards => cards.Single(card => card == next));
         }
 
         (await t.ActivateAsync(t.Alice, Ability(brain, 0), t.Bob)).Should().BeTrue();

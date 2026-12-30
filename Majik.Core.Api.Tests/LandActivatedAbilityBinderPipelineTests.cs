@@ -826,14 +826,14 @@ public class LandActivatedAbilityBinderPipelineTests
     }
 
     // ======================================================================
-    // CHANNEL cost-reduction rider — Boseiju, Who Endures (CR 118.9)
+    // CHANNEL cost-reduction rider — Channel Search Fixture (CR 118.9)
     // "This ability costs {1} less to activate for each legendary creature you
     // control." Channel binds in prod (BindChannel: ManaCostCost +
     // DiscardSelfCost); the rider makes the mana cost a self-reducing
     // DynamicGenericReductionManaCost. This is the deferral being paid down.
     // ======================================================================
 
-    private const string BoseijuWhoEnduresOracle =
+    private const string ChannelSearchOracle =
         "{T}: Add {G}.\n" +
         "Channel — {1}{G}, Discard this card: Destroy target artifact, enchantment, " +
         "or nonbasic land an opponent controls. That player may search their library " +
@@ -841,12 +841,12 @@ public class LandActivatedAbilityBinderPipelineTests
         "This ability costs {1} less to activate for each legendary creature you control.";
 
     [Fact]
-    public void Prod_BoseijuWhoEndures_ChannelBindsDynamicCostReduction()
+    public void Prod_ChannelSearchBindsDynamicCostReduction()
     {
         var repo = new FakeCardRepo();
-        repo.Add("Boseiju, Who Endures", "Legendary Land",
-            oracleText: BoseijuWhoEnduresOracle, colors: "G");
-        var land = new Land("Boseiju, Who Endures", new[] { CardSupertype.Legendary }, null);
+        repo.Add("Channel Search Fixture", "Legendary Land",
+            oracleText: ChannelSearchOracle, colors: "G");
+        var land = new Land("Channel Search Fixture", new[] { CardSupertype.Legendary }, null);
 
         var (facade, live) = BuildThroughProd(land, repo);
         var alice = facade.Alice;
@@ -880,7 +880,7 @@ public class LandActivatedAbilityBinderPipelineTests
     }
 
     // ======================================================================
-    // 13b. CHANNEL "may search" follow-up — Boseiju, Who Endures
+    // 13b. CHANNEL "may search" follow-up — Channel Search Fixture
     // "Destroy target … nonbasic land an opponent controls. THAT PLAYER may
     // search their library for a land card with a basic land type, put it onto
     // the battlefield, then shuffle." (CR 701.19a / 701.20a). The optional
@@ -890,12 +890,12 @@ public class LandActivatedAbilityBinderPipelineTests
     // ======================================================================
 
     [Fact]
-    public async Task Prod_BoseijuWhoEndures_Channel_DestroyedControllerMaySearchBasicLandType_Accept()
+    public async Task Prod_ChannelSearch_DestroyedControllerMaySearchBasicLandType_Accept()
     {
         var repo = new FakeCardRepo();
-        repo.Add("Boseiju, Who Endures", "Legendary Land",
-            oracleText: BoseijuWhoEnduresOracle, colors: "G");
-        var land = new Land("Boseiju, Who Endures", new[] { CardSupertype.Legendary }, null);
+        repo.Add("Channel Search Fixture", "Legendary Land",
+            oracleText: ChannelSearchOracle, colors: "G");
+        var land = new Land("Channel Search Fixture", new[] { CardSupertype.Legendary }, null);
 
         var (facade, live) = BuildThroughProd(land, repo);
         OnBattlefield(facade, land);
@@ -940,12 +940,12 @@ public class LandActivatedAbilityBinderPipelineTests
     }
 
     [Fact]
-    public async Task Prod_BoseijuWhoEndures_Channel_DestroyedControllerDeclinesSearch_NoFetch()
+    public async Task Prod_ChannelSearch_DestroyedControllerDeclinesSearch_NoFetch()
     {
         var repo = new FakeCardRepo();
-        repo.Add("Boseiju, Who Endures", "Legendary Land",
-            oracleText: BoseijuWhoEnduresOracle, colors: "G");
-        var land = new Land("Boseiju, Who Endures", new[] { CardSupertype.Legendary }, null);
+        repo.Add("Channel Search Fixture", "Legendary Land",
+            oracleText: ChannelSearchOracle, colors: "G");
+        var land = new Land("Channel Search Fixture", new[] { CardSupertype.Legendary }, null);
 
         var (facade, live) = BuildThroughProd(land, repo);
         OnBattlefield(facade, land);

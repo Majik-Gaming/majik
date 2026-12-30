@@ -1869,7 +1869,6 @@ public static partial class PartialTemplateBinds
         [@"Galvanize"] = new(4232, @"If you've drawn two or more cards this turn, ~ deals 5 damage to that creature instead."),
         [@"Grisly Salvage"] = new(4230, @"creature or land"),
         [@"Hallowed Moonlight"] = new(4231, @"Until end of turn, if a creature would enter and it wasn't cast, exile it instead."),
-        [@"Harsh Scrutiny"] = new(4043, @"Scry 1."),
         [@"Highway Robbery"] = new(4237, @"You may discard a card or sacrifice a land. If you do,"),
         [@"Igneous Inspiration"] = new(4237, @"Learn."),
         [@"Incinerate"] = new(4237, @"A creature dealt damage this way can't be regenerated this turn."),

@@ -1,3 +1,5 @@
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.CardText;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Events;
@@ -44,6 +46,7 @@ public sealed class NamedExileSearchInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    [ProvesFamily("line.simple-activation", Scenario.Replacement, Partition = "named-exile-search")]
     public async Task TheStoneBrain_ChoosesAtMostFourAndOnlyDrawsForHandCardsThatReachedExile(int seats)
     {
         using var minimum = TestGame.AtLeastSeats(seats);

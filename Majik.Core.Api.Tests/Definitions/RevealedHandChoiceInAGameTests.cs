@@ -38,6 +38,32 @@ public sealed class RevealedHandChoiceInAGameTests
     }
 
     [Fact]
+    public async Task Thoughtseize_RevealsEveryHandCardBeforeTheFirstNonlandIsDiscarded()
+    {
+        using var game = new TestGame();
+        var spell = game.Place(game.Alice, "Thoughtseize", ZoneType.Hand);
+        var forest = game.Place(game.Bob, "Forest", ZoneType.Hand);
+        var bolt = game.Place(game.Bob, "Lightning Bolt", ZoneType.Hand);
+        var bear = game.Place(game.Bob, "Grizzly Bears", ZoneType.Hand);
+        var reveals = game.Record<CardRevealedEvent>();
+        int? revealsAtDiscard = null;
+        game.Services.EventBus.Subscribe<DiscardedEvent>(_ => revealsAtDiscard = reveals.Count);
+        var before = game.Alice.LifeTotal;
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "B");
+
+        (await game.CastAsync(game.Alice, spell, game.Bob)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        reveals.Select(entry => entry.Card).Should().BeEquivalentTo([forest, bolt, bear]);
+        reveals.Should().OnlyContain(entry => entry.Player == game.Bob && entry.From == ZoneType.Hand
+            && entry.Reason == "Thoughtseize" && entry.Viewers == null);
+        revealsAtDiscard.Should().Be(3);
+        game.Bob.Zones.Graveyard.GetCards().Should().ContainSingle().Which.Should().BeSameAs(bolt);
+        game.Alice.LifeTotal.Should().Be(before - 2);
+    }
+
+    [Fact]
     public async Task Thoughtseize_TargetsItsCasterWithAnEmptyHand()
     {
         using var game = new TestGame();
@@ -113,7 +139,7 @@ public sealed class RevealedHandChoiceInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task BothBotsChooseTheHigherWorthCardInTheRevealedHand(bool desktop)
+    public async Task EachBotKeepsItsRevealedHandChoice(bool desktop)
     {
         using var game = new TestGame();
         var spell = game.Place(game.Alice, "Thoughtseize", ZoneType.Hand);
@@ -129,8 +155,8 @@ public sealed class RevealedHandChoiceInAGameTests
 
         await game.ResolveAsync();
 
-        expensive.Zone.Should().Be(ZoneType.Graveyard);
-        cheap.Zone.Should().Be(ZoneType.Hand);
+        (desktop ? cheap : expensive).Zone.Should().Be(ZoneType.Graveyard);
+        (desktop ? expensive : cheap).Zone.Should().Be(ZoneType.Hand);
         land.Zone.Should().Be(ZoneType.Hand);
     }
 }

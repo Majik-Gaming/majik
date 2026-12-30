@@ -81,7 +81,8 @@ public class EffectContext
             : Derive(_resolution, DiscoveredManaValue, Votes, ChosenPlayer, RevealedTopCards, types);
 
     internal EffectContext WithExiledFromHand(int count) =>
-        Derive(_resolution, DiscoveredManaValue, Votes, ChosenPlayer, RevealedTopCards, ExiledGraveyardTypes, count);
+        count == ExiledFromHand ? this
+            : Derive(_resolution, DiscoveredManaValue, Votes, ChosenPlayer, RevealedTopCards, ExiledGraveyardTypes, count);
 
     /// <summary>This context reading <paramref name="resolution"/>, keeping what an earlier instruction fixed.</summary>
     private EffectContext With(ResolutionContext resolution) =>

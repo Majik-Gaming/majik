@@ -45,13 +45,10 @@ internal sealed class RevealedHandSpellRow : SpellInstructionRow
                 Joins: [EffectDef.StepJoin.Sentence], Subjects.Count: 0,
                 Steps: [EffectDef.ChooseFromRevealedHand { Slot: 0 } first, var next],
             } || RevealedHandWords.Write(first, target) is not { } head) return null;
-        return next switch
-        {
-            EffectDef.LoseLife { Who: LifeLosers.You, They: false, Amount: QuantityDef.Fixed { Value: var life } }
-                => head + Life + DefinitionLiterals.Number(life) + " life",
-            EffectDef.LibraryLook { Operation: LibraryOperation.Scry, Count: QuantityDef.Fixed { Value: var scry } }
-                => head + Scry + DefinitionLiterals.Number(scry),
-            _ => null,
-        };
+        if (next is EffectDef.LoseLife { Who: LifeLosers.You, They: false, Amount: QuantityDef.Fixed { Value: var life } })
+            return head + Life + DefinitionLiterals.Number(life) + " life";
+        if (next is EffectDef.LibraryLook { Operation: LibraryOperation.Scry, Count: QuantityDef.Fixed { Value: var scry } })
+            return head + Scry + DefinitionLiterals.Number(scry);
+        return null;
     }
 }

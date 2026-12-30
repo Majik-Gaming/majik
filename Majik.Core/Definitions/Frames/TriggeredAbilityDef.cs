@@ -135,6 +135,8 @@ public abstract partial record TriggerDef : IDefinitionData
     {
         internal override string Words => "leaves the battlefield";
 
+        internal override Referent Referent => Referent.DepartedSource;
+
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisLeavesTheBattlefield.Leaves;
     }
 
@@ -654,7 +656,8 @@ public abstract partial record TriggerDef : IDefinitionData
     {
         internal override string Words => $"beginning of your {Step}";
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnStepBegin(builtFor, Step);
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Step == StepStateType.PostCombatMain
+            ? Triggers.OnSecondMainBegin(builtFor) : Triggers.OnStepBegin(builtFor, Step);
     }
 
     /// <summary>CR 505.1, 505.1a. One firing for each main phase the controller begins.</summary>

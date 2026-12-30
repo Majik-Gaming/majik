@@ -20,6 +20,7 @@ internal sealed class RevealedHandSpellGame : BoardSpellGame
     internal override string Row => Partition;
     internal override string Words => SampleWords;
     internal override bool SharesItsBoardWithMutants => true;
+    internal override bool TargetsAnOpponent(string words) => words.StartsWith("target opponent", StringComparison.Ordinal);
 
     internal override IEnumerable<string> OtherWords =>
     [
@@ -34,6 +35,7 @@ internal sealed class RevealedHandSpellGame : BoardSpellGame
         {
             _ when words.Contains("noncreature, nonland", StringComparison.Ordinal) => ("Lightning Bolt", "Counterspell", "Grizzly Bears"),
             _ when words.Contains("with mana value 3 or less", StringComparison.Ordinal) => ("Jace Beleren", "Lightning Bolt", "Hill Giant"),
+            _ when words.Contains("with mana value 4 or greater", StringComparison.Ordinal) => ("Hill Giant", "Wrath of God", "Grizzly Bears"),
             _ when words.Contains("with mana value 3 or greater", StringComparison.Ordinal) => ("Hill Giant", "Wrath of God", "Grizzly Bears"),
             _ when words.Contains("instant or sorcery", StringComparison.Ordinal) => ("Lightning Bolt", "Wrath of God", "Grizzly Bears"),
             _ when words.Contains("artifact or creature", StringComparison.Ordinal) => ("Grizzly Bears", "Sol Ring", "Lightning Bolt"),
@@ -71,7 +73,7 @@ internal sealed class RevealedHandSpellGame : BoardSpellGame
             || discard && pick.card.Zone == ZoneType.Graveyard)), string.Join(",", chosen.Select(_ => true)))
         {
             Chosen = [foe],
-            Named = words.StartsWith("target opponent", StringComparison.Ordinal)
+            Named = TargetsAnOpponent(words)
                 ? [.. game.Players.Where(player => player != casters[0])] : [.. game.Players],
             Then = () =>
             {
@@ -90,6 +92,7 @@ internal sealed class RevealedHandSpellGame : BoardSpellGame
     }
 }
 
+[Trait("Category", "Guard")]
 public sealed class RevealedHandSpellProofTests(ITestOutputHelper output)
 {
     private const string Family = "line." + InstructionSpellFamily.FamilyName;

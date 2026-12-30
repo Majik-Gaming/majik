@@ -63,7 +63,7 @@ internal abstract class BoardSpellGame : SpellRowGame
     internal abstract string Words { get; }
 
     /// <summary>Whether the row's spell chooses an opponent of its controller.</summary>
-    internal virtual bool TargetsAnOpponent => false;
+    internal virtual bool TargetsAnOpponent(string words) => false;
 
     /// <summary>Whether the family's proof arranges the board before the spell is cast, so that a mutant plays on the
     /// board of the original. A row whose game needs that says so in its own class.</summary>
@@ -237,7 +237,7 @@ internal abstract class BoardSpellGame : SpellRowGame
         if (variant == Variant.Copy) casters = destroysThenShrinks ? [you] : [owner, you];
         if (stormCopies > 0) casters = Enumerable.Repeat(caster, 1 + stormCopies).ToArray();
         // CR 608.2b: a copy that keeps "target opponent" on its own controller does nothing at all, on every line.
-        if (lines.Any(line => line.Game.TargetsAnOpponent))
+        if (lines.Any(line => line.Game.TargetsAnOpponent(line.Words)))
             casters = [.. casters.Where(c => !ReferenceEquals(c, foe))];
         // CR 707.10, 608.2b: the copy returns every shared target. The original cannot offer
         // a free cast. Return the original caster's cards so the copier has just its own hand.

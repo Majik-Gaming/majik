@@ -42,7 +42,7 @@ public abstract partial record EffectDef
                 .ToDictionary(card => (ICard)card, card => card.Ref);
             var action = To == HandCardGoes.Discard ? "discard" : "exile";
             var pick = await RevealAndChoose.ChooseAmongRevealedAsync(resolution, context.Controller, hand,
-                candidates.Keys.ToArray(), optional: false, $"{context.SourceName}: choose a card to {action}", Intent)
+                candidates.Keys.ToArray(), optional: false, $"{context.SourceName}: choose a card to {action}")
                 .ConfigureAwait(false);
             resolution.Ct.ThrowIfCancellationRequested();
             // CR 400.7, 800.4a. A choice applies to the same card in the same player's hand.

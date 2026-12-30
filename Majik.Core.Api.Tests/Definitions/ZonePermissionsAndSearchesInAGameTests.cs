@@ -1,4 +1,7 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.CardText;
+using Majik.Core.Effects;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Events;
@@ -49,6 +52,38 @@ public sealed class ZonePermissionsAndSearchesInAGameTests
         await game.BeginStepAsync(StepStateType.Cleanup);
         chosen.RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
         chosen.RuntimeExileCastAllowedCaster.Should().BeNull();
+    }
+
+    [Fact]
+    [ProvesFamily("line.simple-activation", Scenario.Replacement, Partition = "exile-top-choose-play")]
+    public async Task Channeler_OnlyOffersCardsActuallyExiled()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Magmatic Channeler");
+        source.ClearSummoningSickness();
+        game.Place(game.Alice, "Shock", ZoneType.Hand);
+        var redirected = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var eligible = game.Place(game.Alice, "Mountain", ZoneType.Library);
+        game.Services.Replacements.Register(new KeepOutOfExile(redirected));
+        game.Script(game.Alice).QueueLibraryPick(options => options.Should().ContainSingle().Which);
+
+        (await game.ActivateAsync(game.Alice, source.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
+
+        redirected.Zone.Should().Be(ZoneType.Graveyard);
+        redirected.RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
+        eligible.Zone.Should().Be(ZoneType.Exile);
+        eligible.RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(game.Alice);
+    }
+
+    private sealed class KeepOutOfExile(ICard card) : IReplacementEffect<ZoneMoveIntent>
+    {
+        public bool OneShot => true;
+        public object Tag => this;
+        public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
+            intent.Card == card && intent.FromZone == ZoneType.Library && intent.ToZone == ZoneType.Exile;
+        public ZoneMoveIntent Replace(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
+            intent with { ToZone = ZoneType.Graveyard };
     }
 
     [Theory]

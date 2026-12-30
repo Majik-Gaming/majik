@@ -103,7 +103,6 @@ Coalition Relic	TriggerManager	Factory:owner/name/args	-	-
 Coldsteel Heart	ReplacementBus	Factory:owner/name/args	-	-
 Conduit of Ruin	TriggerManager	Factory:owner/name/args	-	-
 Conspiracy Theorist	TriggerManager	Factory:owner/name/args	-	-
-Containment Construct	TriggerManager	Factory:owner/name/args	-	-
 Conversion	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
 Conversion	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
 Coruscation Mage	TriggerManager	Factory:owner/name/args	-	-
@@ -640,8 +639,6 @@ The Wandering Emperor	ZoneService	Factory:owner/name/args	-	-
 Thieves' Guild Enforcer	Players	Factory:effects	-	-
 Thieves' Guild Enforcer	TriggerManager	Factory:effects	-	-
 Thopter Foundry	ZoneService	Factory:owner/name/args	-	-
-Thought-Knot Seer	TriggerManager	Factory:owner/name/args	AzoriusBlink | EldraziTron	-
-Thought-Knot Seer	ZoneService	Factory:owner/name/args	AzoriusBlink | EldraziTron	-
 Thragtusk	TriggerManager	Factory:owner/name/args	-	-
 Thragtusk	ZoneService	Factory:owner/name/args	-	-
 Thundertrap Trainer	TriggerManager	Factory:owner/name/args	AzoriusLotusBelcher	-
