@@ -1,7 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -180,6 +179,11 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         return end < noun.Length ? description : $"{description[..end]}s{description[end..]}";
     }
 
+    private static string Number(int count) => count switch
+    {
+        2 => "two", 3 => "three", 4 => "four", 5 => "five", _ => $"{count}",
+    };
+
     // Everything up to the reveal: whether to search and what was found. Null when the search was not made and
     // there is nothing left to do.
     private async ValueTask<(List<ICard> Found, bool SearchesLibrary, ResolutionContext Context)?> ChooseAsync(
@@ -194,8 +198,8 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
                 ? $"put {(Count == 1 ? "it" : "them")} into your hand"
                 : $"put {(Count == 1 ? "it" : "them")} onto the battlefield{tapped}";
             var sought = Count == 1
-                ? $"{LineText.Article(Description)} {Description}"
-                : $"up to {LineText.NumberWord(Count) ?? $"{Count}"} {Cards(Description)}";
+                ? $"{("aeiouAEIOU".Contains(Description[0]) ? "an" : "a")} {Description}"
+                : $"up to {Number(Count)} {Cards(Description)}";
             var yes = await Majik.Core.Decisions.EffectQuestions.MayAsync(
                     decisions, searcher, ctx.Game, $"Search your library for {sought} and {put}?",
                     IntoHand ? BotIntent.Tutor : BotIntent.Ramp, sourceName, ctx.Ct)
