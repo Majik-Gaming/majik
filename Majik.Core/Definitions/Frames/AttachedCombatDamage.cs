@@ -44,6 +44,12 @@ public abstract partial record TriggerDef
 
         internal override string Words => AttachedCombatDamageTriggerFamily.WordsOf(this);
 
+        // CR 301.5f, 303.4m: the attached creature deals the damage named by this instruction.
+        internal override Referent ReferentInInstruction(string words) =>
+            words.Contains("that much damage to ", StringComparison.Ordinal)
+            && words.EndsWith(" that player controls", StringComparison.Ordinal)
+            ? Referent.TriggeringPermanent : Referent;
+
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Damage == DealtDamage.Combat
             ? new EventTriggerCondition<CombatDamageDealtEvent>((hit, ability) => Hits(hit, ability, builtFor))
             : new EventTriggerCondition<DamageDealtEvent>((hit, ability) => Hits(hit, ability, builtFor));

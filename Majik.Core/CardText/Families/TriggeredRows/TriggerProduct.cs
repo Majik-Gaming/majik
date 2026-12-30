@@ -408,11 +408,7 @@ internal static class TriggerProduct
     internal static Phrase EffectWords(string words, CardEntity? card, TriggerDef trigger)
     {
         var offers = OffersOf(trigger);
-        var referent = trigger is TriggerDef.AttachedCreatureHitsAPlayer
-            && words.Contains("that much damage to ", StringComparison.Ordinal)
-            && words.EndsWith(" that player controls", StringComparison.Ordinal)
-            ? Referent.TriggeringPermanent : trigger.Referent;
-        return new(words, card, referent)
+        return new(words, card, trigger.ReferentInInstruction(words))
         {
             EventAmount = words.Contains("that many", StringComparison.Ordinal)
                 || words.Contains("that much", StringComparison.Ordinal)
