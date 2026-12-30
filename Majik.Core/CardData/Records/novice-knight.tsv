@@ -1,0 +1,5 @@
+card	line	proved by	text
+Novice Knight	hash	b11a9b8516910e88	
+Novice Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Knight 2/3
+Novice Knight	1	family:combat-keyword(defender)	Defender
+Novice Knight	2	family:conditional-self-static(first;;#can attack as though it didn't have defender;this creature is enchanted or equipped;)	As long as this creature is enchanted or equipped, it can attack as though it didn't have defender.

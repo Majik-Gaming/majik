@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "HazyHomunculus", "name": "Hazy Homunculus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Homunculus", "Illusion"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "RuleEffects.BlockPairRule", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+        "other": {"$type": "ReadAs", "who": "DefendingPlayer",
+          "condition": {"$type": "YouControlOne", "matching": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "Not", "a": "IsTappedNow"}
+          ]}}
+        }
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

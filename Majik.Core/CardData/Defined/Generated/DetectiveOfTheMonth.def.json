@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "DetectiveOfTheMonth", "name": "Detective of the Month",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Detective"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Ascend"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Detective"},
+          "ControlledByYou",
+          {"$type": "SourceMatches", "condition": "YouHoldTheBlessing"}
+        ]}},
+        "changes": ["CantBeBlocked"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["White", "Blue"], "subtypes": ["Detective"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

@@ -143,6 +143,9 @@ internal static partial class LiveDefinition
         ObjectFilter.TurnCountAtLeast turn => liveOnlyConditions || staticPlayerFacts && turn.CanProject,
         ObjectFilter.PlayerCount count => staticPlayerFacts && !count.Condition.AsksTheEventObject,
         ObjectFilter.ControlsGreatest or ObjectFilter.LiveLifeGainedAtLeast => liveOnlyConditions,
+        ObjectFilter.ControlsMoreThanCombatOpponent or ObjectFilter.ControlsMostPermanents
+            or ObjectFilter.ControlsCreaturesOfOneType => inAttackRule,
+        ObjectFilter.DeclarationBattlefieldCount f => staticPlayerFacts && SupportsStatic(f.Matching),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
@@ -172,6 +175,7 @@ internal static partial class LiveDefinition
         ObjectFilter.YouControlOne f => ReadsDefendingPlayer(f.Matching),
         ObjectFilter.YouControlSeveral f => ReadsDefendingPlayer(f.Matching),
         ObjectFilter.AnyOnTheBattlefield f => ReadsDefendingPlayer(f.Matching),
+        ObjectFilter.ControlsMoreThanCombatOpponent => true,
         ObjectFilter.ReadAs f => f.Who == PlayerRef.DefendingPlayer || ReadsDefendingPlayer(f.Condition),
         _ => false,
     };
@@ -240,6 +244,15 @@ internal static partial class LiveDefinition
         ObjectFilter.YouDeclaredAtLeastAttackers f => scope.You is { Game: { } game } you
             && game.Services.TurnState.CreaturesDeclaredAsAttackersBy(you) >= f.AtLeast,
         ObjectFilter.AnyOnTheBattlefield f => AnyOnTheBattlefield(f.Matching, scope),
+        ObjectFilter.DeclarationBattlefieldCount f => Count((ZoneSelector)Selector.Permanents(f.Matching), scope) >= f.Minimum,
+        ObjectFilter.ControlsMoreThanCombatOpponent f => scope.You is { } ours
+            && (scope.CombatOpponent ?? scope.DefendingPlayer) is { } theirs
+            && scope.Effects is { } rules
+            && rules.DeclarationCount(ours, f.Type) > rules.DeclarationCount(theirs, f.Type),
+        ObjectFilter.ControlsMostPermanents f => scope.You is { } player && scope.Effects is { } rules
+            && rules.TiedForMostPermanents(player, f.Type),
+        ObjectFilter.ControlsCreaturesOfOneType f => scope.You is { } player && scope.Effects is { } rules
+            && rules.ControlsCreaturesOfOneType(player, f.Minimum),
         ObjectFilter.ReadAs f => Matches(f.Condition, scope with { You = PlayerFor(f.Who, scope) }, obj, counts),
         ObjectFilter.ExiledWithIt f => obj is Permanent holder && ExiledWithIt(holder, f.Card, scope, counts),
         ObjectFilter.IsAttachedToTheSource => obj is Permanent { AttachedTo: { } host } && ReferenceEquals(host, scope.Source),

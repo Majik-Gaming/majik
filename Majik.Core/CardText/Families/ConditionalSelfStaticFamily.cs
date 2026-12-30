@@ -127,8 +127,8 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
                 || ReadGrants(guard, grants) is not { } parts
                 || parts.Becomes is not null && (guard.Placement != StaticClause.Placement.First || !SaysItLosesOtherTypes(card, bare)))
                 continue;
-            var condition = ReadCondition(guard.Words, card);
-            if (condition is null || self == "it" && !condition.AsksTheSource
+            var condition = ReadCondition(guard.Words, card) ?? (parts.Combat.Length > 0 ? StaticClause.ReadDeclarationCounters(guard.Words, card) : null);
+            if (self == "it" && condition?.AsksTheSource != true && !IsRuleOnly(parts)
                 || guard.Placement != StaticClause.Placement.During && guard.Words.StartsWith("during ", StringComparison.Ordinal)) continue;
             var reading = Reading(parts, self) with { Rest = word };
             if (Print(parts, self, word) != bare || Frame(parts, card, condition) is null) continue;
@@ -282,13 +282,19 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     // The static ability of a reading, or null when its condition or its quote is not one the frame can carry.
     private static AbilityDef? Frame(LineReading reading, CardEntity? card)
     {
-        return Parse(reading.Parameters) is { } parts && ReadCondition(parts.Condition, card) is { } condition
-            ? Frame(parts, card, condition) : null;
+        return Parse(reading.Parameters) is { } parts ? Frame(parts, card, ReadCondition(parts.Condition, card)
+                ?? (parts.Combat.Length > 0 ? StaticClause.ReadDeclarationCounters(parts.Condition, card) : null)) : null;
     }
 
-    private static AbilityDef? Frame(Parts parts, CardEntity? card, ConditionDef condition)
+    private static bool IsRuleOnly(Parts parts) =>
+        parts.Combat.Length > 0 && parts.Size is null && parts.Keywords.IsEmpty && parts.Becomes is null && parts.Quote is null;
+
+    private static AbilityDef? Frame(Parts parts, CardEntity? card, ConditionDef? condition)
     {
-        if (FilterOf(condition, animates: parts.Becomes is not null) is not { } when) return null;
+        var filter = IsRuleOnly(parts)
+            ? StaticClause.ReadDeclarationCondition(parts.Condition, card)
+            : condition is null ? null : FilterOf(condition, animates: parts.Becomes is not null);
+        if (filter is not { } when) return null;
         List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k)))];
         if (parts.Quote is { } quote)
         {
@@ -410,7 +416,9 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         else if (rest.Count > 0) return null;
         if (combat is not null)
         {
-            var written = string.Join(", ", combat.Changes.Select(CombatSource));
+            var rules = combat.Changes.Select(rule => StaticClause.CombatSource(rule, writer)).ToArray();
+            if (rules.Any(rule => rule is null)) return null;
+            var written = string.Join(", ", rules);
             return AbilitySourceCall.Needing($"WithAbility(new RuleEffects.StaticCombatRule(Selector.SourceMatching({filter}),\n"
                 + $"            Seq.Of<RuleChange>({written}), Seq.Of<LayerPart>({string.Join(", ", lines)})))",
                 ["Majik.Core.Effects", "Majik.Core.Layers", "Majik.Core.Targeting", .. writer.Namespaces]);

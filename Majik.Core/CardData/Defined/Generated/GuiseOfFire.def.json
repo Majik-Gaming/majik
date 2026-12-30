@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "GuiseOfFire", "name": "Guise of Fire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["MustAttack"],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": 1, "toughness": -1}}]
+      }
+    ]
+  }]}
+}

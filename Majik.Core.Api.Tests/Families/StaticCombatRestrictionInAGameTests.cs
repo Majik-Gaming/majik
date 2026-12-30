@@ -33,6 +33,8 @@ public sealed class StaticCombatRestrictionInAGameTests
 
     internal static Task PlayClaimed(string name, Variant variant, bool omitLine = false)
     {
+        if (new StaticCombatRestrictionFamily().LinesOf(name).Any(line => StaticDeclarationGame.Owns(line.Reading)))
+            return StaticDeclarationGame.OnCard(name, variant, omitLine);
         if (name == "Bound in Gold")
             return DeckCardBehaviour.BoundInGoldInAGameTests.PlayRestriction(variant, omitLine);
         if (HasGroupAttack(name)) return GroupAttackRequirementCase.Play(name, variant, omitLine);
@@ -52,6 +54,8 @@ public sealed class StaticCombatRestrictionInAGameTests
 
     internal static bool Plays(CardEntity card, Majik.Core.CardText.PrintedLine line)
     {
+        if (new StaticCombatRestrictionFamily().Read(card, line) is { } reading && StaticDeclarationGame.Owns(reading))
+            return NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
         if (GroupAttackRequirementCase.On(card, line) is not null)
             return NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 

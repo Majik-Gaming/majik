@@ -30,7 +30,7 @@ public abstract partial record ObjectFilter
     internal sealed record TurnCountAtLeast(QuantityDef.TurnCount Count, int Minimum) : ObjectFilter
     {
         internal bool CanProject => Count is
-            { OtherColor: SpellColors.None, Fact: CardsDrawn or SpellsCast or InstantOrSorcerySpellsCast or NoncreatureSpellsCast };
+            { OtherColor: SpellColors.None, Fact: CardsDrawn or SpellsCast or InstantOrSorcerySpellsCast or NoncreatureSpellsCast or CreatureSpellsCast or HistoricSpellsCast };
 
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
@@ -42,6 +42,8 @@ public abstract partial record ObjectFilter
                 SpellsCast => player.SpellsCastThisTurn,
                 InstantOrSorcerySpellsCast => player.InstantOrSorcerySpellsCastThisTurn,
                 NoncreatureSpellsCast => player.NoncreatureSpellsCastThisTurn,
+                CreatureSpellsCast => player.SpellsCastThisTurn - player.NoncreatureSpellsCastThisTurn,
+                HistoricSpellsCast => player.HistoricSpellsCastThisTurn,
                 _ => throw new ArgumentOutOfRangeException(nameof(Count)),
             };
             return current >= Minimum;

@@ -196,13 +196,17 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         var (you, foe) = (table.You, table.Foe);
         var subjectWords = CombatRestrictionProof.Subject(reading);
         var costs = CombatRestrictionProof.Costs(reading);
-        var source = table.Arrive(name);
+        Permanent source;
         Permanent? host = null;
         if (subjectWords == "enchanted creature")
         {
             host = CombatRestrictionGames.Match(game, foe, subjectWords);
+            var original = table.Stage(name);
+            original.AttachTo(host);
+            source = variant == Variant.Plain ? original : table.TakeNow(original);
             source.AttachTo(host);
         }
+        else source = table.Arrive(name);
 
         source.ClearSummoningSickness();
         if (source.IsTapped) source.Untap();
@@ -244,6 +248,7 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         }
 
         Restricted(subject, false);
+        var couldAttack = BlockLegality.CanAttack(subject, out _, effects);
         ability.IsSorcerySpeed.Should().Be(CombatRestrictionProof.Rider(reading) is not null);
 
         // A short pool pays nothing and puts nothing on the stack (CR 602.2b, 601.2h).
@@ -287,6 +292,6 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
             CombatRestrictionGames.Offered(game, partner, subject).Should().BeFalse($"{name}: it can't be blocked (CR 509.1b)");
         if (expected.Contains(CombatRestriction.CannotBlock))
             CombatRestrictionGames.Offered(game, subject, partner).Should().BeFalse($"{name}: it can't block (CR 509.1b)");
-        BlockLegality.CanAttack(subject, out _, effects).Should().Be(!expected.Contains(CombatRestriction.CannotAttack), name);
+        BlockLegality.CanAttack(subject, out _, effects).Should().Be(couldAttack && !expected.Contains(CombatRestriction.CannotAttack), name);
     }
 }

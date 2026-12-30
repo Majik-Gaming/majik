@@ -745,7 +745,7 @@ internal static class LegacyBoard
             foreach (var card in payment.Unavailable)
                 if (player.Zones.Hand.CardsView.Contains(card)) hand--;
         return new BoardPlayerFacts(snapshot, hand, player.PoisonCounters, turn.CardsDrawnByPlayer(player),
-            turn.InstantOrSorcerySpellsCastByPlayer(player), turn.NoncreatureSpellsCastByPlayer(player));
+            turn.InstantOrSorcerySpellsCastByPlayer(player), turn.NoncreatureSpellsCastByPlayer(player), turn.HistoricSpellsCastByPlayer(player));
     }
 
     private static readonly Lazy<ImmutableHashSet<CardSubtype>> EveryCreatureType =

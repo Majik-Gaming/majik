@@ -60,6 +60,7 @@ internal readonly record struct LiveScope(
     /// same generation that every change to the layers advances, and not worked out again for each read.</summary>
     internal bool AtDeclaration { get; init; }
     internal Player? DefendingPlayer { get; init; }
+    internal Player? CombatOpponent { get; init; }
     internal ObjectNames? LastNames { get; init; }
     internal IReadOnlyList<Player>? Roster { get; init; }
 

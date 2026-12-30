@@ -8,6 +8,7 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Decisions;
@@ -170,6 +171,14 @@ public sealed partial class CombatKeywordLinesInAGameTests
                             && placed.GetEffectivePower() < power.Value)
                             placed.Counters.Add(CounterType.PlusOnePlusOne, power.Value - placed.GetEffectivePower());
                     }
+                var text = FaceCast.Front(EmbeddedCardRepository.Shared.GetByName(Name)!).Text;
+                if (text.Contains("can't attack unless you control two or more other Wolves", StringComparison.Ordinal))
+                    for (var i = 0; i < 2; i++)
+                        game.Place(placed.Controller!, new Creature("Wolf", "{2}", 2, 2, subtypes: [CardSubtype.Wolf]));
+                if (text.Contains("can't attack or block unless you control at least three other creatures", StringComparison.Ordinal))
+                    for (var i = 0; i < 3; i++) game.Place(placed.Controller!, "Grizzly Bears");
+                if (!testingDefender && text.Contains("has a counter on it, it can attack as though it didn't have defender", StringComparison.Ordinal))
+                    placed.Counters.Add(CounterType.Charge, 1);
                 AnswerOtherLines(game, placed);
                 Crew(game, placed);
                 return placed;

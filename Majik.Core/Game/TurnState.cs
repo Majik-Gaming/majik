@@ -392,7 +392,7 @@ public sealed class TurnState
         bool isInstantOrSorcery = false,
         bool isArtifact = false,
         ObjectRef spell = default,
-        bool treasureManaSpent = false, bool fromExile = false)
+        bool treasureManaSpent = false, bool fromExile = false, bool isHistoric = false)
     {
         if (caster == null) return;
         caster.RecordSpellCast();
@@ -403,6 +403,7 @@ public sealed class TurnState
         if (isArtifact) traits |= SpellCastTraits.Artifact;
         if (treasureManaSpent) traits |= SpellCastTraits.TreasureMana;
         if (fromExile) traits |= SpellCastTraits.FromExile;
+        if (isHistoric) traits |= SpellCastTraits.Historic;
         var mask = SpellColors.None;
         if (colors is { Count: > 0 })
             foreach (var colour in colors) mask |= Flag(colour);
@@ -440,6 +441,7 @@ public sealed class TurnState
         tally.All++;
         if ((cast.Traits & SpellCastTraits.Creature) == 0) tally.Noncreature++;
         if ((cast.Traits & SpellCastTraits.InstantOrSorcery) != 0) tally.InstantOrSorcery++;
+        if ((cast.Traits & SpellCastTraits.Historic) != 0) tally.Historic++;
         tally.Colors |= cast.Colors;
         tally.TreasureMana |= (cast.Traits & SpellCastTraits.TreasureMana) != 0;
         tally.FromExile |= (cast.Traits & SpellCastTraits.FromExile) != 0;
@@ -607,6 +609,8 @@ public sealed class TurnState
     /// (CR 601.2i).</summary>
     internal int InstantOrSorcerySpellsCastByPlayer(Player player) =>
         player == null ? 0 : _spellTallies.GetValueOrDefault(player.Id).InstantOrSorcery;
+
+    internal int HistoricSpellsCastByPlayer(Player player) => _spellTallies.GetValueOrDefault(player.Id).Historic;
 
     /// <summary>
     /// True if any player other than <paramref name="viewer"/> has cast a
@@ -835,6 +839,7 @@ public enum SpellCastTraits : byte
     /// <summary>Mana from a Treasure was spent to cast it (CR 106.3, 601.2h).</summary>
     TreasureMana = 8,
     FromExile = 16,
+    Historic = 32,
 }
 
 /// <summary>The colours of a spell (CR 105.1).</summary>
@@ -855,6 +860,7 @@ internal struct SpellTally
     public int All;
     public int Noncreature;
     public int InstantOrSorcery;
+    public int Historic;
     public SpellColors Colors;
     public bool TreasureMana;
     public bool FromExile;

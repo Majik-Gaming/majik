@@ -62,9 +62,10 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
         Assert.NotEmpty(readings);
         var expected = new List<string>();
         var observed = new List<string>();
-        foreach (var world in ConditionalCombatRestrictionProof.WorldsFor(readings))
+        foreach (var board in ConditionalCombatRestrictionProof.WorldsFor(readings))
         {
             using var game = Table.New(variant);
+            var world = board with { OtherSeats = game.Players.Count - 1 };
             var table = Table.Of(game);
             var card = table.Put(name);
             var effects = game.Services.Effects;
@@ -196,21 +197,15 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
     [Theory]
     [InlineData("This creature can't block unless defending player controls an Island.")]
     [InlineData("This creature can't attack or block unless defending player controls an Island.")]
-    [InlineData("This creature can't attack unless an opponent controls an Island.")]
-    [InlineData("This creature can't attack unless there are five or more Islands on the battlefield.")]
-    [InlineData("This creature can't attack unless you control more creatures than defending player.")]
-    [InlineData("This creature can't attack unless you control two or more other Wolves.")]
-    [InlineData("This creature can't attack unless defending player controls an Island and a Swamp.")]
+    [InlineData("This creature can't attack unless an opponent controls an Island this combat.")]
+    [InlineData("This creature can't attack unless defending player controls an Island and pays {1}.")]
     [InlineData("This creature can't attack unless defending player has been dealt damage this turn.")]
     [InlineData("This creature can't attack if it attacked during your last turn.")]
     [InlineData("This creature can't attack unless you sacrifice a land.")]
     [InlineData("This creature can't attack alone.")]
     [InlineData("Enchanted creature can't attack unless defending player controls an Island.")]
     [InlineData("This creature can't attack or block unless you pay {1}.")]
-    [InlineData("This creature can't block unless you control two or more other Wolves.")]
     [InlineData("This creature can't block unless a creature died under your control this turn.")]
-    [InlineData("This creature can't block unless you control more creatures than attacking player.")]
-    [InlineData("This creature can't be blocked as long as defending player controls an artifact.")]
     [InlineData("This creature can't be blocked this turn.")]
     [InlineData("This creature can't be blocked except by Walls.")]
     [InlineData("This creature can't block alone.")]
@@ -221,8 +216,6 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
     [InlineData("Creatures you control can't be blocked as long as it's attacking alone.")]
     [InlineData("Another creature can't block unless you control a Vampire.")]
     [InlineData("As long as you control a Vampire, this creature can't block.")]
-    [InlineData("This creature can't be blocked as long as it's attacking.")]
-    [InlineData("This creature can't block unless it's enchanted or equipped.")]
     [InlineData("This creature gets +1/+1 and can't block unless you control a Vampire.")]
     [InlineData("This creature can't attack or block unless its power is 2147483648 or greater.")]
     [InlineData("This creature can't block unless you control another creature with power 2147483648 or greater.")]
@@ -245,6 +238,12 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
     [InlineData("This creature can't attack unless defending player is poisoned.", "attack-unless;defending player is poisoned")]
     [InlineData("This creature can't attack unless there is a Mountain on the battlefield.",
         "attack-unless;there is a Mountain on the battlefield")]
+    [InlineData("This creature can't attack unless there are five or more Islands on the battlefield.", "attack-unless;there are five or more Islands on the battlefield")]
+    [InlineData("This creature can't attack unless you control more creatures than defending player.", "attack-unless;you control more creatures than defending player")]
+    [InlineData("This creature can't attack unless you control two or more other Wolves.", "attack-unless;you control two or more other Wolves")]
+    [InlineData("This creature can't block unless you control more creatures than attacking player.", "block-unless;you control more creatures than attacking player")]
+    [InlineData("This creature can't be blocked as long as defending player controls an artifact.", "unblockable-while;defending player controls an artifact")]
+    [InlineData("This creature can't be blocked as long as it's attacking.", "unblockable-while;it's attacking")]
     public void ReaderReadsEachShape(string text, string parameters) =>
         Assert.Equal(parameters, Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature", OracleText = text }, text)?.Parameters);
 

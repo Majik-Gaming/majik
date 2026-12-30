@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hooded Horror	hash	15255535d09f7295	
+Hooded Horror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Horror 4/4
+Hooded Horror	1	family:conditional-combat-restriction(unblockable-while;defending player controls the most creatures or is tied for the most)	This creature can't be blocked as long as defending player controls the most creatures or is tied for the most.

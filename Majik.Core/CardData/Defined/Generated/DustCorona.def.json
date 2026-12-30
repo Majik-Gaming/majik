@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DustCorona", "name": "Dust Corona",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": [{"$type": "ForbidsBlock", "affected": "Attacker",
+          "other": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "flying"}
+          ]}
+        }],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}]
+      }
+    ]
+  }]}
+}

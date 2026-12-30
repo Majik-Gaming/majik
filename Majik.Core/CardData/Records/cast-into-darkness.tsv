@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cast into Darkness	hash	32369076e2c35813	
+Cast into Darkness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Cast into Darkness	1	family:enchant-creature(creature)	Enchant creature
+Cast into Darkness	2	family:static-combat-restriction(declaration Enchanted creature gets -2/-0 and can't block.)	Enchanted creature gets -2/-0 and can't block.

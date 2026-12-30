@@ -1,0 +1,66 @@
+# Creatures and attachments that change which attacks and blocks are legal.
+Arctic Foxes
+Avatar of Slaughter
+Bouncing Beebles
+Bristlepack Sentry
+Bubbling Beebles
+Cagemail
+Cast into Darkness
+Cessation
+Chief Warg's Company
+Copper Carapace
+Demon Wall
+Detective of the Month
+Drowsing Tyrannodon
+Dust Corona
+Evil Eye of Orms-by-Gore
+Forced Worship
+Furor of the Bitten
+Goblin Cohort
+Goblin Goon
+Graxiplon
+Guardians of Oboro
+Guise of Fire
+Harbor Serpent
+Haunting Figment
+Hazoret the Fervent
+Hazy Homunculus
+Hellraiser Goblin
+High Alert
+Hobble
+Hooded Horror
+Illvoi Infiltrator
+Infiltrator's Magemark
+June, Bounty Hunter
+Karsus Depthguard
+Kirtar's Desire
+Lupine Prototype
+Magus of the Moat
+Manacles of Decay
+Moat
+Mogg Conscripts
+Mogg Toady
+Monstrous Hound
+Neurok Spy
+Novice Knight
+Oketra the True
+Peacekeeper
+Protective Bubble
+Relic Runner
+Rolling Stones
+Saddle of the Cavalier
+Scrapdiver Serpent
+Silburlind Snapper
+Skyblinder Staff
+Steel of the Godhead
+Tanglewalker
+Thieves' Tools
+Tome Anima
+Tormentor's Trident
+Treetop Bracers
+Uncontrollable Anger
+Warmonger's Chariot
+Way of the Thief
+Wayward Swordtooth
+Whispersilk Cloak
+Wirecat

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silburlind Snapper	hash	56cd2dfd7577d4dd	
+Silburlind Snapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Turtle 6/6
+Silburlind Snapper	1	family:conditional-combat-restriction(attack-unless;you've cast a noncreature spell this turn)	This creature can't attack unless you've cast a noncreature spell this turn.

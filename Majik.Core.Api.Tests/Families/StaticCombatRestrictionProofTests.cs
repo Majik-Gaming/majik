@@ -55,7 +55,8 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
     protected override CardEntity Host(LineReading node) => new()
     {
         Name = "Fixture",
-        TypeLine = node.Parameters.StartsWith("Equipped", StringComparison.Ordinal) ? "Artifact — Equipment"
+        TypeLine = StaticDeclarationGame.Owns(node) ? StaticDeclarationGame.TypeOf(Family.TryRender(node)!)
+            : node.Parameters.StartsWith("Equipped", StringComparison.Ordinal) ? "Artifact — Equipment"
             : node.Parameters.StartsWith("Enchanted", StringComparison.Ordinal) ? "Enchantment — Aura"
             : "Creature",
     };
@@ -65,6 +66,11 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
 
     public override void Arrange(LineReading node, Scene scene)
     {
+        if (StaticDeclarationGame.Owns(node))
+        {
+            scene.Facts["DeclarationText"] = Family.TryRender(node)!;
+            return;
+        }
         if (GroupAttackRequirementCase.Of(node) is { } requirement)
         {
             scene.Facts["GroupAttackCase"] = requirement;
@@ -83,7 +89,7 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
         {
             var probe = Probes[i];
             var match = Attached(parts[0]) ? i == 0 : Matches(parts[0], probe);
-            expected.Add((match && (crews || parts[1] == "attack or block"),
+            expected.Add((match && (crews || parts[1] is "attack" or "attack or block"),
                 match && (crews || parts[1] is "attack or block" or "block"), match && parts[1] == "be blocked",
                 match && crews, match && crews, match && crews && !parts[1].EndsWith("mana abilities", StringComparison.Ordinal)));
         }
@@ -93,6 +99,18 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
     protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var game = scene.Game;
+        if (StaticDeclarationGame.Owns(node))
+        {
+            var builder = Host(node).TypeLine switch
+            {
+                "Artifact — Equipment" => CardDefinition.Artifact("Fixture", "{1}").WithSubtype(CardSubtype.Equipment),
+                "Enchantment — Aura" => CardDefinition.Enchantment("Fixture", "{1}").WithSubtype(CardSubtype.Aura),
+                _ => CardDefinition.Enchantment("Fixture", "{1}"),
+            };
+            if (!omitLine) builder.WithAbility(Assert.Single(Family.Define(node)!.Value));
+            var permanent = game.Place(scene.You, (Permanent)DefinitionBuild.Build(builder, scene.You));
+            return StaticDeclarationGame.Verify(game, permanent, (string)scene.Facts["DeclarationText"]!, omitLine: false);
+        }
         var pair = scene.Facts.GetValueOrDefault("PairCase") as StaticCombatPairCase;
         var requirement = scene.Facts.GetValueOrDefault("GroupAttackCase") as GroupAttackRequirementCase;
         var subject = pair?.Subject ?? requirement?.Subject ?? node.Parameters.Split(';')[0];
@@ -140,6 +158,7 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
+        if (StaticDeclarationGame.Owns(node)) return;
         if (GroupAttackRequirementCase.Of(node) is not null)
         {
             GroupAttackRequirementCase.CheckScene(scene);
@@ -156,6 +175,24 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
+        if (StaticDeclarationGame.Owns(node))
+        {
+            (string Printed, string Other)[] pairs =
+            [
+                ("power is 3 or less", "power is 4 or less"),
+                ("can't be blocked except by creatures with flying", "can't be blocked by creatures with flying"),
+                ("if it's black", "if it's blue"),
+                ("you control a Gate", "you control a land"),
+                ("seven or more cards in your graveyard", "six or more cards in your graveyard"),
+            ];
+            foreach (var (printed, other) in pairs)
+            {
+                if (!node.Parameters.Contains(printed, StringComparison.Ordinal)) continue;
+                var mutant = node with { Parameters = node.Parameters.Replace(printed, other, StringComparison.Ordinal) };
+                if (Family.TryRender(mutant) is not null) yield return mutant;
+            }
+            yield break;
+        }
         var parts = node.Parameters.Split(';');
         if (GroupAttackRequirementCase.Of(node) is not null)
         {
@@ -182,7 +219,7 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
             yield break;
         }
 
-        var plain = PoolReadings.Where(r => StaticCombatPairCase.Of(r) is null && GroupAttackRequirementCase.Of(r) is null)
+        var plain = PoolReadings.Where(r => !StaticDeclarationGame.Owns(r) && StaticCombatPairCase.Of(r) is null && GroupAttackRequirementCase.Of(r) is null)
             .Select(r => r.Parameters.Split(';')).Where(words => words[0] != "Enchanted permanent" && !StopsCrew(words[1])).ToArray();
         foreach (var subject in plain.Select(p => p[0]).Distinct().Where(s => s != parts[0]))
             yield return node with { Parameters = $"{subject};{parts[1]}" };
@@ -284,7 +321,7 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
     [InlineData("Enchanted creature attack each combat if able.")]
     [InlineData("Creatures you control attack each combat if able. Draw a card.")]
     [InlineData("Creatures you control attack each combat if able and can't block.")]
-    [InlineData("Creatures you control have haste and attack each combat if able.")]
+    [InlineData("Creatures you control have haste and attack each combat if able unless you pay {1}.")]
     [InlineData("Until your next turn, creatures you control attack each combat if able.")]
     [InlineData("Create a token with \"Creatures you control attack each combat if able.\".")]
     [InlineData("Creatures can't block. Draw a card.")]
@@ -292,7 +329,7 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
     [InlineData("Creatures can't be blocked by more than one Beast.")]
     [InlineData("Enchanted creature can't attack or block.")]
     [InlineData("Choose one —\n• Creatures can't block.")]
-    [InlineData("As long as this creature is tapped, creatures can't block.")]
+    [InlineData("As long as this creature is tapped, creatures can't block more than one creature.")]
     [InlineData("Create a token with \"Creatures can't block.\"")]
     public void ReaderRefusesNearMisses(string text) =>
         Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Enchantment", OracleText = text }, text));

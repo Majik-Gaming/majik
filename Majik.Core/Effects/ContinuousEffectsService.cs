@@ -2192,7 +2192,12 @@ public sealed partial class ContinuousEffectsService
             // (IsLive reads the creature's abilities) or the other creature's characteristics are read.
             if (onItsAnchor && !ReferenceEquals(data.Anchor, affected)) continue;
             if (!DefinedEffects.PicksAtDeclaration(effect, this, affected) || !IsInForce(effect)
-                || !LiveDefinition.Matches(rule.Other, new LiveScope(data.Anchor, data.You, this) { AtDeclaration = true }, other)) continue;
+                || !LiveDefinition.Matches(rule.Other, new LiveScope(data.Anchor, data.You, this)
+                {
+                    AtDeclaration = true,
+                    DefendingPlayer = blocker.Controller,
+                    CombatOpponent = other.Controller,
+                }, other)) continue;
             return effect;
         }
         return null;

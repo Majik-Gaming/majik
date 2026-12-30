@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wayward Swordtooth	hash	0f5f24516fedb68d	
+Wayward Swordtooth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Dinosaur 5/5
+Wayward Swordtooth	1	family:permanent-ascend(this)	Ascend
+Wayward Swordtooth	2	family:additional-land-play-each-turn(1)	You may play an additional land on each of your turns.
+Wayward Swordtooth	3	family:conditional-combat-restriction(attack-block-unless;you have the city's blessing)	This creature can't attack or block unless you have the city's blessing.
