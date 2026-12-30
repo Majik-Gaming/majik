@@ -6,10 +6,12 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -140,6 +142,69 @@ public sealed class GraveyardExileInstructionGames
         Assert.Equal(ZoneType.Graveyard, second.Zone);
         Assert.Equal(ZoneType.Exile, third.Zone);
         Assert.Equal(ZoneType.Exile, fourth.Zone);
+    }
+
+    /// <summary>CR 508.5, 508.5a: each attacker has its own defending player, a planeswalker's controller included, and keeps it
+    /// when it leaves combat before the trigger's target is chosen.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task EachAttackerNamesOnlyItsOwnDefendingPlayersGraveyard(bool planeswalker, bool leaves)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, "Island", ZoneType.Library);
+        var attackers = new[] { game.Bob, game.Carol }.Select(defender =>
+        {
+            var attacker = (Creature)game.Place(game.Alice, "Graven Abomination");
+            attacker.ClearSummoningSickness();
+            var attacked = planeswalker ? (object)(Planeswalker)game.Place(defender, "Liliana of the Veil") : defender;
+            return new AttackerDeclaration(attacker, attacked);
+        }).ToArray();
+        var cards = game.Players.Select(player => game.Place(player, "Grizzly Bears", ZoneType.Graveyard)).ToArray();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan(attackers));
+        var offered = new List<object>();
+        game.Script(game.Alice).OtherTargets = request =>
+        {
+            offered.Add(Assert.Single(request.LegalCandidates));
+            return [request.LegalCandidates[0]];
+        };
+        if (leaves)
+            game.Script(game.Bob).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+            {
+                foreach (var attack in attackers)
+                    if (attack.Attacker is Permanent { IsPresentOnBattlefield: true } attacker) game.Leave(attacker, ZoneType.Graveyard);
+                return PriorityAction.Pass;
+            });
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equivalent(new[] { cards[1], cards[2] }, offered, strict: true);
+        Assert.Equal([ZoneType.Graveyard, ZoneType.Exile, ZoneType.Exile, ZoneType.Graveyard], cards.Select(card => card.Zone));
+    }
+
+    /// <summary>CR 707.10c, 115.7d: "your graveyard" of a copy is its new controller's. They change the target they can, and
+    /// the one they keep is illegal; the original is untouched.</summary>
+    [Fact]
+    public async Task ACopyOfAYourGraveyardSpellChangesOnlyTheTargetsItsControllerHas()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var spell = game.Place(game.Alice, "Dead Revels", ZoneType.Hand);
+        var twincast = game.Place(game.Bob, "Twincast", ZoneType.Hand);
+        var first = game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+        var second = game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+        var bobs = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        game.Script(game.Alice).QueueTargets([first, second]);
+        game.AddMana(game.Alice, "3B");
+        game.AddMana(game.Bob, "UU");
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        Assert.True(await game.CastAsync(game.Bob, twincast, game.Services.Stack.Top!));
+        game.Script(game.Bob).OtherTargets = request => request.LegalCandidates.Take(1).ToArray();
+
+        await game.ResolveAsync();
+
+        Assert.Equal((ZoneType.Hand, ZoneType.Hand, ZoneType.Hand), (bobs.Zone, first.Zone, second.Zone));
+        Assert.All(game.Script(game.Alice).TargetRequestsSeen, request => Assert.False(request.SameGraveyard));
     }
 
     [Theory]

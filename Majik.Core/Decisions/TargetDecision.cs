@@ -82,8 +82,10 @@ public sealed record ChooseTargets(Player For, DecisionContext Context, TargetRe
         // #4369 — CR 601.2c: a rider on the targets together.
         if (!ReferenceEquals(TogetherLegal(answer), answer))
         {
-            return DecisionCheck.Illegal(
-                $"the targets for '{Terms?.Spec.Description ?? Request.Description}' break its rider on the targets together");
+            var described = Terms?.Spec.Description ?? Request.Description;
+            return DecisionCheck.Illegal(Request.SameGraveyard
+                ? $"the targets for '{described}' must all be in one graveyard"
+                : $"the targets for '{described}' break its rider on the targets together");
         }
         // CR 707.10 / 115.7 — the number of targets of a copy is copied: new
         // targets for the whole slot, or none to keep the original's.
