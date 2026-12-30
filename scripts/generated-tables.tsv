@@ -124,3 +124,5 @@ wholecards	Majik.Core.Api.Tests/WholeCards/whole-card-declined.tsv	2	-	-	-	-	-	-
 wholecards	Majik.Core.Api.Tests/WholeCards/whole-card-per-card-tables.tsv	1	-	-	-	-	-	-	2	permanent
 keywords	Majik.Core.Api.Tests/Families/keywords-unread.tsv	1	-	-	-	-	-	-	2	permanent
 wholecardlist	Majik.Core.Api.Tests/WholeCards/whole-card-not-played.tsv	1	ratchet	MAJIK_UPDATE_WHOLE_CARD_LIST	Majik.Core.Api.Tests	WholeCardListGuardTests.EveryPlayableCardIsPlayedWholeOrListed	WholeCardListGuardTests	-	2	permanent
+proof-expectations	Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv	2	manual	-	Majik.Core.Api.Tests	-	TapCostClassGuardTests	-	2	permanent
+retired-lossy	Majik.Core.Tests/CardData/SpellTemplates/retired-lossy.tsv	1	manual	-	Majik.Core.Tests	-	PartialTemplateBindsTests	-	2	permanent
