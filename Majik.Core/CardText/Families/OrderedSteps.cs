@@ -80,8 +80,7 @@ internal static partial class OrderedSteps
         IList<Match> cuts = Joiners().Matches(text);
         if (text.Contains('"', StringComparison.Ordinal))
             cuts = cuts.Where(cut => OutsideQuote(text, cut.Index)).ToArray();
-        if (cuts.Count is 0 or > MostJoins
-            || Grammar.Engine.Start(card).Read<EffectDef>(NodeKind.Effect, phrase) is not null) return null;
+        if (cuts.Count is 0 or > MostJoins) return null;
 
         // Piece i..j runs from the cut before it (i - 1) to the cut j: cut cuts.Count is the end of the text.
         string Piece(int i, int j)
@@ -112,7 +111,9 @@ internal static partial class OrderedSteps
 
         void Divide(int start, EffectDef? previous, Referent it, Subject subject)
         {
-            for (var end = start; end <= cuts.Count && found.Count < 2; end++)
+            // The whole phrase is no first step: a line of one instruction is not divided.
+            var last = start == 0 ? cuts.Count - 1 : cuts.Count;
+            for (var end = start; end <= last && found.Count < 2; end++)
             {
                 var words = WordsOf(start, end, it);
                 // Only words about an earlier target read differently after another one, so only they are probed again.
@@ -126,17 +127,15 @@ internal static partial class OrderedSteps
                 if (probe is null || probe is EffectDef.Conditional { Condition: ConditionDef.CountersPutThisWay count }
                     && !count.Follows(previous)) continue;
                 chosen.Add((start, end));
-                if (end == cuts.Count)
-                {
-                    if (chosen.Count > 1) found.Add([.. chosen]);
-                }
+                if (end == cuts.Count) found.Add([.. chosen]);
                 else Divide(end + 1, probe, Antecedent(probe, it), subject.After(probe, readsPermanents));
                 chosen.RemoveAt(chosen.Count - 1);
             }
         }
         Divide(0, null, phrase.Referent, default);
+        // What one family reads whole is asked only of a phrase that divides: most do not.
+        if (found.Count == 0 || Grammar.Engine.Start(card).Read<EffectDef>(NodeKind.Effect, phrase) is not null) return null;
         if (found.Count > 1) throw new Grammar.ConflictException(text, ["effect.sequence", "effect.sequence"]);
-        if (found.Count == 0) return null;
 
         var steps = new List<EffectDef>();
         var subjects = new List<EffectDef.StepSubject>();
