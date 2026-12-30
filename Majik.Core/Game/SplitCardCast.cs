@@ -142,6 +142,7 @@ public static class SplitCardCast
             MaxModes: 2)
         {
             ProgramOrigin = FusedOrigin(left.ProgramOrigin, right.ProgramOrigin),
+            FusedHalves = (left, right),
         };
     }
 

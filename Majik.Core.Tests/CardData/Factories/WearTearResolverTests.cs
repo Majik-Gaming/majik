@@ -5,6 +5,7 @@ using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -76,6 +77,34 @@ public sealed class WearTearResolverTests
         };
 
         DefinitionGenerator.GenerateReplacing(copy).Card.Should().BeNull();
+    }
+
+    // Rule 702.102c. The fused spell has one target slot for each half and announces no choice of its own.
+    [Theory]
+    [InlineData("two targets")]
+    [InlineData("kicked")]
+    [InlineData("keyword on both halves")]
+    [InlineData("keyword on the right half")]
+    public void AFusedPairThatOneCastCannotAnnounceIsNotBuilt(string defect)
+    {
+        var printed = DefinitionGenerator.GenerateReplacing(EmbeddedCardRepository.Shared.GetByName("Wear // Tear")!).Card!.Definition;
+        var (left, right) = (printed.Faces[0], printed.Faces[1]);
+        var spell = right.Spell!;
+        var bare = new FaceDef(left.Printed, spell: left.Spell);
+        var marked = new FaceDef(right.Printed, left.Abilities, spell);
+        Seq<FaceDef> faces = defect switch
+        {
+            "two targets" => Seq.Of(left, new FaceDef(right.Printed, spell: new SpellDef(Seq.Of(spell.Targets[0], spell.Targets[0]), spell.Effect))),
+            "kicked" => Seq.Of(left, new FaceDef(right.Printed, spell: new SpellDef(spell.Targets, spell.Effect, kicked: spell))),
+            "keyword on both halves" => Seq.Of(left, marked),
+            _ => Seq.Of(bare, marked),
+        };
+        using var game = new TestGame();
+        Func<Seq<FaceDef>, Action> build = both =>
+            () => DefinitionBuild.Build(new CardDefinition("Fixture Fuse", Layout.Split, both), game.Alice);
+
+        build(Seq.Of(left, right)).Should().NotThrow();
+        build(faces).Should().Throw<NotSupportedException>().WithMessage("*unsupported halves or cast ways*");
     }
 
     [Fact]

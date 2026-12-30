@@ -198,9 +198,9 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// <summary>The printed line of a reading, or null when it is not this family's.</summary>
     public string? TryRender(LineReading node) => node.Family == Name || CitationNames.Contains(node.Family) ? PrintLine(node) : null;
 
-    /// <summary>What a done record's proof says of a reading.</summary>
     private const string FuseFaceCitation = ";fuse-face=";
 
+    /// <summary>What a done record's proof says of a reading.</summary>
     public virtual string Cite(LineReading node)
     {
         var face = node is { FuseFace: true, Rest: { } name } ? FuseFaceCitation + Uri.EscapeDataString(name) : "";

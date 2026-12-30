@@ -34,8 +34,11 @@ internal abstract class CastHold(int engine, int client = 0, int beforeAttackers
         for (var i = 0; i < rules.Length; i++)
             if (rules[i].Holds(ref cast))
                 return true;
-        return false;
+        return cast.Definition is { FusedHalves: not null } fused && AnyOfAHalf(rules, cast, fused);
     }
+
+    private static bool AnyOfAHalf(ImmutableArray<CastHold> rules, CastHoldQuestion cast, SpellDefinition fused) =>
+        fused.HasIdleHalf(half => Any(rules, cast.Of(half)));
 }
 
 internal struct CastHoldQuestion(GameContext game, Player self, ICard card, IAlternativeCost? alternative,
@@ -49,6 +52,10 @@ internal struct CastHoldQuestion(GameContext game, Player self, ICard card, IAlt
     internal ICard Card => card;
     internal IAlternativeCost? Alternative => alternative;
     internal IReadOnlyList<IAdditionalCost>? Additional => additional;
+
+    /// <summary>The same question of one half of a fused spell.</summary>
+    internal readonly CastHoldQuestion Of(SpellDefinition half) =>
+        new(game, self, card, alternative, additional) { _definition = half, _readDefinition = true };
 
     internal SpellDefinition? Definition
     {
