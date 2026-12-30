@@ -134,11 +134,12 @@ public sealed class OwnSourceInAGameTests
 
     // CR 201.5, 603.4: the condition names the source and the event supplies a distinct entrant.
     [Theory]
-    [InlineData("tap it", false)]
-    [InlineData("return it to its owner's hand", true)]
-    public async Task ItNamesTheSourceInTheConditionInsteadOfTheEntrant(string words, bool returns)
+    [InlineData("has no charge counters", "tap it", false)]
+    [InlineData("has fewer than three charge counters", "tap it", false)]
+    [InlineData("has no charge counters", "return it to its owner's hand", true)]
+    public async Task ItNamesTheSourceInTheConditionInsteadOfTheEntrant(string condition, string words, bool returns)
     {
-        const string when = "Whenever another creature you control enters, if this creature has no charge counters on it";
+        var when = $"Whenever another creature you control enters, if this creature {condition} on it";
         var frame = TriggerProductGame.Frame(when, words);
         var (source, entrant) = await Play(frame);
         Check(source, entrant);

@@ -409,12 +409,10 @@ internal static class TriggerProduct
 
     private static Referent EffectReferent(TriggerDef trigger, ConditionDef? condition)
     {
-        if (condition is ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" }
-            && trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, IsInstantOrSorcery: true })
-            return Referent.Source;
         // CR 201.5, 603.4. A condition that explicitly names the original permanent can supply "it".
         // An event whose source is already gone supplies only its own departed-source reference.
-        if (condition is ConditionDef.SourceEnteredThisTurn or ConditionDef.SelfHasFewerCounters { Below: 1 }
+        if (condition is (ConditionDef.SourceEnteredThisTurn { Subject: not "it" }
+                or ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" })
             && trigger.Referent != Referent.DepartedSource && EventOf(trigger) is { } on
             && Asks(on, trigger, condition))
             return Referent.Source;
