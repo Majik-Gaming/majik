@@ -48,7 +48,6 @@ public static class LandsBuiltByDefinition
         "Hanweir Battlements",
         "Idyllic Grange",
         "Ifnir Deadlands",
-        "Kessig Wolf Run",
         "Lupinflower Village",
         "Maestros Theater",
         "Mikokoro, Center of the Sea",

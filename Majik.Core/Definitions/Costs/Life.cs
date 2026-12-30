@@ -27,6 +27,16 @@ public abstract partial record CostDef
         internal override int PointsGivenUp(Cards.Permanent source) => 1;
     }
 
+    /// <summary>Pay X life as a cast cost: X is announced with the cast and no part of the mana (CR 107.3a, 118.8, 119.4).</summary>
+    public sealed record LifeX : CostDef
+    {
+        internal override ICost Bind(CostContext context) => throw new NotSupportedException("This is a cast cost.");
+
+        internal override string? RequiredCastWords() => "pay X life";
+
+        internal override IAdditionalCost AsAdditionalCost() => new PayXLifeAdditionalCost();
+    }
+
     /// <summary>Pay life equal to the number of colors in the payer's commanders' combined identity (CR 903.4).</summary>
     public sealed record LifeForCommanderIdentity : CostDef
     {

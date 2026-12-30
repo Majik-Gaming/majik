@@ -35,13 +35,15 @@ internal static class SpellParagraphs
         var session = Grammar.Engine.Start(face);
         var steps = new List<EffectDef>(paragraphs.Count);
         var divides = false;
+        var pumpFirst = false;
         foreach (var (reading, spell) in paragraphs)
         {
             var family = families.FirstOrDefault(f => f.Name == reading.Family)
                 ?? families.FirstOrDefault(f => f.CitationNames.Contains(reading.Family));
-            // A sequence inside a sequence would hide its own steps' paragraphs.
+            // Instructions inside instructions would hide their own steps' paragraphs; one sentence's pump and grant is a
+            // plain sequence about one subject.
             if (family?.TryRender(reading) is not { } words || SpellLineFamily.LeansOnAnother(words)
-                || spell.Effect is EffectDef.Sequence
+                || spell.Effect is EffectDef.Instructions
                 // A kicked form beside another paragraph has no composition yet (CR 702.33g).
                 || spell.Kicked is not null
                 // "Another target creature" is one no earlier paragraph chose (CR 601.2c), which no target slot says; on a
@@ -49,6 +51,14 @@ internal static class SpellParagraphs
                 || spell.Targets.Any(target => target.Rules.NotItsSource)) return null;
             var step = spell.Targets.Count == 0 ? spell.Effect : (family as ISpellParagraph)?.ReadIn(reading, face, session);
             if (step is null) return null;
+            // A target's pump is composed only as the first paragraph, and no later one chooses a target of its own.
+            var aimed = IsPumpParagraph(family) && spell.Targets.Count > 0;
+            if (aimed && steps.Count > 0 || pumpFirst && spell.Targets.Count > 0) return null;
+            pumpFirst |= aimed;
+            // "That creature" is the one creature an earlier paragraph targeted (CR 608.2c).
+            if (LeansOnATarget(spell) && !(session.Targets is [var sole]
+                    && sole.Description.StartsWith("target creature", StringComparison.Ordinal)))
+                return null;
             if (step is EffectDef.DivideDamage)
             {
                 // The cast can store one division (CR 601.2d).
@@ -63,6 +73,19 @@ internal static class SpellParagraphs
             Joins = new Seq<EffectDef.StepJoin>(Enumerable.Repeat(EffectDef.StepJoin.Paragraph, steps.Count - 1)),
         });
     }
+
+    private static bool IsPumpParagraph(WholeLineFamily family) => family is TargetCreatureGetsFamily or PumpUntilEndOfTurnFamily;
+
+    /// <summary>Whether <paramref name="spell"/> declares no target and changes one all the same: a paragraph that says "that
+    /// creature" of another paragraph's target. It is no spell alone.</summary>
+    internal static bool LeansOnATarget(SpellDef spell) => spell is
+    {
+        Targets.Count: 0,
+        Effect: EffectDef.Conditional
+        {
+            Then: EffectDef.ModifyPt { Who: Affected.Target } or EffectDef.GrantKeywords { Who: Affected.Target },
+        },
+    };
 
     /// <summary>Whether <paramref name="spell"/> is one <see cref="Compose"/> makes.</summary>
     internal static bool IsComposed(SpellDef spell) =>

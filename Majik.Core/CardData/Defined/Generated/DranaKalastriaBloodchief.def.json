@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "DranaKalastriaBloodchief", "name": "Drana, Kalastria Bloodchief",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Shaman"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{X}{B}{B}"}],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": {"$type": "Negated", "inner": 0},
+            "toughness": {"$type": "Negated", "inner": "X"},
+            "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "Drana"},
+            "power": "X", "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          }
+        ]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

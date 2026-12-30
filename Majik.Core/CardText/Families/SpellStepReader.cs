@@ -14,6 +14,17 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets, bool mayJoinTurnChanges = false) : IStepReader
 {
+    // Not in a mode that says no name (ModalSpellFamily): no proof plays a mode of this shape, and reading one costs the
+    // pool scan more than a card may.
+    public bool ReadsEarlierTargets => face != ModalSpellFamily.Fixture;
+
+    // A turn change says how long it lasts; asking the row for other words would cost the pool scan for nothing.
+    private static bool NamesADuration(string words) => words.Contains("until ", StringComparison.OrdinalIgnoreCase)
+        || words.Contains(" this turn", StringComparison.Ordinal);
+
+    public EffectDef? ReadChange(Phrase words, IGrammar grammar) =>
+        SpellInstructionRow.All.OfType<TurnChangeSpellRow>().Single().Read(words, grammar);
+
     private static GrammarStepReader Listed => new(OrderedSteps.Independent);
 
     // "It", "its controller", "this way" and the like name what another instruction did or chose.
@@ -35,8 +46,10 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
             && ReturnYouControlWords.Read(words, grammar) is { Count: 1, UpTo: false } chosen) return chosen;
         if (EndCombatStepWords.Read(words.Text) is { } ending) return ending;
         foreach (var row in SpellInstructionRow.All)
-            if ((row.JoinsSteps || mayJoinTurnChanges && row is TurnChangeSpellRow)
-                && row.Read(words, grammar) is { } listed) return listed;
+            if ((row.JoinsSteps || row is TurnChangeSpellRow && (mayJoinTurnChanges || NamesADuration(words.Text)))
+                && row.Read(words, grammar) is { } listed
+                // A "where X is" bound at the end of a sentence would take the steps after it as its own words.
+                && (row.JoinsSteps || mayJoinTurnChanges || listed is not EffectDef.WhereX)) return listed;
         if (TargetDrawsSpellRow.ReadJoinedX(words.Text, grammar) is { } draw) return draw;
         if (words.Text == "you gain X life" && BoundXSteps.Counted.Read(words, grammar) is EffectDef.GainLife gain) return gain;
         if (JoinedInstructionSteps.Spell.ReadJoined(words, grammar) is { } shared) return shared;
@@ -61,8 +74,11 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (TokenBatchCount.IsVariableCreation(step)) return renderer.Render(NodeKind.Effect, step);
         if (EndCombatStepWords.Write(step) is { } ending) return ending;
         if (step is EffectDef.ReturnChosenToOwnersHand returned) return ReturnYouControlWords.Write(returned);
-        if (step is EffectDef.PlayersDraw { Who: Drawers.Target target, Count: QuantityDef.X, CountedByDrawer: false }
-            && renderer.Target(target.Slot) == TargetSpec.Player()) return TargetDrawsSpellRow.Print(QuantityDef.AnnouncedX);
+        if (step is EffectDef.PlayersDraw { Who: Drawers.Target target, CountedByDrawer: false, Additional: false } draw)
+        {
+            if (renderer.Target(target.Slot) == TargetSpec.Player()) return TargetDrawsSpellRow.Print(draw.Count);
+            if (renderer.Target(target.Slot) == TargetSpec.Opponent()) return OpponentDrawsSpellRow.Print(draw.Count);
+        }
         if (step is EffectDef.DivideDamage damage) return FixedDividedDamageSpellRow.RenderStep(damage, renderer, face);
         if (step is EffectDef.Tap { Who: Affected.Target { Slot: > 0 } })
             return renderer.Render(NodeKind.Effect, step);

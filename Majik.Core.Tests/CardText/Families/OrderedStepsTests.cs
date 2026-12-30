@@ -54,6 +54,39 @@ public sealed class OrderedStepsTests
         OrderedSteps.Render(read!, session).Should().Be(words);
     }
 
+    // CR 608.2c, 601.2c: a later instruction with no words of its own for whom it is about means the earlier target.
+    [Theory]
+    [InlineData("Target player draws two cards and loses 2 life.")]
+    [InlineData("Target opponent draws a card and loses 1 life.")]
+    [InlineData("Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.")]
+    [InlineData("Put a +1/+1 counter on target creature. That creature gains trample until end of turn.")]
+    [InlineData("Target permanent you control gains hexproof and indestructible until end of turn. You gain 2 life.")]
+    public void ALaterStepOnTheEarlierTarget_IsOneParagraphWithOneTarget(string text)
+    {
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Instant", Layout = "normal", OracleText = text };
+        var family = new OrderedStepsSpellFamily();
+
+        var reading = family.Read(card, text);
+
+        reading.Should().NotBeNull();
+        var spell = family.DefineSpell(reading!);
+        spell.Should().NotBeNull();
+        spell!.Targets.Should().ContainSingle("the later step names no target of its own");
+        family.TryRender(reading!).Should().Be(text);
+    }
+
+    // CR 608.2c: "it" after a sentence about a player, or with no earlier target, is no permanent's.
+    [Theory]
+    [InlineData("Target player draws a card. It gains hexproof until end of turn.")]
+    [InlineData("You gain 2 life. That creature gains hexproof until end of turn.")]
+    [InlineData("Put a +1/+1 counter on each of up to two target creatures. It gains hexproof until end of turn.")]
+    public void APronoun_WithoutOneEarlierPermanentTarget_IsNotRead(string text)
+    {
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Instant", Layout = "normal", OracleText = text };
+
+        new OrderedStepsSpellFamily().Read(card, text).Should().BeNull();
+    }
+
     // CR 608.2c: the order and the number of the instructions are the record.
     [Fact]
     public void TheOrderAndTheNumberOfInstructions_AreTheRecord()
@@ -195,10 +228,8 @@ public sealed class OrderedStepsTests
     // No card prints these beside another step, so no game plays the joining.
     [InlineData("Target creature can't block this turn. Draw a card.")]
     [InlineData("Untap target creature. Draw a card.")]
-    // No family claims a grant alone; two targets; a step on what an earlier one did.
-    [InlineData("Target creature gains flying until end of turn. Draw a card.")]
+    // Two targets; a step on what an earlier one did.
     [InlineData("Target creature gets +2/+2 until end of turn. Another target creature gets -2/-2 until end of turn.")]
-    [InlineData("Put a +1/+1 counter on target creature. It gains flying until end of turn.")]
     public void AStepThatLeansOnAnother_OrIsNoFamilysAlone_IsUnread(string text)
     {
         var card = new CardEntity { Name = "Fixture", TypeLine = "Sorcery", Layout = "normal", OracleText = text };
@@ -208,6 +239,8 @@ public sealed class OrderedStepsTests
 
     // Slice 1b: a step that changes a creature, claimed alone by a spell family (CR 608.2c, 611.2a, 122.6, 701.26a).
     [Theory]
+    [InlineData("Target creature gains flying until end of turn. Draw a card.")]
+    [InlineData("Put a +1/+1 counter on target creature. It gains flying until end of turn.")]
     [InlineData("Target creature gets +2/+2 until end of turn. Draw a card.")]
     [InlineData("Target creature gets -3/-3 until end of turn. You gain 3 life.")]
     [InlineData("Target creature gets +1/+1 and gains trample until end of turn. Draw a card.")]
