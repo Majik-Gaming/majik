@@ -30,14 +30,14 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
         [new OrderedCreatureDrawLifeGainFamily(), new OrderedPowerDrawHandCastFamily(), new TargetCreatureGetsFamily(),
             new PumpUntilEndOfTurnFamily(), new GroupDamageFamily(), new InvestigateFamily(), new ProliferateFamily(), new PredefinedTokenFamily()];
 
-    private static readonly DestroyTargetFamily SplitDestroy = new();
+    private readonly DestroyTargetFamily _splitDestroy = new();
 
     private protected override IReadOnlyList<WholeLineFamily> Earlier => Narrower;
     internal override bool ReadsOrdinarySplitSpells => true;
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (printed.Face is not null && SplitDestroy.Read(card, printed) is not null) return null;
+        if (printed.Face is not null && _splitDestroy.Read(card, printed) is not null) return null;
         if (base.ReadPrintedLine(printed, card, text) is { } alone) return alone;
         if (printed.Number != 2 || printed.Face is not null || !text.Contains(" instead", StringComparison.Ordinal)
             || !LineText.HasOneFace(card) || card.Faces.Count > 0
