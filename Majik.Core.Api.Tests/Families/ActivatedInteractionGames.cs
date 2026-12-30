@@ -20,6 +20,7 @@ using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[WholeCards.OwnCardRows("Seeded four-seat games check when the bots spend counter and combat prevention abilities.")]
 public sealed class ActivatedInteractionGames
 {
     [Theory]
@@ -200,6 +201,45 @@ public sealed class ActivatedInteractionGames
         await CannotBeCounteredGames.Cast(game, foe, threat, "4RR");
         var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(you)));
         Assert.Same(apprentice, action.Ability.Source);
+    }
+
+    [Theory]
+    [InlineData("Daring Apprentice")]
+    [InlineData("Kami of False Hope")]
+    [InlineData("Spore Frog")]
+    public async Task TheNewAbilitiesMatterInASeededFourBotGame(string sourceName)
+    {
+        const int seed = 53;
+        var deck = new TestSeat(Deck: Enumerable.Repeat("Wastes", 8).ToArray());
+        using var game = new TestGame(deck, deck, deck, seed, dave: deck, playersGame: true);
+        var defender = game.Alice;
+        var opponent = game.Bob;
+        for (var i = 0; i < game.Players.Count; i++)
+        {
+            var player = game.Players[i];
+            game.SetAgent(player, i % 2 == 0 ? BotSeat.Create(player, "Midrange", seed: seed + i) : new HeuristicBotAgent());
+        }
+
+        defender.LifeTotal = 3;
+        var preventDamage = sourceName != "Daring Apprentice";
+        var source = game.Place(defender, sourceName);
+        var dragon = game.Place(opponent, "Shivan Dragon", preventDamage ? ZoneType.Battlefield : ZoneType.Hand);
+        if (preventDamage)
+        {
+            // Give the attacker a reason to attack the fog holder first at a four-seat table.
+            for (var i = 0; i < 8; i++) game.Place(defender, "Island");
+        }
+        else
+            for (var i = 0; i < 6; i++) game.Place(opponent, "Mountain");
+        var activations = game.Record<AbilityActivatedEvent>();
+        var counters = game.Record<SpellCounteredEvent>();
+
+        var result = await game.PlayOnAsync(opponent, turn: 1, lastTurn: 36).WaitAsync(HangGuard.Bound);
+
+        Assert.NotNull(result.Winner);
+        Assert.Equal(4, result.Standing.Rows.Count);
+        Assert.Single(activations, activation => activation.Ability.Source == source);
+        if (!preventDamage) Assert.Single(counters, counter => counter.CounteredSpell.Card == dragon);
     }
 
     [Fact]

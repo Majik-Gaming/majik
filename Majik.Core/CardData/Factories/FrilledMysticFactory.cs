@@ -41,8 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   graveyard). Frilled Mystic has no filter — any spell qualifies.
 ///
 /// ## Relationship to the analogue
-/// Frilled Mystic is a near-functional reprint of Mystic Snake
-/// (Mystic Snake) — Flash + ETB counter target spell —
+/// Frilled Mystic is a near-functional reprint of Mystic Snake — Flash + ETB counter target spell —
 /// with a "may" rider. The counter-and-graveyard resolve path is cribbed
 /// from Mystic Snake; the optional (MinTargets = 0) target shape is cribbed
 /// from <see cref="TishanasTidebinderFactory"/>.
