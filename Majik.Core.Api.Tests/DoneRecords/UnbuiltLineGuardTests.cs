@@ -41,8 +41,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     /// what they say. Nothing is listed for a part that has no effect: such a card is fixed or refused.</summary>
     private static readonly Dictionary<string, string> ReadAnotherWay = new(StringComparer.Ordinal)
     {
-        ["Boseiju, Who Endures: an opponent controls (as you control)"] = "the restriction is on the target request: AListedRestrictionIsApplied",
-        ["Boseiju, Who Endures: an opponent controls (as you don't control)"] = "as above",
         ["Lavaclaw Reaches: without \"until end of turn\""] = "the quoted pump always ends at cleanup (PtEffects.AnimatedPump, CR 514.2), with the animation that gave it",
         ["Temple of the Dragon Queen: hand (as graveyard)"] = "as below",
         ["Temple of the Dragon Queen: hand (as library)"] = "as below",
@@ -66,9 +64,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         ["Temple of the Dragon Queen: hand"] = "as above",
         ["Temple of the Dragon Queen: choose"] = "as above",
         ["Temple of the Dragon Queen: color"] = "as above",
-        ["Boseiju, Who Endures: an"] = "the restriction is on the target request: AListedRestrictionIsApplied",
-        ["Boseiju, Who Endures: opponent"] = "as above",
-        ["Boseiju, Who Endures: controls"] = "as above",
         ["Lavaclaw Reaches: with"] = "joins the animation to its quoted ability, which is read",
         ["Lavaclaw Reaches: It's"] = "\"It's still a land\": the animation keeps the land type (CR 613.1d)",
     };

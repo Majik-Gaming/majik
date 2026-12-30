@@ -12,6 +12,8 @@ internal sealed class SelfLeavesEventGame : TriggerEventGame
     internal override bool ItNamesSource => true;
     internal override IReadOnlyList<string> Heads => ["When this creature leaves the battlefield"];
 
+    internal override bool LimitsControllerOnlyInstructions => true;
+
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
         then is PlayersDrawInstructionGame && words.StartsWith("target opponent draws ", StringComparison.Ordinal)
             ? null : "Only the targeted draw uses this departure in the product.";
@@ -20,7 +22,7 @@ internal sealed class SelfLeavesEventGame : TriggerEventGame
     {
         game.Leave(Creature(game, you), ZoneType.Exile);
         await game.ResolveAsync();
-        game.Leave(source, ZoneType.Hand);
+        game.Leave(source, ZoneType.Exile);
         var happened = watch();
         await game.ResolveAsync();
         happened(1);

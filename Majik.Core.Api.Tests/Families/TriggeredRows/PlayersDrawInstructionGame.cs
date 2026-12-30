@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -9,7 +8,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>"Each player draws" and "each opponent draws" (CR 121.1, 121.2c): every seat's hand by itself.</summary>
 internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
 {
-    private readonly ConditionalWeakTable<TestGame, string> _heads = [];
+    private readonly PerGame<string> _heads = new();
 
     internal override string Id => "players-draw";
 
@@ -23,7 +22,7 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        _heads.Add(game, head);
+        _heads[game] = head;
         if (!words.StartsWith("target ", StringComparison.Ordinal)) return;
         for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([Opponents(game, you)[0]]);
     }
@@ -41,7 +40,11 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
         return times =>
         {
             foreach (var (seat, hand) in before)
-                Assert.Equal(hand + (everyone || (target is null ? seat != you : seat == target) ? times * (1 + more) * cards : 0), seat.Zones.Hand.GetCards().Count());
+            {
+                var expected = hand + (everyone || (target is null ? seat != you : seat == target) ? times * (1 + more) * cards : 0);
+                var actual = seat.Zones.Hand.GetCards().Count();
+                if (expected != actual) Assert.Fail($"{source.Name}, {words}: expected {expected} cards in {seat.Name}'s hand, found {actual}.");
+            }
         };
     }
 }

@@ -1,5 +1,9 @@
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardText;
+using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Events;
@@ -47,6 +51,7 @@ public sealed class NamedExileSearchInAGameTests
     [InlineData(2)]
     [InlineData(4)]
     [ProvesFamily("line.simple-activation", Scenario.Replacement, Partition = "named-exile-search")]
+    [SecondEffectCase]
     public async Task TheStoneBrain_ChoosesAtMostFourAndOnlyDrawsForHandCardsThatReachedExile(int seats)
     {
         using var minimum = TestGame.AtLeastSeats(seats);
@@ -76,6 +81,37 @@ public sealed class NamedExileSearchInAGameTests
         fifth.Zone.Should().NotBe(ZoneType.Exile);
         shuffle.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Bob);
         draws.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Bob);
+    }
+
+    [Fact]
+    public async Task AnUnlimitedNamedSearchCanChooseMoreThanFourAndStop()
+    {
+        const string name = "Named Search Fixture";
+        const string text = "{T}: Choose a card name. Search target opponent's graveyard, hand, and library for any number of cards with that name and exile them. That player shuffles.";
+        var printed = new CardEntity { Name = name, TypeLine = "Artifact", OracleText = text };
+        var family = new SimpleActivationFamily();
+        var reading = family.Read(printed, PrintedLines.Of(printed).Single(line => line.Number == 1));
+        family.TryRender(reading!).Should().Be(text);
+        var frame = family.From(reading!)!;
+
+        using var game = new TestGame();
+        var definition = CardDefinition.Artifact(name, "{1}").WithAbility(frame).Build();
+        var source = game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Battlefield);
+        var candidates = Enumerable.Range(0, 6).Select(_ => game.Place(game.Bob, "Lightning Bolt", ZoneType.Library)).ToArray();
+        var shuffles = game.Record<LibraryShuffledEvent>();
+        var draws = game.Record<CardDrawnEvent>();
+        game.Script(game.Alice).QueueCardName("Lightning Bolt");
+        foreach (var card in candidates[..5])
+            game.Script(game.Alice).QueueLibraryPick(options => options.Single(candidate => candidate == card));
+        game.Script(game.Alice).QueueLibraryPick(_ => null);
+
+        (await game.ActivateAsync(game.Alice, source.Abilities.OfType<ActivatedAbility>().Single(), game.Bob)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Bob.Zones.Exile.GetCards().Should().BeEquivalentTo(candidates[..5]);
+        candidates[5].Zone.Should().Be(ZoneType.Library);
+        shuffles.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Bob);
+        draws.Should().BeEmpty();
     }
 
     private sealed class SendToGraveyard(ICard card) : IReplacementEffect<ZoneMoveIntent>

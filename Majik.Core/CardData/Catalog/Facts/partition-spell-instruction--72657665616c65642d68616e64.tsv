@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	revealed-hand	Baseline	passed	RevealedHandSpellProofTests.Baseline	-
+spell-instruction	revealed-hand	ControlChange	passed	RevealedHandSpellProofTests.ControlChange	-
+spell-instruction	revealed-hand	LastKnownInformation	passed	RevealedHandSpellProofTests.Countered	-
+spell-instruction	revealed-hand	ThreeSeats	passed	RevealedHandSpellProofTests.ThreeSeats	-
+spell-instruction	revealed-hand	Replacement	passed	RevealedHandSpellProofTests.Replacement	-
+spell-instruction	revealed-hand	Copy	passed	RevealedHandSpellProofTests.Copy	-

@@ -25,12 +25,10 @@ Chief Engineer: line 1
 Cloud Key: line 1
 Cloud Key: line 2
 Conjurer's Bauble: line 1
-Containment Construct: line 1
 Cori-Steel Cutter: line 2
 Cryptcaller Chariot: line 2
 Cunning Wish: line 1
 Cursed Totem: line 1
-Cynical Loner: line 2
 Dauntless Bodyguard: line 1
 Dauntless Bodyguard: line 2
 Death Wish: line 1
@@ -95,8 +93,6 @@ Lotus Cobra: line 1
 Lunar Convocation: line 1
 Lunar Convocation: line 2
 Lunar Convocation: line 3
-Magmatic Channeler: line 1
-Magmatic Channeler: line 2
 Magus of the Moon: line 1
 Mana Vapors: line 1
 Marauding Mako: line 1
@@ -131,9 +127,6 @@ Tasigur, the Golden Fang: line 2
 Tezzeret's Touch: line 2
 Tezzeret's Touch: line 3
 The Mycosynth Gardens: line 3
-The Stone Brain: line 1
-Thought-Knot Seer: line 1
-Thought-Knot Seer: line 2
 Tifa, Martial Artist: line 2
 Titania, Proud Pummeler: line 3
 Up the Beanstalk: line 1

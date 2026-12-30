@@ -12,6 +12,8 @@ internal sealed class YouDiscardCardEventGame : TriggerEventGame
     internal override string Id => "you-discard-card";
     internal override IReadOnlyList<string> Heads => ["Whenever you discard a card"];
 
+    internal override bool LimitsControllerOnlyInstructions => true;
+
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
         then is PermitDiscardedPlayInstructionGame ? null : "Only the discarded-card permission has a proof for this event.";
 

@@ -49,9 +49,10 @@ internal sealed partial class SimpleActivationGame
             _game.Script(_you).QueueLibraryPick(_ => null);
             var draws = _game.Record<CardDrawnEvent>();
             var shuffled = _game.Record<LibraryShuffledEvent>();
+            var exiledBefore = target.Zones.Exile.CardsView.ToArray();
             _checkSearchOrPlay = () =>
             {
-                target.Zones.Exile.GetCards().Should().BeEquivalentTo([held, buried, hidden]);
+                target.Zones.Exile.GetCards().Where(card => card != _source).Should().BeEquivalentTo([.. exiledBefore, held, buried, hidden]);
                 shuffled.Should().ContainSingle().Which.Player.Should().BeSameAs(target);
                 if (effect.Contains("then draws a card", StringComparison.Ordinal))
                     draws.Should().ContainSingle().Which.Player.Should().BeSameAs(target);

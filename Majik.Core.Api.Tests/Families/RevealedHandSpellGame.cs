@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Events;
@@ -35,7 +36,7 @@ internal sealed class RevealedHandSpellGame : BoardSpellGame
         {
             _ when words.Contains("noncreature, nonland", StringComparison.Ordinal) => ("Lightning Bolt", "Counterspell", "Grizzly Bears"),
             _ when words.Contains("with mana value 3 or less", StringComparison.Ordinal) => ("Jace Beleren", "Lightning Bolt", "Hill Giant"),
-            _ when words.Contains("with mana value 4 or greater", StringComparison.Ordinal) => ("Hill Giant", "Wrath of God", "Grizzly Bears"),
+            _ when words.Contains("with mana value 4 or greater", StringComparison.Ordinal) => ("Hill Giant", "Wrath of God", "Jace Beleren"),
             _ when words.Contains("with mana value 3 or greater", StringComparison.Ordinal) => ("Hill Giant", "Wrath of God", "Grizzly Bears"),
             _ when words.Contains("instant or sorcery", StringComparison.Ordinal) => ("Lightning Bolt", "Wrath of God", "Grizzly Bears"),
             _ when words.Contains("artifact or creature", StringComparison.Ordinal) => ("Grizzly Bears", "Sol Ring", "Lightning Bolt"),
@@ -126,6 +127,7 @@ public sealed class RevealedHandSpellProofTests(ITestOutputHelper output)
 
     [Fact]
     [Trait("ReleaseCohortFiltered", "check")]
+    [SecondEffectCase]
     [ProvesFamily(Family, Scenario.Replacement, Partition = Row)]
     public Task Replacement() => new InstructionSpellProof().Sweep(Row, Variant.Plain,
         (name, variant) => Game.Play(name, variant, 4, restInPeace: true), output);

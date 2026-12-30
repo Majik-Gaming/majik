@@ -445,7 +445,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
                     if (product.Event.SourceStartsIn == ZoneType.Hand)
                     {
-                        var entering = (Permanent)game.Place(at.Owner, card, ZoneType.Hand);
+                        var entering = (Permanent)game.Game.CreateCard(at.Owner, card);
                         await PlayProductLine(game, at.You, entering, product, enter: () => TriggeredLineProofTests.Entry(game, at, card));
                     }
                     else

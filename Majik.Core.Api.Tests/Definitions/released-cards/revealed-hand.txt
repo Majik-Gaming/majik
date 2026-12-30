@@ -1,4 +1,5 @@
 # Spells that reveal a hand and let you choose a card.
+Appetite for Brains
 Castigate
 Coercion
 Despise
@@ -9,5 +10,6 @@ Harsh Scrutiny
 Inquisition of Kozilek
 Intimidation Tactics
 Ostracize
+Pilfer
 Thought Erasure
 Unmask

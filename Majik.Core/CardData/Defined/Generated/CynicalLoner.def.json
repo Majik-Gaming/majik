@@ -13,7 +13,8 @@
         }}],
         "duration": "WhileAbilityExistsDuration"
       }},
-      {"$type": "TriggeredAbilityDef", "when": {"$type": "YourStep", "step": "PostCombatMain"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "PostCombatMain"},
         "effect": {"$type": "SearchForLands", "finds": "AnyObject", "to": "IntoYourGraveyard"},
         "if": {"$type": "SourceTapState", "source": {"printedReference": "this creature"}, "tapped": true},
         "optional": true, "word": "Survival"

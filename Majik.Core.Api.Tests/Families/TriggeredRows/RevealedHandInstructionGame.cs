@@ -39,7 +39,9 @@ internal sealed class RevealedHandInstructionGame : TriggerInstructionGame
         var exile = words.EndsWith("exile that card", StringComparison.Ordinal);
         return times =>
         {
-            Assert.Equal(times, cards.Count(card => card.Zone == (exile ? ZoneType.Exile : ZoneType.Graveyard)));
+            var destination = exile ? ZoneType.Exile : ZoneType.Graveyard;
+            var moved = cards.Count(card => card.Zone == destination);
+            if (moved != times) Assert.Fail($"{source.Name}: expected {times} cards from the revealed hand in {destination}, found {moved}.");
             Assert.All(reveals.Where(e => e.From == ZoneType.Hand), e => Assert.Null(e.Viewers));
             if (times > 0) Assert.Contains(reveals, e => e.Card.Name == "Island" && e.From == ZoneType.Hand);
         };

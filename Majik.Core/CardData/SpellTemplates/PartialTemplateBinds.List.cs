@@ -1620,7 +1620,6 @@ public static partial class PartialTemplateBinds
         @"Thieves' Fortune",
         @"Thirsting Roots",
         @"Thought Collapse",
-        @"Thought Erasure",
         @"Thoughtweft Charge",
         @"Thraben Exorcism",
         @"Threaten",
