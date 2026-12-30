@@ -29,6 +29,11 @@ public abstract partial record EffectDef
     /// loss is not damage (CR 120.3), and state-based actions wait for the whole spell or ability (CR 704.3).</summary>
     public sealed record LoseLife : EffectDef
     {
+        internal override int? TargetPlayerSlot => Who == LifeLosers.Target ? Slot : null;
+
+        internal override EffectDef? AboutTargetPlayer(int slot) =>
+            Who == LifeLosers.Target ? new LoseLife(LifeLosers.Target, Amount, slot) : null;
+
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;

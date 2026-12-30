@@ -1,0 +1,4 @@
+card	line	proved by	text
+Temple Bell	hash	84e86e1d21c61f70	
+Temple Bell	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Temple Bell	1	family:simple-activation(players-draw;{T}: Each player draws a card.)	{T}: Each player draws a card.

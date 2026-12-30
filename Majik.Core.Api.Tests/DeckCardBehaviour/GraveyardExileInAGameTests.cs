@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -193,5 +194,37 @@ public sealed class GraveyardExileInAGameTests
 
         Count(t.Alice, ZoneType.Exile, "Lightning Bolt").Should().Be(1, "a red spell would go to a graveyard");
         Count(t.Bob, ZoneType.Graveyard, "Grizzly Bears").Should().Be(1, "a green creature is not affected");
+    }
+
+    [Theory]
+    [InlineData("Samurai of the Pale Curtain", "Grizzly Bears")]
+    [InlineData("Dryad Militant", "Murder")]
+    [InlineData("Sanctifier en-Vec", "Murder")]
+    public async Task ACreatureThatLosesItsAbilities_ExilesNothing_UntilItHasThemAgain(string source, string watched)
+    {
+        // CR 611.3, 613.1f: the replacement is a static ability of the creature.
+        using var game = new TestGame(new TestSeat(Deck: ["Island", "Island"]));
+        var creature = game.Place(game.Alice, source);
+        async Task<ICard> Cast(string name, string mana, object target)
+        {
+            var card = game.Place(game.Alice, name, ZoneType.Hand);
+            game.AddMana(game.Alice, mana);
+            (await game.CastAsync(game.Alice, card, target)).Should().BeTrue(name);
+            await game.ResolveAsync();
+            return card;
+        }
+
+        async Task<ZoneType> WhereItGoes()
+        {
+            var bears = game.Place(game.Bob, "Grizzly Bears");
+            var murder = await Cast("Murder", "1BB", bears);
+            return watched == "Murder" ? murder.Zone : bears.Zone;
+        }
+
+        (await WhereItGoes()).Should().Be(ZoneType.Exile);
+        var aura = await Cast("Kenrith's Transformation", "1G", creature);
+        (await WhereItGoes()).Should().Be(ZoneType.Graveyard);
+        game.Leave(aura, ZoneType.Exile);
+        (await WhereItGoes()).Should().Be(ZoneType.Exile);
     }
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Riddlesmith	hash	562525d8e149c210	
+Riddlesmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Artificer 2/1
+Riddlesmith	1	family:triggered(watched-event;Whenever you cast an artifact spell^ you may draw a card. If you do^ discard a card.)	Whenever you cast an artifact spell, you may draw a card. If you do, discard a card.

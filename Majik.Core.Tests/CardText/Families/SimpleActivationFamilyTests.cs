@@ -145,7 +145,7 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("{T}, Pay {E}{E}: Draw a card.")]
     // Instructions with no row, targets, counted numbers and two instructions.
     [InlineData("{T}, Sacrifice a creature: Target player draws a card.")]
-    [InlineData("{T}, Sacrifice a creature: Each player draws a card.")]
+    [InlineData("{T}, Sacrifice a creature: Each player may draw a card.")]
     [InlineData("{T}, Sacrifice a creature: You may draw a card.")]
     [InlineData("{T}, Sacrifice a creature: Draw a card for each creature you control.")]
     [InlineData("{T}, Sacrifice a creature: You gain life equal to its toughness.")]
@@ -174,7 +174,6 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("{T}: Destroy all creatures. Draw a card.")]
     [InlineData("{T}: Destroy all creatures and you gain 1 life.")]
     [InlineData("{T}: Destroy target creature.")]
-    [InlineData("{T}: Exile all graveyards.")]
     [InlineData("{T}: Mill X cards.")]
     [InlineData("{T}: Target player mills two cards, then you gain 1 life.")]
     [InlineData("{T}: Mill a card, then you gain 1 life.")]

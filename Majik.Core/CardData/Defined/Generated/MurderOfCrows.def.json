@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MurderOfCrows", "name": "Murder of Crows",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Bird"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies", "another": true
+        },
+        "effect": {"$type": "DrawIfYouDoDiscard", "drawing": {"count": 1}, "discarding": {"count": 1}},
+        "optional": true
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stoic Champion	hash	d8c4484586f9e237	
+Stoic Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Human Soldier 2/2
+Stoic Champion	1	family:triggered(watched-event;Whenever a player cycles a card^ ~ gets +2/+2 until end of turn.)	Whenever a player cycles a card, this creature gets +2/+2 until end of turn.

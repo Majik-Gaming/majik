@@ -89,6 +89,13 @@ internal abstract class BoardSpellGame : SpellRowGame
         return (board, casters, foe) => game.Arrange(board, casters, foe, words);
     }
 
+    /// <summary>The board of a row for the words of a paragraph another class plays whole.</summary>
+    internal static Func<TestGame, IReadOnlyList<Player>, Player, Board> OfRow(string row, string words)
+    {
+        var game = (BoardSpellGame)SpellRowGame.For(row);
+        return (board, casters, foe) => game.Arrange(board, casters, foe, words);
+    }
+
     private protected static Card Put(TestGame game, Player player, string name)
     {
         var card = game.Place(player, name, ZoneType.Battlefield);

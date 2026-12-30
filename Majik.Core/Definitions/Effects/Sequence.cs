@@ -1,3 +1,4 @@
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -14,6 +15,26 @@ public abstract partial record EffectDef
     /// done in full before the next (CR 608.2c).</summary>
     public record Sequence : EffectDef
     {
+        // A sequence of its own, not the instructions of a spell: its first change is what a later "it" is.
+        internal override int? ChangedTargetSlot =>
+            GetType() == typeof(Sequence) && Steps is [var first, ..] ? first.ChangedTargetSlot : null;
+
+        internal override EffectDef? OfEarlierTarget(int slot) =>
+            GetType() == typeof(Sequence) && Steps is [ModifyPt pump, GrantKeywords grant]
+                && pump.OfEarlierTarget(slot) is { } moved
+                ? new Sequence(Seq.Of(moved, new GrantKeywords(new Affected.Target(slot), grant.Keywords, grant.Duration))) : null;
+
+        // Keywords for the pumped object, or a second pump of the source, stand beside an announced pump (CR 608.2c).
+        internal override ModifyPt? AnnouncedPump() => GetType() != typeof(Sequence) ? null : Steps switch
+        {
+            [ModifyPt first, GrantKeywords grant] when grant.Who == first.Who && grant.Duration == DurationDef.UntilEndOfTurn
+                && grant.Keywords.All(k => k.Value is null
+                    && CardText.Families.TurnChangeRows.Keywords.Contains(k.Name, StringComparer.Ordinal)) => first,
+            [ModifyPt first, ModifyPt { Who: Affected.ThisObject { PrintedReference: not null } } own]
+                when CardText.Families.PumpActivationFamily.Changes(own) => first,
+            _ => null,
+        };
+
         // Only the plain sequence: another kind keeps its own meaning, and its card is refused.
         internal override EffectDef? WithExileRecorded(bool recorded) =>
             GetType() == typeof(Sequence) && Steps.Any(step => step.WithExileRecorded(recorded) is not null)
@@ -316,12 +337,16 @@ public abstract partial record EffectDef
     }
 
     /// <summary>How a step of a line prints its subject: as its family prints it, with "you" where the family
-    /// prints none ("you draw two cards"), or with none, carried from the step before ("and lose 2 life").</summary>
+    /// prints none ("you draw two cards"), with none, carried from the step before ("and lose 2 life"), or with a
+    /// pronoun for the permanent an earlier step targeted ("it gains hexproof", "that creature gains trample";
+    /// CR 608.2c).</summary>
     public enum StepSubject
     {
         Usual,
         Named,
         Shared,
+        It,
+        ThatCreature,
     }
 
     /// <summary>A continuous change to the objects its subject names (CR 611.2c).</summary>

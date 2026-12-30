@@ -54,7 +54,7 @@ public sealed class JoinedActivationFamily : ActivatedLineFamily
 
     private protected override bool AcceptsCost(CostDef cost) =>
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
-            || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost);
+            || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost) || ActivationCostRows.ExileSelf.Accepts(cost);
 
     private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar) =>
         OrderedSteps.Read(phrase with { Text = SliceInfo.Lower(phrase.Text), Referent = Referent.Source },
@@ -68,7 +68,7 @@ public sealed class JoinedActivationFamily : ActivatedLineFamily
         if (frame.Effect is not EffectDef.Instructions joined) return false;
         // A token can fire other abilities, but creating it cannot activate this one again (CR 602.2, 603.2).
         var offers = TriggerOffer.Source | TriggerOffer.NewToken;
-        if (!frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)) offers |= TriggerOffer.SourcePermanent;
+        if (!frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.ExileSelf)) offers |= TriggerOffer.SourcePermanent;
         if (ItIsTheSource(frame)) offers |= TriggerOffer.It;
         return JoinedInstructionSteps.Activation.Fits(joined, frame.Targets, offers);
     }

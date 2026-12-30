@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "NefCropEntangler", "name": "Nef-Crop Entangler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "ExertAsItAttacksDef", "whenYouDo": {
+        "when": {"$type": "Reflexive", "instruction": "it gets +1/+2 until end of turn"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": 1, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }
+      }}
+    ]
+  }]}
+}

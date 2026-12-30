@@ -54,6 +54,72 @@ public sealed class OrderedStepsTests
         OrderedSteps.Render(read!, session).Should().Be(words);
     }
 
+    // CR 608.2c, 601.2c: a later instruction with no words of its own for whom it is about means the earlier target.
+    [Theory]
+    [InlineData("Target player draws two cards and loses 2 life.")]
+    [InlineData("Target opponent draws a card and loses 1 life.")]
+    [InlineData("Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.")]
+    [InlineData("Put a +1/+1 counter on target creature. That creature gains trample until end of turn.")]
+    [InlineData("Target permanent you control gains hexproof and indestructible until end of turn. You gain 2 life.")]
+    public void ALaterStepOnTheEarlierTarget_IsOneParagraphWithOneTarget(string text)
+    {
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Instant", Layout = "normal", OracleText = text };
+        var family = new OrderedStepsSpellFamily();
+
+        var reading = family.Read(card, text);
+
+        reading.Should().NotBeNull();
+        var spell = family.DefineSpell(reading!);
+        spell.Should().NotBeNull();
+        spell!.Targets.Should().ContainSingle("the later step names no target of its own");
+        family.TryRender(reading!).Should().Be(text);
+    }
+
+    // CR 608.2c: "it" after a sentence about a player, or with no earlier target, is no permanent's.
+    [Theory]
+    [InlineData("Target player draws a card. It gains hexproof until end of turn.")]
+    [InlineData("You gain 2 life. That creature gains hexproof until end of turn.")]
+    [InlineData("Put a +1/+1 counter on each of up to two target creatures. It gains hexproof until end of turn.")]
+    [InlineData("Put a +1/+1 counter on target creature. Target opponent loses 2 life. It gains trample until end of turn.")]
+    [InlineData("Exile target creature. It gains haste until end of turn.")]
+    [InlineData("Put a +1/+1 counter on up to one target creature. It gains trample until end of turn.")]
+    [InlineData("You draw two cards and loses 2 life.")]
+    public void APronoun_WithoutOneEarlierPermanentTarget_IsNotRead(string text)
+    {
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Instant", Layout = "normal", OracleText = text };
+
+        new OrderedStepsSpellFamily().Read(card, text).Should().BeNull();
+    }
+
+    // CR 608.2c: "other" leaves out the creature an earlier instruction named. A spell's group leaves out only the spell, so
+    // read as one it would change that creature twice.
+    [Theory]
+    [InlineData("Put two +1/+1 counters on target creature you control. Other creatures you control get +1/+1 until end of turn.")]
+    [InlineData("Target creature you control gets +2/+1 until end of turn. Each other creature you control gets +1/+1 until end of turn.")]
+    [InlineData("Target creature gets +2/+2 until end of turn. Each other creature gains flying until end of turn.")]
+    [InlineData("Target creature gets +2/+2 until end of turn.\nOther creatures you control get +1/+1 until end of turn.")]
+    public void AGroupThatLeavesOutAnEarlierTarget_IsNotRead(string text) => Generated(text).Should().BeNull();
+
+    // CR 608.2c, 400.7: the next paragraph's "that creature" is one that an earlier paragraph targeted and left in place.
+    [Theory]
+    [InlineData("Target creature gets +1/+0 until end of turn.", true)]
+    [InlineData("Put a +1/+1 counter on target creature.", true)]
+    [InlineData("Put a +1/+1 counter on target creature.\nDraw a card.", true)]
+    [InlineData("Destroy target creature.", false)]
+    [InlineData("Exile target creature.", false)]
+    [InlineData("Return target creature to its owner's hand.", false)]
+    [InlineData("Return target creature card from your graveyard to the battlefield.", false)]
+    [InlineData("Target creature gets +1/+0 until end of turn.\nCreate a 1/1 white Soldier creature token.", false)]
+    [InlineData("Draw a card.", false)]
+    public void ThatCreatureOfTheNextParagraph_IsOneTheSpellLeftInPlace(string before, bool read) =>
+        (Generated(before + "\nDelirium — If there are four or more card types among cards in your graveyard, "
+            + "that creature gains double strike until end of turn.") is not null).Should().Be(read);
+
+    private static GeneratedCard? Generated(string text) => DefinitionGenerator.Generate(new CardEntity
+    {
+        Name = "Fixture", TypeLine = "Instant", Layout = "normal", ManaCost = "{1}{G}", OracleText = text,
+    }).Card;
+
     // CR 608.2c: the order and the number of the instructions are the record.
     [Fact]
     public void TheOrderAndTheNumberOfInstructions_AreTheRecord()
@@ -195,10 +261,8 @@ public sealed class OrderedStepsTests
     // No card prints these beside another step, so no game plays the joining.
     [InlineData("Target creature can't block this turn. Draw a card.")]
     [InlineData("Untap target creature. Draw a card.")]
-    // No family claims a grant alone; two targets; a step on what an earlier one did.
-    [InlineData("Target creature gains flying until end of turn. Draw a card.")]
+    // Two targets; a step on what an earlier one did.
     [InlineData("Target creature gets +2/+2 until end of turn. Another target creature gets -2/-2 until end of turn.")]
-    [InlineData("Put a +1/+1 counter on target creature. It gains flying until end of turn.")]
     public void AStepThatLeansOnAnother_OrIsNoFamilysAlone_IsUnread(string text)
     {
         var card = new CardEntity { Name = "Fixture", TypeLine = "Sorcery", Layout = "normal", OracleText = text };
@@ -208,6 +272,8 @@ public sealed class OrderedStepsTests
 
     // Slice 1b: a step that changes a creature, claimed alone by a spell family (CR 608.2c, 611.2a, 122.6, 701.26a).
     [Theory]
+    [InlineData("Target creature gains flying until end of turn. Draw a card.")]
+    [InlineData("Put a +1/+1 counter on target creature. It gains flying until end of turn.")]
     [InlineData("Target creature gets +2/+2 until end of turn. Draw a card.")]
     [InlineData("Target creature gets -3/-3 until end of turn. You gain 3 life.")]
     [InlineData("Target creature gets +1/+1 and gains trample until end of turn. Draw a card.")]

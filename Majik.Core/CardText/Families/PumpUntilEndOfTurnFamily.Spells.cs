@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -38,6 +39,16 @@ public sealed partial class PumpUntilEndOfTurnFamily
     }
 
     public override SpellDef? DefineSpell(LineReading reading) => SpellPump.From(reading)?.ToFrame();
+
+    // The spell beside another paragraph: a team names no target, and a pumped creature takes the next slot (CR 601.2c).
+    EffectDef? ISpellParagraph.ReadIn(LineReading reading, CardEntity face, IGrammar session)
+    {
+        if (SpellPump.From(reading)?.ToFrame() is not
+            { Effect: EffectDef.Sequence { Steps: [EffectDef.ModifyPt pump, EffectDef.GrantKeywords grant] } }) return null;
+        var who = new Affected.Target(session.DeclareTarget(TargetSpec.CreaturePermanent));
+        return new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.ModifyPt(who, pump.Power, pump.Toughness, pump.Duration),
+            new EffectDef.GrantKeywords(who, grant.Keywords, grant.Duration)));
+    }
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
     {

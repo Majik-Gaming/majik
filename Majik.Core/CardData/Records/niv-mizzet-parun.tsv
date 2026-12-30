@@ -1,0 +1,7 @@
+card	line	proved by	text
+Niv-Mizzet, Parun	hash	d0e3601e07d77365	
+Niv-Mizzet, Parun	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U}{U}{R}{R}{R} Legendary Creature — Dragon Wizard 5/5
+Niv-Mizzet, Parun	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Niv-Mizzet, Parun	2	family:combat-keyword(flying)	Flying
+Niv-Mizzet, Parun	3	family:triggered(watched-event;Whenever you draw a card^ ~ deals 1 damage to any target.)	Whenever you draw a card, Niv-Mizzet deals 1 damage to any target.
+Niv-Mizzet, Parun	4	family:triggered(watched-event;Whenever a player casts an instant or sorcery spell^ you draw a card.)	Whenever a player casts an instant or sorcery spell, you draw a card.

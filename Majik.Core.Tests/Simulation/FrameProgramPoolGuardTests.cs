@@ -129,6 +129,8 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
             TriggerProgram.Select(ability, route).Should().Be(TriggerCarry.Unsupported, because);
 
         var agent = game.Script(game.Alice);
+        // An "up to" request is still asked: with nothing queued for it, none is chosen (CR 601.2c, 115.1).
+        agent.OtherTargets = _ => [];
         var agents = new Dictionary<Player, IPlayerAgent> { [game.Alice] = agent };
         var stack = game.Services.Stack;
         var modes = Enumerable.Range(0, ability.ModeRequest!.Modes.Count).ToArray();

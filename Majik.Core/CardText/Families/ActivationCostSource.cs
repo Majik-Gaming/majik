@@ -14,6 +14,7 @@ internal static class ActivationCostSource
         if (cost is CostDef.Mana mana) return $"new CostDef.Mana({DefinitionLiterals.Literal(mana.Cost)})";
         if (cost is CostDef.Life life) return $"new CostDef.Life({DefinitionLiterals.Number(life.Amount)})";
         if (cost is CostDef.LifeForCommanderIdentity) return "new CostDef.LifeForCommanderIdentity()";
+        if (cost is CostDef.LifeX) return "new CostDef.LifeX()";
         if (cost is CostDef.TapSelf) return "new CostDef.TapSelf()";
         if (cost is CostDef.PutCounters put && ActivationCostRows.Placement.Accepts(put))
         {
@@ -36,6 +37,10 @@ internal static class ActivationCostSource
             return start + (tap.ExcludeSource ? ", excludeSource: true)" : ")");
         }
         if (cost is CostDef.SacrificeSelf self) return WriteSacrificeSelf(self, cardName);
+        if (cost == CostDef.ExileSelf.ThisArtifact) return "CostDef.ExileSelf.ThisArtifact";
+        if (cost is CostDef.ExileSelf exiled)
+            return cardName.StartsWith(exiled.PrintedReference, StringComparison.Ordinal)
+                ? $"new CostDef.ExileSelf({DefinitionLiterals.SelfReference(exiled.PrintedReference, cardName)})" : null;
         if (ActivationCostRows.DiscardSelf.Accepts(cost)) return "new CostDef.DiscardSelf()";
         if (cost is CostDef.Discard { Group: null } discard)
         {

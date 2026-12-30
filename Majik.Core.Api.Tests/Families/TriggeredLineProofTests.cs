@@ -498,10 +498,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private const string OwnerAsYou =
         "#353025607 (Project item): its factory reads \"you\" in the entry as the card's owner.";
 
+    private const string UnearthNotConfirmed =
+        "#362173919 (Project item): its Unearth line is not confirmed on a card built from its printed text.";
+
 
     /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["Ashnod's Harvester"] = UnearthNotConfirmed,
         ["Puresteel Paladin"] = OwnerAsYou,
         ["Thalia's Lieutenant"] = OwnerAsYou,
     };
@@ -514,7 +518,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         DragonstormEntryInAGameTests.PlaysLine(card, line) && WatchedDeathInAGameTests.PlaysLine(card, line)
         && WholeHandRedrawEffectGame.PlaysLine(card, line) && QuotedCreatureTokenEffectGame.PlaysLine(card, line)
         && PlayersDiscardEffectGame.PlaysLine(card, line) && QualifiedLibrarySearchEffectGame.PlaysLine(card, line)
-        && MillTriggeredEffectGame.PlaysLine(card, line) && GainLifeInstructionGame.PlaysLine(card, line);
+        && MillTriggeredEffectGame.PlaysLine(card, line) && GainLifeInstructionGame.PlaysLine(card, line)
+        && ExileGraveyardCardsEffectGame.PlaysLine(card, line);
 
     // ── Baseline ────────────────────────────────────────────────────────
 
@@ -1000,6 +1005,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private static string PrintedAs(string keyword) => keyword switch
     {
         "Unblockable" => "can't be blocked",
+        "Uncounterable" => "can't be countered",
         "AttacksEachCombat" => "attacks each combat",
         "CantBlock" => "can't block",
         "CanBlockOnlyFlying" => "can block only creatures with flying",

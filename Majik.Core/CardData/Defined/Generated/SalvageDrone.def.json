@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SalvageDrone", "name": "Salvage Drone",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Eldrazi", "Drone"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "Keyword", "name": "Ingest"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DrawIfYouDoDiscard", "drawing": {"count": 1}, "discarding": {"count": 1}},
+        "optional": true
+      }
+    ]
+  }]}
+}

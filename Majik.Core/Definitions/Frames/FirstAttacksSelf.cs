@@ -11,7 +11,7 @@ namespace Majik.Core.Definitions;
 public abstract partial record TriggerDef
 {
     /// <summary>CR 508.3a, 508.4. The first real declaration this object attacks in on this turn.</summary>
-    public sealed record FirstAttacksSelf : TriggerDef
+    public sealed record FirstAttacksSelf(string? PrintedReference = null) : TriggerDef
     {
         internal override string Words => "attacks for the first time each turn";
         internal override Referent Referent => Referent.Source;

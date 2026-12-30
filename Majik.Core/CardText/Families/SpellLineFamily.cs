@@ -135,9 +135,13 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         var spell = new SpellDef(new Seq<TargetSpec>(session.Targets), effect);
         var self = SelfIn(spell, words);
         return Accepts(spell) && Says(spell, self ?? face.Name, words)
-            && (!spell.ReadsAnnouncedX || face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true)
+            && (!spell.ReadsAnnouncedX || AnnouncesX(face))
                 ? (spell, self) : null;
     }
+
+    // CR 107.3a: X is announced for {X} in the mana cost, or for life paid as the spell is cast.
+    private static bool AnnouncesX(CardEntity face) => face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true
+        || face.OracleText?.Contains("As an additional cost to cast this spell, pay X life.", StringComparison.Ordinal) == true;
 
     private LineReading Reading(SpellDef spell, string words, string? self, string? face) =>
         new(Name, Parameters(PartitionOfFrame(spell), spell, words), self, face);

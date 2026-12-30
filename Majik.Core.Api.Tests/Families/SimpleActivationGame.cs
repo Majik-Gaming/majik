@@ -67,8 +67,11 @@ internal sealed partial record PrintedGroup(bool Exiles, bool Other, bool Black,
         if (other) words = words["other ".Length..];
         var black = words.StartsWith("black ", StringComparison.Ordinal);
         if (black) words = words["black ".Length..];
-        var nouns = words.Split([", and ", " and ", ", "], StringSplitOptions.None)
-            .Select(noun => Types.Contains(noun) ? noun : noun + "s").ToArray();
+        // "Nonland permanents": each card type of a permanent but land.
+        var nouns = words == "nonland permanents"
+            ? ["artifacts", "creatures", "enchantments"]
+            : words.Split([", and ", " and ", ", "], StringSplitOptions.None)
+                .Select(noun => Types.Contains(noun) ? noun : noun + "s").ToArray();
         if (nouns.Except(Types).Any()) throw new ArgumentException($"'{words}' is no group these games know.", nameof(words));
         return new PrintedGroup(verb == "Exile", other, black, nouns) { Bound = bound, Damaged = damaged };
     }
@@ -95,6 +98,9 @@ internal sealed partial record PrintedActivation(
     private static partial Regex FromGraveyard();
 
     internal (string Words, string To)? Graveyard { get; init; }
+
+    /// <summary>The line's cards are drawn by each player, not by the controller alone.</summary>
+    internal bool EachPlayerDraws { get; init; }
 
     [GeneratedRegex(@"^(?<another>another )?target (?<noun>.+?)(?<who> you control| an opponent controls| you don't control)?(?<counter> with a counter on it)?$")]
     private static partial Regex Target();
@@ -130,7 +136,7 @@ internal sealed partial record PrintedActivation(
     [GeneratedRegex(@"^(?<who>Mill|Each player mills) (?<n>a|two|three|four|five) cards?$")]
     private static partial Regex Milling();
 
-    [GeneratedRegex(@"^Draw (?<n>a|two|three|four|five) cards?$")]
+    [GeneratedRegex(@"^(?<who>Draw|Each player draws) (?<n>a|two|three|four|five) cards?$")]
     private static partial Regex Draw();
 
     [GeneratedRegex(@"^You gain (?<n>[0-9]+) life$")]
@@ -185,6 +191,8 @@ internal sealed partial record PrintedActivation(
 
     internal InstructionGame? SharedInstruction { get; init; }
 
+    internal ExileGraveyardActivation? Exiling { get; init; }
+
     internal static PrintedActivation Of(string line)
     {
         var colon = line.IndexOf(": ", StringComparison.Ordinal);
@@ -207,8 +215,10 @@ internal sealed partial record PrintedActivation(
         var returning = Returning().Match(instruction);
         var target = returning.Success ? Target().Match(returning.Groups["what"].Value) : null;
         var removing = Removing().Match(instruction);
-        var removal = removing.Success ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
-        var shared = InstructionGame.ReadActivation(instruction)
+        var exiling = ExileGraveyardActivation.Of(effect);
+        var removal = exiling is null && removing.Success
+            ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
+        var shared = exiling is not null ? null : InstructionGame.ReadActivation(instruction)
             ?? (DiscardInstructionGame.Read(instruction) is not null
                 || !graveyard.Success && LibraryMoveObserver.Read(instruction) is not null ? new InstructionGame(instruction) : null);
         var taps = instruction.StartsWith("Tap ", StringComparison.Ordinal)
@@ -237,7 +247,7 @@ internal sealed partial record PrintedActivation(
                 or "You may put a commander you own from the command zone onto the battlefield" => ZoneType.Battlefield,
             _ => (ZoneType?)null,
         };
-        if (draws + life + scry + surveil + mill == 0 && shared is null && !returning.Success && removal is null && taps is null
+        if (draws + life + scry + surveil + mill == 0 && shared is null && exiling is null && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
             && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
@@ -256,7 +266,11 @@ internal sealed partial record PrintedActivation(
             else if (cost.StartsWith('{')) mana += cost;
             else if (SacrificeOther().Match(cost) is { Success: true } other)
                 (noun, another) = (other.Groups["noun"].Value, other.Groups["article"].Value == "another");
-            else if (cost.StartsWith("Sacrifice ", StringComparison.Ordinal)) self = true;
+            // A source that exiles itself to pay has left the battlefield, as a sacrificed one has (CR 601.2h).
+            else if (cost.StartsWith("Sacrifice ", StringComparison.Ordinal)
+                // "Exile this artifact", or by the card's name: a capital, where an object to choose starts "a" or a number.
+                || cost.StartsWith("Exile this ", StringComparison.Ordinal)
+                || cost.StartsWith("Exile ", StringComparison.Ordinal) && char.IsUpper(cost["Exile ".Length])) self = true;
             else throw new ArgumentException($"'{cost}' is no cost these games know.", nameof(line));
         }
 
@@ -291,7 +305,9 @@ internal sealed partial record PrintedActivation(
             TokenCount = tokenCount,
             PredefinedBatch = predefined,
             Reduction = ReadReduction(effect),
+            EachPlayerDraws = draws > 0 && instruction.StartsWith("Each player draws ", StringComparison.Ordinal),
             SharedInstruction = shared,
+            Exiling = exiling,
         };
     }
 }
@@ -385,7 +401,7 @@ internal sealed partial class SimpleActivationGame
     internal void Arrange(bool withMana = true)
     {
         // Cards to draw, look at and mill; every seat where the words name every player.
-        foreach (var seat in _printed.EachPlayerMills ? _game.Players : [_you])
+        foreach (var seat in _printed.EachPlayerMills || _printed.EachPlayerDraws ? _game.Players : [_you])
             for (var i = 0; i < 8; i++) _game.Place(seat, "Island", ZoneType.Library);
         if (_printed.Noun is { } noun)
             for (var i = 0; i < 2; i++) _fodder.Add(Matching(noun, i));
@@ -473,6 +489,7 @@ internal sealed partial class SimpleActivationGame
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
         }
+        if (_printed.Exiling is { } exiling) _instructionTarget = exiling.Arrange(_game, _you);
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
@@ -598,6 +615,9 @@ internal sealed partial class SimpleActivationGame
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.CopyNextInstantOrSorcery });
         if (_printed.Copies is not null)
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.BecomeCopy });
+        if (_printed.Exiling is not null)
+            return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef
+                { Effect: EffectDef.ExileFromGraveyards or EffectDef.ExileTargetThenByType } frame && Render(frame) == _line);
         if (_printed.SharedInstruction is { AddsABlock: false })
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame
                 && InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation,
@@ -759,7 +779,8 @@ internal sealed partial class SimpleActivationGame
         QueueAnswers();
         if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(AnnouncedX);
         if (_instructionTarget is not ActivationTurnChangeBoard)
-            _observeInstruction = _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget);
+            _observeInstruction = _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
+                ?? _printed.Exiling?.Watch(_game, _you, _source);
         var tapped = _game.Record<PermanentTappedEvent>();
         var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
         _sourceBeforePayment = _source.Ref;
@@ -881,7 +902,7 @@ internal sealed partial class SimpleActivationGame
             var (before, after) = (_before[seat], Look(seat));
             var yours = ReferenceEquals(seat, _you);
             var action = _printed.SharedInstruction?.Keyword;
-            var drawn = yours ? (draws ?? _printed.Draws) + (action?.Game.HandCards(action.Count, _libraries[seat]) ?? 0) : 0;
+            var drawn = yours || _printed.EachPlayerDraws ? (draws ?? _printed.Draws) + (action?.Game.HandCards(action.Count, _libraries[seat]) ?? 0) : 0;
             if (_observeInstruction is null)
                 after.Life.Should().Be(before.Life + (yours ? life ?? LifeGained : 0), $"the life of {seat.Name}");
             var afterOtherEffects = before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
@@ -1009,7 +1030,7 @@ internal sealed partial class SimpleActivationGame
             var milled = MillInstructionGame.ActivationCount(_printed, seat, _you, _instructionTarget as Player, before.Length);
             var instructionCards = ReferenceEquals(seat, _instructionPlayer ?? _you)
                 && _printed.SharedInstruction?.Keyword is { } action ? action.Game.LibraryCards(action.Count, before) : 0;
-            var drawn = Math.Min((yours ? draws : 0) + instructionCards, before.Length);
+            var drawn = Math.Min((yours || _printed.EachPlayerDraws ? draws : 0) + instructionCards, before.Length);
             var gone = drawn + surveilled + milled;
             var expected = before.Skip(gone + scried).Concat(before.Skip(gone).Take(scried));
             if (yours && !redirected && _printed.Graveyard is { } returning)

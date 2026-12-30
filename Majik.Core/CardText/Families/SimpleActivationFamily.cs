@@ -39,6 +39,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
                 SimpleInstructionRows.HoldTarget),
             new(Scenario.Replacement, "CR 611.1, 614.1: the change is continuous.", TurnChangeActivationRow.Partition),
             new(Scenario.Replacement, "CR 611.2a, 614.1: a combat restriction is continuous.", "restrict-combat"),
+            new(Scenario.Replacement, "CR 614.1: no rule or counter replaces exiling a card from a graveyard.", "exile-graveyard"),
             new(Scenario.Replacement, "CR 611.2a, 614.1: a blocking permission is continuous.", SimpleInstructionRows.AdditionalBlock),
             new(Scenario.Replacement, "CR 613.1f, 614.1: a granted ability is a continuous effect.", "chosen-protection"),
             new(Scenario.Replacement, "CR 613.1d, 614.1: a gained type is a continuous effect.", "gain-type"),
@@ -66,7 +67,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override bool AcceptsCost(CostDef cost) =>
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
             || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost) || ActivationCostRows.Placement.Accepts(cost)
-            || PaysTokenBatchX(cost);
+            || PaysTokenBatchX(cost) || ActivationCostRows.ExileSelf.Accepts(cost);
 
     private protected override bool AcceptsCondition(ConditionDef condition) => true;
 
@@ -126,7 +127,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         // A required self-sacrifice removes the original incarnation; a choice of sacrifice does not.
         // The ability can still use its source as a damage dealer (CR 113.7a, 400.7, 608.2h).
         var offers = TriggerOffer.Source;
-        if (!frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)) offers |= TriggerOffer.SourcePermanent;
+        if (!frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.ExileSelf)) offers |= TriggerOffer.SourcePermanent;
         if (ItIsTheSource(frame)) offers |= TriggerOffer.It;
         var row = InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation, offers);
         return row is TurnChangeActivationRow && PumpActivationFamily.OwnsTurnChange(frame) ? null : row;

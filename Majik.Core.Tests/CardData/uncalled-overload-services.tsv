@@ -139,7 +139,6 @@ Disturbing Mirth	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	ZoneService	Factory:owner/name/args	-	-
 Dragonback Lancer	TriggerManager	Factory:owner/name/args	-	-
 Drakuseth, Maw of Flames	TriggerManager	Factory:owner/name/args	-	-
-Dryad Militant	ReplacementBus	Factory:owner/name/args	-	-
 Dryad of the Ilysian Grove	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Dwynen's Elite	TriggerManager	Factory:owner/name/args	-	-
 Dwynen's Elite	ZoneService	Factory:owner/name/args	-	-
@@ -314,7 +313,6 @@ Leonin Arbiter	ContinuousEffectsService	Factory:owner/name/args	-	effect:Defined
 Leyline of Combustion	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Lightning	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Resonance	TriggerManager	Factory:owner/name/args	-	-
-Lightning Rift	TriggerManager	Factory:owner/name/args	-	-
 Lightning Skelemental	TriggerManager	Factory:effects	-	-
 Lightning Skelemental	ZoneService	Factory:effects	-	-
 Liliana, the Last Hope	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -345,7 +343,6 @@ Mardu Woe-Reaper	TriggerManager	Factory:owner/name/args	-	-
 Marshal of the Lost	ContinuousEffectsService	Factory:owner/name/args	-	-
 Marshal of the Lost	TriggerManager	Factory:owner/name/args	-	-
 Marwyn, the Nurturer	TriggerManager	Factory:owner/name/args	-	-
-Mask of Memory	TriggerManager	Factory:owner/name/args	-	-
 Massacre Wurm	TriggerManager	Factory:owner/name/args	-	-
 Master of Waves	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Master of Waves	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
@@ -476,9 +473,6 @@ Renegade Rallier	ZoneService	Factory:owner/name/args	-	-
 Resplendent Angel	ContinuousEffectsService	Factory:owner/name/args	-	handler:LifeChangedEvent | handler:TurnStartedEvent
 Resplendent Angel	TriggerManager	Factory:owner/name/args	-	handler:LifeChangedEvent | handler:TurnStartedEvent
 Resplendent Angel	ZoneService	Factory:owner/name/args	-	handler:LifeChangedEvent | handler:TurnStartedEvent
-Rest in Peace	ReplacementBus	Factory:owner/name/args	AzoriusBlink | AzoriusControl | AzoriusLotusBelcher | Belcher | BorosEnergy | BorosLandDestruction | Burn | EsperBlink	-
-Rest in Peace	TriggerManager	Factory:owner/name/args	AzoriusBlink | AzoriusControl | AzoriusLotusBelcher | Belcher | BorosEnergy | BorosLandDestruction | Burn | EsperBlink	-
-Rest in Peace	ZoneService	Factory:owner/name/args	AzoriusBlink | AzoriusControl | AzoriusLotusBelcher | Belcher | BorosEnergy | BorosLandDestruction | Burn | EsperBlink	-
 Reveillark	TriggerManager	Factory:owner/name/args	-	-
 Reveillark	ZoneService	Factory:owner/name/args	-	-
 Revolutionist	TriggerManager	Factory:owner/name/args	-	-
@@ -544,7 +538,6 @@ Smuggler's Copter	TriggerManager	Factory:owner/name/args	-	-
 Soaring Thought-Thief	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Soaring Thought-Thief	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Solemn Simulacrum	TriggerManager	Factory:owner/name/args	-	-
-Soul-Guide Lantern	TriggerManager	Factory:owner/name/args	Affinity | EldraziTron	-
 Soulherder	ReplacementBus	Factory:owner/name/args	-	-
 Soulherder	TriggerManager	Factory:owner/name/args	-	-
 Soulherder	ZoneService	Factory:owner/name/args	-	-
@@ -626,7 +619,6 @@ Tenacious Underdog	ZoneService	Factory:owner/name/args	-	-
 Tender Wildguide	TriggerManager	Factory:owner/name/args	-	-
 Terrarion	ReplacementBus	Factory:owner/name/args	-	-
 Terrarion	TriggerManager	Factory:owner/name/args	-	-
-Territorial Kavu	TriggerManager	Factory:owner/name/args	DomainZoo	-
 Tersa Lightshatter	TriggerManager	Factory:owner/name/args	-	-
 Tezzeret, Agent of Bolas	ContinuousEffectsService	Factory:owner/name/args	-	-
 Thalia's Lancers	TriggerManager	Factory:owner/name/args	-	-
@@ -740,7 +732,6 @@ Wick, the Whorled Mind	ReplacementBus	Factory:owner/name/args	-	-
 Wick, the Whorled Mind	TriggerManager	Factory:owner/name/args	-	-
 Wick, the Whorled Mind	ZoneService	Factory:owner/name/args	-	-
 Wickerfolk Thresher	TriggerManager	Factory:owner/name/args	-	-
-Wilderness Reclamation	TriggerManager	Factory:owner/name/args	-	-
 Wildgrowth Walker	TriggerManager	Factory:owner/name/args	-	-
 Wildwood Mentor	ContinuousEffectsService	Factory:owner/name/args	-	-
 Wildwood Mentor	TriggerManager	Factory:owner/name/args	-	-

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "StadiumTidalmage", "name": "Stadium Tidalmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{R}", "types": ["Creature"], "subtypes": ["Djinn", "Sorcerer"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrAttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DrawIfYouDoDiscard", "drawing": {"count": 1}, "discarding": {"count": 1}},
+      "optional": true
+    }]
+  }]}
+}

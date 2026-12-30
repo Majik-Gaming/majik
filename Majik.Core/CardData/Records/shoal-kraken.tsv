@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shoal Kraken	hash	87fe300903e89ae4	
+Shoal Kraken	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Kraken 3/5
+Shoal Kraken	1	family:triggered(watched-event;Constellation — Whenever an enchantment you control enters^ you may draw a card. If you do^ discard a card.)	Constellation — Whenever an enchantment you control enters, you may draw a card. If you do, discard a card.
