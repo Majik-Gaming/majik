@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ThunderousSnapper", "name": "Thunderous Snapper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G/U}{G/U}{G/U}{G/U}", "types": ["Creature"], "subtypes": ["Turtle", "Hydra"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+        "manaValue": {"$type": "AtLeast", "value": 5}
+      },
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

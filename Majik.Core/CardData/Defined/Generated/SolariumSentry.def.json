@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SolariumSentry", "name": "Solarium Sentry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}", "types": ["Creature"], "subtypes": ["Cat", "Soldier"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": null, "nth": null, "targetsAtCast": "None",
+        "manaValue": {"$type": "AtMost", "value": 2}
+      },
+      "effect": {"$type": "GainLife", "amount": 2}
+    }]
+  }]}
+}
