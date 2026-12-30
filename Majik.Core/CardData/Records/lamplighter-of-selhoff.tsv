@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lamplighter of Selhoff	hash	16b6d09883f004fa	
+Lamplighter of Selhoff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Zombie Horror 3/5
+Lamplighter of Selhoff	1	family:triggered(watched-event;When ~ enters^ if you control another Zombie^ you may draw a card. If you do^ discard a card.)	When this creature enters, if you control another Zombie, you may draw a card. If you do, discard a card.

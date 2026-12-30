@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Zones;
@@ -10,6 +11,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests;
 
+[OwnCardRows("what the snapshots and move events say about the tokens each card makes")]
 public sealed class TokenIdentityInAGameTests
 {
     [Theory]

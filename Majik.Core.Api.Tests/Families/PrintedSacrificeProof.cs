@@ -202,8 +202,11 @@ public sealed class PrintedSacrificeProofTests
         game.Place(game.Bob, "Memnite");
         game.Place(game.Bob, "Forest");
         var variableMana = row.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true;
-        if (variableMana) game.Script(game.Alice).QueueX(1);
-        game.AddMana(game.Alice, KeywordLines.Mana(row.ManaCost?.Replace("{X}", "{1}", StringComparison.Ordinal)));
+        // CR 107.3a: where the life paid is X too, the payment has announced it for both.
+        var paysX = costs.Any(cost => cost is CostDef.LifeX);
+        var x = paysX ? RequiredCastPaymentFixture.LifeX : 1;
+        if (variableMana && !paysX) game.Script(game.Alice).QueueX(x);
+        game.AddMana(game.Alice, KeywordLines.Mana(row.ManaCost?.Replace("{X}", $"{{{x}}}", StringComparison.Ordinal)));
         game.Script(game.Alice).OtherTargets = request => request.LegalCandidates
             .OrderByDescending(candidate => ReferenceEquals(candidate, target)).Take(request.MinTargets).ToArray();
         Assert.True(await game.CastAsync(game.Alice, card));

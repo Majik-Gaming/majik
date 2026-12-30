@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WarpedResearcher", "name": "Warped Researcher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard", "Mutant"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerCycles", "who": "APlayer"},
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "keywords": [{"name": "Flying"}, {"name": "Shroud"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

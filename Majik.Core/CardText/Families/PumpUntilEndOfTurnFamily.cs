@@ -16,7 +16,7 @@ namespace Majik.Core.CardText.Families;
 /// An unrestricted self activation has one fixed mana cost and increases its own power, toughness, or both by fixed amounts
 /// (CR 602.2, 400.7, 611.2c). It is read on a single-face creature outside conditional sections.
 /// </remarks>
-public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWriter, ISpellParagraph
 {
     public const string FamilyName = "pump-until-end-of-turn";
     internal const string Enters = "enters";

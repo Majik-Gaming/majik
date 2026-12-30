@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>Life lost by the named drawer or caster, optionally joined to life gained by the ability's controller
+/// <summary>Life lost by the named drawer, caster or damaged player, optionally joined to life gained by the ability's controller
 /// (CR 119.3, 603.2, 608.2c).</summary>
 internal sealed partial class ThatPlayerLosesEffectGame : TriggeredEffectGame
 {
@@ -29,6 +29,8 @@ internal sealed partial class ThatPlayerLosesEffectGame : TriggeredEffectGame
         var named = NamedSeats.GetValue(game, static _ => new Player[1]);
         if (words.Trigger.Contains(" casts ", StringComparison.Ordinal))
             game.Services.EventBus.Subscribe<SpellCastEvent>(e => named[0] = e.Spell.Controller);
+        else if (words.Trigger.Contains(" deals ", StringComparison.Ordinal))
+            game.Services.EventBus.Subscribe<CombatDamageDealtEvent>(e => named[0] = e.TargetPlayer ?? named[0]);
         else
             game.Services.EventBus.Subscribe<CardDrawnEvent>(e =>
             {
@@ -42,7 +44,7 @@ internal sealed partial class ThatPlayerLosesEffectGame : TriggeredEffectGame
         var effect = Words().Match(words.OwnWords!);
         var amount = int.Parse(effect.Groups["n"].ValueSpan, System.Globalization.CultureInfo.InvariantCulture);
         _ = int.TryParse(effect.Groups["gain"].ValueSpan, System.Globalization.CultureInfo.InvariantCulture, out var gain);
-        Assert.True(NamedSeats.TryGetValue(game, out var actor) && actor[0] is not null, "the named player drew or cast a spell");
+        Assert.True(NamedSeats.TryGetValue(game, out var actor) && actor[0] is not null, "the named player drew, cast a spell or was damaged");
         var theirs = game.Players.ToList().IndexOf(actor![0]);
         var mine = game.Players.ToList().IndexOf(you);
         for (var seat = 0; seat < was.Seats.Count; seat++)

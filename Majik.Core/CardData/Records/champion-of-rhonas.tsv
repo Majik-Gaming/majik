@@ -1,0 +1,4 @@
+card	line	proved by	text
+Champion of Rhonas	hash	042702e664027c29	
+Champion of Rhonas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Jackal Warrior 3/3
+Champion of Rhonas	1	family:exert-as-it-attacks(you may put a creature card from your hand onto the battlefield)	You may exert this creature as it attacks. When you do, you may put a creature card from your hand onto the battlefield.

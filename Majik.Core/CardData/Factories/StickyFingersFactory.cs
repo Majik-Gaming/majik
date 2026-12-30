@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory"/>. The granted keyword + abilities are
 /// hand-wired below — the JSON ability schema does not express a granted
 /// combat-damage→Treasure trigger nor a leaves-the-battlefield draw, so they
-/// follow the established Aura patterns of <see cref="CuriosityFactory"/> /
+/// follow the established Aura patterns of Curiosity /
 /// <see cref="RagavanNimblePilfererFactory"/> (combat-damage→token trigger),
 /// and <see cref="FalkenrathNobleFactory"/> (dies trigger via
 /// <see cref="CardMovedEvent"/> Battlefield→Graveyard).

@@ -21,7 +21,10 @@ internal sealed class DrawInstructionGame : TriggerInstructionGame
     }
 
     internal override IReadOnlyList<string> Words =>
-        ["draw a card", "draw two cards", "you may draw a card", "draw that many cards", "you may draw that many cards"];
+        [
+        "draw a card", "draw two cards", "you draw a card", "you may draw a card", "draw that many cards",
+        "you may draw that many cards",
+    ];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {

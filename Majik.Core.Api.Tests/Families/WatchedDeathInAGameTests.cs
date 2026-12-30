@@ -219,7 +219,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 && QuotedTokenEvidence.Read(line[SelfCastHead.Length..]) is { } evidence)
                 return QuotedCreatureTokenEffectGame.PlayOwnCast(game, frame, evidence, sourceLeaves, doubled);
             var search = ownCast.Effect is EffectDef.SearchForLands ? line[SelfCastHead.Length..] : null;
-            return SelfCastEventGame.PlayReading(game, frame, sourceLeaves, search);
+            return SelfCastEventGame.PlayReading(game, frame, sourceLeaves, search, SelfCastEventGame.Own(line, ownCast.Effect));
         }
         var you = game.Alice;
         if (DiscoverEffectGame.CastEntryAmount(line) is { } discover)
@@ -304,7 +304,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtype(CardSubtype.Equipment)
             : TriggeredLineGames.NamesAHost(words.Trigger)
             || words.Trigger is AttachedAttackEventGame.Equipped or AttachedAttackEventGame.Enchanted
-                or AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted
+            || TriggeredLineGames.IsAttachedDamage(words.Trigger)
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
             // CR 303.4c: words that tap an enchanted permanent are an Aura's.
             : words.Own is TapHostEffectGame && words.Subject != "~"
@@ -397,7 +397,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         continue;
                     }
                     var search = ownCast.Effect is EffectDef.SearchForLands ? line[SelfCastHead.Length..] : null;
-                    await SelfCastEventGame.PlayCard(game, at, card, search);
+                    await SelfCastEventGame.PlayCard(game, at, card, search, SelfCastEventGame.Own(line, ownCast.Effect));
                     continue;
                 }
                 if (DiscoverEffectGame.CastEntryAmount(line) is { } discover)
@@ -427,6 +427,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 // CR 303.4f: a copied Aura needs a legal host before Put can create it.
                 if (TriggeredLineGames.NamesAHost(words.Trigger)
                     || words.Trigger is AttachedAttackEventGame.Enchanted or AttachedCombatDamageEventGame.Enchanted
+                        or AttachedDamageEventGame.Enchanted or AttachedDamageEventGame.AnOpponent
                     || at.Variant == Variant.Copy && !words.EntersItself
                     && AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText) is "creature" or "artifact or creature")
                     game.Place(at.You, "Grizzly Bears");
@@ -495,8 +496,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             [
                 Regex.Replace(line, "you control", "an opponent controls"),
                 Regex.Replace(line, "an opponent controls", "you control"),
-                line.Replace("tap another untapped ", "tap an untapped ", StringComparison.Ordinal)
-                    .Replace("another ", "a ", StringComparison.Ordinal),
+                // CR 702.29c: a source on the battlefield is never the card cycled, so "another" changes nothing there.
+                line.Contains("you cycle another card", StringComparison.Ordinal) ? line
+                    : line.Replace("tap another untapped ", "tap an untapped ", StringComparison.Ordinal)
+                        .Replace("another ", "a ", StringComparison.Ordinal),
                 line.Replace("other ", "", StringComparison.Ordinal),
                 Regex.Replace(line, @"tap X untapped [^.]+ you control", "tap X untapped creatures you control"),
                 line.Replace("gets +X/+0", "gets +1/+0", StringComparison.Ordinal),

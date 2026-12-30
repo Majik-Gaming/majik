@@ -11,6 +11,8 @@ internal sealed class TargetDrawsSpellRow : SpellInstructionRow
 
     internal override string Id => "target-draws";
 
+    internal override bool JoinsSteps => true;
+
     internal override bool Candidate(string paragraph) =>
         paragraph.StartsWith("Target player draws ", StringComparison.Ordinal);
 

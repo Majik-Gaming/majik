@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families.SpellInstructionRows;
@@ -39,10 +40,24 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
 
     internal override EffectDef? Read(Phrase words, IGrammar grammar) =>
         TurnChangeRows.Read(words, grammar) is { } effect && TurnChangeRows.Of(effect) is { Who: Affected.Target or Affected.Each }
-            ? effect : null;
+            ? effect
+            : words.Text.Contains("-X/-X", StringComparison.Ordinal) ? ReadShrinkByX(words, grammar) : null;
+
+    // CR 107.3a, 611.2c: a group shrunk by the X announced for the spell. Only a spell announces one for the whole group,
+    // so the closed list of TurnChangeRows, which every frame asks, does not hold it.
+    private static EffectDef? ReadShrinkByX(Phrase words, IGrammar grammar) =>
+        grammar.Read<EffectDef.ModifyPt>(NodeKind.Effect, words) is { } pump && IsShrinkByX(pump) ? pump : null;
+
+    private static bool IsShrinkByX(EffectDef effect) => effect is EffectDef.ModifyPt
+    {
+        Who: Affected.Each { SourceReference: null },
+        Power.XMultiplier: -1,
+        Toughness.XMultiplier: -1,
+    } pump && pump.Duration == DurationDef.UntilEndOfTurn;
 
     internal override bool Accepts(SpellDef spell) =>
-        TurnChangeRows.Of(spell.Effect) is { } change
+        IsShrinkByX(spell.Effect) && spell.Targets.Count == 0
+        || TurnChangeRows.Of(spell.Effect) is { } change
         // The two parts of one sentence print the duration in one place.
         && Parts(spell.Effect is EffectDef.WhereX bound ? bound.Then : spell.Effect)
             .Select(part => part.DurationFirst).Distinct().Count() == 1

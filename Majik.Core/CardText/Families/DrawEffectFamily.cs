@@ -47,6 +47,8 @@ public sealed partial class DrawEffectFamily : INodeFamily<EffectDef.Draw>
     public string Render(EffectDef.Draw node, IRenderer renderer)
     {
         if (CountQuantityFamily.IsCounted(node.Count)) return CountedSentence.PrintCards(node.Count, renderer);
+        // The subject is read by the triggered line's draw row, and written back here.
+        if (node.NamesYou) return "you " + Render(node with { NamesYou = false }, renderer);
         var count = int.Parse(renderer.Render(NodeKind.Quantity, node.Count), CultureInfo.InvariantCulture);
         return count == 1 ? "draw a card"
             : LineText.NumberWord(count) is { } word && count > 1 ? $"draw {word} cards"

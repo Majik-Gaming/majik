@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warped Researcher	hash	b7deb5f3c3252b16	
+Warped Researcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Human Wizard Mutant 3/4
+Warped Researcher	1	family:triggered(watched-event;Whenever a player cycles a card^ ~ gains flying and shroud until end of turn.)	Whenever a player cycles a card, this creature gains flying and shroud until end of turn.
