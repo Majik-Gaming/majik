@@ -1,0 +1,113 @@
+using System.Collections.Frozen;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests;
+
+/// <summary>Hand-written expectations, shared by guards which each read their own group.</summary>
+internal static class GuardExpectations
+{
+    internal const string Path = "Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv";
+
+    internal sealed record Row(string Key, JsonElement Value, string? Reason);
+
+    // A row of a group no guard reads would be a check nobody runs.
+    private static readonly FrozenSet<string> Groups =
+        FrozenSet.Create(StringComparer.Ordinal, "tap.activated", "tap.mana", "unbuilt.read", "unproven.deck", "unproven.cast");
+
+    private static string AnyRow => Format(string.Join(", ", Groups.Order(StringComparer.Ordinal)),
+        "unproven.cast | Memory Deluge | null | #4076")
+        + " The fields are group, key, JSON value and, for a null value only, the reason.";
+
+    private static readonly Lazy<ILookup<string, Row>> Working = new(() =>
+        Read(Ratchet.Working.Read(Path) ?? throw new InvalidOperationException($"Missing {Path}.")));
+
+    internal static IEnumerable<Row> Rows(string group) => Working.Value[group];
+
+    internal static string Format(string group, string example) =>
+        $"{Path}, group {group}. Row: {example} (use tabs between fields).";
+
+    internal static IReadOnlyDictionary<string, string> Reasons(string group, Func<string, string>? key = null) =>
+        Reasons(Rows(group), group, key);
+
+    internal static void OnlyShrinks(string group, IReadOnlyDictionary<string, string> working,
+        string legacyFile, string legacyMember, string example, Func<string, string>? key = null)
+    {
+        var rises = Ratchet.Rises(group, tree =>
+        {
+            if (tree.Read(Path) is { } text)
+                return Reasons(Read(text)[group], group, key).Keys.ToDictionary(key => key, _ => 1, StringComparer.Ordinal);
+
+            // Until the migration is on main, compare the full key and reason from the actual old source.
+            var old = LegacyReasons(tree.Read(legacyFile), legacyFile, legacyMember);
+            Assert.Equal(old.OrderBy(row => row.Key, StringComparer.Ordinal),
+                working.OrderBy(row => row.Key, StringComparer.Ordinal));
+            return old.Keys.ToDictionary(key => key, _ => 1, StringComparer.Ordinal);
+        });
+        Assert.True(rises.Count == 0, $"{Format(group, example)} {string.Join(Environment.NewLine, rises)}");
+    }
+
+    private static FrozenDictionary<string, string> Reasons(IEnumerable<Row> rows, string group, Func<string, string>? key) =>
+        rows.ToFrozenDictionary(row => key?.Invoke(row.Key) ?? row.Key, row =>
+        {
+            if (row.Value.ValueKind != JsonValueKind.Null || string.IsNullOrWhiteSpace(row.Reason))
+                throw new InvalidOperationException($"{group}/{row.Key} needs a valid key, null payload and a reason. {AnyRow}");
+            return row.Reason;
+        }, StringComparer.Ordinal);
+
+    internal static (string First, string Second) Pair(string key)
+    {
+        using var json = JsonDocument.Parse(key);
+        if (json.RootElement.ValueKind == JsonValueKind.Array
+            && json.RootElement.EnumerateArray().ToArray() is [var first, var second]
+            && first.ValueKind == JsonValueKind.String && second.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(first.GetString()) && !string.IsNullOrWhiteSpace(second.GetString()))
+            return (first.GetString()!, second.GetString()!);
+        throw new InvalidOperationException($"{key} needs two nonblank strings as its key, "
+            + $"e.g. [\"Generous Ent\",\"Forestcycling\"]. {AnyRow}");
+    }
+
+    internal static ILookup<string, Row> Read(string text)
+    {
+        var keys = new HashSet<(string Group, string Key)>();
+        var rows = new List<(string Group, Row Row)>();
+        foreach (var fields in Ratchet.Rows(text))
+        {
+            if (fields.Length is < 3 or > 4 || fields.Any(string.IsNullOrWhiteSpace)
+                || !Groups.Contains(fields[0])
+                || fields[1] != fields[1].Trim() || !keys.Add((fields[0], fields[1])))
+                throw new InvalidOperationException($"Invalid or duplicate row: {string.Join(" | ", fields)}. {AnyRow}");
+            try
+            {
+                using var value = JsonDocument.Parse(fields[2]);
+                rows.Add((fields[0], new(fields[1], value.RootElement.Clone(), fields.Length == 4 ? fields[3] : null)));
+            }
+            catch (JsonException exception)
+            {
+                throw new InvalidOperationException($"Invalid JSON for {fields[0]}/{fields[1]}. {AnyRow}", exception);
+            }
+        }
+        return rows.ToLookup(entry => entry.Group, entry => entry.Row, StringComparer.Ordinal);
+    }
+
+    private static Dictionary<string, string> LegacyReasons(string? text, string file, string member)
+    {
+        var declaration = $@"\b{member} = new\(StringComparer\.Ordinal\)\s*\{{(?<body>.*?)\n\s*\}};";
+        var body = Regex.Match(text ?? "", declaration, RegexOptions.Singleline);
+        if (!body.Success) throw new InvalidOperationException($"Missing migration baseline {file}/{member}.");
+
+        const string literal = """("(?:[^"\\]|\\.)*")""";
+        var entries = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var line in body.Groups["body"].Value.Split('\n').Select(line => line.Trim()))
+        {
+            if (line.Length == 0 || line.StartsWith("//", StringComparison.Ordinal)) continue;
+            var entry = Regex.Match(line, $@"^\[{literal}\] = {literal},$");
+            if (!entry.Success) throw new InvalidOperationException($"Invalid migration baseline {file}/{member}: {line}");
+            entries.Add(JsonSerializer.Deserialize<string>(entry.Groups[1].Value)!,
+                JsonSerializer.Deserialize<string>(entry.Groups[2].Value)!);
+        }
+        return entries;
+    }
+}

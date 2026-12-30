@@ -79,10 +79,12 @@ CORE = "Majik.Core.Tests"
 TAP = "TapCostClassGuardTests"
 UNBUILT = "UnbuiltLineGuardTests"
 PARTIAL = "PartialTemplateBindsTests"
+UNPROVEN = "UnprovenKeywordsGuardTests"
 GROUPS = {
-    "guards": {API: (TAP, UNBUILT), CORE: (PARTIAL,)},
+    "guards": {API: (TAP, UNBUILT, UNPROVEN), CORE: (PARTIAL,)},
     TAP: {API: (TAP,)},
     UNBUILT: {API: (UNBUILT,)},
+    UNPROVEN: {API: (UNPROVEN,)},
     PARTIAL: {CORE: (PARTIAL,)},
 }
 
@@ -92,6 +94,8 @@ REQUIRED_EVIDENCE = {
           "EveryActivatedTapCostIsOfferedOnlyWhenItCanBePaid", "EveryManaAbilityTapCostCanBeActivatedOnlyWhenItCanBePaid",
           "theory-row"},
     UNBUILT: {"card", "bare-keyword", "word-mutant", "theory-row"},
+    UNPROVEN: {"unproven.deck", "unproven.cast", "deck-found", "cast-found",
+               "keyword-proof", "keyword-inventory", "theory-row"},
     PARTIAL: {"partial-expected", "retired-lossy", "kept"},
 }
 
@@ -114,6 +118,7 @@ def hook(tree, file, member, anchor, inserted, *, replace=False):
 def guard_hooks(tree, cls):
     tap = f"{API}/{TAP}"
     unbuilt = f"{API}/DoneRecords/{UNBUILT}"
+    unproven = f"{API}/DeckValidation/{UNPROVEN}"
     partial = f"{CORE}/CardData/SpellTemplates/{PARTIAL}"
 
     def add(file, member, anchor, kind, payload, owner=cls):
@@ -121,17 +126,23 @@ def guard_hooks(tree, cls):
 
     if cls == TAP:
         method = "EveryImplementedCardWithATapCostIsListed"
+        moved = "var printed =" in (tree / (tap + ".cs")).read_text(encoding="utf-8")
+        found = "printed.Select(card => card.Name)" if moved else "found"
+        spell = ("printed.Where(card => (card.Lines.Any(IsAdditionalCastCost) || card.Lines.Any(IsFlashback)) "
+                 "&& HasSpellTapCost(card.Name, NamedCardFactory.DeclaredDefinitionOf(card.Name), "
+                 "card.Lines.Count(IsAdditionalCastCost), card.Lines.Count(IsFlashback))).Select(card => card.Name)"
+                 if moved else "SpellCosts")
         for kind, value in (
-            ("printed-tap-card", "found"), ("activated-board", "Activated.Select(BoardEvidence)"),
-            ("mana-board", "Mana.Select(BoardEvidence)"), ("spell-cost", "SpellCosts"),
+            ("printed-tap-card", found), ("activated-board", "Activated.Select((row, order) => BoardEvidence(row, order))"),
+            ("mana-board", "Mana.Select((row, order) => BoardEvidence(row, order))"), ("spell-cost", spell),
             ("crew-exclusion", "Unbound"),
         ):
             anchor = "            .ToList();"
             if kind != "printed-tap-card":
-                anchor = f'        ProofParity.Rows("{cls}", "printed-tap-card", found);'
+                anchor = f'        ProofParity.Rows("{cls}", "printed-tap-card", {found});'
             add(tap, method, anchor, "Rows", f'"{kind}", {value}')
-        hook(tree, tap, method, "            .ToList();", """        static object BoardEvidence(TapCard row) =>
-            new object?[] { row.Name, row.Payable, row.Short, row.Zone.ToString(), row.CreatureDied };""")
+        hook(tree, tap, method, "            .ToList();", """        static object BoardEvidence(TapCard row, int order) =>
+            new object?[] { row.Name, row.Payable, row.Short, row.Zone.ToString(), row.CreatureDied, order };""")
         for name, observed in (
             ("EveryActivatedTapCostIsOfferedOnlyWhenItCanBePaid", "offered"),
             ("EveryManaAbilityTapCostCanBeActivatedOnlyWhenItCanBePaid", "usable"),
@@ -166,6 +177,24 @@ def guard_hooks(tree, cls):
              f"""            var unchanged = Builds(oracle[..index] + other + oracle[(index + length)..]);
             ProofParity.Write("{cls}", "word-mutant", row.Name, index, length, other, unchanged);
             if (!unchanged) return;""", replace=True)
+    elif cls == UNPROVEN:
+        path = tree / (unproven + ".cs")
+        text = path.read_text(encoding="utf-8")
+        if "using Majik.TestSupport;" not in text:
+            path.write_text("using Majik.TestSupport;\n" + text, encoding="utf-8", newline="\n")
+        deck = "TheValidatedDecks_UnprovenKeywords_AreEachTiedToAnOpenItem"
+        deck_anchor = '        var keys = found.Select(x => $"{x.card}|{x.k}").Distinct().ToList();'
+        add(unproven, deck, deck_anchor, "Rows", '"unproven.deck", KnownOnValidatedDecks')
+        add(unproven, deck, deck_anchor, "Rows", '"deck-found", found.Select(x => new[] { x.deck, x.card, x.k })')
+        cast = "ACastOptionKeyword_ListedAsProven_IsOnASpellTheGameCanCast"
+        cast_anchor = '        foreach (var name in found) output.WriteLine($"NO DEFINITION: {name}");'
+        add(unproven, cast, cast_anchor, "Rows", '"unproven.cast", CastOptionOnASpellWithNoDefinition')
+        add(unproven, cast, cast_anchor, "Rows", '"cast-found", found')
+        add(unproven, "EveryKeywordInEveryRow_HasARealGameTest_OnACardItEnforces",
+            "        var proofs = Proofs();", "Rows",
+            '"keyword-proof", proofs.Select(p => new[] { p.Test, p.Proof.Card, p.Proof.Keyword, p.Proof.Mechanism })')
+        add(unproven, "Inventory_ImplementedCardsWithAKeywordNotShownToWork",
+            "            var unproven = UnprovenOf(name);", "Write", '"keyword-inventory", name, unproven')
     elif cls == PARTIAL:
         method = "EverySpellBoundWithTextLeftOver_IsListed_AndEveryListedSpellStillIs"
         for kind, value in (

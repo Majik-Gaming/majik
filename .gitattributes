@@ -31,6 +31,7 @@ Majik.Core.Api.Tests/DeckCardBehaviour/hand-choice-inventory.tsv merge=majik-row
 Majik.Core.Api.Tests/DeckCardBehaviour/sweeper-inventory.tsv merge=majik-rows
 Majik.Core.Api.Tests/DeckCardBehaviour/triggered-may-inventory.tsv merge=majik-rows
 Majik.Core.Api.Tests/Definitions/fixed-reader-values.tsv        merge=majik-rows
+Majik.Core.Api.Tests/Definitions/old-card-route-exceptions.tsv merge=majik-rows
 Majik.TestSupport/ratchet-growth.tsv                           merge=majik-rows
 scripts/codemod/rules-2026/moves.tsv                         merge=majik-rows
 scripts/codemod/rules-2026/reviewed.tsv                      merge=majik-rows
@@ -80,3 +81,5 @@ Majik.Core.Api.Tests/WholeCards/whole-card-per-card-tables.tsv   merge=majik-row
 Majik.Core.Api.Tests/Families/keywords-unread.tsv              merge=majik-rows
 Majik.Core.Api.Tests/WholeCards/whole-card-declined.tsv           merge=majik-rows
 Majik.Core.Api.Tests/WholeCards/whole-card-not-played.tsv         merge=majik-rows
+Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv         merge=majik-rows text eol=lf
+Majik.Core.Tests/CardData/SpellTemplates/retired-lossy.tsv   merge=majik-rows text eol=lf
