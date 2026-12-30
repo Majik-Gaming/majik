@@ -266,6 +266,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             chosen.AddRange(victims);
             game.Script(game.Alice).QueueTargets(victims);
         }
+
+        // CR 701.26a: only the untapped members of the group will produce tap events.
+        if (clauses.Contains(TapsOpponents))
+            OpponentsToTap.Add(game, game.Players.Skip(1).SelectMany(player => player.Zones.Battlefield.GetCards().Creatures())
+                .Where(creature => !creature.IsTapped).Select(creature => creature.Name).ToArray());
     }
 
     // A pump of positive numbers names the caster's creature, a shrink or a tap the other side's.
@@ -301,6 +306,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         (Permanent)game.Place(player, name, ZoneType.Battlefield);
 
     private static readonly ConditionalWeakTable<TestGame, Card> GraveyardTarget = [];
+    private static readonly ConditionalWeakTable<TestGame, string[]> OpponentsToTap = [];
 
     // What an instruction on an object does, added to the events; false for any other instruction.
     private static bool ObjectClause(string words, TestGame game, List<string> events)
@@ -310,8 +316,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
         if (words == UntapsTheTeam) events.Add($"untap {game.Alice.Name}");
         if (words == TapsOpponents)
         {
-            events.AddRange(game.Players.Skip(1).SelectMany(player => player.Zones.Battlefield.GetCards().OfType<Creature>())
-                .Select(creature => $"tap {creature.Name}"));
+            events.AddRange(OpponentsToTap.GetValue(game, _ => throw new InvalidOperationException(words))
+                .Select(creature => $"tap {creature}"));
             return true;
         }
         if (words is UntapsTheTeam or "if it's a combat phase" or "you may end the combat phase") return true;

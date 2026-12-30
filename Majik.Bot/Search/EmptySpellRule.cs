@@ -9,6 +9,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Players;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
@@ -111,6 +112,7 @@ internal static class EmptySpellRule
             return XSweep.Worth(ctx, self, group, x, paysLife: XCastRule.PaysXLife(definition)) is not > 0;
         }
 
+        if (DiscardWorth.HoldsRevealedHandSpell(definition, card, ctx)) return true;
         if (definition.WouldChangeSomething is not null)
         {
             int? x = definition.HasVariableX

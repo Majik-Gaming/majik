@@ -77,7 +77,7 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
     }
 
     private static readonly Regex NamesTheEquip =
-        new(@"activate an ability\.|abilities of artifacts\.|ability of an artifact source\.");
+        new(@"activate an ability(?:\.| or )|abilities of artifacts\.|ability of an artifact source\.");
 
     private static string Text(string name) => EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!;
 
