@@ -323,6 +323,65 @@ public sealed class NextUntapControlChangeInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task FrostwalkBastionCanBeCounteredBeforeItTapsAnAnimatedLand(int seats)
+    {
+        using var game = Table(seats);
+        var attacker = (Permanent)game.Place(game.Alice, "Frostwalk Bastion");
+        var blocker = (Permanent)game.Place(game.Bob, "Frostwalk Bastion");
+        attacker.ClearSummoningSickness();
+        foreach (var player in new[] { game.Alice, game.Bob })
+        {
+            var snow = game.Place(player, "Snow-Covered Island");
+            var island = game.Place(player, "Island");
+            game.Script(player).QueueManaFrom(snow, island);
+        }
+
+        game.Place(game.Bob, "Island");
+        var stifle = game.Place(game.Bob, "Stifle", ZoneType.Hand);
+        PriorityAction Animate(Permanent land) => new PriorityAction.ActivateAbility(
+            land.Abilities.OfType<IActivatedAbility>().Single(a => a is not IManaAbility), []);
+        game.Script(game.Alice).QueuePriority(Animate(attacker));
+        game.Script(game.Bob).QueuePriorityAt(StepStateType.DeclareAttackers, _ => Animate(blocker));
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new(blocker, attacker)]));
+
+        var hit = 0;
+        game.Services.EventBus.Subscribe<CombatDamageDealtEvent>(e =>
+        {
+            if (ReferenceEquals(e.Source, attacker) && ReferenceEquals(e.Target, blocker)) hit += e.Amount;
+        });
+        var triggers = 0;
+        game.Services.EventBus.Subscribe<StackObjectAddedEvent>(e =>
+        {
+            if (Majik.Core.Stack.StackEntry.Unwrap(e.StackObject) is not ITriggeredAbility ability || !ReferenceEquals(ability.Source, attacker)) return;
+            triggers++;
+            Assert.True(CurrentCharacteristics.HasType(blocker, CardType.Creature));
+            Assert.False(blocker.IsTapped);
+            game.Script(game.Bob).QueuePriorityAt(StepStateType.CombatDamage, _ =>
+            {
+                Assert.False(blocker.IsTapped);
+                var target = Assert.Single(game.Services.Stack.TargetableOnStack(),
+                    entry => ReferenceEquals(Majik.Core.Stack.StackEntry.Unwrap(entry), ability));
+                game.Script(game.Bob).QueueTargets([target]);
+                return new PriorityAction.CastSpell(stifle, []);
+            });
+        });
+
+        await game.RunTurnAsync(game.Alice, 1);
+
+        Assert.Equal(2, hit);
+        Assert.Equal(1, triggers);
+        Assert.Equal(ZoneType.Graveyard, stifle.Zone);
+        Assert.True(blocker.IsPresentOnBattlefield);
+        Assert.False(blocker.IsTapped);
+        blocker.Tap();
+        await game.RunTurnAsync(game.Bob, 2);
+        Assert.False(blocker.IsTapped);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task ReplayingTheCastAndBothUntapStepsReturnsAnUntappedCreature(int seats)
     {
         LiveTable Start()
