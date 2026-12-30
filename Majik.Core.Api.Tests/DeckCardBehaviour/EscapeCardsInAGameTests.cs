@@ -22,6 +22,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[WholeCards.OwnCardRows("The rows check the live client cast option, graveyard payment, and escape-specific entry effects.")]
 public sealed class EscapeCardsInAGameTests
 {
     private static readonly ICardRepository Repo = new EmbeddedCardRepository();

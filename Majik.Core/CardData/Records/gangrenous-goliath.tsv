@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gangrenous Goliath	hash	0439f583caacc3fa	
+Gangrenous Goliath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Zombie Giant 4/4
+Gangrenous Goliath	1	family:zone-ability(graveyard;Tap three untapped Clerics you control)	Tap three untapped Clerics you control: Return this card from your graveyard to your hand.

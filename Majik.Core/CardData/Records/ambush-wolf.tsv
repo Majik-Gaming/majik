@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ambush Wolf	hash	cf6ef5d251392a6a	
+Ambush Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Wolf 4/2
+Ambush Wolf	1	family:flash(this)	Flash
+Ambush Wolf	2	family:triggered(watched-event;When ~ enters^ exile up to one target card from a graveyard.)	When this creature enters, exile up to one target card from a graveyard.

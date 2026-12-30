@@ -35,7 +35,8 @@ public static class ThreeSeatTable
     public static ILookup<(string Card, int Line, OpponentWordings Wording), LineProofClaim> Proofs() =>
         typeof(ThreeSeatTable).Assembly.GetTypes()
             .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
-            .SelectMany(m => m.GetCustomAttributes().OfType<IThreeSeatProof>().Select(a => (a, m)))
+            .SelectMany(m => m.GetCustomAttributes().OfType<IThreeSeatProof>()
+                .Concat(m.GetCustomAttribute<ThreeSeatPrintedLinesAttribute>()?.Claims(m) ?? []).Select(a => (a, m)))
             .ToLookup(x => (x.a.Card, x.a.Line, x.a.Wording),
                 x => new LineProofClaim($"{x.m.DeclaringType!.Name}.{x.m.Name}", x.a.Modes, Method: x.m, Case: x.a as DataAttribute));
 

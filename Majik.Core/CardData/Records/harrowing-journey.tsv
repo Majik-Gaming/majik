@@ -1,0 +1,4 @@
+card	line	proved by	text
+Harrowing Journey	hash	478b81fa501b57e9	
+Harrowing Journey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Sorcery
+Harrowing Journey	1	family:ordered-steps-spell(target player draws three cards and loses 3 life)	Target player draws three cards and loses 3 life.

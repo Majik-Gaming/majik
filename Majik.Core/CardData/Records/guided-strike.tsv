@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guided Strike	hash	ff9a40087a0b749c	
+Guided Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Guided Strike	1	family:pump-until-end-of-turn(spell-first-strike;1;0;First strike)	Target creature gets +1/+0 and gains first strike until end of turn.
+Guided Strike	2	family:draw-cards(1)	Draw a card.

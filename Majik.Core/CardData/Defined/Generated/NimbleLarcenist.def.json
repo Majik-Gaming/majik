@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "NimbleLarcenist", "name": "Nimble Larcenist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}{B}", "types": ["Creature"], "subtypes": ["Bird", "Rogue"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+          "quality": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Instant"},
+            {"$type": "HasCardType", "type": "Sorcery"}
+          ]},
+          "to": "Exile"
+        },
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

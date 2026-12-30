@@ -1,0 +1,5 @@
+card	line	proved by	text
+Runic Shot	hash	977fd214256a0764	
+Runic Shot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Sorcery
+Runic Shot	1	family:kicker-keyword({U})	Kicker {U}
+Runic Shot	2	family:spell-instruction(kicked;destroy target tapped creature. If this spell was kicked%2C scry 2)	Destroy target tapped creature. If this spell was kicked, scry 2.

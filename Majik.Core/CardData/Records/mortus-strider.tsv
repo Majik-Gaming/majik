@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mortus Strider	hash	90bb8b6715ef829a	
+Mortus Strider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Creature — Skeleton 1/1
+Mortus Strider	1	family:triggered(watched-event;When ~ dies^ return it to its owner's hand.)	When this creature dies, return it to its owner's hand.

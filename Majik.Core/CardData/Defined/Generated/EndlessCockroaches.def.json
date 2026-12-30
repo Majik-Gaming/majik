@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "EndlessCockroaches", "name": "Endless Cockroaches",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Insect"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource", "to": "Hand"}
+    }]
+  }]}
+}

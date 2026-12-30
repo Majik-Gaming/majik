@@ -63,6 +63,11 @@ public sealed class PutCountersSpellInAGameTests
 
     internal static async Task PutsCounters(string name, int seats)
     {
+        if (SpellParagraphsInAGameTests.HasOptionalCountersAfterReveal(EmbeddedCardRepository.Shared.GetByName(name)!))
+        {
+            await SpellParagraphsInAGameTests.RevealsBeforeCounters(name, seats);
+            return;
+        }
         var shape = ShapeOf(name);
         await Play(shape.Targets);
         if (shape.OneOrTwo) await Play(1);
@@ -101,6 +106,11 @@ public sealed class PutCountersSpellInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryCard_AReplacementOfCountersAppliesOncePerPermanent(string name)
     {
+        if (SpellParagraphsInAGameTests.HasOptionalCountersAfterReveal(EmbeddedCardRepository.Shared.GetByName(name)!))
+        {
+            await SpellParagraphsInAGameTests.RevealsBeforeCounters(name, 2, extraCounters: 1);
+            return;
+        }
         var shape = ShapeOf(name);
         using var game = NewGame();
         var card = Held(game, name);
@@ -122,6 +132,11 @@ public sealed class PutCountersSpellInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryCard_WithCountersProhibited_StillResolves(string name)
     {
+        if (SpellParagraphsInAGameTests.HasOptionalCountersAfterReveal(EmbeddedCardRepository.Shared.GetByName(name)!))
+        {
+            await SpellParagraphsInAGameTests.RevealsBeforeCounters(name, 2, prohibited: true);
+            return;
+        }
         var shape = ShapeOf(name);
         using var game = NewGame();
         var card = Held(game, name);

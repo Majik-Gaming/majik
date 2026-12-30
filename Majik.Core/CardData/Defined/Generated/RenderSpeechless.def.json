@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "RenderSpeechless", "name": "Render Speechless",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+          "quality": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "to": "Discard"
+        }},
+        {
+          "effect": {"$type": "PutCounters",
+            "who": {"$type": "Target", "slot": 1},
+            "counter": {"name": "+1/+1"},
+            "count": 2
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [
+        {"description": "target opponent"},
+        {
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }
+      ]
+    }
+  }]}
+}

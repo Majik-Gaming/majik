@@ -1,0 +1,4 @@
+card	line	proved by	text
+Battlefield Promotion	hash	9da851789ab1d64b	
+Battlefield Promotion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Battlefield Promotion	1	family:ordered-steps-spell(put a +1/+1 counter on target creature. That creature gains first strike until end of turn. You gain 2 life)	Put a +1/+1 counter on target creature. That creature gains first strike until end of turn. You gain 2 life.

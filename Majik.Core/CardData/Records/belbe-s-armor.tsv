@@ -1,0 +1,4 @@
+card	line	proved by	text
+Belbe's Armor	hash	59939bf02e5aa093	
+Belbe's Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Belbe's Armor	1	family:pump-activation(target;{X}%2C {T}: Target creature gets -X/+X until end of turn.)	{X}, {T}: Target creature gets -X/+X until end of turn.
