@@ -1,0 +1,7 @@
+Majik.Core/CardText/Families/TriggeredRows/DamageRow.Group.cs	Majik.Core.Api.Tests	class	Families.FixedGroupDamageInAGameTests	-	Resolve the shared printed instruction with creatures and players
+Majik.Core.Api.Tests/Families/FixedGroupDamageInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.FixedGroupDamageInAGameTests	-	Fixed damage groups and both bots
+Majik.Core.Api.Tests/Families/FixedGroupDamageWords.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Compare the printed group with committed damage
+Majik.Core.Api.Tests/Families/TriggeredEffects/FixedGroupDamageEffectGame.cs	Majik.Core.Api.Tests	class	WholeCards.ReleasedCardsAtFourSeatsInAGameTests	-	Observe damage in the real-card game
+Majik.Core.Api.Tests/Families/CombatDamageToOtherOpponentsInAGameTests.Departures.cs	Majik.Core.Api.Tests	class	Families.CombatDamageToOtherOpponentsInAGameTests	-	Damage replacement ordering during a concession
+Majik.Core.Tests/Multiplayer/ThreeSeatFixedGroupDamageTests.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatFixedGroupDamageTests	-	Play every sweep that names all players with a third seat
+Majik.Core.Tests/Definitions/Cases/DiesGroupDamageDepartureCase.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	-	Verify copied sources fire for death and sacrifice

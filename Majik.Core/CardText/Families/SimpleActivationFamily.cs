@@ -18,7 +18,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     // Earlier fixed draws and the established self-regeneration family keep their printed frames.
     private static readonly IAbilitySourceWriter[] EarlierWriters =
         [new ArtifactSacrificeDrawFamily(), new SacrificeSourceFixedDrawFamily(), new SourceCounterDrawFamily(),
-            new CommanderIdentityLifeDrawFamily(), new RegenerateSelfFamily(), new CombatRestrictionThisTurnFamily()];
+            new CommanderIdentityLifeDrawFamily(), new RegenerateSelfFamily(), new CombatRestrictionThisTurnFamily(),
+            new ActivatedFlyingSweepFamily()];
 
     private static readonly Lazy<SimpleActivationFamily> SharedReader = new(() => new());
 

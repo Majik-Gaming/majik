@@ -523,7 +523,15 @@ An unrestricted fixed-mana self pump uses the same activation pipeline each time
 
 An intrinsic printed color protection line builds one typed protection ability per color, in printed order (CR 702.16g). A leading flying or first strike keeps its own combat marker. Targeting, attachment legality, blocking and damage prevention use the same current protection and source-quality checks (CR 702.16b–f).
 
-### Damage sweeps by flying status
+### Damage sweeps
+
+Spells, triggers and activated abilities use the same recipient words for fixed damage to a group.
+The resolving instruction selects the current members and deals one batch, including any named players.
+An “other” group excludes only the source object. Damage from a sacrificed source uses its last known
+characteristics (CR 113.7a, 120.4, 400.7, 608.2h). If someone concedes during replacement ordering, the
+batch drops the affected hits, or all its hits when the resolving spell or ability leaves with its controller
+(CR 616.1, 800.4a).
+
 
 `ActivatedRevealDamageFamily` reads the tap activation that reveals every live player's top card, then has each player draw. The greatest mana value is taken from the saved reveal. If it is positive, the resolving effect picks one remaining opponent from the game's public random stream. The damage uses the source's current or last known characteristics and goes through ordinary prevention (CR 101.4, 113.7a, 115.10a, 120.4, 120.8, 608.2h, 701.20, 800.4a).
 

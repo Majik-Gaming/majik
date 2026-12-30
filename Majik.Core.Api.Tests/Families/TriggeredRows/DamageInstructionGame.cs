@@ -14,6 +14,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// The source's own lines are written out beside each wording and read by nothing of the engine.</summary>
 internal sealed partial class DamageInstructionGame : TriggerInstructionGame
 {
+    private const string Group = "this creature deals 1 damage to each creature with flying";
     private const string PowerAny = "it deals damage equal to its power to any target";
     private const string PowerOpponents = "it deals damage equal to its power to each opponent";
     private const string EachOtherOpponent = "this creature deals that much damage to each other opponent";
@@ -82,7 +83,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
             ? "CR 508.7a: the instruction needs the source's own attack." : null;
     }
 
-    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, EachOtherOpponent];
+    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, Group, EachOtherOpponent];
 
     private static bool NamesAnotherDealer(TriggerEventGame at, string head) =>
         at is WatchedEntryEventGame || at is WatchedDepartureEventGame && head.EndsWith(" dies", StringComparison.Ordinal);
@@ -115,6 +116,11 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
 
     private void Arrange(TestGame game, Player you, Permanent source, string head, string words, bool anotherDealer)
     {
+        if (words == Group)
+        {
+            FixedGroupDamageWords.Read(Group)!.Arrange(game, you, onlyFlyers: true);
+            return;
+        }
         if (words == EachOtherOpponent) return;
         if (words.Contains("equal to its power", StringComparison.Ordinal))
             _power[game] = anotherDealer ? 1 : Math.Max(0, source.GetEffectivePower());
@@ -163,6 +169,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
 
     private Action<int> Watch(TestGame game, Player you, Permanent source, string words, bool readsCurrentSource)
     {
+        if (words == Group) return FixedGroupDamageWords.Read(Group)!.Watch(game, you, source);
         if (words == EachOtherOpponent) return WatchHit(game, you, source);
         var (amount, on) = Read(words);
         if (readsCurrentSource && words.Contains("equal to its power", StringComparison.Ordinal))

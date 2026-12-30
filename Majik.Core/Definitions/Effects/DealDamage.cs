@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -37,10 +38,15 @@ public abstract partial record EffectDef
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
 
-        internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this);
+        internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this) || GroupDamageWorth.ShapeOf(this) is not null;
+
+        internal override int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
+            Func<Permanent, bool>? givesUp) => GroupDamageWorth.ShapeOf(this) is { } group
+                ? GroupDamageWorth.ForActivation(activation, game, group, givesUp)
+                : InstructionValue(game, source, givesUp);
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
-            Amount is QuantityDef.Fixed amount && HasInstructionValue
+            Amount is QuantityDef.Fixed amount && FixedOpponentDamage.HasShape(this)
                 ? OpponentDamageWorth.For(game, source, amount.Value) : 0;
 
         // The players it also hits are counted beside the permanents, or alone when it reaches none.

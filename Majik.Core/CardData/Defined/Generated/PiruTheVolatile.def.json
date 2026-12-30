@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "PiruTheVolatile", "name": "Piru, the Volatile",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}{W}{W}{B}{B}", "types": ["Creature"], "subtypes": ["Elder", "Dragon"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{R}{W}{B}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "Piru"}},
+          "form": "Unless"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Piru"},
+        "effect": {"$type": "DealDamage", "amount": 7,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "Not", "a": {"$type": "HasCardSupertype", "supertype": "Legendary"}}
+            ]}},
+            "distributive": true
+          },
+          "printedSource": "it"
+        }
+      }
+    ]
+  }]}
+}
