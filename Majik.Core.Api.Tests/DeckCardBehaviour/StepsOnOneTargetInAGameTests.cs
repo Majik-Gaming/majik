@@ -82,6 +82,30 @@ public sealed class StepsOnOneTargetInAGameTests
         Stats(bear).Should().Be((3, 3));
     }
 
+    // CR 702.12b, 702.15b, 608.2b: both keywords do their work, and nothing happens once the target is gone.
+    [Fact]
+    public async Task TakeUpTheShieldsCreatureGainsLifeAndSurvivesLethalDamageAndMurder()
+    {
+        using var game = Seats(4);
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var giant = (Permanent)game.Place(game.Bob, "Hill Giant");
+        await ScenarioKit.Cast(game, game.Alice, "Take Up the Shield", "1W", bear);
+        await game.ResolveAsync();
+        await ScenarioKit.Cast(game, game.Alice, "Prey Upon", "G", bear, giant);
+        await game.ResolveAsync();
+        await ScenarioKit.Cast(game, game.Bob, "Murder", "1BB", bear);
+        await game.ResolveAsync();
+
+        (bear.Zone, giant.Zone, game.Alice.LifeTotal).Should().Be((ZoneType.Battlefield, ZoneType.Graveyard, 23));
+
+        var other = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        await ScenarioKit.Cast(game, game.Alice, "Take Up the Shield", "1W", other);
+        ScenarioKit.Leave(game, other);
+        await game.ResolveAsync();
+        other.Counters.Count(Counters.CounterType.PlusOnePlusOne).Should().Be(0);
+        Stats(bear).Should().Be((3, 3));
+    }
+
     // CR 107.3a, 608.2c, 613.4c: one object may be both the target and the source.
     [Theory]
     [InlineData(2, 0)]
