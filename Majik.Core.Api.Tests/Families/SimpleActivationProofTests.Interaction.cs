@@ -11,6 +11,21 @@ public sealed partial class SimpleActivationProofTests
     private const string PreventCombat = PreventCombatDamageRow.Partition;
 
     [Theory, InlineData(CounterStack), InlineData(PreventCombat)]
+    public void ActivatedInteractionMutantsChangeEveryReading(string partition)
+    {
+        var readings = Proof.PoolReadings.Where(reading => Family.PartitionOf(reading) == partition).ToArray();
+        Assert.NotEmpty(readings);
+        foreach (var reading in readings)
+        {
+            var mutants = Proof.Mutations(reading).ToArray();
+            Assert.DoesNotContain(reading, mutants);
+            var original = Family.From(reading)!;
+            Assert.Contains(mutants, mutant => Family.From(mutant) is { } frame && frame.Costs.Equals(original.Costs)
+                && (!Equals(frame.Effect, original.Effect) || !frame.Targets.Equals(original.Targets)));
+        }
+    }
+
+    [Theory, InlineData(CounterStack), InlineData(PreventCombat)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = CounterStack)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = PreventCombat)]
     public async Task ActivatedInteraction_Baseline(string partition)
