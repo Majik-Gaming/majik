@@ -39,7 +39,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         ExileCreatedTokensEffectGame.PaidAttack,
     ];
 
-    private readonly Dictionary<TestGame, (Permanent[] Payers, TriggerInstructionGame Instruction)> _scenes = [];
+    private readonly PerGame<(Permanent[] Payers, TriggerInstructionGame Instruction)> _scenes = new();
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {

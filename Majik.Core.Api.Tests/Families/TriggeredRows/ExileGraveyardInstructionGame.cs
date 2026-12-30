@@ -13,8 +13,8 @@ internal sealed class ExileGraveyardInstructionGame : TriggerInstructionGame
 {
     private const int Firings = 4;
 
-    private readonly Dictionary<TestGame, List<ICard>> _cards = [];
-    private readonly Dictionary<TestGame, ICard[]> _named = [];
+    private readonly PerGame<List<ICard>> _cards = new();
+    private readonly PerGame<ICard[]> _named = new();
 
     internal override string Id => "exile-graveyard";
 
