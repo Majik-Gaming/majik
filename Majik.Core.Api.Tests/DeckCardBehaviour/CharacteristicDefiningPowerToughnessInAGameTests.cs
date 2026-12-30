@@ -94,6 +94,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Spellheart Chimera"] = ((2, 3), (2, 3), (2, 3)),
             ["Splinterfright"] = ((1, 1), (1, 1), (2, 2)),
             ["Body of Knowledge"] = ((0, 0), (1, 1), (0, 0)),
+            ["Kiyomaro, First to Stand"] = ((0, 0), (1, 1), (0, 0)),
             ["Soramaro, First to Dream"] = ((0, 0), (1, 1), (0, 0)),
             ["Kagemaro, First to Suffer"] = ((0, 0), (1, 1), (0, 0)),
             ["Sturmgeist"] = ((0, 0), (1, 1), (0, 0)),
