@@ -230,6 +230,7 @@ public sealed class SpellCastValueTriggersInAGameTests
     [Theory]
     [InlineData(3, 1)]
     [InlineData(4, 0)]
+    [InlineData(6, 0)]
     public async Task Beanstalk_CountsTheAnnouncedX(int x, int left)
     {
         using var game = new TestGame(alice: new(Deck: ["Wastes"]));
