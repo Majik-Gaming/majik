@@ -1070,7 +1070,7 @@ internal static partial class TriggeredLineGames
             // CR 603.2: the entry was played above; the same ability triggers again for a cast.
             case var joined when joined.StartsWith(EntersAndWhenever, StringComparison.Ordinal):
                 var second = words with { Trigger = "Whenever " + joined[EntersAndWhenever.Length..] };
-                await Cast(game, you, you, second, bearer, Board.Of(game, you, foe), sourceLeaves);
+                await Cast(game, you, you, second, bearer, board, sourceLeaves);
                 return;
             case AttachedAttackEventGame.Equipped or AttachedAttackEventGame.Enchanted:
                 var host = board.Yours[0];
