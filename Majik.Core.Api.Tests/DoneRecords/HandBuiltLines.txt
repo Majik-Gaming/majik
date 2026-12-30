@@ -47,7 +47,6 @@ Depthshaker Titan: line 2
 Devourer of Destiny: line 1
 Devourer of Destiny: line 2
 Drakuseth, Maw of Flames: line 2
-Drana, Kalastria Bloodchief: line 2
 Dreadwing: line 1
 Drogskol Reinforcements: line 2
 Drogskol Reinforcements: line 3
@@ -95,7 +94,6 @@ Karn, the Great Creator: line 1
 Karn, the Great Creator: line 2
 Karn, the Great Creator: line 3
 Kavu Predator: line 2
-Kessig Wolf Run: line 2
 Krosan Archer: line 2
 Leyline of Sanctity: line 1
 Leyline of Sanctity: line 2
@@ -138,10 +136,8 @@ Scavenging Ooze: line 1
 Sea's Claim: line 2
 Searing Blaze: line 1
 Searing Blaze: line 2
-Sign in Blood: line 1
 Skyhunter Strike Force: line 3
 Sleep: line 1
-Snakeskin Veil: line 1
 Soul-Guide Lantern: line 1
 Soul-Guide Lantern: line 2
 Splinter Twin: line 2
@@ -152,7 +148,6 @@ Stormbreath Dragon: line 2
 Stormbreath Dragon: line 3
 Tameshi, Reality Architect: line 1
 Tameshi, Reality Architect: line 2
-Tamiyo's Safekeeping: line 1
 Tasigur, the Golden Fang: line 2
 Territorial Kavu: line 2
 Tezzeret's Touch: line 2
@@ -163,8 +158,6 @@ Thought-Knot Seer: line 1
 Thought-Knot Seer: line 2
 Tifa, Martial Artist: line 2
 Titania, Proud Pummeler: line 3
-Toxic Deluge: line 1
-Toxic Deluge: line 2
 Up the Beanstalk: line 1
 Urza's Mine: line 1
 Urza's Power Plant: line 1

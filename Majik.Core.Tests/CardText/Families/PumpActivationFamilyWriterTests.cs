@@ -18,6 +18,7 @@ public sealed class PumpActivationFamilyWriterTests
     [InlineData("Flowstone Thopter", "self")]
     [InlineData("Dauntless Escort", "group")]
     [InlineData("Swarm Guildmage", "group")]
+    [InlineData("Drana, Kalastria Bloodchief", "target")]
     public void TheGeneratorWritesTheExactFrame(string name, string partition)
     {
         var row = Pool(name);
@@ -50,6 +51,14 @@ public sealed class PumpActivationFamilyWriterTests
     [InlineData("flying", "prowess")]
     public void ANeighborOfASelfChangeIsRefused(string printed, string changed) =>
         Refuses("{1}: This creature gets +1/+1 and gains flying until end of turn.", printed, changed);
+
+    // CR 107.3a: an X change is read only where the price pays X, at one target.
+    [Theory]
+    [InlineData("{X}{B}{B}:", "{2}{B}{B}:")]
+    [InlineData("Target creature", "Creatures your opponents control")]
+    [InlineData("and this creature gets +X/+0", "and creatures you control get +X/+0")]
+    public void ANeighborOfAnXChangeIsRefused(string printed, string changed) =>
+        Refuses("{X}{B}{B}: Target creature gets -0/-X until end of turn and this creature gets +X/+0 until end of turn.", printed, changed);
 
     [Theory]
     [InlineData("Target creature", "Up to one target creature")]

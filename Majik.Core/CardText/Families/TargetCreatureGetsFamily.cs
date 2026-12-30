@@ -15,7 +15,7 @@ namespace Majik.Core.CardText;
 /// another spell paragraph waits for their composition in printed order (#5393, #6436).
 /// </summary>
 public sealed class TargetCreatureGetsFamily()
-    : WholeLineFamily("target-creature-gets", "CR 611.2a", "CR 613.4c"), IAbilitySourceWriter
+    : WholeLineFamily("target-creature-gets", "CR 611.2a", "CR 613.4c"), IAbilitySourceWriter, ISpellParagraph
 {
     private static readonly Regex Shape = new(
         @"^Target creature gets ([+-]\d+)/([+-]\d+) until end of turn\.$", RegexOptions.CultureInvariant);
@@ -37,6 +37,13 @@ public sealed class TargetCreatureGetsFamily()
         && Change(m.Groups[1].Value, m.Groups[2].Value) is { } power
         && Change(m.Groups[3].Value, m.Groups[4].Value) is { } toughness
             ? SpellFor(power, toughness)
+            : null;
+
+    // The pump beside another paragraph: its target takes the next slot of the whole spell (CR 601.2c).
+    EffectDef? ISpellParagraph.ReadIn(LineReading reading, CardEntity face, IGrammar session) =>
+        DefineSpell(reading) is { Effect: EffectDef.ModifyPt pump }
+            ? new EffectDef.ModifyPt(new Affected.Target(session.DeclareTarget(TargetSpec.CreaturePermanent)),
+                pump.Power, pump.Toughness, pump.Duration)
             : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName) =>

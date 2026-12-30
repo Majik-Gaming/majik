@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ToxicDeluge", "name": "Toxic Deluge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": ["LifeX"]}],
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+        "type": "Creature"
+      }}},
+      "power": {"$type": "Negated", "inner": "X"},
+      "toughness": {"$type": "Negated", "inner": "X"},
+      "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

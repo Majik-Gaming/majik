@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "ViolentUrge", "name": "Violent Urge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "First strike"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}},
+        {
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "GraveyardCount",
+              "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+                "filter": "OwnedByTheController", "zone": "Graveyard"
+              }},
+              "comparison": "AtLeast", "count": 4
+            },
+            "then": {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Double strike"}],
+              "duration": "UntilEndOfTurnDuration"
+            }
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

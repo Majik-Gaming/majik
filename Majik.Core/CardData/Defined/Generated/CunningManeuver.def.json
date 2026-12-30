@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CunningManeuver", "name": "Cunning Maneuver",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 3, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }},
+        {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue"}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

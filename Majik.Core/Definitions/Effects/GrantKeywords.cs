@@ -24,6 +24,11 @@ public abstract partial record EffectDef
             Duration = duration;
         }
 
+        internal override int? ChangedTargetSlot => Who is Affected.Target target ? target.Slot : null;
+
+        internal override EffectDef? OfEarlierTarget(int slot) =>
+            Who is Affected.Target ? new GrantKeywords(new Affected.Target(slot), Keywords, Duration) : null;
+
         public Affected Who { get; }
 
         public Seq<AbilityDef.Keyword> Keywords { get; }
