@@ -28,6 +28,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("NotAGuard", "Plays the named split spells through their cast, copy, fork and replay routes.")]
 [PlaysFamily(FuseKeywordFamily.FamilyName)]
 [OwnCardRows("Independent prices and results for each way of casting the released fused pairs.")]
 public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? output = null)
