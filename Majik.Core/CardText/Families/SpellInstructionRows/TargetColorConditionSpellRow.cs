@@ -18,7 +18,9 @@ internal sealed class TargetColorConditionSpellRow : SpellInstructionRow
         ("red", ManaColor.Red), ("green", ManaColor.Green),
     ];
 
-    internal override string Id => "target-color";
+    internal const string Partition = "target-color";
+
+    internal override string Id => Partition;
 
     internal override bool Candidate(string paragraph) => paragraph.Contains(IfItIs, StringComparison.Ordinal);
 

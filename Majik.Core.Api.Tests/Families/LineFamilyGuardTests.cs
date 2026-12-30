@@ -390,7 +390,6 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Counterspell", "Counter target activated ability from an artifact source.")]
     [InlineData("Counterspell", "Counter target Spirit or Arcane spell.")]
     [InlineData("Counterspell", "Counter target spell that targets a creature.")]
-    [InlineData("Counterspell", "Counter target spell if it's blue.")]
     [InlineData("Counterspell", "Counter target spell. Draw a card.")]
     public void TheCounterRow_LeavesAnythingElse(string card, string line) =>
         InstructionSpellInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().BeNull();

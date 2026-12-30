@@ -4,7 +4,9 @@ namespace Majik.Core.CardText.Families.SpellInstructionRows;
 
 internal sealed class EachPlayerSacrificesAllSpellRow : SpellInstructionRow
 {
-    internal override string Id => "each-player-sacrifices-all";
+    internal const string Partition = "each-player-sacrifices-all";
+
+    internal override string Id => Partition;
     internal override bool JoinsSteps => true;
     internal override bool Candidate(string paragraph) =>
         paragraph.StartsWith(EachPlayerSacrificesAllEffectFamily.Prefix, StringComparison.OrdinalIgnoreCase);

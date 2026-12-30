@@ -2,10 +2,12 @@ using FluentAssertions;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText.Families.SpellInstructionRows;
+using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -27,14 +29,25 @@ internal sealed class OpponentNontokenSacrificeSpellGame : BoardSpellGame
     internal static string PermanentThat(EffectDef.OpponentsSacrifice effect)
     {
         var noun = OpponentsSacrificeNontokenEffectFamily.Noun(effect.What)!;
-        return noun.Contains("artifact", StringComparison.Ordinal) ? "Mind Stone"
-            : noun.Contains("enchantment", StringComparison.Ordinal) ? "Glorious Anthem" : "Grizzly Bears";
+        bool Says(string word) => noun.Contains(word, StringComparison.Ordinal);
+        if (Says("artifact")) return "Mind Stone";
+        if (Says("creature")) return Says("flying") ? "Storm Crow" : "Grizzly Bears";
+        return Says("enchantment") ? "Glorious Anthem" : Says("land") ? "Forest"
+            : Says("planeswalker") ? "Jace Beleren" : "Grizzly Bears";
     }
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
         var effect = OpponentsSacrificeNontokenEffectFamily.ReadWords(words)!;
-        var pick = game.Place(foe, PermanentThat(effect));
+        var name = PermanentThat(effect);
+        Card pick;
+        if (OpponentsSacrificeNontokenEffectFamily.Noun(effect.What)!.EndsWith("token", StringComparison.Ordinal))
+        {
+            var model = (Permanent)game.Place(foe, name, ZoneType.Exile);
+            using (game.Game.EnterScope()) pick = TokenFactory.CreateCopies(model, foe, 1, game.Services.Zones).Single();
+        }
+        // A planeswalker gets its loyalty as it enters (CR 306.5b); one with none would leave on its own.
+        else pick = name == "Jace Beleren" ? (Card)game.Enter(foe, name) : game.Place(foe, name);
         return new Board(() => pick.Zone.ToString(), nameof(ZoneType.Graveyard));
     }
 }
