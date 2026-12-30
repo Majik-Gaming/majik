@@ -89,7 +89,7 @@ public sealed record ChooseTargets(Player For, DecisionContext Context, TargetRe
         // targets for the whole slot, or none to keep the original's.
         if (Request.CopyRetarget is not null && answer.Count != 0 && answer.Count != Request.MaxTargets)
             return DecisionCheck.Illegal($"{answer.Count} new targets, either none or {Request.MaxTargets} (CR 707.10)");
-        if (pool.Count > 0 && !MayBackOut && answer.Count < Math.Min(Request.MinTargets, TogetherLegal(pool).Count))
+        if (pool.Count > 0 && !MayBackOut && answer.Count < Math.Min(Request.MinTargets, AvailableCount(pool, Request)))
             return DecisionCheck.Illegal($"{answer.Count} targets, at least {Request.MinTargets}");
         return DecisionCheck.Legal;
     }
@@ -168,18 +168,27 @@ public sealed record ChooseTargets(Player For, DecisionContext Context, TargetRe
     /// <summary><paramref name="targets"/> itself when the rider on the targets
     /// together allows them all.</summary>
     private IReadOnlyList<object> TogetherLegal(IReadOnlyList<object> targets) =>
-        TogetherLegal(targets, Terms?.Spec.Description ?? Request.Description);
+        TogetherLegal(targets, Terms?.Spec.Description ?? Request.Description, Request.SameGraveyard);
 
     // The same group rider judges an answer (CR 601.2c) and a replacement (CR 115.7).
-    internal static IReadOnlyList<object> TogetherLegal(IReadOnlyList<object> targets, string description) =>
-        TargetCandidateService.WithoutSetRiderRepeats(targets, description);
+    internal static IReadOnlyList<object> TogetherLegal(IReadOnlyList<object> targets, string description,
+        bool sameGraveyard = false) =>
+        TargetCandidateService.WithoutSetRiderRepeats(
+            sameGraveyard ? TargetCandidateService.FromFirstGraveyard(targets) : targets, description);
+
+    internal static int AvailableCount(IReadOnlyList<object> pool, TargetRequest request) =>
+        request.SameGraveyard ? TargetCandidateService.LargestGraveyard(pool) : TogetherLegal(pool, request.Description).Count;
 
     /// <summary><paramref name="kept"/>, then candidates in pool order until
     /// there are <paramref name="count"/> or no more can be taken.</summary>
     private IReadOnlyList<object> Filled(IReadOnlyList<object> kept, int count)
     {
         var filled = kept.ToList();
-        foreach (var candidate in Candidates())
+        IReadOnlyList<object> candidates = Candidates();
+        if (Request.SameGraveyard && kept.Count == 0)
+            candidates = TargetCandidateService.ByGraveyard(candidates).FirstOrDefault(group => group.Count() >= count)
+                ?.Cast<object>().ToArray() ?? [];
+        foreach (var candidate in candidates)
         {
             if (filled.Count >= count || filled.Count >= Request.MaxTargets) break;
             if (filled.Contains(candidate)) continue;

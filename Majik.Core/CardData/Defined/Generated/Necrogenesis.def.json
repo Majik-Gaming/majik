@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "Necrogenesis", "name": "Necrogenesis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+            "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature card from a graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "zone": "Graveyard"
+        }
+      }]
+    }]
+  }]}
+}

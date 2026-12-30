@@ -710,6 +710,7 @@ internal sealed partial class SimpleActivationGame
             board.Choose();
             if (board.Choices.Count > 0) _game.Script(_you).QueueTargets([.. board.Choices]);
         }
+        else if (_instructionTarget is ICard[] graveyardCards) _game.Script(_you).QueueTargets(graveyardCards);
         else if (_instructionTarget is not null) _game.Script(_you).QueueTargets([_instructionTarget]);
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);

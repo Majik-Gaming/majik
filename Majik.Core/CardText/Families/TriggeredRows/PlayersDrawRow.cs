@@ -25,7 +25,7 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
         { Who: Drawers.Target { Slot: 0 }, Count: QuantityDef.Fixed, CountedByDrawer: false, Additional: false };
     internal override bool TakesJoined(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         MatchesJoined(effect) ? targets is [var target] && target == TargetSpec.Opponent() : Takes(effect, targets);
-    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) => OpponentDraw.Read(phrase, grammar);
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) => OpponentDraw.Read(phrase, grammar);
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.PlayersDraw { Who: not Drawers.TriggeringPlayer };
 

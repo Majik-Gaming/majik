@@ -23,7 +23,7 @@ internal sealed class PutFromHandOnTopRow : TriggerInstructionRow
     internal override bool Joins(EffectDef effect) => Matches(effect);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => Parse(phrase.Text);
-    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) => Parse(phrase.Text);
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) => Parse(phrase.Text);
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.PutFromHandOnTop put && Matches(put) ? Print(put.Count) : null;

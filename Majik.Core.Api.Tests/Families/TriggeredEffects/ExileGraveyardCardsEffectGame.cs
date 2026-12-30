@@ -16,7 +16,15 @@ internal sealed partial class ExileGraveyardCardsEffectGame : TriggeredEffectGam
 {
     private const string Every = "exile all graveyards";
     private const string Opponents = "exile each opponent's graveyard";
-    private const string May = "you may exile target card from a graveyard";
+    private const string May = "you may ";
+    private const string EveryCard = "exile all cards from all graveyards";
+    private static bool Whole(string? words) => words is "exile target player's graveyard" or "exile target opponent's graveyard";
+
+    [GeneratedRegex(@"^exile (?:up to (?:one|two|three) )?target (?:creature |artifact )?cards? from (?:a graveyard|graveyards|a single graveyard|an opponent's graveyard|defending player's graveyard|that player's graveyard)$")]
+    private static partial Regex CardTargets();
+
+    private static int PerFiring(string words) => words.Contains("up to two ", StringComparison.Ordinal) ? 2
+        : words.Contains("up to three ", StringComparison.Ordinal) ? 3 : 1;
 
     private readonly PerGame<List<ICard>> _cards = new();
     private readonly PerGame<List<ICard>> _aimed = new();
@@ -27,25 +35,41 @@ internal sealed partial class ExileGraveyardCardsEffectGame : TriggeredEffectGam
 
     internal override (string Trigger, string Effect) Example => ("When ~ enters", Every);
 
-    internal override TriggeredWords? Read(string trigger, string effect) =>
-        effect is Every or Opponents or May or "exile target card from a graveyard" or "exile up to one target card from a graveyard"
-            ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect, Optional = effect == May }
-            : null;
-
-    internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
+    internal override TriggeredWords? Read(string trigger, string effect)
     {
-        // Seat order, "you" first: one card each, and the targeted one is the last opponent's.
+        var optional = effect.StartsWith(May, StringComparison.Ordinal);
+        var words = optional ? effect[May.Length..] : effect;
+        return words is Every or EveryCard or Opponents || Whole(words) || CardTargets().IsMatch(words)
+            ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = words, Optional = optional }
+            : null;
+    }
+
+    internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source) =>
+        ArrangeAgainst(game, you, InstructionGame.Opponent(game, you), words);
+
+    internal void ArrangeAgainst(TestGame game, Player you, Player foe, TriggeredWords words)
+    {
+        var effect = words.OwnWords!;
+        var cardName = effect.Contains("artifact card", StringComparison.Ordinal) ? "Sol Ring" : "Grizzly Bears";
         var cards = game.Players.OrderBy(seat => seat != you)
-            .Select(seat => game.Place(seat, "Grizzly Bears", ZoneType.Graveyard)).Cast<ICard>().ToList();
+            .Select(seat => game.Place(seat, cardName, ZoneType.Graveyard)).Cast<ICard>().ToList();
         _cards[game] = cards;
-        if (words.OwnWords is Every or Opponents) return;
-        // One firing each, and a trigger that fires again aims at a card still there.
-        var aimed = new List<ICard> { cards[^1] };
-        aimed.AddRange(Enumerable.Range(1, 3)
-            .Select(_ => (ICard)game.Place((Player)cards[^1].Owner!, "Grizzly Bears", ZoneType.Graveyard)));
+        if (effect is Every or EveryCard or Opponents) return;
+        var player = effect.EndsWith("defending player's graveyard", StringComparison.Ordinal)
+            || effect.EndsWith("that player's graveyard", StringComparison.Ordinal)
+            ? foe : game.Players.Last(player => player != you);
+        var count = PerFiring(effect);
+        var aimed = new List<ICard> { cards.First(card => card.Owner == player) };
+        aimed.AddRange(Enumerable.Range(1, Whole(effect) ? 2 : 4 * count - 1)
+            .Select(_ => (ICard)game.Place(player, cardName, ZoneType.Graveyard)));
         cards.AddRange(aimed.Skip(1));
         _aimed[game] = aimed;
-        foreach (var card in aimed) game.Script(you).QueueTargets([card]);
+        if (Whole(effect))
+        {
+            for (var i = 0; i < 4; i++) game.Script(you).QueueTargets([player]);
+        }
+        else
+            foreach (var batch in aimed.Chunk(count)) game.Script(you).QueueTargets(batch);
     }
 
     // The instructions these games were written for. Any other wording with one of them is played only if it reads here.
@@ -69,9 +93,10 @@ internal sealed partial class ExileGraveyardCardsEffectGame : TriggeredEffectGam
         var cards = _cards[game];
         var fired = _fired[game] = _fired.GetValueOrDefault(game) + firings;
         ICard[] exiled = fired == 0 ? []
-            : words.OwnWords == Every ? [.. cards]
+            : words.OwnWords is Every or EveryCard ? [.. cards]
             : words.OwnWords == Opponents ? [.. cards.Skip(1)]
-            : [.. _aimed[game].Take(fired)];
+            : Whole(words.OwnWords) ? [.. _aimed[game]]
+            : [.. _aimed[game].Take(fired * PerFiring(words.OwnWords!))];
         Assert.All(cards, card => Assert.Equal(exiled.Contains(card) ? ZoneType.Exile : ZoneType.Graveyard, card.Zone));
     }
 }

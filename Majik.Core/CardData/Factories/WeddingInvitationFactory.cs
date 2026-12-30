@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// the embedded JSON definition (<c>wedding-invitation.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> — same posture as
-/// <see cref="RenegadeMapFactory"/> / <see cref="NihilSpellbombFactory"/>. The
+/// <see cref="RenegadeMapFactory"/> / <c>Nihil Spellbomb</c>. The
 /// ETB cantrip trigger and the {T}, Sacrifice targeted unblockable + Vampire
 /// lifelink rider are layered on here because the JSON
 /// <c>AbilityDefinition</c> schema expresses neither.

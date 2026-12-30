@@ -84,6 +84,9 @@ public record TargetRequest(
     private bool BoundedPool { get; init; }
     private bool EntryPool { get; init; }
 
+    /// <summary>The targets of this slot must come from one owner's graveyard (CR 601.2c, 115.7).</summary>
+    public bool SameGraveyard { get; private init; }
+
     /// <summary>The printed description asks what entered this turn, also after <see cref="WithCandidates"/> replaced the filter.</summary>
     internal bool ReadsEntryHistory => EntryPool || Filter is Majik.Core.Targeting.ZoneSelector { Filter.ReadsEntryHistory: true };
 
@@ -228,6 +231,7 @@ public record TargetRequest(
             NotItsSource = spec.Rules.NotItsSource,
             BringsItsPool = bringsItsPool,
             SeatBinding = spec.SeatBinding,
+            SameGraveyard = spec.Filter is Majik.Core.Targeting.ZoneSelector { Graveyard: Majik.Core.Targeting.GraveyardTargetScope.Single },
         };
     }
 

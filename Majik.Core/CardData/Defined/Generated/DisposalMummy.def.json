@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DisposalMummy", "name": "Disposal Mummy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Zombie", "Jackal"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target card from an opponent's graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard",
+          "graveyard": "Opponent"
+        }
+      }]
+    }]
+  }]}
+}

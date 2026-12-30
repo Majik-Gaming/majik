@@ -79,7 +79,8 @@ public sealed class JoinedActivationLineGames
         object? target = permanent?.Aims == true
             ? game.Place(permanent.Opposing ? foe : you, permanent.Subject.Contains("enchantment creature", StringComparison.Ordinal)
                 ? "Nyxborn Courser" : "Grizzly Bears")
-            : printed?.TargetsPlayer == true ? foe
+            : printed?.TargetsPlayer == true || printed?.GraveyardTarget == "player" ? foe
+            : printed?.GraveyardTarget is { } noun ? game.Place(foe, noun == "artifact" ? "Sol Ring" : "Grizzly Bears", ZoneType.Graveyard)
             : printed?.TargetsCreature == true ? game.Place(you, "Grizzly Bears")
             : printed?.TargetsLand == true ? game.Place(foe, "Mountain") : null;
         Assert.True(await payment.ActivateAsync(ability, target));

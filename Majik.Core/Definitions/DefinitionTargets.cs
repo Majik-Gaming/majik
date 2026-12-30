@@ -1,4 +1,3 @@
-using Majik.Core.Cards.Types;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
@@ -15,13 +14,7 @@ internal static class DefinitionTargets
             var spec = targets[index];
             if (spec.HasConflictingExactCount)
                 throw new ArgumentException("An exact X target cannot have another count.", nameof(targets));
-            // This instruction can return and attach to a creature from any player's graveyard (CR 303.4c).
-            if (effect is EffectDef.ReanimateAndAttach { TargetSlot: int slot } && slot == index
-                && spec is { Min: 1, Max: 1, Filter: ZoneSelector
-                    { Zone: Zones.ZoneType.Graveyard, Filter: ObjectFilter.HasCardType { Type: CardType.Creature } } })
-                continue;
-            if (spec.Filter is not (ZoneSelector { Zone: Zones.ZoneType.Battlefield } or ZoneSelector { IsOwnedGraveyard: true }
-                    or ZoneSelector { Zone: Zones.ZoneType.Graveyard, Filter: ObjectFilter.AnyObject }
+            if (spec.Filter is not (ZoneSelector { Zone: Zones.ZoneType.Battlefield } or ZoneSelector { IsGraveyard: true }
                     or AnnouncedXSelector { Basis: ZoneSelector { Zone: Zones.ZoneType.Battlefield or Zones.ZoneType.Graveyard } }
                     or GraveyardManaValueSelector { Basis.IsOwnedGraveyard: true }
                     or TriggeringPlayerPermanentSelector or DefendingPlayerPermanentSelector or CombatDamagedPlayerSelector

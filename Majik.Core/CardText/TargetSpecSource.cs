@@ -14,7 +14,7 @@ internal static class TargetSpecSource
     /// <param name="filters">The writer of its filter, for a family that spells more terms than the battlefield ones here.</param>
     internal static string? TryWrite(TargetSpec spec, DefinitionSourceWriter? filters, EffectDef? effect = null, int slot = 0)
     {
-        if (spec.HasConflictingExactCount || spec.CountIsX && spec.Filter is not ZoneSelector { Zone: ZoneType.Battlefield })
+        if (spec.HasConflictingExactCount || spec.CountIsX && spec.Filter is not ZoneSelector { Zone: ZoneType.Battlefield or ZoneType.Graveyard })
             return null;
         if (spec == TargetSpec.PlaneswalkerThatPlayerControls) return "TargetSpec.PlaneswalkerThatPlayerControls";
         if (spec == TargetSpec.CreatureDefendingPlayerControls) return "TargetSpec.CreatureDefendingPlayerControls";
@@ -28,6 +28,7 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.AnyTarget()) return "TargetSpec.AnyTarget()";
         if (spec.Min == 0 && spec.Max > 0 && spec == (TargetSpec.AnyTarget() with { Min = 0, Max = spec.Max }))
             return $"TargetSpec.AnyTarget() with {{ Min = 0, Max = {DefinitionLiterals.Number(spec.Max)} }}";
+        if (spec == TargetSpec.AnyNumberOfPlayers) return "TargetSpec.AnyNumberOfPlayers";
         if (spec == TargetSpec.Player()) return "TargetSpec.Player()";
         if (spec == TargetSpec.UpToOnePlayer()) return "TargetSpec.UpToOnePlayer()";
         if (spec.Filter is CombatDamagedPlayerSelector damaged)
@@ -61,6 +62,18 @@ internal static class TargetSpecSource
             return "GraveyardTargetPhrase.DescribeForLibrary(new TargetSpec("
                 + $"Selector.CardsIn(ZoneType.Graveyard, {graveFilter}), {DefinitionLiterals.Number(spec.Min)}, "
                 + $"{DefinitionLiterals.Number(spec.Max)}, {graveRules}))";
+        }
+        if (spec.Filter is ZoneSelector { IsGraveyard: true } exileZone && !exileZone.IsOwnedGraveyard
+            && GraveyardTargetPhrase.PrintForExile(spec) == spec.Description
+            && (filters is null ? WriteFilter(exileZone.Filter) : filters.Filter(exileZone.Filter)) is { } exileFilter)
+        {
+            filters?.Namespaces.Add("Majik.Core.Zones");
+            var scope = exileZone.Graveyard == GraveyardTargetScope.Any ? ""
+                : $" {{ Graveyard = GraveyardTargetScope.{exileZone.Graveyard} }}";
+            var count = spec.CountIsX ? ".ExactlyX()" : "";
+            return $"new TargetSpec(new ZoneSelector(ZoneType.Graveyard, {exileFilter}){scope}, "
+                + $"{DefinitionLiterals.Number(spec.Min)}, {DefinitionLiterals.Number(spec.Max)}, TargetRules.None)"
+                + count + $" with {{ Description = {DefinitionLiterals.Literal(spec.Description)} }}";
         }
         if (spec.EachOpponent)
             return spec.OpponentSeat is null && spec is { Min: 0, Max: 1, MaximumQuantity: null, Filter: ZoneSelector { Zone: ZoneType.Battlefield } }

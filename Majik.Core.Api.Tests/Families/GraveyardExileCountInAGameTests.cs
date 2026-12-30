@@ -129,7 +129,7 @@ public sealed partial class GraveyardExileCountInAGameTests
         for (var i = 0; i < 40; i++)
             game.Place(game.Bob, (Card)DefinitionBuild.Build(artifactLand, game.Bob), ZoneType.Graveyard);
         for (var i = 0; i < 60; i++) game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
-        var chapter = new ChapterDef(Seq.Of(1), new EffectDef.ExileGraveyard(0,
+        var chapter = new ChapterDef(Seq.Of(1), new EffectDef.ExileFromGraveyards(new GraveyardCards.TargetPlayers(0),
             new EffectDef.LoseLife(LifeLosers.EachOpponent, new QuantityDef.ExiledGraveyardCount(filter))),
             Seq.Of(TargetSpec.Player()));
         var saga = CardDefinition.Enchantment("Fixture Saga", "{1}").WithSubtypes(CardSubtype.Saga).WithAbility(chapter).Build();

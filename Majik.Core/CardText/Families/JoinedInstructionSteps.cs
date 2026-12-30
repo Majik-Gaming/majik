@@ -112,7 +112,7 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
     internal EffectDef? ReadJoined(Phrase words, IGrammar grammar)
     {
         foreach (var row in JoinedRows)
-            if (row.ReadJoined(words, grammar) is { } step) return step;
+            if (row.ReadJoined(words, grammar, _host) is { } step) return step;
         return null;
     }
 
@@ -124,11 +124,15 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
 
     internal bool Fits(EffectDef.Instructions joined, IReadOnlyList<TargetSpec> targets, TriggerOffer offers)
     {
-        if (joined.Steps.Count is < 2 or > 3 || targets.Count > 1 || targets is [{ Max: not 1 }]) return false;
+        if (joined.Steps.Count is < 2 or > 3 || targets.Count > 1) return false;
+        if (_host != InstructionHost.Trigger && targets is [{ Filter: ZoneSelector { UsesGraveyardEventPlayer: true } }])
+            return false;
         if (OrderedSteps.HasPermanentRider(joined))
-            return OrderedSteps.PermanentLayoutFits(joined, targets, step => Joins(step, targets))
+            return targets is not [{ Max: not 1 }]
+                && OrderedSteps.PermanentLayoutFits(joined, targets, step => Joins(step, targets))
                 && (offers.HasFlag(TriggerOffer.SourcePermanent)
                     || !joined.Steps.Any(step => OrderedSteps.ChangedPermanent(step) is Affected.ThisObject));
+        if (targets is [{ Max: not 1 }] && !joined.Steps.Any(step => step is EffectDef.ExileFromGraveyards)) return false;
         var addressed = false;
         var saidSource = false;
         foreach (var step in joined.Steps)

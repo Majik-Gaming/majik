@@ -1,0 +1,4 @@
+card	line	proved by	text
+Creakwood Ghoul	hash	bfd4c1745d6b2073	
+Creakwood Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Plant Zombie 3/3
+Creakwood Ghoul	1	family:joined-activation(;{B/G}{B/G}: Exile target card from a graveyard. You gain 1 life.)	{B/G}{B/G}: Exile target card from a graveyard. You gain 1 life.

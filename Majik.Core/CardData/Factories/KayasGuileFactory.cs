@@ -250,7 +250,7 @@ public static class KayasGuileFactory
     /// Mode 1 — "Exile all opponents' graveyards." CR 701.21. Each opponent's
     /// graveyard cards move to that opponent's exile zone; the caster's own
     /// graveyard is untouched. Mirrors the graveyard-exile idiom of
-    /// <see cref="NihilSpellbombFactory"/>.
+    /// <c>Nihil Spellbomb</c>.
     /// </summary>
     private static IEffect BuildExileGraveyardsEffect(
         Player caster,

@@ -860,9 +860,10 @@ public sealed partial class CharacteristicsInAGameTests
         var enchantment = text.Contains("target enchantment", StringComparison.Ordinal) ? new[] { "Glorious Anthem" } : [];
         // A spell that destroys "target blue permanent" has one to aim at (#4374).
         var blue = text.Contains("target blue permanent", StringComparison.Ordinal) ? new[] { "Merfolk Looter" } : [];
-        // A spell that exiles "target card from a graveyard" has one to aim at (#4374).
+        // A spell that exiles a creature, artifact or unrestricted card has one to aim at (CR 601.2c).
         // An Aura that enchants a creature card in a graveyard has one there (CR 303.4a).
-        var graveyard = text.Contains("target card from a graveyard", StringComparison.Ordinal)
+        var graveyard = System.Text.RegularExpressions.Regex.IsMatch(text,
+                @"\btarget (?:artifact |creature )?cards? from (?:a (?:single )?graveyard|graveyards)\b")
             || text.Contains("Enchant creature card in a graveyard", StringComparison.Ordinal) ? new[] { "Memnite" } : [];
         // CR 601.2f. A targetless spell that counts both battlefields needs
         // an empty creature board to exercise its unreduced printed price.

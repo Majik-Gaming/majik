@@ -377,7 +377,6 @@ Necropede	ReplacementBus	Factory:owner/name/args	-	-
 Necropede	TriggerManager	Factory:owner/name/args	-	-
 Nekrataal	TriggerManager	Factory:owner/name/args	-	-
 Nightshade Assassin	TriggerManager	Factory:owner/name/args	-	-
-Nihil Spellbomb	TriggerManager	Factory:effects	-	-
 Niko, Light of Hope	ContinuousEffectsService	Factory:owner/name/args	-	-
 Niko, Light of Hope	TriggerManager	Factory:owner/name/args	-	-
 Niko, Light of Hope	ZoneService	Factory:owner/name/args	-	-

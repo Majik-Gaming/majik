@@ -1050,7 +1050,10 @@ internal static partial class TriggeredLineGames
         if (words.SacrificesToPay is { } sacrifice)
             FundSacrifice(game, you, sacrifice, keepGroupWitnesses: words.Draws > 0 && (words.Power != 0 || words.Toughness != 0));
         if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words, source);
-        words.Own?.Arrange(game, you, words, () => source);
+        if (words.Own is ExileGraveyardCardsEffectGame exile)
+            exile.ArrangeAgainst(game, you, foe, words);
+        else
+            words.Own?.Arrange(game, you, words, () => source);
         if (EntryOf(words.Trigger) is { } entry)
         {
             await PlayEntry(game, you, foe, words, entry, enter, source, board, sourceLeaves);

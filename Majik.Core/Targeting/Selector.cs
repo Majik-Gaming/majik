@@ -228,10 +228,20 @@ internal sealed record AttachedToSelector(ObjectFilter Filter) : ViewSelector
             : Array.Empty<ObjectRef>();
 }
 
+internal enum GraveyardTargetScope { Any, Single, Across, Opponent, DefendingPlayer, TriggeringPlayer }
+
 internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSelector
 {
     [Definitions.Metadata.DefinitionConstructor]
-    private static ZoneSelector FromDefinition(ObjectFilter filter, ZoneType zone = ZoneType.Battlefield) => new(zone, filter);
+    private static ZoneSelector FromDefinition(ObjectFilter filter, ZoneType zone = ZoneType.Battlefield,
+        GraveyardTargetScope graveyard = GraveyardTargetScope.Any) => new(zone, filter) { Graveyard = graveyard };
+
+    public GraveyardTargetScope Graveyard { get; init; }
+
+    internal bool UsesGraveyardEventPlayer =>
+        Graveyard is GraveyardTargetScope.DefendingPlayer or GraveyardTargetScope.TriggeringPlayer;
+
+    internal bool IsGraveyard => Zone == ZoneType.Graveyard && (IsOwnedGraveyard || IsCardDescription(Filter));
 
     internal bool IsOwnedGraveyard => Zone == ZoneType.Graveyard
         && Filter is ObjectFilter.And { A: ObjectFilter.OwnedByTheController, B: var described } && IsCardDescription(described);
