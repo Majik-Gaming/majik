@@ -73,7 +73,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
         ? null : !IsAttached(parts.Subject) ? GroupTrigger : IsTriggerQuote(parts.Quote) ? AttachedTrigger : AttachedActivation;
 
     // CR 603.1: a triggered ability begins "When", "Whenever" or "At".
-    private static bool IsTriggerQuote(string quote) =>
+    internal static bool IsTriggerQuote(string quote) =>
         quote.StartsWith("When", StringComparison.Ordinal) || quote.StartsWith("At ", StringComparison.Ordinal);
 
     internal static bool IsAttached(string subject) => subject is Enchanted or Equipped;
