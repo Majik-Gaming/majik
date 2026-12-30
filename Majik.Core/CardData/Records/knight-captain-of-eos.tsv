@@ -1,0 +1,5 @@
+card	line	proved by	text
+Knight-Captain of Eos	hash	774a5f8bbdb60362	
+Knight-Captain of Eos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Knight 2/2
+Knight-Captain of Eos	1	family:triggered(enters;When ~ enters^ create two 1/1 white Soldier creature tokens.)	When this creature enters, create two 1/1 white Soldier creature tokens.
+Knight-Captain of Eos	2	family:simple-activation(prevent-combat-damage;{W}%2C Sacrifice a Soldier: Prevent all combat damage that would be dealt this turn.)	{W}, Sacrifice a Soldier: Prevent all combat damage that would be dealt this turn.

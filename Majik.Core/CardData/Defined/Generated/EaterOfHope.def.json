@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "EaterOfHope", "name": "Eater of Hope",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}{B}", "types": ["Creature"], "subtypes": ["Demon"], "power": 6, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{B}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "NotTheSource"
+            ]},
+            "count": 1, "noun": "another creature"
+          }
+        ],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{B}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              "AnyObject",
+              {"$type": "HasCardType", "type": "Creature"},
+              "NotTheSource"
+            ]},
+            "count": 2, "noun": "two other creatures"
+          }
+        ],
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

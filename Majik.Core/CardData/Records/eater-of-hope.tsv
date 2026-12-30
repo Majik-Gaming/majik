@@ -1,0 +1,6 @@
+card	line	proved by	text
+Eater of Hope	hash	46d0a187831f85f2	
+Eater of Hope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Creature — Demon 6/4
+Eater of Hope	1	family:combat-keyword(flying)	Flying
+Eater of Hope	2	family:simple-activation(regenerate;{B}%2C Sacrifice another creature: Regenerate this creature.)	{B}, Sacrifice another creature: Regenerate this creature.
+Eater of Hope	3	family:targeted-removal-activation(destroy;{2}{B}%2C Sacrifice two other creatures: Destroy target creature.)	{2}{B}, Sacrifice two other creatures: Destroy target creature.

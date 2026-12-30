@@ -1,0 +1,6 @@
+card	line	proved by	text
+Voidmage Husher	hash	146ea9a2dba6f8ce	
+Voidmage Husher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Wizard 2/2
+Voidmage Husher	1	family:flash(this)	Flash
+Voidmage Husher	2	family:triggered(watched-event;When ~ enters^ counter target activated ability.)	When this creature enters, counter target activated ability.
+Voidmage Husher	3	family:triggered(watched-event;Whenever you cast a spell^ you may return ~ to its owner's hand.)	Whenever you cast a spell, you may return this creature to its owner's hand.

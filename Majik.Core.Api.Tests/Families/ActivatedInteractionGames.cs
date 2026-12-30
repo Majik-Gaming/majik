@@ -1,0 +1,303 @@
+using Majik.Bot;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Keywords;
+using Majik.Core.Players.Agents;
+using Majik.Core.Stack;
+using Majik.Core.StateMachine;
+using Majik.Core.Definitions;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+using Spell = Majik.Core.Spells.Spell;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed class ActivatedInteractionGames
+{
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DaringApprenticePaysBeforeItCounters(int seats)
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(seats);
+        var row = EmbeddedCardRepository.Shared.GetByName("Daring Apprentice")!;
+        var generated = DefinitionGenerator.Generate(row);
+        Assert.True(generated.Card is not null, string.Join("; ", generated.Refusals));
+        var source = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(generated.Card.Definition, game.Alice));
+        source.ClearSummoningSickness();
+        game.SetTurn(game.Bob);
+        var card = game.Place(game.Bob, "Grizzly Bears", ZoneType.Hand);
+        var spell = await CannotBeCounteredGames.Cast(game, game.Bob, card, "1G");
+
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<IActivatedAbility>()), spell));
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+        Assert.Equal(ZoneType.Stack, card.Zone);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, card.Zone);
+    }
+
+    internal static async Task CounteredSpellReachesExile()
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        game.Place(game.Alice, "Rest in Peace");
+        var source = (Permanent)game.Place(game.Alice, "Daring Apprentice");
+        source.ClearSummoningSickness();
+        game.SetTurn(game.Bob);
+        var card = game.Place(game.Bob, "Grizzly Bears", ZoneType.Hand);
+        var spell = await CannotBeCounteredGames.Cast(game, game.Bob, card, "1G");
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<IActivatedAbility>()), spell));
+        Assert.Equal(ZoneType.Exile, source.Zone);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, card.Zone);
+    }
+
+    [Fact]
+    public static async Task FogCoversCombatUntilCleanup()
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        var you = game.Alice;
+        var opponent = game.Players[^1];
+        var frog = (Permanent)game.Place(you, "Spore Frog");
+        var kami = (Permanent)game.Place(you, "Kami of False Hope");
+        var attacker = (Permanent)game.Place(opponent, "Hill Giant");
+        var unblocked = (Permanent)game.Place(opponent, "Grizzly Bears");
+        var blocker = (Permanent)game.Place(you, "Elite Vanguard");
+        var dealer = (Permanent)game.Place(opponent, "Ornithopter");
+        game.Place(opponent, "Forest", ZoneType.Library);
+        game.Services.Registries.AdditionalCombats.EnqueueAdditional();
+        foreach (var source in new[] { frog, kami })
+            game.Script(you).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+                new PriorityAction.ActivateAbility(Assert.Single(source.Abilities.OfType<IActivatedAbility>()), []));
+        for (var combat = 0; combat < 2; combat++)
+        {
+            game.Script(opponent).QueueAttackers(new CombatPlan([new(attacker, you), new(unblocked, you)]));
+            game.Script(you).QueueBlockers(new BlockPlan([new(blocker, attacker)]));
+        }
+
+        var bus = game.Services.Replacements;
+        var combats = 0;
+        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
+        {
+            if (step.StepType != StepStateType.EndOfCombat) return;
+            attacker.Untap();
+            unblocked.Untap();
+            if (++combats == 1)
+                Assert.Equal(2, DamageFunnel.Deal(you, 2, dealer, bus: bus));
+            else
+            {
+                bus.RegisterSuppressor(new DamageCantBePreventedThisTurn());
+                Assert.Equal(2, DamageFunnel.Deal(you, 2, dealer, combat: true, bus: bus));
+            }
+        });
+        var life = you.LifeTotal;
+        var combatDamage = game.Record<CombatDamageDealtEvent>();
+
+        await game.RunTurnAsync(opponent);
+
+        Assert.DoesNotContain(combatDamage, hit => hit.Source == attacker || hit.Source == unblocked || hit.Source == blocker);
+        Assert.Equal(2, combats);
+        Assert.Equal(life - 4, you.LifeTotal);
+        Assert.Equal(ZoneType.Battlefield, blocker.Zone);
+        Assert.Equal(0, attacker.MarkedDamage);
+        Assert.Equal(ZoneType.Graveyard, frog.Zone);
+        Assert.Equal(ZoneType.Graveyard, kami.Zone);
+        using var scope = game.Game.EnterScope();
+        Assert.Equal(2, DamageFunnel.Deal(you, 2, dealer, combat: true, bus: bus));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApprenticeStillPaysWhenTheSpellCannotBeCounteredOrIsGone(bool goneBeforeResolution)
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        var source = (Permanent)game.Place(game.Alice, "Daring Apprentice");
+        source.ClearSummoningSickness();
+        game.SetTurn(game.Bob);
+        var name = goneBeforeResolution ? "Grizzly Bears" : "Carnage Tyrant";
+        var card = game.Place(game.Bob, name, ZoneType.Hand);
+        var spell = await CannotBeCounteredGames.Cast(game, game.Bob, card, goneBeforeResolution ? "1G" : "4GG");
+        var countered = game.Record<SpellCounteredEvent>();
+
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<IActivatedAbility>()), spell));
+        if (goneBeforeResolution) await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", spell);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+        Assert.Equal(goneBeforeResolution ? ZoneType.Graveyard : ZoneType.Battlefield, card.Zone);
+        Assert.Equal(goneBeforeResolution ? 1 : 0, countered.Count(e => e.CounteredSpell == spell));
+    }
+
+    [Fact]
+    public async Task ArsonistCanNameTheLandThatPaysItsPrice()
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        var you = game.Alice;
+        var source = (Permanent)game.Place(you, "Keldon Arsonist");
+        var chosenLand = (Permanent)game.Place(you, "Forest");
+        var secondLand = (Permanent)game.Place(you, "Mountain");
+        var keep = game.Place(game.Bob, "Forest");
+        game.AddMana(you, "1");
+        game.Script(you).QueueChoice(_ => [chosenLand, secondLand]);
+
+        Assert.True(await game.ActivateAsync(you, Assert.Single(source.Abilities.OfType<IActivatedAbility>()), chosenLand));
+        Assert.Equal(ZoneType.Graveyard, chosenLand.Zone);
+        Assert.Equal(ZoneType.Graveyard, secondLand.Zone);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, keep.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsSaveAFrogForAnAttackThatMatters(bool clientBot)
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var frog = (Permanent)game.Place(you, "Spore Frog");
+        var attacker = (Permanent)game.Place(foe, "Grizzly Bears");
+        IPlayerAgent bot = clientBot ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent();
+        game.SetTurn(foe, StepStateType.DeclareAttackers);
+        LiveAttack.Declare(foe, you, attacker);
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        LiveAttack.NoBlocks(foe);
+        game.SetTurn(foe, StepStateType.DeclareBlockers);
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        you.LifeTotal = 2;
+        var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(frog, action.Ability.Source);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsIgnoreTheirOwnAndUncounterableSpells(bool clientBot)
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var apprentice = (Permanent)game.Place(you, "Daring Apprentice");
+        apprentice.ClearSummoningSickness();
+        IPlayerAgent bot = clientBot ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent();
+        game.SetTurn(foe);
+        var tyrant = game.Place(foe, "Carnage Tyrant", ZoneType.Hand);
+        await CannotBeCounteredGames.Cast(game, foe, tyrant, "4GG");
+        var own = game.Place(you, "Dark Ritual", ZoneType.Hand);
+        await CannotBeCounteredGames.Cast(game, you, own, "B");
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        var threat = game.Place(foe, "Shivan Dragon", ZoneType.Hand);
+        threat.AddAbility(new KeywordAbility("Flash", threat, foe));
+        await CannotBeCounteredGames.Cast(game, foe, threat, "4RR");
+        var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(apprentice, action.Ability.Source);
+    }
+
+    [Fact]
+    public async Task ApprenticeCountersACopyWithoutCounteringTheOriginal()
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        var you = game.Alice;
+        var foe = game.Bob;
+        var source = (Permanent)game.Place(you, "Daring Apprentice");
+        source.ClearSummoningSickness();
+        game.SetTurn(foe);
+        var shock = await CannotBeCounteredGames.Cast(game, foe, game.Place(foe, "Shock", ZoneType.Hand), "R", you);
+        await ScenarioKit.Cast(game, foe, "Twincast", "UU", shock);
+        game.Script(foe).QueueTargets([you]);
+        await CounterAbilityGame.ResolveTop(game);
+        var copy = Assert.IsType<Spell>(game.Services.Stack.Top);
+        Assert.True(copy.IsCopy);
+        var events = game.Record<SpellCounteredEvent>();
+        var life = you.LifeTotal;
+
+        Assert.True(await game.ActivateAsync(you, Assert.Single(source.Abilities.OfType<IActivatedAbility>()), copy));
+        await game.ResolveAsync();
+
+        Assert.Same(copy, Assert.Single(events).CounteredSpell);
+        Assert.Equal(life - 2, you.LifeTotal);
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+    }
+
+    [Fact]
+    public async Task GuildmageCountersAnActivationAfterThePriceWasPaid()
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        var you = game.Alice;
+        var foe = game.Bob;
+        var guildmage = (Permanent)game.Place(you, "Azorius Guildmage");
+        var apprentice = (Permanent)game.Place(foe, "Daring Apprentice");
+        apprentice.ClearSummoningSickness();
+        var card = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+        var spell = await CannotBeCounteredGames.Cast(game, you, card, "1G");
+        Assert.True(await game.ActivateAsync(foe, Assert.Single(apprentice.Abilities.OfType<IActivatedAbility>()), spell));
+        var activation = Assert.IsType<StackEntry>(game.Services.Stack.TargetableOnStack()[^1]);
+        Assert.Equal(ZoneType.Graveyard, apprentice.Zone);
+        var counter = Assert.Single(guildmage.Abilities.OfType<ActivatedAbility>(),
+            ability => ability.Definition is ActivatedAbilityDef { Effect: EffectDef.CounterSpell });
+        game.AddMana(you, "2U");
+
+        Assert.True(await game.ActivateAsync(you, counter, activation));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, card.Zone);
+        Assert.Equal(ZoneType.Graveyard, apprentice.Zone);
+        Assert.Equal(0, you.ManaPool.Total);
+    }
+
+    [Theory]
+    [InlineData("{T}: Counter target spell unless its controller pays {1}.")]
+    [InlineData("{T}: Counter target activated ability from a creature.")]
+    [InlineData("Sacrifice this creature: Prevent all combat damage that would be dealt this turn, then draw a card.")]
+    [InlineData("{1}, Sacrifice two lands: Destroy target land if you control a Wizard.")]
+    public void UnsupportedRidersStayUnread(string words)
+    {
+        var fixture = new CardEntity { Name = "Fixture", TypeLine = "Creature", OracleText = words };
+        Assert.Null(new SimpleActivationFamily().Read(fixture, words));
+        Assert.Null(new TargetedRemovalActivationFamily().Read(fixture, words));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EntryTriggersUseTheSharedInstructions(int seats)
+    {
+        using (var counter = EnteredThisTurnInAGameTests.NewGame(seats))
+            await TriggerProductGame.Play(counter, counter.Alice, counter.Alice, new SelfEntryEventGame(),
+                "When this creature enters", new CounterStackInstructionGame(), "counter target spell");
+        using var fog = EnteredThisTurnInAGameTests.NewGame(seats);
+        await TriggerProductGame.Play(fog, fog.Alice, fog.Alice, new SelfEntryEventGame(),
+            "When this creature enters", new PreventCombatDamageInstructionGame(), InteractionInstructionGame.Fog);
+    }
+
+    [Fact]
+    public async Task CatapultMasterCanTapAndTargetANewSoldier()
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        var you = game.Alice;
+        var source = (Permanent)await game.EnterAsync(you, "Catapult Master");
+        var payment = new List<Permanent> { source };
+        for (var count = 0; count < 4; count++)
+            payment.Add((Permanent)await game.EnterAsync(you, "Yotian Soldier"));
+        var target = payment[1];
+        Assert.All(payment, soldier => Assert.True(soldier.HasSummoningSickness));
+        game.Script(you).QueueChoice(_ => [.. payment]);
+
+        Assert.True(await game.ActivateAsync(you, Assert.Single(source.Abilities.OfType<IActivatedAbility>()), target));
+        Assert.All(payment, soldier => Assert.True(soldier.IsTapped));
+        Assert.Equal(ZoneType.Battlefield, target.Zone);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Exile, target.Zone);
+        Assert.All(payment.Where(soldier => soldier != target), soldier => Assert.Equal(ZoneType.Battlefield, soldier.Zone));
+    }
+}

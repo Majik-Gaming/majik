@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MysticSnake", "name": "Mystic Snake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{U}{U}", "types": ["Creature"], "subtypes": ["Snake"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CounterSpell", "slot": 0},
+        "targets": [{
+          "description": "target spell",
+          "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+        }]
+      }
+    ]
+  }]}
+}

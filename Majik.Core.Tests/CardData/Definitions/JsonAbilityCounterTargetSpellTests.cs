@@ -197,7 +197,7 @@ public class JsonAbilityCounterTargetSpellTests
     [Fact]
     public async Task MysticSnakeFactory_BuildsDeclarativeEtbCounter()
     {
-        // Drive the real [CardName] factory and assert its ETB counters a spell.
+        // Build the published card and assert its entry trigger counters a spell.
         var snake = (Creature)_game.Place(_alice, "Mystic Snake");
 
         snake.Name.Should().Be("Mystic Snake");

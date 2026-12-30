@@ -1040,7 +1040,9 @@ public sealed partial class CharacteristicsInAGameTests
             }
         }
 
-        return LegacySpellTarget(text) is { } legacy
+        // An activated counter on a permanent does not need a stack target to cast the permanent itself (CR 601.2c).
+        var castText = string.Join('\n', text.Split('\n').Where(line => !line.Contains(": ", StringComparison.Ordinal)));
+        return LegacySpellTarget(castText) is { } legacy
             ? new SpellAnswer(legacy.Name, legacy.Lands, counterDestination)
             : null;
     }
@@ -1056,7 +1058,7 @@ public sealed partial class CharacteristicsInAGameTests
         if (face is { HasFlash: true })
             foreach (var trigger in face.Abilities.OfType<TriggeredAbilityDef>())
                 if (trigger is { When: TriggerDef.EntersSelf, Targets: [var onEntry] }
-                    && (trigger.Effect is EffectDef.CounterThenCast
+                    && (trigger.Effect is EffectDef.CounterThenCast or EffectDef.CounterSpell
                         || trigger.Effect.StackOperationsAt(0).HasFlag(StackTargetOperations.Return)))
                     return (onEntry, trigger.Effect);
         return null;

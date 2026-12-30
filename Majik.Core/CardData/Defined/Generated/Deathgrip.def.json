@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Deathgrip", "name": "Deathgrip",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}{B}"}],
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target green spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "HasColor", "color": "Green"}}
+      }]
+    }]
+  }]}
+}

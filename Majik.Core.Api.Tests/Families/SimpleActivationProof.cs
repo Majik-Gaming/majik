@@ -122,9 +122,11 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var colon = line.IndexOf(": ", StringComparison.Ordinal);
         var (costs, effect) = (line[..colon], line[colon..]);
         if (!costs.Contains("{T}", StringComparison.Ordinal)) yield return With("{T}, " + line);
-        yield return With(line.Contains(" Activate only ", StringComparison.Ordinal)
-            ? line[..line.IndexOf(" Activate only ", StringComparison.Ordinal)]
-            : line + " Activate only as a sorcery.");
+        // A sorcery-speed counter cannot be played with a target on the stack (CR 307.5).
+        if (partition != CounterInstructionRow.Partition)
+            yield return With(line.Contains(" Activate only ", StringComparison.Ordinal)
+                ? line[..line.IndexOf(" Activate only ", StringComparison.Ordinal)]
+                : line + " Activate only as a sorcery.");
         if (partition == SimpleInstructionRows.GraveyardReturn)
         {
             var destination = effect.Contains("to your hand", StringComparison.Ordinal)

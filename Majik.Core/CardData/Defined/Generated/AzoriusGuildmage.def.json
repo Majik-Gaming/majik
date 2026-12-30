@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "AzoriusGuildmage", "name": "Azorius Guildmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W/U}{W/U}", "types": ["Creature"], "subtypes": ["Vedalken", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{W}"}],
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}"}],
+        "effect": {"$type": "CounterSpell", "slot": 0},
+        "targets": [{
+          "description": "target activated ability",
+          "filter": {"$type": "StackObjectSelector", "kinds": "Activated"}
+        }]
+      }
+    ]
+  }]}
+}
