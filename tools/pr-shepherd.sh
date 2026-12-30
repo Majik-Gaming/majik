@@ -56,7 +56,10 @@
 # A completed PR job with a lost runner is retried once per head and job, using
 # the run's latest jobs and the failed job's log. A timeout or failed test does
 # not count as a lost runner. While GitHub still shows the old attempt, the
-# watcher waits for the retry to report; it keeps any approval of the head.
+# watcher waits for the retry to report; it keeps any approval of the head. A
+# retry that has not finished after an hour is said (NEEDS-AGENT), and from then
+# on, as after a second loss or a retry GitHub did not confirm, the red is said
+# like any other. A run whose jobs or logs cannot be read is tried three times.
 # When at most three checks are unfinished, HUNG names any still running past
 # their job limits, once per attempt (356702757). Uses the same open-list read,
 # including on drafts and held heads. The queue tests a different commit.
@@ -295,9 +298,10 @@
 #   READY <number> <detail>  green and waiting for a reviewer; the detail names the
 #                            route and the builder's provider
 #   RERUN <number> <job> lost its machine
-#                            a failed Actions job was restarted. A second loss
-#                            or an unconfirmed retry gives WAKE <number> NEEDS-AGENT
-#                            with the job and reason
+#                            a failed Actions job was restarted. A second loss,
+#                            an unconfirmed retry or one not finished after an
+#                            hour gives WAKE <number> NEEDS-AGENT with the job
+#                            and reason, once
 #   ENQUEUED <number> ...    the approved head was enqueued (and "hold" removed)
 #   NOT-ENQUEUED <number> .. an approved pull request was not enqueued, and why;
 #                            once for each head and reason
@@ -342,9 +346,10 @@
 # (ci-slow-legs.yml) has the runs GitHub starts after CI read too, by one more REST
 # call at most every 30 minutes, and they count as its scheduled runs. A loop (not --once, not --dry-run) on the default repository reads
 # for all of them with at most one REST call in 15 minutes (tools/pr-shepherd-scheduled.py:
-# the scheduled runs; the runs started by hand, while something is red; and the logs
-# that confirm a failure or a slow-leg recovery), so a red is said up to 45 minutes
-# after the run ends. The
+# the scheduled runs; the runs started by hand, while something is red; and the log
+# that confirms a failure), so a red is said up to 45 minutes after the run ends.
+# While the slow-leg report stays red, its newest log is read by one more call at
+# most once an hour. The
 # record is DIR/scheduled.json.
 # The same loop reads the client's scheduled runs (it has no checkout of the client, so
 # every workflow with a completed scheduled run there counts), with at most one REST
@@ -770,7 +775,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(commander|track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|still-working|dpend|hung|hseen|hhead|hclear|tstart|quiet|quiet-approved|held|held-head|watch|review-started|reviewed|review-unknown|review-labels-unknown|enqueued|dropped|requeued|approval-note|try:approve|carried|runner-checked|runner-loss|runner-retried|runner-repeated|runner-retry-failed):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(commander|track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|still-working|dpend|hung|hseen|hhead|hclear|tstart|quiet|quiet-approved|held|held-head|watch|review-started|reviewed|review-unknown|review-labels-unknown|enqueued|dropped|requeued|approval-note|try:approve|carried|runner-checked|runner-loss|runner-retried|runner-repeated|runner-retry-failed|runner-spent|runner-silent|runner-done):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -1029,7 +1034,9 @@ read_wake_file() {
 #   RED number head-sha detail     report a required failure from the open-list read
 #   HUNG number key detail         report a job still running past its limit
 #   LOSS number head-sha run jobs  inspect terminal failed jobs for a lost machine
-#   LOSSWAIT number                a loss already handled on this snapshot
+#   LOSSWAIT number run            a retry was asked for and GitHub still shows the old attempt
+#   LOSSSPENT number run           a job of the run has lost its machine twice
+#   LOSSLATE number key job min    a retry has not finished after an hour
 #   REC key [epoch]    a fact to put in the state file (when this is no dry run)
 #   TRACK key          a tracking fact to save before writes can be refused
 #   SNAP number hold-hash comment-hash     guards for newly owed writes
@@ -1041,7 +1048,7 @@ classify() {
     shift
     local routes=$ROUTES
     [[ $REPO == "$DEFAULT_REPO" ]] || routes=''
-    SHEPHERD_CHECKOUT="$SCRIPT_DIR" SHEPHERD_LIMITS="$SCRIPT_DIR/../scripts/ci-slow-legs.py" \
+    SHEPHERD_CHECKOUT="$SCRIPT_DIR" SHEPHERD_BASH="$BASH" SHEPHERD_LIMITS="$SCRIPT_DIR/../scripts/ci-slow-legs.py" \
     SHEPHERD_CARRY="$CARRY" SHEPHERD_CARRY_URL="${SHEPHERD_CARRY_URL:-https://github.com/$REPO.git}" \
     SHEPHERD_CARRY_DIR="$DIR" \
     SHEPHERD_REPO="$REPO" SHEPHERD_DRY="$DRY_RUN" "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX|$((QUIET_AFTER * 60))|$DRAFT_QUIET|$((REVIEW_QUIET * 60))|$REVIEW_MARKER|$RED_AFTER" "$routes" "$DIR/owed" "$@" <<'PY'
@@ -1099,9 +1106,11 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
 FILE_LIMIT = 3000
 
 def git_read(*args):
-    # A partial clone must not fetch objects merely to choose a reviewer.
+    # A partial clone must not fetch objects merely to choose a reviewer, and no
+    # GIT_ variable chooses the repository or its objects.
+    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
     return subprocess.run(['git', '-C', os.environ['SHEPHERD_CHECKOUT'], *args],
-                          env={**os.environ, 'GIT_NO_LAZY_FETCH': '1'},
+                          env={**env, 'GIT_NO_LAZY_FETCH': '1'},
                           stdin=subprocess.DEVNULL, capture_output=True, timeout=15, check=True).stdout
 
 def local_files(pr):
@@ -1128,8 +1137,11 @@ def local_files(pr):
 def further_files(pr, cursor):
     owner, name = os.environ['SHEPHERD_REPO'].split('/')
     try:
+        # Through bash, which finds the gh the rest of the watcher uses: Windows
+        # would not find a script of that name on PATH (the suite's stand-in).
         pages = json.loads(subprocess.run(
-            ['gh', 'api', 'graphql', '--paginate', '--slurp', '-f', 'query=' + FILE_PAGES,
+            [os.environ['SHEPHERD_BASH'], '-c', 'exec gh "$@"', 'gh',
+             'api', 'graphql', '--paginate', '--slurp', '-f', 'query=' + FILE_PAGES,
              '-f', 'owner=' + owner, '-f', 'name=' + name,
              '-F', 'number=%d' % pr['number'], '-f', 'endCursor=' + cursor],
             stdin=subprocess.DEVNULL, capture_output=True, timeout=60, check=True).stdout)
@@ -1459,8 +1471,11 @@ def limit_suspects(nodes):
                            and (n.get('conclusion') == 'CANCELLED' or (n.get('conclusion') == 'FAILURE'
                                 and n['name'].startswith('bot-server-gate (guards-')))))
 
+RUNNER_WAIT = 3600   # how long a retry may take before the session is told
+
 def runner_losses(number, sha, nodes):
-    """Group new failed jobs by completed run. A job is identified across attempts by workflow and name."""
+    """Group new failed jobs by completed run, and time the retries already asked for.
+    A job is identified across attempts by workflow and name."""
     repo = os.environ['SHEPHERD_REPO']
     pattern = re.compile(r'https://github\.com/%s/actions/runs/([0-9]+)' % re.escape(repo), re.I)
     groups = {}
@@ -1469,21 +1484,34 @@ def runner_losses(number, sha, nodes):
         run = suite.get('workflowRun') or {}
         url = pattern.fullmatch(run.get('url') or '')
         job, name = str(n.get('databaseId') or ''), n.get('name')
-        if (not url or run.get('event') not in ('pull_request', 'pull_request_target')
-                or suite.get('status') != 'COMPLETED' or not job.isascii() or not job.isdigit()
-                or not name or name == 'build-test' or not check_finished(n)
-                or n.get('conclusion') not in ('FAILURE', 'CANCELLED')):
-            continue
-        if 'runner-loss:' + job in state:
-            out('LOSSWAIT', number, url[1])
-            continue
-        if ('runner-checked:' + job in state
-                or now - max(state.get('runner-read:' + job, [0])) < retry_after):
-            continue
         workflow = (run.get('workflow') or {}).get('resourcePath') or workflow_of(n)
-        if not workflow:
+        if (not url or run.get('event') not in ('pull_request', 'pull_request_target')
+                or not job.isascii() or not job.isdigit()
+                or not name or name == 'build-test' or not workflow):
             continue
         identity = hashlib.sha256(repr((workflow.split('@', 1)[0], name)).encode()).hexdigest()
+        key = '%d:%s:%s' % (number, sha, identity)
+        retried = max(state.get('runner-retried:' + key, [0]))
+        if retried and 'runner-done:' + key not in state and 'runner-silent:' + key not in state:
+            if check_finished(n) and 'runner-loss:' + job not in state:
+                out('REC', 'runner-done:' + key)
+            elif now - retried >= RUNNER_WAIT:
+                out('LOSSLATE', number, key, clean(name), str((now - retried) // 60))
+                continue
+        if (suite.get('status') != 'COMPLETED' or not check_finished(n)
+                or n.get('conclusion') not in ('FAILURE', 'CANCELLED')):
+            continue
+        if 'runner-spent:' + job in state:
+            out('LOSSSPENT', number, url[1])
+            continue
+        if 'runner-loss:' + job in state:
+            if 'runner-silent:' + key not in state:
+                out('LOSSWAIT', number, url[1])
+            continue
+        reads = state.get('runner-read:' + job, [])
+        if ('runner-checked:' + job in state or len(reads) >= max_tries
+                or now - max(reads, default=0) < retry_after):
+            continue
         groups.setdefault(url[1], []).append((job, identity, clean(name)))
     for run, jobs in groups.items():
         out('LOSS', number, sha, run, json.dumps(jobs, ensure_ascii=False))
@@ -2033,8 +2061,11 @@ for pr in (node for page in prs for node in page['nodes']):
             committed_at = epoch(commit['committedDate'])
             changed_at = max((epoch(e['createdAt']) for e in pr['changes']['nodes']), default=0)
             if carried or (approved_at >= committed_at and approved_at > changed_at):
-                idle = now - max(approved_at, held_since, epoch(commit.get('pushedDate') or commit['committedDate']))
-                if (not enqueued and idle >= max(quiet_after, APPROVED_HOLD_WAIT)
+                # From the watcher's own enqueue too: the hold it is taking off is not idle.
+                # And a head enqueued before is timed: out of the queue and held, nothing lands it.
+                idle = now - max(approved_at, held_since, epoch(commit.get('pushedDate') or commit['committedDate']),
+                                 *state.get('enqueued:%d:%s' % (num, sha), []))
+                if (idle >= max(quiet_after, APPROVED_HOLD_WAIT)
                         and 'quiet-approved:%d:%s' % (num, sha) not in state):
                     reason = 'hold, approved head %s still waiting to land after %d min' % (short(sha), idle // 60)
                     out('PR', num, 'NEEDS-AGENT', reason, 'wake:quiet-approved', sha, reason, '0')
@@ -2661,6 +2692,17 @@ retry_runner_losses() {
     local pr=$1 head=$2 run=$3 jobs decision id identity name conclusion failed_step entry
     local log="$LOGS/runner-job.log" repeated=${runner_seen_run[$3]:-0} handled=1
     local -A conclusions=() steps=()
+    local candidates
+    candidates=$("$PYTHON" -I -c '
+import json, sys
+sys.stdout.reconfigure(newline="\n")
+for fields in json.loads(sys.argv[1]):
+    print(*fields, sep="\t")
+' "$4") || return 1
+    # Counted before the reads, so that a list that cannot be read ends too.
+    while IFS=$'\t' read -r id identity name; do
+        [[ -z $id ]] || state_put "runner-read:$id"
+    done <<<"$candidates"
     if ! jobs=$(gh api -X GET "repos/$REPO/actions/runs/$run/jobs?per_page=100" --jq '
         if .total_count != (.jobs | length) or any(.jobs[]; .status != "completed") then empty
         else .jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled")
@@ -2672,31 +2714,19 @@ retry_runner_losses() {
         [[ $id =~ ^[0-9]+$ ]] || continue
         conclusions[$id]=$conclusion steps[$id]=${failed_step%$'\r'}
     done <<<"$jobs"
-    local candidates
-    candidates=$("$PYTHON" -I -c '
-import json, sys
-sys.stdout.reconfigure(newline="\n")
-for fields in json.loads(sys.argv[1]):
-    print(*fields, sep="\t")
-' "$4") || return 1
     local -a lost=() keys=() names=()
     while IFS=$'\t' read -r id identity name; do
         [[ $id && ${conclusions[$id]-} ]] || continue
-        state_put "runner-read:$id"
         if ! read_job_log "$id" "$log"; then
             refused runner-log core 1 "$ERR" - && return 4
             continue
         fi
         [[ -s $log ]] || continue
         if runner_was_lost "$id" "${conclusions[$id]}" "${steps[$id]}" "$name" "$log"; then
-            # The guards leg has its own name inside the matrix job name.
-            if [[ $name == 'bot-server-gate (guards-'*')' ]]; then
-                name=${name#'bot-server-gate ('}
-                name=${name%)}
-            fi
+            name=$(job_said "$name")
             local key="$pr:$head:$identity"
             if grep -q "^runner-retried:$key " "$STATE" 2>/dev/null; then
-                state_put "runner-loss:$id"
+                state_put "runner-spent:$id"
                 runner_needs_agent "runner-repeated:$key" "$pr" "$name lost its machine again"
                 handled=0 repeated=1
             else
@@ -2738,17 +2768,30 @@ for fields in json.loads(sys.argv[1]):
     else
         for i in "${!names[@]}"; do
             runner_needs_agent "runner-retry-failed:${keys[i]}" "$pr" "${names[i]} lost its machine; GitHub did not confirm the retry"
+            state_put "runner-silent:${keys[i]}"   # nothing to wait for
         done
         refused runner-retry core 1 "$ERR" "$RESP" && return 4
     fi
     return 0
 }
 
+# job_said <job name> — the guards leg has its own name inside the matrix job name.
+job_said() {
+    local name=$1
+    if [[ $name == 'bot-server-gate (guards-'*')' ]]; then
+        name=${name#'bot-server-gate ('}
+        name=${name%)}
+    fi
+    echo "$name"
+}
+
 runner_was_lost() {
     local id=$1 conclusion=$2 failed_step=$3 name=$4 log=$5 messages
     local deadline='The job has exceeded the maximum execution time|guards-[[:alnum:]-]+ exceeded the build and test deadline'
     local text
-    text=$(sed $'s/\x1b\\[[0-9;]*m//g; s/\r$//' "$log")
+    # A step's own script is echoed above its output, in a "Run" group, and may hold
+    # the very words looked for (the guards leg names its deadline there).
+    text=$(sed -e '/##\[group\]Run /,/##\[endgroup\]/d' -e $'s/\x1b\\[[0-9;]*m//g; s/\r$//' "$log")
     if grep -aEq "$TEST_FAILED_IN_LOG|$deadline" <<<"$text"; then return 1; fi
     if [[ $conclusion == cancelled || $name == 'bot-server-gate (guards-'* ]]; then
         if ! messages=$(gh api -X GET "repos/$REPO/check-runs/$id/annotations?per_page=100" --jq '.[].message' </dev/null 2>"$ERR"); then
@@ -3684,6 +3727,10 @@ pass() {
         elif [[ $tag == LOSSWAIT ]]; then
             runner_handled[$number]=1
             runner_seen_run[$STATE_WORD]=1
+        elif [[ $tag == LOSSSPENT ]]; then
+            runner_seen_run[$STATE_WORD]=1
+        elif [[ $tag == LOSSLATE ]]; then
+            runner_needs_agent "runner-silent:$STATE_WORD" "$number" "$(job_said "$detail") lost its machine; the retry has not finished after $action min"
         elif [[ $tag == LOSS ]]; then
             local loss_code=0
             retry_runner_losses "$number" "$STATE_WORD" "$detail" "$action" || loss_code=$?

@@ -481,6 +481,114 @@ gap_loss() {
     check "runner loss: a new head is eligible for its own retry" test "$(count_calls 'rerun-failed-jobs')" == 2
 }
 
+# gap_checks <draft> <job rows> — PR 746 with one CI run of those jobs, still going.
+gap_checks() {
+    world '[{"n":746,"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","started":true,"draft":'"$1"',"run_id":700,
+             "suite_status":"IN_PROGRESS","ci_runs":[[1,"",700,['"$2"'],"CI",".github/workflows/ci.yml","pull_request"]],
+             "contexts":[["dco","COMPLETED","SUCCESS"]]}]'
+}
+
+# A retry that does not end, is not confirmed or cannot be judged must not silence anything.
+gap_loss_waits() {
+    local clock=$NOW sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    local job='bot-server-gate (guards-api-families-products)'
+    local late='WAKE 746 NEEDS-AGENT: guards-api-families-products lost its machine; the retry has not finished'
+    local red='NOT-ENQUEUED 746 checks failed on the approved head'
+
+    fresh
+    mkdir -p "$FAKE_GH/get"
+    gap_job 801 runner-shutdown false
+    gap_red 801 FAILURE COMPLETED "$sha"
+    loop 2
+    now_is "$((clock + 30 * 60))"
+    loop 2
+    check "runner wait: no word while the retry is young" test "$(event_count "$late")" == 0
+    check "runner wait: nor a red for the attempt that is being repeated" test "$(event_count "$red")" == 0
+    now_is "$((clock + 61 * 60))"
+    loop 2
+    loop 1
+    check "runner wait: a new attempt that never shows is said once" test "$(event_count "$late")" == 1
+    check "runner wait: and its red check is no longer held back" test "$(event_count "$red")" == 1
+    now_is "$clock"
+
+    fresh
+    mkdir -p "$FAKE_GH/get"
+    gap_job 801 runner-shutdown false
+    gap_red 801 FAILURE COMPLETED "$sha"
+    loop 1
+    gap_checks false '["'"$job"'","QUEUED","",0,"802"]'
+    now_is "$((clock + 30 * 60))"
+    loop 1
+    check "runner wait: a queued retry gets its hour" test "$(event_count "$late")" == 0
+    now_is "$((clock + 61 * 60))"
+    loop 2
+    loop 1
+    check "runner wait: a retry queued for an hour is said once" test "$(event_count "$late")" == 1
+    now_is "$clock"
+
+    fresh
+    mkdir -p "$FAKE_GH/get"
+    gap_job 801 runner-shutdown false
+    gap_red 801 FAILURE COMPLETED "$sha"
+    loop 1
+    gap_checks false '["'"$job"'","COMPLETED","SUCCESS",0,"802"]'
+    loop 1
+    now_is "$((clock + 3 * 60 * 60))"
+    gap_checks false '["'"$job"'","IN_PROGRESS","",0,"803"]'
+    loop 1
+    check "runner wait: a retry that ended is not waited for again" test "$(event_count "$late")" == 0
+    now_is "$clock"
+
+    fresh
+    mkdir -p "$FAKE_GH/get"
+    gap_job 801 runner-shutdown false
+    gap_red 801 FAILURE COMPLETED "$sha"
+    loop 1
+    gap_job 802 runner-shutdown false
+    world '[{"n":746,"sha":"'"$sha"'","started":true,"draft":true,"run_id":700,
+             "ci_runs":[[1,"FAILURE",700,[["'"$job"'","COMPLETED","FAILURE",0,"802"]],"CI",".github/workflows/ci.yml","pull_request"],
+             [1,"",701,[["api-tests (rest)","IN_PROGRESS","",0,"810"]],"Other",".github/workflows/other.yml","push"]],
+             "contexts":[["dco","COMPLETED","SUCCESS"]]}]'
+    loop 2
+    check "runner wait: the second loss is said" test "$(event_count 'WAKE 746 NEEDS-AGENT: guards-api-families-products lost its machine again')" == 1
+    world '[{"n":746,"sha":"'"$sha"'","started":true,"draft":true,"run_id":700,
+             "ci_runs":[[1,"FAILURE",700,[["'"$job"'","COMPLETED","FAILURE",0,"802"]],"CI",".github/workflows/ci.yml","pull_request"],
+             [1,"FAILURE",701,[["api-tests (rest)","COMPLETED","FAILURE",0,"810"]],"Other",".github/workflows/other.yml","push"]],
+             "contexts":[["dco","COMPLETED","SUCCESS"],["build-test","COMPLETED","FAILURE"]]}]'
+    loop 2
+    check "runner wait: a later real failure is still said after a second loss" test "$(event_count 'RED 746 .*api-tests (rest)')" == 1
+
+    fresh
+    mkdir -p "$FAKE_GH/get"
+    gap_job 801 runner-shutdown false
+    gap_red 801 FAILURE COMPLETED "$sha"
+    printf '%s' repos/Majik-Gaming/majik/actions/runs/700/rerun-failed-jobs >"$FAKE_GH/fail-path"
+    echo 'HTTP 403: Resource not accessible' >"$FAKE_GH/fail-message"
+    loop 3
+    check "runner wait: an unconfirmed retry is said once" test "$(event_count 'WAKE 746 NEEDS-AGENT: guards-api-families-products lost its machine; GitHub did not confirm')" == 1
+    check "runner wait: and is not sent again" test "$(count_calls 'POST repos/Majik-Gaming/majik/actions/runs/700/rerun-failed-jobs')" == 1
+    check "runner wait: and does not hold the red check back" test "$(event_count "$red")" == 1
+
+    # What cannot be read is tried three times, five minutes apart, and not for ever.
+    local broken i
+    for broken in 801-logs 700-jobs; do
+        fresh
+        mkdir -p "$FAKE_GH/get"
+        gap_job 801 runner-shutdown false
+        echo 'HTTP 404: Not Found' >"$FAKE_GH/get/$broken.err"
+        : >"$FAKE_GH/get/$broken"
+        gap_red 801 FAILURE COMPLETED "$sha"
+        for i in 0 1 2 3 4 5; do
+            now_is "$((clock + i * 301))"
+            loop 1
+        done
+        check "runner wait ($broken): the jobs of the run are asked for three times at most" \
+            test "$(count_calls 'actions/runs/700/jobs')" == 3
+        check "runner wait ($broken): the red check is said all the same" test "$(event_count "$red")" == 1
+        now_is "$clock"
+    done
+}
+
 gap_hold() {
     local clock=$NOW sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     fresh
@@ -510,6 +618,18 @@ gap_hold() {
     loop 2
     check "approved hold: the new unapproved head still wakes at 45 minutes" \
         test "$(event_count 'WAKE 747 hold, no activity for 46 min')" == 1
+    now_is "$clock"
+
+    # Enqueued once, taken out of the queue and held: the watcher will not enqueue it again.
+    fresh
+    printf 'enqueued:747:%s %s\n' "$sha" "$NOW" >"$T/state"
+    world '[{"n":747,"sha":"'"$sha"'","started":true,"labels":["hold"],"labelled":[["hold",1]],
+             "comments":[["<!-- review:approved '"$sha"' -->",100,100]],"committed":200}]'
+    loop 1
+    now_is "$((clock + 13 * 60 * 60))"
+    loop 2
+    check "approved hold: a head already enqueued once is not forgotten" \
+        test "$(event_count 'WAKE 747 hold, approved head .*still waiting to land')" == 1
     now_is "$clock"
 }
 
@@ -572,7 +692,9 @@ print(base, head)
 PY
 )"
     world '[{"n":748,"draft":true,"changed_files":3001,"base_oid":"'"$base"'","sha":"'"$sha"'","contexts":'"$CI_GREEN"'}]'
-    SHEPHERD_ROUTES=$here/review-routes.txt run_shepherd bash "$checkout/tools/pr-shepherd.sh" --once
+    # A variable that points git elsewhere does not choose what is compared.
+    GIT_OBJECT_DIRECTORY=$T/nowhere SHEPHERD_ROUTES=$here/review-routes.txt \
+        run_shepherd bash "$checkout/tools/pr-shepherd.sh" --once
     check "file list: over 3000 paths use the complete diff between pinned local commits" has '748 READY draft is green: ready for review'
     check "file list: the complete local diff can select routine review" has 'route reviewer'
     check "file list: a known API cap does not consume page requests" test ! -e "$FAKE_GH/file-queries"
@@ -638,9 +760,9 @@ s["green"]["ci-slow-legs.yml"] = {"id": run, "created": str(run), "conclusion": 
                                "url": f"https://github.com/Majik-Gaming/majik/actions/runs/{run}"}
 s["after"]["ci-slow-legs.yml"] = now
 s["last_call"] = 0
-p.write_text(json.dumps(s), encoding="utf-8")' "$record" "$id" "$NOW"
-        recovery=$("$PY" -I "$here/pr-shepherd-scheduled.py" plan "$record" "$NOW" "$folder")
-        check "slow report: inspect the possible recovery of run $id within the normal read budget" \
+p.write_text(json.dumps(s), encoding="utf-8")' "$record" "$id" "$((NOW + (id - 4) * 3601))"
+        recovery=$("$PY" -I "$here/pr-shepherd-scheduled.py" plan "$record" "$((NOW + (id - 4) * 3601))" "$folder")
+        check "slow report: inspect the possible recovery of run $id, an hour after the last read" \
             test "$recovery" == "logs $id ci-slow-legs.yml"
         if [[ $id == 6 ]]; then
             previous=$T/slow-green-log
@@ -661,12 +783,52 @@ with zipfile.ZipFile(sys.argv[1], "w") as z:
     done
 }
 
+# A day of merges: a new red slow report before every read. The other workflows are
+# listed in every turn all the same, and the report is read again at most once an hour.
+gap_slow_turns() {
+    local folder=$T/slow-turns record=$T/slow-turns.json i what at=$NOW pass
+    rm -rf "$folder" "$record"
+    mkdir -p "$folder"
+    cp "$repo/.github/workflows/ci-slow-legs.yml" "$folder/"
+    printf 'on:\n  schedule:\n    - cron: "1 1 * * *"\n' >"$folder/releasable-cards.yml"
+    printf '%s\n' '{"reported":{"ci-slow-legs.yml":{"id":1,"cause":"failed","url":"u"}},"last_list":"schedule"}' >"$record"
+    echo '{"workflow_runs":[]}' >"$T/no-runs"
+    : >"$T/slow-turns.what"
+    for i in 2 3 4 5 6 7 8 9 10 11 12 13; do
+        at=$((at + 900))
+        "$PY" -c 'from pathlib import Path
+import json, sys
+p = Path(sys.argv[1])
+s = json.loads(p.read_text(encoding="utf-8"))
+run, now = map(int, sys.argv[2:])
+s.setdefault("scheduled", {})["ci-slow-legs.yml"] = {"id": run, "created": "%03d" % run, "conclusion": "failure", "url": "u"}
+s.setdefault("after", {})["ci-slow-legs.yml"] = now
+p.write_text(json.dumps(s), encoding="utf-8")' "$record" "$i" "$at"
+        for pass in 1 2 3; do   # the passes of this quarter of an hour
+            what=$("$PY" -I "$here/pr-shepherd-scheduled.py" plan "$record" "$at" "$folder" | tr -d '\r')
+            [[ -n $what ]] || break
+            echo "$what" >>"$T/slow-turns.what"
+            case $what in
+                'list '*) "$PY" -I "$here/pr-shepherd-scheduled.py" apply "$record" "$record.next" "$folder" Majik-Gaming/majik "${what#list }" "$T/no-runs" >/dev/null ;;
+                'logs '*) "$PY" -I "$here/pr-shepherd-scheduled.py" apply "$record" "$record.next" "$folder" Majik-Gaming/majik logs - ci-slow-legs.yml >/dev/null ;;
+            esac
+            mv "$record.next" "$record"
+        done
+    done
+    check "slow turns: a report that stays red is read again once an hour, no more" \
+        test "$(grep -c '^logs ' "$T/slow-turns.what")" == 3
+    check "slow turns: no listing of the other workflows gives up its turn" \
+        test "$(grep -c '^list ' "$T/slow-turns.what")" == 12
+}
+
 watcher_gaps() {
     local -x SHEPHERD_WORKFLOWS=$T/no-workflows
     gap_loss
+    gap_loss_waits
     gap_hold
     gap_routes
     gap_slow
+    gap_slow_turns
 }
 
 if [[ ${1-} == --watcher-gaps ]]; then
@@ -2183,6 +2345,8 @@ until_ok "the refresh starts" called "refresh --rerun-flaky 40"
 start_loop "$T/stop" --stop
 stopper=$LOOP_PID
 until_ok "the stop asks the busy loop to finish" grep -q 'asking the loop' "$T/stop"
+sleep 1
+check "--stop is still waiting while the refresh runs" kill -0 "$stopper"
 : >"$FAKE_GH/refresh-release"
 reap "$stopper"
 reap "$first"
@@ -2386,6 +2550,8 @@ until_ok "the prune starts" called pruned
 start_loop "$T/stop" --stop
 stopper=$LOOP_PID
 until_ok "the stop asks the pruning loop to finish" grep -q 'asking the loop' "$T/stop"
+sleep 1
+check "--stop is still waiting while the prune runs" kill -0 "$stopper"
 : >"$FAKE_GH/prune-release"
 reap "$stopper"
 reap "$first"

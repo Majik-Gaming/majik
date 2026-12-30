@@ -21,8 +21,9 @@ line "# pr-shepherd: say every red run" is said again for each newer red schedul
 reds are findings that differ from run to run (the nightly bot games), so one that is still
 red may hold something new. A workflow with the line "# pr-shepherd: say its runs after CI"
 (the slow-leg report, which GitHub starts after each CI run on main) has those runs
-(event workflow_run) read too: they count as its scheduled ones. Its red logs
-are read on the same call budget while it stays red, to name each newly slow job.
+(event workflow_run) read too: they count as its scheduled ones. Once said, its newest
+log is read again, to name each newly slow job and its recovery, by a call of its own at
+most once an hour, so that the other workflows keep their turns.
 """
 import json
 import re
@@ -36,6 +37,7 @@ ELSEWHERE_DUE = 1800
 AFTER_DUE = 1800
 FAILED = ('failure', 'timed_out', 'startup_failure')
 SLOW_REPORT = 'ci-slow-legs.yml'
+SLOW_DUE = 3600
 
 # The gate's own words for an allow-list item it could not read (GateAllowListPolicy), and
 # what any entry it could read and failed on starts with.
@@ -51,7 +53,7 @@ NO_ANSWER = re.compile(r'HTTP (?:429|50[0-4])|API rate limit exceeded|secondary 
 def read_state(path):
     state = {'last_call': 0, 'last_list': '', 'dispatch_at': 0, 'fails': 0, 'after': {},
              'scheduled': {}, 'green': {}, 'new': {}, 'reported': {},
-             'slow_jobs': [], 'slow_green_checked': 0}
+             'slow_jobs': [], 'slow_read': 0, 'slow_read_at': 0}
     try:
         with open(path, encoding='utf-8') as f:
             state.update(json.load(f))
@@ -125,8 +127,6 @@ def candidates(state, workflows, folder):
     """Red workflows that have not been said, or have a newer red run that is to be said: one
     said as unreadable, or of a workflow that asks for each."""
     repeat = marked(folder, 'say every red run')
-    if folder != ELSEWHERE:
-        repeat.add(SLOW_REPORT)
     found = []
     for workflow in sorted(workflows):
         if not is_red(state, workflow):
@@ -137,13 +137,16 @@ def candidates(state, workflows, folder):
     return found
 
 
-def slow_recovery(state, folder):
+def slow_again(state, folder, now):
+    """The said slow-leg report's newest run, when its log is due to be read: new, and an hour
+    since the last. It may name a newly slow job, or hold none (a recovery)."""
     if folder == ELSEWHERE or SLOW_REPORT not in state['reported']:
         return None
     run = latest(state, SLOW_REPORT)
-    if run and run['conclusion'] == 'success' and run['id'] != state['slow_green_checked']:
-        return run
-    return None
+    if (not run or run['id'] in (state['slow_read'], state['reported'][SLOW_REPORT]['id'])
+            or 0 <= now - state['slow_read_at'] < SLOW_DUE):
+        return None
+    return run
 
 
 def plan(state_path, now, folder):
@@ -156,17 +159,20 @@ def plan(state_path, now, folder):
             write_state(state_path, state)
             print('list after %s' % workflow)
             return
+    again = slow_again(state, folder, now) if SLOW_REPORT in workflows else None
+    if again:   # like the listing after CI, no turn of the other reads
+        state['slow_read_at'] = now
+        write_state(state_path, state)
+        print('logs %d %s' % (again['id'], SLOW_REPORT))
+        return
     due = ELSEWHERE_DUE if folder == ELSEWHERE else DUE
     if not (workflows or folder == ELSEWHERE) or 0 <= now - state['last_call'] < due:
         return
     waiting = candidates(state, workflows, folder)
     confirmed = [w for w in waiting if w in state['new'] and state['dispatch_at'] > state['new'][w]['at']]
-    recovery = slow_recovery(state, folder) if SLOW_REPORT in workflows else None
     if confirmed:
         run = state['scheduled'][confirmed[0]]
         what = 'logs %d %s' % (run['id'], confirmed[0])
-    elif recovery:
-        what = 'logs %d %s' % (recovery['id'], SLOW_REPORT)
     elif waiting or (state['last_list'] == 'schedule'
                      and any(is_red(state, w) for w in workflows if w in state['reported'])):
         what = 'list workflow_dispatch'
@@ -280,30 +286,32 @@ def apply(state_path, new_path, folder, repo, what, answer, workflow=None):
     for table in ('new', 'reported'):
         state[table] = {w: v for w, v in state[table].items() if w in workflows}
     named = repo + ' ' if folder == ELSEWHERE else ''
-    if what == 'logs' and workflow in candidates(state, workflows, folder):
-        run = state['scheduled'][workflow]
+    slow_report = folder != ELSEWHERE and workflow == SLOW_REPORT
+    if what == 'logs' and (workflow in candidates(state, workflows, folder)
+                           or slow_report and workflow in state['reported'] and is_red(state, workflow)):
+        run = latest(state, workflow)
         logs = job_logs(answer) if answer != '-' else []
         only = unreadable(logs)
         said = state['reported'].get(workflow)
         cause = 'unreadable' if only else 'failed'
-        slow = slow_jobs(logs) if folder != ELSEWHERE and workflow == SLOW_REPORT and not only else None
+        slow = slow_jobs(logs) if slow_report and not only else None
         if slow:
             for name in sorted(slow.keys() - set(state['slow_jobs'])):
                 print('SCHEDULED-RED %s %s (%s over 70%%: %s)' % (workflow, run['url'], name, slow[name][1]))
         elif not (said and (only and said['cause'] == 'unreadable'
-                            or workflow == SLOW_REPORT and folder != ELSEWHERE and cause == said['cause'])):
+                            or slow_report and cause == said['cause'])):
             note = {True: ' (GitHub could not be read: re-run it, no item)', None: ' (log not read)', False: ''}[only]
             print('SCHEDULED-RED %s%s %s%s' % (named, workflow, run['url'], note))
         if slow is not None:
             state['slow_jobs'] = sorted(slow)
         state['reported'][workflow] = {'id': run['id'], 'cause': cause, 'url': run['url']}
-    recovery = slow_recovery(state, folder) if what == 'logs' and workflow == SLOW_REPORT else None
-    if recovery:
+    if what == 'logs' and slow_report and SLOW_REPORT in state['reported']:
+        run = latest(state, SLOW_REPORT)
+        state['slow_read'], state['slow_read_at'] = run['id'], max(now, state['slow_read_at'])
         # A preview can succeed even while the report still names slow jobs.
         # Confirm an empty report before allowing those jobs to wake again.
-        state['slow_green_checked'] = recovery['id']
-        if slow_jobs(job_logs(answer)) == {}:
-            print('SCHEDULED-OK %s %s' % (SLOW_REPORT, recovery['url']))
+        if run['conclusion'] == 'success' and answer != '-' and slow_jobs(job_logs(answer)) == {}:
+            print('SCHEDULED-OK %s %s' % (SLOW_REPORT, run['url']))
             del state['reported'][SLOW_REPORT]
             state['slow_jobs'] = []
     for name in sorted(state['reported']):

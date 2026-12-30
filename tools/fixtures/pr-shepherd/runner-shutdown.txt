@@ -1,2 +1,5 @@
+2026-12-30T05:12:06.1030000Z ##[group]Run status=0
+2026-12-30T05:12:06.1038132Z [36;1m  echo "::error title=guards timed out::guards-api-families-products exceeded the build and test deadline. This is a timeout, not a test failure; tests that failed before it, if any, are named in the log."[0m
+2026-12-30T05:12:06.1074209Z ##[endgroup]
 2026-12-30T05:21:38.3108050Z ##[error]The runner has received a shutdown signal. This can happen when the runner service is stopped, or a manually started runner is canceled.
 2026-12-30T05:21:38.4069569Z ##[error]The operation was canceled.
