@@ -23,14 +23,15 @@ public sealed class SpeedChoicesInAGameTests
         var player = game.Alice;
         var kickoff = game.Place(player, "Kickoff Celebrations");
         var bot = Bot(game, client);
+        game.SetTurn(player);
         SpeedRules.Change(player, 4);
         Assert.IsNotType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(player)));
 
-        var wurm = (Permanent)game.Enter(player, "Craw Wurm");
-        Assert.True(wurm.HasSummoningSickness);
+        var ghalta = (Permanent)game.Enter(player, "Ghalta, Primal Hunger");
+        Assert.True(ghalta.HasSummoningSickness);
         await ActivateAndResolve(game, bot);
         Assert.Equal(ZoneType.Graveyard, kickoff.Zone);
-        Assert.True(wurm.HasEffectiveKeyword("Haste"));
+        Assert.True(ghalta.HasEffectiveKeyword("Haste"));
     }
 
     [Theory]
@@ -87,18 +88,20 @@ public sealed class SpeedChoicesInAGameTests
         using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
         var player = game.Alice;
         var hazoret = (Permanent)game.Place(player, "Hazoret, Godseeker");
+        var bear = (Permanent)game.Place(player, "Grizzly Bears");
         var opposing = (Permanent)game.Place(game.Bob, "Craw Wurm");
         SpeedRules.Change(player, 3);
         Assert.False(BlockLegality.CanBlock(hazoret, opposing, null));
-        var damage = game.Record<DamageDealtEvent>();
+        var attackers = game.Record<CreatureAttacksEvent>();
         game.SetAgent(player, Bot(game, client));
 
         await game.RunTurnAsync(player, turn: 2);
-        Assert.DoesNotContain(damage, hit => ReferenceEquals(hit.Source, hazoret));
-        SpeedRules.Change(player, 1);
+        Assert.Contains(attackers, attack => ReferenceEquals(attack.Attacker, bear));
+        Assert.DoesNotContain(attackers, attack => ReferenceEquals(attack.Attacker, hazoret));
+        Assert.Equal(4, player.Speed);
         Assert.True(BlockLegality.CanBlock(hazoret, opposing, null));
         await game.RunTurnAsync(player, turn: 3);
-        Assert.Contains(damage, hit => ReferenceEquals(hit.Source, hazoret));
+        Assert.Contains(attackers, attack => ReferenceEquals(attack.Attacker, hazoret));
     }
 
     private static IPlayerAgent Bot(TestGame game, bool client) => client

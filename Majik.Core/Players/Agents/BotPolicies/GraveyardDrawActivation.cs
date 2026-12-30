@@ -1,8 +1,10 @@
 using Majik.Core.Abilities;
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Rules;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
 
@@ -10,7 +12,8 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 internal sealed class GraveyardDrawActivation() : ActivationCheck(255, 255)
 {
     internal static bool Judges(IActivatedAbility ability) =>
-        ability is ActivatedAbility { Definition.Effect: EffectDef.Draw }
+        ability is ActivatedAbility
+            { Source: ICard { Zone: ZoneType.Graveyard }, Definition: ActivatedAbilityDef { Effect: EffectDef.Draw } }
         && ability.Costs.Any(cost => cost is ExileSelfFromGraveyardCost);
 
     internal static IEnumerable<IActivatedAbility> Candidates(Player self) =>

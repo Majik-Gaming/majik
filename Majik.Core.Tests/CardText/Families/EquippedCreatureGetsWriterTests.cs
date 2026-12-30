@@ -43,7 +43,7 @@ public sealed class EquippedCreatureGetsWriterTests
     [Fact]
     public void AnotherSelector_HasNoWriter()
     {
-        var write = () => DefinitionSource.Write(Hand(Equipped(Selector.Objects([]))));
+        var write = () => DefinitionSource.Write(Hand(Equipped(Selector.CardsIn(ZoneType.Exile))));
 
         write.Should().Throw<NotSupportedException>().Which.Message.Should().Contain("ability 0");
     }

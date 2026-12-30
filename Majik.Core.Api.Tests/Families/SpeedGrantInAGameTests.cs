@@ -166,6 +166,26 @@ public sealed class SpeedGrantInAGameTests
     }
 
     [Fact]
+    public void ATokenThatCeasesToExistAlsoReleasesItsGraveyardGrant()
+    {
+        using var game = Table.New();
+        var token = new Creature("Surveyor copy", "", 2, 2);
+        token.MarkAsToken();
+        token.SetOwner(game.Alice);
+        SpeedRules.Change(game.Alice, 4);
+        var count = game.Services.Effects.EffectCount;
+        NamedCardFactory.DeclaredDefinitionOf("Goblin Surveyor")!.Faces[0].Abilities.OfType<MaxSpeedDef>().Single()
+            .Materialize(new FrameBuildContext(token, new CardBuildContext(game.Alice, null, game.Services), 0));
+        game.Place(game.Alice, token, ZoneType.Graveyard);
+        game.Services.Effects.EffectCount.Should().Be(count + 1);
+
+        game.CheckStateBasedActions();
+
+        game.Alice.Zones.Graveyard.CardsView.Should().NotContain(token);
+        game.Services.Effects.EffectCount.Should().Be(count);
+    }
+
+    [Fact]
     public async Task ADepartingPlayersPendingSpeedTriggerLeavesWithThem()
     {
         using var game = Table.New(atLeast: 4);
