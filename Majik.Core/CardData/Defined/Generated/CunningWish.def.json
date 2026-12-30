@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CunningWish", "name": "Cunning Wish",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "TakeFromOutsideTheGame",
+        "quality": {"$type": "Type", "value": "Instant"},
+        "optional": true, "reveals": true
+      }},
+      {"effect": {"$type": "ExileThisSpell", "printedReference": "Cunning Wish"}, "join": "Sentence"}
+    ]}}
+  }]}
+}

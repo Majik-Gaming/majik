@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CoaxFromTheBlindEternities", "name": "Coax from the Blind Eternities",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "TakeFromOutsideTheGame",
+      "quality": {"$type": "Subtype", "value": "Eldrazi"},
+      "optional": true, "reveals": true, "orFaceUpExile": true
+    }}
+  }]}
+}

@@ -38,21 +38,32 @@ public class WishRevealTests : IDisposable
 
     private SpellDefinition Definition(string wish) => wish switch
     {
-        "Burning Wish" => BurningWishFactory.BuildDefinition(_alice),
-        "Cunning Wish" => CunningWishFactory.BuildDefinition(_alice),
-        "Living Wish" => LivingWishFactory.BuildDefinition(_alice),
-        "Glittering Wish" => GlitteringWishFactory.BuildDefinition(_alice),
-        "Death Wish" => DeathWishFactory.BuildDefinition(_alice),
         "Wish" => WishFactory.BuildDefinition(_alice),
         _ => MastermindsAcquisitionFactory.BuildDefinition(_alice),
     };
 
     [Theory]
-    [InlineData("Burning Wish", true)]
-    [InlineData("Cunning Wish", true)]
-    [InlineData("Living Wish", true)]
-    [InlineData("Glittering Wish", true)]
-    [InlineData("Death Wish", false)]
+    [InlineData("Burning Wish", "RR", true)]
+    [InlineData("Cunning Wish", "UUU", true)]
+    [InlineData("Living Wish", "GG", true)]
+    [InlineData("Glittering Wish", "GW", true)]
+    [InlineData("Death Wish", "BBB", false)]
+    public async Task ACastWish_RevealsTheCardOnlyWhenThePrintedTextSaysSo(string wish, string mana, bool reveals)
+    {
+        var seen = _game.Record<CardRevealedEvent>();
+        var card = _game.Place(_alice, (Card)Eligible(wish), ZoneType.Sideboard);
+        var spell = _game.Place(_alice, wish, ZoneType.Hand);
+        _game.SetTurn(_alice);
+        _game.AddMana(_alice, mana);
+
+        (await _game.CastAsync(_alice, spell)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        _alice.Zones.Hand.GetCards().Should().Contain(card);
+        seen.Select(e => e.Card).Should().BeEquivalentTo(reveals ? new ICard[] { card } : Array.Empty<ICard>());
+    }
+
+    [Theory]
     [InlineData("Wish", false)]
     [InlineData("Mastermind's Acquisition", false)]
     public void ACardFromOutsideTheGame_IsRevealedOnlyWhenThePrintedTextSaysSo(string wish, bool reveals)

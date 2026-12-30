@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BurningWish", "name": "Burning Wish",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "TakeFromOutsideTheGame",
+        "quality": {"$type": "Type", "value": "Sorcery"},
+        "optional": true, "reveals": true
+      }},
+      {"effect": {"$type": "ExileThisSpell", "printedReference": "Burning Wish"}, "join": "Sentence"}
+    ]}}
+  }]}
+}
