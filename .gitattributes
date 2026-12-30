@@ -81,3 +81,5 @@ Majik.Core.Api.Tests/WholeCards/whole-card-per-card-tables.tsv   merge=majik-row
 Majik.Core.Api.Tests/Families/keywords-unread.tsv              merge=majik-rows
 Majik.Core.Api.Tests/WholeCards/whole-card-declined.tsv           merge=majik-rows
 Majik.Core.Api.Tests/WholeCards/whole-card-not-played.tsv         merge=majik-rows
+Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv         merge=majik-rows text eol=lf
+Majik.Core.Tests/CardData/SpellTemplates/retired-lossy.tsv   merge=majik-rows text eol=lf

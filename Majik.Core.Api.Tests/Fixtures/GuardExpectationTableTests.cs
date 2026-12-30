@@ -1,0 +1,52 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.TestSupport;
+using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Xunit;
+
+namespace Majik.Core.Api.Tests;
+
+[Trait("Category", "Guard")]
+public sealed class GuardExpectationTableTests
+{
+    [Theory]
+    [InlineData("tap.activated\tCard")]
+    [InlineData("tap.activated\tCard\t[")]
+    [InlineData("tap.activated\tCard\tnull\t")]
+    [InlineData("tap.activated\tCard\tnull\twhy\textra")]
+    [InlineData("tap.activated\tCard\tnull\ntap.activated\tCard\tnull")]
+    [InlineData("tap.activted\tCard\tnull")]
+    public void MalformedOrDuplicateRowsFail(string text) =>
+        Assert.Throws<InvalidOperationException>(() => GuardExpectations.Read(text));
+
+    [Fact]
+    public void ATapBoardTestsOneAbility_ChosenByItsPrintedLine()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Crookclaw Elder");
+        var abilities = source.Abilities.OfType<ActivatedAbility>().Reverse().ToArray();
+
+        const string wizardLine = "Tap two untapped Wizards you control: Target creature gains flying until end of turn";
+        var chosen = Assert.Single(TapCostClassGuardTests.TapAbilitiesFor(abilities, source.Name, wizardLine));
+        Assert.Contains("Wizards", chosen.Label);
+        Assert.Throws<InvalidOperationException>(() =>
+            TapCostClassGuardTests.TapAbilitiesFor(abilities, source.Name, line: null));
+        Assert.Throws<InvalidOperationException>(() =>
+            TapCostClassGuardTests.TapAbilitiesFor(abilities.Where(ability => ability != chosen), source.Name, wizardLine));
+    }
+
+    [Theory]
+    [InlineData("Shared Discovery", 1, 0)]
+    [InlineData("Group Project", 0, 1)]
+    public void ThePrintedSpellNeedsItsOwnTypedTapCost(string name, int required, int flashback)
+    {
+        var definition = NamedCardFactory.RequireDefinition(name);
+        var face = Assert.Single(definition.Faces);
+        Assert.True(TapCostClassGuardTests.HasSpellTapCost(name, definition, required, flashback));
+        Assert.False(TapCostClassGuardTests.HasSpellTapCost(name, definition, flashback, required));
+
+        var withoutCost = new CardDefinition(name, definition.Layout, Seq.Of(new FaceDef(face.Printed, spell: face.Spell)));
+        Assert.False(TapCostClassGuardTests.HasSpellTapCost(name, withoutCost, required, flashback));
+    }
+}

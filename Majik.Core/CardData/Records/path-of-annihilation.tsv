@@ -1,0 +1,7 @@
+card	line	proved by	text
+Path of Annihilation	hash	01dbca1763858753	
+Path of Annihilation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment
+Path of Annihilation	1	family:devoid(devoid)	Devoid
+Path of Annihilation	2	family:triggered(watched-event;When ~ enters^ create two 0/1 colorless Eldrazi Spawn creature tokens with "Sacrifice this token: Add {C}.")	When this enchantment enters, create two 0/1 colorless Eldrazi Spawn creature tokens with "Sacrifice this token: Add {C}."
+Path of Annihilation	3	family:quoted-mana-grant(Eldrazi you control have;{T}: Add one mana of any color.)	Eldrazi you control have "{T}: Add one mana of any color."
+Path of Annihilation	4	family:triggered(watched-event;Whenever you cast a creature spell with mana value 7 or greater^ you gain 4 life.)	Whenever you cast a creature spell with mana value 7 or greater, you gain 4 life.

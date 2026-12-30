@@ -96,13 +96,15 @@ public sealed partial class GroupTapManaFamily : WholeLineFamily, IAbilitySource
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         PrintLine(reading) is not null && Parse(reading.Parameters) is var (cost, group) && group.Filter is ZoneSelector selector
-            ? Seq.Of<AbilityDef>(Grant(selector.Filter, cost)) : null;
+            && QuotedAbility.ReadTapMana($"{{T}}: Add {cost}.", "Artifact") is { } mana
+            ? Seq.Of<AbilityDef>(new StaticTapManaGrant(selector.Filter, mana)) : null;
+
+    internal static bool Owns(StaticTapManaGrant grant) => grant.Granted.Outputs is [var symbol]
+        && FixedOutput().IsMatch(symbol) && Reads(grant.Affected) && grant == Grant(grant.Affected, symbol);
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not StaticTapManaGrant { Granted.Outputs: [var symbol] } grant
-            || !FixedOutput().IsMatch(symbol)
-            || !Reads(grant.Affected) || grant != Grant(grant.Affected, symbol)) return null;
+        if (ability is not StaticTapManaGrant { Granted.Outputs: [var symbol] } grant || !Owns(grant)) return null;
         var writer = new DefinitionSourceWriter(cardName);
         return writer.Filter(grant.Affected) is not { } filter ? null : AbilitySourceCall.Needing(
             $"WithAbility(new StaticTapManaGrant({filter}, new TapManaDef(Seq.Of({DefinitionLiterals.Literal(symbol)}))))",

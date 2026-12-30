@@ -25,15 +25,21 @@ namespace Majik.Core.Api.Tests.DeckValidation;
 public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
 {
     private static readonly EmbeddedCardRepository Repo = new();
+    private const string LegacyFile = "Majik.Core.Api.Tests/DeckValidation/UnprovenKeywordsGuardTests.cs";
+    private const string DeckExample = """unproven.deck | ["Generous Ent","Forestcycling"] | null | #4990""";
+    private const string CastExample = "unproven.cast | Memory Deluge | null | #4076";
+
 
     /// <summary>On a validated deck: "Card|keyword" → the open item that makes
     /// it work. Shrink-only.</summary>
-    private static readonly Dictionary<string, string> KnownOnValidatedDecks = new(StringComparer.Ordinal)
+    private static readonly IReadOnlyDictionary<string, string> KnownOnValidatedDecks =
+        GuardExpectations.Reasons("unproven.deck", DeckKey);
+
+    private static string DeckKey(string key)
     {
-        // The Commander bot decks (majik.project#124): each line is proved by its card's real-game tests;
-        // Enchant, Delve and typecycling have no enforcement row yet.
-        ["Generous Ent|Forestcycling"] = "#4990",
-    };
+        var (card, keyword) = GuardExpectations.Pair(key);
+        return $"{card}|{keyword}";
+    }
 
     internal static ICard BuildLive(string name)
     {
@@ -62,9 +68,12 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
         foreach (var (deck, card, k) in found) output.WriteLine($"NOT ENFORCED {deck}: {card} — {k}");
         var keys = found.Select(x => $"{x.card}|{x.k}").Distinct().ToList();
 
+        GuardExpectations.OnlyShrinks("unproven.deck", KnownOnValidatedDecks, LegacyFile,
+            nameof(KnownOnValidatedDecks), DeckExample, DeckKey);
+        var fixture = GuardExpectations.Format("unproven.deck", DeckExample);
         keys.Except(KnownOnValidatedDecks.Keys).Should().BeEmpty(
-            "a validated deck's printed keyword either works or is tied to an open item that makes it work");
-        KnownOnValidatedDecks.Keys.Except(keys).Should().BeEmpty("a keyword that now works leaves the shrink-only list");
+            $"a validated deck's printed keyword either works or is tied to an open item that makes it work. {fixture}");
+        KnownOnValidatedDecks.Keys.Except(keys).Should().BeEmpty($"a keyword that now works leaves the shrink-only list. {fixture}");
     }
 
     /// <summary>
@@ -114,11 +123,8 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     /// have no spell definition: the game never offers any cast of them, so
     /// the keyword is listed as unproven (the #4020 ruling). Shrink-only; each
     /// names the open item.</summary>
-    private static readonly Dictionary<string, string> CastOptionOnASpellWithNoDefinition = new(StringComparer.Ordinal)
-    {
-        ["Cabal Therapy"] = "#4795",
-        ["Memory Deluge"] = "#4076",
-    };
+    private static readonly IReadOnlyDictionary<string, string> CastOptionOnASpellWithNoDefinition =
+        GuardExpectations.Reasons("unproven.cast");
 
     /// <summary>
     /// #4020 review: a cast-option keyword (flashback, suspend, spectacle) is
@@ -159,9 +165,12 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
         wronglyProven.Should().BeEmpty("a cast option on a spell the game cannot cast is not proven");
         foreach (var name in found) output.WriteLine($"NO DEFINITION: {name}");
 
+        GuardExpectations.OnlyShrinks("unproven.cast", CastOptionOnASpellWithNoDefinition, LegacyFile,
+            nameof(CastOptionOnASpellWithNoDefinition), CastExample);
+        var fixture = GuardExpectations.Format("unproven.cast", CastExample);
         found.Except(CastOptionOnASpellWithNoDefinition.Keys).Should().BeEmpty(
-            "a spell with a cast option and no definition is listed with its open item");
-        CastOptionOnASpellWithNoDefinition.Keys.Except(found).Should().BeEmpty("a spell that can now be cast leaves the shrink-only list");
+            $"a spell with a cast option and no definition is listed with its open item. {fixture}");
+        CastOptionOnASpellWithNoDefinition.Keys.Except(found).Should().BeEmpty($"a spell that can now be cast leaves the shrink-only list. {fixture}");
     }
 
     /// <summary>#4020 ruling — each spell on the list shows its cast-option
@@ -170,7 +179,7 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     [InlineData("Memory Deluge", "Flashback")]
     public void ACastOptionOnASpellTheGameCannotCast_IsListedUnproven(string name, string keyword)
     {
-        CastOptionOnASpellWithNoDefinition.Should().ContainKey(name);
+        CastOptionOnASpellWithNoDefinition.Should().ContainKey(name, GuardExpectations.Format("unproven.cast", CastExample));
         using var scope = CastingRestrictions.PushScope();
         using var activation = ActivatedAbilityRestrictions.PushScope();
         var (enforced, unproven) = StateSnapshotter.SplitKeywords(BuildLive(name));
