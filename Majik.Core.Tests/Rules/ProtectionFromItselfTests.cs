@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -35,13 +36,18 @@ public sealed class ProtectionFromItselfTests : IDisposable
     [InlineData(true, true, false, false, false)]
     [InlineData(true, false, true, false, true)]
     [InlineData(true, false, false, true, false)]
-    public async Task KikusShadowChecksTheCreaturesOwnProtection(
+    public async Task SelfDamageChecksTheCreaturesOwnProtection(
         bool red, bool losesProtection, bool gainsProtection, bool unpreventable, bool survives)
     {
         var knight = (Creature)_game.Place(Bob, "Silver Knight");
         if (red) Effects.Register(ColorEffects.BecomesColors(knight, [ManaColor.Red]));
         if (gainsProtection) Effects.Register(AbilityEffects.LoseAllUntilEndOfTurn(knight));
-        var shadow = _game.Place(Alice, "Kiku's Shadow", ZoneType.Hand);
+        var subject = new Affected.Target(0);
+        var selfDamage = CardDefinition.Sorcery("Self-damage fixture", "{B}{B}")
+            .Spell(targets => targets.Target(TargetSpec.Creature()),
+                new EffectDef.DealDamage(subject, new QuantityDef.TargetPower(0), Dealer: subject))
+            .Build();
+        var shadow = _game.Place(Alice, DefinitionBuild.Build(selfDamage, Alice), ZoneType.Hand);
         _game.AddMana(Alice, "BB");
         var hits = _game.Record<DamageDealtEvent>();
 

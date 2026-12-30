@@ -61,6 +61,7 @@ public static partial class SagaBinder
             var name = (face?.Name ?? entity.Name).Split(" // ", 2)[0];
             var resolve = LegacyBodies.TryGetValue(name, out var build)
                 ? build(new(perm, effects, zones, triggers, eventBus, fableRummageChoice, rokuColorChoice)) : null;
+            if (resolve is not null) ConstructionAudit.Current?.RecordRoute(perm, "named Saga binder");
             var frame = new FrameBuildContext(perm, ordinal);
             foreach (var line in CardText.LineSplitter.Lines(text))
             {

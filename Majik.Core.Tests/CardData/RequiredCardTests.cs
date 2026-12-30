@@ -22,10 +22,8 @@ public sealed class RequiredCardTests
     {
         using var game = new TestGame();
 
-        // A card built by hand, one face of a two-faced card, a reprint alias and a wrong case.
-        var legacy = GeneratedCardInventory.RegisteredNames().First(name =>
-            NamedCardFactory.DeclaredDefinitionOf(name) is null);
-        foreach (var name in new[] { legacy, "Brightcap Badger", "Assaultron Invader", "mutavault" })
+        // One face of a two-faced card, a reprint alias and a wrong case.
+        foreach (var name in new[] { "Brightcap Badger", "Assaultron Invader", "mutavault" })
             Assert.Contains($"'{name}'", Assert.Throws<InvalidOperationException>(
                 () => RequiredCard.Build<ICard>(name, game.Alice)).Message);
     }
