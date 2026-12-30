@@ -46,6 +46,7 @@ internal static class FrameExpectations
                 case FrameDef frame:
                     if (CaseOf(name, frame, cases, problems) is not { } found) break;
                     reached?.Add(frame.GetType());
+                    replacements += ReachClassSection(name, frame, cases, problems, reached, onCopy: false);
                     var shown = found.BuiltFor(frame);
                     if (shown.IsNoGeneratedCardYet) problems.Add($"{name}: {frame.GetType().Name} is marked as on no generated card yet, and this card has it: say what it builds");
                     foreach (var part in shown.Parts)
@@ -109,9 +110,10 @@ internal static class FrameExpectations
             };
             if (frame is null || CaseOf(what, frame, cases, problems) is not { } found) continue;
             reached?.Add(frame.GetType());
+            replacements += ReachClassSection(what, frame, cases, problems, reached, onCopy: true);
             var shown = found.OnACopyFor(frame);
             if (shown.IsNoGeneratedCardYet) problems.Add($"{what}: {frame.GetType().Name} is marked as on no generated card yet, and this card has it: say what a copy shows");
-            replacements += found.ReplacementsFor(frame);
+            replacements += found.CopyReplacementsFor(frame);
             foreach (var sighting in shown.Parts)
             {
                 var entry = wanted.FindIndex(w => ReferenceEquals(w.Reading, sighting.Where));
@@ -137,6 +139,24 @@ internal static class FrameExpectations
         if (replacementsMade != replacements)
             problems.Add($"{what}: its frames register {replacements} replacement(s), the copy made {replacementsMade}");
         return problems;
+    }
+
+    // A new Class is level one. Reach its nested cases for the inventory, but only an open
+    // section contributes visible abilities. The Class games play its later levels (CR 717.2a).
+    private static int ReachClassSection(string name, FrameDef frame, IReadOnlyDictionary<Type, RecordCase> cases,
+        List<string> problems, ISet<Type>? reached, bool onCopy)
+    {
+        if (frame is not ClassLevelDef level) return 0;
+        var replacements = 0;
+        foreach (var nested in level.Abilities)
+        {
+            if (CaseOf(name, nested, cases, problems) is not { } found) continue;
+            reached?.Add(nested.GetType());
+            if (found.BuiltFor(nested).IsNoGeneratedCardYet || found.OnACopyFor(nested).IsNoGeneratedCardYet)
+                problems.Add($"{name}: {nested.GetType().Name} is present in a Class section but marked as absent from generated cards.");
+            replacements += onCopy ? found.CopyReplacementsFor(nested) : found.ReplacementsFor(nested);
+        }
+        return replacements;
     }
 
     /// <summary>Each frame type of <paramref name="frames"/> whose case is not a <see cref="FrameCase{T}"/>: it has an example but

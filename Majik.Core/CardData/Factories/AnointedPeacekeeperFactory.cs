@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// The factory accepts a <c>nameSelector</c> closure
 /// (<c>Func&lt;Player, string&gt;</c>) the same way
-/// <see cref="PithingNeedleFactory"/> does. Tests and bots supply the
+/// Pithing Needle does. Tests and bots supply the
 /// chosen name directly. The <see cref="SpellCostIncreaseAbility"/>
 /// predicate captures the closure-returned name lazily on first evaluation
 /// — the name is resolved at most once per Anointed Peacekeeper instance,
@@ -68,7 +68,7 @@ namespace Majik.Core.CardData.Factories;
 ///   The shipped Peacekeeper is shape-correct for the spell-tax half;
 ///   the activated-tax half is the documented gap.
 /// - <b>"As ~ enters" timing</b>: same posture as
-///   <see cref="PithingNeedleFactory"/> — the choice resolves on first
+///   Pithing Needle — the choice resolves on first
 ///   predicate evaluation rather than during the ETB replacement
 ///   (CR 614.12). Observationally equivalent in the current pipeline.
 /// - <b>"Look at an opponent's hand"</b>: no peek-event emission (same
@@ -77,7 +77,7 @@ namespace Majik.Core.CardData.Factories;
 ///   as a new object and would re-choose. Today the closure caches its
 ///   first answer for the lifetime of the factory instance; a fresh
 ///   Create call reprompts. Acceptable until the
-///   <see cref="PithingNeedleStaticEffect"/>-style lifecycle is extended
+///   <see cref="ChosenNameRestrictionLifecycle"/>-style lifecycle is extended
 ///   to spell-cost riders.
 /// </summary>
 [CardName("Anointed Peacekeeper")]

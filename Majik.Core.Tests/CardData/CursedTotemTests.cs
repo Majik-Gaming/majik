@@ -1,10 +1,8 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
@@ -17,19 +15,13 @@ namespace Majik.Core.Tests.CardData;
 /// <summary>
 /// Tests for Cursed Totem (Mirage, {2}).
 ///
-/// CR 602.5c — "Activated abilities of creatures can't be activated
-/// unless they're mana abilities."
-/// CR 605 — mana-ability exemption.
+/// CR 602.5 — "Activated abilities of creatures can't be activated."
+/// CR 605.1a — mana abilities are activated abilities.
 ///
 /// Symmetric global creature-side analogue of Stony Silence's artifact
 /// suppression — both controllers' creatures are gated.
 ///
-/// Shares the <see cref="ActivatedAbilityRestrictionsCollection"/> non-
-/// parallel xUnit collection with Pithing Needle, Stony Silence, Karn
-/// the Great Creator, and the validator-side activation tests — the
-/// <see cref="ActivatedAbilityRestrictions"/> registry is process-global,
-/// and predicate restrictions can otherwise leak into concurrently-running
-/// suites that consult <see cref="ActionValidator.ValidateActivateAbility"/>.
+/// The restriction checks use the active game's store.
 /// </summary>
 [Collection(nameof(ActivatedAbilityRestrictionsCollection))]
 public class CursedTotemTests : IDisposable
@@ -37,18 +29,14 @@ public class CursedTotemTests : IDisposable
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
     private Player _bob => _game.Bob;
-    private Majik.Core.Events.IEventBus _bus => _game.Services.EventBus;
+    private readonly IDisposable _scope;
 
-    public CursedTotemTests()
-    {
-        // Defensive — ensure no other test left predicates behind.
-        ActivatedAbilityRestrictions.Clear();
-    }
+    public CursedTotemTests() => _scope = _game.Game.EnterScope();
 
     public void Dispose()
     {
-        // Registry is process-global; clear between tests.
-        ActivatedAbilityRestrictions.Clear();
+        _scope.Dispose();
+        _game.Dispose();
     }
 
     // -----------------------------------------------------------------------
@@ -131,27 +119,22 @@ public class CursedTotemTests : IDisposable
     }
 
     [Fact]
-    public void Static_DoesNotBlockCreatureManaAbility_Cr605Exemption_BirdsOfParadise()
+    public void Static_BlocksManaAbilitiesThroughTheManaActivationCheck()
     {
         var totem = (Artifact)_game.Game.CreateCard(_alice, "Cursed Totem");
         _game.Enter(_alice, totem);
 
-        // Birds of Paradise's {T}: Add one mana of any color is a mana
-        // ability — CR 605 says "activated abilities" excludes mana
-        // abilities, so Cursed Totem's printed text does NOT cover it.
         var birds = new Creature("Birds of Paradise", "{G}", 0, 1);
         birds.SetOwner(_bob);
         birds.SetController(_bob);
         _game.Place(_bob, birds);
         var mana = new ManaAbility(birds, _bob, ManaCost.Parse("G"));
 
-        // Mana abilities take a separate activator path (not ActionValidator).
-        // The registry's defensive guard is the right thing to assert at
-        // the unit level.
         ActivatedAbilityRestrictions.IsActivatedAbilityRestricted(
             new ManaAbilityShim(birds, _bob, mana))
-            .Should().BeFalse(
-                "CR 605 — mana abilities are exempt from Cursed Totem");
+            .Should().BeFalse("the ordinary activation check leaves mana abilities to their own check");
+        ActivatedAbilityRestrictions.IsManaAbilityRestricted(mana)
+            .Should().BeTrue("CR 605.1a: Cursed Totem stops mana abilities of creatures");
     }
 
     [Fact]

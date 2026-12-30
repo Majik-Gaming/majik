@@ -59,8 +59,12 @@ public static class CardNameChoice
     /// </summary>
     public static IReadOnlyList<string> SuggestNames(
         GameContext? game, Player chooser, bool nonlandOnly = false, Player? target = null)
+        => SuggestNamesFrom(game?.AllPlayers, chooser, nonlandOnly, target);
+
+    private static IReadOnlyList<string> SuggestNamesFrom(
+        IReadOnlyList<Player>? players, Player chooser, bool nonlandOnly, Player? target)
     {
-        if (game is null || chooser is null) return Array.Empty<string>();
+        if (players is null || chooser is null) return Array.Empty<string>();
 
         // Rank by mana value descending (most threatening first), then name for
         // a stable tiebreak, de-duped by name (one suggestion per distinct card).
@@ -86,7 +90,7 @@ public static class CardNameChoice
         // of an opponent's hand it can see (a reveal or look, CR 701.20), then
         // the opponents' permanents (public, CR 400.2), then their graveyards
         // and exile (public); within each group, most threatening first.
-        var opponents = game.AllPlayers.Where(p => !ReferenceEquals(p, chooser) && (target is null || target == p)).ToList();
+        var opponents = players.Where(p => !ReferenceEquals(p, chooser) && (target is null || target == p)).ToList();
         var groups = new List<List<(string Name, int Mv)>>();
         foreach (var zone in new Func<Player, IEnumerable<ICard>>[]
                  {
@@ -173,7 +177,16 @@ public static class CardNameChoice
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(chooser);
         if (ctx.DecisionsOf(chooser) is not { } decisions) return null;
-        var suggested = SuggestNames(ctx.Game, chooser, nonlandOnly, target);
+        return await AskAsync(decisions, ctx.Game, chooser, nonlandOnly, sourceCardName, ctx.EntryTarget is not null, ctx.Ct,
+            target: target).ConfigureAwait(false);
+    }
+
+    internal static async ValueTask<string?> AskAsync(Majik.Core.Decisions.IDecisions decisions, GameContext? view, Player chooser,
+        bool nonlandOnly, string sourceCardName, bool entering, CancellationToken ct, IReadOnlyList<Player>? fallbackPlayers = null,
+        Player? target = null)
+    {
+        var players = view?.AllPlayers ?? fallbackPlayers;
+        var suggested = SuggestNamesFrom(players, chooser, nonlandOnly, target);
         var name = await decisions.Ask(
             new Majik.Core.Decisions.ChooseName(
                 chooser,
@@ -181,18 +194,18 @@ public static class CardNameChoice
                     Majik.Core.Decisions.DecisionReason.CardName,
                     $"{sourceCardName}: choose {(nonlandOnly ? NonlandCardNameLabel : AnyCardNameLabel)}")
                 {
-                    View = ctx.Game,
+                    View = view,
                     SourceName = sourceCardName,
                 },
                 suggested,
                 nonlandOnly)
             {
-                BotDefault = WorthNaming(suggested).Count > 0 ? string.Empty : UnseenName(ctx.Game, chooser, nonlandOnly),
+                BotDefault = WorthNaming(suggested).Count > 0 ? string.Empty : UnseenName(players, chooser, nonlandOnly),
                 // CR 614.12 - an entry always has a name to fall back on, also while nothing
                 // has been seen yet.
-                Default = ctx.EntryTarget is null ? string.Empty : SearchNames(null, nonlandOnly, limit: 1)[0],
+                Default = !entering ? string.Empty : SearchNames(null, nonlandOnly, limit: 1)[0],
             },
-            ctx.Ct).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return Nameable(name, nonlandOnly);
     }
 
@@ -220,9 +233,9 @@ public static class CardNameChoice
     /// widely played card that is not one of the chooser's own, which naming would shut off
     /// (<see cref="Majik.Core.Cards.SeatLibrary.OwnNames"/>). No hidden card is read (CR 401.2).
     /// </summary>
-    private static string UnseenName(GameContext? game, Player chooser, bool nonlandOnly)
+    private static string UnseenName(IReadOnlyList<Player>? players, Player chooser, bool nonlandOnly)
     {
-        var commander = game?.AllPlayers
+        var commander = players?
             .Where(p => !ReferenceEquals(p, chooser))
             .SelectMany(p => p.Zones.Command.GetCards())
             .OfType<Card>()
@@ -320,18 +333,33 @@ public sealed class ChooseCardNameReplacement : IReplacementEffect<ZoneMoveInten
     public bool OneShot => false;
     public object? Tag => this;
     public bool RequiresChoice => true;
+    internal ReplacementBus? SynchronousChoices { get; init; }
+    public bool AsksOnEveryPath => SynchronousChoices is not null;
 
     public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
         ReferenceEquals(intent.Card, _card)
         && intent.ToZone == ZoneType.Battlefield
         && intent.FromZone != ZoneType.Battlefield;
 
-    /// <summary>No context to ask on: no name is chosen for anyone (a person's
-    /// choice is never made for them), and the skip is reported (#3929).</summary>
+    /// <summary>Uses the game's synchronous choice bridge when available.
+    /// A skipped choice is reported (#3929).</summary>
     public ZoneMoveIntent? Replace(ZoneMoveIntent intent, IReadOnlyList<object> history)
     {
         _choice.Clear();
-        _zones?.ReportChoiceSkipped(_card, this);
+        if (SynchronousChoices?.AskNow is not { } askNow || (intent.Controller ?? _card.Owner) is not { } chooser
+            || Majik.Core.Decisions.PlayerDecisions.Of(chooser) is not { } decisions || !decisions.IsSeated(chooser))
+        {
+            _zones?.ReportChoiceSkipped(_card, this);
+            return intent;
+        }
+        askNow(async ct =>
+        {
+            var name = await CardNameChoice.AskAsync(decisions, null, chooser, _nonlandOnly, _card.Name, entering: true, ct, _players())
+                .ConfigureAwait(false);
+            if (name is null) _zones?.ReportChoiceSkipped(_card, this);
+            else _choice.Choose(name);
+            return true;
+        });
         return intent;
     }
 

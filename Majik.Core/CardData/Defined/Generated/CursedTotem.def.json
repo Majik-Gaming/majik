@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CursedTotem", "name": "Cursed Totem",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivationRestrictionDef",
+      "permanents": {"$type": "HasCardType", "type": "Creature"},
+      "alsoMana": true
+    }]
+  }]}
+}

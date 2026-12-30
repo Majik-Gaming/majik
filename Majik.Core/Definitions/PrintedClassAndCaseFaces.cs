@@ -103,6 +103,12 @@ internal static partial class PrintedClassAndCaseFaces
             }
             else if (Grammar.Engine.ReadClassOrCaseActivation(line, row) is { } activation)
                 read = new PrintedTransformCreatureFaces.PrintedActivation(activation, text);
+            else if (line.Section.Kind == SectionKind.ClassLevel && PrintedLines.Contains(row, line)
+                && (CardText.Families.StaticBonusFamily.ReadCounterGroupWard(text) ?? (FrameDef?)CardText.Families.CounterPlacementFamily.ReadFrame(text)) is { } staticAbility)
+                read = staticAbility;
+            else if (line.Section.Kind == SectionKind.ClassLevel
+                && Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(text, row, out _) is { When: TriggerDef.YourStep } step)
+                read = step;
             else if (level is null)
                 read = CardText.Families.LifeGainReplacementFamily.ReadClassTop(line) ?? (FrameDef?)ReadClassTreasureEntry(line, row);
             else

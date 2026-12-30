@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DampingMatrix", "name": "Damping Matrix",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivationRestrictionDef",
+      "permanents": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Artifact"},
+        {"$type": "HasCardType", "type": "Creature"}
+      ]},
+      "alsoMana": false
+    }]
+  }]}
+}

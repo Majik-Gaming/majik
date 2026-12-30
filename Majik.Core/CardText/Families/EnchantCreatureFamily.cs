@@ -47,11 +47,13 @@ public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWrite
         Swamp,
         Mountain,
         Forest,
+        Permanent,
     }
 
     private static readonly IReadOnlyDictionary<string, Host> Hosts = new Dictionary<string, Host>(StringComparer.Ordinal)
     {
         ["creature"] = Host.Creature,
+        ["permanent"] = Host.Permanent,
         ["creature card in a graveyard"] = Host.CreatureCardInAGraveyard,
         ["artifact"] = Host.Artifact,
         ["artifact or creature"] = Host.ArtifactOrCreature,

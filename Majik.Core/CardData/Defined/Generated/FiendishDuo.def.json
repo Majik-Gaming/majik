@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "FiendishDuo", "name": "Fiendish Duo",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Devil"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "DamageDoubledDef", "sources": "AnyObject", "recipients": "Opponent"}
+    ]
+  }]}
+}

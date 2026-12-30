@@ -1,4 +1,4 @@
 card	line	proved by	text
 Stony Silence	hash	83779404983cc74a	
-Stony Silence	0	-	{1}{W} Enchantment
-Stony Silence	1	-	Activated abilities of artifacts can't be activated.
+Stony Silence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Stony Silence	1	family:cant-activate(Activated abilities of artifacts can't be activated.)	Activated abilities of artifacts can't be activated.

@@ -26,7 +26,7 @@ public sealed class ClassLevelUpGuardTests
             .Where(f => File.ReadAllText(f).Contains("new ClassState(", StringComparison.Ordinal))
             .ToList();
         classes.Select(Path.GetFileName).Should().Contain(
-            ["InnkeepersTalentFactory.cs", "ArtistsTalentFactory.cs", "BanditsTalentFactory.cs",
+            ["ArtistsTalentFactory.cs", "BanditsTalentFactory.cs",
                 "CaretakersTalentFactory.cs", "StormchasersTalentFactory.cs"],
             "the guard reads the Classes it was written for");
 
@@ -42,7 +42,8 @@ public sealed class ClassLevelUpGuardTests
         var classes = EmbeddedCardRepository.Shared
             .Search(q: null, implementedOnly: false, limit: int.MaxValue)
             .Where(row => row.TypeLine.Contains("Class", StringComparison.Ordinal)
-                && ImplementedCardNames.FactoryBackedNames.Contains(row.Name))
+                && (ImplementedCardNames.FactoryBackedNames.Contains(row.Name)
+                    || NamedCardFactory.DeclaredDefinitionOf(row.Name) is not null))
             .OrderBy(row => row.Name, StringComparer.Ordinal)
             .ToList();
         classes.Should().HaveCountGreaterThanOrEqualTo(5);

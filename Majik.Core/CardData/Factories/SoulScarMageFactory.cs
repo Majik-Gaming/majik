@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///     * gates on Soul-Scar Mage being on the battlefield (so LTB / flicker
 ///       lifts the rider naturally — same lifecycle pattern as
 ///       <see cref="ContainmentPriestExileReplacementEffect"/> /
-///       <see cref="StonySilenceStaticEffect"/>);
+///       the Stony Silence activation restriction);
 ///     * skips combat damage by filtering out intents whose
 ///       <see cref="DamageIntent.Source"/> is a <see cref="Creature"/>
 ///       (CR 510 — combat damage is always from a creature on the

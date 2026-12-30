@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CollectorOuphe", "name": "Collector Ouphe",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Ouphe"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivationRestrictionDef",
+      "permanents": {"$type": "HasCardType", "type": "Artifact"},
+      "alsoMana": true
+    }]
+  }]}
+}

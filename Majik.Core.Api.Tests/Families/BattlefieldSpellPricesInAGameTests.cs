@@ -48,6 +48,7 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
         ["Aura of Silence"] = new("Alpha Myr", "{4}", true),
         ["Centaur Omenreader"] = new("Craw Wurm", "{2}{G}{G}", Tapped: true),
         ["Chill"] = new("Goblin Piker", "{3}{R}", true),
+        ["Defense Grid"] = new("Inspiration", "{6}{U}", OpposingSource: true, OpponentsTurn: true),
         ["Derelor"] = new("Walking Corpse", "{1}{B}{B}"),
         ["Edgewalker"] = new("Keepers of the Faith", "{1}{W}"),
         ["Feroz's Ban"] = new("Grizzly Bears", "{3}{G}", true),

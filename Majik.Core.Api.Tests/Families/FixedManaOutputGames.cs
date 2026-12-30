@@ -7,6 +7,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards.Types;
@@ -27,6 +28,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("These games check mana payment through a cast, interactions with activation restrictions, and bot use over full turns.")]
 public sealed class FixedManaOutputGames
 {
     [Fact]

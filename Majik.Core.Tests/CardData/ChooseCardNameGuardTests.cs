@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -57,8 +58,9 @@ public sealed class ChooseCardNameGuardTests
         var services = game.Services;
         var card = game.Game.CreateCard(owner, name);
         return services.Replacements.Registered<ZoneMoveIntent>()
-            .OfType<ChooseCardNameReplacement>()
-            .Any(r => r.Applies(new ZoneMoveIntent(card, ZoneType.Hand, ZoneType.Battlefield, owner), Array.Empty<object>()));
+            .Any(replacement => replacement is ChooseCardNameReplacement
+                    or FaceReplacement<ZoneMoveIntent> { Inner: ChooseCardNameReplacement }
+                && replacement.Applies(new ZoneMoveIntent(card, ZoneType.Hand, ZoneType.Battlefield, owner), []));
     }
 
     [Fact]

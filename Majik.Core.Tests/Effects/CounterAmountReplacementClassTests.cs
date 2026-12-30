@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Zones;
@@ -24,17 +25,17 @@ public sealed class CounterAmountReplacementClassTests
 
     /// <summary>Implemented cards whose text changes a number of counters, and
     /// the factory that registers each one's replacement.</summary>
-    private static readonly Dictionary<string, string> Inventory = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, string?> Inventory = new(StringComparer.Ordinal)
     {
         ["Branching Evolution"] = "BranchingEvolutionFactory.cs",
         ["Conclave Mentor"] = "ConclaveMentorFactory.cs",
         ["Doubling Season"] = "DoublingSeasonFactory.cs",
         ["Hardened Scales"] = "HardenedScalesFactory.cs",
-        ["Innkeeper's Talent"] = "InnkeepersTalentFactory.cs", // level 3, only what its controller puts: UncalledOverloadAbilityGrantCardsInAGameTests
+        ["Innkeeper's Talent"] = null,
         ["Solemnity"] = "SolemnityFactory.cs",
         ["Suncleanser"] = "SuncleanserFactory.cs",             // not wired in a game: #3977
         ["Vizier of Remedies"] = "VizierOfRemediesFactory.cs",
-        ["Vorinclex, Monstrous Raider"] = "VorinclexMonstrousRaiderFactory.cs",
+        ["Vorinclex, Monstrous Raider"] = null,
         ["Winding Constrictor"] = "WindingConstrictorFactory.cs",
     };
 
@@ -59,10 +60,22 @@ public sealed class CounterAmountReplacementClassTests
     public void EveryInventoryFactory_UsesTheSharedShape()
     {
         var factories = Path.Combine(RepoRoot(), "Majik.Core", "CardData", "Factories");
-        foreach (var file in Inventory.Values)
+        foreach (var file in Inventory.Values.OfType<string>())
         {
             File.ReadAllText(Path.Combine(factories, file))
                 .Should().MatchRegex(@"CounterAmountReplacement<|CounterPlacementByPlayer\.Register\(", "{0} changes a counter amount", file);
+        }
+    }
+
+    [Fact]
+    public void EveryGeneratedInventoryCard_UsesTheSharedShape()
+    {
+        foreach (var (name, factory) in Inventory)
+        {
+            if (factory is not null) continue;
+            var face = Assert.Single(NamedCardFactory.DeclaredDefinitionOf(name)!.Faces);
+            Assert.Contains(face.Abilities, ability => ability is CounterPlacementDef
+                || ability is ClassLevelDef level && level.Abilities.Any(nested => nested is CounterPlacementDef));
         }
     }
 

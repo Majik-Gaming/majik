@@ -110,7 +110,7 @@ Crashing Footfalls	2	SpellText	judged by the cast	spell text: judged by the cast
 Curator of Mysteries	1	Keyword:Flying	present	on the creature in play	Flying
 Curator of Mysteries	2	Triggered	present	triggered ability	Whenever you cycle or discard another card, scry 1.
 Curator of Mysteries	3	Keyword:Cycling	present	activated: resolved and changed the game	Cycling {U}
-Cursed Totem	1	Static	cannot tell	no object of its shape; left over: 2 event handlers	Activated abilities of creatures can't be activated.
+Cursed Totem	1	Static	cannot tell	no object of its shape; left over: 1 other, 2 event handlers	Activated abilities of creatures can't be activated.
 Dalkovan Encampment	1	Static	present	entered untapped (the condition holds)	This land enters tapped unless you control a Swamp or a Mountain.
 Dalkovan Encampment	2	Mana	present	mana ability	{T}: Add {W}.
 Dalkovan Encampment	3	Activated	absent	activated: resolved with no change	{2}{W}, {T}: Whenever you attack this turn, create two 1/1 red Warrior creature tokens that are tapped and attacking. Sacrifice them at the beginning of the next end step.
@@ -408,8 +408,8 @@ Pillage	1	SpellText	judged by the cast	spell text: judged by the cast	Destroy ta
 Pinnacle Emissary	1	Triggered	cannot tell	the permanent never reached the battlefield	Whenever you cast an artifact spell, create a 1/1 colorless Drone artifact creature token with flying and "This token can block only creatures with flying."
 Pinnacle Emissary	2	Keyword:Warp	absent	Warp: a player seat is never offered this way to cast	Warp {U/R}
 Pinnacle Monk	1	Static	cannot tell	multi-faced card: the card data has no oracle text for its faces	(no oracle text in the card data)
-Pithing Needle	1	Static	cannot tell	no object of its shape; left over: 3 event handlers	As this artifact enters, choose a card name.
-Pithing Needle	2	Static	cannot tell	no object of its shape; left over: 3 event handlers	Activated abilities of sources with the chosen name can't be activated unless they're mana abilities.
+Pithing Needle	1	Static	cannot tell	no object of its shape; left over: 1 other, 3 event handlers	As this artifact enters, choose a card name.
+Pithing Needle	2	Static	cannot tell	no object of its shape; left over: 1 other, 3 event handlers	Activated abilities of sources with the chosen name can't be activated unless they're mana abilities.
 Plague Engineer	1	Keyword:Deathtouch	present	on the creature in play	Deathtouch
 Plague Engineer	2	Static	present	static ability or continuous effect	As this creature enters, choose a creature type.
 Plague Engineer	3	Static	cannot tell	no object of its shape; left over: 1 other, 3 event handlers	Creatures of the chosen type your opponents control get -1/-1.

@@ -4,15 +4,12 @@ Atog: line 1
 Aven Trooper: line 2
 Bloodthrone Vampire: line 1
 Boa Constrictor: line 1
-Bound in Gold: line 2
 Bridge from Below: line 1
 Bridge from Below: line 2
 Cackling Witch: line 1
 Channel: line 1
 Char-Rumbler: line 2
 Chief Engineer: line 1
-Cursed Totem: line 1
-Defense Grid: line 1
 Depthshaker Titan: line 1
 Depthshaker Titan: line 2
 Devourer of Destiny: line 2
@@ -26,7 +23,6 @@ Fledgling Imp: line 1
 Fury: line 2
 Glory to the Empire!: line 1
 Glory to the Empire!: line 2
-Gratuitous Violence: line 1
 Grist, the Hunger Tide: line 1
 Grist, the Hunger Tide: line 2
 Grist, the Hunger Tide: line 3
@@ -36,11 +32,6 @@ Heartfire Hero: line 1
 Heartfire Hero: line 2
 Hostile Investigator: line 1
 Hostile Investigator: line 2
-Innkeeper's Talent: line 1
-Innkeeper's Talent: line 2
-Innkeeper's Talent: line 3
-Innkeeper's Talent: line 4
-Innkeeper's Talent: line 5
 Joraga Treespeaker: line 3
 Joraga Treespeaker: line 4
 Joraga Treespeaker: line 5
@@ -58,8 +49,6 @@ Magus of the Moon: line 1
 Mana Vapors: line 1
 Megatog: line 1
 Misstep: line 1
-Pithing Needle: line 1
-Pithing Needle: line 2
 Reality Smasher: line 2
 Relentless Hunter: line 1
 Sarkhan, Dragon Ascendant: line 1
@@ -80,6 +69,4 @@ Urza's Tower: line 1
 Viscid Lemures: line 1
 Vivien's Stampede: line 1
 Vivien's Stampede: line 2
-Vorinclex, Monstrous Raider: line 2
-Vorinclex, Monstrous Raider: line 3
 Whiptongue Hydra: line 2

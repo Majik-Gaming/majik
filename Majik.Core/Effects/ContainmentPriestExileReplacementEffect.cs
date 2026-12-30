@@ -38,7 +38,7 @@ namespace Majik.Core.Effects;
 /// so enforcement is end-to-end once a shared bus is wired into both
 /// ZoneService and the priest's factory.
 ///
-/// Lifecycle mirrors <see cref="PithingNeedleStaticEffect"/>:
+/// Lifecycle mirrors <see cref="ChosenNameRestrictionLifecycle"/>:
 /// <list type="bullet">
 ///   <item>Subscribe to <see cref="CardMovedEvent"/> and register on
 ///         Attach.</item>

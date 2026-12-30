@@ -18,6 +18,7 @@ namespace Majik.Core.Definitions;
 public sealed record AsEntersChoiceDef : FrameDef
 {
     private const string CreatureTypePrompt = "Choose a creature type.";
+    private const string CardNamePrompt = "Choose a card name.";
     private const string ColorPrompt = "Choose a color.";
 
     public AsEntersChoiceDef(ChoiceSlot slot, ObjectFilter among, string prompt)
@@ -42,10 +43,13 @@ public sealed record AsEntersChoiceDef : FrameDef
     /// <summary>"Choose a color": one of the five colors (CR 105.4).</summary>
     public static AsEntersChoiceDef OfColor() => new(ChoiceSlot.Color);
 
+    /// <summary>"Choose a card name" uses the shared catalog prompt (CR 201.4).</summary>
+    public static AsEntersChoiceDef OfCardName() => new(ChoiceSlot.CardName);
+
     private AsEntersChoiceDef(ChoiceSlot slot)
     {
         Slot = slot;
-        Prompt = ColorPrompt;
+        Prompt = slot == ChoiceSlot.CardName ? CardNamePrompt : ColorPrompt;
     }
 
     internal AsEntersChoiceDef()
@@ -71,6 +75,8 @@ public sealed record AsEntersChoiceDef : FrameDef
                 && (prompt is null || prompt == CreatureTypePrompt) => new() { AgainstOpponents = againstOpponents },
             ChoiceSlot.Color when among is null && cardTypes.Count == 0 && anchorWords.Count == 0
                 && (prompt is null || prompt == ColorPrompt) => OfColor(),
+            ChoiceSlot.CardName when among is null && cardTypes.Count == 0 && anchorWords.Count == 0
+                && (prompt is null || prompt == CardNamePrompt) => OfCardName(),
             ChoiceSlot.CardType when among is null && anchorWords.Count == 0 => new(cardTypes, prompt!),
             ChoiceSlot.AnchorWord when among is null && cardTypes.Count == 0 => new(anchorWords, prompt!),
             _ when among is not null && cardTypes.Count == 0 && anchorWords.Count == 0 => new(slot, among, prompt!),
@@ -112,6 +118,17 @@ public sealed record AsEntersChoiceDef : FrameDef
             context.Replace(new ChooseColorReplacement(context.Card, CardData.ColorChoice.Declare(context.Card))
             {
                 SynchronousChoices = context.Build.Services.Replacements,
+            });
+            return;
+        }
+
+        if (Slot == ChoiceSlot.CardName && Among is null)
+        {
+            var services = context.Build.Services;
+            context.Replace(new CardData.ChooseCardNameReplacement(context.Card, new CardData.ChosenCardName(context.Card),
+                nonlandOnly: false, lookAtAnOpponentsHand: false, services.Players, services.Zones)
+            {
+                SynchronousChoices = services.Replacements,
             });
             return;
         }

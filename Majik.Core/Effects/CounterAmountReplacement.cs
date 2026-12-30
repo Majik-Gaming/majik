@@ -145,23 +145,22 @@ public sealed class ConditionalCounterAmountReplacement<TIntent> : CounterAmount
 /// who puts counters, for either kind of recipient.</summary>
 internal static class CounterPlacementByPlayer
 {
-    internal static Action Register(Permanent source, ReplacementBus bus, CounterAmountChange own, CounterAmountChange opponents)
+    internal static Action Register(Permanent source, ReplacementBus bus, CounterAmountChange amount,
+        Definitions.TriggerPlayer who, Abilities.IAbility ability)
     {
-        var registered = new List<object>();
-        Add<CounterAddIntent>();
-        Add<PlayerCounterAddIntent>();
-        return () => registered.ForEach(bus.UnregisterAny);
+        var permanent = Add<CounterAddIntent>();
+        var player = Add<PlayerCounterAddIntent>();
+        return () => { bus.UnregisterAny(permanent); bus.UnregisterAny(player); };
 
-        void Add<T>() where T : class, ICounterPlacementIntent<T>
+        ConditionalCounterAmountReplacement<T> Add<T>() where T : class, ICounterPlacementIntent<T>
         {
-            var you = new ConditionalCounterAmountReplacement<T>(source, own, i =>
-                i.PutBy is { } player && player == source.Controller);
-            var others = new ConditionalCounterAmountReplacement<T>(source, opponents, i =>
-                i.PutBy is { } player && source.Controller is { } controller && player != controller);
-            bus.Register(you);
-            bus.Register(others);
-            registered.Add(you);
-            registered.Add(others);
+            var replacement = new ConditionalCounterAmountReplacement<T>(source, amount, intent =>
+                source.HasAttachedAbility(ability)
+                && source.Controller is { } controller && intent.PutBy is { } putBy
+                && (who == Definitions.TriggerPlayer.You ? ReferenceEquals(putBy, controller)
+                    : Targeting.ObjectFilter.MatchesController(Targeting.ObjectFilter.AnOpponentControls, controller, putBy)));
+            bus.Register(replacement);
+            return replacement;
         }
     }
 }

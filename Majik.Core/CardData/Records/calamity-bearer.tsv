@@ -1,0 +1,4 @@
+card	line	proved by	text
+Calamity Bearer	hash	d09b50fda7131bdd	
+Calamity Bearer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Giant Berserker 3/4
+Calamity Bearer	1	family:damage-doubled(If a Giant source you control would deal damage to a permanent or player^ it deals double that damage to that permanent or player instead.)	If a Giant source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.
