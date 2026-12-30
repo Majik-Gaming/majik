@@ -87,6 +87,12 @@ internal enum TriggerOffer
     /// <summary>The mana value of the spell as cast (CR 202.3e, 601.2i).</summary>
     SpellManaValueAmount = Amount | 65536,
 
+    /// <summary>The cards actually discarded together by the player named by the event (CR 603.2c, 701.9a).</summary>
+    DiscardAmount = Amount | (1 << 26),
+
+    /// <summary>The life actually gained from this source, after replacements (CR 119.9, 614.6).</summary>
+    LifeGainAmount = Amount | (1 << 28),
+
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,
@@ -115,6 +121,8 @@ internal enum TriggerAmountKind : byte
     None,
     CombatDamage,
     CastTargetCount,
+    Discard,
+    LifeGain,
 }
 
 /// <summary>
@@ -386,6 +394,8 @@ internal static class TriggerProduct
     {
         _ when (offers & TriggerOffer.CombatDamageAmount) == TriggerOffer.CombatDamageAmount => TriggerAmountKind.CombatDamage,
         _ when (offers & TriggerOffer.CastTargetCountAmount) == TriggerOffer.CastTargetCountAmount => TriggerAmountKind.CastTargetCount,
+        _ when (offers & TriggerOffer.DiscardAmount) == TriggerOffer.DiscardAmount => TriggerAmountKind.Discard,
+        _ when (offers & TriggerOffer.LifeGainAmount) == TriggerOffer.LifeGainAmount => TriggerAmountKind.LifeGain,
         _ => TriggerAmountKind.None,
     };
 

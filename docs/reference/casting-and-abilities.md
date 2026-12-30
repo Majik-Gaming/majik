@@ -36,7 +36,7 @@ A reduction that reads its source's state stays a `CostModifierDef`. "Spells you
 
 A battlefield modifier can read the turn's cast history with `CostAmount.SpellsCast`. A spell's own adjustment uses the same `QuantityDef` and `ConditionDef` that an instruction reads in a game. It reads the board and turn history when quoted and leaves the proposed spell out of its old zone (CR 601.2a, 601.2f). The cast counts once it is complete, including if it is later countered. A copy placed on the stack does not count (CR 601.2i, 707.10). The quote fixes the total before mana abilities pay it (CR 601.2g). A colored reduction takes its color first and then generic mana (CR 118.7).
 
-"Each card you've cycled or discarded this turn" reads the turn’s discard count. A discard is made only by `Fx.DiscardCard` (`DiscardChoice` asks which card; `DiscardChoice.Together` takes cards there is no choice about), and the turn counts its `DiscardedEvent`, wherever the card went (CR 701.9a, 702.29a, 702.35a). Code that moves a hand card to a graveyard itself is not counted; `DiscardChoiceGuardTests` keeps such sites from rising. The cards discarded in one `ZoneService` simultaneous scope (one instruction, the cleanup step's excess, "each player discards") share one `SimultaneousDiscards` (`DiscardedEvent.Together`), complete before the first is announced. A "whenever … discard one or more cards" ability watches the discard through `Triggers.YouDiscardOneOrMore` or `Triggers.OneOrMorePlayersDiscard`, never a move to a graveyard: it fires once for each discarding player, or once in all for "one or more players", and "that many" is `rc.TriggeringAmount` (CR 603.2c, 603.10).
+"Each card you've cycled or discarded this turn" reads the turn’s discard count. A discard is made only by `Fx.DiscardCard` (`DiscardChoice` asks which card; `DiscardChoice.Together` takes cards there is no choice about), and the turn counts its `DiscardedEvent`, wherever the card went (CR 701.9a, 702.29a, 702.35a). Code that moves a hand card to a graveyard itself is not counted; `DiscardChoiceGuardTests` keeps such sites from rising. The cards discarded in one `ZoneService` simultaneous scope (one instruction, the cleanup step's excess, "each player discards") share one `SimultaneousDiscards` (`DiscardedEvent.Together`), complete before the first is announced. `TriggerDef.PlayerDiscards` watches the actual discard batch for you, an opponent or any player. Each matching player supplies one firing with their own count (CR 603.2c, 603.10). The separate "one or more players" wording fires once for the whole batch.
 
 A "those cards" effect reads `rc.TriggeringObjects`, which `YouDiscardOneOrMore` records once per firing with the object identities the discard made. Conspiracy Theorist offers only the named nonland cards that are still the same objects in the graveyard (CR 400.7, 608.2h).
 
@@ -935,6 +935,13 @@ controller owns its firing. First-strike and regular combat damage each supply t
 with the printed characteristics, abilities and tapped state. Token replacements act on that batch before entry
 (CR 111.2–4, 111.10, 614.16). Both kinds of batch use an awaited replacement order. A departure withdraws
 the offer and the order is rebuilt for a surviving creator (CR 616.1, 800.4a).
+
+### Discard and life gain amounts
+
+"Put that many counters" and "create that many creature tokens" can use the count from one discard batch or the
+actual life gained from one source (CR 119.9, 603.2c, 608.2h, 614.6, 701.7, 701.9). The trigger frame checks the
+amount's kind and each firing keeps its own number. Counter placement uses the source's original object, while
+token creation uses the firing's controller and the printed tapped state.
 
 ### Life gain and an optional return after an equipped hit
 
