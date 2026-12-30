@@ -100,7 +100,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             using var game = Table.New(deck: ScenarioKit.Library);
             if (!IsDeparture(reading))
             {
-                await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: false, sourceLeaves: true);
+                try
+                {
+                    await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: false, sourceLeaves: true);
+                }
+                catch (Exception failure)
+                {
+                    throw new InvalidOperationException($"Source departure scenario for {reading.Parameters}", failure);
+                }
                 continue;
             }
 
@@ -372,11 +379,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static ProductReading? ProductLine(LineReading reading)
     {
         if (TriggeredLineFamily.Frame(reading) is not { } frame
+            || frame.Effect is EffectDef.ShareKeywords
             || (frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null }
                 or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep { })
-                && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether or EffectDef.DealDamage { Amount: QuantityDef.SourcePower }))
+                && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
+                    or EffectDef.DealDamage { Amount: QuantityDef.SourcePower } or EffectDef.PlayersDraw { Who: Drawers.YouAnd }))
             || TriggerProduct.EventOf(frame.When) is not { } on || TriggerProduct.InstructionFor(frame) is not { } then)
             return null;
         var line = TriggeredLineProof.Line(reading);

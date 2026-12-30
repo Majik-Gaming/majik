@@ -83,7 +83,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
 
     internal override IReadOnlyList<string> Words => [.. Wordings.Keys, EachOtherOpponent];
 
-    [GeneratedRegex(@"\bdeals (\d+) damage to (target creature(?: an opponent controls)?|any target|target opponent or planeswalker)$")]
+    [GeneratedRegex(@"\bdeals (\d+) damage to (target creature(?: an opponent controls)?|any target|target opponent or planeswalker|that player|them|you)$")]
     private static partial Regex FixedTargetDamage();
 
     private static (int Amount, Hit On) Read(string words)
@@ -91,9 +91,14 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         if (Wordings.TryGetValue(words, out var example)) return example;
         var printed = FixedTargetDamage().Match(words);
         Assert.True(printed.Success, words);
-        return (int.Parse(printed.Groups[1].Value, CultureInfo.InvariantCulture),
-            printed.Groups[2].Value.StartsWith("target creature", StringComparison.Ordinal)
-                ? Hit.OpposingCreature : Hit.LastOpponent);
+        var recipient = printed.Groups[2].Value switch
+        {
+            "target creature" or "target creature an opponent controls" => Hit.OpposingCreature,
+            "that player" or "them" => Hit.ThatPlayer,
+            "you" => Hit.You,
+            _ => Hit.LastOpponent,
+        };
+        return (int.Parse(printed.Groups[1].Value, CultureInfo.InvariantCulture), recipient);
     }
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
@@ -110,7 +115,19 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         // Creatures of a side no head watches; a creature of yours too, so "an opponent controls" has one to refuse.
         _victims[game] = [Victim(game, foe), Victim(game, foe)];
         if (on == Hit.OpposingCreature)
-            for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([_victims[game][0]]);
+        {
+            var expected = _victims[game][0];
+            if (words.EndsWith(" an opponent controls", StringComparison.Ordinal))
+            {
+                // A mutant that targets your creature can hit a decoy without starting a new damage-received trigger.
+                var friendly = Victim(game, you);
+                for (var i = 0; i < Spares; i++) game.Script(you).QueueTargetChoice(request =>
+                    request.LegalCandidates.Contains(expected) ? [expected]
+                    : request.LegalCandidates.Contains(friendly) ? [friendly] : [.. request.LegalCandidates.Take(request.MinTargets)]);
+            }
+            else
+                for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([expected]);
+        }
         else if (on == Hit.LastOpponent)
             for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([foe]);
     }

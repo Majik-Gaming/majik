@@ -44,6 +44,13 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
             ? game.Players.Count - 2 : 0;
         return times =>
         {
+            if (words == Paired && times > 0)
+            {
+                var requests = game.Script(you).TargetRequestsSeen
+                    .Where(request => request.LegalCandidates.Any(candidate => candidate is Player)).ToArray();
+                Assert.NotEmpty(requests);
+                Assert.All(requests, request => Assert.DoesNotContain(you, request.LegalCandidates));
+            }
             foreach (var (seat, hand) in before)
             {
                 var draws = everyone || (target is null ? seat != you : seat == target || words == Paired && seat == you);

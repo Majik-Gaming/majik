@@ -418,7 +418,7 @@ public sealed class DamageAndUpkeepTriggersInAGameTests
     {
         using var game = NewTable(4);
         var card = game.Place(game.Alice, DefinitionBuild.Build(DefinitionOf("Copper Tablet"), game.Alice), ZoneType.Hand);
-        Assert.False(UpkeepDamageWorth.RefusesCast(game.Context(game.Alice), game.Alice, card));
+        Assert.False(LifeLossRule.RefusesCast(game.Context(game.Alice), game.Alice, card, definition: null, free: false));
         game.Alice.LoseLife(game.Alice.LifeTotal - 1);
         Assert.True(LifeLossRule.RefusesCast(game.Context(game.Alice), game.Alice, card, definition: null, free: false));
     }

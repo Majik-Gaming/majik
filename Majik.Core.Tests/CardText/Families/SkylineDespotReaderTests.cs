@@ -27,6 +27,7 @@ public sealed class SkylineDespotReaderTests
     [Theory]
     [InlineData("When this creature enters, you may become the monarch.")]
     [InlineData("When this creature enters, target player becomes the monarch.")]
+    [InlineData("At the beginning of each upkeep, if you're the monarch, create a 5/5 red Dragon creature token with flying.")]
     [InlineData("At the beginning of your upkeep, if you're the monarch, create a 4/5 red Dragon creature token with flying.")]
     [InlineData("At the beginning of your upkeep, if you're the monarch, create a 5/5 green Beast creature token.")]
     [InlineData("At the beginning of your upkeep, if you're the monarch, create two 5/5 red Dragon creature tokens with flying.")]
@@ -38,22 +39,6 @@ public sealed class SkylineDespotReaderTests
         var generated = DefinitionGenerator.Generate(card);
         Assert.Null(generated.Card);
         Assert.Contains(generated.Refusals, refusal => refusal.Contains("line 1", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void TheSharedTriggerFamilyReadsTheMonarchConditionAtEachUpkeep()
-    {
-        const string oracle = "At the beginning of each upkeep, if you're the monarch, create a 5/5 red Dragon creature token with flying.";
-        var card = Fixture(oracle);
-        var family = new TriggeredLineFamily();
-        var line = Assert.Single(PrintedLines.Of(card), line => line.Number > 0);
-        var reading = Assert.IsType<LineReading>(family.Read(card, line));
-
-        Assert.StartsWith("watched-event;", reading.Parameters, StringComparison.Ordinal);
-        Assert.Equal(line.RecordText, family.TryRender(reading));
-        Assert.IsType<TriggerDef.EachUpkeep>(TriggeredLineFamily.Frame(reading)!.When);
-        Assert.IsType<ConditionDef.YouAreTheMonarch>(TriggeredLineFamily.Frame(reading)!.If);
-        Assert.NotNull(DefinitionGenerator.Generate(card).Card);
     }
 
     // The Dragon partition's trigger and condition with another effect is the product's, written as that effect.

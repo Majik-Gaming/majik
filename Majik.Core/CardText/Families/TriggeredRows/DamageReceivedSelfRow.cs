@@ -10,6 +10,7 @@ internal sealed class DamageReceivedSelfRow : TriggerEventRow
     internal override string Id => "self-damage-received";
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.DamageReceivedSelf;
     internal override bool RoutesThroughWatchedProduct => true;
+    internal override bool AcceptsCondition(ConditionDef? condition) => condition is null;
 
     internal override TriggerOffer Offers(TriggerDef trigger) =>
         TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.NewToken | TriggerOffer.Once;

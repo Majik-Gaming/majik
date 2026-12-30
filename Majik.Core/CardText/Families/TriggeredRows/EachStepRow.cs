@@ -7,6 +7,12 @@ internal sealed class EachStepRow : TriggerEventRow
 {
     internal override string Id => "each-step";
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.EachUpkeep or TriggerDef.EachCombat;
+    // Keep the proved condition on the player beginning upkeep alongside unconditional instructions (CR 603.4).
+    internal override bool AcceptsCondition(TriggerDef trigger, ConditionDef? condition) =>
+        trigger is not TriggerDef.EachUpkeep || condition is null or ConditionDef.PlayerCount
+        {
+            Who: ConditionDef.CountSubject.ThatPlayer, Measure: ConditionDef.CountMeasure.Hand,
+        };
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
         | TriggerOffer.TurnPlayer | TriggerOffer.Player
         | (trigger is TriggerDef.EachUpkeep ? TriggerOffer.NewToken | TriggerOffer.Once : TriggerOffer.None);

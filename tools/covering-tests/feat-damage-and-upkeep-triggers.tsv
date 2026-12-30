@@ -1,0 +1,2 @@
+Majik.Core/CardText/Families/TriggeredRows/DamageReceivedSelfRow.cs	Majik.Core.Api.Tests	class	Families.DamageAndUpkeepTriggersInAGameTests	-	Damage batches, declarations and every upkeep with the shared instructions
+Majik.Core/CardText/Families/TriggeredRows/AttacksOrBlocksSelfRow.cs	Majik.Core.Tests	class	Multiplayer.DamageAndUpkeepThreeSeatTests	-	Real three-seat damage, declaration and upkeep outcomes
