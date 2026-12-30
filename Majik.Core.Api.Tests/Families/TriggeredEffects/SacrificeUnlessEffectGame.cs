@@ -1,8 +1,10 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
-using Majik.Core.Effects;
+using Majik.Core.Combat;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -11,11 +13,18 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-internal sealed class SacrificeUnlessEffectGame : TriggeredEffectGame
+internal sealed partial class SacrificeUnlessEffectGame : TriggeredEffectGame
 {
     private const string Unless = " unless you pay ";
     internal override string Id => "sacrifice-unless";
     internal override (string Trigger, string Effect) Example => ("When ~ enters", "sacrifice it unless you pay {1}");
+
+    // The printed words read here by themselves, so that a line the product misreads doesn't agree with itself.
+    [GeneratedRegex(@"^(\w+) creatures get \+(\d+)/\+(\d+)\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex SharedBonus();
+
+    [GeneratedRegex(@"^Each untapped creature you control gets \+(\d+)/\+(\d+) as long as it's not attacking\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex UntappedBonus();
 
     internal override TriggeredWords? Read(string trigger, string effect)
     {
@@ -71,16 +80,32 @@ internal sealed class SacrificeUnlessEffectGame : TriggeredEffectGame
         foreach (var source in named)
         {
             if (EmbeddedCardRepository.Shared.GetByName(source.Name) is not { } row) continue;
-            var scope = new LiveScope(source, you, permanent.ActiveEffects);
             foreach (var line in PrintedLines.Of(row))
             {
-                if (StaticClause.ReadGroupBonus(line.Text) is not { Size: { } change, Condition: null } bonus
-                    || !LiveDefinition.Matches(bonus.Members.Filter, scope, permanent)) continue;
-                power -= change.Power;
-                toughness -= change.Toughness;
+                if (SharedBonus().Match(line.Text) is { Success: true } shared
+                    && Enum.TryParse<ManaColor>(shared.Groups[1].Value, ignoreCase: true, out var color))
+                {
+                    if (permanent.GetEffectiveColors().Contains(color)) Lose(shared.Groups[2], shared.Groups[3]);
+                }
+                else if (UntappedBonus().Match(line.Text) is { Success: true } untapped)
+                {
+                    if (permanent.Controller == you && !permanent.IsTapped && !CombatStatus.IsAttacking(permanent))
+                        Lose(untapped.Groups[1], untapped.Groups[2]);
+                }
+                else
+                {
+                    Assert.False(StaticClause.ReadGroupBonus(line.Text) is { Size: not null },
+                        $"{source.Name}: this game has no expectation of its own for \"{line.Text}\"");
+                }
             }
         }
         return (power, toughness);
+
+        void Lose(Group byPower, Group byToughness)
+        {
+            power -= int.Parse(byPower.ValueSpan, CultureInfo.InvariantCulture);
+            toughness -= int.Parse(byToughness.ValueSpan, CultureInfo.InvariantCulture);
+        }
     }
 }
 

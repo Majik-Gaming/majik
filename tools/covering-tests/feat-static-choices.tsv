@@ -1,3 +1,4 @@
 Majik.Core/CardText/Families/StaticClause.Status.cs	Majik.Core.Api.Tests	class	Families.StaticStatusInAGameTests	-	Live recipient status and linked entry choices
 Majik.Core/Targeting/ObjectFilter.Modified.cs	Majik.Core.Api.Tests	class	Families.StaticStatusInAGameTests	-	Counters, attachments and effective control
 Majik.Core/Players/Agents/StaticTypeChoicePolicy.cs	Majik.Core.Api.Tests	class	Families.StaticStatusInAGameTests	-	Public type choices and harmful group bonuses
+Majik.Core/Players/Agents/StaticTypeChoicePolicy.cs	Majik.Core.Api.Tests	class	Families.StaticStatusRulesInAGameTests	-	Which type each bot names, and who still attacks

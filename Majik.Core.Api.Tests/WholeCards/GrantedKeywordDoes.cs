@@ -86,7 +86,8 @@ internal static class GrantedKeywordDoes
             case "flying":
             case "menace":
             case "fear":
-                var lone = Blocker(keyword == "fear" ? "Hill Giant" : "Grizzly Bears");
+                // Nothing but the keyword asked about stops this blocker: an artifact is let past fear, a flyer past flying.
+                var lone = Blocker(keyword switch { "fear" => "Hill Giant", "flying" => "Memnite", _ => "Ornithopter" });
                 // CR 509.1b: the grant can begin when this creature attacks. Check the hypothetical
                 // block while it is attacking and play the legal declaration with no blocks.
                 string? refusal = null;
@@ -98,7 +99,7 @@ internal static class GrantedKeywordDoes
                 });
                 var evaded = await Attack(game, holder);
                 evaded.Attacked(holder).Should().BeTrue(why);
-                refusal.Should().NotBeNull(why);
+                refusal.Should().Contain(keyword == "menace" ? "except by 2 or more creatures" : $"attacker has {keyword}", why);
                 evaded.DealtBy(holder, other).Should().BePositive(why);
                 break;
             case "intimidate":
@@ -125,9 +126,16 @@ internal static class GrantedKeywordDoes
                 break;
             case "indestructible":
                 // CR 702.12b — "destroy" leaves it on the battlefield.
+                // The player whose turn it is casts it: the grant can hang on the turn or on the creature staying tapped.
                 var caster = game.Services.Effects.ActivePlayer ?? controller;
-                using (game.Game.EnterScope())
-                    await Fx.MoveToGraveyardAsync(holder, ResolutionContext.For(caster, null, game.Context(caster), null));
+                var spell = game.Place(caster, "Day of Judgment", ZoneType.Hand);
+                game.SetTurn(caster);
+                game.AddMana(caster, "2WW");
+                // Another commander the spell destroys stays in its owner's graveyard (CR 903.9a).
+                foreach (var player in game.Players) game.Script(player).OtherOptionalAnswer ??= () => false;
+                (await game.CastAsync(caster, spell)).Should().BeTrue(why);
+                await game.ResolveAsync();
+                spell.Zone.Should().Be(ZoneType.Graveyard, why);
                 holder.Zone.Should().Be(ZoneType.Battlefield, $"{why} (CR 702.12b)");
                 break;
             case "trample":

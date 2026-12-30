@@ -40,7 +40,7 @@ internal static partial class StaticClause
         return status == "commander" ? null : StatusFilter(status);
     }
 
-    // CR 611.3a, 702.131d: "they" inherits the preceding chosen group; only the grant needs the blessing.
+    // CR 611.3a, 702.131b: "they" inherits the preceding chosen group; only the grant needs the blessing.
     internal static (GroupBonus First, GroupBonus Second)? ReadChosenContinuation(string line)
     {
         const string separator = ". As long as you have the city's blessing, they also have ";

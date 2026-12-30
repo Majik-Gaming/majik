@@ -15,7 +15,7 @@ public sealed class StaticStatusCardsInAFourBotGameTests
     [Theory]
     [InlineData(17)]
     [InlineData(41)]
-    public async Task BothBotsChooseFromThePublicBoardThenFinishTheGame(int seed)
+    public async Task BothBotsNameTheirOwnTypeOrTheOneThatHurtsThenFinishTheGame(int seed)
     {
         var deck = new TestSeat(Deck: Enumerable.Repeat("Forest", 8).ToArray());
         using var game = new TestGame(deck, deck, deck, seed, dave: deck, playersGame: true);
@@ -31,8 +31,10 @@ public sealed class StaticStatusCardsInAFourBotGameTests
         var goblins = game.Players.Where(player => player != game.Bob)
             .Select(player => game.Place(player, new Creature("Fixture Scout", "", 1, 1, subtypes: [CardSubtype.Goblin])))
             .ToArray();
-        game.Place(game.Alice, "Llanowar Elves", ZoneType.Hand);
-        game.Place(game.Alice, "Llanowar Elves", ZoneType.Library);
+        // Alice knows her own deck, and nothing of the other hands and libraries (CR 400.2).
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, "Grizzly Bears", ZoneType.Library);
+        foreach (var other in game.Players.Skip(1))
+            for (var i = 0; i < 4; i++) game.Place(other, "Llanowar Elves", i % 2 == 0 ? ZoneType.Hand : ZoneType.Library);
         var triumph = await game.EnterAsync(game.Alice, "Shared Triumph");
         Assert.Equal("Bear", CreatureTypes.ChosenFor(triumph));
         Assert.Equal(3, bear.GetEffectiveToughness());
@@ -45,7 +47,7 @@ public sealed class StaticStatusCardsInAFourBotGameTests
         Assert.Equal(5, bear.GetEffectiveToughness());
 
         var result = Assert.IsType<GameDriver.GameResult>(
-            await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 40).WaitAsync(HangGuard.Bound));
+            await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 60).WaitAsync(HangGuard.Bound));
         Assert.NotNull(result.Winner);
         Assert.Equal(4, result.Standing.Rows.Count);
     }

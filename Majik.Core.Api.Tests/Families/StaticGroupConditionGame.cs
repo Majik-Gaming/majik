@@ -24,13 +24,14 @@ internal static class StaticGroupConditionGame
     {
         var playerFact = StaticPlayerConditionGame.Handles(filter);
         if (playerFact) await StaticPlayerConditionGame.PrepareFalse(game, source.Controller!, filter);
-        else StaticSourceConditionGame.PrepareFalse(game, source, filter);
+        // The arrangement says what is so, not the engine: a condition read the wrong way round fails here.
+        else if (StaticSourceConditionGame.PrepareFalse(game, source, filter)) Holds(game, source, filter).Should().BeFalse();
         check("the group checks the source's starting state");
         if (Holds(game, source, filter)) return;
         var undo = await Satisfy(game, source, filter);
         Holds(game, source, filter).Should().BeTrue();
         check("the source meets the printed condition");
-        // The blessing cannot be lost by its player (CR 702.131d). A separate control-change game exercises the loss.
+        // The blessing cannot be lost by its player (CR 702.131b). A separate control-change game exercises the loss.
         if (filter is ObjectFilter.YouHoldTheBlessing) return;
         await undo();
         if (playerFact) Holds(game, source, filter).Should().BeFalse();

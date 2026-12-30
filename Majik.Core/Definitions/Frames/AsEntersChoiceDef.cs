@@ -112,7 +112,6 @@ public sealed record AsEntersChoiceDef : FrameDef
                 services.Players, AgainstOpponents, services.Zones)
             {
                 SynchronousChoices = services.Replacements,
-                RankPublicTypes = true,
                 HurtsOwnCreatures = HurtsOwnCreatures,
             });
             return;

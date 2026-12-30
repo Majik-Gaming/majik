@@ -14,12 +14,14 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class StaticStatusChoiceReplayTests
 {
-    [Fact]
-    public async Task SavingAtTheEntryChoiceAllowsIndependentAnswers()
+    [Theory]
+    [InlineData("Shared Triumph")]
+    [InlineData("Patchwork Banner")]
+    public async Task SavingAtTheEntryChoiceAllowsIndependentAnswers(string card)
     {
-        var table = Position();
+        var table = Position(card);
         using var game = table.Facade;
-        var anthem = table.In(table.Alice, ZoneType.Hand, "Shared Triumph");
+        var anthem = table.In(table.Alice, ZoneType.Hand, card);
         GameSnapshot? saved = null;
         table.Observe = offer =>
         {
@@ -31,13 +33,13 @@ public sealed class StaticStatusChoiceReplayTests
         await table.RunAsync(table.InMain(() => LiveTable.Cast(anthem)));
         Assert.Empty(table.Problems);
         Assert.NotNull(saved);
-        CheckBonus(game, "Bear");
+        CheckBonus(game, "Bear", card);
 
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
         foreach (var type in new[] { "Bear", "Elf" })
         {
             var prompts = Channel.CreateUnbounded<PromptDto>();
-            using var restored = await GameFacade.FromSnapshot(snapshot, () => Position().Facade,
+            using var restored = await GameFacade.FromSnapshot(snapshot, () => Position(card).Facade,
                 f => f.SubscribePrompts(p => prompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
             using var timeout = new CancellationTokenSource(HangGuard.Bound);
             PromptDto offer;
@@ -45,9 +47,9 @@ public sealed class StaticStatusChoiceReplayTests
             await restored.SubmitAsync(new ChoiceCommand(offer.ChoiceView!.Kind,
                 [offer.ChoiceOptions!.Single(o => o.Label == type).Id]) { PlayerId = offer.PlayerId })
                 .WaitAsync(HangGuard.Bound);
-            CheckBonus(restored, type);
+            CheckBonus(restored, type, card);
         }
-        CheckBonus(game, "Bear");
+        CheckBonus(game, "Bear", card);
     }
 
     [Theory]
@@ -79,10 +81,10 @@ public sealed class StaticStatusChoiceReplayTests
         if (!chooserLeaves) CheckBonus(game, "Bear");
     }
 
-    private static LiveTable Position()
+    private static LiveTable Position(string card = "Shared Triumph")
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(61412));
-        var table = LiveTable.Create(new Seat(Hand: ["Shared Triumph"], Battlefield: ["Plains", "Plains"]),
+        var table = LiveTable.Create(new Seat(Hand: [card], Battlefield: ["Plains", "Plains", "Plains", "Grizzly Bears", "Llanowar Elves"]),
             new Seat(Battlefield: ["Grizzly Bears", "Llanowar Elves"]), new Seat(Battlefield: ["Grizzly Bears"]), new Seat());
         table.KeepOpeningHands = true;
         table.PreferNames.Add("Bear");
@@ -92,9 +94,9 @@ public sealed class StaticStatusChoiceReplayTests
     private static bool IsTypeChoice(PromptDto offer) =>
         offer.Label?.Contains("choose a creature type", StringComparison.Ordinal) == true;
 
-    private static void CheckBonus(GameFacade game, string type)
+    private static void CheckBonus(GameFacade game, string type, string name = "Shared Triumph")
     {
-        var anthem = Assert.Single(game.Alice.Zones.Battlefield.CardsView, card => card.Name == "Shared Triumph");
+        var anthem = Assert.Single(game.Alice.Zones.Battlefield.CardsView, card => card.Name == name);
         Assert.Equal(type, CreatureTypes.ChosenFor(anthem));
         foreach (var observer in game.Seats)
         {
@@ -102,9 +104,14 @@ public sealed class StaticStatusChoiceReplayTests
                 .Single(card => card.InstanceId == anthem.InstanceId);
             Assert.Equal(type, visible.ChosenCreatureType);
         }
-        var bears = (Permanent)game.Bob.Zones.Battlefield.CardsView.Single(card => card.Name == "Grizzly Bears");
-        var elves = (Permanent)game.Bob.Zones.Battlefield.CardsView.Single(card => card.Name == "Llanowar Elves");
-        Assert.Equal(type == "Bear" ? 3 : 2, bears.GetEffectiveToughness());
-        Assert.Equal(type == "Elf" ? 2 : 1, elves.GetEffectiveToughness());
+        foreach (var player in new[] { game.Alice, game.Bob })
+        {
+            // Shared Triumph reaches everybody's creatures, Patchwork Banner only its controller's.
+            var reached = player == game.Alice || name == "Shared Triumph";
+            var bears = (Permanent)player.Zones.Battlefield.CardsView.Single(card => card.Name == "Grizzly Bears");
+            var elves = (Permanent)player.Zones.Battlefield.CardsView.Single(card => card.Name == "Llanowar Elves");
+            Assert.Equal(reached && type == "Bear" ? 3 : 2, bears.GetEffectiveToughness());
+            Assert.Equal(reached && type == "Elf" ? 2 : 1, elves.GetEffectiveToughness());
+        }
     }
 }

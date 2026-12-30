@@ -5,23 +5,26 @@ using Majik.Core.Effects;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>Rank linked static choices using only public creatures and their current subtypes.</summary>
+/// <summary>Ranks the creature types for a choice that hurts, using only creatures on the battlefield and their current
+/// subtypes: first the type that kills the most, then the one that shrinks the most, each less what it costs the chooser
+/// when the penalty reaches their creatures too. A choice that helps is ranked by the chooser's own deck
+/// (<see cref="CreatureTypes.Ranked"/>).</summary>
 internal static class StaticTypeChoicePolicy
 {
-    internal static IReadOnlyList<string> Ranked(Player chooser, IReadOnlyList<Player> players, bool againstOpponents,
-        bool hurtsOwnCreatures)
+    internal static IReadOnlyList<string> RankedToHurt(Player chooser, IReadOnlyList<Player> players, bool hurtsOwnCreatures)
     {
         var counts = new Dictionary<CardSubtype, (int Swing, int Lethal)>();
-        var opponents = againstOpponents ? ContextOpponents.Of(players, chooser).ToHashSet() : [];
-        foreach (var player in players)
+        foreach (var player in ContextOpponents.Of(players, chooser)) Count(player, 1);
+        if (hurtsOwnCreatures) Count(chooser, -1);
+        return CreatureTypes.AllSubtypes.OrderByDescending(type => counts.GetValueOrDefault(type).Lethal)
+            .ThenByDescending(type => counts.GetValueOrDefault(type).Swing).Select(SubtypeNames.Printed).ToArray();
+
+        void Count(Player player, int value)
         {
-            var own = ReferenceEquals(player, chooser);
-            if (!own && !opponents.Contains(player) || own && againstOpponents && !hurtsOwnCreatures) continue;
             foreach (var card in player.Zones.Battlefield.CardsView)
             {
                 if (card is not Permanent creature || !CurrentCharacteristics.IsCreatureOnBattlefield(creature)) continue;
-                var value = own && againstOpponents ? -1 : 1;
-                var lethal = againstOpponents && IsLethal(creature) ? value : 0;
+                var lethal = IsLethal(creature) ? value : 0;
                 foreach (var subtype in CurrentCharacteristics.Subtypes(creature))
                 {
                     if (!CreatureTypes.IsCreatureType(subtype)) continue;
@@ -30,8 +33,6 @@ internal static class StaticTypeChoicePolicy
                 }
             }
         }
-        return CreatureTypes.AllSubtypes.OrderByDescending(type => counts.GetValueOrDefault(type).Lethal)
-            .ThenByDescending(type => counts.GetValueOrDefault(type).Swing).Select(SubtypeNames.Printed).ToArray();
     }
 
     private static bool IsLethal(Permanent creature)
