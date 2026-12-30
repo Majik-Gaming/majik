@@ -15,7 +15,10 @@ internal abstract class TurnChangeInstructionRow : TriggerInstructionRow
         effect is EffectDef.ModifyPt or EffectDef.GrantKeywords or EffectDef.WhereX { AmountPlacement: not null }
             or EffectDef.Sequence { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] };
 
-    internal override bool Matches(EffectDef effect) => TurnChangeRows.Of(effect) is { } change && Holds(change);
+    // A follow-up with its own pronoun belongs to the joined row, even if both changes affect one target.
+    internal override bool Matches(EffectDef effect) =>
+        (effect is not EffectDef.Instructions joined || !OrderedSteps.HasPermanentRider(joined))
+        && TurnChangeRows.Of(effect) is { } change && Holds(change);
 
     protected abstract bool Holds(TurnChange change);
 
