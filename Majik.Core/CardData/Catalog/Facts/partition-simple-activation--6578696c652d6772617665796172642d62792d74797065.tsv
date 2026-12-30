@@ -1,7 +1,7 @@
 family	partition	scenario	result	games	exclusions
-simple-activation	exile-graveyard-by-type	Baseline	missing	-	-
-simple-activation	exile-graveyard-by-type	ControlChange	missing	-	-
-simple-activation	exile-graveyard-by-type	LastKnownInformation	missing	-	-
-simple-activation	exile-graveyard-by-type	ThreeSeats	missing	-	-
-simple-activation	exile-graveyard-by-type	Replacement	missing	-	-
-simple-activation	exile-graveyard-by-type	Copy	missing	-	-
+simple-activation	exile-graveyard-by-type	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	exile-graveyard-by-type	ControlChange	passed	SimpleActivationProofTests.SharedInstructionUnderAnotherController	-
+simple-activation	exile-graveyard-by-type	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	exile-graveyard-by-type	ThreeSeats	passed	SimpleActivationProofTests.SharedInstructionAtThreeSeats	-
+simple-activation	exile-graveyard-by-type	Replacement	passed	SimpleActivationProofTests.EveryExileByTypeCardWithTheGainReplaced	-
+simple-activation	exile-graveyard-by-type	Copy	passed	SimpleActivationProofTests.SharedInstructionAsATokenCopy	-
