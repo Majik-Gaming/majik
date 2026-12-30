@@ -91,7 +91,7 @@ public abstract class FixedAnimationFamily : WholeLineFamily, IAbilitySourceWrit
         ability is ActivatedAbilityDef frame && Plain(frame, _sourceType) && ReadFrame(null, Render(frame), _sourceType) == frame
             ? Write(frame, null) : null;
 
-    internal static AbilitySourceCall Write(ActivatedAbilityDef plain, string? rider)
+    internal static AbilitySourceCall Write(ActivatedAbilityDef plain, string? rider, string? grants = null)
     {
         var mana = (CostDef.Mana)plain.Costs[0];
         var animation = (EffectDef.AnimateSelf)plain.Effect;
@@ -102,7 +102,8 @@ public abstract class FixedAnimationFamily : WholeLineFamily, IAbilitySourceWrit
             + $"ReplaceCreatureSubtypes: {(animation.ReplaceCreatureSubtypes ? "true" : "false")}"
             + (animation.RetainedType is { } retained ? $", RetainedType: CardType.{retained}" : "")
             + (animation.DurationLast ? ", DurationLast: true" : "")
-            + (animation.AllCreatureTypes ? ", AllCreatureTypes: true" : "") + ")";
+            + (animation.AllCreatureTypes ? ", AllCreatureTypes: true" : "") + ")"
+            + (grants is null ? "" : $" {{ Grants = {grants} }}");
         if (rider is not null) effect = $"new EffectDef.Sequence(Seq.Of<EffectDef>({effect}, {rider}))";
         var call = $"Activated(static c => c.Mana({DefinitionLiterals.Literal(mana.Cost)}), static _ => {{ }}, {effect})";
         return AbilitySourceCall.Needing(call, rider is null

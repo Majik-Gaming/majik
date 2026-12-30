@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kashi-Tribe Warriors	hash	40648c829093e13c	
+Kashi-Tribe Warriors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Snake Warrior 2/4
+Kashi-Tribe Warriors	1	family:triggered(watched-event;Whenever ~ deals combat damage to a creature^ tap that creature and it doesn't untap during its controller's next untap step.)	Whenever this creature deals combat damage to a creature, tap that creature and it doesn't untap during its controller's next untap step.

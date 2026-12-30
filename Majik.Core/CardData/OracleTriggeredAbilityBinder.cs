@@ -311,20 +311,6 @@ public static class OracleTriggeredAbilityBinder
         + @"(?<n>\d+|one|two|three|four|five|six|seven|eight|nine|ten) damage to any target",
         RegexOptions.IgnoreCase);
 
-    // Frostwalk Bastion (Kaldheim, snow manland): "Whenever this land deals
-    // combat damage to a creature, tap that creature and it doesn't untap
-    // during its controller's next untap step." (CR 603.1.) Frostwalk is a LAND
-    // — only this binder binds it in prod. Non-targeted: the rider acts on the
-    // creature it damaged, captured off CombatDamageDealtEvent. The
-    // manland-combat-math gap means an animated Land doesn't surface as a
-    // combat-damage source in production combat yet (documented in
-    // FrostwalkBastionFactory), so binding it gives the card a real
-    // ITriggeredAbility on the prod path and reuses ApplyCombatRider verbatim.
-    private static readonly Regex CombatDamageToCreatureTapNoUntap = new(
-        @"whenever (?:~|this land|this permanent) deals combat damage to a creature\s*,\s*"
-        + @"tap that creature and it doesn'?t untap during its controller'?s next untap step",
-        RegexOptions.IgnoreCase);
-
     private static readonly Regex GoblinGuideFullPattern = new(
         @"whenever\s+(?:~|this\s+creature)\s+attacks\s*,\s*defending\s+player\s+reveals\s+the\s+top\s+card\s+of\s+(?:their|that\s+player'?s)\s+library\.?\s*if\s+it'?s\s+a\s+land(?:\s+card)?\s*,\s*(?:that\s+player|they)\s+puts?\s+it\s+into\s+(?:their|that\s+player'?s)\s+hand",
         RegexOptions.IgnoreCase);
@@ -615,39 +601,6 @@ public static class OracleTriggeredAbilityBinder
 
             yield return valakutTrigger;
             break; // one Valakut trigger per card
-        }
-
-        // Frostwalk Bastion: "Whenever this land deals combat damage to a
-        // creature, tap that creature and it doesn't untap during its
-        // controller's next untap step." (CR 603.1.) LAND — binder is the only
-        // prod path. Non-targeted: the rider acts on the creature it damaged,
-        // captured off CombatDamageDealtEvent (SourceCard == this land,
-        // TargetCard is a Creature): tap it and skip its controller's next
-        // untap step.
-        foreach (Match _fb in CombatDamageToCreatureTapNoUntap.Matches(text))
-        {
-            var riderEffect = Effect.WithContext(
-                "~: tap the damaged creature; it skips its next untap step",
-                rc =>
-                {
-                    // "That creature": the object this firing's damage was
-                    // dealt to (CR 603.3, 400.7).
-                    if (rc.TriggeringObject is { Card: Permanent victim } named && victim.Ref == named.Object)
-                        Majik.Core.Effects.UntapStepRestrictions.TapAndSkipNextUntapStep(victim, rc.Controller);
-                });
-
-            yield return new TriggeredAbility(
-                source, ctrl,
-                new EventTriggerCondition<Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent>((e, ability) =>
-                {
-                    if (!ReferenceEquals(e.SourceCard, source)) return false;
-                    if (e.TargetCard is not Permanent victim || !victim.IsEffectivelyCreature()) return false;
-                    (ability as TriggeredAbility)?.SetTriggeringObject(victim);
-                    return true;
-                }),
-                effects: new IEffect[] { riderEffect },
-                activeZones: new[] { ZoneType.Battlefield });
-            break; // one combat-damage rider per card
         }
 
         // "Whenever a player casts a spell with mana value N or less, ~ deals

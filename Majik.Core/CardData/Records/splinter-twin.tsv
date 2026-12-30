@@ -1,5 +1,5 @@
 card	line	proved by	text
 Splinter Twin	hash	4ae3add1855d0590	
 Splinter Twin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Enchantment — Aura
-Splinter Twin	1	SplinterTwinInAGameTests.CastOnAnOpponentsCreature_ItsControllerMakesAHasteTokenThatIsExiledAtTheNextEndStep	Enchant creature
-Splinter Twin	2	SplinterTwinInAGameTests.CastOnAnOpponentsCreature_ItsControllerMakesAHasteTokenThatIsExiledAtTheNextEndStep	Enchanted creature has "{T}: Create a token that's a copy of this creature, except it has haste. Exile that token at the beginning of the next end step."
+Splinter Twin	1	SplinterTwinInAGameTests.CastOnAnOpponentsCreature_ItsControllerMakesAHasteTokenThatIsExiledAtTheNextEndStep, family:enchant-creature(creature)	Enchant creature
+Splinter Twin	2	SplinterTwinInAGameTests.CastOnAnOpponentsCreature_ItsControllerMakesAHasteTokenThatIsExiledAtTheNextEndStep, family:static-grant(Enchanted creature;;;{T}: Create a token that's a copy of this creature%2C except it has haste. Exile that token at the beginning of the next end step.)	Enchanted creature has "{T}: Create a token that's a copy of this creature, except it has haste. Exile that token at the beginning of the next end step."

@@ -162,7 +162,8 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
     {
         var bear = game.Place(game.Alice, "Grizzly Bears");
         var grave = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
-        var host = new object[] { bear, grave, game.Alice, game.Bob }.FirstOrDefault(host => AuraEnchant.CanEnchant(donor, host));
+        var relic = game.Place(game.Alice, "Prophetic Prism");
+        var host = new object[] { bear, relic, grave, game.Alice, game.Bob }.FirstOrDefault(host => AuraEnchant.CanEnchant(donor, host));
         return TokenFactory.CreateCopies(donor, game.Alice, sourceObject: departure.ObjectThatLeft,
             auraEntry: AuraEntry.AttachedTo(host)).SingleOrDefault();
     }

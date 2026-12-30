@@ -381,6 +381,12 @@ public sealed class FrameBuildContext
                 LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities },
                 LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }])
             return Layer.Type;
+        // "Enchanted artifact is a creature with base power and toughness 5/5 in addition to its other types" (CR 205.1b,
+        // 613.6): one effect, first in layer 4.
+        if (ability.Effect.Affects == Selector.AttachedTo && parts is
+            [LayerPart.Type { Change: TypeChange.AddTypes { Types: [CardType.Creature], Supertypes.IsEmpty: true } },
+                LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }])
+            return Layer.Type;
         // "Has the power, toughness, and creature types of the card exiled with it" (CR 607.2a, 613.6): one effect, first
         // in layer 4. An effect that changes the types of cards in exile is one it depends on (CR 613.8a, LayerPart.Reads).
         if (ability.Effect.Affects is SourceSelector { Filter: ObjectFilter.ExiledWithIt } && parts is
@@ -462,7 +468,7 @@ public sealed class FrameBuildContext
                 if (part.Change is not AbilityChange.AddAbilities add
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
                         && !(grantsToOthers && (a is TriggeredAbilityDef || IsGrantableTriggeredKeyword(a)))
-                        && !(ability.Effect.Affects == Selector.AttachedTo && IsAttachedObject(a))
+                        && !(ability.Effect.Affects == Selector.AttachedTo && (IsAttachedObject(a) || a is ActivatedAbilityDef))
                         && !(onItself && (changesType ? a is ActivatedAbilityDef : a is TriggeredAbilityDef)))
                     || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef || IsGrantableTriggeredKeyword(a)) > 1)
                     throw new NotSupportedException(

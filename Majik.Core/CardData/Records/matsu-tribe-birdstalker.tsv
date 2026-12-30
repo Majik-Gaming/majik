@@ -1,0 +1,5 @@
+card	line	proved by	text
+Matsu-Tribe Birdstalker	hash	dc584c96704cb3b6	
+Matsu-Tribe Birdstalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Snake Warrior Archer 2/2
+Matsu-Tribe Birdstalker	1	family:triggered(watched-event;Whenever ~ deals combat damage to a creature^ tap that creature and it doesn't untap during its controller's next untap step.)	Whenever this creature deals combat damage to a creature, tap that creature and it doesn't untap during its controller's next untap step.
+Matsu-Tribe Birdstalker	2	family:self-keyword-grant({G};Reach)	{G}: This creature gains reach until end of turn.

@@ -5,10 +5,12 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>"exile target nonland permanent" (CR 406, 701.13a): the chosen targets are exiled together. "exile all black
 /// creatures" and "exile each ..." name a group without targets (<see cref="AffectedGroupFamily.ReadInstructionGroup"/>),
-/// picked as the instruction is done (CR 608.2c, 608.2h). The source's departure can end either exile (CR 610.3).</summary>
+/// picked as the instruction is done (CR 608.2c, 608.2h). The source's departure can end either exile (CR 610.3). "exile that
+/// creature" after an event about one other permanent is that object, while it is still the same one (CR 400.7).</summary>
 public sealed class ExileEffectFamily : INodeFamily<EffectDef.Exile>
 {
     private const string Verb = "exile ";
+    private const string ThatCreature = "that creature";
 
     private const string Until = " until ";
     private const string Leaves = " leaves the battlefield";
@@ -32,6 +34,9 @@ public sealed class ExileEffectFamily : INodeFamily<EffectDef.Exile>
         var text = SliceInfo.Lower(phrase.Text);
         if (!text.StartsWith(Verb, StringComparison.Ordinal)) return null;
         var words = text[Verb.Length..];
+        if (words == ThatCreature)
+            return phrase.Referent == Referent.TriggeringPermanent
+                ? new EffectDef.Exile(new Affected.TriggeringPermanent(ThatCreature)) : null;
         string? source = null;
         var until = words.IndexOf(Until, StringComparison.Ordinal);
         if (until >= 0)
@@ -59,7 +64,9 @@ public sealed class ExileEffectFamily : INodeFamily<EffectDef.Exile>
         Verb + WhoWords(node, renderer) + (node.UntilSourceLeaves is { } self ? Until + self + Leaves : "");
 
     private static string WhoWords(EffectDef.Exile node, IRenderer renderer) =>
-        node.Who is Affected.Each group ? GroupWords(group, node) : RemovalPhrase.Write(node.Who, renderer).Text;
+        node.Who is Affected.Each group ? GroupWords(group, node)
+        : node.Who is Affected.TriggeringPermanent { PrintedReference: ThatCreature } ? ThatCreature
+        : RemovalPhrase.Write(node.Who, renderer).Text;
 
     private static string GroupWords(Affected.Each group, EffectDef.Exile node) =>
         (node.UntilSourceLeaves is null ? AffectedGroupFamily.PrintInstructionGroup(group) : AffectedGroupFamily.PrintSweepGroup(group))

@@ -129,6 +129,10 @@ public abstract partial record EffectDef
         /// process: when the card is defined, not in the middle of the first resolution.</summary>
         public bool AllCreatureTypes { get; init; } = AllCreatureTypes && CreatureTypes.AllSubtypes.Count > 0;
 
+        /// <summary>The quoted activated ability the animated permanent has for as long as it is animated
+        /// (CR 113.2c, 611.2c, 613.1f).</summary>
+        internal ActivatedAbilityDef? Grants { get; init; }
+
         internal override ValueTask Resolve(EffectContext context)
         {
             if (context.CurrentSource is not { IsPresentOnBattlefield: true } source
@@ -143,6 +147,8 @@ public abstract partial record EffectDef
             if (Colors.Count != 0)
                 effects.Register(ColorEffects.BecomesColors(source, Colors));
             effects.Register(PtEffects.AnimatedBasePt(source, Power, Toughness));
+            if (Grants is not null)
+                effects.Register(AbilityEffects.Gains(source, StaticActivatedAbilityGrant.Granted(Grants)));
             return ValueTask.CompletedTask;
         }
     }

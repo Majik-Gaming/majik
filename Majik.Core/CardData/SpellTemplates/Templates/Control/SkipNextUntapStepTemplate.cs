@@ -41,14 +41,26 @@ public sealed class SkipNextUntapStepTemplate : ISpellTemplate
     {
         var m = Pattern.Match(oracleText);
         if (!m.Success) return null;
-        var types = Regex.Matches(m.Groups["types"].Value, Type, RegexOptions.IgnoreCase)
-            .Select(t => Enum.Parse<CardType>(t.Value[..^1], ignoreCase: true));
+        var types = ReadTypes(m);
         return new Dictionary<string, string>
         {
             [TypesKey] = string.Join(',', types),
             [WhoKey] = m.Groups["who"].Value.ToLowerInvariant(),
         };
     }
+
+    // A joined spell's untap clause consumes the whole instruction. The legacy template also searches paragraphs.
+    internal static EffectDef.SkipNextUntapStep? ReadForCaster(string words)
+    {
+        var match = Pattern.Match(words);
+        if (!match.Success || match.Index != 0 || match.Length != words.Length || match.Groups["who"].Value != "you")
+            return null;
+        return new EffectDef.SkipNextUntapStep(null, new Seq<CardType>(ReadTypes(match)));
+    }
+
+    private static IEnumerable<CardType> ReadTypes(Match match) =>
+        Regex.Matches(match.Groups["types"].Value, Type, RegexOptions.IgnoreCase)
+            .Select(t => Enum.Parse<CardType>(t.Value[..^1], ignoreCase: true));
 
     public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx)
     {

@@ -323,6 +323,204 @@ public sealed class NextUntapControlChangeInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task FrostwalkBastionCanBeCounteredBeforeItTapsAnAnimatedLand(int seats)
+    {
+        using var game = Table(seats);
+        var attacker = (Permanent)game.Place(game.Alice, "Frostwalk Bastion");
+        var blocker = (Permanent)game.Place(game.Bob, "Frostwalk Bastion");
+        attacker.ClearSummoningSickness();
+        foreach (var player in new[] { game.Alice, game.Bob })
+        {
+            var snow = game.Place(player, "Snow-Covered Island");
+            var island = game.Place(player, "Island");
+            game.Script(player).QueueManaFrom(snow, island);
+        }
+
+        game.Place(game.Bob, "Island");
+        var stifle = game.Place(game.Bob, "Stifle", ZoneType.Hand);
+        PriorityAction Animate(Permanent land) => new PriorityAction.ActivateAbility(
+            land.Abilities.OfType<IActivatedAbility>().Single(a => a is not IManaAbility), []);
+        game.Script(game.Alice).QueuePriority(Animate(attacker));
+        game.Script(game.Bob).QueuePriorityAt(StepStateType.DeclareAttackers, _ => Animate(blocker));
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new(blocker, attacker)]));
+
+        var hit = 0;
+        game.Services.EventBus.Subscribe<CombatDamageDealtEvent>(e =>
+        {
+            if (ReferenceEquals(e.Source, attacker) && ReferenceEquals(e.Target, blocker)) hit += e.Amount;
+        });
+        var triggers = 0;
+        game.Services.EventBus.Subscribe<StackObjectAddedEvent>(e =>
+        {
+            if (Majik.Core.Stack.StackEntry.Unwrap(e.StackObject) is not ITriggeredAbility ability || !ReferenceEquals(ability.Source, attacker)) return;
+            triggers++;
+            Assert.True(CurrentCharacteristics.HasType(blocker, CardType.Creature));
+            Assert.False(blocker.IsTapped);
+            game.Script(game.Bob).QueuePriorityAt(StepStateType.CombatDamage, _ =>
+            {
+                Assert.False(blocker.IsTapped);
+                var target = Assert.Single(game.Services.Stack.TargetableOnStack(),
+                    entry => ReferenceEquals(Majik.Core.Stack.StackEntry.Unwrap(entry), ability));
+                game.Script(game.Bob).QueueTargets([target]);
+                return new PriorityAction.CastSpell(stifle, []);
+            });
+        });
+
+        await game.RunTurnAsync(game.Alice, 1);
+
+        Assert.Equal(2, hit);
+        Assert.Equal(1, triggers);
+        Assert.Equal(ZoneType.Graveyard, stifle.Zone);
+        Assert.True(blocker.IsPresentOnBattlefield);
+        Assert.False(blocker.IsTapped);
+        blocker.Tap();
+        await game.RunTurnAsync(game.Bob, 2);
+        Assert.False(blocker.IsTapped);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SleepTapsItsGroupTogetherAndHoldsEvenTheCreatureAlreadyTapped(int seats)
+    {
+        using var game = Table(seats);
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var giant = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var tapped = (Permanent)game.Place(game.Bob, "Runeclaw Bear");
+        var land = (Permanent)game.Place(game.Bob, "Island");
+        var other = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        tapped.Tap();
+
+        var observations = new List<(bool Bears, bool Giant)>();
+        game.Services.EventBus.Subscribe<PermanentTappedEvent>(e =>
+        {
+            if (e.Permanent == bears || e.Permanent == giant) observations.Add((bears.IsTapped, giant.IsTapped));
+        });
+
+        var sleep = game.Place(game.Alice, "Sleep", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "2UU");
+        Assert.True(await game.CastAsync(game.Alice, sleep, game.Bob));
+        await game.ResolveAsync();
+
+        Assert.Equal([(true, true), (true, true)], observations);
+        Assert.False(land.IsTapped);
+        Assert.False(other.IsTapped);
+        var newcomer = (Permanent)game.Place(game.Bob, "Wind Drake");
+        newcomer.Tap();
+        using (game.Game.EnterScope()) game.Services.Effects.Register(ControlEffects.Gain(other, game.Bob));
+        Assert.Same(game.Bob, other.Controller);
+        other.Tap();
+        await game.RunTurnAsync(game.Bob, 2);
+        Assert.False(newcomer.IsTapped);
+        Assert.False(other.IsTapped);
+        Assert.All(new[] { bears, giant, tapped }, permanent => Assert.True(permanent.IsTapped));
+        await game.RunTurnAsync(game.Bob, 2 + seats);
+        Assert.All(new[] { bears, giant, tapped }, permanent => Assert.False(permanent.IsTapped));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACopyOfSleepCanHoldTheCreaturesOfADifferentSeat(int seats)
+    {
+        using var game = Table(seats);
+        game.SetTurn(game.Alice);
+        var first = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var next = game.Players[^1] == game.Bob ? game.Alice : game.Players[^1];
+        var second = (Permanent)game.Place(next, "Hill Giant");
+        var sleep = game.Place(game.Alice, "Sleep", ZoneType.Hand);
+        var copy = game.Place(game.Alice, "Twincast", ZoneType.Hand);
+        game.AddMana(game.Alice, "2UUUU");
+        Assert.True(await game.CastAsync(game.Alice, sleep, game.Bob));
+        Assert.True(await game.CastAsync(game.Alice, copy, game.Services.Stack.Top!));
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueTargets([next]);
+        await game.ResolveAsync();
+
+        Assert.True(first.IsTapped);
+        Assert.True(second.IsTapped);
+        await game.RunTurnAsync(game.Bob, 2);
+        await game.RunTurnAsync(next, next == game.Alice ? 1 + seats : seats);
+        Assert.True(first.IsTapped);
+        Assert.True(second.IsTapped);
+        await game.RunTurnAsync(game.Bob, 2 + seats);
+        await game.RunTurnAsync(next, next == game.Alice ? 1 + 2 * seats : 2 * seats);
+        Assert.False(first.IsTapped);
+        Assert.False(second.IsTapped);
+    }
+
+    [Theory]
+    [InlineData(2, "Cleric of Chill Depths", "1U", 3)]
+    [InlineData(4, "Cleric of Chill Depths", "1U", 3)]
+    [InlineData(2, "Labyrinth Minotaur", "3U", 4)]
+    [InlineData(4, "Labyrinth Minotaur", "3U", 4)]
+    public async Task BlockingHoldsTheVigilantAttackerWithoutTappingIt(int seats, string name, string cost, int toughness)
+    {
+        using var game = Table(seats);
+        var blocker = (Permanent)game.Place(game.Bob, name, ZoneType.Hand);
+        game.SetTurn(game.Bob, turn: 2);
+        game.AddMana(game.Bob, cost);
+        Assert.True(await game.CastAsync(game.Bob, blocker));
+        await game.ResolveAsync();
+        Assert.Equal((1, toughness), (blocker.GetEffectivePower(), blocker.GetEffectiveToughness()));
+
+        var attacker = (Permanent)game.Place(game.Alice, "Steadfast Sentinel");
+        attacker.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new(blocker, attacker)]));
+        await game.RunTurnAsync(game.Alice, seats + 1);
+        Assert.False(attacker.IsTapped);
+        attacker.Tap();
+        await game.RunTurnAsync(game.Alice, 2 * seats + 1);
+        Assert.True(attacker.IsTapped);
+        await game.RunTurnAsync(game.Alice, 3 * seats + 1);
+        Assert.False(attacker.IsTapped);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task MesmerizingBenthidsIllusionsBlockAndKeepItHexproof(int seats)
+    {
+        using var game = Table(seats);
+        var benthid = (Permanent)game.Place(game.Bob, "Mesmerizing Benthid", ZoneType.Hand);
+        game.SetTurn(game.Bob, turn: 2);
+        game.AddMana(game.Bob, "3UU");
+        Assert.True(await game.CastAsync(game.Bob, benthid));
+        await game.ResolveAsync();
+
+        var tokens = game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Where(card => card.IsToken && card.HasSubtype(CardSubtype.Illusion)).ToArray();
+        Assert.Equal(2, tokens.Length);
+        Assert.All(tokens, token =>
+        {
+            Assert.Equal((0, 2), (token.GetEffectivePower(), token.GetEffectiveToughness()));
+            Assert.Contains(Majik.Core.ValueObjects.ManaColor.Blue, token.GetEffectiveColors());
+        });
+        Assert.True(benthid.HasEffectiveKeyword("Hexproof"));
+
+        var attacker = (Permanent)game.Place(game.Alice, "Steadfast Sentinel");
+        attacker.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new(tokens[0], attacker)]));
+        await game.RunTurnAsync(game.Alice, seats + 1);
+        Assert.False(tokens[0].IsPresentOnBattlefield);
+        Assert.False(attacker.IsTapped);
+        Assert.True(benthid.HasEffectiveKeyword("Hexproof"));
+        game.Leave(tokens[1], ZoneType.Exile);
+        Assert.False(benthid.HasEffectiveKeyword("Hexproof"));
+        attacker.Tap();
+        await game.RunTurnAsync(game.Alice, 2 * seats + 1);
+        Assert.True(attacker.IsTapped);
+        await game.RunTurnAsync(game.Alice, 3 * seats + 1);
+        Assert.False(attacker.IsTapped);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task ReplayingTheCastAndBothUntapStepsReturnsAnUntappedCreature(int seats)
     {
         LiveTable Start()

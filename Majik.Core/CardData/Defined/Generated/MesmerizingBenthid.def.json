@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "MesmerizingBenthid", "name": "Mesmerizing Benthid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Octopus"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 0, "toughness": 2,
+          "colors": ["Blue"], "subtypes": ["Illusion"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "TriggeredAbilityDef",
+              "when": {"$type": "BlocksCreatureSelf", "printedReference": "this token"},
+              "effect": {"$type": "DoesNotUntapNextStep",
+                "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+                "subject": "that creature"
+              }
+            }],
+            "join": "With"
+          }]
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "HasCardSubtype", "subtype": "Illusion"
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Hexproof"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

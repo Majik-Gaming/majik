@@ -154,6 +154,10 @@ public sealed partial class LivingWeaponInAGameTests
         {
             if (Bonus.Read(card, line) is { } plain)
                 return EquippedCreatureGetsLinesInAGameTests.Change(plain.Parameters);
+            // A bonus printed with a quoted ability (Kaldra Compleat).
+            if (new StaticGrantFamily().Read(card, line) is { } granting
+                && StaticGrantFamily.Parse(granting.Parameters) is { Subject: "Equipped creature", Change: { } given })
+                return given;
             if (BonusWithKeywords.Read(card, line) is { } withKeywords
                 && StaticBonusFamily.Parse(withKeywords.Parameters) is { Equipment: true, Change: { } change })
                 return change;

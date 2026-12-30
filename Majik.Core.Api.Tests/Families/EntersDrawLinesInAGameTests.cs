@@ -131,5 +131,6 @@ public sealed class EntersDrawLinesInAGameTests
 
     /// <summary>A permanent an Aura with "Enchant [kind]" is cast at.</summary>
     private static string EnchantedBy(CardEntity aura) =>
-        (aura.OracleText ?? "").Contains("Enchant land", StringComparison.Ordinal) ? "Forest" : "Hill Giant";
+        (aura.OracleText ?? "").Contains("Enchant land", StringComparison.Ordinal) ? "Forest"
+        : (aura.OracleText ?? "").Contains("Enchant artifact", StringComparison.Ordinal) ? "Prophetic Prism" : "Hill Giant";
 }

@@ -100,12 +100,14 @@ internal static partial class RouteComparison
             .Any(ability => ability.If is ConditionDef.NoManaSpentOnTriggeringSpell);
         var needsCombatDamage = after.Faces.SelectMany(face => face.Abilities).OfType<ActivatedAbilityDef>()
             .Any(ability => ability.Targets.Any(target => target.Filter is CombatDamagedPlayerSelector));
+        var creatureCombat = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
+            .Select(ability => ability.When).FirstOrDefault(when => when is TriggerDef.BlocksCreatureSelf or TriggerDef.HitsCreatureSelf);
         var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
             prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
-            needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage);
+            needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage, creatureCombat: creatureCombat);
         var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
             prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
-            needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage);
+            needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage, creatureCombat: creatureCombat);
         var differences = new List<string>();
         foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
@@ -138,7 +140,7 @@ internal static partial class RouteComparison
     internal static async Task<Games> PlayAsync(string card, CardDefinition? definition, IReadOnlyList<string>? library = null,
         Func<TestGame, Action>? watch = null, bool prepareCopyTarget = false, bool aimAtSource = false,
         bool prepareCounterTarget = false, Seq<CostDef> graveyardPayments = default, bool compareBlocking = false,
-        bool needsUnpaidCast = false, bool needsCombatDamage = false)
+        bool needsUnpaidCast = false, bool needsCombatDamage = false, TriggerDef? creatureCombat = null)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
@@ -252,6 +254,10 @@ internal static partial class RouteComparison
                     }, board);
                 }
 
+            if (creatureCombat is not null)
+                await Game("blocks or damages a creature", ZoneType.Battlefield,
+                    (table, subject) => FightInCombat(table, (Permanent)subject, creatureCombat));
+
             // One game for each thing that may be activated: a cost may remove the card.
             for (var i = 0; i < activated.Count; i++)
             {
@@ -342,6 +348,30 @@ internal static partial class RouteComparison
             if (done) used.Add(what);
             return done;
         }
+    }
+
+    private static async Task<bool> FightInCombat(Table table, Permanent source, TriggerDef trigger)
+    {
+        var game = table.Game;
+        // A 1/4 survives a 2/3 animated land. Drive the animation with snow mana inside the turn.
+        var other = (Permanent)game.Place(game.Bob, "Horned Turtle");
+        other.ClearSummoningSickness();
+        var attacking = trigger is TriggerDef.HitsCreatureSelf;
+        var (attacker, blocker) = attacking ? (source, other) : (other, source);
+        var (offense, defense) = attacking ? (game.Alice, game.Bob) : (game.Bob, game.Alice);
+        if (attacking && !source.IsEffectivelyCreature())
+        {
+            var snow = game.Place(offense, "Snow-Covered Island");
+            var island = game.Place(offense, "Island");
+            game.Script(offense).QueueManaFrom(snow, island);
+            var animation = source.Abilities.OfType<IActivatedAbility>().Single(ability => ability is not IManaAbility);
+            game.Script(offense).QueuePriority(new PriorityAction.ActivateAbility(animation, []));
+        }
+        game.Script(offense).QueueAttackers(new CombatPlan([new(attacker, defense)]));
+        game.Script(defense).QueueBlockers(new BlockPlan([new(blocker, attacker)]));
+        await game.RunTurnAsync(offense, 1);
+        await game.RunTurnAsync(game.Bob, game.Players.Count + 2);
+        return table.Triggered.Count > 0;
     }
 
     // What else happens to an instant or sorcery, one game each.

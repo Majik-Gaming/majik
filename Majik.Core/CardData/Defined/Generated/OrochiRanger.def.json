@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "OrochiRanger", "name": "Orochi Ranger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Snake", "Warrior", "Ranger"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "HitsCreatureSelf",
+      "effect": {"$type": "DoesNotUntapNextStep",
+        "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+        "joinedByAnd": true, "subject": "it", "tapFirst": true
+      }
+    }]
+  }]}
+}

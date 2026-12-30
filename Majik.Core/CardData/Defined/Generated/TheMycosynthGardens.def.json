@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "TheMycosynthGardens", "name": "The Mycosynth Gardens",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Sphere"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "price": {"cost": "{1}"}},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{X}"}, "TapSelf"],
+        "effect": {"$type": "BecomeCopy",
+          "of": {"$type": "Target", "slot": 0},
+          "printedReference": "this land", "lasting": true
+        },
+        "targets": [{
+          "description": "target nontoken artifact you control with mana value X",
+          "filter": {"$type": "AnnouncedXSelector",
+            "basis": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "Not", "a": "IsAToken"},
+              {"$type": "HasCardType", "type": "Artifact"},
+              "ControlledByYou"
+            ]}},
+            "comparison": {"measure": "ManaValue", "atLeast": null, "strict": false}
+          }
+        }]
+      }
+    ]
+  }]}
+}

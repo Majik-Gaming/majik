@@ -86,4 +86,39 @@ public sealed class StaticGrantProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Attached)]
     public Task ADepartingAttachedCreatureKeepsItsGrantedTrigger() =>
         new AttachedGrantedTriggerInAGameTests().ADiesTriggerHappensThoughTheAuraGoesWithItsHost();
+
+    private const string Activation = StaticGrantFamily.AttachedActivation;
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Activation)]
+    public async Task Baseline_EveryReadingGivesTheAttachedCreatureTheActivatedAbility()
+    {
+        var runner = ProofRunner.For(Proof());
+        foreach (var reading in runner.Cases.Cast<LineReading>().Where(r => StaticGrantFamily.PartitionOf(r) == Activation))
+            await runner.Baseline(reading);
+    }
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Activation)]
+    public Task ControlChange_EveryActivationCard() =>
+        Proof().Sweep(Activation, Variant.ControlChange, StaticGrantLinesInAGameTests.Play, output);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Activation)]
+    public Task ThreeSeats_EveryActivationCard() =>
+        Proof().Sweep(Activation, Variant.ThreeSeats, StaticGrantLinesInAGameTests.Play, output);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact]
+    [ProvesFamily(F, Scenario.Copy, Partition = Activation)]
+    public Task Copy_EveryActivationCard() =>
+        Proof().Sweep(Activation, Variant.Copy, StaticGrantLinesInAGameTests.Play, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Activation)]
+    public Task AnActivatedAbilityOnTheStackSurvivesTheAura() =>
+        new DeckCardBehaviour.QuotedAttachedAbilitiesInAGameTests()
+            .SplinterTwin_TheAbilityOnTheStackStillCopiesWhenItsSourceOrTheAuraHasLeft(creatureLeaves: false);
 }

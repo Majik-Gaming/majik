@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SplinterTwin", "name": "Splinter Twin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+          "effect": {"$type": "CreateTokenCopies",
+            "of": {"$type": "ThisObject", "printedReference": "this creature"},
+            "count": 1,
+            "except": {"addKeywords": ["Haste"]},
+            "fate": {"action": "Exile", "timing": "NextEndStep", "reference": "ThatToken"}
+          }
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "VertigoSpawn", "name": "Vertigo Spawn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 0, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef", "when": "BlocksCreatureSelf",
+        "effect": {"$type": "DoesNotUntapNextStep",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "subject": "that creature", "tapFirst": true
+        }
+      }
+    ]
+  }]}
+}

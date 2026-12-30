@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "FrostwalkBastion", "name": "Frostwalk Bastion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Snow"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{S}"}],
+        "effect": {"$type": "AnimateSelf", "power": 2, "toughness": 3, "subtypes": ["Construct"],
+          "colors": [], "keywords": [], "addedTypes": ["Artifact"], "replaceCreatureSubtypes": true,
+          "retainedType": "Land"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "HitsCreatureSelf", "printedReference": "this land"},
+        "effect": {"$type": "DoesNotUntapNextStep",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "joinedByAnd": true, "subject": "it", "tapFirst": true
+        }
+      }
+    ]
+  }]}
+}

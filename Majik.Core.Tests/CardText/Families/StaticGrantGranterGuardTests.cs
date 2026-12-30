@@ -30,10 +30,15 @@ public sealed class StaticGrantGranterGuardTests
                 read++;
                 var frame = family.DefineOn(card, reading)?.OfType<AbilityDef.Static>().Single().Effect.Parts
                     .OfType<LayerPart.Abilities>().Select(p => p.Change).OfType<AbilityChange.AddAbilities>()
-                    .SelectMany(a => a.Added).OfType<TriggeredAbilityDef>().Single();
-                frame.Should().NotBeNull(card.Name);
+                    .SelectMany(a => a.Added).OfType<FrameDef>().Single();
+                var namesGranter = frame switch
+                {
+                    TriggeredAbilityDef trigger => trigger.NamesGranter,
+                    ActivatedAbilityDef activation => Affected.Granter.IsNamedBy(activation),
+                    _ => throw new InvalidOperationException($"Unexpected quoted ability on {card.Name}: {frame}"),
+                };
                 SelfReference.MarkNames(line, card, QuotedAbility.GranterMark)[line.IndexOf('"')..]
-                    .Contains(QuotedAbility.GranterMark, StringComparison.Ordinal).Should().Be(frame!.NamesGranter, card.Name);
+                    .Contains(QuotedAbility.GranterMark, StringComparison.Ordinal).Should().Be(namesGranter, card.Name);
             }
         }
         read.Should().BeGreaterThan(0);

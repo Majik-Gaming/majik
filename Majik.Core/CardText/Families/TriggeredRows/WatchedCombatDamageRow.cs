@@ -5,7 +5,7 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>One firing per combat hit (CR 510.2, 603.2c). "A player" and "an opponent" introduce a player for the
-/// instruction to reference. "You" already denotes the controller (CR 109.5). That wording supplies the exact dealer.</summary>
+/// instruction to reference. "You" already denotes the controller (CR 109.5). Every one of these hits names its dealer.</summary>
 internal sealed class WatchedCombatDamageRow : TriggerEventRow
 {
     internal override string Id => "watched-combat-damage";
@@ -13,6 +13,7 @@ internal sealed class WatchedCombatDamageRow : TriggerEventRow
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.NewToken | TriggerOffer.Source
         | TriggerOffer.SourcePermanent | TriggerOffer.Once
         | (trigger is TriggerDef.ObjectHitsAPlayer { To: TriggerPlayer.You } ? TriggerOffer.CombatDealer : TriggerOffer.Player)
+        | TriggerOffer.BattlefieldCreature
         | (trigger is TriggerDef.ObjectHitsAPlayer { What: ObjectFilter.HasCardType { Type: CardType.Creature } }
             or TriggerDef.YourCreatureSubtypeHitsAPlayer
             ? TriggerOffer.CombatDamageAmount : TriggerOffer.None);

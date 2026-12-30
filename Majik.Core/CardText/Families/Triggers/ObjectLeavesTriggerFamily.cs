@@ -115,6 +115,10 @@ internal static class ObjectLeavesWords
     internal static string? Of(TriggerDef.ObjectLeaves trigger)
     {
         var verb = Verb(trigger.To, trigger.OneOrMore, trigger.GraveyardOf);
+        // An Aura on a land or an artifact (AttachedDepartureReturnFamily). This family reads a creature's host only.
+        if (trigger is { Host.Attachment: Attachment.Enchanted, What: ObjectFilter.HasCardType { Type: CardType.Artifact or CardType.Land } other })
+            return "enchanted " + SliceInfo.Lower(other.Type.ToString())
+                + (trigger.To == DepartureEvent.PutIntoGraveyard ? " is put into a graveyard" : verb);
         if (trigger.Host is { } host)
             return trigger is { Whose: TriggerPlayer.APlayer, Another: false, OrSelf: false, OneOrMore: false,
                     PrintedReference: null, What: ObjectFilter.HasCardType { Type: CardType.Creature } }

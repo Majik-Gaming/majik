@@ -147,14 +147,14 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         using var scope = game.Game.EnterScope();
         card.AttachTo(first);
         game.CheckStateBasedActions();
-        var seen = (Read(first), first.Abilities.OfType<ITriggeredAbility>().Count(), Read(second), Read(theirs),
-            second.Abilities.OfType<ITriggeredAbility>().Count() + theirs.Abilities.OfType<ITriggeredAbility>().Count());
+        var seen = (Read(first), StaticGrantLinesInAGameTests.Granted(first), Read(second), Read(theirs),
+            StaticGrantLinesInAGameTests.Granted(second) + StaticGrantLinesInAGameTests.Granted(theirs));
         var outcome = await StaticGrantLinesInAGameTests.Fire(game, Table.Of(game), first,
             StaticGrantFamily.Parse(node.Parameters)!.Quote);
         if (card.Zone == ZoneType.Battlefield) game.Leave(card, ZoneType.Graveyard);
         game.CheckStateBasedActions();
         scene.Facts[Observed] = new Worn(seen.Item1, seen.Item2, seen.Item3, seen.Item4, seen.Item5, outcome,
-            first.Zone == ZoneType.Battlefield ? first.Abilities.OfType<ITriggeredAbility>().Count() : 0);
+            first.Zone == ZoneType.Battlefield ? StaticGrantLinesInAGameTests.Granted(first) : 0);
     }
 
     private static void CheckAttached(StaticGrantFamily.Parts parts, Worn seen)
@@ -204,12 +204,14 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         LineReading With(int at, string value) =>
             node with { Parameters = string.Join(';', terms.Select((t, i) => i == at ? value : t)) };
         var attached = StaticGrantFamily.IsAttached(terms[0]);
-        yield return With(0, attached ? "Creatures you control" : "Goblin creatures you control");
+        var activated = !StaticGrantFamily.IsTriggerQuote(terms[3]);
+        // A group has no quoted activation in this family, so that reading has no other subject.
+        if (!activated) yield return With(0, attached ? "Creatures you control" : "Goblin creatures you control");
         yield return With(1, terms[1] == "+7/+7" ? "+6/+6" : "+7/+7");
         yield return With(2, terms[2].Contains("reach", StringComparison.Ordinal) ? "menace" : "reach");
         if (!attached) yield return With(3, terms[3] == Counters ? Draws : Counters);
-        // The same trigger with another effect.
-        else yield return With(3, terms[3][..(terms[3].IndexOf(", ", StringComparison.Ordinal) + 2)]
+        // The same trigger with another effect. The one quoted activation read has no other wording.
+        else if (!activated) yield return With(3, terms[3][..(terms[3].IndexOf(", ", StringComparison.Ordinal) + 2)]
             + (terms[3].Contains("draw a card", StringComparison.Ordinal) ? "put a +1/+1 counter on it." : "draw a card."));
     }
 }

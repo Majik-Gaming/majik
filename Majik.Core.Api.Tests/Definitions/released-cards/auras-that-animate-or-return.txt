@@ -1,0 +1,6 @@
+# Auras that turn an artifact into a creature, and Auras that give you back the card they enchanted, now work.
+Demonic Vigor
+Ensoul Artifact
+Mightstone's Animation
+Squee's Embrace
+Zoetic Glyph
