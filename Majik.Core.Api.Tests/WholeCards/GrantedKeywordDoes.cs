@@ -87,11 +87,18 @@ internal static class GrantedKeywordDoes
             case "menace":
             case "fear":
                 var lone = Blocker(keyword == "fear" ? "Hill Giant" : "Grizzly Bears");
-                // Prove the rejected declaration, then play the legal attack without that block.
-                var rejected = new BlockRequest(other, [holder], [lone], game.Services.Effects);
-                rejected.Check(new BlockPlan([new(lone, holder)])).Should().NotBeNull(why);
+                // CR 509.1b: the grant can begin when this creature attacks. Check the hypothetical
+                // block while it is attacking and play the legal declaration with no blocks.
+                string? refusal = null;
+                game.Script(controller).QueuePriorityAt(Majik.Core.StateMachine.StepStateType.DeclareBlockers, _ =>
+                {
+                    var request = new BlockRequest(other, [holder], [lone], game.Services.Effects);
+                    refusal = request.Check(new BlockPlan([new(lone, holder)]));
+                    return PriorityAction.Pass;
+                });
                 var evaded = await Attack(game, holder);
                 evaded.Attacked(holder).Should().BeTrue(why);
+                refusal.Should().NotBeNull(why);
                 evaded.DealtBy(holder, other).Should().BePositive(why);
                 break;
             case "intimidate":

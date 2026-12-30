@@ -19,8 +19,9 @@
       {"$type": "Static", "effect": {
         "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
           {"$type": "HasCardType", "type": "Creature"},
+          "NotTheSource",
           {"$type": "Not", "a": "IsTappedNow"},
-          "ControlledByYou", "NotTheSource"
+          "ControlledByYou"
         ]}},
         "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
           "name": "Hexproof"

@@ -1,4 +1,6 @@
 using Majik.Bot;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.Combat;
 using Majik.Core.Players.Agents;
@@ -7,6 +9,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
@@ -199,6 +202,46 @@ public sealed class StaticStatusInAGameTests
         Assert.Equal(3, bear.GetEffectiveToughness());
         game.Leave(token, ZoneType.Exile);
         Assert.Equal(2, bear.GetEffectiveToughness());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates("The Seriema", 4)]
+    public async Task StationProtectsOnlyOtherTappedLegendaryCreaturesItsControllerControls(int seats)
+    {
+        using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        using var scope = game.Game.EnterScope();
+        var ship = (Permanent)game.Place(game.Alice, "The Seriema");
+        var crew = game.Place(game.Alice, new Creature("Fixture Pilot", "", 1, 2, supertypes: [CardSupertype.Legendary]));
+        ship.Counters.Add(CounterType.Charge, 6);
+        game.SetTurn(game.Alice);
+        var station = Assert.Single(ship.Abilities.OfType<ActivatedAbility>());
+        Assert.True(await game.ActivateAsync(game.Alice, station));
+        Assert.True(crew.IsTapped);
+        Assert.False(crew.HasEffectiveKeyword("Indestructible"));
+        await game.ResolveAsync();
+        Assert.Equal(7, ship.Counters.Count(CounterType.Charge));
+
+        var bystander = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var opponent = (Permanent)game.Place(game.Bob, "Isamaru, Hound of Konda");
+        bystander.Tap();
+        opponent.Tap();
+        ship.Tap();
+        Assert.False(bystander.HasEffectiveKeyword("Indestructible"));
+        Assert.False(opponent.HasEffectiveKeyword("Indestructible"));
+        Assert.False(ship.HasEffectiveKeyword("Indestructible"));
+        Assert.True(crew.HasEffectiveKeyword("Indestructible"));
+
+        var destroy = ResolutionContext.For(game.Bob, null, game.Context(game.Bob), null);
+        await Fx.MoveToGraveyardAsync(crew, destroy);
+        Assert.True(crew.IsPresentOnBattlefield);
+        crew.Untap();
+        Assert.False(crew.HasEffectiveKeyword("Indestructible"));
+        crew.Tap();
+        Assert.True(crew.HasEffectiveKeyword("Indestructible"));
+        game.Leave(ship, ZoneType.Graveyard);
+        Assert.False(crew.HasEffectiveKeyword("Indestructible"));
     }
 
     private static Permanent Build(TestGame game, string name)

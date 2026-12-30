@@ -4,4 +4,4 @@ The Seriema	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics
 The Seriema	1	family:triggered(watched-event;When ~ enters^ search your library for a legendary creature card^ reveal it^ put it into your hand^ then shuffle.)	When The Seriema enters, search your library for a legendary creature card, reveal it, put it into your hand, then shuffle.
 The Seriema	2	family:station()	Station
 The Seriema	3	family:station-symbol(7|5/5|1|family:combat-keyword(flying))	7+ | Flying
-The Seriema	4	family:station-symbol(7|-|0|family:static-bonus(group-clause Other tapped legendary creatures you control have indestructible.))	Other tapped legendary creatures you control have indestructible.
+The Seriema	4	StaticStatusInAGameTests.StationProtectsOnlyOtherTappedLegendaryCreaturesItsControllerControls, family:station-symbol(7|-|0|family:static-bonus(group-clause Other tapped legendary creatures you control have indestructible.))	Other tapped legendary creatures you control have indestructible.

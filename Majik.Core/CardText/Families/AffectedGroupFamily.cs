@@ -376,7 +376,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     /// must not be ("nonland", "nontoken", "nonbasic", "nonwhite", "non-Aura").</summary>
     private static ObjectFilter? SweepModifier(string word)
     {
-        if (word is "tapped" or "untapped") return StaticClause.StatusFilter(word);
+        if (word == "tapped") return StaticClause.StatusFilter(word);
         if (word == "basic") return ObjectFilter.Is(CardSupertype.Basic);
         if (word.StartsWith("non-", StringComparison.Ordinal))
             return SubtypeOf(word["non-".Length..]) is { } subtype ? !ObjectFilter.Is(subtype) : null;
@@ -743,7 +743,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.Not { A: ObjectFilter.WithKeyword k } when sweep: Fill(ref qualifier, "without " + k.Keyword); break;
                 case ObjectFilter.Not { A: ObjectFilter.IsAToken } when sweep && !nontoken: nontoken = true; break;
                 case ObjectFilter.Not n when sweep && n.A is not ObjectFilter.IsAToken && DeniedWord(n.A) is { } denied: Fill(ref mod, denied); break;
-                case ObjectFilter.IsTappedNow or ObjectFilter.Not { A: ObjectFilter.IsTappedNow } when sweep:
+                case ObjectFilter.IsTappedNow when sweep:
                     Fill(ref mod, StaticClause.StatusWord(term)!); break;
                 case ObjectFilter.Or when sweep && listed is null && Alternatives(term).All(a => a is ObjectFilter.HasCardType):
                     listed = [.. Alternatives(term).Select(a => ((ObjectFilter.HasCardType)a).Type)]; break;

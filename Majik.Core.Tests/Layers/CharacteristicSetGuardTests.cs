@@ -240,6 +240,7 @@ public sealed class CharacteristicSetGuardTests
         { "blocking the source", new ObjectFilter.BlocksSource(), (int)CharacteristicSet.None },
         { "commander", new ObjectFilter.IsCommander(), (int)CharacteristicSet.None },
         { "enchanted", ObjectFilter.Enchanted, (int)CharacteristicSet.Subtypes },
+        { "modified", ObjectFilter.Modified, (int)(CharacteristicSet.Subtypes | CharacteristicSet.Controller) },
         { "during your turn", ObjectFilter.DuringYourTurn, (int)(CharacteristicSet.None) },
         { "during turns other than yours", new ObjectFilter.InAnotherTurn(), (int)CharacteristicSet.None },
         { "you own", ObjectFilter.OwnedByYou, (int)(CharacteristicSet.None) },
@@ -291,7 +292,7 @@ public sealed class CharacteristicSetGuardTests
             : filter is ObjectFilter.IsHistoricObject ? Read(Select, probeSubtype: CardSubtype.Saga, probeType: CardType.Artifact)
             : filter == ObjectFilter.PermanentCard ? Read(Select, probeType: CardType.Artifact)
             : filter is ObjectFilter.GraveyardQuantity ? Read(Select, probeInGraveyard: true)
-            : Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached, probeIsExiled: filter is ObjectFilter.ExiledWithIt);
+            : Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached or ObjectFilter.IsModified, probeIsExiled: filter is ObjectFilter.ExiledWithIt);
         // At strength 2, changing only the type cannot reveal a threshold of 3.
         // Test the boundary too, so a noncreature with a retained P/T row is distinguishable.
         if (filter is ObjectFilter.PowerCompared power) observed |= Read(Select, power.Value);
