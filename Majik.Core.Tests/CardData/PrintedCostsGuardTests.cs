@@ -2,9 +2,9 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Game;
 using Majik.Core.Zones;
 using Xunit;
 using Xunit.Abstractions;
@@ -274,7 +274,7 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
             // Unchecked with its reason (#3869).
             if (Unchecked.ContainsKey(e.Name)) continue;
             var composite = PrintedCharacteristics.IsComposite(e);
-            var split = SplitCards.CanGenerateSpellPair(e);
+            var split = SplitSpellPrinting.CanGenerateSpellPair(e);
             var typeLine = e.TypeLine ?? "";
             var diffs = new List<string>();
             // Both types of a split spell pair apply in the library (CR 709.4).

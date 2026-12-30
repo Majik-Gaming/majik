@@ -52,7 +52,7 @@ public static class PrintedLines
             _oracle = card.OracleText;
             _faces = [.. card.Faces];
             _hasFuseKeyword = card.ScryfallKeywords.Contains(SplitCards.FuseKeyword);
-            var fuse = _hasFuseKeyword && SplitCards.IsFuseSpellPair(card);
+            var fuse = _hasFuseKeyword && SplitSpellPrinting.IsFuseSpellPair(card);
 
             var head = string.Join(" ", new[]
             {
@@ -69,7 +69,7 @@ public static class PrintedLines
                 {
                     foreach (var line in LineSplitter.Classify(face.OracleText, IsClass(face.TypeLine), face.Name, lines.Count, this))
                     {
-                        if (fuse && SplitCards.IsFuseMarker(line.Text)) continue;
+                        if (fuse && SplitSpellPrinting.IsFuseMarker(line.Text)) continue;
                         lines.Add(line.Number == lines.Count ? line : line with { Number = lines.Count });
                     }
                 }

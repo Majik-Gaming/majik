@@ -19,7 +19,7 @@ public sealed class FuseKeywordFamily : WholeLineFamily
     protected override IReadOnlyList<string> RequiredWords { get; } = [SplitCards.FuseKeyword];
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
-        printed.Face is null && SplitCards.IsFuseMarker(text) && SplitCards.IsFuseSpellPair(card)
+        printed.Face is null && SplitSpellPrinting.IsFuseMarker(text) && SplitSpellPrinting.IsFuseSpellPair(card)
             ? new(Name, FamilyName) : null;
 
     protected override string? PrintLine(LineReading reading) =>

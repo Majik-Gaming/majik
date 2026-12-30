@@ -103,8 +103,8 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     {
         if (printed.Face is not { } label)
             return card is { Faces.Count: 0, Layout: null or "normal" } && LineText.HasOneFace(card) ? card : null;
-        var split = ReadsOrdinarySplitSpells && Game.SplitCards.IsOrdinarySpellPair(card)
-            || (ReadsOrdinarySplitSpells || ReadsFuseSpellPair) && Game.SplitCards.IsFuseSpellPair(card);
+        var split = ReadsOrdinarySplitSpells && SplitSpellPrinting.IsOrdinarySpellPair(card)
+            || (ReadsOrdinarySplitSpells || ReadsFuseSpellPair) && SplitSpellPrinting.IsFuseSpellPair(card);
         if ((!ReadsPrintedFaces && !split) || card.Faces.Where(f => f.Name == label).Take(2).ToArray() is not [var face])
             return null;
         return split ? LineText.IndividualFace(face)

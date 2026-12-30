@@ -95,7 +95,7 @@ public static class DefinitionGenerator
         ArgumentNullException.ThrowIfNull(row);
         using var cache = LineReadingCache.Enter();
         var adventurer = row is { Layout: "adventure", Faces.Count: 2 };
-        var split = SplitCards.CanGenerateSpellPair(row);
+        var split = SplitSpellPrinting.CanGenerateSpellPair(row);
         if (!adventurer && !split && row.Layout is not ("normal" or "saga" or "class"))
             return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
         if (!adventurer && !split && (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal)))
@@ -107,7 +107,7 @@ public static class DefinitionGenerator
         if (adventurer) families = [.. families.Where(f => f.ReadsFacesAlone)];
         if (split)
         {
-            var fuse = SplitCards.IsFuseSpellPair(row);
+            var fuse = SplitSpellPrinting.IsFuseSpellPair(row);
             families = [.. families.Where(f => f.ReadsOrdinarySplitSpells || fuse && f.ReadsFuseSpellPair)];
         }
         var reasons = new List<string>();
@@ -247,7 +247,7 @@ public static class DefinitionGenerator
             return null;
         }
         var reading = found[0].Reading!;
-        if (found.Count > 1 && (SplitCards.CanGenerateSpellPair(row) || found.Any(r => r.Reading != reading)))
+        if (found.Count > 1 && (SplitSpellPrinting.CanGenerateSpellPair(row) || found.Any(r => r.Reading != reading)))
         {
             reasons.Add($"{number} is read two ways ({string.Join(", ", found.Select(r => r.Family.Name))})");
             return null;

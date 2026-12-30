@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
-using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 
@@ -28,7 +27,7 @@ public sealed class TargetCreatureGetsFamily()
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (printed.Face is not { } name) return ReadLine(text, card);
-        return SplitCards.IsFuseSpellPair(card) && card.Faces.SingleOrDefault(face => face.Name == name) is { } half
+        return SplitSpellPrinting.IsFuseSpellPair(card) && card.Faces.SingleOrDefault(face => face.Name == name) is { } half
             && ReadLine(printed.Text, LineText.IndividualFace(half)) is { } reading
             ? reading with { Rest = name } : null;
     }

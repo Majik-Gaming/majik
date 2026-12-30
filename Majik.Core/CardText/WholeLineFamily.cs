@@ -180,7 +180,7 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
         if (!ReadsInsetFaces || LineText.AdventurerLine(card, printed) is not var (face, own))
         {
             var reading = ReadPrintedLine(printed, card, text);
-            return reading is { Rest: not null } && printed.Face is not null && Game.SplitCards.IsFuseSpellPair(card)
+            return reading is { Rest: not null } && printed.Face is not null && SplitSpellPrinting.IsFuseSpellPair(card)
                 ? reading with { FuseFace = true } : reading;
         }
         return ReadsScope(own) && ReadPrintedLine(own, face, own.Text) is { } read && ClaimsOnInsetFace(read) ? read : null;

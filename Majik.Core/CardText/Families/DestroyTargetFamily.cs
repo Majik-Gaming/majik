@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
-using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -46,7 +45,7 @@ public sealed class DestroyTargetFamily : WholeLineFamily, IAbilitySourceWriter,
         var face = printed.Face;
         if (face is not null)
         {
-            if (!SplitCards.IsFuseSpellPair(card) || card.Faces.SingleOrDefault(f => f.Name == face) is not { } half)
+            if (!SplitSpellPrinting.IsFuseSpellPair(card) || card.Faces.SingleOrDefault(f => f.Name == face) is not { } half)
                 return null;
             card = LineText.IndividualFace(half);
         }

@@ -74,7 +74,7 @@ public sealed class DestroyTargetLinesInAGameTests
     public static bool Plays(CardEntity card, PrintedLine line)
     {
         // A card whose paragraphs make one spell, this destruction first, is played whole (CR 608.2c).
-        if (SplitCards.IsFuseSpellPair(card))
+        if (SplitSpellPrinting.IsFuseSpellPair(card))
             return NamedCardFactory.DeclaredDefinitionOf(card.Name) is { HasFusableSpellFaces: true };
         if (SpellParagraphsInAGameTests.Composes(card.Name)) return true;
 
@@ -102,7 +102,7 @@ public sealed class DestroyTargetLinesInAGameTests
     public async Task EveryDestroyTargetLine_DestroysAPermanentOfAPrintedKind_AndTargetsNoOther(string name)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        if (SplitCards.IsFuseSpellPair(row))
+        if (SplitSpellPrinting.IsFuseSpellPair(row))
         {
             await FusedSplitSpellsInAGameTests.PlayWay(name, CastOptions.SplitLeftId);
             await FusedSplitSpellsInAGameTests.PlayWay(name, CastOptions.SplitRightId);
