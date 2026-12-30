@@ -3,11 +3,11 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Tokens;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.StateMachine;
 using Majik.Core.Players;
-using Majik.Core.Zones;
+using Majik.Core.Players.Agents;
 using Majik.TestSupport;
 using Xunit;
 
@@ -38,22 +38,27 @@ public sealed class WildwoodMentorTests
         var power = mentor.GetEffectivePower();
         mentor.ClearSummoningSickness();
         ally.ClearSummoningSickness();
-        game.SetTurn(game.Alice, StepStateType.DeclareAttackers);
+        game.Script(game.Alice).QueueAttackers(new CombatPlan(
+            [new AttackerDeclaration(mentor, game.Bob), new AttackerDeclaration(ally, game.Bob)]));
         game.Script(game.Alice).QueueTargets([ally]);
-        using (game.Game.EnterScope())
+        game.Script(game.Bob).QueueBlockers(BlockPlan.None);
+        (int Power, int Toughness)? allyAtEnd = null;
+        (int Power, int Toughness)? mentorAtEnd = null;
+        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
         {
-            LiveAttack.Declare(game.Alice, game.Bob, mentor, ally);
-            game.Services.EventBus.Publish(new CreatureAttacksEvent(mentor, game.Bob));
-        }
-        await game.ResolveAsync();
+            if (step.StepType != StepStateType.End) return;
+            allyAtEnd = (ally.GetEffectivePower(), ally.GetEffectiveToughness());
+            mentorAtEnd = (mentor.GetEffectivePower(), mentor.GetEffectiveToughness());
+        });
+        await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 1);
+
         var offer = Assert.Single(game.Script(game.Alice).TargetRequestsSeen);
         Assert.Equal((1, 1), (offer.MinTargets, offer.MaxTargets));
         Assert.Same(ally, Assert.Single(offer.LegalCandidates));
         Assert.DoesNotContain(mentor, offer.LegalCandidates);
         Assert.DoesNotContain(bystander, offer.LegalCandidates);
-        Assert.Equal((2 + power, 2 + power), (ally.GetEffectivePower(), ally.GetEffectiveToughness()));
-        Assert.Equal((3, 6), (mentor.GetEffectivePower(), mentor.GetEffectiveToughness()));
-        await game.BeginStepAsync(StepStateType.Cleanup);
+        Assert.Equal((2 + power, 2 + power), allyAtEnd);
+        Assert.Equal((3, 6), mentorAtEnd);
         Assert.Equal((2, 2), (ally.GetEffectivePower(), ally.GetEffectiveToughness()));
 
         async Task MakeToken(Player owner)
