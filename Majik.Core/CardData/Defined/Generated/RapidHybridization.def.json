@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RapidHybridization", "name": "Rapid Hybridization",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}, "cantBeRegenerated": true},
+        "rider": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+          "colors": ["Green"], "subtypes": ["Frog", "Lizard"], "keywords": []
+        },
+        "noun": "Creature"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <item>Type line: Sorcery; colors: W</item>
 /// </list>
 ///
-/// Same exile-target-removal shape as <see cref="SwordsToPlowsharesFactory"/>
+/// Same exile-target-removal shape as Swords to Plowshares
 /// (a 1..1 target request whose effect routes the chosen permanent to exile),
 /// but with a broadened target predicate like
 /// <see cref="WarpingWailFactory"/>'s modal exile: the legal target is any
@@ -66,7 +66,7 @@ public static class ExorciseFactory
     /// Construct Exorcise as a Sorcery card with owner / controller wired.
     /// The exile-target body is built on demand via
     /// <see cref="BuildDefinition"/> (mirrors
-    /// <see cref="SwordsToPlowsharesFactory"/>). The base shape (name, Sorcery,
+    /// Swords to Plowshares). The base shape (name, Sorcery,
     /// {1}{W}, white) is materialised from the embedded JSON definition.
     /// </summary>
     public static Sorcery Create(Player owner)

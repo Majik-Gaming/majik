@@ -172,7 +172,7 @@ public static class SettleTheWreckageFactory
     /// <paramref name="count"/> basic-land tutors. Picks via repeated
     /// <see cref="IPlayerAgent.ChooseLibraryPickAsync"/>; returning
     /// <c>null</c> declines the remainder (CR 701.19a — "may search").
-    /// Mirrors <see cref="PathToExileFactory"/>'s tutor helper, lifted
+    /// Mirrors Path to Exile's tutor helper, lifted
     /// to multiple picks. Each picked basic goes to the battlefield
     /// tapped; the library is shuffled once at the end (CR 701.20a).
     /// </summary>

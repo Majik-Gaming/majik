@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "LastBreath", "name": "Last Breath",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "GainLife", "amount": 4}
+      },
+      "targets": [{
+        "description": "target creature with power 2 or less",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 2, "atLeast": false}
+        ]}}
+      }]
+    }
+  }]}
+}

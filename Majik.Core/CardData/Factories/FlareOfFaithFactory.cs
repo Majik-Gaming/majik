@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 /// Mirrors the BlossomingDefense spell's pump + keyword-grant resolve
 /// shape; the Human conditional swaps Hexproof-for-Indestructible and bumps the
 /// pump magnitude. Belongs to the MH3 "Flare" cycle alongside
-/// <see cref="FlareOfDenialFactory"/>, though Flare of Faith carries no
+/// Flare of Denial, though Flare of Faith carries no
 /// alternative cost.
 /// </summary>
 [CardName("Flare of Faith")]

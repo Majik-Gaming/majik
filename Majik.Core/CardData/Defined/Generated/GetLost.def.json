@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "GetLost", "name": "Get Lost",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "CreatePredefinedTokens", "count": 2, "token": "Map"}
+      },
+      "targets": [{
+        "description": "target creature, enchantment, or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Enchantment"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }
+  }]}
+}

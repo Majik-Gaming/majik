@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ensnare	hash	a903856700404e48	
+Ensnare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Ensnare	1	family:alternative-cast-price(You may return two Islands you control to their owner's hand rather than pay this spell's mana cost.)	You may return two Islands you control to their owner's hand rather than pay this spell's mana cost.
+Ensnare	2	family:spell-instruction(tap-group;tap all creatures)	Tap all creatures.

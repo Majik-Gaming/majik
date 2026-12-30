@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Card identity (Artifact, mana cost {1}, owner / controller wiring).
 /// - <b>{1}, {T}, Sacrifice this: Add one mana of any color. Draw a card</b>
 ///   — five <see cref="ManaAbility"/> instances (one per WUBRG), same modal
-///   fan-out as <see cref="ChromaticStarFactory"/> / <see cref="LotusPetalFactory"/>.
+///   fan-out as <see cref="ChromaticStarFactory"/> / Lotus Petal.
 ///   Each uses the (source, controller, manaGenerated, canActivateCheck,
 ///   additionalCostPayer) overload:
 ///     - <see cref="ManaAbility"/> checks and pays the controller's {1}.

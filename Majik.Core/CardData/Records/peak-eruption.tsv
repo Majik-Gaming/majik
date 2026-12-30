@@ -1,0 +1,4 @@
+card	line	proved by	text
+Peak Eruption	hash	bafbbb10d7cceb32	
+Peak Eruption	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Peak Eruption	1	family:target-controller-spell(damage;destroy target Mountain. Peak Eruption deals 3 damage to that land's controller)	Destroy target Mountain. Peak Eruption deals 3 damage to that land's controller.

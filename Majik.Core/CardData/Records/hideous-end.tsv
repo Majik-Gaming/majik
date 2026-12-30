@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hideous End	hash	439b4a711534e46c	
+Hideous End	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Instant
+Hideous End	1	family:target-controller-spell(loses-life;destroy target nonblack creature. Its controller loses 2 life)	Destroy target nonblack creature. Its controller loses 2 life.

@@ -98,7 +98,7 @@ public static class SimianSpiritGuideFactory
     /// controller moves the card from their hand to its owner's exile
     /// zone. Idempotent — defensively no-ops if the card has already left
     /// the hand (shouldn't happen given the canActivateCheck gate).
-    /// Mirrors <see cref="LotusPetalFactory"/>'s inline-cost closure.
+    /// Mirrors Lotus Petal's inline-cost closure.
     /// </summary>
     private static void ExileFromHand(Permanent guide)
     {

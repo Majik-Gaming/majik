@@ -184,7 +184,14 @@ internal static class EngineTargetRanking
                 : TurnChangePolicy.WeakensAnEnemyInCombat(effect, c, self)) return score + 1000;
             if (request is not null && TurnChangePolicy.ServesNow(request, c, ctx, observed)) return score + 1000;
             return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;
-        });
+        })
+        // Lands and tokens have mana value 0 (CR 202.3a), so both sides' score alike: a removal takes an opponent's.
+        .ThenByDescending(c => !preferSelf && intent.HasAny(BotIntent.Removal) && !ReferenceEquals(self, c switch
+        {
+            ICard card => card.Controller,
+            Player player => player,
+            _ => null,
+        }));
     }
 
     private static int Score(object candidate, Player self, Player? opponent, bool preferSelf, string label, BotIntent intent = BotIntent.None)

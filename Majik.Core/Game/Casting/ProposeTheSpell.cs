@@ -157,12 +157,6 @@ internal sealed class ProposeTheSpell : ICastStage
             return $"Cannot use alternative cost {alternativeCost.Description} for {card.Name}";
         }
 
-        // CR 118.9 — "If it's not your turn …" (the Force cycle).
-        if (alternativeCost is PitchAlternativeCost pitch && !pitch.IsLegalInContext(ctx.ActivePlayer))
-        {
-            return $"Cannot cast {card.Name} via pitch: it is the caster's own turn (CR 118.9 timing gate).";
-        }
-
         // CR 118.9 — a printed alternative cost's own turn condition.
         if (alternativeCost is PrintedAlternativeCost printed && !printed.IsLegalOnTurnOf(ctx.ActivePlayer, caster))
         {

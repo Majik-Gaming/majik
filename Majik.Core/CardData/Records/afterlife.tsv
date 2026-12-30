@@ -1,0 +1,4 @@
+card	line	proved by	text
+Afterlife	hash	3f5e1b21fdda9bc6	
+Afterlife	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Afterlife	1	family:target-controller-spell(creature-tokens;destroy target creature. It can't be regenerated. Its controller creates a 1/1 white Spirit creature token with flying)	Destroy target creature. It can't be regenerated. Its controller creates a 1/1 white Spirit creature token with flying.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dark Triumph	hash	6083c596783d1ea0	
+Dark Triumph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Instant
+Dark Triumph	1	family:alternative-cast-price(If you control a Swamp^ you may sacrifice a creature rather than pay this spell's mana cost.)	If you control a Swamp, you may sacrifice a creature rather than pay this spell's mana cost.
+Dark Triumph	2	family:pump-until-end-of-turn(spell-team;2;0)	Creatures you control get +2/+0 until end of turn.

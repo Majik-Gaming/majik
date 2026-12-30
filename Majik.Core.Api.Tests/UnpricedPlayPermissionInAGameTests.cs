@@ -13,7 +13,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests;
 
-[OwnCardRows("which price each card offers and takes in hand and under a play permission")]
+[OwnCardRows("which printed price or face a play permission offers, which playing each card's lines does not show")]
 public sealed partial class UnpricedPlayPermissionInAGameTests
 {
     private const string Dragon = SecondEffectAuditTests.Dragon;

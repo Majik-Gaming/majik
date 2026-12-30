@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+target-controller-spell	creature-tokens	Baseline	passed	TargetControllerSpellProofTests.Baseline_EveryReadingPaysTheTargetsController	-
+target-controller-spell	creature-tokens	ControlChange	passed	TargetControllerSpellProofTests.ControlChange_EveryCard_TheControllerIsPaidNotTheOwner	-
+target-controller-spell	creature-tokens	LastKnownInformation	passed	TargetControllerSpellProofTests.LastKnownInformation_EveryCard_CounteredAndBlinked	-
+target-controller-spell	creature-tokens	ThreeSeats	passed	TargetControllerSpellProofTests.ThreeSeats_EveryCard	-
+target-controller-spell	creature-tokens	Replacement	passed	TargetControllerSpellProofTests.Replacement_RestInPeaceExilesIt_AndItsControllerIsStillPaid	-
+target-controller-spell	creature-tokens	Copy	passed	TargetControllerSpellProofTests.Copy_EveryCard_EachTargetsControllerIsPaid	-

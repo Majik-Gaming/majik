@@ -37,9 +37,23 @@ public class CardDefVocabularyParityTests
     private static string AbilityDigest(ICard card) =>
         SnapshotSummary.Build(card)["abilities"]!.ToJsonString(SnapshotSummary.Options);
 
+    private const string CounterGun = "counter-gun-fixture";
+
+    // {4}: a +1/+1 counter; remove one: 1 damage. A fixture, so no shipped card has to stay on this route.
+    private const string CounterGunJson = """
+        { "name": "Zz Counter Gun", "types": ["Creature", "Artifact"], "manaCost": "{X}{X}", "power": 0, "toughness": 0,
+          "abilities": [
+            { "kind": "activated", "costs": [ { "type": "mana", "amount": "4" } ],
+              "effects": [ { "type": "put_counter", "counter": "+1/+1", "amount": 1, "target": "self" } ] },
+            { "kind": "activated", "costs": [ { "type": "remove_counter", "counter": "+1/+1", "amount": 1, "from": "self" } ],
+              "effects": [ { "type": "deal_damage", "amount": 1, "target": "any" } ] } ] }
+        """;
+
     private static ICard BuildJson(string slug)
     {
-        var def = CardDefinitionLoader.FromEmbeddedResource(slug);
+        var def = slug == CounterGun
+            ? CardDefinitionLoader.FromJson(CounterGunJson)
+            : CardDefinitionLoader.FromEmbeddedResource(slug);
         return CardDefinitionFactory.Build(def, Alice);
     }
 
@@ -50,11 +64,11 @@ public class CardDefVocabularyParityTests
     // ------------------------------------------------------------------
 
     [Theory]
-    // Walking Ballista: {4}=>put_counter (ManaCostCost) +
+    // Counter gun: {4}=>put_counter (ManaCostCost) +
     //   remove_counter=>deal_damage (RemovePlusOnePlusOneCounterCost). The
     //   damage verb is real (PLAN 01 Slice F) but still materializes to an
     //   Effect closure, so the shape digest is unchanged.
-    [InlineData("walking-ballista",
+    [InlineData(CounterGun,
         "act:ManaCostCost=>Effect", "act:RemovePlusOnePlusOneCounterCost=>Effect")]
     // Boseiju: {1}{G}, Discard self => destroy target (real, Slice F).
     [InlineData("boseiju",
@@ -102,12 +116,12 @@ public class CardDefVocabularyParityTests
     }
 
     [Fact]
-    public void WalkingBallista_FullDigest_Unchanged()
+    public void CounterGun_FullDigest_Unchanged()
     {
         // Full ability digest pin — guards the exact cost+effect concrete
         // types across both activated abilities at once. Both the mana cost
         // ({4}) and the counter-removal cost route through Costs.* now.
-        var card = BuildJson("walking-ballista");
+        var card = BuildJson(CounterGun);
         var digest = AbilityDigest(card);
 
         digest.Should().Contain("ManaCostCost");
