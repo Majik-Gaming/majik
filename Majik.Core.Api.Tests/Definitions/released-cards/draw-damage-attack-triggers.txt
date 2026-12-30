@@ -1,4 +1,4 @@
-# Cards that trigger when players draw or cycle, when a creature is exerted, or when they ask you to draw then discard now work.
+# Cards that act when players draw or cycle, when a creature is exerted, that draw then discard, or that untap your lands now work.
 Ahn-Crop Crasher
 Champion of Rhonas
 Daring Saboteur
@@ -32,4 +32,5 @@ Transplant Theorist
 Unstoppable Plan
 Village Bell-Ringer
 Warped Researcher
+Wilderness Reclamation
 Windrider Wizard
