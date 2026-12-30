@@ -641,7 +641,7 @@ public static class TargetCollection
                 SourceObject = who.SourceObject,
                 SourceIsSpell = who.SourceIsSpell,
             };
-        if (prompt.Effect is Definitions.EffectDef.AttachSource && who.Source is Permanent attachment
+        if ((prompt.IsEquipTarget || prompt.Effect is Definitions.EffectDef.AttachSource) && who.Source is Permanent attachment
             && (who.SourceObject is null || who.SourceObject == attachment.Ref))
             prompt = new Players.Agents.BotPolicies.AttachmentTargetRequest(prompt, attachment);
         else if (prompt.Effect is Definitions.EffectDef.WhereX

@@ -27,9 +27,12 @@ internal sealed class AttachSourceInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var target = MakeBearer(game, you, "creature");
-        game.Script(you).QueueTargets([target]);
-        return count => Assert.Same(count == 0 ? null : target, source.AttachedTo);
+        var (target, check) = WatchTargets(game, you, words[(words.LastIndexOf(" to ", StringComparison.Ordinal) + 4)..]);
+        return count =>
+        {
+            if (count > 0) check();
+            Assert.Same(count == 0 ? null : target, source.AttachedTo);
+        };
     }
 
     internal static async Task<bool?> Asked(CardEntity card, string line)
@@ -86,8 +89,7 @@ internal sealed class AttachSourceInstructionGame : TriggerInstructionGame
         var head = words[..words.IndexOf(", ", StringComparison.Ordinal)];
         var actor = head.Contains("an opponent controls", StringComparison.Ordinal)
             ? game.Players.Last(seat => seat != you) : you;
-        var target = targeted ? MakeBearer(game, you, destination) : null;
-        if (target is not null) game.Script(you).QueueTargets([target]);
+        (Permanent? target, Action? check) = targeted ? WatchTargets(game, you, destination) : (null, null);
         if (frame.Optional || frame.Effect is EffectDef.MayPay) game.Script(you).QueueYesNo(true);
         if (frame.Effect is EffectDef.MayPay) game.Place(you, "Forest");
 
@@ -130,8 +132,32 @@ internal sealed class AttachSourceInstructionGame : TriggerInstructionGame
         }
         if (sourceLeaves && source.IsPresentOnBattlefield) game.Leave(source, ZoneType.Exile);
         await game.ResolveAsync();
+        if (!sourceLeaves) check?.Invoke();
         Assert.Same(sourceLeaves ? null : target, source.AttachedTo);
         if (!sourceLeaves) Assert.Contains(source, target!.Attachments);
+    }
+
+    private static (Permanent Target, Action Check) WatchTargets(TestGame game, Player you, string destination)
+    {
+        var target = MakeBearer(game, you, destination);
+        var opponent = MakeBearer(game, game.Players.First(seat => seat != you), destination);
+        var excludedKind = destination.Contains("non-Human", StringComparison.Ordinal) ? MakeBearer(game, you, "Human")
+            : destination.Contains("Dwarf", StringComparison.Ordinal) || destination.Contains("Knight", StringComparison.Ordinal)
+                || destination.Contains("legendary", StringComparison.Ordinal) ? MakeBearer(game, you, "creature") : null;
+        IReadOnlyList<object>? offered = null;
+        game.Script(you).QueueTargetChoice(request =>
+        {
+            offered = request.LegalCandidates;
+            return offered.Contains(target) ? [target] : offered.Take(request.MinTargets).ToArray();
+        });
+        return (target, () =>
+        {
+            Assert.NotNull(offered);
+            Assert.Contains(target, offered);
+            if (destination.Contains("you control", StringComparison.Ordinal)) Assert.DoesNotContain(opponent, offered);
+            else Assert.Contains(opponent, offered);
+            if (excludedKind is not null) Assert.DoesNotContain(excludedKind, offered);
+        });
     }
 
     private static Permanent MakeBearer(TestGame game, Player player, string words, bool enters = false)

@@ -1,10 +1,16 @@
 using Majik.Bot;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -13,6 +19,10 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class AttachSourceBotsInAGameTests
 {
+    private static IPlayerAgent Bot(TestGame game, bool desktop) => desktop
+        ? new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 37, Strategy: "heuristic"))
+        : new HeuristicBotAgent();
+
     [Theory]
     [InlineData(false, "Forest")]
     [InlineData(false, "Naturalize")]
@@ -21,9 +31,7 @@ public sealed class AttachSourceBotsInAGameTests
     public async Task TheBotChoosesTheStrongerBearerAndDeclinesADowngrade(bool desktop, string hidden)
     {
         using var game = TableWithAttachments();
-        game.SetAgent(game.Alice, desktop
-            ? new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 37, Strategy: "heuristic"))
-            : new HeuristicBotAgent());
+        game.SetAgent(game.Alice, Bot(game, desktop));
         game.Place(game.Bob, hidden, ZoneType.Hand);
 
         var small = (Permanent)game.Place(game.Alice, "Grizzly Bears");
@@ -42,6 +50,100 @@ public sealed class AttachSourceBotsInAGameTests
         Assert.Same(large, blade.AttachedTo);
         Assert.Equal(stamp, blade.Timestamp);
         Assert.Empty(entrant.Attachments);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AWeakeningAuraGoesToTheMoreThreateningOpponentCreature(bool desktop)
+    {
+        using var game = new TestGame();
+        game.SetAgent(game.Alice, Bot(game, desktop));
+        var aura = (Permanent)DefinitionBuild.Build(CardDefinition.Enchantment("Fixture Weakening Aura", "")
+            .WithSubtype(CardSubtype.Aura).WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+            .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo,
+                new LayerPart.PtModify(PtFormula.Of(-1, -1)))))
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.APlayer, ObjectFilter.Is(CardType.Creature)),
+                new EffectDef.AttachSource("this Aura", new Affected.TriggeringPermanent("it"))) { Optional = true })
+            .Build(), game.Alice);
+        var weak = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Place(game.Alice, aura);
+        aura.AttachTo(weak);
+
+        var strong = (Permanent)await game.EnterAsync(game.Bob, "Craw Wurm");
+        await game.ResolveAsync();
+        Assert.Same(strong, aura.AttachedTo);
+        Assert.Equal(5, strong.GetEffectivePower());
+
+        await game.EnterAsync(game.Alice, "Colossal Dreadmaw");
+        await game.EnterAsync(game.Bob, "Grizzly Bears");
+        await game.ResolveAsync();
+        Assert.Same(strong, aura.AttachedTo);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task EquipAndItsTriggerAgreeOnTheBearerAcrossTurns(bool desktop, bool mandatory)
+    {
+        using var game = new TestGame();
+        game.SetAgent(game.Alice, Bot(game, desktop));
+        var original = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var equipment = (Permanent)game.Place(game.Alice, mandatory ? "Ronin Warclub" : "Stormrider Rig");
+        equipment.AttachTo(original);
+        var spends = game.Record<AbilityActivatedEvent>();
+        game.SetTurn(game.Bob, turn: 2);
+
+        var weak = (Permanent)await game.EnterAsync(game.Alice, "Grizzly Bears");
+        await game.ResolveAsync();
+        Assert.Same(mandatory ? weak : original, equipment.AttachedTo);
+        Assert.Empty(spends);
+
+        game.SetTurn(game.Alice, turn: 3);
+        game.AddMana(game.Alice, "10");
+        await game.ResolveAsync();
+        Assert.Same(original, equipment.AttachedTo);
+        Assert.Equal(mandatory ? 1 : 0, spends.Count);
+
+        game.SetTurn(game.Bob, turn: 4);
+        var strong = (Permanent)await game.EnterAsync(game.Alice, "Craw Wurm");
+        await game.ResolveAsync();
+        Assert.Same(strong, equipment.AttachedTo);
+
+        game.SetTurn(game.Alice, turn: 5);
+        game.AddMana(game.Alice, "10");
+        await game.ResolveAsync();
+        Assert.Same(strong, equipment.AttachedTo);
+        Assert.Equal(mandatory ? 1 : 0, spends.Count);
+
+        if (mandatory) return;
+        var equal = (Permanent)await game.EnterAsync(game.Alice, "Craw Wurm");
+        equal.HasSummoningSickness = strong.HasSummoningSickness;
+        await game.ResolveAsync();
+        Assert.Same(strong, equipment.AttachedTo);
+        Assert.Empty(spends);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsDeclineToGiveTheOpponentAnAttachment(bool desktop)
+    {
+        using var game = new TestGame();
+        game.SetAgent(game.Alice, Bot(game, desktop));
+        game.SetTurn(game.Bob);
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var attachments = new[] { "Cloak and Dagger", "Obsidian Battle-Axe", "Shielded by Faith" }
+            .Select(name => (Permanent)game.Place(game.Alice, name)).ToArray();
+        foreach (var attachment in attachments) attachment.AttachTo(host);
+
+        var entrant = (Permanent)await game.EnterAsync(game.Bob, "Universal Automaton");
+        await game.ResolveAsync();
+
+        Assert.Empty(entrant.Attachments);
+        Assert.All(attachments, attachment => Assert.Same(host, attachment.AttachedTo));
     }
 
     [Fact]

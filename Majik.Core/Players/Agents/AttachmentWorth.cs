@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
@@ -13,7 +14,24 @@ internal static class AttachmentWorth
     {
         if (!AttachmentMove.CanAttach(source, bearer)) return int.MinValue;
         if (source.AttachedTo == bearer) return 0;
-        return Host(game, you, bearer) - Host(game, you, source.AttachedTo);
+        var polarity = CurrentCharacteristics.HasSubtype(source, CardSubtype.Aura)
+            && TargetEffect.PermanentAuraPolarity(source) == TargetPolarity.Harmful ? -1 : 1;
+        return polarity * (Host(game, you, bearer) - Host(game, you, source.AttachedTo));
+    }
+
+    internal static (Permanent? Bearer, int Gain) Best(GameContext game, Player you, Permanent source,
+        IReadOnlyList<object> candidates)
+    {
+        Permanent? best = null;
+        var gain = int.MinValue;
+        foreach (var candidate in candidates)
+        {
+            if (candidate is not Permanent bearer) continue;
+            var score = Move(game, you, source, bearer);
+            if (score <= gain) continue;
+            (best, gain) = (bearer, score);
+        }
+        return (best, gain);
     }
 
     internal static int? AtResolution(EffectDef effect, EffectContext context, Player you) =>

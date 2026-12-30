@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -21,6 +22,19 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class AttachSourceInAGameTests
 {
+    [Fact]
+    public async Task CelebrationRejectsTheWrongControllersTargetsWithoutAnIllegalAnswer()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("Bespoke Battlegarb")!;
+        var reading = Assert.Single(PrintedLines.Of(card).Select(line => new TriggeredLineFamily().Read(card, line))
+            .OfType<LineReading>().Where(line => line.Parameters.Contains("Celebration", StringComparison.Ordinal)));
+        var runner = ProofRunner.For(new TriggeredLineProof());
+        await runner.Baseline(reading);
+        var mutant = Assert.Single(runner.Mutations(reading).OfType<LineReading>().Where(line =>
+            line.Parameters.Contains("target creature an opponent controls", StringComparison.Ordinal)));
+        Assert.True(await runner.Kills(reading, mutant));
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
@@ -89,6 +103,101 @@ public sealed class AttachSourceInAGameTests
         Assert.Same(foe, axe.AttachedTo);
         Assert.Same(game.Alice, axe.Controller);
         Assert.Same(game.Bob, foe.Controller);
+    }
+
+    [Fact]
+    public async Task OpposingEntrantsCanWearTheBonusesAndEquipCanBringTheGearBack()
+    {
+        using var game = new TestGame();
+        var old = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var cloak = (Permanent)game.Place(game.Alice, "Cloak and Dagger");
+        var axe = (Permanent)game.Place(game.Alice, "Obsidian Battle-Axe");
+        var faith = (Permanent)game.Place(game.Alice, "Shielded by Faith");
+        faith.AttachTo(old);
+        for (var i = 0; i < 3; i++) game.Script(game.Alice).QueueYesNo(true);
+        var entrant = (Permanent)await game.EnterAsync(game.Bob, "Universal Automaton");
+        await game.ResolveAsync();
+
+        Assert.Equal(5, entrant.GetEffectivePower());
+        Assert.True(CombatAbilities.HasIndestructible(entrant));
+        Assert.All(new[] { cloak, axe, faith }, attachment =>
+        {
+            Assert.Same(entrant, attachment.AttachedTo);
+            Assert.Same(game.Alice, attachment.Controller);
+        });
+
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "6");
+        foreach (var equipment in new[] { cloak, axe })
+        {
+            Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(equipment.Abilities.OfType<EquipActivatedAbility>()), old));
+            await game.ResolveAsync();
+            Assert.Same(old, equipment.AttachedTo);
+        }
+        Assert.Equal(1, entrant.GetEffectivePower());
+        Assert.Equal(6, old.GetEffectivePower());
+        Assert.Same(faith, Assert.Single(entrant.Attachments));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AttachmentsFollowTheirOwnerAndLoseABearerWhoLeaves(bool attachmentOwnerLeaves)
+    {
+        using var floor = TestGame.AtLeastSeats(4);
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var owner = attachmentOwnerLeaves ? game.Carol : game.Alice;
+        var equipment = (Permanent)game.Place(owner, "Obsidian Battle-Axe");
+        var aura = (Permanent)game.Place(owner, "Shielded by Faith");
+        equipment.ChangeController(game.Alice);
+        aura.ChangeController(game.Alice);
+        equipment.AttachTo(host);
+        aura.AttachTo(host);
+        Assert.Equal(4, host.GetEffectivePower());
+        Assert.True(CombatAbilities.HasIndestructible(host));
+
+        var concession = game.Game.ConcedeWhenNextChecked(attachmentOwnerLeaves ? owner : game.Bob);
+        await game.ResolveAsync();
+        await concession.WaitAsync(HangGuard.Bound);
+
+        if (attachmentOwnerLeaves)
+        {
+            Assert.False(equipment.IsPresentOnBattlefield);
+            Assert.False(aura.IsPresentOnBattlefield);
+            Assert.Empty(host.Attachments);
+            Assert.Equal(2, host.GetEffectivePower());
+            Assert.False(CombatAbilities.HasIndestructible(host));
+        }
+        else
+        {
+            Assert.False(host.IsPresentOnBattlefield);
+            Assert.True(equipment.IsPresentOnBattlefield);
+            Assert.Null(equipment.AttachedTo);
+            Assert.Contains(aura, game.Alice.Zones.Graveyard.CardsView);
+        }
+    }
+
+    [Fact]
+    public async Task AStackedTriggerCannotAttachToAnEntrantWhoseOwnerLeaves()
+    {
+        using var floor = TestGame.AtLeastSeats(4);
+        using var game = new TestGame();
+        var old = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var equipment = (Permanent)game.Place(game.Alice, "Obsidian Battle-Axe");
+        equipment.AttachTo(old);
+        var entrant = (Permanent)game.Place(game.Carol, "Universal Automaton", ZoneType.Hand);
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(entrant, ZoneType.Hand, ZoneType.Battlefield, game.Bob);
+        Assert.True(await StackWaiting(game));
+        game.Script(game.Alice).QueueYesNo(true);
+
+        var departure = game.Game.ConcedeWhenNextChecked(game.Carol);
+        await game.ResolveAsync();
+        await departure.WaitAsync(HangGuard.Bound);
+
+        Assert.False(entrant.IsPresentOnBattlefield);
+        Assert.Same(old, equipment.AttachedTo);
+        Assert.Empty(game.Script(game.Alice).YesNoAsked);
     }
 
     [Fact]
