@@ -34,7 +34,9 @@ public sealed class PumpActivationProof : WholeLineProof<PumpActivationFamily>
     {
         Name = node.Self ?? Fixture,
         TypeLine = "Artifact Enchantment Land Creature — Aura",
-        OracleText = Family.TryRender(node),
+        // CR 607.2d: "the chosen creature" is read only on a card that chooses one.
+        OracleText = Family.TryRender(node) is { } line && PartitionOf(node) == PumpActivationFamily.Chosen
+            ? $"As this creature enters, choose another creature you control.\n{line}" : Family.TryRender(node),
     };
 
     public override void Arrange(LineReading node, Scene scene) => scene.Facts[Original] = node;
@@ -45,7 +47,19 @@ public sealed class PumpActivationProof : WholeLineProof<PumpActivationFamily>
         var printed = PumpActivationFamily.From((LineReading)scene.Facts[Original]!)!;
         var builder = SourceOf(Host((LineReading)scene.Facts[Original]!), printed);
         if (!omitLine) builder.WithAbility(PumpActivationFamily.From(node)!);
-        var source = (Permanent)game.Place(you, (Permanent)DefinitionBuild.Build(builder.Build(), you));
+        // A source that chooses a creature as it enters meets the board first (CR 614.12).
+        var chooses = TurnChangeRows.Of(printed.Effect)?.Who is Affected.Linked;
+        Permanent? chosen = null;
+        if (chooses)
+        {
+            builder.WithAbility(AffectedLinkedFamily.Setter);
+            PumpBoard.Set(game, you, game.Bob);
+            chosen = PumpBoard.ScriptChoice(game, you);
+        }
+
+        var built = (Permanent)DefinitionBuild.Build(builder.Build(), you);
+        // Only a real move onto the battlefield asks an as-enters choice.
+        var source = chooses ? game.Enter(you, built) : (Permanent)game.Place(you, built);
         // No fixed change to read off the definition: the amounts are read from the printed words.
         if (TurnChangeRows.Of(printed.Effect) is null)
         {
@@ -56,9 +70,9 @@ public sealed class PumpActivationProof : WholeLineProof<PumpActivationFamily>
                 parameters[(parameters.IndexOf(';') + 1)..]);
             return;
         }
-        PumpBoard.Set(game, you, game.Bob);
+        if (!chooses) PumpBoard.Set(game, you, game.Bob);
 
-        var run = new PumpGame(game, you, source, printed);
+        var run = new PumpGame(game, you, source, printed, chosen);
         run.PreparePayment();
         if (source.Abilities.OfType<ActivatedAbility>().SingleOrDefault() is { } ability) await run.ActivateAsync(ability);
         scene.Facts["run"] = run;
@@ -104,7 +118,7 @@ public sealed class PumpActivationProof : WholeLineProof<PumpActivationFamily>
 }
 
 /// <summary>One activation of one printed frame: the board before, what the frame says will change, and the board after.</summary>
-internal sealed class PumpGame(TestGame game, Player you, Permanent source, ActivatedAbilityDef frame)
+internal sealed class PumpGame(TestGame game, Player you, Permanent source, ActivatedAbilityDef frame, Permanent? entryChoice = null)
 {
     private sealed record Seen(int Power, int Toughness, string Keywords, ZoneType Zone);
 
@@ -193,6 +207,7 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
     private Permanent[] Affected()
     {
         if (Change.Who is Definitions.Affected.ThisObject) return source.Zone == ZoneType.Battlefield ? [source] : [];
+        if (Change.Who is Definitions.Affected.Linked) return entryChoice is null ? [] : [entryChoice];
         if (Change.Who is Definitions.Affected.Each each) return [.. _atStack.Keys.Where(p => Picks(each.Filter, p))];
         return game.Services.Stack.Count == 0 ? [] : [.. ((ActivatedAbility)game.Services.Stack.Top!).ChosenTargets.SelectMany(t => t).OfType<Permanent>()];
     }
@@ -253,5 +268,13 @@ internal static class PumpBoard
         CountersService.Add(mine[0], CounterType.PlusOnePlusOne, 1);
         CountersService.Add(mine[6], CounterType.PlusOnePlusOne, 1);
         TokenFactory.CreateCopies(mine[0], you, zones: game.Services.Zones);
+    }
+
+    /// <summary>The next entry choice of <paramref name="player"/> takes their Hill Giant, which is returned.</summary>
+    internal static Permanent ScriptChoice(TestGame game, Player player)
+    {
+        var giant = player.Zones.Battlefield.CardsView.OfType<Permanent>().First(p => p.Name == "Hill Giant");
+        game.Script(player).QueueChoice(_ => [giant]);
+        return giant;
     }
 }

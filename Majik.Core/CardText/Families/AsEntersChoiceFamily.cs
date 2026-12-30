@@ -26,8 +26,6 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
     private static readonly AsEntersChoiceDef Color = AsEntersChoiceDef.OfColor();
     private static readonly AsEntersChoiceDef Type = new();
     private static readonly AsEntersChoiceDef HurtType = new() { AgainstOpponents = true };
-    private static readonly AsEntersChoiceDef Creature = new(ChoiceSlot.Creature,
-        ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl & ObjectFilter.Other, "Choose another creature you control.");
 
     public AsEntersChoiceFamily() : base(FamilyName, "CR 105.4", "CR 205.2a", "CR 205.3m", "CR 607.2d", "CR 614.1c", "CR 614.12") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=353010826" };
@@ -81,7 +79,7 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
     {
         ColorWords => Seq.Of<AbilityDef>(Color),
         CreatureTypeWords => Seq.Of<AbilityDef>(Type),
-        CreatureWords => Seq.Of<AbilityDef>(Creature),
+        CreatureWords => Seq.Of<AbilityDef>(AffectedLinkedFamily.Setter),
         CardTypeWords => Seq.Of<AbilityDef>(CostModifierFamily.ReadCardTypeChoice($"As this artifact enters, choose {CardTypeWords}.")!),
         _ => null,
     };
@@ -97,7 +95,7 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
         if (ability is not AsEntersChoiceDef choice) return null;
         if (choice == Color) return new("WithAbility(AsEntersChoiceDef.OfColor())");
         if (choice == HurtType) return new("WithAbility(new AsEntersChoiceDef() { AgainstOpponents = true })");
-        if (choice == Creature)
+        if (choice == AffectedLinkedFamily.Setter)
             return AbilitySourceCall.Needing(
                 "WithAbility(new AsEntersChoiceDef(ChoiceSlot.Creature, ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl "
                 + $"& ObjectFilter.Other, {DefinitionLiterals.Literal(choice.Prompt)}))",

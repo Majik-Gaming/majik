@@ -28,6 +28,7 @@ public sealed partial class PumpActivationProofTests(ITestOutputHelper output)
     private const string Self = PumpActivationFamily.Self;
     private const string Target = PumpActivationFamily.Target;
     private const string Group = PumpActivationFamily.Group;
+    private const string Chosen = PumpActivationFamily.Chosen;
     private static readonly PumpActivationFamily Family = new();
     private static readonly PumpActivationProof Proof = new();
 
@@ -81,6 +82,7 @@ public sealed partial class PumpActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Self)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Target)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Group)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Chosen)]
     public async Task EveryDistinctReadingPaysItsCostAndChangesWhatItNames()
     {
         var proof = ProofRunner.For(Proof);
@@ -116,6 +118,11 @@ public sealed partial class PumpActivationProofTests(ITestOutputHelper output)
 
     [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Chosen)]
+    public Task ChosenCreatureUnderAnotherControllersControl() => Sweep(Chosen, Variant.ControlChange);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Self)]
     public Task SelfAtThreeSeats() => Sweep(Self, Variant.ThreeSeats);
 
@@ -128,6 +135,11 @@ public sealed partial class PumpActivationProofTests(ITestOutputHelper output)
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Group)]
     public Task GroupAtThreeSeats() => Sweep(Group, Variant.ThreeSeats);
+
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Chosen)]
+    public Task ChosenCreatureAtThreeSeats() => Sweep(Chosen, Variant.ThreeSeats);
 
     [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
@@ -144,6 +156,11 @@ public sealed partial class PumpActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Group)]
     public Task GroupAsATokenCopy() => Sweep(Group, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Chosen)]
+    public Task ChosenCreatureAsATokenCopy() => Sweep(Chosen, Variant.Copy);
+
     private Task Sweep(string partition, Variant variant) => Proof.Sweep(partition, variant, PlayCard, output);
 
     private static async Task PlayCard(string name, Variant variant)
@@ -152,20 +169,39 @@ public sealed partial class PumpActivationProofTests(ITestOutputHelper output)
         {
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
-            var source = table.Put(name);
             var frame = PumpActivationFamily.From(reading)!;
+            var chooses = TurnChangeRows.Of(frame.Effect)?.Who is Affected.Linked;
+            Permanent? chosen = null;
+            // The creature is chosen as the source enters (CR 614.12), by whoever controls it then; a copy enters anew and
+            // its controller chooses again (CR 707.2). A taken source keeps the choice made under its owner.
+            if (chooses)
+            {
+                PumpBoard.Set(game, table.You, table.Foe);
+                chosen = PumpBoard.ScriptChoice(game, table.Owner);
+                if (variant == Variant.Copy) chosen = PumpBoard.ScriptChoice(game, table.You);
+            }
+
+            var source = chooses ? Entered(game, table, name) : table.Put(name);
             // No fixed change to read off the definition: the amounts are read from the printed words.
             if (TurnChangeRows.Of(frame.Effect) is null)
             {
                 await PlayAnnouncedX(game, table.You, table.Foe, source, Ability(source, frame), frame, text);
                 continue;
             }
-            PumpBoard.Set(game, table.You, table.Foe);
-            var run = new PumpGame(game, table.You, source, frame);
+            if (!chooses) PumpBoard.Set(game, table.You, table.Foe);
+            var run = new PumpGame(game, table.You, source, frame, chosen);
             run.PreparePayment();
             await run.ActivateAsync(Ability(source, frame));
             run.Check();
         }
+    }
+
+    // A real move from hand, which asks the as-enters choice (CR 614.12); then the card is taken or copied.
+    private static Permanent Entered(TestGame game, Table table, string name)
+    {
+        var card = (Permanent)game.Enter(table.Owner, name);
+        card.ClearSummoningSickness();
+        return ReferenceEquals(table.Owner, table.You) && table.Variant != Variant.Copy ? card : table.TakeNow(card);
     }
 
     internal static ActivatedAbility Ability(Permanent source, ActivatedAbilityDef frame) =>
