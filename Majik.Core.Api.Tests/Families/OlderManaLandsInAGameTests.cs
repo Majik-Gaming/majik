@@ -2,7 +2,12 @@ using FluentAssertions;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Game.Offering;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -202,6 +207,128 @@ public sealed class OlderManaLandsInAGameTests
 
         new[] { hub, second }.Where(land => land.IsTapped).Select(land => land.Name).Should().Equal(tapped);
         (game.Alice.EnergyCounters, game.Alice.LifeTotal).Should().Be((energyLeft, 20));
+    }
+
+    // CR 106.6: the limit belongs to the mana, so it stands after its source has left.
+    [Theory]
+    [InlineData("Juggernaut", true)]
+    [InlineData("Hill Giant", false)]
+    public async Task MishrasWorkshop_ItsManaKeepsItsLimitAfterTheLandLeft(string spell, bool castable)
+    {
+        using var game = new TestGame();
+        var workshop = (Permanent)game.Place(game.Alice, "Mishra's Workshop");
+        var card = game.Place(game.Alice, spell, ZoneType.Hand);
+        game.AddMana(game.Alice, "R");
+        await Tap(game, workshop, "CCC");
+        game.Leave(workshop, ZoneType.Exile);
+
+        (await game.CastAsync(game.Alice, card)).Should().Be(castable);
+    }
+
+    // CR 708.4: a spell cast face down has no name, cost or artifact type.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task MishrasWorkshop_ItsManaCastsNoArtifactCreatureFaceDown(bool faceDown, bool castable)
+    {
+        using var game = new TestGame();
+        var workshop = (Permanent)game.Place(game.Alice, "Mishra's Workshop");
+        var wall = (Permanent)game.Place(game.Alice, "Steel Wall", ZoneType.Hand);
+        wall.AddAbility(new FaceDownCastDef(FaceDownKind.Morph, new CostDef.Mana("{0}")).CreateAbility(wall, game.Alice));
+        await Tap(game, workshop, "CCC");
+
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(wall, [],
+            AlternativeCost: faceDown ? FaceDownCastCost.Of(wall) : null))).Should().Be(castable);
+    }
+
+    // CR 105.3, 106.6: the source of the ability is asked for its colors as it is now.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task EldraziTemple_ItsManaPaysAnAbilityOnlyWhileItsSourceIsColorless(bool colored, bool paid)
+    {
+        using var game = new TestGame();
+        var temple = (Permanent)game.Place(game.Alice, "Eldrazi Temple");
+        var displacer = (Permanent)game.Place(game.Alice, "Eldrazi Displacer");
+        var bear = game.Place(game.Bob, "Grizzly Bears");
+        if (colored) game.Services.Effects.Register(ColorEffects.SetColors(displacer, Selector.Source, [ManaColor.Blue]));
+        game.AddMana(game.Alice, "C");
+        await Tap(game, temple, "CC");
+
+        (await game.ActivateAsync(game.Alice, displacer.Abilities.OfType<ActivatedAbility>().Single(), bear)).Should().Be(paid);
+    }
+
+    // CR 106.6a, 701.6a: one of the four mana is enough, and the spell may still be the target.
+    [Theory]
+    [InlineData(true, ZoneType.Battlefield)]
+    [InlineData(false, ZoneType.Graveyard)]
+    public async Task DelightedHalfling_OneOfItsManaKeepsTheSpellFromBeingCountered(bool halflingPays, ZoneType ends)
+    {
+        using var game = new TestGame();
+        var halfling = (Permanent)game.Place(game.Alice, "Delighted Halfling");
+        halfling.ClearSummoningSickness();
+        var jhoira = game.Place(game.Alice, "Jhoira, Weatherlight Captain", ZoneType.Hand);
+        var counterspell = game.Place(game.Bob, "Counterspell", ZoneType.Hand);
+        game.AddMana(game.Alice, halflingPays ? "CCR" : "CCRU");
+        if (halflingPays) await Tap(game, halfling, "U");
+        game.AddMana(game.Bob, "UU");
+        (await game.CastAsync(game.Alice, jhoira)).Should().BeTrue();
+
+        (await game.CastAsync(game.Bob, counterspell, game.Services.Stack.Top!)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        (jhoira.Zone, counterspell.Zone).Should().Be((ends, ZoneType.Graveyard));
+    }
+
+    // CR 602.5b: seven cards, before the land itself is put there as a cost.
+    [Theory]
+    [InlineData("Cabal Pit", "B", 20, 1)]
+    [InlineData("Centaur Garden", "G", 20, 6)]
+    [InlineData("Nomad Stadium", "W", 24, 3)]
+    public async Task ThresholdLands_CountTheGraveyardBeforeTheirSacrifice(string name, string mana, int life, int power)
+    {
+        foreach (var cards in new[] { 6, 7 })
+        {
+            using var game = new TestGame();
+            var land = (Permanent)game.Place(game.Alice, name);
+            var giant = (Creature)game.Place(game.Alice, "Hill Giant");
+            for (var i = 0; i < cards; i++) game.Place(game.Alice, "Mountain", ZoneType.Graveyard);
+            game.AddMana(game.Alice, mana);
+            var ability = land.Abilities.OfType<ActivatedAbility>().Single();
+
+            (await game.ActivateAsync(game.Alice, ability, name == "Nomad Stadium" ? [] : [giant])).Should().Be(cards == 7);
+            await game.ResolveAsync();
+
+            (land.Zone, game.Alice.LifeTotal, giant.GetEffectivePower()).Should().Be(cards == 7
+                ? (ZoneType.Graveyard, life, power) : (ZoneType.Battlefield, 20, 3));
+        }
+    }
+
+    // CR 118.9, 106.6: mana that may not pay for the spell does not stop a way to cast it without mana.
+    [Fact]
+    public async Task LimitedManaInThePool_LeavesForceOfWillItsOtherPrice()
+    {
+        using var game = new TestGame();
+        await Tap(game, (Permanent)game.Place(game.Alice, "Mishra's Workshop"), "CCC");
+        game.AddMana(game.Alice, "UU");
+        var force = game.Place(game.Alice, "Force of Will", ZoneType.Hand);
+        var opt = game.Place(game.Alice, "Opt", ZoneType.Hand);
+        var bolt = game.Place(game.Bob, "Lightning Bolt", ZoneType.Hand);
+        game.AddMana(game.Bob, "R");
+        (await game.CastAsync(game.Bob, bolt, game.Alice)).Should().BeTrue();
+        var context = game.Context();
+        var pitch = CastOptions.Candidates(game.Alice, context)
+            .Where(way => ReferenceEquals(way.Card, force) && way.Alternative is PrintedAlternativeCost)
+            .Select(new OfferDryRun(context, game.Services.Effects).Offer).OfType<CastOption>().Single();
+
+        (await game.CastAsync(game.Alice, force, game.Services.Stack.Top!)).Should().BeFalse("{3}{U}{U} with two blue mana");
+        game.Script(game.Alice).QueueTargets([game.Services.Stack.Top!]);
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(force, [], AlternativeCost: pitch.Alternative)
+            { PermissionOfferId = pitch.Id })).Should().BeTrue();
+        await game.ResolveAsync();
+
+        (game.Alice.LifeTotal, opt.Zone, bolt.Zone).Should().Be((19, ZoneType.Exile, ZoneType.Graveyard));
+        game.Alice.ManaPool.Units.Should().HaveCount(5, "the other price takes no mana");
     }
 
     private static Task<bool> Tap(TestGame game, Permanent source, string output) =>
