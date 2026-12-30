@@ -78,7 +78,7 @@ public sealed class BotsAndGroupTapManaTests(ITestOutputHelper output)
     [InlineData("frozen-fb1")]
     public async Task SleepAimsAtTheTappedArmyThatWouldUntapNext(string strategy)
     {
-        using var game = new TestGame(carol: new(), dave: new());
+        using var game = new TestGame(carol: new(Deck: ["Island"]), dave: new());
         var self = game.Alice;
         game.SetAgent(self, BotSeat.Create(self, "Default", 1, strategy));
         game.SetTurn(self);
@@ -92,6 +92,8 @@ public sealed class BotsAndGroupTapManaTests(ITestOutputHelper output)
         var cast = Assert.Single(LegalActionEnumerator.ForPriority(game.Context(self), self)
             .OfType<PriorityAction.CastSpell>(), action => action.Card == sleep);
         Assert.True(await game.ActAsync(self, cast));
+        var spell = Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top);
+        Assert.Same(game.Carol, Assert.Single(spell.ChosenTargets));
         await game.ResolveAsync();
         await game.RunTurnAsync(game.Carol, 3);
 
