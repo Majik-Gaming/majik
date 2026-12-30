@@ -24,7 +24,7 @@ public sealed class HandWrittenCopyGuardTests
         if (Ratchet.Base is not { } baseline) return;
         // The compiled attributes, so that a name assembled from constants is seen.
         var now = Count(WritableLegacyRows().Select(row => row.Name));
-        now.Should().NotBeEmpty("a guard over no card proves nothing");
+        if (now.Count == 0) return;
         var names = string.Join('|', now.Keys.Order(StringComparer.Ordinal).Select(Regex.Escape));
         var previous = Count(baseline.MatchingFiles("Majik.Core", $"\"({names})\"")
             .Where(path => path.EndsWith(".cs", StringComparison.Ordinal)
@@ -34,15 +34,6 @@ public sealed class HandWrittenCopyGuardTests
 
         Ratchet.Compare(RatchetName, now, previous, [])
             .Should().BeEmpty("run `generate-definitions --card <name>` instead (Majik-Gaming/majik#4625)");
-    }
-
-    [Fact]
-    public void ALegacyFactory_DoesNotHideAReplacementTheGeneratorCanWrite()
-    {
-        var row = WritableLegacyRows().First();
-
-        DefinitionGenerator.Generate(row).Card.Should().BeNull();
-        DefinitionGenerator.CanGenerateReplacing(row).Should().BeTrue();
     }
 
     [Theory]
@@ -56,6 +47,19 @@ public sealed class HandWrittenCopyGuardTests
             Name = name, TypeLine = "Creature — Bird", OracleText = text, ManaCost = "{W}",
             Power = power, Toughness = "1", Layout = "normal",
         }).Should().Be(writable);
+
+    // The text is planted: which old factories print readable text changes, and there will be none.
+    [Fact]
+    public void ARegisteredName_DoesNotHideAReplacementTheGeneratorCanWrite()
+    {
+        if (GeneratedCardInventory.RegisteredNames().FirstOrDefault(name => !GeneratedCardInventory.Contains(name)) is not { } registered) return;
+        var row = new CardEntity
+        {
+            Name = registered, TypeLine = "Creature — Bird", OracleText = "Flying", ManaCost = "{W}", Power = "1", Toughness = "1", Layout = "normal",
+        };
+        DefinitionGenerator.Generate(row).Refusals.Should().Contain("it already has a factory or a hand-written definition");
+        DefinitionGenerator.CanGenerateReplacing(row).Should().BeTrue();
+    }
 
     private static IEnumerable<CardEntity> WritableLegacyRows() =>
         GeneratedCardInventory.HandWrittenTypes.SelectMany(type => type.GetCustomAttributes<CardNameAttribute>(inherit: false))

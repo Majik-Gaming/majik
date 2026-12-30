@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sudden Strength	hash	f3e3b545137cf056	
+Sudden Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Instant
+Sudden Strength	1	family:target-creature-gets(+3/+3)	Target creature gets +3/+3 until end of turn.
+Sudden Strength	2	family:draw-cards(1)	Draw a card.

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DauntlessScrapbot", "name": "Dauntless Scrapbot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Robot"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ExileFromGraveyards", "what": {"$type": "AllOf", "group": "Opponents"}}},
+        {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Lander"}, "join": "Sentence"}
+      ]}
+    }]
+  }]}
+}

@@ -75,6 +75,10 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
             ActivatedFrom: ZoneType.Graveyard, Effect: EffectDef.ReturnFromGraveyard { Who: Affected.GraveyardSource },
         }];
 
+    internal static bool PlaysGraveyardReturnTapCost(CardEntity row) => PrintedLines.Of(row).Any(line =>
+        GeneratedGraveyardReturn(row, line) && Reading.Of(Reminder.Replace(line.Text, "").Trim()) is { } ability
+        && TapPermanentsCostFamily.Read(new Phrase(ability.Cost), resolving: false) is not null);
+
     /// <summary>A line of a card is played when every line of the card is covered: this family's, a combat keyword, "enters
     /// tapped", or one a test of the card proves.</summary>
     public static bool Plays(CardEntity row, PrintedLine line)
@@ -244,6 +248,35 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
         }
         await outcome.Check(handBefore, because);
         bob.LifeTotal.Should().Be(table.BobLife, because);
+        if (returnsSource && TapPermanentsCostFamily.Read(new Phrase(reading.Cost), resolving: false) is not null)
+            await TwoPaidReturnsCannotReturnALaterObject(row, reading, because);
+    }
+
+    // CR 602.2b, 400.7: each activation pays with a fresh group. Neither activation can move the later graveyard object.
+    private static async Task TwoPaidReturnsCannotReturnALaterObject(CardEntity row, Reading reading, string because)
+    {
+        var (table, source, _) = await Table(row, reading);
+        using var disposed = table;
+        var game = table.Game;
+        var owner = game.Alice;
+        var ability = table.Ability(source);
+        var cost = Assert.Single(reading.CostParts);
+        Assert.True(await game.ActivateAsync(owner, ability), because);
+        Assert.False(Offered(table, source), because);
+        cost.Arrange(table);
+        Assert.True(await game.ActivateAsync(owner, ability), because);
+        Assert.Equal(2, game.Services.Stack.Count);
+        var paid = table.CostCards.Sum(group => group.Count);
+        Assert.Equal(paid, table.CostCards.SelectMany(group => group.Cards).OfType<Permanent>().Count(card => card.IsTapped));
+
+        await ScenarioKit.Cast(game, game.Bob, "Cling to Dust", "B", source);
+        using var scope = game.Game.EnterScope();
+        await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(owner));
+        Assert.Equal(ZoneType.Exile, source.Zone);
+        game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Graveyard);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+        Assert.Equal(paid, table.CostCards.SelectMany(group => group.Cards).OfType<Permanent>().Count(card => card.IsTapped));
     }
 
     private static bool Offered(Board board, Card card) =>

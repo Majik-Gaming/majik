@@ -1,0 +1,6 @@
+card	line	proved by	text
+Viral Drake	hash	88b39796dcf30120	
+Viral Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Phyrexian Drake 1/4
+Viral Drake	1	family:combat-keyword(flying)	Flying
+Viral Drake	2	family:infect(this)	Infect
+Viral Drake	3	family:simple-activation(keyword-action;{3}{U}: Proliferate.)	{3}{U}: Proliferate.

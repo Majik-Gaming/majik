@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sonic Burst	hash	7495714ead681127	
+Sonic Burst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Sonic Burst	1	family:printed-sacrifice-cost(discard a card at random)	As an additional cost to cast this spell, discard a card at random.
+Sonic Burst	2	family:damage-to-any-target(4)	Sonic Burst deals 4 damage to any target.

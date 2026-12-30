@@ -1,0 +1,4 @@
+card	line	proved by	text
+Essence Infusion	hash	927f540cbd46c1fc	
+Essence Infusion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Essence Infusion	1	family:ordered-steps-spell(put two +1/+1 counters on target creature. It gains lifelink until end of turn)	Put two +1/+1 counters on target creature. It gains lifelink until end of turn.

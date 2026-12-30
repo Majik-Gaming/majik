@@ -72,6 +72,7 @@ sourcezones	Majik.Core.Tests/Abilities/source-zone-checks.tsv	1	ratchet	MAJIK_UP
 notcastable	Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	0	ratchet	MAJIK_UPDATE_NOT_CASTABLE	Majik.Core.Tests	PartialTemplateBindsTests.EverySpellBoundWithTextLeftOver_IsListed_AndEveryListedSpellStillIs	PartialTemplateBindsTests	-	2	undecided
 partial-binds	Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs	-	-	MAJIK_UPDATE_PARTIAL_BINDS	Majik.Core.Tests	PartialTemplateBindsTests.EverySpellBoundWithTextLeftOver_IsListed_AndEveryListedSpellStillIs	PartialTemplateBindsTests	-	1	deleted with #4631
 fixed-reader-values	Majik.Core.Api.Tests/Definitions/fixed-reader-values.tsv	2	manual	-	Majik.Core.Api.Tests	-	NewCardDefinitionGuardTests	-	2	permanent
+old-card-route-exceptions	Majik.Core.Api.Tests/Definitions/old-card-route-exceptions.tsv	2	manual	-	Majik.Core.Api.Tests	-	LegacyCardRouteGuardTests	-	2	permanent
 growth	Majik.TestSupport/ratchet-growth.tsv	2	ratchet	-	-	-	-	-	2	permanent
 layershadow	Majik.TestSupport/layer-shadow-differences.tsv	2	ratchet	MAJIK_UPDATE_LAYER_SHADOW	Majik.Core.Api.Tests	LayerShadowTests.RemoveResolvedMatrixDifferences	LayerShadowTests	-	2	zero by #4479,#5019
 # Canonical definition text in the generated folder.

@@ -26,13 +26,22 @@ public sealed class GraveyardHateInventoryTests
 
     private static readonly Dictionary<string, int> Expected = new(StringComparer.Ordinal)
     {
-        ["Relic of Progenitus"] = 2, // {T}: target player exiles a card; {1}, exile Relic: exile all graveyards
-        ["Tormod's Crypt"] = 1,
+        ["Crook of Condemnation"] = 2, // one card or every graveyard
+        ["Crypt Creeper"] = 1,
+        ["Faerie Macabre"] = 1, // activated from the hand
+        ["Heap Doll"] = 1,
+        ["Magic Pot"] = 1,
+        ["Merrow Bonegnawer"] = 1, // the targeted player chooses a card to exile
+        ["Mortiphobia"] = 2,
         ["Nihil Spellbomb"] = 1,
-        ["Soul-Guide Lantern"] = 1,  // its draw mode is not hate
-        ["Faerie Macabre"] = 1,      // activated from the hand
+        ["Relic of Progenitus"] = 2, // one card or every graveyard
         ["Scavenger Grounds"] = 1,
         ["Sentinel Totem"] = 1,
+        ["Sewerdreg"] = 1, // sacrificed from the battlefield
+        ["Soul-Guide Lantern"] = 1, // its draw mode is not hate
+        ["Steamclaw"] = 2,
+        ["Tormod's Crypt"] = 1,
+        ["Withered Wretch"] = 1,
     };
 
     [Fact]

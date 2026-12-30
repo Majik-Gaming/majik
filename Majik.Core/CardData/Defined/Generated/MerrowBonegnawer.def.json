@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MerrowBonegnawer", "name": "Merrow Bonegnawer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Merfolk", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "ChosenBy", "playerSlot": 0}},
+        "targets": [{"description": "target player"}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Color", "value": "Black"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}},
+        "optional": true
+      }
+    ]
+  }]}
+}

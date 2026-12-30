@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "BeckonApparition", "name": "Beckon Apparition",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W/B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+            "colors": ["White", "Black"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target card from a graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+      }]
+    }
+  }]}
+}

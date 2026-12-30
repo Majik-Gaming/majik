@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dark Inquiry	hash	4cdf0cf6df82d088	
+Dark Inquiry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Dark Inquiry	1	family:spell-instruction(revealed-hand;target opponent reveals their hand. You choose a nonland card from it. That player discards that card)	Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.
