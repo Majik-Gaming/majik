@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BeamsawProspector", "name": "Beamsaw Prospector",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Lander"}
+    }]
+  }]}
+}

@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// {T}: Add {U} mana ability, and the {4}{U},{T},Sacrifice this land: Draw two
 /// cards activated ability are loaded from <c>memorial-to-genius.json</c> via
 /// <see cref="Majik.Core.CardData.Definitions.CardDefinitionFactory"/> — exact
-/// JSON-driven posture of <see cref="BondersEnclaveFactory"/> (mana + activated
+/// JSON-driven posture of Bonders' Enclave (mana + activated
 /// draw) and the <c>{mana},{T},Sacrifice</c> cost stack of Dreamstone Hedron.
 ///
 /// Covers:

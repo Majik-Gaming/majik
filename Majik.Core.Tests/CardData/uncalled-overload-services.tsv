@@ -470,7 +470,6 @@ Rattlechains	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
 Reality Smasher	Stack	Factory:owner/name/args	EldraziTron	-
 Reality Smasher	TriggerManager	Factory:owner/name/args	EldraziTron	-
 Reckless Bushwhacker	TriggerManager	Factory:owner/name/args	-	-
-Reckless Lackey	ZoneService	Factory:owner/name/args	-	-
 Reckoner Bankbuster	TriggerManager	Factory:owner/name/args	-	-
 Reckoner Bankbuster	ZoneService	Factory:owner/name/args	-	-
 Recruiter of the Guard	TriggerManager	Factory:owner/name/args	-	-
@@ -733,7 +732,6 @@ Voja, Jaws of the Conclave	TriggerManager	Factory:owner/name/args	-	-
 Voltaic Brawler	TriggerManager	Factory:owner/name/args	-	-
 Voracious Greatshark	Stack	Factory:owner/name/args	-	-
 Voracious Greatshark	TriggerManager	Factory:owner/name/args	-	-
-Walking Ballista	ReplacementBus	Factory:owner/name/args	EldraziRamp | EldraziTron | Yawg	-
 Wall of Frost	TriggerManager	Factory:owner/name/args	-	-
 Warden of the Inner Sky	ContinuousEffectsService	Factory:owner/name/args	-	effect:WardenOfTheInnerSkyFlyingVigilanceEffect
 Warden of the Inner Sky	ReplacementBus	Factory:owner/name/args	-	effect:WardenOfTheInnerSkyFlyingVigilanceEffect
