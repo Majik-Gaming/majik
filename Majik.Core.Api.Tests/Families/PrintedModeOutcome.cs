@@ -159,7 +159,7 @@ internal sealed partial class PrintedModeOutcome
     [GeneratedRegex(@"^(?<who>[^,]+?)(?: gets? (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: and gains? (?<keywords>.+))?| gains? (?<keywords>.+)) until end of turn$")]
     private static partial Regex Pump();
 
-    [GeneratedRegex(@"^Create (?<n>a|two|three|five) (?<p>\d)/(?<t>\d) (?<colors>colorless|\w+(?: and \w+)?) (?<sub>[A-Z]\w+(?: [A-Z]\w+)*) (?<artifact>artifact )?creature tokens?(?: with (?<keyword>\w+))?(?<haste>\. It gains haste until end of turn)?$")]
+    [GeneratedRegex(@"^Create (?<n>a|two|three|five) (?<p>\d)/(?<t>\d) (?<colors>colorless|\w+(?: and \w+)?) (?<sub>[A-Z]\w+(?: [A-Z]\w+)*) (?<artifact>artifact )?creature tokens?(?: with (?<keyword>\w+)(?<rest> \d and ""This token can't block\."")?)?(?<haste>\. It gains haste until end of turn)?(?<mana>\. It has ""Sacrifice this token: Add \{C\}\."")?$")]
     private static partial Regex Tokens();
 
     [GeneratedRegex(@"^(?:You )?[Dd]raw (?<n>a|two|three|four|X) cards?(?:, then discard (?<discard>a|two|three|four) cards?)?$")]
@@ -205,6 +205,7 @@ internal sealed partial class PrintedModeOutcome
         if (FollowTargetedPlayerInstruction(words, picks, offered, ref slot)) return;
         if (FollowLibraryInstruction(words, picks, offered, ref slot)) return;
         if (FollowOpponentSacrifice(words)) return;
+        if (FollowColoredInstruction(words, picks, offered, ref slot)) return;
         if (FollowGroupTap(words, picks, offered, ref slot)) return;
         if (FollowLibraryBottom(words, picks, offered, ref slot)) return;
         if (words == "It can't be regenerated") return;
@@ -392,7 +393,7 @@ internal sealed partial class PrintedModeOutcome
                 {
                     Token = $"[{token.Groups["colors"].Value} {(artifact ? "artifact " : "")}creature {string.Join(' ', kinds)}]",
                     Keywords = [
-                        .. token.Groups["keyword"].Success ? new[] { token.Groups["keyword"].Value } : [],
+                        .. token.Groups["keyword"].Success && !token.Groups["rest"].Success ? new[] { token.Groups["keyword"].Value } : [],
                         .. token.Groups["haste"].Success ? new[] { "haste" } : [],
                     ],
                 });
@@ -467,6 +468,27 @@ internal sealed partial class PrintedModeOutcome
         }
     }
 
+    // "... if it's blue" is no part of the target words (CR 115.1): any object is offered. The proof aims at one of the color.
+    private bool FollowColoredInstruction(string words, IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered, ref int slot)
+    {
+        const string condition = " if it's ";
+        var at = words.IndexOf(condition, StringComparison.Ordinal);
+        if (at < 0) return false;
+        var (instruction, color) = (words[..at], words[(at + condition.Length)..]);
+        if (instruction == "Counter target spell")
+        {
+            Table[((Majik.Core.Spells.Spell)picks[slot]).Card.Name].Color.Split(' ').Should().Contain(color);
+            Step(instruction, picks, offered, ref slot);
+            return true;
+        }
+
+        instruction.Should().Be("Destroy target permanent", $"{_card}: this check knows no other words before \"{condition}\"");
+        var row = Pick("permanent", picks, offered, ref slot)!;
+        row.Facts.Color.Split(' ').Should().Contain(color);
+        row.Zone = ZoneType.Graveyard;
+        return true;
+    }
+
     private const string CantBeBlocked = " can't be blocked this turn";
 
     /// <summary>No creature of another player may block it (CR 509.1b).</summary>
@@ -509,7 +531,7 @@ internal sealed partial class PrintedModeOutcome
         return pick is Player ? null : named.Single(row => ReferenceEquals(row.Live, pick));
     }
 
-    [GeneratedRegex(@"^(?<nouns>.+?)(?: (?<with>with|without) (?<what>flying|power|toughness|mana value)(?: (?<n>\d) or (?<way>greater|less))?)?(?<side> you control| you don't control| an opponent controls| your opponents control)?$")]
+    [GeneratedRegex(@"^(?<nouns>.+?)(?: (?<with>with|without) (?<what>flying|power or toughness|power|toughness|mana value)(?: (?<n>\d) or (?<way>greater|less))?)?(?<side> you control| you don't control| an opponent controls| your opponents control)?$")]
     private static partial Regex Phrase();
 
     private bool Names(string phrase, Row row)
@@ -527,7 +549,10 @@ internal sealed partial class PrintedModeOutcome
             }
             else
             {
-                var value = what == "power" ? PowerOf(row) : what == "toughness" ? ToughnessOf(row) : row.Facts.ManaValue;
+                var value = what == "power" ? PowerOf(row) : what == "toughness" ? ToughnessOf(row)
+                    : what == "mana value" ? row.Facts.ManaValue
+                    : match.Groups["way"].Value == "greater" ? Math.Max(PowerOf(row), ToughnessOf(row))
+                    : Math.Min(PowerOf(row), ToughnessOf(row));
                 var bound = Number(match.Groups["n"].Value);
                 if (match.Groups["way"].Value == "greater" ? value < bound : value > bound) return false;
             }
@@ -542,6 +567,7 @@ internal sealed partial class PrintedModeOutcome
     private static bool IsA(string noun, Row row) => noun.Split(' ').All(word => word.TrimEnd(',') switch
     {
         "permanent" or "permanents" => !row.Is("instant") && !row.Is("sorcery"),
+        "each" => true,
         "nonblack" => row.Facts.Color != "black",
         "nonartifact" => !row.Is("artifact"),
         "noncreature" => !row.Is("creature"),

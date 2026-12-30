@@ -1,0 +1,4 @@
+card	line	proved by	text
+Charge of the Mites	hash	3d1cba70b2adebde	
+Charge of the Mites	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Charge of the Mites	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Charge of the Mites deals damage equal to the number of creatures you control to target creature or planeswalker|fixed-creature-token-spell~Create two 1/1 colorless Phyrexian Mite artifact creature tokens with toxic 1 and "This token can't block.")	Choose one — • Charge of the Mites deals damage equal to the number of creatures you control to target creature or planeswalker. • Create two 1/1 colorless Phyrexian Mite artifact creature tokens with toxic 1 and "This token can't block."

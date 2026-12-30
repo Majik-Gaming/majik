@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -107,6 +108,49 @@ public sealed class ModeAndColorLinesInAGameTests
         (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(scion, mana))).Should().BeTrue();
         scion.Zone.Should().NotBe(ZoneType.Battlefield);
         game.Alice.ManaPool.Total.Should().Be(1);
+    }
+
+    // "Power or toughness 4 or greater" is either one, as they are now (CR 208, 601.2c).
+    [Fact]
+    public async Task RepelCalamityTargetsACreatureLargeInEitherWay()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var strong = game.Place(game.Bob, "Ball Lightning");
+        var sturdy = game.Place(game.Bob, "Wall of Omens");
+        game.Place(game.Bob, "Watchwolf");
+        var offered = new List<object>();
+        game.Script(game.Alice).OtherTargets = request =>
+        {
+            offered.AddRange(request.LegalCandidates!);
+            return [sturdy];
+        };
+        var calamity = game.Place(game.Alice, "Repel Calamity", ZoneType.Hand);
+        game.AddMana(game.Alice, "1W");
+
+        (await game.CastAsync(game.Alice, calamity)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        offered.Should().BeEquivalentTo(new object[] { strong, sturdy }, "Watchwolf is 3/3");
+        sturdy.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 702.164, 509.1b: the Mites have toxic 1 and can't block.
+    [Fact]
+    public async Task ChargeOfTheMitesMakesMitesThatPoisonAndCannotBlock()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var attacker = (Creature)game.Place(game.Bob, "Grizzly Bears");
+
+        await Cast(game, "Charge of the Mites", 1, "2W");
+
+        var mites = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().ToArray();
+        mites.Should().HaveCount(2).And.OnlyContain(mite => mite.IsToken
+            && mite.HasSubtype(CardSubtype.Phyrexian) && mite.HasSubtype(CardSubtype.Mite)
+            && mite.HasType(CardType.Artifact) && mite.HasEffectiveKeyword("Toxic"));
+        using var scope = game.Game.EnterScope();
+        mites.Should().OnlyContain(mite => !BlockLegality.CanBlock(mite, attacker, game.Services.Effects));
     }
 
     private static async Task Cast(TestGame game, string name, int mode, string mana)
