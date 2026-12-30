@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sleep of the Dead	hash	43cfb4ce325220c6	
+Sleep of the Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Sorcery
+Sleep of the Dead	1	family:spell-instruction(hold-untap;tap target creature. It doesn't untap during its controller's next untap step)	Tap target creature. It doesn't untap during its controller's next untap step.
+Sleep of the Dead	2	family:escape-keyword({2}{U};3)	Escape—{2}{U}, Exile three other cards from your graveyard.

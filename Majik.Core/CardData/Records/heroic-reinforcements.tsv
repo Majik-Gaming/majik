@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heroic Reinforcements	hash	37ec3a4f7535df10	
+Heroic Reinforcements	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Sorcery
+Heroic Reinforcements	1	family:ordered-steps-spell(create two 1/1 white Soldier creature tokens. Until end of turn; creatures you control get +1/+1 and gain haste)	Create two 1/1 white Soldier creature tokens. Until end of turn, creatures you control get +1/+1 and gain haste.

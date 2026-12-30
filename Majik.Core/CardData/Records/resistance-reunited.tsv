@@ -1,0 +1,5 @@
+card	line	proved by	text
+Resistance Reunited	hash	42b725dd664cb055	
+Resistance Reunited	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Resistance Reunited	1	family:target-creature-gets(+2/+2)	Target creature gets +2/+2 until end of turn.
+Resistance Reunited	2	family:spell-instruction(turn-change;equipped creatures you control gain indestructible until end of turn)	Equipped creatures you control gain indestructible until end of turn.

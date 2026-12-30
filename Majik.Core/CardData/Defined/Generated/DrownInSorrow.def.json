@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DrownInSorrow", "name": "Drown in Sorrow",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+          "type": "Creature"
+        }}},
+        "power": -2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+      }},
+      {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "Sentence"}
+    ]}}
+  }]}
+}

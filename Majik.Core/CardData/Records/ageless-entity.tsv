@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ageless Entity	hash	186d2492cd1e5378	
+Ageless Entity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Elemental 4/4
+Ageless Entity	1	family:triggered(watched-event;Whenever you gain life^ put that many +1/+1 counters on ~.)	Whenever you gain life, put that many +1/+1 counters on this creature.

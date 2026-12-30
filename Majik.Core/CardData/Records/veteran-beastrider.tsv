@@ -1,0 +1,5 @@
+card	line	proved by	text
+Veteran Beastrider	hash	21e034d96dc51098	
+Veteran Beastrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Human Knight 3/4
+Veteran Beastrider	1	family:triggered(watched-event;At the beginning of your end step^ untap each creature you control.)	At the beginning of your end step, untap each creature you control.
+Veteran Beastrider	2	family:pump-until-end-of-turn(team;1;1;{2}{G}{W})	{2}{G}{W}: Creatures you control get +1/+1 until end of turn.

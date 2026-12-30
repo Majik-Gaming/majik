@@ -1,0 +1,5 @@
+card	line	proved by	text
+Markov Purifier	hash	921e9af2da80de3b	
+Markov Purifier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Creature — Vampire Cleric 2/3
+Markov Purifier	1	family:combat-keyword(lifelink)	Lifelink
+Markov Purifier	2	family:triggered(watched-event;At the beginning of your end step^ if you gained life this turn^ you may pay {2}. If you do^ draw a card.)	At the beginning of your end step, if you gained life this turn, you may pay {2}. If you do, draw a card.

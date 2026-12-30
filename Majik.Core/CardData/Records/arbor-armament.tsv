@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arbor Armament	hash	d4b392510bf7387b	
+Arbor Armament	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Arbor Armament	1	family:ordered-steps-spell(put a +1/+1 counter on target creature. That creature gains reach until end of turn)	Put a +1/+1 counter on target creature. That creature gains reach until end of turn.

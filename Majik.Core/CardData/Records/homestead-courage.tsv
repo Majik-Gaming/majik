@@ -1,0 +1,5 @@
+card	line	proved by	text
+Homestead Courage	hash	aa562532e20ae028	
+Homestead Courage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Sorcery
+Homestead Courage	1	family:ordered-steps-spell(put a +1/+1 counter on target creature you control. It gains vigilance until end of turn)	Put a +1/+1 counter on target creature you control. It gains vigilance until end of turn.
+Homestead Courage	2	family:flashback-keyword({W})	Flashback {W}

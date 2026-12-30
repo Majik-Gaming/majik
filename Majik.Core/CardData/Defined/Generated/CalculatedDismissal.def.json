@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "CalculatedDismissal", "name": "Calculated Dismissal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{3}"},
+          "otherwise": {"$type": "CounterSpell", "slot": 0},
+          "who": {"$type": "StackTargetController", "slot": 0},
+          "form": "Unless"
+        }},
+        {
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "GraveyardCount",
+              "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+                "filter": {"$type": "And", "operands": [
+                  "OwnedByTheController",
+                  {"$type": "Or", "operands": [
+                    {"$type": "HasCardType", "type": "Instant"},
+                    {"$type": "HasCardType", "type": "Sorcery"}
+                  ]}
+                ]},
+                "zone": "Graveyard"
+              }},
+              "comparison": "AtLeast", "count": 2, "andOr": true
+            },
+            "then": {"$type": "LibraryLook", "operation": "Scry", "count": 2}
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

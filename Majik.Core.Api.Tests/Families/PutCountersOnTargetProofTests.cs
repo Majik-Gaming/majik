@@ -105,7 +105,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     // Each of these cards still has a separate unproved line, or the two-face build is refused (#4917).
     private static readonly string[] RefusedFiltered =
     [
-        "Ascendant Dustspeaker", "Basri's Lieutenant", "Byrke, Long Ear of the Law",
+        "Basri's Lieutenant", "Byrke, Long Ear of the Law",
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
         "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver",
         "Miles Morales // Ultimate Spider-Man", "Overgrowth Elemental",
@@ -877,6 +877,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         // Your ordinary creature of other types: offered only when the printed words take it (CR 115.1, 601.2c).
         var human = (Permanent)game.Place(table.You, "Elite Vanguard");
         var humanIsLegal = TargetEvaluator.Candidates(frame.Targets[0], game.Context(table.You), new TargetChooser(table.You)).Contains(human);
+        var bystanderIsLegal = TargetEvaluator.Candidates(frame.Targets[0], game.Context(table.You), new TargetChooser(table.You)).Contains(bystander);
         var firings = game.Record<StackObjectAddedEvent>();
         // Whose it is as it goes on the stack: a source that has since died has no controller to ask (CR 603.3a, 603.10a).
         var controllers = new List<Player?>();
@@ -892,7 +893,8 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         {
             var source = (Permanent)game.Place(table.Owner, name, variant == Variant.Copy ? ZoneType.Battlefield : ZoneType.Hand);
             if (omitLine)
-                source.RemoveAbility(source.Abilities.OfType<TriggeredAbility>().Single(a => a.TargetRequests.Count == 1));
+                source.RemoveAbility(source.Abilities.OfType<TriggeredAbility>().Single(a =>
+                    a.TargetRequests.Count == 1 && (a.Definition is null || a.DefinedEffect is EffectDef.PutCounters)));
 
             entered = source;
             if (variant == Variant.Copy)
@@ -945,6 +947,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
             foreach (var request in game.Script(table.You).TargetRequestsSeen)
             {
                 request.LegalCandidates.Contains(human).Should().Be(humanIsLegal, $"{name} prints {frame.Targets[0]}");
+                request.LegalCandidates.Contains(bystander).Should().Be(bystanderIsLegal, $"{name} prints {frame.Targets[0]}");
                 if (frame.Targets[0].Rules.NotItsSource)
                     request.LegalCandidates.Should().NotContain(entered, $"{name} says \"another\"");
                 request.MaxTargets.Should().Be(frame.Targets[0].Max);
@@ -955,7 +958,8 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         bystander.Counters.Count(put.Counter).Should().Be(0);
         if (variant == Variant.ThreeSeats)
             ScenarioKit.Unchanged(before, Snapshot.Of(game), PutCountersOnTargetProof.Untouched(partition));
-        // Counters stay: nothing in the turn takes them off.
+        // Counters stay: nothing in the turn takes them off. Another ability of the card takes as few targets as it may (CR 115.6).
+        game.Script(table.You).OtherTargets = request => [.. request.LegalCandidates.Take(request.MinTargets)];
         if (!PutCountersOnTargetProof.Attacks(partition)) await game.RunTurnAsync(table.Active);
         targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == expected);
         bystander.Counters.Count(put.Counter).Should().Be(0);

@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "RunicShot", "name": "Runic Shot",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{U}"}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target tapped creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsTappedNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }],
+      "kicked": {
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+          {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}, "join": "Sentence"}
+        ]},
+        "targets": [{
+          "description": "target tapped creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsTappedNow",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    }
+  }]}
+}

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Majik.Core.CardText;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
@@ -24,7 +25,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// the engine's reading, and the same board is played by the row's fixture spell (the family's proof) and by each pool card
 /// (CR 608.2c): owned, another player's card, copied, countered and cast again, beside Rest in Peace and at four seats.
 /// </summary>
-internal abstract class BoardSpellGame : SpellRowGame
+internal abstract partial class BoardSpellGame : SpellRowGame
 {
     private protected const string Fixture = "Instruction Fixture";
     internal const int X = 3;
@@ -141,8 +142,14 @@ internal abstract class BoardSpellGame : SpellRowGame
 
     internal void Check(Scene scene) => ((string)scene.Facts["seen"]!).Should().Be((string)scene.Facts["expected"]!);
 
+    [GeneratedRegex(@"\bup to (one|two|three) (?:other )?target ")]
+    private static partial Regex UpToTargets();
+
     private static void CheckTargets(ScriptedAgent agent, Board board, string words, Card? payment = null)
     {
+        // CR 115.6, 601.2c: "up to N" may take none and no more than N.
+        if (agent.TargetRequestsSeen is [var only] && UpToTargets().Match(words) is { Success: true } upTo)
+            (only.MinTargets, only.MaxTargets).Should().Be((0, upTo.Groups[1].Value switch { "two" => 2, "three" => 3, _ => 1 }), words);
         if (board.Slots is { } slots)
         {
             agent.TargetRequestsSeen.Should().HaveCount(slots.Count);
@@ -243,7 +250,9 @@ internal abstract class BoardSpellGame : SpellRowGame
         var copies = countered ? game.Record<SpellCopiedEvent>() : null;
         // CR 608.2b, 707.10c: the copy destroys the shared target, so only the copy's shrink resolves.
         IReadOnlyList<Player> casters = [caster];
-        if (variant == Variant.Copy) casters = destroysThenShrinks ? [you] : [owner, you];
+        // CR 608.2b: the copy can counter the shared target before the original's conditional rider is reached.
+        var countersThenRider = lines is [(CounterSpellGame, _), (ConditionedSpellGame, _)];
+        if (variant == Variant.Copy) casters = destroysThenShrinks || countersThenRider ? [you] : [owner, you];
         if (stormCopies > 0) casters = Enumerable.Repeat(caster, 1 + stormCopies).ToArray();
         // CR 608.2b: a copy that keeps "target opponent" on its own controller does nothing at all, on every line.
         if (lines.Any(line => line.Game.TargetsAnOpponent(line.Words)))
@@ -267,7 +276,21 @@ internal abstract class BoardSpellGame : SpellRowGame
                 Slots = [new TargetSlot([victim], null)]
             });
         }
+        if (lines is [(TurnChangeSpellGame, _)] && SpellParagraphsInAGameTests.PumpBeforeEquippedGrant(row) is { } pump)
+        {
+            // CR 601.2c, 608.2c: the first paragraph has the only target. Stock it apart from the equipped group.
+            var recipient = (Permanent)Put(game, foe, "Hill Giant");
+            int Delta(string group) => int.Parse(pump.Groups[group].Value, System.Globalization.CultureInfo.InvariantCulture);
+            boards.Insert(0, new Board(() => $"{recipient.GetEffectivePower()}/{recipient.GetEffectiveToughness()}",
+                $"{3 + Delta("p") * casters.Count}/{3 + Delta("t") * casters.Count}")
+            {
+                Slots = [new TargetSlot([recipient], null)],
+            });
+        }
         var board = Together(boards);
+        // CR 601.2c: for a row preceding a separately proved optional counter placement, choose zero for that other slot.
+        if (lines is [(RevealedHandSpellGame, _)] && SpellParagraphsInAGameTests.HasOptionalCountersAfterReveal(row))
+            board = board with { Slots = [.. ExplicitSlots(board), new TargetSlot([], null)] };
         KeepStormTargets(game.Script(caster), row);
         if (allLines.Any(line => CascadeKeywordProofTests.ReadsCascade(row, line)))
             CascadeKeywordProofTests.DeclineOffers(game.Script(caster));
@@ -317,7 +340,13 @@ internal abstract class BoardSpellGame : SpellRowGame
             if (countered)
             {
                 await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);
-                await game.ResolveAsync();
+                if (castsAgain && countersThenRider)
+                {
+                    // CR 117.4: resolve Counterspell at the top. The earlier target is still on the stack for the recast.
+                    using var scope = game.Game.EnterScope();
+                    await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(foe));
+                }
+                else await game.ResolveAsync();
                 // CR 101.2: a spell that can't be countered has resolved; the board below is what it left.
                 if (castsAgain)
                 {

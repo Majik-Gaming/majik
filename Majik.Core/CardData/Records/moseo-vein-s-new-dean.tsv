@@ -1,0 +1,6 @@
+card	line	proved by	text
+Moseo, Vein's New Dean	hash	bc3b4555944179be	
+Moseo, Vein's New Dean	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Bird Skeleton Warlock 2/1
+Moseo, Vein's New Dean	1	family:combat-keyword(flying)	Flying
+Moseo, Vein's New Dean	2	family:triggered(watched-event;When ~ enters^ create a 1/1 black and green Pest creature token with "Whenever this token attacks^ you gain 1 life.")	When Moseo enters, create a 1/1 black and green Pest creature token with "Whenever this token attacks, you gain 1 life."
+Moseo, Vein's New Dean	3	family:triggered(watched-event;Infusion — At the beginning of your end step^ if you gained life this turn^ return up to one target creature card with mana value X or less from your graveyard to the battlefield^ where X is the amount of life you gained this turn.)	Infusion — At the beginning of your end step, if you gained life this turn, return up to one target creature card with mana value X or less from your graveyard to the battlefield, where X is the amount of life you gained this turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lost in a Labyrinth	hash	d31b3761962426c3	
+Lost in a Labyrinth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Lost in a Labyrinth	1	family:ordered-steps-spell(target creature gets -3/-0 until end of turn. Scry 1)	Target creature gets -3/-0 until end of turn. Scry 1.
