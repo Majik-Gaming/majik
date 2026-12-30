@@ -91,11 +91,14 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
         [.. Enumerable.Repeat(source, CopiesOf(source)), .. (source == "Snowfall" ? new[] { "Snow-Covered Island" } : []),
             .. (source == Orb ? new[] { "Forest" } : []), .. others];
 
-    // What pays the restricted line's own mana price.
-    private static string[] Fuel(string source) =>
-        source == "Castle Garenbrig" ? ["Forest", "Forest", "Forest", "Forest"]
-        : !Copies.ContainsKey(source) && Text(source).Split('\n').Any(line => line.StartsWith("{1}, {T}: Add ", StringComparison.Ordinal)
-            && line.Contains("Spend this mana only", StringComparison.Ordinal)) ? ["Forest"] : [];
+    // What pays the restricted line's own mana price, where no restricted line is free of one.
+    private static string[] Fuel(string source)
+    {
+        if (source == "Castle Garenbrig") return ["Forest", "Forest", "Forest", "Forest"];
+        if (Copies.ContainsKey(source)) return [];
+        var limited = Text(source).Split('\n').Where(line => line.Contains("Spend this mana only", StringComparison.Ordinal));
+        return limited.All(line => line.StartsWith("{1}, {T}: Add ", StringComparison.Ordinal)) ? ["Forest"] : [];
+    }
 
     private static ActivatedAbility NonMana(ICard card) =>
         card.Abilities.OfType<ActivatedAbility>().Single();

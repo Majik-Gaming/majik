@@ -80,7 +80,7 @@ public sealed class ManaSpendRestrictionsInAGameTests(ITestOutputHelper output)
     };
 
     private static readonly Lazy<HashSet<string>> FamilyCards = new(() =>
-        PaidManaLinesInAGameTests.Family.Cards().Select(row => (string)row[0]).ToHashSet(StringComparer.Ordinal));
+        PaidManaLinesInAGameTests.Family.PlayedCards().ToHashSet(StringComparer.Ordinal));
 
     /// <summary>Whether the mana line family's own games play every restricted line of the card: each option with a spell the
     /// words name and one they do not (<see cref="PricedManaGames"/>). Such a source needs no row here.</summary>
