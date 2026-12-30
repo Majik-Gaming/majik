@@ -231,7 +231,7 @@ public record TargetRequest(
             NotItsSource = spec.Rules.NotItsSource,
             BringsItsPool = bringsItsPool,
             SeatBinding = spec.SeatBinding,
-            SameGraveyard = spec.Filter is Majik.Core.Targeting.ZoneSelector { Graveyard: Majik.Core.Targeting.GraveyardTargetScope.Single },
+            SameGraveyard = spec is { Max: > 1, Filter: Majik.Core.Targeting.ZoneSelector { UsesOneGraveyard: true } },
         };
     }
 

@@ -54,6 +54,7 @@ public abstract partial record EffectDef
         internal override bool ReadsCastSpellPower => Then?.ReadsCastSpellPower == true;
         internal override bool ContainsModalChoice => Then?.ContainsModalChoice == true;
         internal override bool HasChapterGame => GraveyardExileCountFamily.Reads(this);
+        internal override bool ExilesGraveyardTarget(int slot) => What is GraveyardCards.Target target && target.Slot == slot;
         public override bool DrawsAnnouncedX() => Then?.DrawsAnnouncedX() == true;
         public override bool TakesLife() => Then?.TakesLife() == true;
         public override int LifeChange(LibraryTakeProbe probe, Player player) => Then?.LifeChange(Supposing(probe), player) ?? 0;

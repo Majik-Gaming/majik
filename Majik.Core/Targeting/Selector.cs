@@ -241,6 +241,8 @@ internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSe
     internal bool UsesGraveyardEventPlayer =>
         Graveyard is GraveyardTargetScope.DefendingPlayer or GraveyardTargetScope.TriggeringPlayer;
 
+    internal bool UsesOneGraveyard => Zone == ZoneType.Graveyard && Graveyard != GraveyardTargetScope.Across;
+
     internal bool IsGraveyard => Zone == ZoneType.Graveyard && (IsOwnedGraveyard || IsCardDescription(Filter));
 
     internal bool IsOwnedGraveyard => Zone == ZoneType.Graveyard

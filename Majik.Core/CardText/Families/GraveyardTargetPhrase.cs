@@ -84,6 +84,11 @@ internal static class GraveyardTargetPhrase
     internal static string? PrintForExile(TargetSpec spec) =>
         PrintCards(spec, anyGraveyard: true, forExile: true);
 
+    internal static TargetSpec DescribeForExile(TargetSpec spec) => spec with
+    {
+        Description = PrintForExile(spec) ?? throw new InvalidOperationException("Expected a graveyard-exile target."),
+    };
+
     private static ObjectFilter PermanentTypes()
     {
         var types = CurrentCharacteristics.PermanentCardTypes;

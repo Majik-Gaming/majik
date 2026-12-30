@@ -261,6 +261,7 @@ Earsplitting Rats	1	each player	ThreeSeatPlayerDiscardTests.EnteringDiscardsFrom
 Earth Kingdom Jailer	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this creature enters, exile up to one target artifact, creature, or enchantment an opponent controls with mana value 3 or greater until this creature leaves the battlefield.
 Earthquake	1	each player	ThreeSeatEachPlayerTests.Earthquake_DamagesEachPlayerAndEachCreatureWithoutFlying	Earthquake deals X damage to each creature without flying and each player.
 Ebon Dragon	2	target opponent	ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, you may have target opponent discard a card.
+Ebony Charm	1	target opponent	ThreeSeatTargetOpponentTests.EbonyCharm_OnlyTheChosenOpponentLosesLife	Choose one — • Target opponent loses 1 life and you gain 1 life. • Exile up to three target cards from a single graveyard. • Target creature gains fear until end of turn.
 Echo of Eons	1	each player	ThreeSeatShuffleRedrawTests.EachPlayerShufflesAndDrawsAsPrinted	Each player shuffles their hand and graveyard into their library, then draws seven cards.
 Eidolon of Rhetoric	1	each player	ThreeSeatEachPlayerTests.EachPlayer_CastsOnlyOneSpellATurn	Each player can't cast more than one spell each turn.
 Eivor, Battle-Ready	3	each opponent	ThreeSeatCountedDamageTests.AttackingDamagesBothOpponents	Whenever Eivor attacks, it deals damage equal to the number of Equipment you control to each opponent.

@@ -342,7 +342,7 @@ public static class TargetEvaluator
         spec.Min <= 0 || Enough(spec, Candidates(spec, game, chooser));
 
     internal static bool Enough(TargetSpec spec, IReadOnlyList<object> candidates) =>
-        (spec.Filter is ZoneSelector { Graveyard: GraveyardTargetScope.Single }
+        (spec is { Max: > 1, Filter: ZoneSelector { UsesOneGraveyard: true } }
             ? TargetCandidateService.LargestGraveyard(candidates) : candidates.Count) >= spec.Min;
 
     /// <summary>

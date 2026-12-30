@@ -21,7 +21,7 @@ public sealed record SpellDef : IDefinitionData
         KickedWording wording = KickedWording.Extra)
     {
         ArgumentNullException.ThrowIfNull(effect);
-        DefinitionTargets.RefuseRuntimeBound(targets, effect as EffectDef.PutIntoLibrary);
+        DefinitionTargets.RefuseRuntimeBound(targets, effect);
         if (effect is EffectDef.Modal && targets.Count > 0)
             throw new ArgumentException("A modal spell's targets belong to its modes (CR 700.2c).", nameof(targets));
         if (EffectDef.DivideDamage.In(effect) is { TargetSlot: var slot }

@@ -20,14 +20,12 @@ internal sealed partial class ExileGraveyardCardsEffectGame : TriggeredEffectGam
     private const string EveryCard = "exile all cards from all graveyards";
     private static bool Whole(string? words) => words is "exile target player's graveyard" or "exile target opponent's graveyard";
 
-    [GeneratedRegex(@"^exile (?:up to (?:one|two|three) )?target (?:creature |artifact )?cards? from (?:a graveyard|graveyards|a single graveyard|an opponent's graveyard|defending player's graveyard|that player's graveyard)$")]
+    [GeneratedRegex(@"^exile (?:up to (?:one|two|three|four) )?target (?:creature |artifact |land |historic |permanent )?cards?(?: with mana value 3 or less)? from (?:a graveyard|graveyards|your graveyard|a single graveyard|an opponent's graveyard|defending player's graveyard|that player's graveyard)$")]
     private static partial Regex CardTargets();
-
-    private static int PerFiring(string words) => words.Contains("up to two ", StringComparison.Ordinal) ? 2
-        : words.Contains("up to three ", StringComparison.Ordinal) ? 3 : 1;
 
     private readonly PerGame<List<ICard>> _cards = new();
     private readonly PerGame<List<ICard>> _aimed = new();
+    private readonly PerGame<ICard[]> _decoys = new();
     // A line with two events is checked after each: the firings add up.
     private readonly PerGame<int> _fired = new();
 
@@ -50,19 +48,28 @@ internal sealed partial class ExileGraveyardCardsEffectGame : TriggeredEffectGam
     internal void ArrangeAgainst(TestGame game, Player you, Player foe, TriggeredWords words)
     {
         var effect = words.OwnWords!;
-        var cardName = effect.Contains("artifact card", StringComparison.Ordinal) ? "Sol Ring" : "Grizzly Bears";
+        var (cardName, decoyName) = GraveyardExileFixtures.Cards(effect);
         var cards = game.Players.OrderBy(seat => seat != you)
             .Select(seat => game.Place(seat, cardName, ZoneType.Graveyard)).Cast<ICard>().ToList();
         _cards[game] = cards;
         if (effect is Every or EveryCard or Opponents) return;
-        var player = effect.EndsWith("defending player's graveyard", StringComparison.Ordinal)
+        var own = effect.EndsWith("from your graveyard", StringComparison.Ordinal);
+        var player = own ? you : effect.EndsWith("defending player's graveyard", StringComparison.Ordinal)
             || effect.EndsWith("that player's graveyard", StringComparison.Ordinal)
             ? foe : game.Players.Last(player => player != you);
-        var count = PerFiring(effect);
+        var count = GraveyardExileFixtures.Count(effect);
         var aimed = new List<ICard> { cards.First(card => card.Owner == player) };
+        var decoys = own ? cards.Where(card => card.Owner != you).ToList() : [];
         aimed.AddRange(Enumerable.Range(1, Whole(effect) ? 2 : 4 * count - 1)
             .Select(_ => (ICard)game.Place(player, cardName, ZoneType.Graveyard)));
         cards.AddRange(aimed.Skip(1));
+        if (decoyName is not null)
+        {
+            var decoy = game.Place(player, decoyName, ZoneType.Graveyard);
+            decoys.Add(decoy);
+            cards.Add(decoy);
+        }
+        _decoys[game] = decoys.ToArray();
         _aimed[game] = aimed;
         if (Whole(effect))
         {
@@ -96,7 +103,20 @@ internal sealed partial class ExileGraveyardCardsEffectGame : TriggeredEffectGam
             : words.OwnWords is Every or EveryCard ? [.. cards]
             : words.OwnWords == Opponents ? [.. cards.Skip(1)]
             : Whole(words.OwnWords) ? [.. _aimed[game]]
-            : [.. _aimed[game].Take(fired * PerFiring(words.OwnWords!))];
+            : [.. _aimed[game].Take(fired * GraveyardExileFixtures.Count(words.OwnWords!))];
         Assert.All(cards, card => Assert.Equal(exiled.Contains(card) ? ZoneType.Exile : ZoneType.Graveyard, card.Zone));
+        if (fired > 0 && _decoys.GetValueOrDefault(game) is { Length: > 0 } decoys)
+        {
+            var requests = game.Script(you).TargetRequestsSeen
+                .Where(request => _aimed[game].Any(card => request.LegalCandidates.Contains(card))).ToArray();
+            var count = GraveyardExileFixtures.Count(words.OwnWords!);
+            Assert.NotEmpty(requests);
+            foreach (var request in requests)
+            {
+                Assert.All(decoys, decoy => Assert.DoesNotContain(decoy, request.LegalCandidates));
+                if (count > 1)
+                    Assert.Equal((0, count, true), (request.MinTargets, request.MaxTargets, request.SameGraveyard));
+            }
+        }
     }
 }

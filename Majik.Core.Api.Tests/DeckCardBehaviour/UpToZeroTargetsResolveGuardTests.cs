@@ -60,6 +60,8 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
             "\"Destroy target artifact or enchantment\": the first, required target",
         ["Return to Dust | Spell 0: up to one other target artifact or enchantment"] =
             "\"Exile target artifact or enchantment\": the first, required target",
+        ["Stonespeaker Crystal | Activated 1: any number of target players"] =
+            "\"Draw a card\" changes the controller's hand independently of the targets",
     };
 
     private static readonly string[] BoardPermanents =

@@ -64,6 +64,7 @@ internal static class TargetSpecSource
                 + $"{DefinitionLiterals.Number(spec.Max)}, {graveRules}))";
         }
         if (spec.Filter is ZoneSelector { IsGraveyard: true } exileZone && !exileZone.IsOwnedGraveyard
+            && effect?.ExilesGraveyardTarget(slot) == true
             && GraveyardTargetPhrase.PrintForExile(spec) == spec.Description
             && (filters is null ? WriteFilter(exileZone.Filter) : filters.Filter(exileZone.Filter)) is { } exileFilter)
         {
@@ -71,9 +72,9 @@ internal static class TargetSpecSource
             var scope = exileZone.Graveyard == GraveyardTargetScope.Any ? ""
                 : $" {{ Graveyard = GraveyardTargetScope.{exileZone.Graveyard} }}";
             var count = spec.CountIsX ? ".ExactlyX()" : "";
-            return $"new TargetSpec(new ZoneSelector(ZoneType.Graveyard, {exileFilter}){scope}, "
-                + $"{DefinitionLiterals.Number(spec.Min)}, {DefinitionLiterals.Number(spec.Max)}, TargetRules.None)"
-                + count + $" with {{ Description = {DefinitionLiterals.Literal(spec.Description)} }}";
+            var exileRules = spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "TargetRules.None";
+            return $"GraveyardTargetPhrase.DescribeForExile(new TargetSpec(new ZoneSelector(ZoneType.Graveyard, {exileFilter}){scope}, "
+                + $"{DefinitionLiterals.Number(spec.Min)}, {DefinitionLiterals.Number(spec.Max)}, {exileRules}){count})";
         }
         if (spec.EachOpponent)
             return spec.OpponentSeat is null && spec is { Min: 0, Max: 1, MaximumQuantity: null, Filter: ZoneSelector { Zone: ZoneType.Battlefield } }

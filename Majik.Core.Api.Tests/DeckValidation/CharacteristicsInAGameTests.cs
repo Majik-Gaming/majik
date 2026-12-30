@@ -1005,9 +1005,21 @@ public sealed partial class CharacteristicsInAGameTests
                 var candidate = (Card)DeckCardShellBuilder.Build(row);
                 candidate.SetOwner(player);
                 candidate.SetController(player);
-                if (!LiveDefinition.Matches(zone.Filter, scope, candidate)
-                    || !TargetEvaluator.Admits(spec, candidate, chooser)) continue;
-                StartingPosition.Put(t.Facade, player, candidate, zone.Zone);
+                if (!LiveDefinition.Matches(zone.Filter, scope, candidate)) continue;
+                if (zone.Zone == ZoneType.Graveyard)
+                {
+                    StartingPosition.Put(t.Facade, player, candidate, zone.Zone);
+                    if (!TargetEvaluator.IsCandidate(spec, candidate, context, chooser))
+                    {
+                        player.Zones.Graveyard.RemoveCard(candidate);
+                        continue;
+                    }
+                }
+                else
+                {
+                    if (!TargetEvaluator.Admits(spec, candidate, chooser)) continue;
+                    StartingPosition.Put(t.Facade, player, candidate, zone.Zone);
+                }
                 for (var i = 1; i < missing; i++)
                     StartingPosition.Put(t.Facade, player, DeckCardShellBuilder.Build(row), zone.Zone);
                 return;

@@ -4,6 +4,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -139,6 +140,33 @@ public sealed class GraveyardExileInstructionGames
         Assert.Equal(ZoneType.Graveyard, second.Zone);
         Assert.Equal(ZoneType.Exile, third.Zone);
         Assert.Equal(ZoneType.Exile, fourth.Zone);
+    }
+
+    [Theory]
+    [InlineData("an opponent's graveyard")]
+    [InlineData("a graveyard")]
+    [ExpectsContainedFault]
+    public async Task OneGraveyardCannotTakeTargetsFromTwoOpponents(string graveyard)
+    {
+        using var game = new TestGame(carol: new TestSeat());
+        var grammar = Grammar.Engine.Start();
+        var effect = Assert.IsType<EffectDef.ExileFromGraveyards>(InstructionRows.Read(
+            new Phrase($"exile up to three target cards from {graveyard}"), grammar,
+            InstructionHost.Spell, TriggerOffer.None));
+        var definition = CardDefinition.Instant("Graveyard Exile Fixture", "{B}")
+            .WithSpell(new SpellDef(Seq.Of(grammar.Targets.ToArray()), effect)).Build();
+        var spell = game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
+        var first = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        var second = game.Place(game.Carol, "Grizzly Bears", ZoneType.Graveyard);
+        game.Script(game.Alice).QueueTargets([first, second]);
+        game.AddMana(game.Alice, "B");
+
+        Assert.False(await game.CastAsync(game.Alice, spell));
+        var request = Assert.Single(game.Script(game.Alice).TargetRequestsSeen);
+        Assert.True(request.SameGraveyard);
+        Assert.Equivalent(new[] { first, second }, request.LegalCandidates, strict: true);
+        Assert.Equal(ZoneType.Graveyard, first.Zone);
+        Assert.Equal(ZoneType.Graveyard, second.Zone);
     }
 
     [Theory]

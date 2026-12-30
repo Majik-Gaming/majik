@@ -131,7 +131,7 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
         if (ability is not ChapterDef frame || !IsProved(frame)) return null;
         var writer = new DefinitionSourceWriter(cardName);
         if (frame.Effect!.SourceIn(writer) is not { } effect) return null;
-        var targets = frame.Targets.Select(spec => TargetSpecSource.TryWrite(spec, writer)).ToArray();
+        var targets = frame.Targets.Select((spec, slot) => TargetSpecSource.TryWrite(spec, writer, frame.Effect, slot)).ToArray();
         if (targets.Contains(null)) return null;
         var targetSource = targets.Length == 0 ? "" : $", Seq.Of({string.Join(", ", targets)})";
         var namespaces = writer.Namespaces.Append("Majik.Core.Definitions");
