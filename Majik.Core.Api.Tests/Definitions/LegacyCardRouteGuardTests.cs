@@ -19,8 +19,7 @@ public sealed partial class LegacyCardRouteGuardTests(ITestOutputHelper output)
     private const string Json = "legacy JSON";
     private const string JsonOnly = "JSON-only factory";
     private const string Inline = "inline factory";
-    private const string NamedBinder = "card name in binder";
-    private const string NamedTemplate = "card name in spell template";
+    private const string NamedCode = "card name in engine code";
     private const string Saga = "named Saga binder";
     private const string Partial = "partial spell template";
     private const string ImplementedPartial = "implemented partial spell template";
@@ -28,6 +27,7 @@ public sealed partial class LegacyCardRouteGuardTests(ITestOutputHelper output)
     private const string KeptTemplate = "preferred partial spell template";
     private const string UnchargedCost = "template with uncharged cost";
     private const string Exceptions = "Majik.Core.Api.Tests/Definitions/old-card-route-exceptions.tsv";
+    private const string TextBinding = "text binder";
     private const string Repair = "For this card, add or extend a line family";
 
     private readonly record struct Entry(string Route, string Name);
@@ -41,12 +41,17 @@ public sealed partial class LegacyCardRouteGuardTests(ITestOutputHelper output)
         var bytes = await AllocationMeasurement.ObserveProcessBytesAsync(() =>
         {
             var repository = EmbeddedCardRepository.Shared;
-            var current = CurrentRoutes(Ratchet.Working);
+            var baseline = Ratchet.Base;
+            var before = baseline is null ? null : SourceRoutes(baseline);
+            var current = CurrentRoutes(Ratchet.Working, problems);
             var exceptions = ValidExceptions(current, repository, problems);
-            if (Ratchet.Base is { } baseline)
-                problems.AddRange(Rises(current, SourceRoutes(baseline), exceptions));
+            if (before is not null)
+            {
+                current.RemoveWhere(entry => entry.Route == NamedCode && !before.Contains(entry) && OtherCardsPrint(entry.Name));
+                problems.AddRange(Rises(current, before, exceptions));
+            }
 
-            var registered = current.Where(e => e.Route is Factory or JsonOnly or Inline or NamedBinder or NamedTemplate)
+            var registered = current.Where(e => e.Route is Factory or JsonOnly or Inline)
                 .ToLookup(e => e.Name, StringComparer.Ordinal);
             // Use the pool's admission flags to select the normal deck cohort. Also take every
             // old registration with a complete proof so a discrepancy in admission is visible.
@@ -54,6 +59,7 @@ public sealed partial class LegacyCardRouteGuardTests(ITestOutputHelper output)
                 .Where(row => row.IsImplemented || HasCompleteProof(row, registered)).ToList();
             var playable = 0;
             var builtRoutes = new Dictionary<string, int>(StringComparer.Ordinal);
+            var fromText = new List<string>();
             NamedDeckBuild.Visit(candidates, (row, canonical, built, _) =>
             {
                 var admitted = CardPlayability.Of(built).IsPlayable;
@@ -61,11 +67,14 @@ public sealed partial class LegacyCardRouteGuardTests(ITestOutputHelper output)
                 playable++;
                 var route = ConstructionAudit.Current!.RouteOf(built);
                 builtRoutes[route] = builtRoutes.GetValueOrDefault(route) + 1;
-                problems.AddRange(AdmissionProblems(row.Name, route, admitted,
-                    registered[row.Name].Concat(row == canonical ? [] : registered[canonical.Name])));
+                if (route == TextBinding) fromText.Add(canonical.Name);
+                problems.AddRange(AdmissionProblems(row.Name, route, admitted, OwnNames(row).SelectMany(name => registered[name])));
             });
+            if (before is not null)
+                problems.AddRange(NewFromText(fromText, Ratchet.ChangesFromBase(Records).Select(change => change.Path), before, baseline!));
 
-            counts = [.. RouteNames.Select(route => $"- {route}: {current.Count(e => e.Route == route)}"),
+            counts = [before is null ? "- NOT compared with a merge base (MAJIK_RATCHET_BASE=none)" : "- Compared by name with the merge base",
+                .. RouteNames.Select(route => $"- {route}: {current.Count(e => e.Route == route)}"),
                 $"- Playable pool rows built in a deck: {playable}",
                 .. builtRoutes.OrderBy(o => o.Key, StringComparer.Ordinal)
                     .Select(o => $"- Playable via {o.Key}: {o.Value}")];
@@ -84,8 +93,33 @@ public sealed partial class LegacyCardRouteGuardTests(ITestOutputHelper output)
     private static bool HasCompleteProof(CardEntity row, ILookup<string, Entry> registered)
     {
         var canonical = row.CanonicalRow ?? row;
-        return (registered.Contains(row.Name) || registered.Contains(canonical.Name))
+        return OwnNames(row).Any(registered.Contains)
             && CardRecords.Judge(canonical, CardRecords.All.GetValueOrDefault(canonical.Name)) is null;
+    }
+
+    // CR 709.3, 712.8: a face or half can have a registration of its own. A face that shares its name with another card
+    // answers for that card.
+    private static IEnumerable<string> OwnNames(CardEntity row)
+    {
+        var canonical = row.CanonicalRow ?? row;
+        return canonical.Faces.Select(face => face.Name)
+            .Where(name => EmbeddedCardRepository.Shared.GetByName(name)?.Name == canonical.Name)
+            .Append(row.Name).Append(canonical.Name).Distinct(StringComparer.Ordinal);
+    }
+
+    /// <summary>The playable cards built by the text binders that the merge base refused. Its engine doesn't run here, so its
+    /// done records answer for it: without a complete record, or on the list of spells read in part, a card was refused.</summary>
+    private static IEnumerable<string> NewFromText(
+        IEnumerable<string> names, IEnumerable<string> changedRecords, HashSet<Entry> before, Ratchet.ITree baseline)
+    {
+        var changed = changedRecords.ToHashSet(StringComparer.Ordinal);
+        foreach (var name in names.Distinct(StringComparer.Ordinal))
+        {
+            var record = $"{Records}/{CardRecords.FileName(name)}";
+            if (before.Contains(new(Partial, name))
+                || changed.Contains(record) && !(baseline.Read(record) is { } text && CardRecords.Parse(text).Lines.All(line => line.IsProved)))
+                yield return $"{name} becomes playable through the shared text binding. {Repair}, and give it its generated definition.";
+        }
     }
 
     private static IEnumerable<string> AdmissionProblems(string name, string route, bool admitted, IEnumerable<Entry> registrations)
@@ -93,7 +127,7 @@ public sealed partial class LegacyCardRouteGuardTests(ITestOutputHelper output)
         if (!admitted) yield break;
         foreach (var entry in registrations.Distinct())
             yield return $"{name} is playable with an old {entry.Route} registration. Please give it its generated definition or hold it with a reason.";
-        if (route is not ("definition" or "text binder"))
+        if (route is not ("definition" or TextBinding))
             yield return $"{name} is playable through {route}. Please give it its generated definition or hold it with a reason.";
     }
 
@@ -105,9 +139,17 @@ public sealed partial class LegacyCardRouteGuardTests(ITestOutputHelper output)
 
         // No general-purpose growth allowance can exempt a route. The exception must name
         // the exact unread line, and the separate admission check applies even to exceptions.
-        return Ratchet.Compare("old card routes", Counts(current.Except(exceptions)), Counts(baseline), [],
-            repair: $"{Repair}, or record the exact unread printed line and its open item in {Exceptions}.");
+        return [.. current.Except(exceptions).GroupBy(entry => entry.Route).OrderBy(group => group.Key, StringComparer.Ordinal)
+            .SelectMany(group => Ratchet.Compare("old card routes", Counts(group), Counts(baseline), [], repair: RepairOf(group.Key)))];
     }
+
+    private static string RepairOf(string route) => route switch
+    {
+        JsonOnly => $"A data file in {Cards} builds the card, because no factory does. Delete that file together with a removed factory. {Repair}.",
+        NamedCode => $"The engine may not single out a card by its name. {Repair}. A file that only refuses or lists cards goes into "
+            + $"{nameof(NamesWithoutARoute)} of this guard.",
+        _ => $"{Repair}, or record the exact unread printed line and its open item in {Exceptions}.",
+    };
 
     private static HashSet<Entry> ValidExceptions(HashSet<Entry> current, ICardRepository repository, List<string> problems)
     {
@@ -146,7 +188,10 @@ public sealed partial class LegacyCardRouteGuardTests(ITestOutputHelper output)
             ? PrintedLines.Of(card).Where(line => line.Number != 0 && line.Text == text).ToArray() : [];
         if (printed.Length == 0)
             return $"{entry.Name} never printed '{text}' as a rules line. Correct the wording or remove the exception ({item}).";
-        if (printed.All(line => IsReadByDefinition(card!, line)))
+        // Under another name: a reader can leave the names of an old route to it, and the exception would never end.
+        var renamed = new RenamedCard(card!).Row;
+        var numbers = printed.Select(line => line.Number).ToHashSet();
+        if (PrintedLines.Of(renamed).Where(line => numbers.Contains(line.Number)).All(line => IsReadByDefinition(renamed, line)))
             return $"{entry.Name}: '{text}' is now read by a definition family. Remove the exception and migrate the card ({item}).";
         return null;
     }
@@ -165,9 +210,9 @@ public sealed partial class LegacyCardRouteGuardTests(ITestOutputHelper output)
             && (def.Abilities.Count > 0 || def.Spell is not null));
     }
 
-    private static HashSet<Entry> CurrentRoutes(Ratchet.ITree tree)
+    private static HashSet<Entry> CurrentRoutes(Ratchet.ITree tree, List<string> problems)
     {
-        var routes = ReadRoutes(tree, compiled: true);
+        var routes = new HashSet<Entry>();
         routes.UnionWith(GeneratedCardInventory.HandWrittenTypes
             .SelectMany(type => type.GetCustomAttributes<CardNameAttribute>(inherit: false)
                 .Select(attribute => new Entry(type.Namespace == "Majik.Core.CardData.Defined"
@@ -179,6 +224,11 @@ public sealed partial class LegacyCardRouteGuardTests(ITestOutputHelper output)
         AddNames(routes, DeckPartial, PartialTemplateBinds.BuiltInDeckCards.Keys);
         AddNames(routes, KeptTemplate, PartialTemplateBinds.KeepingTheirTemplate);
         AddNames(routes, UnchargedCost, UnchargedAdditionalCosts.Cards.Keys);
+        // This change is the next one's base, and a base is read from its source.
+        var source = SourceRoutes(tree);
+        problems.AddRange(routes.Except(source).Select(entry => $"{entry.Route}: {entry.Name} is compiled, and this guard doesn't find it in the "
+            + "source, so the next change would have nothing to compare with. Write the name out, in the route's own file or folder."));
+        routes.UnionWith(source);
         return routes;
     }
 
@@ -187,7 +237,7 @@ public sealed partial class LegacyCardRouteGuardTests(ITestOutputHelper output)
 
     private static readonly string[] RouteNames =
     [
-        Factory, CompiledDefinition, Json, JsonOnly, Inline, Saga, NamedBinder, NamedTemplate,
+        Factory, CompiledDefinition, Json, JsonOnly, Inline, Saga, NamedCode,
         Partial, ImplementedPartial, DeckPartial, KeptTemplate, UnchargedCost,
     ];
 }

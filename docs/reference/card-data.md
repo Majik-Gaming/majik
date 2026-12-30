@@ -250,7 +250,9 @@ An unread or misplaced line prevents generation of the entire face.
 
 ## Replacing a hand-written factory
 
-The old construction routes only lose names. `LegacyCardRouteGuardTests` compares each route with the merge base and audits what a deck actually builds. A name that gets a complete proof must have moved to a definition or shared text binding by then. Remove the old factory when moving the card, including for lands that a deck already builds from text.
+The old construction routes only lose names. `LegacyCardRouteGuardTests` compares each route with the merge base and audits what a deck actually builds. A card that becomes playable has a generated definition by then: an old factory fails the guard, and so does the shared text binding, which keeps only the cards it already plays. Remove the old factory, and its data file in `CardData/Cards`, when moving the card, including for lands that a deck already builds from text.
+
+Engine code outside a factory may not name a card, whether it compares the name, lists it or keeps it in a constant. A file that only refuses or lists cards is named in the guard (`NamesWithoutARoute`).
 
 Add or extend a line family when printed text has no definition form. An exception in `old-card-route-exceptions.tsv` identifies the route, exact card name, exact printed rules line and an open Majik Project item for reading that line. The guard rejects the exception once a family supplies a definition form for the line. The admission check applies to every exception.
 

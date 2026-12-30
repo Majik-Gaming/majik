@@ -48,6 +48,19 @@ public sealed class HandWrittenCopyGuardTests
             Power = power, Toughness = "1", Layout = "normal",
         }).Should().Be(writable);
 
+    // The text is planted: which old factories print readable text changes, and there will be none.
+    [Fact]
+    public void ARegisteredName_DoesNotHideAReplacementTheGeneratorCanWrite()
+    {
+        if (GeneratedCardInventory.RegisteredNames().FirstOrDefault(name => !GeneratedCardInventory.Contains(name)) is not { } registered) return;
+        var row = new CardEntity
+        {
+            Name = registered, TypeLine = "Creature — Bird", OracleText = "Flying", ManaCost = "{W}", Power = "1", Toughness = "1", Layout = "normal",
+        };
+        DefinitionGenerator.Generate(row).Refusals.Should().Contain("it already has a factory or a hand-written definition");
+        DefinitionGenerator.CanGenerateReplacing(row).Should().BeTrue();
+    }
+
     private static IEnumerable<CardEntity> WritableLegacyRows() =>
         GeneratedCardInventory.HandWrittenTypes.SelectMany(type => type.GetCustomAttributes<CardNameAttribute>(inherit: false))
             .SelectMany(attribute => EmbeddedCardRepository.Shared.GetByName(attribute.Name) is { } row

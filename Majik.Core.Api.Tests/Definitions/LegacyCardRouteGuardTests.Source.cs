@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Majik.Core.CardData;
 using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -8,10 +10,12 @@ namespace Majik.Core.Api.Tests.GeneratedDefinitions;
 
 public sealed partial class LegacyCardRouteGuardTests
 {
-    private const string CardData = "Majik.Core/CardData";
+    private const string Core = "Majik.Core";
+    private const string CardData = Core + "/CardData";
     private const string Factories = CardData + "/Factories";
     private const string Defined = CardData + "/Defined";
     private const string Cards = CardData + "/Cards";
+    private const string Records = CardData + "/Records";
     private const string ImplementedNames = CardData + "/ImplementedCardNames.cs";
     private const string NamedFactory = CardData + "/NamedCardFactory.cs";
     private const string SagaBodies = CardData + "/SagaBinder.LegacyBodies.cs";
@@ -19,18 +23,23 @@ public sealed partial class LegacyCardRouteGuardTests
     private const string KeptTemplates = CardData + "/SpellTemplates/PartialTemplateBinds.cs";
     private const string UnchargedCosts = CardData + "/SpellTemplates/UnchargedAdditionalCosts.cs";
 
-    private static HashSet<Entry> SourceRoutes(Ratchet.ITree tree)
+    // Refusals, other names for a card, and the lists that are compared as routes of their own.
+    private static readonly HashSet<string> NamesWithoutARoute = new(StringComparer.Ordinal)
     {
-        var result = ReadRoutes(tree, compiled: false);
-        var compiledNames = result.Where(e => e.Route is Factory or CompiledDefinition)
-            .Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
-        var filelessNames = result.Where(e => e.Route == Json && !compiledNames.Contains(e.Name))
-            .Select(e => e.Name).ToArray();
-        AddNames(result, JsonOnly, filelessNames);
-        return result;
-    }
+        CardData + "/UnimplementedCards.cs", CardData + "/UnsupportedSpells.cs", CardData + "/KnownPartialImplementations.cs",
+        CardData + "/CardNameAliases.cs", SagaBodies, PartialList, KeptTemplates, UnchargedCosts,
+    };
 
-    private static HashSet<Entry> ReadRoutes(Ratchet.ITree tree, bool compiled)
+    private static readonly Lazy<(HashSet<string> Exact, HashSet<string> AnyCase)> PoolNames = new(() =>
+    {
+        var names = Pool.SelectMany(row => row.Faces.Select(face => face.Name).Append(row.Name)).ToHashSet(StringComparer.Ordinal);
+        // One word in lower case ("lead", "index") is a word. Several are a name in any case.
+        return (names, names.Where(name => name.Contains(' ', StringComparison.Ordinal)).ToHashSet(StringComparer.OrdinalIgnoreCase));
+    });
+
+    private static IEnumerable<CardEntity> Pool => EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue);
+
+    private static HashSet<Entry> SourceRoutes(Ratchet.ITree tree)
     {
         var result = new HashSet<Entry>();
         // Check the folder before archiving: Git rejects pathspecs with no match, and these folders can disappear.
@@ -45,24 +54,17 @@ public sealed partial class LegacyCardRouteGuardTests
         }
 
         AddNames(result, Inline, ListNames(Root(tree.Read(ImplementedNames)), "InlineFallbackNames"));
-        AddNames(result, Inline, NameCases(Root(tree.Read(NamedFactory)), IsName));
-        foreach (var (path, text) in tree.Sources([CardData], ".cs"))
+        AddNames(result, Inline, NameCases(Root(tree.Read(NamedFactory))));
+        foreach (var (path, text) in tree.Sources([Core], ".cs"))
         {
-            if (!compiled && text.Contains("CardName", StringComparison.Ordinal)
-                && (path.StartsWith(Factories + "/", StringComparison.Ordinal)
-                    || path.StartsWith(Defined + "/", StringComparison.Ordinal)))
+            var defined = path.StartsWith(Defined + "/", StringComparison.Ordinal);
+            if (!defined && !path.StartsWith(Factories + "/", StringComparison.Ordinal))
             {
-                AddNames(result, path.StartsWith(Defined + "/", StringComparison.Ordinal) ? CompiledDefinition : Factory,
-                    RegisteredNames(Root(text), path));
+                if (!NamesWithoutARoute.Contains(path)) AddNames(result, NamedCode, CardNamesIn(text));
             }
-
-            if (!text.Contains(".Name", StringComparison.Ordinal)) continue;
-            if (path.StartsWith(CardData + "/SpellTemplates/", StringComparison.Ordinal))
-                AddNames(result, NamedTemplate, NameCases(Root(text), IsCardName));
-            else if (Path.GetFileNameWithoutExtension(path).EndsWith("Binder", StringComparison.Ordinal))
-                AddNames(result, NamedBinder, NameCases(Root(text), IsCardName));
+            else if (text.Contains("CardName", StringComparison.Ordinal))
+                AddNames(result, defined ? CompiledDefinition : Factory, RegisteredNames(Root(text), path));
         }
-        if (compiled) return result;
 
         AddNames(result, Saga, MapNames(Root(tree.Read(SagaBodies)), "LegacyBodies"));
         var partials = Root(tree.Read(PartialList));
@@ -71,8 +73,23 @@ public sealed partial class LegacyCardRouteGuardTests
         AddNames(result, DeckPartial, MapNames(partials, "BuiltInDeck"));
         AddNames(result, KeptTemplate, ListNames(Root(tree.Read(KeptTemplates)), "KeepTemplate"));
         AddNames(result, UnchargedCost, MapNames(Root(tree.Read(UnchargedCosts)), "List"));
+
+        var compiled = result.Where(e => e.Route is Factory or CompiledDefinition).Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
+        AddNames(result, JsonOnly, result.Where(e => e.Route == Json && !compiled.Contains(e.Name)).Select(e => e.Name).ToArray());
         return result;
     }
+
+    /// <summary>Every card name written in the code, however it is used: compared, listed, or kept in a constant.</summary>
+    private static IEnumerable<string> CardNamesIn(string text) =>
+        SyntaxFactory.ParseTokens(text).Where(token => token.IsKind(SyntaxKind.StringLiteralToken)).Select(token => token.ValueText)
+            .Where(words => PoolNames.Value.Exact.Contains(words) || PoolNames.Value.AnyCase.Contains(words));
+
+    /// <summary>Whether the words are more than one card's name: a keyword or another phrase that other cards print ("Level up").</summary>
+    private static bool OtherCardsPrint(string words) =>
+        Pool.Where(row => !row.Name.Contains(words, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(row => row.Faces.SelectMany(face => new[] { face.TypeLine, face.OracleText }).Append(row.TypeLine).Append(row.OracleText))
+            .Any(text => text?.Contains(words, StringComparison.Ordinal) == true
+                && Regex.IsMatch(text, $@"(?<!\bnamed |\bPartner with |\w){Regex.Escape(words)}(?!\w)", RegexOptions.CultureInvariant));
 
     private static bool HasSources(Ratchet.ITree tree, string folder, string extension) =>
         tree.Files(folder).Any(path => path.EndsWith(extension, StringComparison.Ordinal));
@@ -131,34 +148,30 @@ public sealed partial class LegacyCardRouteGuardTests
         (Initializer(source, field)?.DescendantNodes().OfType<ImplicitElementAccessSyntax>() ?? [])
         .Select(key => key.ArgumentList.Arguments is [var argument] ? Text(argument.Expression) : null).OfType<string>();
 
-    private static IEnumerable<string> NameCases(SyntaxNode source, Func<ExpressionSyntax, bool> isName) =>
+    private static IEnumerable<string> NameCases(SyntaxNode source) =>
         source.DescendantNodes().SelectMany(node => node switch
         {
-            SwitchExpressionSyntax expression when isName(expression.GoverningExpression) =>
+            SwitchExpressionSyntax expression when IsName(expression.GoverningExpression) =>
                 expression.Arms.SelectMany(arm => PatternNames(arm.Pattern)),
-            SwitchStatementSyntax statement when isName(statement.Expression) =>
+            SwitchStatementSyntax statement when IsName(statement.Expression) =>
                 statement.Sections.SelectMany(section => section.Labels).SelectMany(label => label switch
                 {
                     CaseSwitchLabelSyntax @case when Text(@case.Value) is { } name => [name],
                     CasePatternSwitchLabelSyntax pattern => PatternNames(pattern.Pattern),
                     _ => Array.Empty<string>(),
                 }),
-            IsPatternExpressionSyntax test when isName(test.Expression) => PatternNames(test.Pattern),
+            IsPatternExpressionSyntax test when IsName(test.Expression) => PatternNames(test.Pattern),
             BinaryExpressionSyntax equality when equality.IsKind(SyntaxKind.EqualsExpression) =>
-                isName(equality.Left) && Text(equality.Right) is { } right ? [right]
-                : isName(equality.Right) && Text(equality.Left) is { } left ? [left] : [],
+                IsName(equality.Left) && Text(equality.Right) is { } right ? [right]
+                : IsName(equality.Right) && Text(equality.Left) is { } left ? [left] : [],
             InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax call, ArgumentList.Arguments: [var argument, ..] }
-                when call.Name.Identifier.ValueText == "Equals" && isName(call.Expression)
+                when call.Name.Identifier.ValueText == "Equals" && IsName(call.Expression)
                     && Text(argument.Expression) is { } compared => [compared],
             _ => Array.Empty<string>(),
         });
 
     private static bool IsName(ExpressionSyntax expression) =>
         expression is IdentifierNameSyntax identifier && identifier.Identifier.ValueText == "name";
-
-    private static bool IsCardName(ExpressionSyntax expression) =>
-        expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Name" } member
-        && member.Expression.GetLastToken().ValueText is "card" or "entity" or "Entity" or "printing" or "source" or "SourceCard";
 
     private static IEnumerable<string> PatternNames(PatternSyntax pattern) =>
         pattern.DescendantNodesAndSelf().OfType<ConstantPatternSyntax>().Select(part => Text(part.Expression)).OfType<string>();

@@ -42,6 +42,21 @@ public sealed class DefinitionCatalogTests
         Assert.Contains(Resource, error.Message);
     }
 
+    // The two tests above plant a registration. This one reads the build's own, as long as there are any.
+    [Fact]
+    public void TheRegistrationsOfThisBuildReserveTheirNames()
+    {
+        var compiled = GeneratedCardInventory.HandWrittenTypes
+            .SelectMany(type => type.GetCustomAttributes(typeof(CardNameAttribute), false).Cast<CardNameAttribute>())
+            .FirstOrDefault()?.Name;
+        foreach (var (name, kind) in new[] { (compiled, "compiled class"), (NamedCardFactory.GeneratedJsonCardNames.FirstOrDefault(), "legacy JSON") })
+        {
+            if (name is null) continue;
+            var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
+            Assert.Contains($"'{name}' is registered as {kind}", error.Message);
+        }
+    }
+
     [Fact]
     public void PackedKeysAndCompiledTypeNamesAreIndependent()
     {
