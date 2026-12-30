@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -18,6 +19,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("a payment beside each giver: how many states its search takes, and where an Aura goes")]
 public sealed partial class QuotedManaInAGameTests
 {
     [Theory]
