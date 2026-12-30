@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Wonder", "name": "Wonder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Incarnation"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "GraveyardCreatureKeywordGrantDef", "landType": "Island", "keywordName": "Flying"}
+    ]
+  }]}
+}

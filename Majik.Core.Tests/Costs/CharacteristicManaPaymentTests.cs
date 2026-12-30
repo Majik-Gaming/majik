@@ -482,7 +482,7 @@ public sealed class CharacteristicManaPaymentTests
         Creature witness;
         if (otherTapped)
         {
-            game.Enter(game.Alice, TheWanderingRescuerFactory.Create(game.Alice, game.Services.Effects));
+            game.Enter(game.Alice, "The Wandering Rescuer");
             witness = (Creature)game.Place(game.Alice, "Llanowar Elves");
         }
         else
@@ -508,6 +508,44 @@ public sealed class CharacteristicManaPaymentTests
         (await Payment.ExecuteAsync(request.Cost, correct, request.Context, game.Context())).Paid.Should().BeTrue();
         witness.IsTapped.Should().BeTrue();
         witness.HasEffectiveKeyword("Hexproof").Should().Be(otherTapped);
+    }
+
+    // CR 601.2h, 700.9: a counter put on as a cost makes its creature modified, and an Equipment sacrificed for mana ends it.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task PayingWithACounterOrAnEquipmentChangesWhatModifiedCreaturesHave(bool equipped, bool changeFirst)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Temperamental Oozewagg");
+        var witness = (Permanent)game.Place(game.Alice, equipped ? "Grizzly Bears" : "Wall of Roots");
+        ManaAbilityUse change;
+        if (equipped)
+        {
+            var equipment = (Permanent)game.Place(game.Alice, "Bonesplitter");
+            using (game.Game.EnterScope()) equipment.AttachTo(witness);
+            change = ManaAbilityUse.Of(game.Place(game.Alice, "Krark-Clan Ironworks"), 0) with { CostObjects = [equipment] };
+        }
+        else change = ManaAbilityUse.Of(witness, 0);
+        witness.HasEffectiveKeyword("Trample").Should().Be(equipped);
+        var gate = game.Place(game.Alice, new Artifact("Trample gate", ""));
+        gate.AddAbility(new ManaAbility(gate, game.Alice, ManaCost.Parse("B"), ManaRead.Controls(gate,
+            ObjectFilter.Is(CardType.Creature) & ObjectFilter.HasKeyword("Trample"))));
+        var black = ManaAbilityUse.Of(gate, 0);
+        var request = TestPayments.Request(game.Alice, equipped ? "2B" : "GB");
+
+        var plan = Payment.PlanWith(request.Cost, request.Context, changeFirst ? [change, black] : [black, change]);
+        var check = Payment.Validate(request.Cost, plan, request.Context);
+
+        check.IsValid.Should().Be(changeFirst != equipped, check.Text);
+        witness.HasEffectiveKeyword("Trample").Should().Be(equipped);
+        if (!equipped) request.PlanFrom([gate, witness]).Activations.Select(use => use.Source).Should().Equal(witness.Ref, gate.Ref);
+        if (!check.IsValid) return;
+        (await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid.Should().BeTrue();
+        witness.HasEffectiveKeyword("Trample").Should().Be(!equipped);
     }
 
     [Theory]

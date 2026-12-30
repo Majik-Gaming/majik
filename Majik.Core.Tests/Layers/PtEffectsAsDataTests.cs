@@ -79,6 +79,7 @@ public sealed class PtEffectsAsDataTests
         new ObjectFilter.BlocksSource(),
         new ObjectFilter.IsCommander(),
         ObjectFilter.Enchanted,
+        ObjectFilter.Modified,
         new ObjectFilter.ExactPt(2, 2),
         ObjectFilter.DuringYourTurn,
         new ObjectFilter.InAnotherTurn(),

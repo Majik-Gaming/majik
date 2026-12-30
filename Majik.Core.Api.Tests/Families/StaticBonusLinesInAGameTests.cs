@@ -61,6 +61,7 @@ public sealed class StaticBonusLinesInAGameTests
         // The line of an Aura or Equipment names one permanent, not a group: the game above checks its keywords.
         var groups = Family.LinesOf(name).Where(IsOfAGroup).ToList();
         foreach (var keyword in lines.Where(IsOfAGroup).SelectMany(l => StaticBonusFamily.Parse(l.Parameters)!.Keywords)
+            .Concat(lines.SelectMany(l => StaticBonusGroupWorld.Continuation(l.Parameters)?.Keywords ?? []))
             .Select(k => k.ToLowerInvariant()).Distinct())
             await GrantedKeywordDoes.Check(name, groups, keyword);
         if (groups.Count > 0) SourceInItsGroup.Check(name, groups);
@@ -141,8 +142,13 @@ public sealed class StaticBonusLinesInAGameTests
             return;
         }
         // A card with a line for any group is played with all its lines at once: their groups can overlap.
-        if (ordinary.Any(line => StaticBonusFamily.Parse(line.Parameters)!.Group is not null)) await PlayAnyGroup(name, variant, ordinary);
-        else foreach (var line in ordinary) await PlayLine(name, variant, StaticBonusFamily.Parse(line.Parameters)!);
+        var groups = ordinary.Where(IsOfAGroup).ToArray();
+        if (groups.Any(line => StaticBonusFamily.Parse(line.Parameters)!.Group is not null))
+            await PlayAnyGroup(name, variant, groups);
+        else
+            foreach (var line in groups) await PlayLine(name, variant, StaticBonusFamily.Parse(line.Parameters)!);
+        foreach (var line in ordinary.Where(line => !IsOfAGroup(line)))
+            await PlayLine(name, variant, StaticBonusFamily.Parse(line.Parameters)!);
     }
 
     private static void PlayTurnHexproof(string name, Variant variant, StaticBonusFamily.Parts parts)
@@ -201,12 +207,11 @@ public sealed class StaticBonusLinesInAGameTests
         using var game = Table.New(variant);
         var table = Table.Of(game);
         var before = Snapshot.Of(game);
-        var world = new StaticBonusGroupWorld(game, table.You, table.Foe, [.. lines.Select(line =>
+        var world = new StaticBonusGroupWorld(game, table.You, table.Foe, [.. lines.SelectMany(line =>
         {
             var parts = StaticBonusFamily.Parse(line.Parameters)!;
-            IEnumerable<AbilityDef> abilities = Family.Define(new LineReading(Family.Name, line.Parameters))!;
-            var defined = (AbilityDef.Static)abilities.Single();
-            return new StaticBonusGroupWorld.Line(parts.Group ?? (ZoneSelector)defined.Effect.Affects, parts.Change, parts.Keywords, parts.GroupCondition);
+            var group = parts.Group ?? (ZoneSelector)((AbilityDef.Static)Family.Define(line.Reading)!.Value[0]).Effect.Affects;
+            return StaticBonusGroupWorld.Lines(parts, line.Parameters, group);
         })]);
         world.Expect(false, "the source has yet to enter");
 

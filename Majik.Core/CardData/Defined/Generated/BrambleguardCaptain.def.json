@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "BrambleguardCaptain", "name": "Brambleguard Captain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Mouse", "Soldier"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "SourcePower", "printedReference": "this creature"},
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": "X", "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

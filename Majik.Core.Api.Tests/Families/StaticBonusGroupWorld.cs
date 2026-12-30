@@ -38,6 +38,17 @@ internal sealed class StaticBonusGroupWorld
 
     internal Permanent? Source { get; set; }
 
+    internal static StaticClause.GroupBonus? Continuation(string parameters) =>
+        parameters.StartsWith(StaticBonusFamily.LiveGroupPrefix, StringComparison.Ordinal)
+            ? StaticClause.ReadChosenContinuation(StaticBonusFamily.LiveGroupWords(parameters))?.Second : null;
+
+    internal static IEnumerable<Line> Lines(StaticBonusFamily.Parts parts, string parameters, ZoneSelector group)
+    {
+        yield return new(group, parts.Change, parts.Keywords, parts.GroupCondition);
+        if (Continuation(parameters) is { } continuation)
+            yield return new(continuation.Members, null, continuation.Keywords, continuation.Condition);
+    }
+
     // CR 607.2d — what a source that chooses as it enters is answered with in these games.
     private const ManaColor ChosenColor = ManaColor.Black;
     private const CardSubtype ChosenType = CardSubtype.Goblin;
@@ -213,6 +224,9 @@ internal sealed class StaticBonusGroupWorld
                 case ObjectFilter.WithCounters c:
                     permanent.Counters.Add(c.Kind ?? CounterType.Charge, c.AtLeast);
                     break;
+                case ObjectFilter.IsTappedNow: permanent.Tap(); break;
+                case ObjectFilter.IsModified: permanent.Counters.Add(CounterType.Charge, 1); break;
+                case ObjectFilter.IsCommander: _game.Game.Commanders.Designate(permanent, controller, null); break;
                 case ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype a }:
                     Attach(permanent, controller, a.Subtype);
                     break;

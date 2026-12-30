@@ -1,0 +1,6 @@
+card	line	proved by	text
+Marneus Calgar	hash	a94b5789e3e4f62f	
+Marneus Calgar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U}{B} Legendary Creature — Astartes Warrior 3/5
+Marneus Calgar	1	family:combat-keyword(double strike)	Double strike
+Marneus Calgar	2	family:triggered(watched-event;Master Tactician — Whenever one or more tokens you control enter^ draw a card.)	Master Tactician — Whenever one or more tokens you control enter, draw a card.
+Marneus Calgar	3	family:simple-activation(creature-token;Chapter Master — {6}: Create two 2/2 white Astartes Warrior creature tokens with vigilance.)	Chapter Master — {6}: Create two 2/2 white Astartes Warrior creature tokens with vigilance.

@@ -51,7 +51,6 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("During your turn, enchanted creature has hexproof.")]
     [InlineData("During your turn, creatures you control have hexproof from blue.")]
     [InlineData("During your turn, as long as you control a land, this creature has hexproof.")]
-    [InlineData("During your turn, tapped creatures you control have hexproof.")]
     public void LeavesOtherFormsOfTurnHexproofUnread(string line) =>
         Read(line, "Creature — Human").Should().BeNull();
 
@@ -189,6 +188,8 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("White creatures get -1/-1.", "of white_creatures -1/-1")]
     [InlineData("Creatures you control get +1/+1 as long as it's your turn.", "group-clause Creatures you control get +1/+1 as long as it's your turn.")]
     [InlineData("Creatures you control have haste as long as it's your turn.", "group-clause Creatures you control have haste as long as it's your turn.")]
+    [InlineData("During your turn, tapped creatures you control have hexproof.", "group-clause During your turn%2C tapped creatures you control have hexproof.")]
+    [InlineData("Equipped creatures you control get +1/+1.", "group-clause Equipped creatures you control get +1/+1.")]
     public void RoundTripsABonusForAnyGroup(string line, string parameters)
     {
         var reading = Read(line, "Enchantment")!;
@@ -201,7 +202,6 @@ public sealed class StaticBonusFamilyWriterTests
     [Theory]
     [InlineData("Creatures you control with flying have indestructible.")]   // a keyword for a group held to a keyword
     [InlineData("Creatures you control with power 4 or greater get +1/+1.")] // a group held to power
-    [InlineData("Equipped creatures you control get +1/+1.")]                // no spelling for the group
     [InlineData("Creatures you control get +1/+1 and have flying until end of turn.")]
     [InlineData("Creatures you control get +2147483648/+3 and have flying.")]
     [InlineData("Creatures you control get +1/+1 and have ward {2}.")]

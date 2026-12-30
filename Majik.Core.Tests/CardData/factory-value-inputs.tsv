@@ -49,7 +49,6 @@ Dwynen, Gilt-Leaf Daen	attackingCreaturesSource	Legacy factory overload retained
 Eidolon of Rhetoric	allPlayersResolver	Legacy factory overload retained until #4631.
 Emperor of Bones	agent	Legacy factory overload retained until #4631.
 Emrakul, the Aeons Torn	agentSelector	Legacy factory overload retained until #4631.
-Engineered Plague	typeChooser	Legacy factory overload retained until #4631.
 Esper Sentinel	opponentAgentSelector	Legacy factory overload retained until #4631.
 Ethersworn Canonist	allPlayersResolver	Legacy factory overload retained until #4631.
 Fable of the Mirror-Breaker	rummageChoice	Legacy factory overload retained until #4631.
@@ -115,7 +114,6 @@ Oko, Thief of Crowns	battlefieldResolver	Legacy factory overload retained until 
 Ovalchase Daredevil	agent	Legacy factory overload retained until #4631.
 Overlord of the Balemurk	returnSelector	Legacy factory overload retained until #4631.
 Painful Quandary	agentSelector	Legacy factory overload retained until #4631.
-Patchwork Banner	typeChooser	Legacy factory overload retained until #4631.
 Pawpatch Recruit	counterRecipientResolver	Legacy factory overload retained until #4631.
 Peculiar Lighthouse	allPlayersProvider	The context build passes the game roster.
 Phyrexian Revoker	nameSelector	Legacy factory overload retained until #4631.

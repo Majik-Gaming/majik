@@ -11,7 +11,6 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
 {
     private const string PlayerSuffix = " deals 3 damage to that player";
     private const string CountPrefix = "it deals X damage to any target, where X is the number of ";
-    private const string PowerDamage = "it deals damage equal to its power to any target";
     private const string ItDeals = "it deals ";
     private const string ToItsController = " damage to its controller";
     private const string ToDefendersCreature = " damage to target creature defending player controls";
@@ -40,8 +39,9 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
         if (phrase.Referent != Referent.TriggeringPermanent) return null;
         if (ReadControllerDamage(text) is { } own) return own;
         QuantityDef amount;
-        if (text == PowerDamage)
-            amount = new QuantityDef.TriggeringCreaturePower();
+        if (SourceDamagePhrase.Read(text, sourcePower: true, triggeringPossessive: true) is
+            { Source: "it", Amount: QuantityDef.TriggeringCreaturePower power, Recipient: "any target" })
+            amount = power;
         else if (text.StartsWith(CountPrefix, StringComparison.Ordinal)
             && AffectedGroupFamily.ReadBattlefieldCount(text[CountPrefix.Length..]) is { } group)
             amount = new QuantityDef.CountOf(group);
@@ -101,7 +101,8 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
                 Players: DamagedPlayers.None, PrintedSource: null, TrampleExcessToController: false }
             && renderer.Target(target.Slot) == TargetSpec.AnyTarget())
         {
-            if (node.Amount is QuantityDef.TriggeringCreaturePower) return PowerDamage;
+            if (node.Amount is QuantityDef.TriggeringCreaturePower)
+                return SourceDamagePhrase.Print("it", node.Amount, "any target", sourcePower: true, triggeringPossessive: true)!;
             if (node.Amount is QuantityDef.CountOf { Group: var group }
                 && AffectedGroupFamily.PrintBattlefieldCount(group) is { } count)
                 return CountPrefix + count;

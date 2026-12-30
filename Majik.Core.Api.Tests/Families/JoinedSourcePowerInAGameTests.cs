@@ -40,6 +40,61 @@ public sealed class JoinedSourcePowerInAGameTests
         Assert.Equal(20, game.Carol.LifeTotal);
     }
 
+    [Fact]
+    public async Task ThePronounDealsTheSourcesPowerAfterAddingTheCounter()
+    {
+        using var game = new TestGame();
+        var source = Source(game, words: "put a +1/+1 counter on this creature, then it deals damage equal to its power to any target");
+        game.SetTurn(game.Alice);
+
+        await CastTriggeringInstant(game);
+        await StackTrigger(game, game.Alice, game.Bob);
+        var damage = game.Record<DamageDealtEvent>();
+        await game.ResolveAsync();
+
+        Assert.Equal(1, source.Counters.Count(CounterType.PlusOnePlusOne));
+        var hit = Assert.Single(damage);
+        Assert.Same(source, hit.SourceCard);
+        Assert.Equal(4, hit.Amount);
+        Assert.Equal(16, game.Bob.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(false, false, false, false, 0, 1)]
+    [InlineData(true, false, false, false, 4, 1)]
+    [InlineData(true, false, false, true, 5, 2)]
+    [InlineData(true, true, false, false, 0, 0)]
+    [InlineData(true, false, true, false, 3, 0)]
+    public async Task OneJoinedTargetCanBeLeftUnchosen(bool choose, bool targetLeaves, bool sourceLeaves,
+        bool addsCounter, int expectedDamage, int expectedCounters)
+    {
+        using var game = new TestGame();
+        var source = Source(game, toughness: 5,
+            words: "put a +1/+1 counter on this creature, then it deals damage equal to its power to up to one target creature");
+        var victim = game.Place(game.Bob, "Wall of Stone");
+        if (addsCounter) game.Place(game.Alice, "Hardened Scales");
+        game.SetTurn(game.Alice);
+        await CastTriggeringInstant(game);
+        game.Script(game.Alice).QueueTargets(choose ? [victim] : []);
+        var hits = game.Record<DamageDealtEvent>();
+        await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+            game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context(game.Alice));
+        if (targetLeaves) game.Leave(victim, ZoneType.Exile);
+        if (sourceLeaves) game.Leave(source, ZoneType.Exile);
+
+        await game.ResolveAsync();
+
+        Assert.Equal(expectedCounters, source.Counters.Count(CounterType.PlusOnePlusOne));
+        if (expectedDamage == 0) Assert.Empty(hits);
+        else
+        {
+            var hit = Assert.Single(hits);
+            Assert.Same(source, hit.SourceCard);
+            Assert.Same(victim, hit.TargetCard);
+            Assert.Equal(expectedDamage, hit.Amount);
+        }
+    }
+
     [Theory]
     [InlineData(0, 1)]
     [InlineData(1, 0)]
@@ -188,10 +243,10 @@ public sealed class JoinedSourcePowerInAGameTests
         SandboxGame.From(players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
             liveStack: stack, liveTurnState: turn, cardRepo: EmbeddedCardRepository.Shared);
 
-    private static Permanent Source(TestGame game, int power = 3, int toughness = 3)
+    private static Permanent Source(TestGame game, int power = 3, int toughness = 3, string words = CounterAndDamage)
     {
         var definition = CardDefinition.Creature("Fixture Source", "", power, toughness)
-            .WithAbility(TriggerProductGame.Frame(CastHead, CounterAndDamage));
+            .WithAbility(TriggerProductGame.Frame(CastHead, words));
         return (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(definition.Build(), game.Alice));
     }
 

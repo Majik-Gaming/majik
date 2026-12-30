@@ -173,7 +173,6 @@ public static class UnimplementedCards
         // #4797 — pool widening: a choice the player should get is made for them, or not offered.
         ["Amped Raptor"] = new(4797, "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost."),
         ["Brago, King Eternal"] = new(4797, "exile any number of target nonland permanents you control"),
-        ["Engineered Plague"] = new(4797, "As this enchantment enters, choose a creature type."),
         ["Goblin Lackey"] = new(4797, "you may put a Goblin permanent card from your hand onto the battlefield."),
         ["Goblin Recruiter"] = new(4797, "search your library for any number of Goblin cards"),
         ["Goblin Welder"] = new(4797, "Choose target artifact a player controls and target artifact card in that player's graveyard."),

@@ -46,7 +46,7 @@ internal abstract class TriggeredEffectGame : ITriggeredPartition
     /// method asserts what it is then.</summary>
     internal virtual bool ChangesUnnamed(Permanent permanent) => false;
 
-    internal virtual (int Power, int Toughness) UnnamedStatChange(Permanent permanent,
+    internal virtual (int Power, int Toughness) UnnamedStatChange(Permanent permanent, Player you,
         IReadOnlyCollection<Permanent> named, int firings) => default;
 
     /// <summary>Whether the words target what <c>Subject</c> names, so that the games ask the offer and answer with it.</summary>

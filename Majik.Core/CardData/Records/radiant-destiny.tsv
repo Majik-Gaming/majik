@@ -1,0 +1,6 @@
+card	line	proved by	text
+Radiant Destiny	hash	4462b731a308837f	
+Radiant Destiny	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Radiant Destiny	1	family:permanent-ascend(this)	Ascend
+Radiant Destiny	2	family:as-enters-choice(a creature type;this enchantment)	As this enchantment enters, choose a creature type.
+Radiant Destiny	3	family:static-bonus(group-clause Creatures you control of the chosen type get +1/+1. As long as you have the city's blessing%2C they also have vigilance.)	Creatures you control of the chosen type get +1/+1. As long as you have the city's blessing, they also have vigilance.

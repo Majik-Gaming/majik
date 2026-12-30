@@ -1,0 +1,5 @@
+card	line	proved by	text
+Firebird, Blazing Ranger	hash	f1a4547d0c5f49d1	
+Firebird, Blazing Ranger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Human Ranger Hero 1/3
+Firebird, Blazing Ranger	1	family:combat-keyword(flying)	Flying
+Firebird, Blazing Ranger	2	family:triggered(watched-event;Whenever ~ attacks^ other attacking creatures get +X/+0 until end of turn^ where X is ~'s power.)	Whenever Firebird attacks, other attacking creatures get +X/+0 until end of turn, where X is Firebird's power.

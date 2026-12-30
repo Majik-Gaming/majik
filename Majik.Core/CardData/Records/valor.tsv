@@ -1,0 +1,5 @@
+card	line	proved by	text
+Valor	hash	ab7647b71b71b4c9	
+Valor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Incarnation 2/2
+Valor	1	family:combat-keyword(first strike)	First strike
+Valor	2	family:graveyard-creature-keyword-grant(plains-first strike)	As long as this card is in your graveyard and you control a Plains, creatures you control have first strike.

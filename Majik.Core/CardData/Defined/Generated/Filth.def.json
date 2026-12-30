@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Filth", "name": "Filth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Incarnation"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Swampwalk"},
+      {"$type": "GraveyardCreatureKeywordGrantDef", "landType": "Swamp", "keywordName": "Swampwalk"}
+    ]
+  }]}
+}

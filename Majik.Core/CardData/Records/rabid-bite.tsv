@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rabid Bite	hash	54d9f12cec72556d	
+Rabid Bite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Rabid Bite	1	family:creature-power-damage(recipient;target creature you don't control)	Target creature you control deals damage equal to its power to target creature you don't control.

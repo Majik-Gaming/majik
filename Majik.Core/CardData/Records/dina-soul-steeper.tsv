@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dina, Soul Steeper	hash	3dc7ae33035f9533	
+Dina, Soul Steeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Legendary Creature — Dryad Druid 1/3
+Dina, Soul Steeper	1	family:triggered(watched-event;Whenever you gain life^ each opponent loses 1 life.)	Whenever you gain life, each opponent loses 1 life.
+Dina, Soul Steeper	2	family:simple-activation(turn-change;{1}%2C Sacrifice another creature: Dina gets +X/+0 until end of turn%2C where X is the sacrificed creature's power.)	{1}, Sacrifice another creature: Dina gets +X/+0 until end of turn, where X is the sacrificed creature's power.

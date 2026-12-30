@@ -16,15 +16,16 @@ internal sealed partial class DamageRow
             || text.Contains(CountedSentence.EqualTo, StringComparison.Ordinal)
             || text.Contains(CountedSentence.ForEach, StringComparison.Ordinal));
 
-    private static EffectDef? ReadCounted(Phrase phrase, Grammar.Session session)
+    private static EffectDef? ReadCounted(Phrase phrase, Grammar.Session session, bool readsObjectAmount = false)
     {
         var domain = phrase.Text.StartsWith(Domain, StringComparison.OrdinalIgnoreCase);
         if (domain) phrase = phrase with { Text = phrase.Text[Domain.Length..] };
         var defined = CountedSentence.ReadWhereX(phrase, session);
         var slot = defined is { } x ? (x.Head, x.Amount, CountedSentence.Placement.DefinedX)
-            : CountedSentence.ReadEqualTo(phrase, session, " " + Damage)
+            : CountedSentence.ReadEqualTo(phrase, session, " " + Damage, readsObjectAmount)
                 ?? ReadDamageForEach(phrase, session);
-        if (slot is not { } filled || !CountQuantityFamily.IsCounted(filled.Amount)
+        if (slot is not { } filled || (!CountQuantityFamily.IsCounted(filled.Amount)
+                && !(readsObjectAmount && filled.Amount is QuantityDef.SacrificedPower))
             || domain && filled.Amount.AsCounted?.Expression is not Quantity.BasicLandTypesOf) return null;
 
         var (body, amount, place) = filled;

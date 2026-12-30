@@ -1,0 +1,4 @@
+card	line	proved by	text
+Castle	hash	8a4a86c9d6473cd4	
+Castle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Castle	1	family:static-bonus(group-clause Untapped creatures you control get +0/+2.)	Untapped creatures you control get +0/+2.

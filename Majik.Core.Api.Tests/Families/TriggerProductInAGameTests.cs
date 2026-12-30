@@ -25,6 +25,23 @@ public sealed class TriggerProductInAGameTests
         return data;
     }
 
+    public static TheoryData<string, string, string, string> ObjectAmountPairs()
+    {
+        var data = new TheoryData<string, string, string, string>();
+        foreach (var (on, head, then, words) in TriggerProductGame.ObjectAmountPairs)
+            data.Add(on, head, then, words);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(ObjectAmountPairs))]
+    public async Task TheObjectAmountVariantsAreInTheProduct(string on, string head, string then, string words)
+    {
+        ThePairIsInTheProductAndClaimed(on, head, then, words);
+        await EachEventMakesTheInstructionHappenOnce(on, head, then, words);
+        await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
+    }
+
     [Fact]
     public void OnlyWhatTheEventCannotGiveIsLeftOut()
     {

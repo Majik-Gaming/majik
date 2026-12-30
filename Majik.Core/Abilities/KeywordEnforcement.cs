@@ -1,3 +1,4 @@
+using System.Globalization;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Rules;
@@ -60,76 +61,63 @@ public static class KeywordEnforcement
     /// Each mechanism's keywords. Every keyword here has a real-game proof
     /// through its mechanism; a keyword without one is not in a row.
     /// "Protection" stands for every "Protection from …" (each printed
-    /// quality must be on the card's protection ability).
+    /// quality must be on the card's protection ability). Explicit membership is in
+    /// <c>Abilities/keyword-enforcement.tsv</c>; registered keyword triggers supply the derived prefix.
     /// </summary>
-    public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> Rows = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+    public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> Rows = LoadRows();
+
+    private static string[] MechanismsInRowOrder() =>
+    [
+        Combat, Targeting, FlankingRule, Timing, KickerCostOffered,
+        BinderTrigger, CostReduction, TotalCostPayment, ProtectionRule, CyclingAbility,
+        EquipAbility, CastOption, ReboundReplacement, CrewOrSaddleAbility, NinjutsuAbility,
+        ZoneAbility, Characteristic,
+    ];
+
+    private const string ResourceName = "Abilities/keyword-enforcement.tsv";
+    private const string RowFormat = "Fields: keyword, mechanism and nonnegative order (use tabs). Example: Flying | combat | 70.";
+
+    private static IReadOnlyDictionary<string, IReadOnlyList<string>> LoadRows()
     {
-        // Keep one keyword per line so additions by separate branches merge independently.
-        [Combat] =
-        [
-            "Deathtouch",
-            "Defender",
-            "Desertwalk",
-            "Double strike",
-            "Fear",
-            "First strike",
-            "Flying",
-            "Forestwalk",
-            "Haste",
-            "Horsemanship",
-            "Indestructible",
-            "Infect",
-            "Intimidate",
-            "Islandwalk",
-            "Lifelink",
-            "Menace",
-            "Mountainwalk",
-            "Plainswalk",
-            "Reach",
-            "Shadow",
-            "Skulk",
-            "Swampwalk",
-            "Toxic",
-            "Trample",
-            Effects.UnleashReplacement.Keyword,
-            "Vigilance",
-            "Wither",
-        ],
-        [Targeting] =
-        [
-            "Hexproof",
-            "Shroud",
-        ],
-        [FlankingRule] = [Majik.Core.Combat.Flanking.Keyword],
-        [Timing] = ["Flash"],
-        [KickerCostOffered] = ["Kicker"],
-        [BinderTrigger] =
-        [
-            .. KeywordTriggers.Names.Order(StringComparer.Ordinal),
-            "Annihilator",
-            Keywords.CascadeHelper.Keyword,
-            Keywords.Demonstrate.Keyword,
-            "Echo",
-            Keywords.EvokeFactory.Keyword,
-            EquipmentEntry.ForMirrodin,
-            EquipmentEntry.JobSelect,
-            EquipmentEntry.LivingWeapon,
-            "Modular",
-            Definitions.PrintedSquadDef.NameOfKeyword,
-            Keywords.StormHelper.Keyword,
-        ],
-        [CostReduction] = ["Affinity"],
-        [TotalCostPayment] = ["Assist", "Convoke", "Delve", "Improvise"],
-        [ProtectionRule] = ["Protection"],
-        [CyclingAbility] = ["Cycling"],
-        [EquipAbility] = ["Equip"],
-        [CastOption] = ["Flashback", Game.SplitCards.FuseKeyword, "Suspend", "Spectacle", "Escape", "Harmonize"],
-        [ReboundReplacement] = [Keywords.Rebound.Keyword],
-        [CrewOrSaddleAbility] = ["Crew", "Saddle"],
-        [NinjutsuAbility] = ["Ninjutsu"],
-        [ZoneAbility] = ["Transmute", "Reinforce", "Unearth", "Scavenge", "Embalm", "Eternalize"],
-        [Characteristic] = [Cards.Changeling.Keyword, CardColors.DevoidKeyword],
-    };
+        using var stream = typeof(KeywordEnforcement).Assembly.GetManifestResourceStream(ResourceName)
+            ?? throw new InvalidOperationException($"Missing embedded {ResourceName}. {RowFormat}");
+        using var reader = new StreamReader(stream);
+        var rows = ReadRows(reader);
+        foreach (var (mechanism, keywords) in rows)
+            if (keywords.Count == 0)
+                throw new InvalidOperationException($"{ResourceName}: no keywords for {mechanism}. {RowFormat}");
+        return rows;
+    }
+
+    internal static IReadOnlyDictionary<string, IReadOnlyList<string>> ReadRows(TextReader reader)
+    {
+        var derived = KeywordTriggers.Names.Order(StringComparer.Ordinal).ToArray();
+        var names = new HashSet<string>(derived, StringComparer.OrdinalIgnoreCase);
+        var groups = MechanismsInRowOrder().ToDictionary(key => key,
+            _ => new List<(string Keyword, int Rank)>(), StringComparer.Ordinal);
+        var lineNumber = 0;
+        while (reader.ReadLine() is { } line)
+        {
+            lineNumber++;
+            if (line.Length == 0 || line.StartsWith('#')) continue;
+            if (line.Split('\t') is not [var keyword, var mechanism, var order]
+                || string.IsNullOrWhiteSpace(keyword) || keyword.Trim() != keyword
+                || !groups.TryGetValue(mechanism, out var group)
+                || !int.TryParse(order, NumberStyles.None, CultureInfo.InvariantCulture, out var rank)
+                || !names.Add(keyword))
+                throw new InvalidOperationException(
+                    $"{ResourceName}, line {lineNumber}: invalid or duplicate row ({line.Replace("\t", " | ", StringComparison.Ordinal)}). {RowFormat}");
+
+            group.Add((keyword, rank));
+        }
+
+        return groups.ToDictionary(group => group.Key, group =>
+        {
+            var keywords = group.Value.OrderBy(row => row.Rank).ThenBy(row => row.Keyword, StringComparer.Ordinal)
+                .Select(row => row.Keyword);
+            return (IReadOnlyList<string>)(group.Key == BinderTrigger ? derived.Concat(keywords) : keywords).ToArray();
+        }, StringComparer.Ordinal);
+    }
 
     private static readonly Dictionary<string, string> RowOf = Rows
         .SelectMany(r => r.Value.Select(k => (Keyword: k, Mechanism: r.Key)))

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Manaplasm	hash	89ee12389f0e4869	
+Manaplasm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Ooze 1/1
+Manaplasm	1	family:triggered(watched-event;Whenever you cast a spell^ ~ gets +X/+X until end of turn^ where X is that spell's mana value.)	Whenever you cast a spell, this creature gets +X/+X until end of turn, where X is that spell's mana value.

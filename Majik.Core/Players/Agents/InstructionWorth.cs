@@ -23,11 +23,14 @@ public static class InstructionWorth
         || candidates.Any(candidate => SequenceWorth.Of(steps, game, null, candidate) > 0);
 
     internal static TurnChange? ObservedTurnChange(EffectDef? effect, Player you, ICard? spell = null,
-        Permanent? source = null, bool sacrificesSource = false)
+        Permanent? source = null, bool sacrificesSource = false, Permanent? target = null, Permanent? payment = null)
     {
         if (effect is null || (TurnChangeRows.Of(effect) ?? OrderedSteps.TurnChangeOf(effect)) is not { } change) return null;
         if (change.Amount is not { } amount) return change;
-        if (AmountForecast.For(amount, you, spell as Card, source, sacrificesSource) is not { } observed) return null;
+        var forecast = (target is null ? null : amount.ForecastOnTarget(target))
+            ?? (payment is null ? null : amount.ForecastOnPayment(payment))
+            ?? AmountForecast.For(amount, you, spell as Card, source, sacrificesSource);
+        if (forecast is not { } observed) return null;
         var magnitude = Math.Max(0, observed);
         return change with { Power = checked(change.Power * magnitude), Toughness = checked(change.Toughness * magnitude) };
     }
@@ -36,7 +39,8 @@ public static class InstructionWorth
         bool sacrificesSource = false) =>
         effect is EffectDef.WhereX bound && bound.CountedDamage() is not null
             ? AmountForecast.For(bound.Amount, you, spell, source, sacrificesSource)
-            : null;
+            : effect is EffectDef.DealDamage { Amount: QuantityDef.SourcePower or QuantityDef.SourceToughness } damage
+                ? AmountForecast.For(damage.Amount, you, spell, source, sacrificesSource) : null;
 
     internal static bool Prefers(object candidate, int value, object? current, int currentValue, EffectDef? effect = null) =>
         current is null || value > currentValue || value == currentValue

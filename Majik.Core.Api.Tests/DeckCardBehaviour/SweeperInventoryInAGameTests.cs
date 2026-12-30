@@ -1,3 +1,4 @@
+using Majik.Core.Api.Commands;
 using Majik.TestSupport;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -102,7 +103,15 @@ public sealed class SweeperInventoryInAGameTests
         var spell = t.In(t.Alice, ZoneType.Hand, name);
         t.XAnswer = 2;
         // A modal card is played with its sweeping mode (CR 700.2).
-        var modes = new EmbeddedCardRepository().GetByName(name)!.OracleText!.Split('\n')
+        var oracle = new EmbeddedCardRepository().GetByName(name)!.OracleText!;
+        if (oracle.Contains("where X is the sacrificed creature's power", StringComparison.Ordinal))
+        {
+            var fodder = t.In(t.Alice, ZoneType.Battlefield, "Hill Giant");
+            t.ChoiceAnswer = prompt => prompt.ChoiceView is { } choice
+                && prompt.ChoiceOptions?.Any(option => option.Id == fodder.InstanceId) == true
+                    ? new ChoiceCommand(choice.Kind, [fodder.InstanceId]) : null;
+        }
+        var modes = oracle.Split('\n')
             .Where(line => line.StartsWith('•')).ToList();
         if (modes.FindIndex(Sweep.IsMatch) is >= 0 and var sweeping) t.ModeAnswer = sweeping;
         var watched = new[] { t.Alice, t.Bob }.ToDictionary(p => p,

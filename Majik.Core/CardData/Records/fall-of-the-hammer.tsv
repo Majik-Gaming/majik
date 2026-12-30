@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fall of the Hammer	hash	6abc5f5041095260	
+Fall of the Hammer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Fall of the Hammer	1	family:creature-power-damage(recipient;another target creature)	Target creature you control deals damage equal to its power to another target creature.

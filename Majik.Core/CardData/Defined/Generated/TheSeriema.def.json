@@ -1,0 +1,51 @@
+{
+  "version": 1, "classKey": "TheSeriema", "name": "The Seriema",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Artifact"], "subtypes": ["Spacecraft"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "The Seriema"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardSupertype", "supertype": "Legendary"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "to": "IntoYourHand"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 7,
+        "abilities": [
+          {"$type": "Keyword", "name": "Flying"},
+          {"$type": "Static", "effect": {
+            "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "NotTheSource",
+              {"$type": "And", "operands": [
+                "IsTappedNow",
+                {"$type": "HasCardSupertype", "supertype": "Legendary"}
+              ]},
+              "ControlledByYou"
+            ]}},
+            "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+              "$type": "Keyword", "name": "Indestructible"
+            }]}}],
+            "duration": "WhileAbilityExistsDuration"
+          }}
+        ],
+        "creature": {"power": 5, "toughness": 5}
+      }
+    ]
+  }]}
+}

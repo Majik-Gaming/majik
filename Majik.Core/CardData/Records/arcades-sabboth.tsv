@@ -1,0 +1,7 @@
+card	line	proved by	text
+Arcades Sabboth	hash	aafb053b42c12e5b	
+Arcades Sabboth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G}{W}{W}{U}{U} Legendary Creature — Elder Dragon 7/7
+Arcades Sabboth	1	family:combat-keyword(flying)	Flying
+Arcades Sabboth	2	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {G}{W}{U}.)	At the beginning of your upkeep, sacrifice Arcades Sabboth unless you pay {G}{W}{U}.
+Arcades Sabboth	3	family:static-bonus(group-clause Each untapped creature you control gets +0/+2 as long as it's not attacking.)	Each untapped creature you control gets +0/+2 as long as it's not attacking.
+Arcades Sabboth	4	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{W})	{W}: Arcades Sabboth gets +0/+1 until end of turn.

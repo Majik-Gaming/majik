@@ -85,7 +85,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var game = scene.Game;
         if (StaticBonusFamily.Parse(node.Parameters) is { Group: { } group } parts)
             scene.Facts[World] = new StaticBonusGroupWorld(game, scene.You, game.Bob,
-                [new(group, parts.Change, parts.Keywords, parts.GroupCondition)]);
+                [.. StaticBonusGroupWorld.Lines(parts, node.Parameters, group)]);
         var attachmentClause = StaticBonusFamily.Parse(node.Parameters)?.AttachmentPrinted is not null;
         scene.Facts[Attached] = Place(scene.You);
         scene.Facts[Beside] = Place(scene.You);
@@ -142,11 +142,11 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
                 StaticBearerGame.Verify(game, card, creature, [parts], isolated: true));
             return;
         }
-        if (parts.GroupCondition is { } groupCondition)
+        if (scene.Facts.GetValueOrDefault(World) is StaticBonusGroupWorld world)
         {
-            var world = (StaticBonusGroupWorld)scene.Facts[World]!;
             world.Source = card;
-            await StaticGroupConditionGame.Verify(game, card, groupCondition, reason => world.Expect(true, reason));
+            foreach (var condition in world.Conditions)
+                await StaticGroupConditionGame.Verify(game, card, condition, reason => world.Expect(true, reason));
         }
         game.CheckStateBasedActions();
     }
@@ -272,9 +272,18 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         world.Later("a permanent that comes later has it too");
         world.ExpectSource(source);
 
-        source.Abilities.Should().ContainSingle("the card has the ability the line prints and no other");
-        var effect = scene.Game.Services.Effects.RegisteredEffects.OfType<DefinedStaticEffect>().Where(e => e.Anchor == source)
-            .Should().ContainSingle("the line is one static effect").Subject;
+        var node = (LineReading)scene.Facts[Played]!;
+        var continuation = StaticBonusGroupWorld.Continuation(node.Parameters);
+        var effects = scene.Game.Services.Effects.RegisteredEffects.OfType<DefinedStaticEffect>().Where(e => e.Anchor == source).ToArray();
+        effects.Should().HaveCount(continuation is null ? 1 : 2);
+        var marker = source.Abilities.Should().ContainSingle().Subject;
+        effects.Should().OnlyContain(effect => effect.RequiredAbility!.Value.Ability == marker);
+        if (continuation is { } grant)
+        {
+            effects[1].Def.Affects.Should().Be(StaticClause.Affects(grant.Members, grant.Condition));
+            effects[1].Def.Parts.Select(Describe).Should().Equal($"keywords {string.Join(",", grant.Keywords)}");
+        }
+        var effect = effects[0];
         var recipients = parts.Group!;
         var selector = parts.GroupCondition is { } guard
             ? Selector.Permanents(new ObjectFilter.SourceMatches(guard) & recipients.Filter)
