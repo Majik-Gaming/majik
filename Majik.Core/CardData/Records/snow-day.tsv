@@ -1,0 +1,5 @@
+card	line	proved by	text
+Snow Day	hash	c0b3ceb7f6cf360f	
+Snow Day	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Instant
+Snow Day	1	family:spell-instruction(hold-untap;tap up to two target creatures. Those creatures don't untap during their controller's next untap step)	Tap up to two target creatures. Those creatures don't untap during their controller's next untap step.
+Snow Day	2	family:spell-instruction(draw-discard;draw two cards%2C then discard a card)	Draw two cards, then discard a card.

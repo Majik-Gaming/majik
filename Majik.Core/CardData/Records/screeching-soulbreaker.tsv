@@ -1,0 +1,5 @@
+card	line	proved by	text
+Screeching Soulbreaker	hash	592b40d015e17f7d	
+Screeching Soulbreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Siren Bard 1/4
+Screeching Soulbreaker	1	family:combat-keyword(flying)	Flying
+Screeching Soulbreaker	2	family:triggered(watched-event;Whenever ~ attacks^ it deals 1 damage to each opponent and you gain 1 life.)	Whenever this creature attacks, it deals 1 damage to each opponent and you gain 1 life.

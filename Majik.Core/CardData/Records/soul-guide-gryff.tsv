@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soul-Guide Gryff	hash	6154f44877c4736b	
+Soul-Guide Gryff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Hippogriff Spirit 3/4
+Soul-Guide Gryff	1	family:combat-keyword(flying)	Flying
+Soul-Guide Gryff	2	family:triggered(watched-event;When ~ enters^ exile up to one target card from a graveyard.)	When this creature enters, exile up to one target card from a graveyard.

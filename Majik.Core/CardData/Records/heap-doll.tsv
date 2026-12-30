@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heap Doll	hash	992c41aae9960ea1	
+Heap Doll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact Creature — Scarecrow 1/1
+Heap Doll	1	family:simple-activation(exile-graveyard;Sacrifice this creature: Exile target card from a graveyard.)	Sacrifice this creature: Exile target card from a graveyard.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dig Site Inventory	hash	ff1517032867ce47	
+Dig Site Inventory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Sorcery
+Dig Site Inventory	1	family:ordered-steps-spell(put a +1/+1 counter on target creature you control. It gains vigilance until end of turn)	Put a +1/+1 counter on target creature you control. It gains vigilance until end of turn.
+Dig Site Inventory	2	family:flashback-keyword({W})	Flashback {W}

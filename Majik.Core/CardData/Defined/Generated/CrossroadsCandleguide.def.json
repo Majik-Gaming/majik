@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "CrossroadsCandleguide", "name": "Crossroads Candleguide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Scarecrow"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to one target card from a graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"},
+          "min": 0
+        }]
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "price": {"cost": "{2}"},
+        "tap": false
+      }
+    ]
+  }]}
+}

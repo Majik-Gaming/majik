@@ -1,0 +1,81 @@
+"""Local checks for merge reporting and migration receipt comparisons."""
+
+from contextlib import redirect_stdout
+import importlib.util
+import io
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+SPEC = importlib.util.spec_from_file_location("proof_parity", Path(__file__).parents[1] / "proof-parity.py")
+parity = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(parity)
+
+
+def merge_fixture(root):
+    parity.git(root, "init", "-q")
+    file = root / "rows.tsv"
+
+    def commit(text):
+        file.write_text(text, encoding="utf-8", newline="\n")
+        parity.git(root, "add", file.name)
+        parity.git(root, "-c", "user.name=Proof Parity", "-c", "user.email=parity@example.invalid",
+                   "commit", "-qm", "Fixture")
+        return parity.git(root, "rev-parse", "HEAD").stdout.strip()
+
+    base = commit("a\t0\nb\t0\nc\t0\nd\t0\ne\t0\n")
+    left = commit("a\t1\nb\t0\nc\t0\nd\t0\ne\t0\n")
+    parity.git(root, "switch", "--detach", base)
+    independent = commit("a\t0\nb\t0\nc\t0\nd\t0\ne\t1\n")
+    assert parity.merge_paths(root, left, independent) == []
+    parity.git(root, "switch", "--detach", base)
+    same_key = commit("a\t2\nb\t0\nc\t0\nd\t0\ne\t0\n")
+    assert parity.merge_paths(root, left, same_key) == ["rows.tsv"]
+
+
+def tap_fixture(root):
+    owner, project = parity.TAP, parity.API
+    method = f"{project}.{owner}.Offer"
+    short = [owner, "offer", ["Source", [], "Battlefield", False, False, False, 2]]
+    paid = [owner, "offer", ["Source", ["First", "Second"], "Battlefield", False, True, True, 2]]
+    duplicate = [owner, "row", ["Source", ["First", "First"]]]
+    four = [owner, "morbid-game", [4]]
+    mutant = [owner, "word-mutant", ["Source", "one", "two"]]
+    game = ["LiveTable", "construction", [2]]  # sorts ahead of the class's own rows
+    rows = [short, paid, duplicate, duplicate, four, mutant, game]
+    cases = [[method, "case", [method, "Passed"]]]
+
+    def write(name, evidence):
+        folder = root / name
+        folder.mkdir()
+        parity.write_jsonl(folder / f"{project}.cases.jsonl", cases)
+        required = [[owner, kind, ["fixture coverage"]] for kind in parity.REQUIRED_EVIDENCE[owner]]
+        parity.write_jsonl(folder / f"{project}.probe.jsonl", [*required, *evidence])
+        (folder / "receipt.json").write_text(parity.canonical({"schema": 1, "group": owner}), encoding="utf-8")
+        return folder
+
+    before = write("before", rows)
+    controls = {
+        "identical": (list(reversed(rows)), 0),
+        "missed-short": (rows[1:], 1),
+        "swapped-payers": ([short, [owner, "offer", ["Source", ["Second", "First"], *paid[2][2:]]],
+                            *rows[2:]], 1),
+        "lost-duplicate": (rows[:2] + rows[3:], 1),
+        "changed-seat": (rows[:4] + [[owner, "morbid-game", [3]], *rows[5:]], 1),
+        "changed-mutant": (rows[:5] + [[owner, "word-mutant", ["Source", "one", "three"]], game], 1),
+        "lost-with-its-game": (rows[1:-1], 1),
+    }
+    for name, (evidence, expected) in controls.items():
+        with redirect_stdout(io.StringIO()) as report:
+            assert parity.compare(before, write(name, evidence)) == expected, name
+        assert ("first" in report.getvalue()) == bool(expected), name
+        if name == "lost-with-its-game":
+            assert parity.canonical(short) in report.getvalue(), "the lost board is named, not only its game"
+    assert str(Path.home()).lower() not in parity.public(repr([str(Path.home() / "file")])).lower()
+
+
+if __name__ == "__main__":
+    with TemporaryDirectory(prefix="proof-parity-self-test-") as directory:
+        root = Path(directory)
+        merge_fixture(root)
+        tap_fixture(root)
+    print("Passed 2 merge controls, 7 receipt controls and the path check")

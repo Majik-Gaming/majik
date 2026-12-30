@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HarrowingJourney", "name": "Harrowing Journey",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 3}},
+        {"effect": {"$type": "LoseLife", "who": "Target", "amount": 3}, "join": "And", "subject": "Shared"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

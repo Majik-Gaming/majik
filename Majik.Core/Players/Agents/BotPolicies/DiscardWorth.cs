@@ -42,6 +42,7 @@ internal sealed class DiscardWorth() : CastHold(86, 86)
 
     internal static bool HoldsSpell(SpellDefinition definition, ICard source, GameContext game, IAlternativeCost? alternative = null)
     {
+        if (HoldsRevealedHandSpell(definition, source, game)) return true;
         if (definition.Effect is not EffectDef.PlayersDiscard { UnlessKind: null } discard) return false;
         if (ChooseX(game, source, definition, alternative) is { } x) return x == 0;
         var count = discard.EstimatedCount;
@@ -52,6 +53,47 @@ internal sealed class DiscardWorth() : CastHold(86, 86)
         if (group.Group == DamagedPlayers.Each && source.Zone == ZoneType.Hand && game.Self.Zones.Hand.Count <= count)
             benefit++;
         return benefit <= 0;
+    }
+
+    // CR 402.3, 115.6: a revealed-hand spell can take a card only from a nonempty hand. An optional benefit
+    // can justify casting it if it has a friendly target. The hand's hidden types cannot affect the proposal.
+    internal static bool HoldsRevealedHandSpell(SpellDefinition definition, ICard source, GameContext game)
+    {
+        if (definition.Effect is EffectDef.ChooseFromRevealedHand reveal) return !CanTakeFromHand(reveal);
+        if (definition.Effect is not EffectDef.Sequence sequence
+            || !sequence.Steps.Any(step => step is EffectDef.ChooseFromRevealedHand)) return false;
+
+        foreach (var step in sequence.Steps)
+        {
+            if (step is EffectDef.ChooseFromRevealedHand hand)
+            {
+                if (CanTakeFromHand(hand)) return false;
+                continue;
+            }
+            if (step.DescribeRecipientChange() is not { Helps: true, Who: Affected.Target { Slot: var slot, JoinedSource: null } }
+                || slot >= definition.TargetRequests.Count || definition.TargetRequests[slot].MinTargets != 0)
+                return false;
+            if (HasTarget(slot, candidate => candidate switch
+            {
+                Permanent permanent when step is EffectDef.PutCounters placement
+                    => CounterPlacementWorth.Project(permanent, game.Self, placement) > 0,
+                ICard { Controller: { } controller } => !ContextOpponents.AreOpposed(game.Self, controller),
+                Player player => !ContextOpponents.AreOpposed(game.Self, player),
+                _ => true,
+            })) return false;
+        }
+        return true;
+
+        bool CanTakeFromHand(EffectDef.ChooseFromRevealedHand hand) =>
+            HasTarget(hand.Slot, target => target is Player player && For(game.Self, player, 1) > 0);
+
+        bool HasTarget(int slot, Func<object, bool> worthwhile)
+        {
+            if (slot >= definition.TargetRequests.Count) return true;
+            var spec = definition.TargetRequests[slot].Spec;
+            var chooser = new TargetChooser(game.Self, source, SourceIsSpell: true);
+            return TargetEvaluator.AnyCandidate(spec, TargetEvaluator.Pool(spec, game, chooser), chooser, worthwhile);
+        }
     }
 
     internal override bool Holds(ref CastHoldQuestion cast) =>

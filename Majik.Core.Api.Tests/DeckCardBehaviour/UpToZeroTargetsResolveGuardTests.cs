@@ -8,6 +8,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -204,6 +205,9 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
         var def = c.Kind == Kind.Spell ? DefinitionOf(card, t.Alice) : null;
         var ability = c.Kind == Kind.Spell ? null : card.Abilities[c.Ability];
         var requests = def?.TargetRequests ?? RequestsOf(ability!);
+        // CR 119.3, 601.2c: put a creature within a bound read from the life gained this turn.
+        if (requests.Any(r => r.Spec.Filter is GraveyardManaValueSelector { Maximum: QuantityDef.LifeGainedThisTurn }))
+            using (t.Facade.Game.EnterScope()) t.Alice.GainLife(3);
         var modal = def is { Modes.Count: > 0 };
         var mode = modal ? requests[c.Request].ModeIndex ?? c.Request : (int?)null;
         // A cap read from the spell that fired the ability (CR 202.3) has no spell here: give it one that covers the board.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ascendant Dustspeaker	hash	d636b979d2905ade	
+Ascendant Dustspeaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Orc Cleric 3/4
+Ascendant Dustspeaker	1	family:combat-keyword(flying)	Flying
+Ascendant Dustspeaker	2	family:put-counters-on-target(enters-filtered;+1/+1;1;another target creature you control)	When this creature enters, put a +1/+1 counter on another target creature you control.
+Ascendant Dustspeaker	3	family:triggered(watched-event;At the beginning of combat on your turn^ exile up to one target card from a graveyard.)	At the beginning of combat on your turn, exile up to one target card from a graveyard.

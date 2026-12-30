@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shadowfeed	hash	fd10d0120f81c7c1	
+Shadowfeed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Shadowfeed	1	family:ordered-steps-spell(exile target card from a graveyard. You gain 3 life)	Exile target card from a graveyard. You gain 3 life.

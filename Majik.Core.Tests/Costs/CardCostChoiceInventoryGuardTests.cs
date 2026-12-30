@@ -25,7 +25,7 @@ namespace Majik.Core.Tests.Costs;
 /// (<see cref="IChooseCardsCost"/> or <see cref="IChooseCardToDiscardCost"/>)
 /// when built for a game, or be on the exact list below with its reason.
 /// "Discard this card" and "exile this card from your graveyard" use the card
-/// itself and are not part of the class.
+/// itself. A random discard is chosen by the game (CR 701.9b).
 /// </summary>
 [Trait("Category", "Guard")]
 public sealed class CardCostChoiceInventoryGuardTests(ITestOutputHelper output)
@@ -54,7 +54,9 @@ public sealed class CardCostChoiceInventoryGuardTests(ITestOutputHelper output)
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static bool CostUsesChosenCards(string cost, string name) =>
-        ChosenCards.Matches(cost).Any(m => !m.Value.Contains(name, StringComparison.OrdinalIgnoreCase));
+        ChosenCards.Matches(cost).Any(m => !m.Value.Contains(name, StringComparison.OrdinalIgnoreCase)
+            && !(m.Value.StartsWith("discard ", StringComparison.OrdinalIgnoreCase)
+                && m.Value.Contains(" at random", StringComparison.OrdinalIgnoreCase)));
 
     public static IReadOnlyList<(string Name, bool Activated, bool Spell)> Inventory()
     {

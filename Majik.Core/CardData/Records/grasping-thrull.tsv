@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grasping Thrull	hash	0fac865670cf1b8f	
+Grasping Thrull	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{B} Creature — Thrull 3/3
+Grasping Thrull	1	family:combat-keyword(flying)	Flying
+Grasping Thrull	2	family:triggered(watched-event;When ~ enters^ it deals 2 damage to each opponent and you gain 2 life.)	When this creature enters, it deals 2 damage to each opponent and you gain 2 life.

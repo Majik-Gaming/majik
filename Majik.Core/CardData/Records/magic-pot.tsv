@@ -1,0 +1,5 @@
+card	line	proved by	text
+Magic Pot	hash	247f9ae62eb0387d	
+Magic Pot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Goblin Construct 1/4
+Magic Pot	1	family:treasure(you;1;this dies)	When this creature dies, create a Treasure token.
+Magic Pot	2	family:simple-activation(exile-graveyard;{2}%2C {T}: Exile target card from a graveyard.)	{2}, {T}: Exile target card from a graveyard.

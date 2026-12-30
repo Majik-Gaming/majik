@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "NightTerrors", "name": "Night Terrors",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+        "quality": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+        "to": "ExileInSeparateSentence"
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

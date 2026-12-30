@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood Pact	hash	2bcaca5e57f63a95	
+Blood Pact	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Blood Pact	1	family:ordered-steps-spell(target player draws two cards and loses 2 life)	Target player draws two cards and loses 2 life.

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "AkoumStonewaker", "name": "Akoum Stonewaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}{R}"},
+        "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Elemental"], "keywords": ["Trample", "Haste"],
+          "fate": {"action": "Exile", "timing": "NextEndStep", "reference": "ThatToken"}
+        }
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

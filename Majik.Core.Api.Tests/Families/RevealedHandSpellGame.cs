@@ -45,7 +45,7 @@ internal sealed class RevealedHandSpellGame : BoardSpellGame
             ("a card", var suffix) when suffix.StartsWith(" with mana value 4 or greater", StringComparison.Ordinal)
                 => ("Hill Giant", "Wrath of God", "Jace Beleren"),
             ("a card", var suffix) when suffix.StartsWith(" with mana value 3 or greater", StringComparison.Ordinal)
-                => ("Hill Giant", "Wrath of God", "Grizzly Bears"),
+                => ("Jace Beleren", "Wrath of God", "Grizzly Bears"),
             _ when tail.StartsWith(" with mana value ", StringComparison.Ordinal) => Witnesses(noun, tail),
             ("a noncreature, nonland card", _) => ("Lightning Bolt", "Counterspell", "Grizzly Bears"),
             ("an instant or sorcery card", _) => ("Lightning Bolt", "Wrath of God", "Grizzly Bears"),

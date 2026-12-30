@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BloodtitheCollector", "name": "Bloodtithe Collector",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Noble"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Opponents"}, "count": 1},
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "OpponentLifeLost"},
+          "minimum": 1
+        }
+      }
+    ]
+  }]}
+}
