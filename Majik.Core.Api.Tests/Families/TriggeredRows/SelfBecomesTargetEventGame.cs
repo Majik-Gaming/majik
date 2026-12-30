@@ -3,6 +3,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Abilities;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -24,7 +25,8 @@ internal sealed class SelfBecomesTargetEventGame : TriggerEventGame
     {
         var actor = head == Friendly ? you : game.Players.Last(seat => seat != you);
         var spell = Hold(game, actor);
-        Assert.True(await game.CastAsync(actor, spell, source));
+        game.Script(actor).QueueNextTargets([source]);
+        Assert.True(await game.ActAsync(actor, new PriorityAction.CastSpell(spell, [])));
         var happened = watch();
         await game.ResolveAsync();
         happened(1);

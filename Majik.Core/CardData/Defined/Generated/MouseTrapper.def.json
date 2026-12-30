@@ -8,9 +8,8 @@
     "abilities": [
       {"$type": "Keyword", "name": "Flash"},
       {"$type": "TriggeredAbilityDef",
-        "when": {"$type": "BecomesTarget", "what": "AnyObject",
-          "printedReference": "this creature", "who": "You",
-          "firstEachTurn": true
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+          "who": "You", "firstEachTurn": true
         },
         "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
         "targets": [{

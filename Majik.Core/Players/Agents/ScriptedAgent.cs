@@ -97,6 +97,15 @@ public sealed class ScriptedAgent : IPlayerAgent
     public void QueueCardsToBottom(Func<IReadOnlyList<ICard>, IReadOnlyList<ICard>> chooser)
         => _bottomChoices.Enqueue(chooser);
     public void QueueTargets(IReadOnlyList<object> targets) => _targets.Enqueue(targets);
+
+    /// <summary>Answer the next target prompt before the target choices already queued.</summary>
+    public void QueueNextTargets(IReadOnlyList<object> targets)
+    {
+        var queued = _targets.Count;
+        _targets.Enqueue(targets);
+        for (var i = 0; i < queued; i++) _targets.Enqueue(_targets.Dequeue());
+    }
+
     public void QueueX(int x) => _xValues.Enqueue(x);
 
     /// <summary>Drop the answers queued for targets, X and the choices of a battlefield pick, a hand pick and a pick from a list, so a refused

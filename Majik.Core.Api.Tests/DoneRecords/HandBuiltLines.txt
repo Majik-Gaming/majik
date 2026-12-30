@@ -5,8 +5,6 @@ Aven Trooper: line 2
 Bloodthrone Vampire: line 1
 Boa Constrictor: line 1
 Bound in Gold: line 2
-Bridge from Below: line 1
-Bridge from Below: line 2
 Cackling Witch: line 1
 Channel: line 1
 Char-Rumbler: line 2
@@ -32,10 +30,6 @@ Grist, the Hunger Tide: line 2
 Grist, the Hunger Tide: line 3
 Grist, the Hunger Tide: line 4
 Harbinger of the Seas: line 1
-Heartfire Hero: line 1
-Heartfire Hero: line 2
-Hostile Investigator: line 1
-Hostile Investigator: line 2
 Innkeeper's Talent: line 1
 Innkeeper's Talent: line 2
 Innkeeper's Talent: line 3
@@ -60,7 +54,6 @@ Megatog: line 1
 Misstep: line 1
 Pithing Needle: line 1
 Pithing Needle: line 2
-Reality Smasher: line 2
 Relentless Hunter: line 1
 Sarkhan, Dragon Ascendant: line 1
 Sarkhan, Dragon Ascendant: line 2
