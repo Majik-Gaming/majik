@@ -245,9 +245,137 @@ public sealed class ConditionalLandManaInAGameTests(ITestOutputHelper output)
         Assert.False(Payment.IsPayable(impossible, context));
         var states = ManaPaymentResolver.SearchStatesTotal;
         var allocated = AllocationMeasurement.MeasureBytes(() => Payment.IsPayable(impossible, context));
-        Assert.InRange(states, 0, 64 * lands);
+        Assert.Equal(0, states);
         var bytes = allocated.AtMost(4_000_000);
         output.WriteLine($"{lands} lands and {treasures} Treasures: {states} payment states, {bytes:N0} allocated bytes.");
+    }
+
+    /// <summary>CR 601.2g, 608.2h. With no type effect in play the payment reads the live board, and it still leaves
+    /// out a witness that an earlier activation sacrificed.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AWitnessThatSacrificesItselfForManaIsCountedOnlyBeforeThat(bool sacrificeFirst)
+    {
+        using var game = new TestGame(playersGame: true);
+        var towers = new[] { game.Place(game.Alice, Tower), game.Place(game.Alice, Tower) };
+        var witness = game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Land("Witness")
+            .WithSubtypes(CardSubtype.Urzas, CardSubtype.Mine, CardSubtype.PowerPlant)
+            .WithAbility(new TapManaDef(Seq.Of("{W}"), SacrificeSelf: true)).Build(), game.Alice));
+        var total = TotalCost.OfMana(ManaCost.Parse("WCCCCCC"), ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        Assert.True(Payment.IsPayable(total, context));
+        ManaPaymentResolver.ResetSearchStates();
+        Assert.False(Payment.IsPayable(TotalCost.OfMana(ManaCost.Parse("WCCCCCCC"), ManaSpendContext.None), context));
+        Assert.Equal(0, ManaPaymentResolver.SearchStatesTotal); // Losing the witness only lowers what the Towers show.
+
+        ICard[] order = sacrificeFirst ? [towers[0], witness, towers[1]] : [.. towers, witness];
+        var plan = Payment.PlanWith(total, context, [.. order.Select(source => ManaAbilityUse.Of(source, 0))]);
+        Assert.Equal(!sacrificeFirst, Payment.Validate(total, plan, context).IsValid);
+        Assert.Equal(!sacrificeFirst, (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid);
+    }
+
+    /// <summary>CR 305.7, 605.3b, 608.2h. The payer sacrifices the permanent that keeps the Mine from being a Mine: the
+    /// Tower makes more than it shows as the payment begins.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThePaymentFindsTheLargerOutputAfterTheEffectThatPreventedItHasEnded(bool altar)
+    {
+        using var game = new TestGame(playersGame: true);
+        var tower = (Permanent)game.Place(game.Alice, Tower);
+        ((Permanent)game.Place(game.Alice, Mine)).Tap();
+        ((Permanent)game.Place(game.Alice, Plant)).Tap();
+        var converter = altar ? (Permanent)game.Place(game.Alice, "Grizzly Bears")
+            : (Permanent)game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Land("Converter")
+                .WithAbility(new TapManaDef(Seq.Of("{W}"), SacrificeSelf: true)).Build(), game.Alice));
+        game.Services.Effects.Register(TypeEffects.SetLandTypes(converter,
+            Selector.Permanents(ObjectFilter.Is(CardSubtype.Mine)), [CardSubtype.Island]));
+        Assert.Equal(1, Mana(tower, "C").ManaGenerated.Colorless);
+        var sacrifice = altar ? ManaAbilityUse.Of(game.Place(game.Alice, "Phyrexian Altar"), 0) with { CostObjects = [converter] }
+            : ManaAbilityUse.Of(converter, 0);
+
+        var total = TotalCost.OfMana(ManaCost.Parse("WCCC"), ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        Assert.True(Payment.IsPayable(total, context));
+        var plan = Payment.PlanWith(total, context, [sacrifice, ManaAbilityUse.Of(tower, 0)]);
+        Assert.True(Payment.Validate(total, plan, context).IsValid);
+        Assert.True((await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid);
+        Assert.True(game.Alice.ManaPool.IsEmpty);
+    }
+
+    /// <summary>CR 608.2h. An alternate bundle of another color is no upper bound for the base output: losing the
+    /// witness gives mana the opening does not show, and an unreadable land type or controller guarantees neither color.</summary>
+    [Fact]
+    public async Task AnAlternateOfAnotherColorNeitherBoundsNorGuaranteesTheBaseOutput()
+    {
+        var both = new ConditionDef.YouControlBoth(ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSubtype.Mine),
+            ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSubtype.PowerPlant));
+        var river = CardDefinition.Land("River").WithAbility(new TapManaDef(Seq.Of("{U}"), Alternate: new(both, "{B}"))).Build();
+
+        using (var game = new TestGame(playersGame: true))
+        {
+            var land = game.Place(game.Alice, DefinitionBuild.Build(river, game.Alice));
+            game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Land("Witness")
+                .WithSubtypes(CardSubtype.Urzas, CardSubtype.Mine, CardSubtype.PowerPlant)
+                .WithAbility(new TapManaDef(Seq.Of("{W}"), SacrificeSelf: true)).Build(), game.Alice));
+            Assert.Equal(ManaCost.Parse("B"), Assert.Single(land.Abilities.OfType<ManaAbility>()).ManaGenerated);
+            var context = PaymentContext.For(game.Alice);
+            Assert.True(Payment.IsPayable(TotalCost.OfMana(ManaCost.Parse("WB"), ManaSpendContext.None), context));
+            Assert.True(Payment.IsPayable(TotalCost.OfMana(ManaCost.Parse("WU"), ManaSpendContext.None), context));
+            Assert.False(Payment.IsPayable(TotalCost.OfMana(ManaCost.Parse("UB"), ManaSpendContext.None), context));
+        }
+
+        foreach (var unreadableController in new[] { false, true })
+        {
+            using var game = new TestGame(playersGame: true);
+            var land = game.Place(game.Alice, DefinitionBuild.Build(river, game.Alice));
+            var mountain = game.Place(game.Alice, "Mountain");
+            var witness = (Permanent)game.Place(game.Alice, "Wastes");
+            witness.Tap();
+            // The library term is true here, but a payment cannot read it (as in LandCountManaInAGameTests).
+            var unreadable = unreadableController ? ObjectFilter.Any : ObjectFilter.OnTheBattlefield(ObjectFilter.Named("Wastes"))
+                & (new ObjectFilter.ALibraryIsAtMost(9999) | ObjectFilter.Any);
+            if (unreadableController) game.Services.Effects.Register(new UnprojectedControl());
+            game.Services.Effects.Register(new DefinedStaticEffect(ContinuousEffectDef.Of(Selector.SourceMatching(unreadable),
+                new LayerPart.Type(TypeChange.Add(subtypes: [CardSubtype.Mine, CardSubtype.PowerPlant]))), Layer.Type, witness));
+            Assert.True(CurrentCharacteristics.HasSubtype(witness, CardSubtype.Mine));
+            var total = TotalCost.OfMana(ManaCost.Parse("RU"), ManaSpendContext.None);
+            var context = PaymentContext.For(game.Alice);
+            var plan = Payment.PlanWith(total, context, [ManaAbilityUse.Of(mountain, 0), ManaAbilityUse.Of(land, 0)]);
+            Assert.False(Payment.Validate(total, plan, context).IsValid);
+            Assert.False((await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid);
+        }
+    }
+
+    /// <summary>CR 305.6, 305.7, 602.5b. A Verge that gains one of its two land types counts itself, and one that is set
+    /// to another basic land type has neither of its own abilities until that ends.</summary>
+    [Fact]
+    public void AVergeCountsItselfAndLosesBothAbilitiesToANewLandType()
+    {
+        foreach (var (name, verge) in Verges)
+        {
+            using var game = new TestGame(playersGame: true);
+            var land = (Permanent)game.Place(game.Alice, name);
+            var own = land.Abilities.OfType<ManaAbility>().ToArray();
+            Assert.False(own[1].CanActivate());
+            foreach (var subtype in new[] { verge.First, verge.Second })
+            {
+                using var other = new TestGame(playersGame: true);
+                var self = (Permanent)other.Place(other.Alice, name);
+                other.Services.Effects.Register(TypeEffects.AddSubtype(self, subtype));
+                Assert.True(Mana(self, verge.Gated).CanActivate());
+            }
+
+            game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Land("Witness").WithSubtypes(verge.First).Build(), game.Alice));
+            var harbinger = game.Place(game.Bob, "Harbinger of the Seas");
+            var intrinsic = Assert.Single(EffectiveManaAbilities.For(land, game.Services.Effects, game.Alice));
+            Assert.Equal(ManaCost.Parse("U"), intrinsic.ManaGenerated);
+            Assert.DoesNotContain(intrinsic, own);
+            game.Leave(harbinger, ZoneType.Exile);
+            Assert.True(own[0].CanActivate());
+            Assert.Equal(2, EffectiveManaAbilities.For(land, game.Services.Effects, game.Alice).Count());
+        }
     }
 
     [Theory]
@@ -256,6 +384,16 @@ public sealed class ConditionalLandManaInAGameTests(ITestOutputHelper output)
     [InlineData("{T}: Add {B}. Activate only if you control a Swamp or an Forest.")]
     public void UnsupportedConditionsAreRefused(string line) =>
         Assert.Null(new ConditionalLandManaFamily().ParametersOf(null, line));
+
+    // Says that it can change who controls the Wastes, not when.
+    private sealed class UnprojectedControl : ContinuousEffect
+    {
+        internal override ContinuousEffectDef PaymentFootprint { get; } = new(Selector.Permanents(ObjectFilter.Named("Wastes")),
+            [new LayerPart.Control(PlayerSelector.You)], DurationDef.Indefinite);
+        public override Layer Layer => Layer.Control;
+        public override bool AppliesTo(Creature creature) => false;
+        public override void Apply(CreatureCharacteristics chars) { }
+    }
 
     private static Permanent Witness(TestGame game, Player who, params CardSubtype[] types) =>
         (Permanent)game.Place(who, DefinitionBuild.Build(CardDefinition.Land("Witness").WithSubtypes(types).Build(), who));
