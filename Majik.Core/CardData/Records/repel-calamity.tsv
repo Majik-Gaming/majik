@@ -1,4 +1,4 @@
 card	line	proved by	text
 Repel Calamity	hash	cd1bcee98593399a	
-Repel Calamity	0	-	{1}{W} Instant
-Repel Calamity	1	-	Destroy target creature with power or toughness 4 or greater.
+Repel Calamity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Repel Calamity	1	family:targeted-removal-spell(destroy;target creature with power or toughness 4 or greater)	Destroy target creature with power or toughness 4 or greater.

@@ -102,7 +102,7 @@ public abstract partial record EffectDef
             {
                 var spell = new SpellDef(targets, effect);
                 foreach (var family in DefinitionGenerator.Readers)
-                    if (family.PrintSpell(spell, self) is { } words) return words;
+                    if (family.PrintSpell(spell, self) is { } words) return Once(words);
             }
             if (targets is [var target] && effect is Destroy
                 { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null }, CantBeRegenerated: false })
@@ -111,8 +111,12 @@ public abstract partial record EffectDef
 
             var renderer = Grammar.Engine.Start();
             renderer.UseTargets(targets);
-            return SliceInfo.Sentence(renderer.Render(NodeKind.Effect, effect)) + ".";
+            return Once(SliceInfo.Sentence(renderer.Render(NodeKind.Effect, effect)) + ".");
         }
+
+        // A quotation that ends the sentence carries its period inside.
+        private static string Once(string words) =>
+            words.EndsWith(".\".", StringComparison.Ordinal) ? words[..^1] : words;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {

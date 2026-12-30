@@ -62,8 +62,11 @@ public static class LineText
         line is { Number: > 0, Section.Kind: SectionKind.Chapter, IsGrouped: false, Context: PrintedParagraphContext.None };
 
     // CR 700.2: all parts of the modal paragraph belong to the same, unscoped ability.
+    // A quotation inside a mode is part of that mode's instruction ("... creature token with \"...\""), and the mode is
+    // read whole, quotation and all.
     internal static bool IsUnconditionalModal(PrintedLine line) =>
-        line.IsModal && IsUnconditionalGroup(line);
+        line is { IsModal: true, Number: > 0, Section.Kind: SectionKind.None }
+        && line.Parts.All(part => part.Context == PrintedParagraphContext.None);
 
     internal static bool IsUnconditionalAnchoredChoice(PrintedLine line) =>
         line.IsAnchoredChoice && IsUnconditionalGroup(line);

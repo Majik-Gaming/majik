@@ -215,6 +215,9 @@ public static class ModeJudge
         foreach (var spec in mode.Targets)
         {
             var pool = TargetEvaluator.Candidates(spec, ctx, chooser).ToList();
+            // "... if it's blue": the mode is worth nothing against a target the color spares (CR 608.2c).
+            if (mode.Effect is EffectDef.Conditional { Condition: ConditionDef.TargetIs test })
+                pool = ConditionalTargetPolicy.Passing(ctx, test, pool);
             // CR 700.2a — a mode without its targets can't be chosen.
             if (pool.Count < spec.Min) return new(index, Never);
             pools.Add(pool);

@@ -46,6 +46,12 @@ public static class GroupRemovalPolicy
         return loss >= 0;
     }
 
+    /// <summary>CR 701.21a. "Each player sacrifices all ..." waits until the others lose more of what matches than the bot.</summary>
+    public static bool HoldsGroupSacrifice(GameContext game, SpellDefinition spell) =>
+        spell.Effect is EffectDef.EachPlayerSacrificesAll all
+        && !Favourable(game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
+            .Where(permanent => permanent.IsPresentOnBattlefield && all.Matches(permanent)), game);
+
     /// <summary>False when <paramref name="ability"/> is judged here and is not worth activating now.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext game)
     {

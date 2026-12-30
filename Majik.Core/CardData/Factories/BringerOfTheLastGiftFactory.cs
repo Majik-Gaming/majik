@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///         "all OTHER creatures" exclusion is by reference identity against
 ///         the Bringer permanent (CR 109.x — "other" excludes the source).
 ///         Snapshot-then-sacrifice avoids collection-mutation during
-///         iteration (mirrors <see cref="AllIsDustFactory"/>).</item>
+///         iteration (mirrors <c>AllIsDustFactory</c>).</item>
 ///   <item><b>"Then each player returns all creature cards from their
 ///         graveyard that weren't put there this way to the battlefield."</b>
 ///         The graveyards are snapshotted BEFORE the sacrifices (clause 2),
@@ -77,7 +77,7 @@ namespace Majik.Core.CardData.Factories;
 ///   CR 603.3d): "all other creatures" / "all creature cards" sweep every
 ///   eligible object, so the final game state is order-independent; v1 emits
 ///   moves in zone-iteration order without an agent prompt — same posture as
-///   <see cref="AllIsDustFactory"/> and <see cref="LivingEndFactory"/>.
+///   <c>AllIsDustFactory</c> and <see cref="LivingEndFactory"/>.
 /// - <b>Live TriggerManager wiring</b>: the single-arg factory attaches the
 ///   ETB trigger to the card but does NOT register it with a
 ///   <see cref="TriggerManager"/>; the (owner, triggers) overload registers it
@@ -159,7 +159,7 @@ public static class BringerOfTheLastGiftFactory
     /// <summary>
     /// Build the ETB body as a standalone effect over an explicit player
     /// list — the unit-testable seam (mirrors
-    /// <see cref="AllIsDustFactory"/>). Does NOT apply the
+    /// <c>AllIsDustFactory</c>). Does NOT apply the
     /// "if you cast it" gate; callers that want the gate go through
     /// <see cref="Create(Player, TriggerManager?)"/>. Supplying
     /// <paramref name="zones"/> routes every move through

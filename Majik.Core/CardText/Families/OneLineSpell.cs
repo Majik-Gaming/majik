@@ -23,12 +23,15 @@ internal static class OneLineSpell
         return read;
     }
 
+    /// <summary>The words with their last period: none is added after a quotation, which ends the sentence itself.</summary>
+    internal static string Ended(string words) => words.EndsWith('"') ? words : words + ".";
+
     private static (WholeLineFamily Family, LineReading Reading, SpellDef Spell)? ReadUncached(string words, CardEntity face)
     {
         var card = new CardEntity
         {
             Name = face.Name, TypeLine = face.TypeLine, ManaCost = face.ManaCost, Layout = "normal",
-            OracleText = SliceInfo.Sentence(words) + ".",
+            OracleText = Ended(SliceInfo.Sentence(words)),
         };
         if (PrintedLines.Of(card).Where(line => line.Number > 0).ToArray() is not [var line]) return null;
         (WholeLineFamily Family, LineReading Reading, SpellDef Spell)? found = null;

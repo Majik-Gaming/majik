@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	target-color	Baseline	passed	TargetColorRowProofTests.Baseline	-
+spell-instruction	target-color	ControlChange	passed	TargetColorRowProofTests.ThePrintedInstructionAsksForTheColorAsItResolves	-
+spell-instruction	target-color	LastKnownInformation	passed	TargetColorRowProofTests.ThePrintedInstructionAsksForTheColorAsItResolves	-
+spell-instruction	target-color	ThreeSeats	passed	TargetColorRowProofTests.ThePrintedInstructionAsksForTheColorAsItResolves	-
+spell-instruction	target-color	Replacement	passed	TargetColorRowProofTests.ThePrintedInstructionAsksForTheColorAsItResolves	-
+spell-instruction	target-color	Copy	passed	TargetColorRowProofTests.ThePrintedInstructionAsksForTheColorAsItResolves	-
