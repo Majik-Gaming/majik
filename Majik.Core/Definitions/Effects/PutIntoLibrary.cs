@@ -72,6 +72,15 @@ public abstract partial record EffectDef
                 var arrived = context.DepartedSourceInGraveyard();
                 return Where.PutAsync(context, arrived is null ? [] : [arrived], context.SourceCard?.Owner);
             }
+            // "Shuffle [this spell] into its owner's library": the card leaves the stack for its owner's library and is
+            // shuffled as the spell finishes (CR 608.2n). A copy is no card; its library is still shuffled (CR 701.24c).
+            if (Where.Position == LibraryPosition.Shuffled && Who is Affected.ThisObject && context.Source is null
+                && context.Resolution.SourceCard is Card resolving)
+            {
+                if (context.Resolution.ResolvingSpellCopy is null) resolving.MarkShuffleIntoLibraryOnResolution();
+                else Zones.LibraryShuffle.ShuffleLibrary(context.Controller, "put-into-library");
+                return ValueTask.CompletedTask;
+            }
             var picks = Who.Resolve(context);
             var sourceOwner = Where.Position == LibraryPosition.Shuffled && Who is Affected.ThisObject
                 ? context.SourceCard?.Owner : null;

@@ -26,6 +26,7 @@ internal static class LibrarySearchQuality
     private static ObjectFilter? Modifier(string word)
     {
         if (word == HistoricNoun.Word) return ObjectFilter.Historic;
+        if (word == "colorless") return TargetPhraseFamily.Colorless;
         if (Enum.TryParse<CardSupertype>(word, true, out var supertype) && supertype is CardSupertype.Legendary or CardSupertype.Snow)
             return ObjectFilter.Is(supertype);
         if (Enum.TryParse<ManaColor>(word, true, out var color) && color is >= ManaColor.White and <= ManaColor.Green)
@@ -48,6 +49,7 @@ internal static class LibrarySearchQuality
             ObjectFilter.HasCardType type => type.Type.ToString().ToLowerInvariant(),
             ObjectFilter.HasCardSubtype subtype => SubtypeNames.Printed(subtype.Subtype),
             ObjectFilter.IsHistoricObject => HistoricNoun.Word,
+            ObjectFilter.Not when filter == TargetPhraseFamily.Colorless => "colorless",
             ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Legendary or CardSupertype.Snow } type =>
                 type.Supertype.ToString().ToLowerInvariant(),
             ObjectFilter.HasColor { Color: >= ManaColor.White and <= ManaColor.Green } color =>

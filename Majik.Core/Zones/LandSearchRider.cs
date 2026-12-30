@@ -103,17 +103,78 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(searcher);
 
+        if (await ChooseAsync(ctx, searcher, sourceName).ConfigureAwait(false) is not { } chosen) return [];
+        var (found, searchesLibrary, searchCtx) = chosen;
+        if (Destination == FoundLandsGo.TopAfterShuffle)
+        {
+            LibraryShuffle.ShufflePuttingOnTop(searcher, ShuffleReason ?? $"search:{sourceName}", found.FirstOrDefault());
+            return found;
+        }
+        if (found.Count > 0) await MoveFoundAsync(found, searcher, searchCtx).ConfigureAwait(false);
+        if (searcher.HasLost) return [];
+        foreach (var card in found)
+            if (card is Permanent entered && entered.IsPresentOnBattlefield) OnEntered?.Invoke(entered);
+
+        // CR 701.23b / 701.24a — shuffle whether or not a card was found.
+        if (searchesLibrary || !ConditionalShuffle) Shuffle(searcher, sourceName);
+        return found;
+    }
+
+    /// <summary>"Each player may search their library …": in turn order each chooses whether to search and what to take
+    /// (CR 101.4, 701.23), everything found enters the battlefield or goes to hand as one event, and then whoever
+    /// searched shuffles (CR 701.24a). A player who declines looked at nothing and shuffles nothing.</summary>
+    internal async ValueTask SearchEachAsync(ResolutionContext ctx, IReadOnlyList<Player> players, string sourceName)
+    {
+        var searched = new List<(Player Searcher, IReadOnlyList<ICard> Found, bool Library)>(players.Count);
+        foreach (var player in players)
+        {
+            if (player.HasLost) continue;
+            if (await ChooseAsync(ctx, player, sourceName).ConfigureAwait(false) is { } chosen)
+                searched.Add((player, chosen.Found, chosen.SearchesLibrary));
+        }
+
+        // CR 800.4a: who left during a later player's choice moves nothing.
+        var moves = searched.Where(search => !search.Searcher.HasLost)
+            .SelectMany(search => search.Found.Select(card => IntoHand
+                ? new ZoneMove(card, ZoneType.Hand)
+                : new ZoneMove(card, ZoneType.Battlefield, search.Searcher, EntersTapped)))
+            .ToArray();
+        if (moves.Length > 0)
+        {
+            if (IntoHand)
+                await (ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(searched[0].Searcher)!)
+                    .MoveCardsToAsync(moves, ctx).ConfigureAwait(false);
+            else
+                await ZoneService.PutOntoBattlefieldAsync(moves, ctx, ZoneServiceRegistry.Get(searched[0].Searcher))
+                    .ConfigureAwait(false);
+        }
+
+        foreach (var (searcher, _, library) in searched)
+            if (!searcher.HasLost && (library || !ConditionalShuffle)) Shuffle(searcher, sourceName);
+    }
+
+    private void Shuffle(Player searcher, string sourceName) =>
+        LibraryShuffle.ShuffleLibrary(searcher, ShuffleReason ?? $"search:{sourceName}");
+
+    // Everything up to the move: whether to search, what was found and revealed. Null when the search was not made and
+    // there is nothing left to do.
+    private async ValueTask<(List<ICard> Found, bool SearchesLibrary, ResolutionContext Context)?> ChooseAsync(
+        ResolutionContext ctx, Player searcher, string sourceName)
+    {
         var decisions = ctx.DecisionsOf(searcher);
         var searchCtx = ctx.AsYou(searcher);
         if (Optional && decisions != null)
         {
             var tapped = EntersTapped ? " tapped" : string.Empty;
+            var put = IntoHand
+                ? $"put {(Count == 1 ? "it" : "them")} into your hand"
+                : $"put {(Count == 1 ? "it" : "them")} onto the battlefield{tapped}";
+            var sought = Count == 1 ? $"a {Description}" : $"up to {Count} {Description}s";
             var yes = await Majik.Core.Decisions.EffectQuestions.MayAsync(
-                    decisions, searcher, ctx.Game,
-                    $"Search your library for a {Description} and put it onto the battlefield{tapped}?",
-                    BotIntent.Ramp, sourceName, ctx.Ct)
+                    decisions, searcher, ctx.Game, $"Search your library for {sought} and {put}?",
+                    IntoHand ? BotIntent.Tutor : BotIntent.Ramp, sourceName, ctx.Ct)
                 .ConfigureAwait(false);
-            if (!yes) return [];
+            if (!yes) return null;
         }
 
         // CR 608.2d: a library this player can't search is no choice, so what is left of the search is made (CR 609.3).
@@ -123,12 +184,10 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         var available = libraryLimit == 0 ? Zones & ~SearchZones.Library : Zones;
         if (available == 0)
         {
-            if (!ConditionalShuffle)
-                LibraryShuffle.ShuffleLibrary(searcher, ShuffleReason ?? $"search:{sourceName}");
-            return [];
+            return ([], false, searchCtx);
         }
         var chosen = await LibrarySearch.ChooseZonesAsync(searchCtx, searcher, available).ConfigureAwait(false);
-        if (searcher.HasLost) return [];
+        if (searcher.HasLost) return null;
         var searchesLibrary = (chosen & SearchZones.Library) != 0;
         var searchesGraveyard = (chosen & SearchZones.Graveyard) != 0;
         var library = searchesLibrary ? searcher.Zones.Library.CardsView : [];
@@ -155,7 +214,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
                         || Destination == FoundLandsGo.TappedBattlefieldThenHand,
                     toBattlefield: JudgesDestination && !IntoHand)
                 .ConfigureAwait(false);
-            if (searcher.HasLost) return [];
+            if (searcher.HasLost) return null;
             if (pick is null) break;
             found.Add(pick);
             if (found.Count == Count) break;
@@ -168,20 +227,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         // moves (CR 701.20a, 608.2c).
         if (Reveal ?? (IntoHand || hasOrderedDestination))
             foreach (var card in found) LibrarySearch.PublishRevealIfRequested(searcher, card, sourceName, card.Zone);
-        if (Destination == FoundLandsGo.TopAfterShuffle)
-        {
-            LibraryShuffle.ShufflePuttingOnTop(searcher, ShuffleReason ?? $"search:{sourceName}", found.FirstOrDefault());
-            return found;
-        }
-        if (found.Count > 0) await MoveFoundAsync(found, searcher, searchCtx).ConfigureAwait(false);
-        if (searcher.HasLost) return [];
-        foreach (var card in found)
-            if (card is Permanent entered && entered.IsPresentOnBattlefield) OnEntered?.Invoke(entered);
-
-        // CR 701.23b / 701.24a — shuffle whether or not a card was found.
-        if (searchesLibrary || !ConditionalShuffle)
-            LibraryShuffle.ShuffleLibrary(searcher, ShuffleReason ?? $"search:{sourceName}");
-        return found;
+        return (found, searchesLibrary, searchCtx);
     }
 
     // The words over one pick: which of several it is, and what a card after the first must share.
