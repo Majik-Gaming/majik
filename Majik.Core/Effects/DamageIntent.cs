@@ -102,6 +102,10 @@ public sealed record DamageIntent(
     /// and dealt on its own.</summary>
     internal DamageGroup? Group { get; init; }
 
+    /// <summary>CR 615.5 — for damage judged on its own while the game prepares a group: that group, whose reserved
+    /// shields this damage cannot use.</summary>
+    internal DamageGroup? Enclosing { get; init; }
+
     /// <summary>CR 614.6 — what a replacement does in place of this damage, as part of the event: now for damage on
     /// its own, else when all of the event is dealt.</summary>
     internal void InItsPlace<TState>(TState state, Action<TState> instead)
@@ -119,7 +123,9 @@ public sealed record DamageIntent(
     }
 
     internal int AvailablePrevention(IFiniteDamagePrevention shield) =>
-        DamageGroup.AvailablePrevention(shield, Group);
+        shield.RemainingPool - ((Group ?? Enclosing)?.ReservedPrevention(shield) ?? 0);
+
+    internal bool IsReserved(object effect) => (Group ?? Enclosing)?.IsReserved(effect) == true;
 
     internal int PreventionAmount(IFiniteDamagePrevention shield) => Math.Min(Amount, AvailablePrevention(shield));
 
@@ -151,7 +157,7 @@ public sealed record DamageIntent(
 /// </summary>
 internal sealed class DamageGroup(DamageValidity? validity) : IDisposable
 {
-    private static readonly AsyncLocal<DamageGroup?> Preparing = new();
+    private ReplacementBus? _bus;
     private DamageGroup? _outer;
     private List<Action>? _instead;
     private List<Action>? _afterwards;
@@ -168,17 +174,20 @@ internal sealed class DamageGroup(DamageValidity? validity) : IDisposable
     internal bool CurrentHitIsValid => Includes(_hit) && _destination.IsPresent;
     internal bool Includes(int hit) => validity?.Includes(hit) != false && _abandoned?.Contains(hit) != true;
 
-    internal IDisposable? EnterPreparation()
+    /// <summary>Until the result is disposed, this is the group <paramref name="bus"/>'s game prepares. Groups nest:
+    /// a replacement can cause damage of its own.</summary>
+    internal IDisposable? EnterPreparation(ReplacementBus? bus)
     {
-        if (validity is null) return null;
-        _outer = Preparing.Value;
-        Preparing.Value = this;
+        _outer = bus?.PreparingDamage;
+        if (validity is null || bus is null) return null;
+        _bus = bus;
+        bus.PreparingDamage = this;
         return this;
     }
 
     void IDisposable.Dispose()
     {
-        Preparing.Value = _outer;
+        _bus!.PreparingDamage = _outer;
         _outer = null;
     }
 
@@ -229,17 +238,9 @@ internal sealed class DamageGroup(DamageValidity? validity) : IDisposable
 
     // CR 615.5, 615.7. A rider can cause a fresh event while its parent's shields are reserved.
     // Until the parent commits or abandons the reservation, those points are unavailable to either event.
-    internal static int AvailablePrevention(IFiniteDamagePrevention shield, DamageGroup? group)
+    internal int ReservedPrevention(IFiniteDamagePrevention shield)
     {
-        var available = shield.RemainingPool - (group?.ReservedPrevention(shield) ?? 0);
-        for (var active = Preparing.Value; active is not null; active = active._outer)
-            if (active != group) available -= active.ReservedPrevention(shield);
-        return available;
-    }
-
-    private int ReservedPrevention(IFiniteDamagePrevention shield)
-    {
-        var reservedPoints = 0;
+        var reservedPoints = _outer?.ReservedPrevention(shield) ?? 0;
         if (_preparations is { } preparations)
             foreach (var entry in preparations)
                 if (entry.Prevention is { } uses && IsLive(entry))
@@ -253,22 +254,14 @@ internal sealed class DamageGroup(DamageValidity? validity) : IDisposable
         if (amount > 0) (Current().Prevention ??= []).Add((shield, amount));
     }
 
-    internal static bool IsReserved(object effect, DamageGroup? group)
-    {
-        if (group?.HasReservedUse(effect) == true) return true;
-        for (var active = Preparing.Value; active is not null; active = active._outer)
-            if (active != group && active.HasReservedUse(effect)) return true;
-        return false;
-    }
-
-    private bool HasReservedUse(object effect)
+    internal bool IsReserved(object effect)
     {
         if (_preparations is { } preparations)
             foreach (var entry in preparations)
                 if (entry.OneShots is { } uses && IsLive(entry))
                     foreach (var (candidate, _) in uses)
                         if (ReferenceEquals(candidate, effect)) return true;
-        return false;
+        return _outer?.IsReserved(effect) == true;
     }
 
     internal void ReserveUse(object effect, Action consume) => (Current().OneShots ??= []).Add((effect, consume));

@@ -219,6 +219,7 @@ public static class DamageFunnel
                 var intent = IntentFor(target, amount, source, combat, info!);
                 if (intent is not null)
                 {
+                    if (bus.PreparingDamage is { } enclosing) intent = intent with { Enclosing = enclosing };
                     var replaced = bus.Apply(intent);
                     if (replaced is null || replaced.Amount <= 0) return default;
                     amount = replaced.Amount;
@@ -357,7 +358,7 @@ public static class DamageFunnel
         var judged = new DamageGroup(validity);
         var ready = new List<Hit>(hits.Count);
         var ordered = InApnapOrder(hits, context);
-        using (judged.EnterPreparation())
+        using (judged.EnterPreparation(replacements ?? context.Controller?.Replacements))
         {
             for (var order = 0; order < ordered.Count;)
             {

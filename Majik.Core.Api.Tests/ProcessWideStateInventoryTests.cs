@@ -125,7 +125,6 @@ public sealed partial class ProcessWideStateInventoryTests(ITestOutputHelper out
         ["Majik.Core.Effects.ContinuousEffectsServiceProvider._ambient"] = "Ambient: the running game's store",
         ["Majik.Core.Effects.DamageFunnel.Depth"] = "Ambient: damage being dealt on this flow",
         ["Majik.Core.Effects.DamageFunnel.Open"] = "Ambient: damage being dealt on this flow",
-        ["Majik.Core.Effects.DamageGroup.Preparing"] = "Ambient: shields reserved while damage replacements are prepared on this flow",
         ["Majik.Core.Effects.DamageSourceScope.Resolving"] = "Ambient: the damage source of this flow",
         ["Majik.Core.Definitions.DefinitionBuild.Altered"] = "Ambient: a test's alteration of the definitions built on this flow",
         ["Majik.Core.Effects.StandingSource.t_current"] = "Ambient: whose registration this thread is installing",

@@ -2,6 +2,10 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
+// Fixed damage to a group, in the same words as a whole spell. The resolving instruction selects the current
+// members and deals one batch with the players it names. "Other" leaves out only the source object. If someone
+// concedes while replacements are ordered, their hits are dropped, or all of them when the resolving spell or
+// ability leaves with its controller (CR 120.4, 400.7, 608.2h, 616.1, 800.4a).
 internal sealed partial class DamageRow
 {
     private static bool IsExposedDamageText(ReadOnlySpan<char> text) =>

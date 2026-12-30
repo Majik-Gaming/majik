@@ -12,9 +12,11 @@ internal sealed class HoldGroupDamageCast() : CastHold(93, 93)
 
         if (cast.Card is not Permanent { Definition: { } definition } entrant) return false;
         foreach (var ability in (definition.AnnouncedFace(entrant) ?? definition.Faces[0]).Abilities)
-            if (ability is TriggeredAbilityDef { When: TriggerDef.EntersSelf, If: null, Optional: false } trigger
+            if (ability is TriggeredAbilityDef { When: TriggerDef.EntersSelf or TriggerDef.YourStep, If: null, Optional: false } trigger
                 && GroupDamageWorth.ShapeOf(trigger.Effect) is { } sweep
-                && GroupDamageWorth.ForCast(sweep, cast.Game, entrant, enters: true) < 0) return true;
+                && GroupDamageWorth.ForCast(sweep, cast.Game, entrant, enters: true) is var worth
+                // Damage of every turn also takes the creatures that come later: an even trade is a loss.
+                && (worth < 0 || worth == 0 && trigger.When is TriggerDef.YourStep)) return true;
         return false;
     }
 }

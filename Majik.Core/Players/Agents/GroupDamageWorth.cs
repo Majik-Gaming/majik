@@ -13,9 +13,12 @@ using Majik.Core.Rules;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>Public board value of fixed group damage (CR 120.4, 704.5a, 704.5g). Every member is tested once.
-/// If one profitable activation is waiting, recheck the actual board after it resolves before paying again.</summary>
+/// If one profitable activation is waiting, recheck the actual board after it resolves before paying again.
+/// An ability that costs only mana may need several activations, such as three to finish a player at 3 life.</summary>
 internal static class GroupDamageWorth
 {
+    private const int MostActivations = 20;
+
     internal static EffectDef.DealDamage? ShapeOf(EffectDef? effect) => effect is EffectDef.DealDamage
     {
         Amount: QuantityDef.Fixed { Value: > 0 }, Dealer: null, TrampleExcessToController: false,
@@ -66,18 +69,24 @@ internal static class GroupDamageWorth
                 || damage.Players == DamagedPlayers.Opponents && ContextOpponents.AreOpposed(you, seat))) Add(seat);
 
         var worth = Score(1);
-        if (worth != 0 || repeatPrice is null || preview is not null
-            || source is not Permanent origin || !StaysAfterOne(origin)) return worth;
-        // A second point is meaningful only when both payments are available and the first leaves its dealer in play.
-        var followUp = Score(2);
-        if (followUp <= 0) return worth;
-        var mana = new ManaAvailability(PaymentContext.For(you), BotManaPolicy.MayTapOrSpend);
-        var twice = ManaCost.Parse(repeatPrice + repeatPrice);
-        return mana.CanPayWithAnySource(twice, ManaSpendContext.ForAbilityCost(origin), origin) == ManaAffordability.Payable
-            ? followUp : worth;
+        if (worth > 0 || repeatPrice is null || preview is not null || source is not Permanent origin) return worth;
+        // Look for the fewest activations that gain something. Each one but the last must leave the dealer in play,
+        // and all of them must be payable now.
+        var most = Math.Min(MostActivations, you.ManaPool.Total
+            + you.Zones.Battlefield.CardsView.Count(static card => card is Permanent { IsTapped: false }));
+        for (var times = 2; times <= most && StaysAfter(origin, times - 1); times++)
+        {
+            var together = Score(times);
+            if (together <= 0) continue;
+            var mana = new ManaAvailability(PaymentContext.For(you), BotManaPolicy.MayTapOrSpend);
+            var total = ManaCost.Parse(string.Concat(Enumerable.Repeat(repeatPrice, times)));
+            return mana.CanPayWithAnySource(total, ManaSpendContext.ForAbilityCost(origin), origin) == ManaAffordability.Payable
+                ? together : worth;
+        }
+        return worth;
 
-        bool StaysAfterOne(Permanent origin) => !hits.TryGetValue(origin, out var hit)
-            || !Fells(origin, hit, info.Deathtouch) || origin.HasRegenerationShield;
+        bool StaysAfter(Permanent origin, int times) => !hits.TryGetValue(origin, out var hit)
+            || !Fells(origin, hit * times, info.Deathtouch) || times == 1 && origin.HasRegenerationShield;
 
         void Add(object target)
         {
