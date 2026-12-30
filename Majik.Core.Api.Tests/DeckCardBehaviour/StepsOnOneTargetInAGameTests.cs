@@ -5,6 +5,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -172,6 +173,71 @@ public sealed class StepsOnOneTargetInAGameTests
         ScenarioKit.Leave(game, other);
         await game.ResolveAsync();
         Clues(game).Should().Be(1);
+    }
+
+    // CR 107.3a: X may be zero, and the part without a number still happens.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task KessigWolfRunForAnXOfZeroStillGivesTrample(int seats)
+    {
+        using var game = Seats(seats);
+        var run = (Permanent)game.Place(game.Alice, "Kessig Wolf Run");
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.AddMana(game.Alice, "RG");
+        game.Script(game.Alice).QueueX(0);
+        var pump = run.Abilities.OfType<ActivatedAbility>().Single(ability => ability is not IManaAbility);
+        (await game.ActivateAsync(game.Alice, pump, bear)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        Stats(bear).Should().Be((2, 2));
+        CombatAbilities.HasKeyword(bear, "Trample").Should().BeTrue();
+    }
+
+    // CR 608.2n: the spell itself is no card in the graveyard while it resolves.
+    [Fact]
+    public async Task ViolentUrgeDoesNotCountItselfAmongTheFourCardTypes()
+    {
+        using var game = Seats(2);
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        foreach (var name in new[] { "Forest", "Grizzly Bears", "Sol Ring" }) game.Place(game.Alice, name, ZoneType.Graveyard);
+        await ScenarioKit.Cast(game, game.Alice, "Violent Urge", "R", bear);
+        await game.ResolveAsync();
+
+        CombatAbilities.HasKeyword(bear, "First strike").Should().BeTrue();
+        CombatAbilities.HasKeyword(bear, "Double strike").Should().BeFalse();
+    }
+
+    // CR 707.10c, 109.5: "that creature" of a copy is the copy's own target, and "your graveyard" its controller's.
+    [Fact]
+    public async Task ACopyOfViolentUrgeIsAboutItsOwnTargetAndItsOwnControllersGraveyard()
+    {
+        using var game = Seats(2);
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var giant = (Permanent)game.Place(game.Bob, "Hill Giant");
+        foreach (var name in new[] { "Forest", "Grizzly Bears", "Sol Ring", "Lightning Bolt" })
+            game.Place(game.Bob, name, ZoneType.Graveyard);
+        await ScenarioKit.Cast(game, game.Alice, "Violent Urge", "R", bear);
+        await ScenarioKit.CopyAndResolve(game, game.Bob, [giant]);
+
+        (Stats(giant), Stats(bear)).Should().Be(((4, 3), (3, 2)));
+        CombatAbilities.HasKeyword(giant, "Double strike").Should().BeTrue();
+        CombatAbilities.HasKeyword(bear, "Double strike").Should().BeFalse();
+    }
+
+    // CR 608.2b: no instruction happens, the one about no target included.
+    [Fact]
+    public async Task TamiyosSafekeepingGainsNoLifeForAPermanentThatChangedHands()
+    {
+        using var game = Seats(2);
+        var ring = (Permanent)game.Place(game.Alice, "Sol Ring");
+        await ScenarioKit.Cast(game, game.Alice, "Tamiyo's Safekeeping", "G", ring);
+        game.Services.Effects.Register(ControlEffects.Gain(ring, game.Bob));
+        await game.ResolveAsync();
+
+        ring.HasEffectiveKeyword("Hexproof").Should().BeFalse();
+        ring.HasEffectiveKeyword("Indestructible").Should().BeFalse();
+        game.Alice.LifeTotal.Should().Be(20);
     }
 
     private static int Clues(TestGame game) => game.Alice.Zones.Battlefield.GetCards().Count(card => card.HasSubtype(CardSubtype.Clue));
