@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
@@ -27,19 +28,32 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
     // Whichever permanent the event names, the fixed placement does not read it.
     internal override string? ExcludedByEvent(TriggerEventGame at, string head, string words) => null;
 
+    private static CardSubtype? ControlledSubtype(string words)
+    {
+        const string start = "put a +1/+1 counter on target ", end = " you control";
+        return words.StartsWith(start, StringComparison.Ordinal) && words.EndsWith(end, StringComparison.Ordinal)
+            && Enum.TryParse<CardSubtype>(words[start.Length..^end.Length], out var subtype) ? subtype : null;
+    }
+
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        if (words != Target) return;
-        var fixture = CardDefinition.Creature(Recipient, "", 2, 4).Build();
-        var recipient = game.Place(you, DefinitionBuild.Build(fixture, you));
-        var opponent = TriggerEventGame.Creature(game, Opponents(game, you)[0]);
+        var subtype = ControlledSubtype(words);
+        if (words != Target && subtype is null) return;
+        var fixture = CardDefinition.Creature(Recipient, "", 2, 4);
+        if (subtype is { } kind) fixture.WithSubtype(kind);
+        var definition = fixture.Build();
+        var recipient = game.Place(you, DefinitionBuild.Build(definition, you));
+        var foe = Opponents(game, you)[0];
+        var opponent = game.Place(foe, DefinitionBuild.Build(definition, foe));
+        var other = TriggerEventGame.Creature(game, you);
         game.Script(you).OtherTargets = request =>
         {
             if (request.Effect is not EffectDef.PutCounters)
                 return request.LegalCandidates.Take(request.MinTargets).ToArray();
             Assert.Equal((1, 1), (request.MinTargets, request.MaxTargets));
             Assert.Contains(recipient, request.LegalCandidates);
-            Assert.Contains(opponent, request.LegalCandidates);
+            Assert.Equal(subtype is null, request.LegalCandidates.Contains(opponent));
+            Assert.Equal(subtype is null, request.LegalCandidates.Contains(other));
             return [recipient];
         };
     }
@@ -49,7 +63,8 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
         if (words == OptionalSource)
             return firings => Assert.Equal(2 * firings, Count(source));
 
-        var yours = words == Target
+        var targets = words == Target || ControlledSubtype(words) is not null;
+        var yours = targets
             ? you.Zones.Battlefield.CardsView.OfType<Permanent>().Single(permanent => permanent.Name == Recipient)
             : TriggerEventGame.Creature(game, you);
         var opponents = Opponents(game, you).Select(player => TriggerEventGame.Creature(game, player)).ToArray();
@@ -57,7 +72,7 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
         {
             Assert.Equal(Number(words) * firings, Count(yours));
             Assert.All(opponents, creature => Assert.Equal(0, Count(creature)));
-            if (words is OtherCreatures or Target) Assert.Equal(0, Count(source));
+            if (words == OtherCreatures || targets) Assert.Equal(0, Count(source));
         };
     }
 

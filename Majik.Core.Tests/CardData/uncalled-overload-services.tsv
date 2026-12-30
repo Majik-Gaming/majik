@@ -639,8 +639,6 @@ The Wandering Emperor	ZoneService	Factory:owner/name/args	-	-
 Thieves' Guild Enforcer	Players	Factory:effects	-	-
 Thieves' Guild Enforcer	TriggerManager	Factory:effects	-	-
 Thopter Foundry	ZoneService	Factory:owner/name/args	-	-
-Thragtusk	TriggerManager	Factory:owner/name/args	-	-
-Thragtusk	ZoneService	Factory:owner/name/args	-	-
 Thundertrap Trainer	TriggerManager	Factory:owner/name/args	AzoriusLotusBelcher	-
 Tidebinder Mage	TriggerManager	Factory:owner/name/args	-	-
 Tidehollow Sculler	TriggerManager	Factory:owner/name/args	-	-

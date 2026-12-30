@@ -100,6 +100,12 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         if (AttackingTokensEffectGame.TokenOf(words) is { } attacking) return WatchAttacking(game, you, attacking);
+        if (QuotedTokenEvidence.Read(words) is { } quoted)
+        {
+            var beforeQuoted = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
+            return times => quoted.Check(you, DeathTokenBatchEffectGame.Tokens(game)
+                .Where(token => !beforeQuoted.Contains(token)).ToArray(), times * quoted.Token.Count);
+        }
         if (DeathTokenBatchEffectGame.ReadBatch(words) is { } death)
         {
             var beforeDeathTokens = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
@@ -114,6 +120,12 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         }
         if (!Wordings.TryGetValue(words, out var token))
         {
+            if (TriggeredCreatureToken.Read(words) is { } fixedToken)
+            {
+                var beforeFixed = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
+                return times => fixedToken.Compare(you, DeathTokenBatchEffectGame.Tokens(game)
+                    .Where(token => !beforeFixed.Contains(token)), times * fixedToken.Count);
+            }
             var usesPayment = words == ExileCreatedTokensEffectGame.VariableWords;
             var payments = usesPayment
                 ? game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)

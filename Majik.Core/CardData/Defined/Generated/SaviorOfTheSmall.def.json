@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "SaviorOfTheSmall", "name": "Savior of the Small",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Kor", "Survivor"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "PostCombatMain"},
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+      "targets": [{
+        "description": "target creature card with mana value 3 or less from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "CardManaValue", "atMost": 3}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }
+      }],
+      "if": {"$type": "SourceTapState", "source": {"printedReference": "this creature"}, "tapped": true},
+      "word": "Survival"
+    }]
+  }]}
+}

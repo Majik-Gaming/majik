@@ -12,10 +12,12 @@ internal sealed class YouDiscardCardEventGame : TriggerEventGame
     internal override string Id => "you-discard-card";
     internal override IReadOnlyList<string> Heads => ["Whenever you discard a card"];
 
-    internal override bool LimitsControllerOnlyInstructions => true;
-
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        then is PermitDiscardedPlayInstructionGame ? null : "Only the discarded-card permission has a proof for this event.";
+        then is DrawIfYouDoDiscardInstructionGame or DrawDiscardReflexiveInstructionGame or WholeHandRedrawInstructionGame
+        || then is JoinedInstructionGame && words.Contains("discard ", StringComparison.Ordinal)
+        || then is PlayersDiscardInstructionGame && words.StartsWith("each player discards ", StringComparison.Ordinal)
+        || then is KeywordActionGame && words.EndsWith(" connives", StringComparison.Ordinal)
+            ? "CR 603.2, 701.9a: the controller discards again and fires the same trigger." : null;
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {

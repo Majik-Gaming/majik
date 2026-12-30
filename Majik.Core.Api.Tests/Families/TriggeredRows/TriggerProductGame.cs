@@ -29,11 +29,6 @@ internal abstract class TriggerEventGame : ITriggeredPartition
     /// <summary>Why this event cannot play a specified instruction, independent of the runtime product.</summary>
     internal virtual string? Excludes(TriggerInstructionGame then, string head, string words) => null;
 
-    internal virtual bool LimitsControllerOnlyInstructions => false;
-
-    internal string? ExcludesPair(TriggerInstructionGame then, string head, string words) =>
-        LimitsControllerOnlyInstructions ? Excludes(then, head, words) : then.ExcludedByEvent(this, head, words);
-
     /// <summary>Why an instruction cannot change its source after this event, if there is a reason.</summary>
     internal virtual string? CannotChangeSource => null;
 

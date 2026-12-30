@@ -140,6 +140,22 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (effect.Contains("target creature card", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("target creature card", "target artifact card", StringComparison.Ordinal));
         }
+        else if (partition == "exile-top-choose-play")
+        {
+            var count = effect[": Exile the top ".Length..effect.IndexOf(" cards", StringComparison.Ordinal)];
+            yield return With(costs + effect.Replace($"top {count} cards", count == "two" ? "top three cards" : "top two cards",
+                StringComparison.Ordinal));
+        }
+        else if (partition == "named-exile-search")
+        {
+            var capEnd = effect.IndexOf(" cards with that name", StringComparison.Ordinal);
+            var capStart = effect.LastIndexOf(" for ", capEnd, StringComparison.Ordinal) + " for ".Length;
+            var cap = effect[capStart..capEnd];
+            yield return With(costs + effect[..capStart] + (cap == "up to two" ? "up to one" : "up to two") + effect[capEnd..]);
+            var drawAt = effect.IndexOf(", then draws a card for each card exiled from their hand this way", StringComparison.Ordinal);
+            if (drawAt >= 0)
+                yield return With(costs + effect.Remove(drawAt, ", then draws a card for each card exiled from their hand this way".Length));
+        }
         else if (partition == SearchInstructionRow.Name)
         {
             yield return With(costs + effect.Replace("then shuffle", "then shuffle and draw a card", StringComparison.Ordinal));

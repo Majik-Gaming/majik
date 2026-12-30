@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shrewd Storyteller	hash	df9b066572b72313	
+Shrewd Storyteller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Human Survivor 3/3
+Shrewd Storyteller	1	family:triggered(watched-event;Survival — At the beginning of your second main phase^ if ~ is tapped^ put a +1/+1 counter on target creature.)	Survival — At the beginning of your second main phase, if this creature is tapped, put a +1/+1 counter on target creature.

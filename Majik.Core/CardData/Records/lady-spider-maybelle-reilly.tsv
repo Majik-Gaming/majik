@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lady Spider, Maybelle Reilly	hash	e80449a4f810abf2	
+Lady Spider, Maybelle Reilly	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Legendary Creature — Spider Human Hero 1/3
+Lady Spider, Maybelle Reilly	1	family:combat-keyword(reach)	Reach
+Lady Spider, Maybelle Reilly	2	family:triggered(watched-event;Whenever you discard a card^ put a +1/+1 counter on target Spider you control.)	Whenever you discard a card, put a +1/+1 counter on target Spider you control.

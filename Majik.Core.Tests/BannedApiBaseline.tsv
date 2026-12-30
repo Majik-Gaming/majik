@@ -3704,8 +3704,6 @@ new Player	CardData/Factories/ThoughtScourFactoryTests.cs	2
 new Stack	CardData/Factories/ThoughtScourFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ThrabenCharmFactoryTests.cs	6
 new Player	CardData/Factories/ThrabenCharmFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ThragtuskFactoryTests.cs	2
-new Player	CardData/Factories/ThragtuskFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ThreeTreeCityFactoryTests.cs	2
 new Player	CardData/Factories/ThreeTreeCityFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ThreeTreeMascotFactoryTests.cs	3

@@ -138,8 +138,12 @@ internal sealed partial class QualifiedLibrarySearchObserver
         });
         game.Services.EventBus.Subscribe<CardMovedEvent>(e =>
         {
-            if (e.ArrivedCard.Owner != player || e.ArrivedCard.Name != _witness
-                || e.FromZone != ZoneType.Library || e.ToZone != _destination) return;
+            if (e.ArrivedCard.Owner != player || e.ArrivedCard.Name != _witness || e.FromZone != ZoneType.Library) return;
+            // CR 614.6: Rest in Peace makes the library card arrive in exile instead of the graveyard.
+            var destination = _destination == ZoneType.Graveyard && game.Players.Any(seat =>
+                seat.Zones.Battlefield.CardsView.Any(card => card.Name == ScenarioKit.GraveyardReplacement))
+                ? ZoneType.Exile : _destination;
+            if (e.ToZone != destination) return;
             if (_destination == ZoneType.Hand) ordered &= shown > arrived;
             else if (_destination == ZoneType.Battlefield) ordered &= e.ArrivedCard is Permanent permanent && permanent.IsTapped == EntersTapped(game, player, permanent);
             arrived++;

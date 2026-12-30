@@ -26,11 +26,13 @@ internal sealed partial class SimpleActivationGame
         {
             var count = LineText.NumberOf(effect[ExileTop.Length..effect.IndexOf(" cards", StringComparison.Ordinal)]);
             var exiled = _you.Zones.Library.GetCards().Take(count).Cast<Card>().ToArray();
+            var next = _you.Zones.Library.GetCards().Skip(count).First();
             // Choose the last card to distinguish an actual choice from granting the first or all.
             _game.Script(_you).QueueLibraryPick(choices => choices.Single(card => card == exiled[^1]));
             _checkSearchOrPlay = () =>
             {
                 exiled.Should().OnlyContain(card => card.Zone == ZoneType.Exile);
+                next.Zone.Should().Be(ZoneType.Library);
                 exiled[^1].RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(_you);
                 exiled[..^1].Should().OnlyContain(card => card.RuntimeExileLandPlayAllowedPlayer == null);
             };

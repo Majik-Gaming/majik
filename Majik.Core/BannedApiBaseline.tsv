@@ -2000,7 +2000,6 @@ non-static card lambda	CardData/Factories/ThoughtScourFactory.cs	2
 non-static card lambda	CardData/Factories/ThoughtseizeFactory.cs	2
 non-static card lambda	CardData/Factories/ThrabenCharmFactory.cs	4
 non-static card lambda	CardData/Factories/ThrabenInspectorFactory.cs	1
-non-static card lambda	CardData/Factories/ThragtuskFactory.cs	3
 non-static card lambda	CardData/Factories/ThreeTreeCityFactory.cs	3
 non-static card lambda	CardData/Factories/ThrillOfPossibilityFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/ThroughTheBreachFactory.cs	1

@@ -1,5 +1,7 @@
+using System.Globalization;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.Families.SecondEffects;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Events;
@@ -32,19 +34,28 @@ internal sealed class RevealedHandSpellGame : BoardSpellGame
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
-        var (good, other, bad) = words switch
+        var nounStart = words.IndexOf("You choose ", StringComparison.Ordinal) + "You choose ".Length;
+        var nounEnd = words.IndexOf(" from it", nounStart, StringComparison.Ordinal);
+        var noun = words[nounStart..nounEnd];
+        var tail = words[(nounEnd + " from it".Length)..];
+        var (good, other, bad) = (noun, tail) switch
         {
-            _ when words.Contains("noncreature, nonland", StringComparison.Ordinal) => ("Lightning Bolt", "Counterspell", "Grizzly Bears"),
-            _ when words.Contains("with mana value 3 or less", StringComparison.Ordinal) => ("Jace Beleren", "Lightning Bolt", "Hill Giant"),
-            _ when words.Contains("with mana value 4 or greater", StringComparison.Ordinal) => ("Hill Giant", "Wrath of God", "Jace Beleren"),
-            _ when words.Contains("with mana value 3 or greater", StringComparison.Ordinal) => ("Hill Giant", "Wrath of God", "Grizzly Bears"),
-            _ when words.Contains("instant or sorcery", StringComparison.Ordinal) => ("Lightning Bolt", "Wrath of God", "Grizzly Bears"),
-            _ when words.Contains("artifact or creature", StringComparison.Ordinal) => ("Grizzly Bears", "Sol Ring", "Lightning Bolt"),
-            _ when words.Contains("creature or planeswalker", StringComparison.Ordinal) => ("Grizzly Bears", "Jace Beleren", "Lightning Bolt"),
-            _ when words.Contains("nonland permanent", StringComparison.Ordinal) => ("Grizzly Bears", "Sol Ring", "Lightning Bolt"),
-            _ when words.Contains("a creature card", StringComparison.Ordinal) => ("Grizzly Bears", "Hill Giant", "Lightning Bolt"),
-            _ when words.Contains("a card from it", StringComparison.Ordinal) => ("Island", "Grizzly Bears", null),
-            _ => ("Grizzly Bears", "Lightning Bolt", "Island"),
+            ("a nonland card", var suffix) when suffix.StartsWith(" with mana value 3 or less", StringComparison.Ordinal)
+                => ("Jace Beleren", "Lightning Bolt", "Hill Giant"),
+            ("a card", var suffix) when suffix.StartsWith(" with mana value 4 or greater", StringComparison.Ordinal)
+                => ("Hill Giant", "Wrath of God", "Jace Beleren"),
+            ("a card", var suffix) when suffix.StartsWith(" with mana value 3 or greater", StringComparison.Ordinal)
+                => ("Hill Giant", "Wrath of God", "Grizzly Bears"),
+            _ when tail.StartsWith(" with mana value ", StringComparison.Ordinal) => Witnesses(noun, tail),
+            ("a noncreature, nonland card", _) => ("Lightning Bolt", "Counterspell", "Grizzly Bears"),
+            ("an instant or sorcery card", _) => ("Lightning Bolt", "Wrath of God", "Grizzly Bears"),
+            ("an artifact or creature card", _) => ("Grizzly Bears", "Sol Ring", "Lightning Bolt"),
+            ("a creature or planeswalker card", _) => ("Grizzly Bears", "Jace Beleren", "Lightning Bolt"),
+            ("a nonland permanent card", _) => ("Grizzly Bears", "Sol Ring", "Lightning Bolt"),
+            ("a creature card", _) => ("Grizzly Bears", "Hill Giant", "Lightning Bolt"),
+            ("a nonland card", _) => ("Grizzly Bears", "Lightning Bolt", "Island"),
+            ("a card", _) => ("Island", "Grizzly Bears", null),
+            _ => Witnesses(noun, tail),
         };
         var decline = bad is null ? null : game.Place(foe, bad, ZoneType.Hand);
         var otherCard = game.Place(foe, other, ZoneType.Hand);
@@ -91,6 +102,56 @@ internal sealed class RevealedHandSpellGame : BoardSpellGame
             },
         };
     }
+
+    private static readonly Lazy<CardEntity[]> Pool = new(() =>
+        [.. EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
+            .Where(card => card.Layout == "normal" && card.Faces.Count == 0)]);
+
+    // Build the board from the printed quality and the catalog characteristics, independently of the ability's filter.
+    private static (string Good, string Other, string? Bad) Witnesses(string noun, string tail)
+    {
+        const string ManaValue = " with mana value ";
+        var quality = noun == "a card" ? "" : noun[(noun.StartsWith("an ", StringComparison.Ordinal) ? 3 : 2)..^" card".Length];
+        var bounds = tail.StartsWith(ManaValue, StringComparison.Ordinal) ? tail[ManaValue.Length..].Split(' ', 2) : [];
+        var value = bounds.Length == 0 ? 0 : int.Parse(bounds[0], CultureInfo.InvariantCulture);
+        var atMost = bounds.Length != 0 && bounds[1].StartsWith("or less", StringComparison.Ordinal);
+        var (matches, misses) = (new List<string>(2), new List<string>(1));
+        foreach (var card in Pool.Value)
+        {
+            var eligible = Describes(card, quality) && (bounds.Length == 0
+                || (atMost ? card.Cmc.GetValueOrDefault() <= value : card.Cmc.GetValueOrDefault() >= value));
+            if (eligible && matches.Count < 2 && !matches.Contains(card.Name)) matches.Add(card.Name);
+            if (!eligible && misses.Count == 0) misses.Add(card.Name);
+            if (matches.Count == 2 && misses.Count != 0) break;
+        }
+        Assert.NotEmpty(matches);
+        return (matches[0], matches[^1], misses.FirstOrDefault());
+    }
+
+    private static bool Describes(CardEntity card, string quality)
+    {
+        var types = card.TypeLine.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        bool Has(string type) => types.Contains(type, StringComparer.OrdinalIgnoreCase);
+        return quality switch
+        {
+            "" => true,
+            "permanent" => Has("Artifact") || Has("Battle") || Has("Creature") || Has("Enchantment") || Has("Land") || Has("Planeswalker"),
+            "historic" => Has("Artifact") || Has("Legendary") || Has("Saga"),
+            "multicolored" => card.Colors.Count(character => character == '"') > 2,
+            "noncreature, nonland" => !Has("Creature") && !Has("Land"),
+            _ when quality.StartsWith("non", StringComparison.Ordinal) => !Describes(card, quality[3..]),
+            _ when quality.Contains(" or ", StringComparison.Ordinal) => quality.Split([", ", " or "], StringSplitOptions.None)
+                .Any(part => Describes(card, part.TrimStart().StartsWith("or ", StringComparison.Ordinal) ? part[3..] : part)),
+            _ when quality.IndexOf(' ') is var space and > 0 =>
+                Describes(card, quality[..space]) && Describes(card, quality[(space + 1)..]),
+            "white" => card.Colors.Contains("\"W\"", StringComparison.Ordinal),
+            "blue" => card.Colors.Contains("\"U\"", StringComparison.Ordinal),
+            "black" => card.Colors.Contains("\"B\"", StringComparison.Ordinal),
+            "red" => card.Colors.Contains("\"R\"", StringComparison.Ordinal),
+            "green" => card.Colors.Contains("\"G\"", StringComparison.Ordinal),
+            _ => Has(quality),
+        };
+    }
 }
 
 [Trait("Category", "Guard")]
@@ -104,6 +165,18 @@ public sealed class RevealedHandSpellProofTests(ITestOutputHelper output)
     [ProvesFamily(Family, Scenario.Baseline, Partition = Row)]
     public Task Baseline() => ProofRunner.For(new InstructionSpellProof()).Baseline(
         new LineReading(InstructionSpellFamily.FamilyName, $"{Row};{RevealedHandSpellGame.SampleWords}"));
+
+    [Theory]
+    [InlineData("an artifact card", "")]
+    [InlineData("a blue instant card", " with mana value 2 or less")]
+    [InlineData("a historic card", "")]
+    [InlineData("a multicolored card", "")]
+    [InlineData("an enchantment, instant, or sorcery card", "")]
+    [InlineData("a noncreature, nonland card", " with mana value 2 or greater")]
+    [InlineData("an Elf creature card", "")]
+    public Task ThePrintedQualitySelectsFromTheRevealedHand(string quality, string bound) =>
+        ProofRunner.For(new InstructionSpellProof()).Baseline(new LineReading(InstructionSpellFamily.FamilyName,
+            $"{Row};{RevealedHandSpellGame.Reveal}{quality} from it{bound}{RevealedHandSpellGame.Discard}"));
 
     [Fact]
     [Trait("ReleaseCohortFiltered", "check")]

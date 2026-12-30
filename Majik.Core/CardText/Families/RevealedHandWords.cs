@@ -71,7 +71,7 @@ internal static class RevealedHandWords
         }
         if (GraveyardTargetPhrase.PrintHandNoun(filter) is not { } kind) return null;
         return head + (kind.Length == 0 ? "a card"
-            : (kind[0] is 'a' or 'e' or 'i' or 'o' or 'u' ? "an " : "a ") + kind + " card")
+            : (char.ToLowerInvariant(kind[0]) is 'a' or 'e' or 'i' or 'o' or 'u' ? "an " : "a ") + kind + " card")
             + From + bound + Destinations[(int)choice.To];
     }
 }

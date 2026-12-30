@@ -10,8 +10,16 @@ internal sealed class YouDiscardCardRow : WatchedTriggerEventRow<TriggerDef.YouD
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
         | TriggerOffer.NewToken | TriggerOffer.Once | TriggerOffer.DiscardedCard;
 
-    internal override bool AcceptsControllerOnlyInstructions => false;
-    internal override bool AcceptsInstruction(EffectDef effect) => effect is EffectDef.PermitPlay;
+    // CR 603.2, 701.9a: another discard by the controller fires this same trigger.
+    internal override bool Repeats(TriggerDef trigger, EffectDef effect) => Discards(effect);
+
+    private static bool Discards(EffectDef effect) => effect is EffectDef.Discard or EffectDef.DrawIfYouDoDiscard
+        or EffectDef.DiscardThenDraw or EffectDef.DiscardThenDrawThatMany
+        or EffectDef.PlayersDiscard { Who: Drawers.You or Drawers.Each { Group: DamagedPlayers.Each } }
+        or EffectDef.KeywordAction { Action: KeywordActionKind.Connive }
+        || effect is EffectDef.Sequence sequence && sequence.Steps.Any(Discards)
+        || effect is EffectDef.Instructions joined && joined.Steps.Any(Discards)
+        || effect is EffectDef.WhenYouDo { Action: EffectDef.Discard };
 
     protected override string SourceIn(TriggerDef.YouDiscardCard trigger, DefinitionSourceWriter writer) =>
         "new TriggerDef.YouDiscardCard()";

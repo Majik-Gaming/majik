@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PapercraftDecoy", "name": "Papercraft Decoy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Frog"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "LeavesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "then": {"$type": "Draw", "count": 1}
+      }
+    }]
+  }]}
+}
