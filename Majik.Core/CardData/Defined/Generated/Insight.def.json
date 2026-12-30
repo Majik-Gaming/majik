@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Insight", "name": "Insight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent",
+        "spell": {"$type": "Color", "value": "Green"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Draw", "count": 1, "namesYou": true}
+    }]
+  }]}
+}

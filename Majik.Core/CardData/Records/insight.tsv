@@ -1,0 +1,4 @@
+card	line	proved by	text
+Insight	hash	c726637e4b5cffad	
+Insight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Insight	1	family:triggered(watched-event;Whenever an opponent casts a green spell^ you draw a card.)	Whenever an opponent casts a green spell, you draw a card.

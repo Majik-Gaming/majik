@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skyswimmer Koi	hash	a21925bfd21bf24e	
+Skyswimmer Koi	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Fish 3/3
+Skyswimmer Koi	1	family:combat-keyword(flying)	Flying
+Skyswimmer Koi	2	family:triggered(watched-event;Whenever an artifact you control enters^ you may draw a card. If you do^ discard a card.)	Whenever an artifact you control enters, you may draw a card. If you do, discard a card.

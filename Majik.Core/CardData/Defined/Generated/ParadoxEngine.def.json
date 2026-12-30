@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ParadoxEngine", "name": "Paradox Engine",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None"},
+      "effect": {"$type": "Untap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "And",
+        "operands": [
+          "AnyObject",
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "ControlledByYou"
+        ]
+      }}}}
+    }]
+  }]}
+}

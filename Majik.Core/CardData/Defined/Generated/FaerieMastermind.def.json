@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "FaerieMastermind", "name": "Faerie Mastermind",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Faerie", "Rogue"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "AnOpponent", "nth": 2},
+        "effect": {"$type": "Draw", "count": 1, "namesYou": true}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{U}"}],
+        "effect": {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+      }
+    ]
+  }]}
+}

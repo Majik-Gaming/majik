@@ -58,8 +58,8 @@ public abstract partial record EffectDef
     }
 
     /// <summary>"Draw a card for each ..." (CR 121.2): the number is counted as the instruction resolves
-    /// (CR 608.2h).</summary>
-    public sealed record Draw(QuantityDef Count) : EffectDef
+    /// (CR 608.2h). <paramref name="NamesYou"/> is the printed subject: "you draw a card".</summary>
+    public sealed record Draw(QuantityDef Count, bool NamesYou = false) : EffectDef
     {
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
@@ -101,7 +101,8 @@ public abstract partial record EffectDef
         }
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Count.SourceIn(writer) is { } count ? $"new EffectDef.Draw({count})" : null;
+            Count.SourceIn(writer) is { } count
+                ? $"new EffectDef.Draw({count}{(NamesYou ? ", NamesYou: true" : "")})" : null;
 
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
 

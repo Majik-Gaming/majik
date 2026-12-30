@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ahn-Crop Crasher	hash	dcd179246e9704ed	
+Ahn-Crop Crasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Minotaur Warrior 3/2
+Ahn-Crop Crasher	1	family:combat-keyword(haste)	Haste
+Ahn-Crop Crasher	2	family:exert-as-it-attacks(target creature can't block this turn)	You may exert this creature as it attacks. When you do, target creature can't block this turn.
