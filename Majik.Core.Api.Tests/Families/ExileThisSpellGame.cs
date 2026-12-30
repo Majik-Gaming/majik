@@ -11,12 +11,9 @@ internal sealed class ExileThisSpellGame : BoardSpellGame
     internal override string Words => "exile Instruction Fixture";
     internal override IEnumerable<string> OtherWords => ["exile a card", "exile Another Fixture"];
 
-    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
-    {
-        var name = words["exile ".Length..];
-        return new(
-            () => string.Join(",", game.Players.SelectMany(seat => new[] { ZoneType.Exile, ZoneType.Graveyard }
-                .Where(zone => seat.Zones.GetZone(zone).GetCards().Any(card => card.Name == name)))),
-            ZoneType.Exile.ToString());
-    }
+    // The words name the printed card; the card that resolves here is the fixture that plays them.
+    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words) => new(
+        () => string.Join(",", game.Players.SelectMany(seat => new[] { ZoneType.Exile, ZoneType.Graveyard }
+            .Where(zone => seat.Zones.GetZone(zone).GetCards().Any(card => card.Name == Fixture)))),
+        ZoneType.Exile.ToString());
 }

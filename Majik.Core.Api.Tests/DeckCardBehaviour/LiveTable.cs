@@ -18,7 +18,8 @@ public sealed record Seat(
     string[]? Battlefield = null,
     string[]? Graveyard = null,
     string[]? Library = null,
-    int Wastes = 20);
+    int Wastes = 20,
+    string[]? Sideboard = null);
 
 /// <summary>
 /// A real game through <see cref="GameFacade.StartFullGameAsync"/> with both
@@ -297,7 +298,8 @@ public sealed class LiveTable
                 .ToList();
         string[] names = ["Alice", "Bob", "Carol", "Dan", "Eve"];
         Majik.Core.Game.GameSetup Setup() => new(
-            seats.Select((s, i) => new Majik.Core.Game.SeatSetup(names[i], Deck(s))).ToList(),
+            seats.Select((s, i) => new Majik.Core.Game.SeatSetup(names[i], Deck(s),
+                s.Sideboard?.Select(name => Shell(name, cards)).ToList())).ToList(),
             cards,
             new Majik.Core.Game.GameOptions { Observers = LayerMatrix.LayerShadows.ForNewGame() });
         var facade = privateFactory is null ? GameFacade.Create(Setup()) : privateFactory(Setup);

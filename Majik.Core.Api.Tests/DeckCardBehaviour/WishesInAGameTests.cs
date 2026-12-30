@@ -1,8 +1,17 @@
+using System.Text.Json;
+using System.Threading.Channels;
 using FluentAssertions;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Game;
+using Majik.Core.Random;
+using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -181,6 +190,123 @@ public sealed class WishesInAGameTests
         game.Alice.LifeTotal.Should().Be(6);
         game.Alice.Zones.Hand.GetCards().Should().HaveCount(4);
         spell.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 701.6a, 608.2n — a countered wish does nothing: it is exiled only as it resolves.
+    [Fact]
+    public async Task ACounteredDeathWish_GoesToTheGraveyard_AndCostsNothing()
+    {
+        using var game = new TestGame(alice: new TestSeat(Sideboard: ["Lightning Bolt"]));
+        var wish = game.Place(game.Alice, "Death Wish", ZoneType.Hand);
+        var counter = game.Place(game.Bob, "Counterspell", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "BBB");
+        (await game.CastAsync(game.Alice, wish)).Should().BeTrue();
+        game.AddMana(game.Bob, "UU");
+        (await game.CastAsync(game.Bob, counter, game.Services.Stack.Top!)).Should().BeTrue();
+
+        await game.ResolveAsync();
+
+        wish.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.LifeTotal.Should().Be(20);
+        game.Alice.Zones.Sideboard.GetCards().Should().ContainSingle();
+    }
+
+    // CR 608.2d — "you may": taking nothing is an answer, and the rest of the spell still happens.
+    [Fact]
+    public async Task ADeclinedDeathWish_TakesNothing_AndStillCostsHalfTheirLife()
+    {
+        using var game = new TestGame(alice: new TestSeat(Sideboard: ["Lightning Bolt"]));
+        var wish = game.Place(game.Alice, "Death Wish", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "BBB");
+        (await game.CastAsync(game.Alice, wish)).Should().BeTrue();
+        game.Script(game.Alice).QueueFromPile(_ => null);
+
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Hand.GetCards().Should().BeEmpty();
+        game.Alice.Zones.Sideboard.GetCards().Should().ContainSingle();
+        game.Alice.LifeTotal.Should().Be(10);
+        wish.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    // CR 609.3 — no eligible card: nobody is asked.
+    [Fact]
+    public async Task AWishWithNoEligibleCard_AsksNobody()
+    {
+        using var game = new TestGame(alice: new TestSeat(Sideboard: ["Grizzly Bears"]));
+        var wish = game.Place(game.Alice, "Burning Wish", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "RR");
+        (await game.CastAsync(game.Alice, wish)).Should().BeTrue();
+        var asked = false;
+        game.Script(game.Alice).QueueFromPile(offered =>
+        {
+            asked = true;
+            return null;
+        });
+
+        await game.ResolveAsync();
+
+        asked.Should().BeFalse();
+        wish.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    // CR 400.11b — a game saved while the wish asks replays to the same offers, and a copy of the game made then
+    // holds the same cards outside it.
+    [Fact]
+    public async Task AGameSavedOrCopiedWhileDeathWishAsks_HasTheSameCardsToOffer()
+    {
+        const int seed = 4372;
+        static GameFacade Position() => LiveTable.Create(
+            new Seat(Hand: ["Death Wish"], Battlefield: ["Swamp", "Swamp", "Swamp"], Sideboard: ["Lightning Bolt", "Grizzly Bears"]),
+            new Seat()).Facade;
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var live = Position();
+        var wish = live.Alice.Zones.Hand.GetCards().Single(c => c.Name == "Death Wish");
+        using var stop = new CancellationTokenSource();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var sub = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(maxTurns: 1, rng: new GameRandom(seed), ct: stop.Token);
+        try
+        {
+            var prompt = await Read(prompts.Reader);
+            while (!Offers(prompt).Contains("Lightning Bolt"))
+            {
+                GameCommand command = prompt.PlayerId == live.Alice.Id
+                    && prompt.LegalActions?.CastableCardIds.Contains(wish.InstanceId) == true
+                    ? new CastSpellCommand(wish.InstanceId, [], null, null)
+                    : prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand))
+                        ? new ChooseManaCommand([])
+                        : SnapshotReplayTests.NextCommand(live, prompt);
+                await live.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+                prompt = await Read(prompts.Reader);
+            }
+            Offers(prompt).Should().BeEquivalentTo("Lightning Bolt", "Grizzly Bears");
+
+            var copy = SandboxGame.From(live.Seats, new GameRandom(seed), _ => new ScriptedAgent { PlainAnswers = true },
+                liveStack: live.LiveStack);
+            copy.State.Players[0].Wishboard.GetCards().Select(c => c.Name).Should().BeEquivalentTo("Lightning Bolt", "Grizzly Bears");
+
+            var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+            var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+            using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+            using var replay = await GameFacade.FromSnapshot(saved, Position,
+                f => f.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p)), stop.Token).WaitAsync(HangGuard.Bound);
+            var again = await Read(replayPrompts.Reader);
+            while (replayPrompts.Reader.TryRead(out var later)) again = later;
+
+            Offers(again).Should().Equal(Offers(prompt));
+        }
+        finally
+        {
+            await stop.CancelAsync();
+        }
+
+        static IReadOnlyList<string> Offers(PromptDto p) => [.. (p.Candidates ?? []).Select(c => c.Name)];
+        static Task<PromptDto> Read(ChannelReader<PromptDto> reader) =>
+            reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
     }
 
     // CR 109.5, 707.10 — "you" on a copy is the copy's controller, for the pick and for the life.

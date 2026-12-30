@@ -26,7 +26,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 internal abstract class BoardSpellGame : SpellRowGame
 {
-    private const string Fixture = "Instruction Fixture";
+    private protected const string Fixture = "Instruction Fixture";
     internal const int X = 3;
     internal const string FixtureBoard = "fixture board";
 

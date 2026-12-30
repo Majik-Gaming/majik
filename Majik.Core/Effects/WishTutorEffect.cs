@@ -24,8 +24,7 @@ namespace Majik.Core.Effects;
 ///   <item>Enumerate <c>caster.Wishboard</c>.</item>
 ///   <item>Filter by the predicate supplied at construction time
 ///         (e.g. "artifact card" for Karn the Great Creator,
-///         "sorcery card" for Burning Wish, "any card" for Mastermind's
-///         Acquisition mode 2).</item>
+///         "any card" for Mastermind's Acquisition mode 2).</item>
 ///   <item>Prompt the caster's <see cref="IPlayerAgent.ChooseFromPileAsync"/>
 ///         (or <see cref="IPlayerAgent.ChooseFromPileAsync"/> when the text has no
 ///         "you may") with the filtered list and the human-readable
@@ -36,8 +35,7 @@ namespace Majik.Core.Effects;
 /// </list>
 /// CR 408 owned-and-eligible — the predicate is responsible for ANY
 /// ownership / type checks. The default helper predicates supplied here
-/// (<see cref="Predicates.ArtifactCard"/> / <see cref="Predicates.AnyCard"/>
-/// etc.) gate on type only; the caster's wishboard already contains only
+/// (<see cref="Predicates.ArtifactCard"/> / <see cref="Predicates.AnyCard"/>) gate on type only; the caster's wishboard already contains only
 /// cards the caster owns, so an explicit owner check is redundant in v1.
 ///
 /// Empty filtered candidate list, or an agent that returns
@@ -51,47 +49,25 @@ namespace Majik.Core.Effects;
 ///   <item>From a <see cref="LoyaltyAbility"/> body
 ///         (Karn, the Great Creator's -2) by calling
 ///         <see cref="ResolveAsync"/> directly.</item>
+///   <item>From a definition's <c>take from outside the game</c> effect (the Wishes).</item>
 ///   <item>From a <see cref="SpellDefinition"/>'s
 ///         <see cref="SpellDefinition.EffectFactory"/> closure
-///         (Mastermind's Acquisition mode 2 / Burning Wish /
-///         Cunning Wish / Glittering Wish / Living Wish) by
+///         (Mastermind's Acquisition mode 2, Wish) by
 ///         wrapping it with <see cref="AsEffect"/>.</item>
 /// </list>
 /// </summary>
 public sealed class WishTutorEffect
 {
-    /// <summary>Common predicates for filtering wishboard candidates by
-    /// card type. Factories may also supply their own bespoke predicates
-    /// (e.g. "noncreature card" for Cunning Wish).</summary>
+    /// <summary>Predicates for the factories that filter wishboard candidates.</summary>
     public static class Predicates
     {
-        /// <summary>Any card the caster owns from outside the game — the
-        /// Mastermind's Acquisition mode 2 / Burning Wish (when the
-        /// reprint sideboard isn't artifact-only) shape.</summary>
+        /// <summary>Any card the caster owns from outside the game (Mastermind's
+        /// Acquisition mode 2, Wish).</summary>
         public static bool AnyCard(ICard _) => true;
 
         /// <summary>Artifact card — Karn, the Great Creator's -2.</summary>
         public static bool ArtifactCard(ICard c) =>
             CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Artifact);
-
-        /// <summary>Sorcery card — Burning Wish.</summary>
-        public static bool SorceryCard(ICard c) =>
-            CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Sorcery);
-
-        /// <summary>Instant card — Cunning Wish (the "instant card from
-        /// outside the game" wish variant).</summary>
-        public static bool InstantCard(ICard c) =>
-            CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Instant);
-
-        /// <summary>Creature or land card — Living Wish.</summary>
-        public static bool CreatureOrLandCard(ICard c) =>
-            CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Creature)
-            || CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Land);
-
-        /// <summary>Multicolored card — Glittering Wish (CR 105.2b —
-        /// multicolored = ≥2 distinct colours).</summary>
-        public static bool MulticoloredCard(ICard c) =>
-            Majik.Core.Cards.CardColors.GetColors(c).Count >= 2;
     }
 
     /// <summary>Predicate the wishboard is filtered by.</summary>
@@ -218,11 +194,6 @@ public sealed class WishTutorEffect
         }
         return pick;
     }
-
-    /// <summary>The final instruction of the Wishes, "Exile [this spell]" (CR 608.2m): the spell card
-    /// goes to exile instead of the graveyard as it finishes resolving.</summary>
-    public static IEffect ExileThisSpell(ICard? spell) =>
-        Effect.WithContext("exile this spell", _ => { if (spell is Card card) card.MarkExileOnResolution(); });
 
     /// <summary>Wrap this wish-tutor as an <see cref="IEffect"/> bound
     /// to <paramref name="caster"/>. Suitable for placing inside a

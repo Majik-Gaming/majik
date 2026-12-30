@@ -15,7 +15,6 @@ Boa Constrictor: line 1
 Bound in Gold: line 2
 Bridge from Below: line 1
 Bridge from Below: line 2
-Burning Wish: line 1
 Cackling Witch: line 1
 Caged Sun: line 1
 Caged Sun: line 2
@@ -34,13 +33,11 @@ Conjurer's Bauble: line 1
 Containment Construct: line 1
 Cori-Steel Cutter: line 2
 Cryptcaller Chariot: line 2
-Cunning Wish: line 1
 Curiosity: line 2
 Cursed Totem: line 1
 Cynical Loner: line 2
 Dauntless Bodyguard: line 1
 Dauntless Bodyguard: line 2
-Death Wish: line 1
 Defense Grid: line 1
 Delighted Halfling: line 2
 Demilich: line 1
@@ -115,7 +112,6 @@ Leyline of the Guildpact: line 2
 Leyline of the Guildpact: line 3
 Lightning Rift: line 1
 Liquimetal Coating: line 1
-Living Wish: line 1
 Llanowar Loamspeaker: line 2
 Lotus Cobra: line 1
 Lunar Convocation: line 1

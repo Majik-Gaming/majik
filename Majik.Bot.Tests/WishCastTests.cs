@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Bot.Decks;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -54,7 +55,7 @@ public sealed class WishCastTests
         Sideboard(game, BotDeckSideboards.ByArchetype["RubyStorm"]);
         Lands(game, land, 2);
 
-        (await Take(game, WishTutorEffect.Predicates.InstantCard)).Should().Be(taken);
+        (await Take(game, c => c.HasType(CardType.Instant))).Should().Be(taken);
     }
 
     // Nothing can be paid for now: the sweeper the next land casts comes before the card that stays dead.
@@ -65,7 +66,7 @@ public sealed class WishCastTests
         Sideboard(game, ["Damnation", "Pyroclasm"]);
         Lands(game, "Mountain", 1);
 
-        (await Take(game, WishTutorEffect.Predicates.SorceryCard)).Should().Be("Pyroclasm");
+        (await Take(game, c => c.HasType(CardType.Sorcery))).Should().Be("Pyroclasm");
     }
 
     [Theory]
@@ -77,7 +78,7 @@ public sealed class WishCastTests
         Sideboard(game, ["Wurmcoil Engine", "Forest"]);
         Lands(game, "Wastes", lands);
 
-        (await Take(game, WishTutorEffect.Predicates.CreatureOrLandCard)).Should().Be(taken);
+        (await Take(game, c => c.HasType(CardType.Creature) || c.HasType(CardType.Land))).Should().Be(taken);
     }
 
     [Theory]
