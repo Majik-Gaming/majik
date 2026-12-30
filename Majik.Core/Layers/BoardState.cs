@@ -185,6 +185,7 @@ public sealed record BoardObject(
         Tapped = 1,
         Monstrous = 2,
         EnteredThisTurn = 4,
+        Transformed = 8,
     }
 
     private readonly Status _status;
@@ -206,6 +207,13 @@ public sealed record BoardObject(
     {
         get => (_status & Status.EnteredThisTurn) != 0;
         init => _status = value ? _status | Status.EnteredThisTurn : _status & ~Status.EnteredThisTurn;
+    }
+
+    /// <summary>CR 701.27h: a double-faced permanent with its back face up.</summary>
+    internal bool Transformed
+    {
+        get => (_status & Status.Transformed) != 0;
+        init => _status = value ? _status | Status.Transformed : _status & ~Status.Transformed;
     }
 
     /// <summary>CR 111.1 — it is a token.</summary>

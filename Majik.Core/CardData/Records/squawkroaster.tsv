@@ -1,0 +1,5 @@
+card	line	proved by	text
+Squawkroaster	hash	077eca1f8d5bec01	
+Squawkroaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental */4
+Squawkroaster	1	family:combat-keyword(double strike)	Double strike
+Squawkroaster	2	family:counted-size(power Vivid the number of colors among permanents you control)	Vivid — Squawkroaster's power is equal to the number of colors among permanents you control.

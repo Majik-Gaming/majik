@@ -1,0 +1,5 @@
+card	line	proved by	text
+Runaway Trash-Bot	hash	51b1d835db05f977	
+Runaway Trash-Bot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 0/4
+Runaway Trash-Bot	1	family:combat-keyword(trample)	Trample
+Runaway Trash-Bot	2	family:self-count-bonus(+1/+0 artifact and/or enchantment card in your graveyard)	This creature gets +1/+0 for each artifact and/or enchantment card in your graveyard.

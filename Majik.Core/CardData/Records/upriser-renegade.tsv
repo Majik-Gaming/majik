@@ -1,0 +1,4 @@
+card	line	proved by	text
+Upriser Renegade	hash	6d5f451b8b920194	
+Upriser Renegade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Samurai 1/3
+Upriser Renegade	1	family:self-count-bonus(+2/+0 other modified creature you control)	This creature gets +2/+0 for each other modified creature you control.

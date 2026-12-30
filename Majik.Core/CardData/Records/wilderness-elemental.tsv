@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wilderness Elemental	hash	6666dd3a627be166	
+Wilderness Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Elemental */3
+Wilderness Elemental	1	family:combat-keyword(trample)	Trample
+Wilderness Elemental	2	family:counted-size(power the number of nonbasic lands your opponents control)	Wilderness Elemental's power is equal to the number of nonbasic lands your opponents control.

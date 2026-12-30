@@ -1,0 +1,6 @@
+card	line	proved by	text
+High Sentinels of Arashin	hash	68a7425e232c577c	
+High Sentinels of Arashin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Bird Soldier 3/4
+High Sentinels of Arashin	1	family:combat-keyword(flying)	Flying
+High Sentinels of Arashin	2	family:self-count-bonus(+1/+1 other creature you control with a +1/+1 counter on it)	This creature gets +1/+1 for each other creature you control with a +1/+1 counter on it.
+High Sentinels of Arashin	3	family:put-counters-activation({3}{W};1;target creature)	{3}{W}: Put a +1/+1 counter on target creature.

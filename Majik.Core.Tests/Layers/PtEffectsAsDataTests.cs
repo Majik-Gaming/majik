@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -9,6 +10,7 @@ using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -61,6 +63,8 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.Token,
         ObjectFilter.Tapped,
         ObjectFilter.Monstrous,
+        new ObjectFilter.IsModified(),
+        new ObjectFilter.IsTransformed(),
         ObjectFilter.Attacking,
         new ObjectFilter.EnteredThisTurn(),
         new ObjectFilter.SourceMatches(new ObjectFilter.EnteredThisTurn()),
@@ -132,7 +136,11 @@ public sealed class PtEffectsAsDataTests
         Quantity.ManaValuesAmong(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou)),
         GreatestControlledCreaturePower,
         GreatestControlledArtifactManaValue,
+        Quantity.GreatestManaValue(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou)),
+        Quantity.TotalManaValue(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)),
         Quantity.YourLife,
+        Quantity.YourParty,
+        Quantity.Nonnegative(Quantity.YourLife),
         Quantity.YourGreatestCommanderManaValue,
         Quantity.Unspent(),
         Quantity.Unspent(ManaColor.Green),
@@ -141,6 +149,7 @@ public sealed class PtEffectsAsDataTests
         Quantity.Of(10) - Quantity.CountersOnSource(CounterType.Charge),
         Quantity.BasicLandTypesAmong(Selector.Permanents(ObjectFilter.YouControl)),
         DistinctControlledLandNames,
+        Quantity.ColorsAmong(Selector.Permanents(ObjectFilter.YouControl)),
         Quantity.Count(Selector.Permanents(ObjectFilter.YouControl)) * 2,
     ];
 
@@ -186,6 +195,9 @@ public sealed class PtEffectsAsDataTests
 
         var legend = (Permanent)game.Place(game.Alice, "Isamaru, Hound of Konda");
         var saga = game.Place(game.Alice, new Enchantment("Saga", "{2}", subtypes: [CardSubtype.Saga]));
+        var delver = (Permanent)game.Place(game.Bob, "Delver of Secrets // Insectile Aberration");
+        Transforming.Transform(ResolutionContext.For(game.Bob, null, game.Context(), null), delver).Should().BeTrue();
+        game.Services.Effects.Register(TypeEffects.AddSubtype(other, CardSubtype.Cleric));
         game.Services.Effects.Register(TypeEffects.AddType(theirs, CardType.Artifact));
         var capture = LegacyBoard.Capture(game.Game);
         var view = capture.Compute();
@@ -197,7 +209,7 @@ public sealed class PtEffectsAsDataTests
             .Should().Be(2, "the designated Elf has mana cost {1}{G}");
         DistinctControlledLandNames.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
             .Should().Be(2, "Alice's land names are Island and Plains after the copy");
-        Permanent[] permanents = [elf, other, theirs, token, source, aura, legend, saga];
+        Permanent[] permanents = [elf, other, theirs, token, source, aura, legend, saga, delver];
 
         var chosenColor = new EffectScope(view, source.Ref, game.Alice.Ref);
         Selector.Permanents(ObjectFilter.OfChosenColor).Select(chosenColor).Should().Contain(elf.Ref).And.NotContain(source.Ref);

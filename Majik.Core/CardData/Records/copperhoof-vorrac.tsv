@@ -1,0 +1,4 @@
+card	line	proved by	text
+Copperhoof Vorrac	hash	1e4a7b9ae917bace	
+Copperhoof Vorrac	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Boar Beast 2/2
+Copperhoof Vorrac	1	family:self-count-bonus(+1/+1 untapped permanent your opponents control)	This creature gets +1/+1 for each untapped permanent your opponents control.
