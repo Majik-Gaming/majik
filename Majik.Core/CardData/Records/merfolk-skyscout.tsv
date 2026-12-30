@@ -1,0 +1,5 @@
+card	line	proved by	text
+Merfolk Skyscout	hash	d2b7b98634551f6c	
+Merfolk Skyscout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Merfolk Scout 2/3
+Merfolk Skyscout	1	family:combat-keyword(flying)	Flying
+Merfolk Skyscout	2	family:triggered(watched-event;Whenever ~ attacks or blocks^ untap target permanent.)	Whenever this creature attacks or blocks, untap target permanent.

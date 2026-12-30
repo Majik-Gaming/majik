@@ -164,7 +164,9 @@ internal abstract class TriggerEventRow : ITriggeredPartition
     /// <summary>Whether this event's row has proved the instruction.</summary>
     internal virtual bool AcceptsInstruction(EffectDef effect) => true;
     internal virtual bool AcceptsPair(TriggerDef trigger, EffectDef effect) => true;
+    internal virtual bool AcceptsInstruction(TriggerDef trigger, EffectDef effect) => AcceptsInstruction(effect);
     internal virtual bool AcceptsCondition(ConditionDef? condition) => true;
+    internal virtual bool AcceptsCondition(TriggerDef trigger, ConditionDef? condition) => AcceptsCondition(condition);
 
     /// <summary>No other reader of the family has this event: every frame whose effect is an instruction row's record is the
     /// product's, proved or not.</summary>
@@ -454,8 +456,8 @@ internal static class TriggerProduct
     {
         targets ??= [];
         var controllerOnly = then.UsesControllerAlone(effect);
-        if (!on.AcceptsCondition(condition) || !on.AcceptsPair(trigger, effect)
-            || (!controllerOnly && !on.AcceptsInstruction(effect)) || !then.Takes(effect, targets)
+        if (!on.AcceptsCondition(trigger, condition) || !on.AcceptsPair(trigger, effect)
+            || (!controllerOnly && !on.AcceptsInstruction(trigger, effect)) || !then.Takes(effect, targets)
             || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect, targets)) return false;
         var offers = OffersOf(on, trigger);
         if (condition is not null && Asks(on, trigger, condition))

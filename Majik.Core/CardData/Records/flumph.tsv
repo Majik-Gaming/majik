@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flumph	hash	68bd6ed6af39189c	
+Flumph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Jellyfish 0/4
+Flumph	1	family:combat-keyword(defender;flying)	Defender, flying
+Flumph	2	family:triggered(watched-event;Whenever ~ is dealt damage^ you and target opponent each draw a card.)	Whenever this creature is dealt damage, you and target opponent each draw a card.

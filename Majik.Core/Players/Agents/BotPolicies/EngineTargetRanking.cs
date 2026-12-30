@@ -40,6 +40,10 @@ internal static class EngineTargetRanking
             && TargetEffect.OfSlot(instruction, slot) is { Polarity: not TargetPolarity.Unknown } said)
             preferSelf = said.Polarity == TargetPolarity.Beneficial;
 
+        // CR 701.26b: an untap helps whoever controls its target, and does nothing to a permanent that is untapped.
+        var untaps = TargetEffect.OfSlot(instruction, slot) is { Polarity: TargetPolarity.Beneficial, LeavesTapped: false };
+        preferSelf |= untaps;
+
         // CR 303.4a: an Aura helps or harms what it will enchant, read as both bots read it.
         if (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self))?.Card is { } aura
             && CurrentCharacteristics.HasType(aura, CardType.Enchantment) && CurrentCharacteristics.HasSubtype(aura, CardSubtype.Aura))
@@ -76,6 +80,8 @@ internal static class EngineTargetRanking
                     .OrderByDescending(c => c.Value).Take(request.MaxTargets)
                     .Where((c, i) => i < request.MinTargets || c.Value > 0).Select(c => c.Card).ToList();
             var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request);
+            if (untaps)
+                ordered = ordered.OrderByDescending(c => c is Permanent { IsTapped: true } own && ReferenceEquals(own.Controller, ctx.Self));
             return TargetChoice.ForRanked(ctx, request, ordered)
                 ?? SeveralTargets(ordered, request, ctx) ?? ordered.Take(request.MinTargets).ToList();
         }

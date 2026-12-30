@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SproutingPhytohydra", "name": "Sprouting Phytohydra",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Plant", "Hydra"], "power": 0, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateTokenCopies",
+          "of": {"$type": "ThisObject", "printedReference": "this creature"},
+          "count": 1
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

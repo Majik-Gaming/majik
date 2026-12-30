@@ -22,7 +22,6 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             return false;
         if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)
             && !WatchedEventPartition.Matches(frame)) return false;
-        if (frame.When is TriggerDef.DamageReceivedSelf && !IsDamageReceivedDraw(frame)) return false;
         try
         {
             var registered = TriggeredLinePartition.OwnerOf(frame);

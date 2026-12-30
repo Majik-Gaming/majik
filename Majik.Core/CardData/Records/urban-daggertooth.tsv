@@ -1,0 +1,5 @@
+card	line	proved by	text
+Urban Daggertooth	hash	db0437f315ef1ad4	
+Urban Daggertooth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Dinosaur 4/3
+Urban Daggertooth	1	family:combat-keyword(vigilance)	Vigilance
+Urban Daggertooth	2	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ proliferate.)	Enrage — Whenever this creature is dealt damage, proliferate.

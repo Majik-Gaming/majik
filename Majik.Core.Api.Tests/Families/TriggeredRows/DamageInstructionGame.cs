@@ -88,7 +88,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     private static bool NamesAnotherDealer(TriggerEventGame at, string head) =>
         at is WatchedEntryEventGame || at is WatchedDepartureEventGame && head.EndsWith(" dies", StringComparison.Ordinal);
 
-    [GeneratedRegex(@"\bdeals (\d+) damage to (target creature|any target)$")]
+    [GeneratedRegex(@"\bdeals (\d+) damage to (target creature(?: an opponent controls)?|any target|target opponent or planeswalker|that player|them|you)$")]
     private static partial Regex FixedTargetDamage();
 
     private static (int Amount, Hit On) Read(string words)
@@ -104,8 +104,14 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         }
         var printed = FixedTargetDamage().Match(words);
         Assert.True(printed.Success, words);
-        return (int.Parse(printed.Groups[1].Value, CultureInfo.InvariantCulture),
-            printed.Groups[2].Value == "target creature" ? Hit.OpposingCreature : Hit.LastOpponent);
+        var recipient = printed.Groups[2].Value switch
+        {
+            "target creature" or "target creature an opponent controls" => Hit.OpposingCreature,
+            "that player" or "them" => Hit.ThatPlayer,
+            "you" => Hit.You,
+            _ => Hit.LastOpponent,
+        };
+        return (int.Parse(printed.Groups[1].Value, CultureInfo.InvariantCulture), recipient);
     }
 
     internal override void ArrangeFor(TriggerEventGame at, TestGame game, Player you, Permanent source, string head, string words) =>
@@ -135,12 +141,16 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         _victims[game] = [Victim(game, foe, flying), Victim(game, foe, flying)];
         if (on == Hit.OpposingCreature)
         {
+            var expected = _victims[game][0];
             var upToOne = words.EndsWith("to up to one target creature", StringComparison.Ordinal);
+            // A mutant that targets your creature can hit a decoy without starting a new damage-received trigger.
+            var friendly = words.EndsWith(" an opponent controls", StringComparison.Ordinal) ? Victim(game, you, flying) : null;
             for (var i = 0; i < Spares; i++)
                 game.Script(you).QueueTargetChoice(request =>
                 {
                     if (upToOne) Assert.Equal((0, 1), (request.MinTargets, request.MaxTargets));
-                    return [_victims[game][0]];
+                    return friendly is null || request.LegalCandidates.Contains(expected) ? [expected]
+                        : request.LegalCandidates.Contains(friendly) ? [friendly] : [.. request.LegalCandidates.Take(request.MinTargets)];
                 });
         }
         else if (on == Hit.LastOpponent)

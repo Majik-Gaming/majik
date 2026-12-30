@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FrilledDeathspitter", "name": "Frilled Deathspitter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "it"
+      },
+      "targets": [{"description": "target opponent or planeswalker"}],
+      "word": "Enrage"
+    }]
+  }]}
+}
