@@ -1245,7 +1245,9 @@ public sealed partial class ContinuousEffectsService
             .Where(e => e.GrantsAbilitiesBeforeItsLayer)
             .Select(e => (Layer: (int)Layer.Abilities, Effect: e))
             .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)));
-        if (_orderedTypeEffects > 0 || typeLayer is not null)
+        // CR 613.6. Include a local animation's later part even if layer 4 needed no dependency pass.
+        if (_orderedTypeEffects > 0 || typeLayer is not null
+            || applicable.Exists(static e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }))
             steps = steps.Concat(ColorContinuations(applicable))
                 .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
                 .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)));

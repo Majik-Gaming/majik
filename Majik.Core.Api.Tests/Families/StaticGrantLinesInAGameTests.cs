@@ -245,11 +245,11 @@ public sealed partial class StaticGrantLinesInAGameTests
     internal static Outcome Expected(StaticGrantFamily.Parts parts)
     {
         var quote = parts.Quote;
-        if (!StaticGrantFamily.IsTriggerQuote(quote))
-            return CopyOutcome(quote.Contains("except it has haste", StringComparison.Ordinal) ? "Metallic Sliver" : "",
-                haste: true, goneAtEndStep: true);
-        var linked = parts.Keywords.Contains("lifelink") && quote.StartsWith("Whenever this creature deals combat damage", StringComparison.Ordinal);
         bool Says(string words) => quote.Contains(words, StringComparison.Ordinal);
+        if (!StaticGrantFamily.IsTriggerQuote(quote))
+            return CopyOutcome("Metallic Sliver", haste: Says("except it has haste"), tapped: Says("{T}"),
+                exiled: Says("Exile that token at the beginning of the next end step."));
+        var linked = parts.Keywords.Contains("lifelink") && quote.StartsWith("Whenever this creature deals combat damage", StringComparison.Ordinal);
         // CR 701.22, 701.25: surveil takes the cards from the library; scry is seen only by the action.
         var look = System.Text.RegularExpressions.Regex.Match(quote, @"\b(scry|surveil) (\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         var surveilled = look.Success && look.Groups[1].Value.Equals("surveil", StringComparison.OrdinalIgnoreCase)
@@ -269,30 +269,35 @@ public sealed partial class StaticGrantLinesInAGameTests
             DamagedCreatureExiled: Says(ExileThatCreatureInstructionGame.Instruction));
     }
 
-    private static Outcome CopyOutcome(string copies, bool haste, bool goneAtEndStep) =>
-        new(0, 0, 0, 0, copies.Length == 0 ? "" : $"{copies}; haste {haste}; gone at the end step {goneAtEndStep}", false, 0, "", false);
+    private static Outcome CopyOutcome(string copies, bool haste, bool tapped, bool exiled) =>
+        new(0, 0, 0, 0, $"{copies}, haste {haste}, bearer tapped {tapped}, exiled at the next end step {exiled}", false, 0, "", false);
 
     // CR 602.2, 603.7, 707.2: the bearer's controller activates the quoted copy ability, and the next end step comes.
-    private static async Task<Outcome> Activate(TestGame game, Player you, Permanent bearer)
+    private static async Task<Outcome> Activate(TestGame game, Table table, Permanent bearer)
     {
-        game.SetTurn(you);
+        // The next end step is the opponent's. "Your next end step" would leave the token here (CR 603.7b).
+        var you = table.You;
+        game.SetTurn(table.Foe, StepStateType.PostCombatMain);
         bearer.HasSummoningSickness = false;
         var had = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken).ToHashSet();
         var ability = bearer.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Which;
         (await game.ActivateAsync(you, ability)).Should().BeTrue();
+        var tapped = bearer.IsTapped;
         await game.ResolveAsync();
         var made = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken && !had.Contains(p)).ToArray();
         var haste = made.All(token => token.HasEffectiveKeyword("haste"));
+        // CR 704.5d. Sacrificed and exiled tokens both cease to exist. Observe the actual moves.
+        var moves = game.Record<CardMovedEvent>();
         await game.BeginStepAsync(StepStateType.End);
-        return CopyOutcome(string.Join(',', made.Select(token => token.Name)), haste,
-            made.All(token => token.Zone != ZoneType.Battlefield));
+        return CopyOutcome(string.Join(',', made.Select(token => token.Name)), haste, tapped,
+            made.All(token => moves.Any(move => move.Card == token && move.ToZone == ZoneType.Exile)));
     }
 
     // Makes the printed quote trigger on its bearer (or activates it) and resolves it.
     internal static async Task<Outcome> Fire(TestGame game, Table table, Permanent bearer, string quote)
     {
         var (you, foe) = (table.You, table.Foe);
-        if (!StaticGrantFamily.IsTriggerQuote(quote)) return await Activate(game, you, bearer);
+        if (!StaticGrantFamily.IsTriggerQuote(quote)) return await Activate(game, table, bearer);
         var candidate = IsPrivateCreatureLook(quote) ? StockPrivateLook(game, you) : null;
         var land = StockOtherBearer(game, you, foe, quote);
         var library = you.Zones.Library.GetCards().ToArray();
