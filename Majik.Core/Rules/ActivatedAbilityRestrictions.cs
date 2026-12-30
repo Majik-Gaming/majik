@@ -62,7 +62,8 @@ public static class ActivatedAbilityRestrictions
         // Each entry: (token, chosen-name). The same token may register only
         // one chosen name in practice (one Needle = one chosen name) but the
         // structure tolerates re-registration without enforcing uniqueness.
-        internal readonly List<(object Token, string Name, bool AlsoMana, Permanent? Source, IAbility? Ability)> ByName = new();
+        // The source is the last field in every list here: LostRegistrationsGuardTests reads it there.
+        internal readonly List<(object Token, string Name, bool AlsoMana, IAbility? Ability, Permanent? Source)> ByName = new();
         internal int NamesStoppingMana;
         // Each entry: (token, predicate). Predicate returns true when the
         // ability should be suppressed. Mana-ability exemption applies before
@@ -86,8 +87,8 @@ public static class ActivatedAbilityRestrictions
             {
                 Permanent? Of(Permanent? source) => (Permanent?)rebinder.Rebind(source);
                 copy.NamesStoppingMana = NamesStoppingMana;
-                foreach (var (token, name, alsoMana, source, ability) in ByName)
-                    copy.ByName.Add((rebinder.Bound(token), name, alsoMana, Of(source), (IAbility?)rebinder.Rebind(ability)));
+                foreach (var (token, name, alsoMana, ability, source) in ByName)
+                    copy.ByName.Add((rebinder.Bound(token), name, alsoMana, (IAbility?)rebinder.Rebind(ability), Of(source)));
                 foreach (var (token, match, source) in ByPredicate) copy.ByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
                 foreach (var (token, match, source) in ManaByPredicate) copy.ManaByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
                 foreach (var (token, match, source) in LoyaltyByPredicate) copy.LoyaltyByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
@@ -133,7 +134,7 @@ public static class ActivatedAbilityRestrictions
                     return;
                 }
             }
-            store.ByName.Add((token, name, alsoMana, StandingSource.Current, ability));
+            store.ByName.Add((token, name, alsoMana, ability, StandingSource.Current));
             if (alsoMana) store.NamesStoppingMana++;
         }
     }
