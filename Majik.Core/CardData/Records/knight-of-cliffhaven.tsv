@@ -1,0 +1,10 @@
+card	line	proved by	text
+Knight of Cliffhaven	hash	838f567561a74ad6	
+Knight of Cliffhaven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kor Knight 2/2
+Knight of Cliffhaven	1	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters, family:level-up({3})	Level up {3}
+Knight of Cliffhaven	2	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 1-3
+Knight of Cliffhaven	3	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	2/3
+Knight of Cliffhaven	4	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	Flying
+Knight of Cliffhaven	5	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 4+
+Knight of Cliffhaven	6	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	4/4
+Knight of Cliffhaven	7	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	Flying, vigilance

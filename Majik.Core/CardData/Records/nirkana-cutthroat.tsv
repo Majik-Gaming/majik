@@ -1,0 +1,10 @@
+card	line	proved by	text
+Nirkana Cutthroat	hash	101dacc6fc0cedd3	
+Nirkana Cutthroat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Warrior 3/2
+Nirkana Cutthroat	1	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters, family:level-up({2}{B})	Level up {2}{B}
+Nirkana Cutthroat	2	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 1-2
+Nirkana Cutthroat	3	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	4/3
+Nirkana Cutthroat	4	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	Deathtouch
+Nirkana Cutthroat	5	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 3+
+Nirkana Cutthroat	6	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	5/4
+Nirkana Cutthroat	7	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	First strike, deathtouch

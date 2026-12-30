@@ -96,7 +96,7 @@ public static class DefinitionGenerator
         using var cache = LineReadingCache.Enter();
         var adventurer = row is { Layout: "adventure", Faces.Count: 2 };
         var split = SplitSpellPrinting.CanGenerateSpellPair(row);
-        if (!adventurer && !split && row.Layout is not ("normal" or "saga" or "class"))
+        if (!adventurer && !split && row.Layout is not ("normal" or "saga" or "class" or "leveler"))
             return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
         if (!adventurer && !split && (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal)))
             return Refuse("a multi-faced row is not generated");
@@ -114,6 +114,12 @@ public static class DefinitionGenerator
         var lines = new List<(GeneratedLine Line, string? Face)>();
         // A Class is read by its sections, never line by line (CR 717.3).
         if (row.Layout == "class") lines.AddRange(ClassSectionSource.Lines(row, reasons).Select(line => (line, (string?)null)));
+        else if (row.Layout == "leveler")
+        {
+            lines.AddRange(LevelerSections.Lines(row, reasons, (host, line) =>
+                Read(host, line, ReferenceEquals(host, row) ? reasons : [], families, out _))
+                .Select(line => (line, (string?)null)));
+        }
         else foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
             if (Read(row, line, reasons, families, out _) is { } read) lines.Add((read, line.Face));
         // CR 722.2 — one symbol for each number, holding every line under it.
@@ -150,6 +156,7 @@ public static class DefinitionGenerator
 
         var definition = adventurer ? CardDefinition.Adventurer(row.Name, built[0], built[1])
             : split ? CardDefinition.Split(row.Name, built[0], built[1])
+            : row.Layout == "leveler" ? CardDefinition.Leveler(built[0])
             : built[0];
         // A keyword that is more than a marker, or a frame the builder cannot make, is found here and never in a game.
         try

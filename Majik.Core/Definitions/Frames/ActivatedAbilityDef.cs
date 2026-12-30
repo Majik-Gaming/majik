@@ -72,6 +72,8 @@ public sealed record ActivatedAbilityDef : FrameDef
         // CR 702.184a. Station is a keyword ability: the card carries its marker too.
         if (Keywords.Station.Is(this))
             context.AddMarker(new KeywordAbility(Keywords.Station.Keyword, context.Card, context.Owner));
+        if (Keywords.LevelUp.CostOf(this) is not null)
+            context.AddMarker(new KeywordAbility(Keywords.LevelUp.Keyword, context.Card, context.Owner));
         context.Add(Bind(context.Card, context.Owner, printedLine), atMaxSpeed: MaxSpeed);
     }
 

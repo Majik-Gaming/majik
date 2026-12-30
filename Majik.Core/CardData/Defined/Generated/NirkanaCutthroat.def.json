@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "NirkanaCutthroat", "name": "Nirkana Cutthroat",
+  "definition": {
+    "faces": [{
+      "printed": {
+        "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Warrior"], "power": 3,
+        "toughness": 2
+      },
+      "abilities": [
+        {"$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{2}{B}"}],
+          "effect": {"$type": "PutCounters", "who": "ThisObject", "counter": {"name": "Level"}, "count": 1},
+          "timing": {"window": "Sorcery", "limit": "None"}
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 1, "maxLevel": 2, "power": 4, "toughness": 3},
+          "abilities": [{"$type": "Keyword", "name": "Deathtouch"}]
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 3, "maxLevel": 2147483647, "power": 5, "toughness": 4},
+          "abilities": [
+            {"$type": "Keyword", "name": "First strike"},
+            {"$type": "Keyword", "name": "Deathtouch"}
+          ]
+        }
+      ]
+    }],
+    "layout": "Leveler"
+  }
+}
