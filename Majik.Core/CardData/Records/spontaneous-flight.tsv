@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spontaneous Flight	hash	ca168df592ee3937	
+Spontaneous Flight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Spontaneous Flight	1	family:ordered-steps-spell(target creature gets +2/+2 until end of turn. Put a flying counter on it)	Target creature gets +2/+2 until end of turn. Put a flying counter on it.

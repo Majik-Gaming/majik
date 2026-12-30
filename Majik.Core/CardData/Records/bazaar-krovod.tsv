@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bazaar Krovod	hash	2f26215de5a30547	
+Bazaar Krovod	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Beast 2/5
+Bazaar Krovod	1	family:triggered(watched-event;Whenever ~ attacks^ another target attacking creature gets +0/+2 until end of turn. Untap that creature.)	Whenever this creature attacks, another target attacking creature gets +0/+2 until end of turn. Untap that creature.
