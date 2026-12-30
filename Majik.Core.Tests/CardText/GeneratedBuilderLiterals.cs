@@ -422,6 +422,11 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         // A count of the cards with one name (CR 201.2, 608.2h).
         if (PrintedLines.Of(card).Any(line => line.Text.Contains($"card named {value} in each graveyard", StringComparison.Ordinal)))
             return true;
+        const string each = " for each ";
+        const string number = "the number of ";
+        if (PrintedLines.Of(card).Any(line => line.Text.EndsWith('.') && line.Text.Contains(" named ", StringComparison.Ordinal)
+            && (NamesCountedObjects(line.Text, each, plural: false) || NamesCountedObjects(line.Text, number, plural: true))))
+            return true;
         var attachment = new StaticBonusFamily();
         if (PrintedLines.Of(card).Any(line => line.Text.Contains($"Equipment named {value} is attached", StringComparison.Ordinal)
             && attachment.Read(card, line) is { } read && StaticBonusFamily.Parse(read.Parameters) is { } parts
@@ -446,6 +451,11 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             ObjectFilter.Or(var left, var right) => NamesOperand(left) || NamesOperand(right),
             _ => false,
         };
+
+        bool NamesCountedObjects(string sentence, string prefix, bool plural) =>
+            sentence.IndexOf(prefix, StringComparison.Ordinal) is >= 0 and var start
+            && CountNoun.Read(sentence[(start + prefix.Length)..^1], plural) is Quantity.CountOf
+                { Selector: ZoneSelector { Filter: var filter } } && NamesOperand(filter);
     }
 
     /// <summary>A choice of a printed vote, as the vote reader takes it from the card.</summary>

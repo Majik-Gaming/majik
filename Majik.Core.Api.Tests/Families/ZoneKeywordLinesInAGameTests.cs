@@ -285,6 +285,14 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
         var (alice, bob) = (game.Alice, game.Bob);
         var bears = (Creature)game.Place(alice, "Grizzly Bears");
         var card = game.Place(alice, row.Name, family.Zone);
+        var scavengePower = 0;
+        ICard? countedForScavenge = null;
+        if (family.Name == ZoneKeywords.Scavenge && !int.TryParse(row.Power, out scavengePower))
+        {
+            countedForScavenge = game.Place(alice, "Grizzly Bears", ZoneType.Graveyard);
+            scavengePower = ((Permanent)card).CardPowerAndToughness()!.Value.Power;
+            scavengePower.Should().BePositive(because);
+        }
         var ability = ZoneKeywords.AbilityOf(card, keyword.Name);
         ability.Should().NotBeNull(because);
         if (threeSeats)
@@ -355,6 +363,8 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
             game.Script(alice).QueueYesNo(false);
             game.Script(alice).QueueTargets([bears]);
         }
+        if (countedForScavenge is not null)
+            game.Services.Zones.MoveCard(countedForScavenge, ZoneType.Graveyard, ZoneType.Exile);
         await game.ResolveAsync();
         game.Services.Stack.Count.Should().Be(0, because);
 
@@ -384,7 +394,7 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
                 counters.Should().Be(keyword.Arg ?? x, because);
                 break;
             case ZoneKeywords.Scavenge:
-                counters.Should().Be(int.Parse(row.Power!), $"the counters equal its printed power: {because}");
+                counters.Should().Be(scavengePower, $"the counters equal its power before it left the graveyard: {because}");
                 break;
             case ZoneKeywords.Unearth:
                 card.Zone.Should().Be(ZoneType.Battlefield, because);

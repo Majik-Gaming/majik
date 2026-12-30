@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "RadiantArchangel", "name": "Radiant, Archangel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "WithKeyword", "keyword": "flying"},
+              "NotTheSource"
+            ]
+          }}},
+          "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "WithKeyword", "keyword": "flying"},
+              "NotTheSource"
+            ]
+          }}}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

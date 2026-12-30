@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hand of Justice	hash	c5b10335c5e5fda5	
+Hand of Justice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Avatar 2/6
+Hand of Justice	1	family:targeted-removal-activation(destroy;{T}%2C Tap three untapped white creatures you control: Destroy target creature.)	{T}, Tap three untapped white creatures you control: Destroy target creature.

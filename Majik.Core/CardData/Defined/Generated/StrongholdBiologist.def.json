@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "StrongholdBiologist", "name": "Stronghold Biologist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Spellshaper"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}{U}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target creature spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

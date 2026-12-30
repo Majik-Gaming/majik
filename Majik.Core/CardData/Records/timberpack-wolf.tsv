@@ -1,0 +1,4 @@
+card	line	proved by	text
+Timberpack Wolf	hash	589ce9bbddada341	
+Timberpack Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Wolf 2/2
+Timberpack Wolf	1	family:self-count-bonus(+1/+1 other creature you control named Timberpack Wolf)	This creature gets +1/+1 for each other creature you control named Timberpack Wolf.

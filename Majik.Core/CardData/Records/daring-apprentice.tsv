@@ -1,0 +1,4 @@
+card	line	proved by	text
+Daring Apprentice	hash	854727c4fc707bfa	
+Daring Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Human Wizard 1/1
+Daring Apprentice	1	family:simple-activation(counter;{T}%2C Sacrifice this creature: Counter target spell.)	{T}, Sacrifice this creature: Counter target spell.

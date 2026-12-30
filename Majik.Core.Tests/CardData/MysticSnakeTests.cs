@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
@@ -26,11 +25,7 @@ namespace Majik.Core.Tests.CardData;
 /// counters a target spell — with the mana-value ceiling removed (Mystic Snake
 /// counters ANY spell, CR 701.5).
 ///
-/// The factory is now a declarative JSON shell (mystic-snake.json) carrying the
-/// <c>counter_target_spell</c> verb on its <c>etb_self</c> trigger, so the ETB
-/// counter resolves through the shared <see cref="Majik.Core.Primitives.Fx.Counter"/>
-/// primitive — reaching the live stack off the resolution context's game
-/// (threaded by <see cref="TriggeredAbility.ResolveAsync"/>).
+/// The generated entry trigger counters one target using the live stack (CR 608.2b, 701.6a).
 ///
 /// Covers:
 ///   - Identity (name, type, Snake subtype, 2/2, mana cost).
@@ -61,7 +56,7 @@ public class MysticSnakeTests
     [Fact]
     public void MysticSnake_Identity()
     {
-        var c = MysticSnakeFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Mystic Snake", _alice);
 
         c.Name.Should().Be("Mystic Snake");
         c.ManaCost.Should().Be("{1}{G}{U}{U}");
@@ -93,7 +88,7 @@ public class MysticSnakeTests
     [Fact]
     public void MysticSnake_Etb_TargetRequestShape()
     {
-        var c = MysticSnakeFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Mystic Snake", _alice);
         var etb = c.Abilities.OfType<TriggeredAbility>().Single();
 
         etb.ActiveZones.Should().Contain(ZoneType.Battlefield);
@@ -109,7 +104,7 @@ public class MysticSnakeTests
     {
         // Mystic Snake has no mana-value cap — it can counter an expensive
         // spell that Spellstutter Sprite could not.
-        var snake = MysticSnakeFactory.Create(_alice);
+        var snake = (Creature)NamedCardFactory.Create("Mystic Snake", _alice);
         _alice.Zones.Battlefield.AddCard(snake);
         snake.SetZone(ZoneType.Battlefield);
 
@@ -140,7 +135,7 @@ public class MysticSnakeTests
     {
         // CR 608.2b — if the targeted spell is no longer on the stack at
         // resolution, the counter does nothing.
-        var snake = MysticSnakeFactory.Create(_alice);
+        var snake = (Creature)NamedCardFactory.Create("Mystic Snake", _alice);
         _alice.Zones.Battlefield.AddCard(snake);
         snake.SetZone(ZoneType.Battlefield);
 

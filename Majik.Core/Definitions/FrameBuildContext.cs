@@ -565,7 +565,13 @@ public sealed class FrameBuildContext
         // A counted noun asks nothing of layer 7 (CountNoun), so a layer 7c bonus may read it (CR 613.8a).
         static bool SupportsPt(Quantity? quantity) =>
             quantity is null or { Fixed: not null } or Quantity.GreatestCommanderManaValueOfYou
+                or Quantity.LifeOfYou
             || quantity is Quantity.Product(var each, _) && SupportsPt(each)
+            || quantity is Quantity.AtLeastZero(var clamped) && SupportsPt(clamped)
+            || quantity is Quantity.GreatestManaValueOf { Selector: ZoneSelector { Zone: Zones.ZoneType.Battlefield or Zones.ZoneType.Graveyard } maximum }
+                && LiveDefinition.SupportsStatic(maximum.Filter)
+            || quantity is Quantity.TotalManaValueOf { Selector: ZoneSelector { Zone: Zones.ZoneType.Battlefield } total }
+                && LiveDefinition.SupportsStatic(total.Filter)
             || quantity is not null && CardText.Families.CountNoun.Print(quantity, plural: false) is not null
             || quantity is Quantity.CountOf
             {

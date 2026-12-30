@@ -1,9 +1,11 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.StateMachine;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -45,10 +47,13 @@ public class VoraciousGreatsharkTests
         _stack = new Majik.Core.Stack.Stack(_bus);
     }
 
+    private GameContext NewContext() =>
+        new(_alice, [_alice, _bob], _alice, 1, StepStateType.PreCombatMain, _stack);
+
     [Fact]
     public void VoraciousGreatshark_Identity()
     {
-        var c = VoraciousGreatsharkFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Voracious Greatshark", _alice);
 
         c.Name.Should().Be("Voracious Greatshark");
         c.ManaCost.Should().Be("{3}{U}{U}");
@@ -70,7 +75,7 @@ public class VoraciousGreatsharkTests
     [Fact]
     public void VoraciousGreatshark_Etb_TargetRequestShape_IsMandatoryAndFiltered()
     {
-        var c = VoraciousGreatsharkFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Voracious Greatshark", _alice);
         var etb = c.Abilities.OfType<TriggeredAbility>().Single();
 
         etb.ActiveZones.Should().Contain(ZoneType.Battlefield);
@@ -82,9 +87,9 @@ public class VoraciousGreatsharkTests
     }
 
     [Fact]
-    public void VoraciousGreatshark_Etb_CountersCreatureSpell()
+    public async Task VoraciousGreatshark_Etb_CountersCreatureSpell()
     {
-        var shark = VoraciousGreatsharkFactory.Create(_alice, _stack, triggers: null);
+        var shark = (Creature)NamedCardFactory.Create("Voracious Greatshark", _alice);
         _alice.Zones.Battlefield.AddCard(shark);
         shark.SetZone(ZoneType.Battlefield);
 
@@ -98,7 +103,7 @@ public class VoraciousGreatsharkTests
         var etb = shark.Abilities.OfType<TriggeredAbility>().Single();
         etb.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { spell } });
 
-        foreach (var e in etb.Effects) e.Execute();
+        await etb.ResolveAsync(agent: null, game: NewContext());
 
         bear.Zone.Should().Be(ZoneType.Graveyard,
             "CR 701.5 — countered creature spell goes to its owner's graveyard");
@@ -107,9 +112,9 @@ public class VoraciousGreatsharkTests
     }
 
     [Fact]
-    public void VoraciousGreatshark_Etb_CountersArtifactSpell()
+    public async Task VoraciousGreatshark_Etb_CountersArtifactSpell()
     {
-        var shark = VoraciousGreatsharkFactory.Create(_alice, _stack, triggers: null);
+        var shark = (Creature)NamedCardFactory.Create("Voracious Greatshark", _alice);
         _alice.Zones.Battlefield.AddCard(shark);
         shark.SetZone(ZoneType.Battlefield);
 
@@ -123,7 +128,7 @@ public class VoraciousGreatsharkTests
         var etb = shark.Abilities.OfType<TriggeredAbility>().Single();
         etb.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { spell } });
 
-        foreach (var e in etb.Effects) e.Execute();
+        await etb.ResolveAsync(agent: null, game: NewContext());
 
         relic.Zone.Should().Be(ZoneType.Graveyard,
             "CR 701.5 — countered artifact spell goes to its owner's graveyard");
@@ -132,11 +137,11 @@ public class VoraciousGreatsharkTests
     }
 
     [Fact]
-    public void VoraciousGreatshark_Etb_NonArtifactOrCreatureTarget_NoOps()
+    public async Task VoraciousGreatshark_Etb_NonArtifactOrCreatureTarget_NoOps()
     {
         // CR 608.2b — only artifact or creature spells are legal targets. A
         // non-creature, non-artifact spell (e.g. an instant) is not countered.
-        var shark = VoraciousGreatsharkFactory.Create(_alice, _stack, triggers: null);
+        var shark = (Creature)NamedCardFactory.Create("Voracious Greatshark", _alice);
         _alice.Zones.Battlefield.AddCard(shark);
         shark.SetZone(ZoneType.Battlefield);
 
@@ -150,7 +155,7 @@ public class VoraciousGreatsharkTests
         var etb = shark.Abilities.OfType<TriggeredAbility>().Single();
         etb.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { spell } });
 
-        foreach (var e in etb.Effects) e.Execute();
+        await etb.ResolveAsync(agent: null, game: NewContext());
 
         bolt.Zone.Should().Be(ZoneType.Stack,
             "an instant is neither an artifact nor a creature spell — not countered");
@@ -158,11 +163,11 @@ public class VoraciousGreatsharkTests
     }
 
     [Fact]
-    public void VoraciousGreatshark_Etb_IllegalTarget_SpellNotOnStack_NoOps()
+    public async Task VoraciousGreatshark_Etb_IllegalTarget_SpellNotOnStack_NoOps()
     {
         // CR 608.2b — if the targeted spell is no longer on the stack at
         // resolution, the counter does nothing.
-        var shark = VoraciousGreatsharkFactory.Create(_alice, _stack, triggers: null);
+        var shark = (Creature)NamedCardFactory.Create("Voracious Greatshark", _alice);
         _alice.Zones.Battlefield.AddCard(shark);
         shark.SetZone(ZoneType.Battlefield);
 
@@ -176,7 +181,7 @@ public class VoraciousGreatsharkTests
         var etb = shark.Abilities.OfType<TriggeredAbility>().Single();
         etb.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { spell } });
 
-        foreach (var e in etb.Effects) e.Execute();
+        await etb.ResolveAsync(agent: null, game: NewContext());
 
         bear.Zone.Should().Be(ZoneType.Graveyard,
             "target was not on the stack — counter no-ops");

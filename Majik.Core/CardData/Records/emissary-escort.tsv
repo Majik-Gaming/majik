@@ -1,0 +1,4 @@
+card	line	proved by	text
+Emissary Escort	hash	c8526a0aa364b90b	
+Emissary Escort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact Creature — Robot Soldier 0/4
+Emissary Escort	1	family:self-count-bonus(+X/+0 the greatest mana value among other artifacts you control)	This creature gets +X/+0, where X is the greatest mana value among other artifacts you control.

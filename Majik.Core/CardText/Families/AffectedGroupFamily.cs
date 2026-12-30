@@ -236,7 +236,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     /// </summary>
     /// <param name="activated">Whether the words are of an activation, which alone reads "mana value X", "mana value equal to
     /// the number of charge counters on this artifact" and the players its source dealt combat damage.</param>
-    internal static Affected.Each? ReadSweepGroup(string text, Majik.Core.CardData.CardEntity? card = null, bool activated = false)
+    internal static Affected.Each? ReadSweepGroup(string text, Majik.Core.CardData.CardEntity? card = null, bool activated = false, bool counted = false)
     {
         var words = text.Split(' ');
         if (words is not [var head, ..] || head is not ("all" or "each")) return null;
@@ -254,12 +254,12 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
 
         var other = rest.StartsWith("other ", StringComparison.Ordinal);
         if (other) rest = rest["other ".Length..];
-        if (SweepGroup(rest, each, new Phrase(rest, card)) is not { } filter) return null;
+        if (SweepGroup(rest, each, new Phrase(rest, card), counted) is not { } filter) return null;
         if (other) filter &= ObjectFilter.Other;
         if (damaged) filter &= ObjectFilter.ControllerDealtCombatDamageBySource;
         var group = new Affected.Each(Selector.Permanents(filter), distributive: each,
             sourceReference: damaged ? "this creature" : null) { ManaValue = manaValue };
-        return PrintSweepGroup(group) == text ? group : null;
+        return PrintSweepGroup(group, counted) == text ? group : null;
     }
 
     private static ManaValueBound? Bound(System.Text.RegularExpressions.Match words)
@@ -300,26 +300,32 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     private const string OnTheBattlefield = " on the battlefield";
 
     /// <summary>"Creatures on the battlefield" or "Gates you control" after "the number of" (CR 608.2h).</summary>
-    internal static Affected.Each? ReadBattlefieldCount(string words)
+    internal static Affected.Each? ReadBattlefieldCount(string words, bool singular = false, bool counted = false)
     {
-        var everyone = words.EndsWith(OnTheBattlefield, StringComparison.Ordinal);
-        if (!everyone && !words.EndsWith(" you control", StringComparison.Ordinal)
+        var location = counted ? words.IndexOf(OnTheBattlefield, StringComparison.Ordinal)
+            : words.EndsWith(OnTheBattlefield, StringComparison.Ordinal) ? words.Length - OnTheBattlefield.Length : -1;
+        if (location < 0 && !(counted ? words.Contains(" control", StringComparison.Ordinal)
+                : words.EndsWith(" you control", StringComparison.Ordinal))
             && !EntryHistoryPhrase.HasRelativeClause(words)) return null;
-        var group = ReadSweepGroup("all " + (everyone ? words[..^OnTheBattlefield.Length] : words));
-        return group is { ManaValue: null } && PrintBattlefieldCount(group) == words ? group : null;
+        var group = ReadSweepGroup((singular ? "each " : "all ")
+            + (location < 0 ? words : words.Remove(location, OnTheBattlefield.Length)), counted: counted);
+        return group is { ManaValue: null } && PrintBattlefieldCount(group, counted) == words ? group : null;
     }
 
-    internal static string? PrintBattlefieldCount(Affected.Each group)
+    internal static string? PrintBattlefieldCount(Affected.Each group, bool counted = false)
     {
-        if (group.ManaValue is not null || PrintSweepGroup(group) is not { } printed
-            || !printed.StartsWith("all ", StringComparison.Ordinal)) return null;
-        var words = printed["all ".Length..];
-        if (words.EndsWith(" you control", StringComparison.Ordinal) || EntryHistoryPhrase.HasRelativeClause(words)) return words;
-        return words.EndsWith(" control", StringComparison.Ordinal) ? null : words + OnTheBattlefield;
+        if (group.ManaValue is not null || PrintSweepGroup(group, counted) is not { } printed) return null;
+        var words = printed[(group.Distributive ? "each ".Length : "all ".Length)..];
+        if (words.EndsWith(" you control", StringComparison.Ordinal) || EntryHistoryPhrase.HasRelativeClause(words)
+            || counted && (words.Contains(" you control ", StringComparison.Ordinal)
+                || words.Contains(" your opponents control", StringComparison.Ordinal))) return words;
+        if (words.Contains(" control", StringComparison.Ordinal)) return null;
+        var with = counted ? words.IndexOf(" with ", StringComparison.Ordinal) : -1;
+        return with < 0 ? words + OnTheBattlefield : words.Insert(with, OnTheBattlefield);
     }
 
     // One group after "all"/"each" and "other": members, then the controller, then one qualifier.
-    private static ObjectFilter? SweepGroup(string text, bool each, Phrase phrase)
+    private static ObjectFilter? SweepGroup(string text, bool each, Phrase phrase, bool counted = false)
     {
         if (text.Length == 0) return null;
         ObjectFilter filter;
@@ -342,7 +348,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         {
             var words = text.Split(' ');
             var i = 0;
-            if (Member(words, ref i, each, sweep: true, recent: EntryHistoryPhrase.HasRelativeClause(text)) is not { } member)
+            if (Member(words, ref i, each, sweep: true, recent: EntryHistoryPhrase.HasRelativeClause(text), counted: counted) is not { } member)
                 return null;
             filter = member.Filter;
             tail = string.Join(' ', words[i..]);
@@ -350,6 +356,14 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
 
         if (ControllerPhrase.ReadGroupRider(ref tail) is { } controller) filter &= controller;
         if (tail.Length == 0) return filter;
+        // CR 201.2a: in a count, "named" refers to a printed name, including on tokens and copies.
+        if (counted && NamedQualifier(tail) is { } name)
+        {
+            if (CountedName().IsMatch(name)) return filter & ObjectFilter.Named(name);
+            var yours = " " + ControllerPhrase.Yours;
+            if (name.EndsWith(yours, StringComparison.Ordinal) && CountedName().IsMatch(name[..^yours.Length]))
+                return filter & ObjectFilter.Named(name[..^yours.Length]) & ObjectFilter.YouControl;
+        }
         return SweepQualifier(tail, each, phrase) is { } qualifier ? filter & qualifier : null;
     }
 
@@ -384,6 +398,9 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         return Denied(word["non".Length..]) is { } denied ? !denied : null;
     }
 
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\p{Lu}[\p{L}\p{M}\d'’,-]*(?: (?:(?:the|of|and|in) )?\p{Lu}[\p{L}\p{M}\d'’,-]*)*$")]
+    private static partial System.Text.RegularExpressions.Regex CountedName();
+
     private static ObjectFilter? Denied(string word) => word switch
     {
         "artifact" => ObjectFilter.Is(CardType.Artifact),
@@ -411,7 +428,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     };
 
     /// <summary>The words <see cref="ReadSweepGroup"/> reads as this group, or null when it has none.</summary>
-    internal static string? PrintSweepGroup(Affected.Each group)
+    internal static string? PrintSweepGroup(Affected.Each group, bool counted = false)
     {
         if (group.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } selector) return null;
         var terms = Terms(selector.Filter).ToList();
@@ -426,7 +443,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (damaged) bound += DealtCombatDamage;
         try
         {
-            var words = Phrased(terms, group.Distributive, whole: true, sweep: true);
+            var words = Phrased(terms, group.Distributive, whole: true, sweep: true, counted: counted);
             return $"{(group.Distributive ? "each " : "all ")}{(other ? "other " : "")}{words}{bound}";
         }
         catch (InvalidOperationException)
@@ -469,10 +486,17 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         }
     }
 
-    private static Words? Member(string[] words, ref int i, bool each, bool sweep = false, bool declaration = false, bool recent = false)
+    private static Words? Member(string[] words, ref int i, bool each, bool sweep = false, bool declaration = false, bool recent = false, bool counted = false)
     {
         if (i >= words.Length) return null;
-        var modifier = words[i] == "artifact" && (i + 1 == words.Length || words[i + 1] is "and" or "you" or "with" or "named")
+        var modifier = counted ? words[i] switch
+        {
+            "untapped" => !ObjectFilter.Tapped,
+            "transformed" => new ObjectFilter.IsTransformed(),
+            "modified" => new ObjectFilter.IsModified(),
+            _ => null,
+        } : null;
+        modifier ??= words[i] == "artifact" && (i + 1 == words.Length || words[i + 1] is "and" or "you" or "your" or "with" or "named")
             ? null : Modifier(words[i]) ?? (sweep ? SweepModifier(words[i]) : null);
         if (modifier is not null) i++;
         if (i >= words.Length) return null;
@@ -484,6 +508,17 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         {
             i += 2;
             return new Words(Creature, modifier, Token: true, TypesByName: false);
+        }
+
+        if (counted && word == (each ? "token" : "tokens"))
+        {
+            i++;
+            return new Words(ObjectFilter.Any, modifier, Token: true, TypesByName: false);
+        }
+        if (counted && next == (each ? "token" : "tokens") && TypeNamed(word, each: true) is { } tokenType)
+        {
+            i += 2;
+            return new Words(ObjectFilter.Is(tokenType), modifier, Token: true, TypesByName: true);
         }
 
         if (word == creature) { i++; return new Words(Creature, modifier, false, false); }
@@ -714,11 +749,12 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     /// <summary>The words of one group's terms. Each term has one place in the phrase: a second one for a place, or a term with
     /// none, is a filter these words do not say.</summary>
     private static string Phrased(IEnumerable<ObjectFilter> terms, bool each, bool whole = false, bool declaration = false,
-        bool sweep = false, string? controllerWords = null)
+        bool sweep = false, string? controllerWords = null, bool counted = false)
     {
         bool other = false, mine = false, token = false, nontoken = false, creature = false, permanent = false, artifact = false;
         CardType? cardType = null;
         string? mod = null, qualifier = null, controller = null;
+        var nameBeforeController = false;
         List<CardSubtype>? types = null;
         List<CardType>? listed = null;
         void Fill(ref string? place, string words) =>
@@ -744,6 +780,9 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.Not { A: ObjectFilter.WithKeyword k } when sweep: Fill(ref qualifier, "without " + k.Keyword); break;
                 case ObjectFilter.Not { A: ObjectFilter.IsAToken } when sweep && !nontoken: nontoken = true; break;
                 case ObjectFilter.Not n when sweep && n.A is not ObjectFilter.IsAToken && DeniedWord(n.A) is { } denied: Fill(ref mod, denied); break;
+                case ObjectFilter.Not { A: ObjectFilter.IsTappedNow } when counted: Fill(ref mod, "untapped"); break;
+                case ObjectFilter.IsTransformed when counted: Fill(ref mod, "transformed"); break;
+                case ObjectFilter.IsModified when counted: Fill(ref mod, "modified"); break;
                 case ObjectFilter.IsTappedNow when sweep: Fill(ref mod, "tapped"); break;
                 case ObjectFilter.Or when sweep && listed is null && Alternatives(term).All(a => a is ObjectFilter.HasCardType):
                     listed = [.. Alternatives(term).Select(a => ((ObjectFilter.HasCardType)a).Type)]; break;
@@ -775,7 +814,9 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.LowerPowerThanSource when declaration:
                     Fill(ref qualifier, "with power less than this creature's power"); break;
                 case ObjectFilter.PowerCompared p when whole: Fill(ref qualifier, PermanentPhrase.PowerWords(p)); break;
-                case ObjectFilter.HasName n when whole: Fill(ref qualifier, $"named {n.Name}"); break;
+                case ObjectFilter.HasName n when whole:
+                    nameBeforeController = counted && controller is null;
+                    Fill(ref qualifier, $"named {n.Name}"); break;
                 case ObjectFilter.WithKeyword or ObjectFilter.Or when whole && Alternatives(term).All(a => a is ObjectFilter.WithKeyword):
                     Fill(ref qualifier, "with " + KeywordList([.. Alternatives(term).Select(a => ((ObjectFilter.WithKeyword)a).Keyword)]));
                     break;
@@ -786,11 +827,11 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (controllerWords is not null) Fill(ref controller, controllerWords);
         if (artifact)
         {
-            if (creature || permanent || types is not null) Fill(ref mod, "artifact");
+            if (creature || permanent || types is not null || counted && token) Fill(ref mod, "artifact");
             else if (cardType is null) cardType = CardType.Artifact;
             else throw new InvalidOperationException("The group has two card type nouns.");
         }
-        if (permanent && (creature || types is not null) || token && (!creature || types is not null)
+        if (permanent && (creature || types is not null) || token && !counted && (!creature || types is not null)
             || cardType is not null && (creature || permanent || types is not null))
             throw new InvalidOperationException("The group noun cannot express all of these filter terms.");
 
@@ -805,6 +846,9 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                 ? $"{names[0]} and {names[1]}"
                 : $"{string.Join(", ", names.Take(names.Count - 1))}, and {names[^1]}";
         }
+        else if (counted && token && types is { Count: 1 } && !creature)
+            noun = $"{types[0]} {(each ? "token" : "tokens")}";
+        else if (counted && token && permanent) noun = each ? "token" : "tokens";
         else if (byName)
         {
             var names = types!.Select(t => each ? t.ToString() : Plural(t)).ToArray();
@@ -829,6 +873,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         // "All" says a group that nothing else says is one: all creatures, or all of a creature type.
         var all = !declaration && !sweep && whole && !each && !mine && mod is null
             && (byName || !other && !token && !permanent && types is null && (qualifier is null || qualifier.StartsWith("with ", StringComparison.Ordinal)));
+        if (nameBeforeController) (controller, qualifier) = (qualifier, controller);
         return string.Join(' ', new[] { all ? "all" : null, other ? "other" : null, nontoken ? "nontoken" : null, mod, noun, controller, qualifier }
             .Where(w => w is not null));
     }

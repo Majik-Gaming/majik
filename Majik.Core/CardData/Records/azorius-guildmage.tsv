@@ -1,0 +1,5 @@
+card	line	proved by	text
+Azorius Guildmage	hash	42d5f5eb5b3d882d	
+Azorius Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W/U}{W/U} Creature — Vedalken Wizard 2/2
+Azorius Guildmage	1	family:simple-activation(tap-target;{2}{W}: Tap target creature.)	{2}{W}: Tap target creature.
+Azorius Guildmage	2	family:simple-activation(counter;{2}{U}: Counter target activated ability.)	{2}{U}: Counter target activated ability.

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Lifeforce", "name": "Lifeforce",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G}{G}"}],
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target black spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "HasColor", "color": "Black"}}
+      }]
+    }]
+  }]}
+}

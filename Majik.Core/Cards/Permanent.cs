@@ -1151,7 +1151,10 @@ public class Permanent : Card
         if (PrintedPowerToughness is not { } printed) return null;
         if (CharacteristicPowerToughness is not { } defined || CharacteristicContext.For(this) is not { } ctx)
             return printed;
-        return (defined.Power?.Invoke(ctx) ?? printed.Power, defined.Toughness?.Invoke(ctx) ?? printed.Toughness);
+        var power = defined.Power?.Invoke(ctx) ?? printed.Power;
+        var toughness = defined.Formula is { Power: not null } formula && formula.Power == formula.Toughness
+            ? power : defined.Toughness?.Invoke(ctx) ?? printed.Toughness;
+        return (power, toughness);
     }
 
     /// <summary>CR 601.2a, 604.3, 708.2. Read power on the proposed stack face,

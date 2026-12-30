@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unyaro Griffin	hash	f69ccb5ff31174fc	
+Unyaro Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Griffin 2/2
+Unyaro Griffin	1	family:combat-keyword(flying)	Flying
+Unyaro Griffin	2	family:simple-activation(counter;Sacrifice this creature: Counter target red instant or sorcery spell.)	Sacrifice this creature: Counter target red instant or sorcery spell.

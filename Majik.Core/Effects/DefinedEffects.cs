@@ -207,11 +207,14 @@ internal static class DefinedEffects
             {
                 case LayerPart.PtSet set:
                     if (set.Formula.Power is { } power) chars.Power = LiveDefinition.EvaluateInPass(power, scope);
-                    if (set.Formula.Toughness is { } toughness) chars.Toughness = LiveDefinition.EvaluateInPass(toughness, scope);
+                    if (set.Formula.Toughness is { } toughness)
+                        chars.Toughness = toughness == set.Formula.Power ? chars.Power : LiveDefinition.EvaluateInPass(toughness, scope);
                     break;
                 case LayerPart.PtModify modify:
-                    if (modify.Delta.Power is { } up) chars.Power += LiveDefinition.EvaluateInPass(up, scope);
-                    if (modify.Delta.Toughness is { } down) chars.Toughness += LiveDefinition.EvaluateInPass(down, scope);
+                    var up = modify.Delta.Power is { } powerDelta ? LiveDefinition.EvaluateInPass(powerDelta, scope) : 0;
+                    chars.Power += up;
+                    if (modify.Delta.Toughness is { } down)
+                        chars.Toughness += down == modify.Delta.Power ? up : LiveDefinition.EvaluateInPass(down, scope);
                     break;
                 case LayerPart.PtSwitch:
                     (chars.Power, chars.Toughness) = (chars.Toughness, chars.Power);
