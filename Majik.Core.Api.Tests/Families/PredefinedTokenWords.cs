@@ -33,7 +33,7 @@ internal sealed partial record PredefinedTokenWords(string Name, int Count, bool
     internal IEnumerable<Permanent> Tokens(Player player) => player.Zones.Battlefield.CardsView
         .OfType<Permanent>().Where(card => card.IsToken && card.Name == Name);
 
-    internal Action<int> Watch(TestGame game, Player you)
+    internal Action<int> Watch(TestGame game, Player you, int tokenMultiplier = 1)
     {
         var before = game.Players.SelectMany(Tokens).ToHashSet();
         var actions = Investigate ? game.Record<KeywordActionEvent>() : null;
@@ -42,7 +42,7 @@ internal sealed partial record PredefinedTokenWords(string Name, int Count, bool
             foreach (var player in game.Players)
             {
                 var created = Tokens(player).Where(token => !before.Contains(token)).ToArray();
-                Assert.Equal(player == you ? times * Count : 0, created.Length);
+                Assert.Equal(player == you ? times * Count * tokenMultiplier : 0, created.Length);
                 Assert.All(created, token =>
                 {
                     Assert.Same(you, token.Owner);

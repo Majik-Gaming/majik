@@ -133,6 +133,10 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
 
     protected static Player[] Opponents(TestGame game, Player you) => [.. game.Players.Where(seat => seat != you)];
 
+    // CR 614.1a, 616.1. The replacement scenario places Doubling Season under the controller of the ability.
+    protected static int TokenAndCounterMultiplier(Player player) =>
+        1 << player.Zones.Battlefield.CardsView.Count(card => card.Name == "Doubling Season");
+
     protected static int Number(string words) => words.Contains(" two ", StringComparison.Ordinal) ? 2
         : words.Contains(" three ", StringComparison.Ordinal) ? 3 : 1;
 

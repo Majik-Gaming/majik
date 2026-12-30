@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.TestSupport;
 using Xunit;
@@ -36,6 +37,9 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        return times => Assert.Equal(times, source.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne));
+        var before = source.Counters.Count(CounterType.PlusOnePlusOne);
+        // CR 400.7: an ability still on the stack cannot add counters to its departed source.
+        var added = source.IsPresentOnBattlefield ? TokenAndCounterMultiplier(you) : 0;
+        return times => Assert.Equal(before + times * added, source.Counters.Count(CounterType.PlusOnePlusOne));
     }
 }

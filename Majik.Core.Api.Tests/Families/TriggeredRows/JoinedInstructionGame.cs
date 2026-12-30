@@ -168,6 +168,9 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
                 }
             };
         }
+        if (JoinedInstructionObservation.Read(words) is { AddsSourceCountersThenDamagesOpponents: true } damage)
+            return damage.WatchFirings(game, you, source, target: null, counterMultiplier: TokenAndCounterMultiplier(you));
+
         if (words is DrawThenPhase or LifeAndPhase or GoadThenPhase)
         {
             var phased = _phasing.Watch(game, you, source, words == LifeAndPhase ? PhaseOutInstructionGame.Optional : PhaseOutInstructionGame.Self);

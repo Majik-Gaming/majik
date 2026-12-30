@@ -110,7 +110,7 @@ internal enum TriggerOffer
     CastSpellTypes = 2097152,
 
     /// <summary>The card object created by a discard (CR 400.7, 701.9a).</summary>
-    DiscardedCard = 1 << 28,
+    DiscardedCard = 1 << 29,
 }
 
 internal enum TriggerAmountKind : byte
