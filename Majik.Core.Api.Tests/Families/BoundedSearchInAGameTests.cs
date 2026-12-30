@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -16,6 +17,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// 107.3a, 701.23): what is offered, what is shown, and that the library is shuffled whether or not a card is taken.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("NotAGuard", "plays named cards")]
+[WholeCards.OwnCardRows("what each bounded search offers, refuses and takes, its shuffles, and a Saga it puts in")]
 public sealed class BoundedSearchInAGameTests
 {
     private const string Zenith = "Green Sun's Zenith";
@@ -290,6 +293,41 @@ public sealed class BoundedSearchInAGameTests
 
         seen.Should().ContainSingle().Which.Should().BeEquivalentTo(offered.Split(','));
         sacrificed.Zone.Should().Be(name == "Reshape" ? ZoneType.Graveyard : ZoneType.Battlefield);
+    }
+
+    // CR 702.155a: a read-ahead Saga found and put onto the battlefield asks for its chapter.
+    [Theory]
+    [InlineData("Wargate")]
+    [InlineData("Zur the Enchanter")]
+    public async Task ASagaFoundByAManaValueSearchAsksForItsChapter(string route)
+    {
+        const string saga = "Founding the Third Path";
+        using var game = new TestGame();
+        foreach (var name in new[] { "Forest", "Forest", saga }) game.Place(game.Alice, name, ZoneType.Library);
+        game.Script(game.Alice).QueueLibraryPick(options => options.Single(card => card.Name == saga));
+        game.Script(game.Alice).QueueMode(1);
+        // Chapter II: target player mills four cards.
+        game.Script(game.Alice).QueueTargets([game.Bob]);
+
+        if (route == "Wargate")
+        {
+            var spell = game.Place(game.Alice, route, ZoneType.Hand);
+            game.Script(game.Alice).QueueX(2);
+            game.AddMana(game.Alice, "2GWU");
+            (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+            await game.ResolveAsync();
+        }
+        else
+        {
+            var zur = (Permanent)game.Place(game.Alice, route);
+            zur.ClearSummoningSickness();
+            game.Script(game.Alice).QueueYesNo(true);
+            game.Script(game.Alice).QueueAttackers(new CombatPlan([new(zur, game.Bob)]));
+            await game.RunTurnAsync(game.Alice, turn: 2);
+        }
+
+        var found = (Permanent)game.Alice.Zones.Battlefield.GetCards().Single(card => card.Name == saga);
+        found.SagaState!.LoreCounters.Should().Be(2);
     }
 
     internal static bool SearchesThenShufflesItselfIn(string line) =>
