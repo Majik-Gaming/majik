@@ -121,6 +121,24 @@ public sealed class JoinedTargetBotTimingTests
         Assert.Contains(moves, move => move.Card == land && move.FromZone == ZoneType.Graveyard && move.ToZone == ZoneType.Hand);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ABotHoldsAnOptionalReturnWithNothingToReturn(bool client, bool creatureThere)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: 4);
+        var you = game.Alice;
+        if (creatureThere) game.Place(you, "Hill Giant", ZoneType.Graveyard);
+        game.SetTurn(you, StepStateType.PreCombatMain, 5);
+        game.Place(you, "Macabre Waltz", ZoneType.Hand);
+        game.AddMana(you, "1B");
+        var bot = Bot(client, you);
+        game.SetAgent(you, bot);
+        Assert.Equal(creatureThere, await bot.ChoosePriorityActionAsync(game.Context(you)) is PriorityAction.CastSpell);
+    }
+
     // Both must be the bot's own: the small one takes the bonus, so that the other instruction kills nothing.
     [Theory]
     [InlineData(false)]
