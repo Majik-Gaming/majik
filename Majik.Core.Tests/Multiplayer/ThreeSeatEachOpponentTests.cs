@@ -717,6 +717,13 @@ public class ThreeSeatEachOpponentTests
     public Task AModalEdict_EachOpponentSacrifices(string card, string mana, int mode, string permanent) =>
         EachOpponentSacrificesAsync(card, mana, mode, permanent);
 
+    [Theory]
+    [ThreeSeatCase("Mire in Misery", 1, Each, "1B", "Glorious Anthem")]
+    [ThreeSeatCase("Tribute to the Wild", 1, Each, "2G", "Mind Stone")]
+    [ThreeSeatCase("Yawning Fissure", 1, Each, "4R", "Forest")]
+    public Task ASacrificeSpell_EachOpponentSacrifices(string card, string mana, string permanent) =>
+        EachOpponentSacrificesAsync(card, mana, null, permanent);
+
     // ── Activated abilities ─────────────────────────────────────────────
 
     [Theory]
