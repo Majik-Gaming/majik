@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abomination, Irradiated Brute	hash	95616e925f0e8736	
+Abomination, Irradiated Brute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Legendary Creature — Gamma Villain 4/4
+Abomination, Irradiated Brute	1	family:combat-keyword(trample)	Trample
+Abomination, Irradiated Brute	2	family:triggered(watched-event;Whenever a Gamma or Villain you control deals combat damage to a player^ put that many +1/+1 counters on ~.)	Whenever a Gamma or Villain you control deals combat damage to a player, put that many +1/+1 counters on Abomination.

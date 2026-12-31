@@ -12,7 +12,6 @@ Discard a land card: ~ gets +1/+1 until end of turn.	1	Cost reader refused Disca
 {2}{U}: Another target creature with a name sticker on it gains flying until end of turn.	1	Subject reader refused Another target creature with a name sticker on it	#5457
 {3}: Attacking creatures banded with ~ gain trample until end of turn.	1	refused by owner decision (majik.project#184)	majik.project#184
 {3}: ~ gains banding until end of turn.	1	refused by owner decision (majik.project#184)	majik.project#184
-{3}{B}{R}, Sacrifice a suspected creature: Target creature gets -5/-5 until end of turn.	1	Cost reader refused Sacrifice a suspected creature	#5468
 {B}, {T}: Target creature gets -2/-2 until end of turn.	1	Requires printed scope LevelBand 2-3	https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348484483
 {B}, {T}: Target creature gets -4/-4 until end of turn.	1	Requires printed scope LevelBand 4+	https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348484483
 {B}{B}: Creatures with shadow get +1/+0 until end of turn and creatures without shadow get -1/-0 until end of turn.	1	Effect reader cannot bind two independent P/T changes	#5469

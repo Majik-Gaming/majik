@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mirror Strike	hash	d81e1876c59c3d46	
+Mirror Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Mirror Strike	1	family:spell-instruction(redirect-damage;all combat damage that would be dealt to you this turn by target unblocked creature is dealt to its controller instead)	All combat damage that would be dealt to you this turn by target unblocked creature is dealt to its controller instead.

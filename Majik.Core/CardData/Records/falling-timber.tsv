@@ -1,0 +1,5 @@
+card	line	proved by	text
+Falling Timber	hash	eaed08f83e0581b6	
+Falling Timber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Falling Timber	1	family:kicker-keyword(Kicker—Sacrifice a land.)	Kicker—Sacrifice a land.
+Falling Timber	2	family:spell-instruction(kicked;prevent all combat damage target creature would deal this turn. If this spell was kicked%2C prevent all combat damage another target creature would deal this turn)	Prevent all combat damage target creature would deal this turn. If this spell was kicked, prevent all combat damage another target creature would deal this turn.

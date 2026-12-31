@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "IgnobleSoldier", "name": "Ignoble Soldier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {"from": {"kind": "Self"}, "to": {"kind": "Any"}, "kind": "Combat"},
+        "wording": {"order": "PassiveTurnLast", "from": "It"}
+      }
+    }]
+  }]}
+}

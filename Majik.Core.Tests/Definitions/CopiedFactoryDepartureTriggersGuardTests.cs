@@ -161,12 +161,11 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
 
     private static Permanent? CopyFromDeparture(TestGame game, Permanent donor, CardMovedEvent departure)
     {
-        var bear = game.Place(game.Alice, "Grizzly Bears");
-        var grave = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
-        var relic = game.Place(game.Alice, "Prophetic Prism");
-        var swamp = game.Place(game.Alice, "Swamp");
-        var host = new object[] { bear, relic, grave, game.Alice, game.Bob, swamp }.FirstOrDefault(host => AuraEnchant.CanEnchant(donor, host));
-        return TokenFactory.CreateCopies(donor, game.Alice, sourceObject: departure.ObjectThatLeft,
-            auraEntry: AuraEntry.AttachedTo(host)).SingleOrDefault();
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        game.Place(game.Alice, "Prophetic Prism");
+        game.Place(game.Alice, "Swamp");
+        // CR 303.4f: choose for the entering copy with its prospective controller, not for the departed donor.
+        return TokenFactory.CreateCopies(donor, game.Alice, sourceObject: departure.ObjectThatLeft).SingleOrDefault();
     }
 }

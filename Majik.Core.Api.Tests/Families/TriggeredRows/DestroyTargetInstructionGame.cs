@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -13,6 +14,7 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
 {
     // More than any event game triggers.
     private const int Spares = 4;
+    internal const string DamagedPlayersArtifact = "you may destroy target artifact that player controls";
 
     private readonly PerGame<Permanent[]> _victims = new();
 
@@ -35,7 +37,9 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
     {
         var picks = Picks(words);
         // "an opponent controls" in the head is the only side watched beside yours; the victims take the other one.
-        var owner = words.Contains("you own", StringComparison.Ordinal) || words.EndsWith("you control", StringComparison.Ordinal)
+        var namedPlayer = words.EndsWith("that player controls", StringComparison.Ordinal);
+        var owner = namedPlayer ? InstructionGame.Opponent(game, you)
+            : words.Contains("you own", StringComparison.Ordinal) || words.EndsWith("you control", StringComparison.Ordinal)
             || words.Contains("you control.", StringComparison.Ordinal) ? you
             : words.Contains("opponent controls", StringComparison.Ordinal)
             || !(head.Contains("an opponent controls", StringComparison.Ordinal)
@@ -47,7 +51,10 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
                 ? TriggerEventGame.Creature(game, owner)
             : words.Contains("target enchantment", StringComparison.Ordinal)
                 ? (Permanent)game.Place(owner, DefinitionBuild.Build(CardDefinition.Enchantment("Fixture Enchantment", "").Build(), owner))
-                : Trinket(game, owner)).ToArray();
+                : words.Contains("target Equipment", StringComparison.Ordinal)
+                    ? (Permanent)game.Place(owner, DefinitionBuild.Build(
+                        CardDefinition.Artifact("Fixture Equipment", "").WithSubtype(CardSubtype.Equipment).Build(), owner))
+                    : Trinket(game, owner)).ToArray();
         List<Permanent> excluded = [];
         if (words.Contains("noncreature", StringComparison.Ordinal)) excluded.Add(TriggerEventGame.Creature(game, owner));
         if (words.Contains("nonland", StringComparison.Ordinal)) excluded.Add((Permanent)game.Place(owner, "Forest"));

@@ -47,16 +47,24 @@ public abstract partial record QuantityDef
 
     /// <summary>The greatest mana value of the cards as revealed, or zero if none were revealed
     /// (CR 107.2, 202.3, 608.2h).</summary>
-    public sealed record RevealedTopMaxManaValue : QuantityDef
+    /// <param name="ForController">Counts only the card its own player revealed: the controller's, or, where
+    /// <see cref="EffectDef.LoseLife"/> takes life from each player ("loses life equal to that card's mana value"), each
+    /// player's own.</param>
+    public sealed record RevealedTopMaxManaValue(bool ForController = false) : QuantityDef
     {
+        internal override int ForLifeChange(LibraryTakeProbe probe) => probe.RevealedManaValue ?? base.ForLifeChange(probe);
+
         internal override int Evaluate(EffectContext context)
         {
             var maximum = 0;
             foreach (var card in context.RevealedTopCards)
-                maximum = Math.Max(maximum, card.ManaValue);
+                if (!ForController || card.PlayerId == context.Controller.Id)
+                    maximum = Math.Max(maximum, card.ManaValue);
             return maximum;
         }
 
-        internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.RevealedTopMaxManaValue()";
+        internal override string SourceIn(DefinitionSourceWriter writer) => ForController
+            ? "new QuantityDef.RevealedTopMaxManaValue(ForController: true)"
+            : "new QuantityDef.RevealedTopMaxManaValue()";
     }
 }

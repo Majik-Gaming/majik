@@ -3,6 +3,15 @@ using Majik.Core.Layers;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
+internal sealed class SkipTurnsCase : RecordCase<EffectDef.SkipTurns>
+{
+    protected override EffectDef.SkipTurns Make() => new(1);
+
+    internal override IEnumerable<object> Different() => [new EffectDef.SkipTurns(2)];
+
+    internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => new EffectDef.SkipTurns(0))];
+}
+
 internal sealed class TurnProhibitionCase : RecordCase<EffectDef.TurnProhibition>
 {
     protected override EffectDef.TurnProhibition Make() =>

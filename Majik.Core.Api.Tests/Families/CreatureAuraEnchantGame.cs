@@ -6,6 +6,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
+using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -22,10 +23,10 @@ internal static class CreatureAuraEnchantGame
 
     internal static bool Selects(CardEntity card)
     {
-        if (!HasOrdinaryDefinition(card) && !HasOpponentDefinition(card)) return false;
+        if (!HasOrdinaryDefinition(card) && Side(card) is null) return false;
         CardRecords.All.TryGetValue(card.Name, out var record);
         return PrintedLines.Of(card).Where(line => line.Number > 0).All(line =>
-            Family.Read(card, line) is { Parameters: "creature" or "creature an opponent controls" }
+            line.Text is "Enchant creature" or "Enchant creature an opponent controls" or "Enchant creature you control"
             || record?.Lines.Any(proof => proof.Line == line.Number && proof.IsProved) == true
             || FamilyRegistry.LineFamilies.Any(family => family.Name != EnchantCreatureFamily.FamilyName
                 && family.WouldClaim(card, line) && !family.NotYet().ContainsKey(card.Name)));
@@ -37,19 +38,33 @@ internal static class CreatureAuraEnchantGame
         && face.Abilities.OfType<EnchantCreatureFamily.EnchantCreatureDef>().Take(2).ToArray()
             is [{ Allowed: EnchantCreatureFamily.Host.Creature }];
 
-    private static bool HasOpponentDefinition(CardEntity card) =>
+    private static string? Side(CardEntity card) =>
         card.TypeLine.Contains("Aura", StringComparison.Ordinal)
-        && PrintedLines.Of(card).Any(line => Family.Read(card, line) is { Parameters: "creature an opponent controls" })
+        && PrintedLines.Of(card).Select(line => line.Text).FirstOrDefault(
+            text => text is "Enchant creature you control" or "Enchant creature an opponent controls") is { } restriction
         && NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces is [var face]
         && face.Abilities.OfType<EnchantCreatureFamily.EnchantCreatureDef>().Take(2).ToArray()
-            is [{ Allowed: EnchantCreatureFamily.Host.CreatureAnOpponentControls }];
+            is [{ Allowed: EnchantCreatureFamily.Host.CreatureYouControl or EnchantCreatureFamily.Host.CreatureAnOpponentControls }]
+            ? restriction["Enchant ".Length..] : null;
 
     // CR 303.4f, 704.5m: a game of an Aura's later ability starts with its attachment in place.
     internal static Permanent PlaceSource(TestGame game, Table table, string name)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        if (!HasOrdinaryDefinition(row)) return table.Put(name);
+        var enchantsOwnCreature = Side(row) == "creature you control";
+        if (!HasOrdinaryDefinition(row) && !enchantsOwnCreature) return table.Put(name);
         var host = (Permanent)game.Place(table.You, StaticBonusLinesInAGameTests.Host);
+        if (enchantsOwnCreature && table.Variant == Variant.ControlChange)
+        {
+            var firstHost = (Permanent)game.Place(table.Owner, StaticBonusLinesInAGameTests.Host);
+            var aura = (Permanent)game.Place(table.Owner, name, ZoneType.Hand);
+            game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, table.Owner,
+                auraEntry: AuraEntry.AttachedTo(firstHost));
+            aura.ChangeController(table.You);
+            aura.AttachTo(host);
+            Assert.Same(host, aura.AttachedTo);
+            return aura;
+        }
         return AttachedCombatRestrictionInAGameTests.PlaceAura(game, table, name, host, textRoute: false);
     }
 
@@ -60,13 +75,18 @@ internal static class CreatureAuraEnchantGame
         Table.Count();
         var aura = (Permanent)game.Alice.Zones.Library.GetCards().First();
         Assert.True(CardImplementation.IsPlayable(aura, out var refusal), refusal);
-        var opponentOnly = HasOpponentDefinition(card);
-        var words = opponentOnly ? "Enchant creature an opponent controls" : EnchantCreatureFamily.Keyword;
+        var side = Side(card);
+        var words = side is null ? EnchantCreatureFamily.Keyword : "Enchant " + side;
         Assert.Single(aura.Abilities.OfType<KeywordAbility>(), ability => ability.Keyword == words);
         game.Services.Zones.MoveCard(aura, ZoneType.Library, ZoneType.Hand);
         var creatures = game.Players.Select(seat => (Permanent)game.Place(seat, StaticBonusLinesInAGameTests.Host)).ToArray();
-        var host = creatures[^1];
-        var legalHosts = opponentOnly ? creatures.Skip(1).ToArray() : creatures;
+        var legalHosts = side switch
+        {
+            "creature you control" => [creatures[0]],
+            "creature an opponent controls" => creatures[1..],
+            _ => creatures,
+        };
+        var host = legalHosts[^1];
         game.Place(game.Bob, "Forest");
         KeywordLines.Give(game, game.Alice, KeywordLines.Mana(card.ManaCost));
         if (PrintedLines.Of(card).Any(line => line.Text == "Flash"))
@@ -90,7 +110,7 @@ internal static class CreatureAuraEnchantGame
         Assert.Same(host, attachedOnEntry);
         Assert.Same(host, aura.AttachedTo);
 
-        if (opponentOnly) host.ChangeController(game.Alice);
+        if (side is not null) host.ChangeController(host.Controller == game.Alice ? game.Bob : game.Alice);
         else ScenarioKit.Leave(game, host, ZoneType.Exile);
         game.CheckStateBasedActions();
         Assert.Equal(ZoneType.Graveyard, aura.Zone);

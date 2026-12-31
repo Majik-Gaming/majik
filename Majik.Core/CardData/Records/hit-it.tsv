@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hit It!	hash	a73a255d73fbf3c3	
+Hit It!	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Enchantment
+Hit It!	1	family:static-bonus(creatures-you-control haste)	Creatures you control have haste.
+Hit It!	2	family:triggered(watched-event;When ~ enters^ reveal the top five cards of your library. Put a land card from among them onto the battlefield tapped and the rest into your graveyard.)	When this enchantment enters, reveal the top five cards of your library. Put a land card from among them onto the battlefield tapped and the rest into your graveyard.

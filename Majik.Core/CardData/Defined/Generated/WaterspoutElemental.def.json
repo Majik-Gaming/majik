@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "WaterspoutElemental", "name": "Waterspout Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{U}"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Each", "filter": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "NotTheSource"
+            ]}
+          }}}},
+          {"effect": {"$type": "SkipTurns", "count": 1}, "join": "And"}
+        ]},
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Waterspout Elemental"}
+      }
+    ]
+  }]}
+}

@@ -12,6 +12,7 @@ using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Services;
+using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -412,7 +413,7 @@ public sealed class CharacteristicManaPaymentTests
         game.Place(game.Alice, "Shivan Dragon");
         game.Place(game.Alice, "Forest");
         var gate = game.Place(game.Alice, new Artifact("Mana gate", ""));
-        var filter = ObjectFilter.Suspected;
+        var filter = ObjectFilter.For(PlayerRef.DefendingPlayer, ObjectFilter.YouControl);
         if (nested) filter = ObjectFilter.Is(CardType.Creature) & filter;
         var ability = new ManaAbility(gate, game.Alice, ManaCost.Parse("B"), ManaRead.Controls(gate, filter));
         gate.AddAbility(ability);
@@ -953,7 +954,7 @@ public sealed class CharacteristicManaPaymentTests
         game.Place(game.Alice, "Forest");
         game.AddMana(game.Alice, "C");
         var source = game.Place(game.Alice, new Artifact("Priced mana gate", ""));
-        var filter = ObjectFilter.Is(CardType.Creature) & (supported ? ObjectFilter.YouControl : ObjectFilter.Suspected);
+        var filter = ObjectFilter.Is(CardType.Creature) & (supported ? ObjectFilter.YouControl : ObjectFilter.For(PlayerRef.DefendingPlayer, ObjectFilter.YouControl));
         var ability = new ManaAbility(source, game.Alice, ManaCost.Parse("B"), ManaRead.Controls(source, filter),
             ManaAbilityCosts.PayMana(ManaCost.Parse("1")));
         source.AddAbility(ability);

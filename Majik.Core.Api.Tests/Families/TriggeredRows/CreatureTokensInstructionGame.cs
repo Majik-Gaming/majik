@@ -16,6 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// and keywords written out beside its wording, and "you" alone gets one.</summary>
 internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 {
+    private const string OptionalController = "its controller may ";
     private const string TappedBatch = "create that many tapped 2/2 black Zombie creature tokens";
     private const string AttachThen = "create a 1/1 white Soldier creature token, then attach this Equipment to it";
     private const string AttachAnd = "create a 2/2 colorless Robot artifact creature token and attach this Equipment to it";
@@ -83,6 +84,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words.StartsWith(OptionalController, StringComparison.Ordinal))
+            for (var i = 0; i < 2; i++) game.Script(you).QueueYesNo(true);
         if (words == DeathTokenBatchInAGameTests.SpiritWords
             && (head is "Whenever you cast a historic spell" or "Whenever you cast a legendary spell"
                 || WatchedDepartureEventGame.WatchesReturnsToHand(head)))
@@ -120,6 +123,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words.StartsWith(OptionalController, StringComparison.Ordinal)) words = words[OptionalController.Length..];
         if (words.StartsWith("you may create ", StringComparison.Ordinal)) words = words["you may ".Length..];
         var multiplier = TokenAndCounterMultiplier(you);
         if (words is AttachThen or AttachAnd or PaidBearer)

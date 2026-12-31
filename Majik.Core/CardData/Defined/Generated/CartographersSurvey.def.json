@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "CartographersSurvey", "name": "Cartographer's Survey",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 7, "keep": 2, "remainder": "RandomBottom",
+      "destination": "Battlefield", "entry": "Tapped", "fromAmong": true,
+      "kind": {"$type": "Type", "value": "Land"},
+      "separateRemainder": true, "take": "Capped"
+    }}
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wrathful Red Dragon	hash	10715c725d6fe7bd	
+Wrathful Red Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Dragon 5/5
+Wrathful Red Dragon	1	family:combat-keyword(flying)	Flying
+Wrathful Red Dragon	2	family:triggered(watched-event;Whenever a Dragon you control is dealt damage^ it deals that much damage to any target that isn't a Dragon.)	Whenever a Dragon you control is dealt damage, it deals that much damage to any target that isn't a Dragon.

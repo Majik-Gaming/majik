@@ -1,0 +1,5 @@
+card	line	proved by	text
+Binding Agony	hash	1b66a4f892b3b6f8	
+Binding Agony	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Binding Agony	1	WatchedDamagePrintedGames.EachPrintedDamageLinePlaysAtTwoAndFourSeats, family:enchant-creature(creature)	Enchant creature
+Binding Agony	2	family:triggered(watched-event;Whenever enchanted creature is dealt damage^ ~ deals that much damage to that creature's controller.)	Whenever enchanted creature is dealt damage, this Aura deals that much damage to that creature's controller.

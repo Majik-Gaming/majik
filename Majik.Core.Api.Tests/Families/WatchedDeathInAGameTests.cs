@@ -59,6 +59,26 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             Assert.True(await runner.Kills(reading, mutation), mutation.Parameters);
     }
 
+    [Theory]
+    [InlineData("suspect enchanted creature")]
+    [InlineData(UpToGoadInstructionGame.PlayerGroup)]
+    [InlineData("tap up to one target creature and goad it")]
+    [InlineData("put a +1/+1 counter on target creature and goad it")]
+    [InlineData("goad target creature an opponent controls")]
+    [InlineData("investigate for each goaded creature you control")]
+    public async Task DesignationReadingsDistinguishTheirOwnEvents(string instruction)
+    {
+        var readings = PoolReadings().Where(reading =>
+            reading.Parameters.Contains("^ " + instruction, StringComparison.Ordinal)).ToArray();
+        Assert.NotEmpty(readings);
+        foreach (var reading in readings)
+        {
+            await EveryReadingTriggersOnTheDeathsItsWordsName(reading);
+            using var game = Table.New(deck: ScenarioKit.Library);
+            await PlayEntryOrAttackWithReplacements(game, reading);
+        }
+    }
+
     public static TheoryData<LineReading> DeclaredAttackReadings()
     {
         var data = new TheoryData<LineReading>();
@@ -362,6 +382,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             Assert.Equal(0, game.Services.Triggers.PendingCount);
             return;
         }
+        if (TriggeredLineFamily.Frame(reading) is { When: TriggerDef.WatchedDamage } damage)
+        {
+            await WatchedDamagePrintedGames.PlayFrame(game, reading, damage, damage, sourceLeaves: false, prevented: true);
+            return;
+        }
         var product = ProductLine(reading);
         if (product is not { Event: SelfLeavesEventGame })
             await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
@@ -410,6 +435,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (TriggeredLineFamily.Frame(printed) is { When: TriggerDef.WatchedDamage } damage)
+            return WatchedDamagePrintedGames.PlayFrame(game, printed, damage, frame, sourceLeaves, prevented: doubled);
         var watchedLine = TriggeredLineProof.Line(printed);
         if (TriggeredLineFamily.Frame(printed) is { } declared && DeclaredAttackReadingGame.Plays(declared))
         {
@@ -466,9 +493,16 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         }
         if (ProductLine(printed) is { } product)
         {
-            var fixture = product.Head is SelfBecomesTargetEventGame.Enchanted or SelfBecomesTargetEventGame.EnchantedSpell
+            var auraEntry = product.Event is SelfEntryEventGame && product.Event.HostedHeads.Contains(product.Head);
+            var fixture = auraEntry || product.Head is SelfBecomesTargetEventGame.Enchanted or SelfBecomesTargetEventGame.EnchantedSpell
+                || product.Head.StartsWith("Whenever enchanted creature deals ", StringComparison.Ordinal)
+                || product.Head == WatchedCombatDamageEventGame.EnchantedPlayer
                 ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
-                    .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+                    .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(
+                        product.Head == WatchedCombatDamageEventGame.EnchantedPlayer
+                            ? EnchantCreatureFamily.Host.Player : EnchantCreatureFamily.Host.Creature))
+                : product.Head.StartsWith("Whenever equipped creature deals ", StringComparison.Ordinal)
+                    ? CardDefinition.Artifact("Fixture Source", "").WithSubtype(CardSubtype.Equipment)
                 : printed.Self == "this land" ? CardDefinition.Land("Fixture Source")
                     : product.ControlCondition == YouControlConditionGame.ExactlyOneCreature
                         ? CardDefinition.Enchantment("Fixture Source", "")
@@ -589,12 +623,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private sealed record ProductReading(TriggerEventGame Event, TriggerInstructionGame Instruction,
         string Head, string Words, bool Tapped, bool Limited, string? ControlCondition, string? DamageCondition);
 
-    internal static async Task<bool?> AskedWithSelfDamage(CardEntity card, string line)
+    internal static async Task<bool?> AskedAfterDamage(CardEntity card, string line)
     {
-        if (!line.Contains(" is dealt damage, you may ", StringComparison.Ordinal)
+        if ((!line.Contains(" is dealt damage, you may ", StringComparison.Ordinal)
+               && !line.Contains(" deals ", StringComparison.Ordinal))
             || NamedCardFactory.DeclaredDefinitionOf(card.Name) is null
             || new TriggeredLineFamily().Read(card, line) is not { } reading
-            || ProductLine(reading) is not { Event: DamageReceivedSelfEventGame } product)
+            || ProductLine(reading) is not { Event: DamageReceivedSelfEventGame or WatchedCombatDamageEventGame
+                or AttachedCombatDamageEventGame or AttachedDamageEventGame } product)
             return null;
 
         using var game = Table.New(deck: ScenarioKit.Library);
@@ -602,7 +638,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var lines = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card.Name);
         if (lines.FirstOrDefault(item => item.Reading == reading) is not { } selected) return null;
         TriggeredLineProofTests.IsolatePrintedTrigger(game, selected, lines);
-        await PlayProductLine(game, table.You, table.Put(card.Name), product);
+        var source = CreatureAuraEnchantGame.PlaceSource(game, table, card.Name);
+        await PlayProductLine(game, table.You, source, product);
         return game.Script(table.You).YesNoAsked.Count > 0;
     }
 
@@ -634,7 +671,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     && frame.When is (TriggerDef.EntersSelf
                         or TriggerDef.YourStep { Step: StepStateType.End or StepStateType.PostCombatMain }))
                 damageCondition = condition;
-            if (controlCondition is not null || damageCondition is not null)
+            if (frame.If is ConditionDef.SourceSuspected) words = words[(comma + 2)..];
+            else if (controlCondition is not null || damageCondition is not null)
                 words = words[(comma + 2)..];
         }
         const string died = "if " + CreatureDied + ", ";
@@ -645,19 +683,25 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         }
         var returnToHand = frame is { Effect: EffectDef.ReturnSelfToOwnersHand, When:
             TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers } or TriggerDef.SpellCast { SaysWhen: true } };
-        if (controlCondition is null && damageCondition is null && !returnToHand
+        var instruction = words.TrimEnd('.');
+        if (!KeywordActionGame.Designation(instruction) && !JoinedInstructionGame.Designation(instruction)
+            && instruction != UpToGoadInstructionGame.PlayerGroup && controlCondition is null && damageCondition is null && !returnToHand
             && frame.When is not TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers }
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null }
-                or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep
+                or TriggerDef.DamageReceivedSelf or TriggerDef.WatchedDamage or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep
                 or TriggerDef.CastOrAttacksSelf or TriggerDef.ActionCompleted or TriggerDef.DungeonCompleted)
             && !(frame.Effect.EventAmountNeeds != TriggerOffer.None
                 && (frame.When is TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf or TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
+            && on is not (WatchedCombatDamageRow or GroupCombatDamageRow or AttachedCombatDamageRow or AttachedDamageRow)
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
                 or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd })
             && !(frame.When is TriggerDef.AttacksSelf or TriggerDef.CombatDamageSelf && frame.Effect is EffectDef.ExileTopForPlay)
+            && !(frame.When is TriggerDef.CombatDamageSelf && words.TrimEnd('.') == DestroyTargetInstructionGame.DamagedPlayersArtifact)
+            && frame is not { When: TriggerDef.YourCreatureSubtypeHitsAPlayer,
+                Effect: EffectDef.RevealTopAndPlace { Then: not null } }
             && words.TrimEnd('.') != JoinedInstructionGame.InitiativeAndTreasure
             && (frame.Effect switch
             {
@@ -671,6 +715,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             TriggerDef.DamageReceivedSelf or TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf =>
                 "Whenever this creature " + frame.When.Words,
             TriggerDef.AttacksOrBlocksSelf { SaysWhen: false } => "Whenever this creature attacks or blocks",
+            TriggerDef.EntersSelf when reading.Self == "this Aura" => line[..at].Replace("~", "this Aura", StringComparison.Ordinal),
             _ => line[..at].Replace("~", "this creature", StringComparison.Ordinal),
         };
         if (frame.Word is { } word && head.StartsWith(word + " — ", StringComparison.Ordinal))
@@ -753,13 +798,16 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         Action<int> Observe(bool allowDeparture)
         {
             var leaves = sourceLeaves && allowDeparture;
+            // CR 608.2h: when the Aura leaves, the firing still knows its last host.
+            var lastHost = leaves && words == "suspect enchanted creature"
+                ? then.WatchFor(on, game, you, source, head, words) : null;
             var losesGraveyardCondition = leaves && on.SourceStartsIn == ZoneType.Graveyard;
             if (losesGraveyardCondition)
                 game.Services.Zones.MoveCard(source, ZoneType.Graveyard, ZoneType.Exile);
             else if (leaves && !tapped && on is not (WatchedEntryEventGame or WatchedDepartureEventGame)
                 && source.IsPresentOnBattlefield)
                 game.Leave(source, ZoneType.Exile);
-            var check = then.WatchFor(on, game, you, source, head, words);
+            var check = lastHost ?? then.WatchFor(on, game, you, source, head, words);
             return losesGraveyardCondition || leaves && !tapped && then is SourcePumpInstructionGame
                 ? _ => check(0) : check;
         }
@@ -859,7 +907,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var subtypes = subtypeWords
             .Select(word => Enum.TryParse<CardSubtype>(word, out var type) ? type : (CardSubtype?)null)
             .OfType<CardSubtype>().ToArray();
-        if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
+        if (words.Own is KinshipEffectGame)
+            definition.WithSubtype(CardSubtype.Elf);
+        else if (subtypes.Length > 0)
+            definition.WithSubtypes(subtypes);
         // Give the source the counted subtype so "other" excludes a permanent the inclusive count would see.
         if (words.Boost?.CreatureSubtype is { } countedSubtype && !subtypes.Contains(countedSubtype))
             definition.WithSubtype(countedSubtype);
@@ -959,6 +1010,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     await BlockChangePrintedGame.PlayCard(game, at, card, line);
                     continue;
                 }
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { When: TriggerDef.WatchedDamage } damage)
+                {
+                    await WatchedDamagePrintedGames.PlayDeclared(game, card, damage, line);
+                    continue;
+                }
                 if (WatchedAttachmentPrintedGame.Knows(line))
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
@@ -1004,6 +1060,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         var aura = AttachedCombatRestrictionInAGameTests.PlaceAura(game, at, card, host, textRoute: false);
                         await PlayProductLine(game, at.You, aura, product);
                     }
+                    else if (product.Head == WatchedCombatDamageEventGame.EnchantedPlayer)
+                    {
+                        var player = InstructionGame.Opponent(game, at.You);
+                        game.Script(at.Owner).QueueChoice(_ => [player]);
+                        var aura = (Permanent)await game.EnterAsync(at.Owner, card);
+                        Assert.Same(player, aura.Enchanted);
+                        if (at.Owner != at.You) aura.ChangeController(at.You);
+                        await PlayProductLine(game, at.You, aura, product);
+                    }
                     else if (EmbeddedCardRepository.Shared.GetByName(card)?.TypeLine?.Contains("Aura", StringComparison.Ordinal) == true)
                     {
                         var bearer = TriggerEventGame.Creature(game, at.You);
@@ -1023,11 +1088,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
-                    var hostClause = AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText);
-                    var host = (Permanent)game.Place(at.You,
-                        hostClause is "Plains" or "Island" or "Swamp" or "Mountain" or "Forest" ? hostClause : "Grizzly Bears");
-                    var aura = AttachedCombatRestrictionInAGameTests.PlaceAura(game, at, card, host, textRoute: false);
-                    await GraveyardReturnTriggerInAGameTests.PlayAura(game, at.You, host, aura);
+                    var printed = EmbeddedCardRepository.Shared.GetByName(card)!;
+                    // An Aura for one basic land type gets such a land as its host (CR 702.5a), every other one the staged creature.
+                    var aura = AuraEnchant.Clause(printed.OracleText) is ("Plains" or "Island" or "Swamp" or "Mountain" or "Forest") and var land
+                        ? AttachedCombatRestrictionInAGameTests.PlaceAura(game, at, card, (Permanent)game.Place(at.You, land), textRoute: false)
+                        : WatchedDamagePrintedGames.StageAura(game, at, printed);
+                    await GraveyardReturnTriggerInAGameTests.PlayAura(game, at.You, Assert.IsAssignableFrom<Permanent>(aura.AttachedTo), aura);
                     continue;
                 }
                 if (line.Contains(GraveyardReturnTriggerInAGameTests.BatchedReturn, StringComparison.Ordinal))

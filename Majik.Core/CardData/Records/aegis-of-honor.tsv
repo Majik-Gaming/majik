@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aegis of Honor	hash	e93c7b0ec254eb3d	
+Aegis of Honor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment
+Aegis of Honor	1	family:simple-activation(redirect-damage;{1}: The next time an instant or sorcery spell would deal damage to you this turn%2C that spell deals that damage to its controller instead.)	{1}: The next time an instant or sorcery spell would deal damage to you this turn, that spell deals that damage to its controller instead.

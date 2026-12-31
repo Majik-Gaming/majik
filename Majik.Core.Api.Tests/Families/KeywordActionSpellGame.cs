@@ -4,6 +4,10 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Events;
+using Majik.Core.Combat;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Abilities;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -44,6 +48,16 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
                 CheckAtResolution = () => chosen.All(target => effects.HasActivationRestriction(target)),
             };
         }
+        if (words.Equals("suspect up to one target creature", StringComparison.OrdinalIgnoreCase))
+        {
+            var creature = (Permanent)Put(game, foe, "Grizzly Bears");
+            var other = (Permanent)Put(game, foe, "Grizzly Bears");
+            return new(() => $"{creature.IsSuspected}/{CombatAbilities.HasMenace(creature)}/{CombatAbilities.HasCantBlock(creature)}/{other.IsSuspected}",
+                "True/True/True/False") { Slots = [new TargetSlot([creature], [creature, other])] };
+        }
+        if (words.EndsWith("can't block this turn. Goad them", StringComparison.Ordinal)
+            || words.EndsWith("those creatures can't block", StringComparison.Ordinal))
+            return ArrangeGoad(game, casters, foe, words);
         var action = FixedKeywordWords.Read(words)!;
         var target = action.Target is null ? null
             : (Permanent)Put(game, casters[0], action.Target == "land you control" ? "Forest" : "Grizzly Bears");
@@ -58,6 +72,27 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
                 .Select(seat => Expected(action, seat)).Order()))
         {
             Chosen = target is null ? [] : [target],
+        };
+    }
+
+    private static Board ArrangeGoad(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
+    {
+        var targets = words.StartsWith("up to ", StringComparison.OrdinalIgnoreCase);
+        var creatures = (targets ? Enumerable.Repeat(foe, 4) : game.Players)
+            .Select(seat => (Permanent)Put(game, seat, "Grizzly Bears")).ToArray();
+        var selected = targets ? creatures.Take(3).ToArray() : [];
+        string View(bool expected) => string.Join("|", creatures.Select((creature, index) =>
+        {
+            var goaders = expected
+                ? casters.Distinct().Where(seat => targets ? index < 3 : seat != creature.Controller).Select(seat => seat.Id).Order().ToArray()
+                : (game.Game.GoaderIdsInTurnOrder(creature) ?? []).Order().ToArray();
+            var banned = expected ? goaders.Length > 0 : game.Services.Effects.HasRestriction(creature, CombatRestriction.CannotBlock);
+            return $"{string.Join(",", goaders)}:{banned}";
+        }));
+        return new(() => View(false), View(true))
+        {
+            Slots = targets ? [new TargetSlot(selected, creatures)] : null,
+            CheckAtResolution = () => View(false) == View(true),
         };
     }
 
@@ -96,7 +131,9 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
         var board = Arrange(game, resolves, foe, words);
         var family = InstructionSpellInAGameTests.Family;
         if (counter is not null && family.Read(card, counter) is null)
-            return board with { Chosen = [CounterSpellGame.Offer(game, casters[0], foe, counter.Text)!] };
+            return board.Slots is not { } slots
+                ? board with { Chosen = [CounterSpellGame.Offer(game, casters[0], foe, counter.Text)!] }
+                : board with { Slots = [new TargetSlot([CounterSpellGame.Offer(game, casters[0], foe, counter.Text)!], null), .. slots] };
         var stat = new TargetCreatureGetsFamily();
         if (printed.Any(line => stat.Read(card, line) is not null))
             return board with { Chosen = [Put(game, foe, "Grizzly Bears")] };
@@ -123,10 +160,14 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
         var card = game.Place(you, name, ZoneType.Hand);
+        var suspect = PrintedLines.Of(row).Any(line => line.Text.StartsWith("Suspect ", StringComparison.Ordinal));
+        var creature = suspect ? (Permanent)Put(game, foe, "Hill Giant") : null;
         var words = PrintedLines.Of(row).Select(line => FixedKeywordWords.Read(line.Text.TrimEnd('.')))
-            .OfType<FixedKeywordWords>().Single();
-        words.Arrange(game, you);
-        var actions = Observe(game, words, subject: null);
+            .OfType<FixedKeywordWords>().SingleOrDefault();
+        words?.Arrange(game, you);
+        Func<IEnumerable<string>> actions = creature is not null
+            ? () => creature.IsSuspected ? ["suspected"] : []
+            : Observe(game, words!, subject: null);
         await Cast();
         await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);
         await game.ResolveAsync();
@@ -135,13 +176,13 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(card, ZoneType.Graveyard, ZoneType.Hand, you);
         await Cast();
         await game.ResolveAsync();
-        Assert.Equal(Expected(words, you), Assert.Single(actions()));
+        Assert.Equal(suspect ? "suspected" : Expected(words!, you), Assert.Single(actions()));
 
         async Task Cast()
         {
             var target = CounterSpellGame.Offer(game, you, foe, counter.Text)!;
             game.AddMana(you, KeywordLines.Mana(row.ManaCost));
-            Assert.True(await game.CastAsync(you, card, target));
+            Assert.True(await game.CastAsync(you, card, creature is null ? [target] : [target, creature]));
         }
     }
 }

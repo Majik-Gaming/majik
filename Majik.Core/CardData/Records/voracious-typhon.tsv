@@ -1,0 +1,5 @@
+card	line	proved by	text
+Voracious Typhon	hash	4be0b15c7a938aa3	
+Voracious Typhon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Snake Beast 4/4
+Voracious Typhon	1	family:escape-keyword({5}{G}{G};4)	Escape—{5}{G}{G}, Exile four other cards from your graveyard.
+Voracious Typhon	2	family:escaped-entry-counters(three +1/+1 counters)	This creature escapes with three +1/+1 counters on it.

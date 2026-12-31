@@ -5,6 +5,9 @@ using Majik.Core.Services;
 
 namespace Majik.Core.Definitions;
 
+/// <summary>Which player the printed instruction names from a damage event (CR 120.7, 608.2h).</summary>
+public enum EventPlayerWording { ThatPlayer, DamageSourceController, DamageSpellController }
+
 /// <summary>The recipients of a draw: a target, an event's player, or a group (CR 115.1, 121.2c, 603.2).
 /// Resolution reads the named players in turn order and skips players who have left the game (CR 800.4a).</summary>
 public abstract partial record Drawers : IDefinitionData
@@ -32,12 +35,13 @@ public abstract partial record Drawers : IDefinitionData
     }
 
     /// <summary>"That player": the player supplied by the event (CR 603.2), who does not need to be targeted (CR 115.1).</summary>
-    public sealed record TriggeringPlayer : Drawers
+    public sealed record TriggeringPlayer(EventPlayerWording Wording = EventPlayerWording.ThatPlayer) : Drawers
     {
         private protected override IEnumerable<Player> Named(EffectContext context, IReadOnlyList<Player> seats) =>
             context.Resolution.TriggeringPlayer is { } player ? [player] : [];
 
-        internal override string SourceIn(DefinitionSourceWriter writer) => "new Drawers.TriggeringPlayer()";
+        internal override string SourceIn(DefinitionSourceWriter writer) => Wording == EventPlayerWording.ThatPlayer
+            ? "new Drawers.TriggeringPlayer()" : $"new Drawers.TriggeringPlayer(EventPlayerWording.{Wording})";
     }
 
     /// <summary>The defender identified by the attack that fired the ability (CR 508.5, 113.7a).</summary>

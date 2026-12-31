@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "DwarvenLandslide", "name": "Dwarven Landslide",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{2}{R}, Sacrifice a land"}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }],
+      "kicked": {
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+          {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 1}}, "join": "Sentence"}
+        ]},
+        "targets": [
+          {
+            "description": "target land",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+          },
+          {
+            "description": "another target land",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+            "rules": {"distinctFromRequest": 0}
+          }
+        ]
+      }
+    }
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thornbite Staff	hash	9aa755baa43d45c9	
+Thornbite Staff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Kindred Artifact — Shaman Equipment
+Thornbite Staff	1	family:static-grant(Equipped creature;;;{2}%2C {T}: This creature deals 1 damage to any target" and "Whenever a creature dies%2C untap this creature.)	Equipped creature has "{2}, {T}: This creature deals 1 damage to any target" and "Whenever a creature dies, untap this creature."
+Thornbite Staff	2	family:triggered(watched-event;Whenever a Shaman creature enters^ you may attach ~ to it.)	Whenever a Shaman creature enters, you may attach this Equipment to it.
+Thornbite Staff	3	family:equip({4})	Equip {4}

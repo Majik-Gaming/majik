@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mirrorwood Treefolk	hash	71e136d1308faf5d	
+Mirrorwood Treefolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Treefolk 2/4
+Mirrorwood Treefolk	1	family:simple-activation(redirect-damage;{2}{R}{W}: The next time damage would be dealt to this creature this turn%2C that damage is dealt to any target instead.)	{2}{R}{W}: The next time damage would be dealt to this creature this turn, that damage is dealt to any target instead.

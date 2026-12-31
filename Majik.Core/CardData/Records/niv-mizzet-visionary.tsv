@@ -1,0 +1,6 @@
+card	line	proved by	text
+Niv-Mizzet, Visionary	hash	38d161fc523eaf0c	
+Niv-Mizzet, Visionary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{R} Legendary Creature — Dragon Wizard 5/5
+Niv-Mizzet, Visionary	1	family:combat-keyword(flying)	Flying
+Niv-Mizzet, Visionary	2	family:no-maximum-hand-size(you)	You have no maximum hand size.
+Niv-Mizzet, Visionary	3	family:triggered(watched-event;Whenever a source you control deals noncombat damage to an opponent^ you draw that many cards.)	Whenever a source you control deals noncombat damage to an opponent, you draw that many cards.

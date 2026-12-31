@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scandalmonger	hash	fa161702a5d199d2	
+Scandalmonger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Boar Monger 3/3
+Scandalmonger	1	family:simple-activation(players-discard;{2}: Target player discards a card. Any player may activate this ability but only as a sorcery.)	{2}: Target player discards a card. Any player may activate this ability but only as a sorcery.

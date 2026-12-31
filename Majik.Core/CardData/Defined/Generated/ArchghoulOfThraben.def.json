@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ArchghoulOfThraben", "name": "Archghoul of Thraben",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Cleric"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "HasCardSubtype", "subtype": "Zombie"},
+        "to": "Dies", "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "LookAndTakeToHand", "count": 1,
+        "what": {"$type": "Subtype", "value": "Zombie"},
+        "mayMoveSingleRest": true, "singleRest": "ToGraveyard", "thatCardOnMiss": true
+      }
+    }]
+  }]}
+}

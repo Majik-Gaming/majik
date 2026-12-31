@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "JetRebelLeader", "name": "Jet, Rebel Leader",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Rebel", "Ally"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "Jet"},
+      "effect": {"$type": "LookAssignments", "count": 5, "keep": 1, "remainder": "RandomBottom",
+        "destination": "Battlefield", "entry": "Attacking", "fromAmong": true,
+        "kind": {"$type": "Type", "value": "Creature"},
+        "maximumManaValue": 3, "separateRemainder": true, "take": "Optional", "upTo": true
+      }
+    }]
+  }]}
+}

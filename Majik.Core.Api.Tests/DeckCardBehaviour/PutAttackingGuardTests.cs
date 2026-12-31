@@ -8,6 +8,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -60,6 +61,7 @@ public sealed class PutAttackingGuardTests
         "Goldlust Triad",
         "Hanweir Garrison",
         "Hero of Bladehold",
+        "Jet, Rebel Leader",
         "Kaito, Bane of Nightmares",
         "Kari Zev, Skyship Raider",
         "Minion of the Mighty",
@@ -104,7 +106,8 @@ public sealed class PutAttackingGuardTests
         var tests = Source("Majik.Core.Api.Tests", "DeckCardBehaviour", "PutAttackingInAGameTests.cs")
             + Source("Majik.Core.Api.Tests", "NinjutsuCardsInAGameTests.cs")
             + Source("Majik.Core.Api.Tests", "Families", "GoldlustTriadInAGameTests.cs")
-            + Source("Majik.Core.Api.Tests", "Families", "AttackingHandEntryInAGameTests.cs");
+            + Source("Majik.Core.Api.Tests", "Families", "AttackingHandEntryInAGameTests.cs")
+            + Source("Majik.Core.Api.Tests", "Families", "TopBattlefieldInAGameTests.cs");
         ProvenInAGame.Where(n => !tests.Contains($"\"{n}\"", StringComparison.Ordinal))
             .Should().BeEmpty("each is played in an attacking-entry, ninjutsu, or myriad game proof");
     }
@@ -115,7 +118,8 @@ public sealed class PutAttackingGuardTests
         && FamilyRegistry.Reader<TriggeredKeywordFamily>().LinesOf(card).Any(line => line.Parameters == Myriad.Keyword);
 
     private static bool HasProvedAttackingBatch(string card) =>
-        NamedCardFactory.DefinitionOf(card) is { } definition && HasProvedAttackingBatch(definition);
+        NamedCardFactory.DefinitionOf(card) is { } definition
+        && (HasProvedAttackingBatch(definition) || HasProvedQuotedAttackingBatch(card, definition));
 
     private static bool HasProvedAttackingBatch(CardDefinition definition) =>
         definition.Faces.Any(face => face.Abilities
@@ -124,6 +128,15 @@ public sealed class PutAttackingGuardTests
             frame.Effect is EffectDef.CreateCreatureTokens { TappedAndAttacking: true }
                 or EffectDef.MayPay { Then: EffectDef.CreateCreatureTokens { TappedAndAttacking: true } }
             && TriggeredLineFamily.ProofOf(frame) is not null));
+
+    private static bool HasProvedQuotedAttackingBatch(string card, CardDefinition definition) =>
+        definition.Faces.Any(face => face.Abilities.OfType<AbilityDef.Static>().Any(grant =>
+            grant.Effect.Affects is AttachedToSelector
+            && grant.Effect.Parts.OfType<LayerPart.Abilities>().Any(part =>
+                part.Change is AbilityChange.AddAbilities added
+                && added.Added.OfType<TriggeredAbilityDef>().Any(QuotedLiveGrantGames.PlaysAttackingBatch))))
+        && StaticGrantLinesInAGameTests.Family.LinesOf(card).Any(line =>
+            StaticGrantFamily.Parse(line.Parameters) is { } parts && QuotedLiveGrantGames.Plays(parts));
 
     [Fact]
     public void ADecodedBatchThatEntersWithoutAttackingLosesItsAttackingProof()

@@ -94,8 +94,13 @@ public sealed class TargetedDamageActivationProof : WholeLineProof<TargetedDamag
         }
         else yield return With(Amount("3"));
         yield return With("{1}, " + line);
-        var restriction = line.IndexOf(" Activate only ", StringComparison.Ordinal);
-        yield return With(restriction < 0 ? line + " Activate only as a sorcery." : line[..restriction]);
+        if (line.Contains(SharedActivationTiming.Rider, StringComparison.Ordinal))
+            foreach (var changed in SharedActivationTiming.Mutations(line)) yield return With(changed);
+        else
+        {
+            var restriction = line.IndexOf(" Activate only ", StringComparison.Ordinal);
+            yield return With(restriction < 0 ? line + " Activate only as a sorcery." : line[..restriction]);
+        }
         var other = printed.Words == "any target" ? "target creature" : "any target";
         yield return With(line.Replace(" to " + printed.Words, " to " + other, StringComparison.Ordinal),
             other == "any target" ? TargetedDamageActivationFamily.AnyTargetPartition

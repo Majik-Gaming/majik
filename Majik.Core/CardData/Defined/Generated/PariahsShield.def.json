@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PariahsShield", "name": "Pariah's Shield",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "StaticDamageRedirectionDef",
+        "damage": {"from": {"kind": "Any"}, "to": {"kind": "You"}},
+        "destination": {"kind": "Attached"}
+      },
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

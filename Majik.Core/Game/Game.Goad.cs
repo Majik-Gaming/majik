@@ -189,7 +189,7 @@ public sealed partial class Game
 
     private void CollectStaticGoads(DefinedStaticEffect source)
     {
-        if (!Services.Effects.IsInForce(source) || source.Anchor.Controller is not { } controller) return;
+        if (!Services.Effects.IsInForce(source) || source.Anchor.Controller is not { HasLost: false } controller) return;
         var index = GoadSeatIndex(controller);
         if (index < 0) return;
         var bit = 1u << index;

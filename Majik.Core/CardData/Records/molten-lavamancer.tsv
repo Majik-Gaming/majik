@@ -1,0 +1,5 @@
+card	line	proved by	text
+Molten Lavamancer	hash	f2ad8bcd5564859b	
+Molten Lavamancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental Warlock Villain 2/3
+Molten Lavamancer	1	family:prowess(prowess)	Prowess
+Molten Lavamancer	2	family:triggered(watched-event;Whenever a source you control deals noncombat damage to one or more of your opponents during your turn^ you create a 1/1 red Elemental creature token. This ability triggers only once each turn.)	Whenever a source you control deals noncombat damage to one or more of your opponents during your turn, you create a 1/1 red Elemental creature token. This ability triggers only once each turn.

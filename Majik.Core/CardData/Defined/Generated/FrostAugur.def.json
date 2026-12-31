@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FrostAugur", "name": "Frost Augur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "supertypes": ["Snow"],
+      "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{S}"}, "TapSelf"],
+      "effect": {"$type": "LookAndTakeToHand", "count": 1, "what": {"$type": "Supertype", "value": "Snow"}}
+    }]
+  }]}
+}

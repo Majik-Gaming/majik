@@ -61,7 +61,7 @@ namespace Majik.Core.CardData.Factories;
 ///         (CR 701.21 — short library is fine).</item>
 ///       <item>Prompts the caster's agent once for "you may put a creature
 ///         card from among them onto the battlefield" — any creature card,
-///         no mana-value cap (unlike <see cref="CollectedCompanyFactory"/>).
+///         no mana-value cap (unlike <c>Collected Company</c>).
 ///         The agent may decline (null) per the printed "you may".</item>
 ///       <item>Moves the chosen creature Library → Battlefield, routed
 ///         through <see cref="ZoneService.MoveCard"/> when available so ETB
@@ -74,7 +74,7 @@ namespace Majik.Core.CardData.Factories;
 ///       <item>Bottoms the rest in a random order
 ///         (<see cref="GameRandom.Shuffle"/> from
 ///         <see cref="GameRandomRegistry.ForOrder"/> — deterministic when tests
-///         seed it), mirroring <see cref="CollectedCompanyFactory"/>.</item>
+///         seed it), mirroring <c>Collected Company</c>.</item>
 ///     </list>
 ///
 /// ## Deferred (v1 gaps)
@@ -86,12 +86,12 @@ namespace Majik.Core.CardData.Factories;
 ///   one-shot resolution; same posture as the rest of the put-onto-battlefield
 ///   family that lacks a true enters-with replacement hook.
 /// - <b>Reveal event</b>: the peek does not publish a per-card reveal event.
-///   Same gap as <see cref="CollectedCompanyFactory"/> /
+///   Same gap as <c>Collected Company</c> /
 ///   <c>Ancient Stirrings</c>.
 ///
 /// ## References
 ///
-/// - <see cref="CollectedCompanyFactory"/> — the peek-top-N /
+/// - <c>Collected Company</c> — the peek-top-N /
 ///   put-creatures-onto-battlefield / bottom-rest-randomly body this
 ///   directly cribs (single pick, no mv cap, +counters tweak).
 /// - <see cref="AgadeemsAwakeningFactory"/> — companion ZNR MDFC spell
@@ -180,7 +180,7 @@ public static class TurntimberSymbiosisFactory
     /// put a creature card" decision. When null, asks through the
     /// resolution's decisions (<c>ResolutionContext.Decisions</c>); when nobody answers either,
     /// picks the first eligible creature (deterministic pre-agent posture,
-    /// matching <see cref="CollectedCompanyFactory"/>).</param>
+    /// matching <c>Collected Company</c>).</param>
     public static async ValueTask ResolveAsync(
         Player caster,
         ResolutionContext ctx,

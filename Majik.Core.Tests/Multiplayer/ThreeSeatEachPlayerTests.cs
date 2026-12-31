@@ -200,6 +200,37 @@ public class ThreeSeatEachPlayerTests
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
+    [ThreeSeatCase("Ifh-Bíff Efreet", 2, Each, "G", true, true)]
+    [ThreeSeatCase("Squallmonger", 1, Each, "2", true, false)]
+    [ThreeSeatCase("Warmonger", 1, Each, "2", false, false)]
+    [ThreeSeatCase("Warmonger", 1, Each, "2", false, true)]
+    public async Task SharedDamageReachesEverySeatAndKeepsItsSource(string name, string mana, bool hitsFlying, bool sourceLeaves)
+    {
+        using var scope = _game.Game.EnterScope();
+        var source = (Permanent)_game.Place(Alice, name);
+        var flying = (Permanent)_game.Place(Bob, "Serra Angel");
+        var ground = (Permanent)_game.Place(Carol, "Grizzly Bears");
+        _game.AddMana(Carol, mana);
+        _game.SetTurn(Carol);
+
+        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        Assert.True(await _game.ActivateAsync(Carol, ability));
+        Assert.Same(Carol, Assert.Single(_game.Services.Stack.GetAll()).Controller);
+        var damage = _game.Record<DamageDealtEvent>();
+        source.ChangeController(Bob);
+        if (sourceLeaves) _game.Leave(source, ZoneType.Graveyard);
+        await _game.ResolveAsync();
+
+        EveryoneIsAt(19);
+        Assert.Equal(hitsFlying ? (1, 0) : (0, 1), (flying.MarkedDamage, ground.MarkedDamage));
+        var hit = Assert.Single(damage, hit => hit.TargetPlayer == Carol);
+        // CR 113.7a, 608.2h: the permanent deals the damage, even when it leaves.
+        Assert.Same(source, hit.SourceCard);
+        Assert.Same(Bob, hit.DealingController);
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [ThreeSeatCase("Borrowing the East Wind", 1, Each, "1GG", true)]
     [ThreeSeatCase("Rolling Earthquake", 1, Each, "1R", false)]
     public async Task HorsemanshipDamageReachesEverySeatAndThePrintedCreatures(string spell, string mana, bool hitsRiders)

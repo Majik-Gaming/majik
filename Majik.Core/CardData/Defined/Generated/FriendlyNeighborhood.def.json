@@ -1,0 +1,47 @@
+{
+  "version": 1, "classKey": "FriendlyNeighborhood", "name": "Friendly Neighborhood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+          "colors": ["Green", "White"], "subtypes": ["Human", "Citizen"], "keywords": []
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+          "effect": {"$type": "WhereX",
+            "amount": {"$type": "Scaled",
+              "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+                "$type": "ZoneSelector",
+                "filter": {"$type": "And", "operands": [
+                  {"$type": "HasCardType", "type": "Creature"},
+                  "ControlledByYou"
+                ]}
+              }}},
+              "multiplier": 1
+            },
+            "then": {"$type": "ModifyPt",
+              "who": {"$type": "Target", "slot": 0},
+              "power": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+              "toughness": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+              "duration": "UntilEndOfTurnDuration"
+            },
+            "amountPlacement": "AfterInstruction"
+          },
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "timing": {"window": "Sorcery", "limit": "None"}
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GuiltyConscience", "name": "Guilty Conscience",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {
+            "kind": "Permanent",
+            "what": {"$type": "HasCardType", "type": "Creature"},
+            "host": {"attachment": "Enchanted"}
+          },
+          "to": {"kind": "Any"},
+          "frequency": "Dealer"
+        },
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"},
+          "recipient": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "printedSource": "this Aura"
+        }
+      }
+    ]
+  }]}
+}

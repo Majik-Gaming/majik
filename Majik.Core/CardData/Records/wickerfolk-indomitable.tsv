@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wickerfolk Indomitable	hash	13c3bcaa27bfd855	
+Wickerfolk Indomitable	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Artifact Creature — Scarecrow 4/3
+Wickerfolk Indomitable	1	family:priced-graveyard-cast(You may cast this card from your graveyard by paying 2 life and sacrificing an artifact or creature in addition to paying its other costs.)	You may cast this card from your graveyard by paying 2 life and sacrificing an artifact or creature in addition to paying its other costs.

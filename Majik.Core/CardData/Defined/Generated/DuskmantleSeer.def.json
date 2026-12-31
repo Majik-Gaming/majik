@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "DuskmantleSeer", "name": "Duskmantle Seer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Wizard"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "RevealTopBatch",
+          "then": {"$type": "LoseLife", "who": "EachPlayer",
+            "amount": {"$type": "RevealedTopMaxManaValue", "forController": true}
+          },
+          "takeAfter": true
+        }
+      }
+    ]
+  }]}
+}

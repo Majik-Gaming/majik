@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Quasiduplicate", "name": "Quasiduplicate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "from": "Graveyard", "exileOnExit": true, "castKeyword": "Jump-start"
+    }],
+    "spell": {
+      "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }
+  }]}
+}

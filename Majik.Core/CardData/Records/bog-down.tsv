@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bog Down	hash	13ac4a4911a49ea0	
+Bog Down	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Bog Down	1	family:kicker-keyword(Kicker—Sacrifice two lands.)	Kicker—Sacrifice two lands.
+Bog Down	2	family:spell-instruction(kicked;target player discards two cards. If this spell was kicked%2C that player discards three cards instead)	Target player discards two cards. If this spell was kicked, that player discards three cards instead.

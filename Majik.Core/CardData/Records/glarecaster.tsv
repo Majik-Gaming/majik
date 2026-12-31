@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glarecaster	hash	0981fd67b99d8050	
+Glarecaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Bird Cleric 3/3
+Glarecaster	1	family:combat-keyword(flying)	Flying
+Glarecaster	2	family:simple-activation(redirect-damage;{5}{W}: The next time damage would be dealt to this creature and/or you this turn%2C that damage is dealt to any target instead.)	{5}{W}: The next time damage would be dealt to this creature and/or you this turn, that damage is dealt to any target instead.

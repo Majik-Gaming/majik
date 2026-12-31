@@ -73,7 +73,7 @@ internal static class LegalActionEnumerator
             {
                 case var _ when LandPlayPreference.CardIn(action) is { } land:
                     if (!SeatCardView.Of(self, land).MayKnowFace) continue;
-                    if (action is PriorityAction.PlayLand && !LandPlayPreference.Survives(land, ctx)) continue;
+                    if (action is PriorityAction.PlayLand && !LandPlayPreference.PlaysNow(land, ctx)) continue;
                     if (!LandPlayPreference.SparesCreatures(land, self)) continue;
                     // Keep one land candidate for search, with the same preference as the engine bot.
                     if (landIndex >= 0)
@@ -103,12 +103,12 @@ internal static class LegalActionEnumerator
                 // An adventure, a half or a back face: judged as the spell it announces, not as the card.
                 case PriorityAction.CastSpell cast when CastJudge.CastsAFace(cast):
                     if (!CastJudge.AsAnnounced(ctx, cast, view => BotAimsIt(cast, self, view)
-                        && !CastHold.Any(ClientBotPolicies.CastHoldList.Client, new(view, self, cast.Card, cast.AlternativeCost, cast.AdditionalCosts))
+                        && !CastHold.Any(ClientBotPolicies.CastHoldList.Client, new(view, self, cast.Card, cast.AlternativeCost, cast.AdditionalCosts, cast.ZonePermissionId))
                         && !IsEmptyCast(view, self, cast, pools ??= new()))) continue;
                     break;
                 case PriorityAction.CastSpell cast:
                     if (!CastJudge.WorthKicking(ctx, cast.Card, cast.AdditionalCosts)) continue;
-                    if (CastHold.Any(ClientBotPolicies.CastHoldList.Client, new(ctx, self, cast.Card, cast.AlternativeCost, cast.AdditionalCosts))) continue;
+                    if (CastHold.Any(ClientBotPolicies.CastHoldList.Client, new(ctx, self, cast.Card, cast.AlternativeCost, cast.AdditionalCosts, cast.ZonePermissionId))) continue;
                     if (!BotAimsIt(cast, self, ctx)) continue;
                     // Not a permanent whose entry could only return itself.
                     if (!Majik.Core.Players.Agents.EntryReturnPolicy.WorthCasting(cast.Card, self, ctx, free: false,

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CallTheSkybreaker", "name": "Call the Skybreaker",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U/R}{U/R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef",
+      "costs": [{"$type": "Discard", "count": 1, "filter": {"$type": "HasCardType", "type": "Land"}}],
+      "from": "Graveyard", "castKeyword": "Retrace"
+    }],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5,
+      "colors": ["Blue", "Red"], "subtypes": ["Elemental"], "keywords": ["Flying"]
+    }}
+  }]}
+}

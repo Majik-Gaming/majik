@@ -48,6 +48,31 @@ public sealed partial class GroupGoadInAGameTests
         Assert.Empty(game.Script(game.Alice).TargetRequestsSeen);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TauntKeepsItsOriginalGroupUntilTheCastersNextTurn(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Forest"]), bob: new(Deck: ["Forest"]));
+        var creature = Put(game, game.Bob, "Grizzly Bears");
+        game.Game.Goad(game.Alice, creature);
+        game.Game.Goad(game.Bob, creature);
+
+        await ScenarioKit.Cast(game, game.Alice, "Taunt from the Rampart", "3RW");
+        await game.ResolveAsync();
+        var late = Put(game, game.Bob, "Hill Giant");
+        Assert.True(game.Services.Effects.HasRestriction(creature, CombatRestriction.CannotBlock));
+        Assert.False(game.Services.Effects.HasRestriction(late, CombatRestriction.CannotBlock));
+        Assert.Null(game.Game.GoaderIdsInTurnOrder(late));
+        game.Services.Effects.ExpireEndOfTurn();
+        Assert.True(game.Services.Effects.HasRestriction(creature, CombatRestriction.CannotBlock));
+
+        await game.RunTurnAsync(game.Alice);
+        Assert.False(game.Services.Effects.HasRestriction(creature, CombatRestriction.CannotBlock));
+        Assert.Equal([game.Bob.Id], game.Game.GoaderIdsInTurnOrder(creature));
+    }
+
     // CR 400.7, 701.15b: the designation stays with a stolen creature even after it loses its abilities.
     [Theory]
     [InlineData(2)]

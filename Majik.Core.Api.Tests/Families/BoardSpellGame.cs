@@ -350,7 +350,7 @@ internal abstract partial class BoardSpellGame : SpellRowGame
             if (countered)
             {
                 await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);
-                if (castsAgain && countersThenRider)
+                if (castsAgain && (countersThenRider || words.Contains("by target sorcery spell is dealt to", StringComparison.Ordinal)))
                 {
                     // CR 117.4: resolve Counterspell at the top. The earlier target is still on the stack for the recast.
                     using var scope = game.Game.EnterScope();

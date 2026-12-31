@@ -11,17 +11,24 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 internal sealed class HoldRequiredCastPayment() : CastHold(135, 35)
 {
     internal override bool Holds(ref CastHoldQuestion cast) =>
-        CastWayDef.RequiredOf(cast.Card) is not null && Holds(cast.Game, cast.Card, cast.Definition, cast.Alternative, cast.Additional);
+        (CastWayDef.RequiredOf(cast.Card) is not null
+            || CastWayDef.SelectedGraveyardWay(cast.Card, cast.Alternative, cast.PermissionId) is not null)
+        && Holds(cast.Game, cast.Card, cast.Definition, cast.Alternative, cast.Additional, cast.PermissionId);
 
     internal static bool Holds(GameContext game, ICard card, SpellDefinition? definition,
-        IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional)
+        IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional, string? permissionId = null)
     {
+        var graveyard = CastWayDef.SelectedGraveyardWay(card, alternative, permissionId);
+        if (definition is null && graveyard is not null) definition = Game.Casting.CastDefinitions.OrPermanent(card, null);
         if (definition is null) return false;
+        if (GraveyardPriceValue.Holds(game, graveyard)) return true;
         if (CastJudge.OnlyReachesTheWrongSide(definition, card, game, harmOnly: true)) return true;
         var self = game.Self;
         var life = 0;
         var price = 0;
-        foreach (var cost in definition.AdditionalCostsOrEmpty)
+        var costs = definition.AdditionalCostsOrEmpty.AsEnumerable();
+        if (graveyard is not null) costs = costs.Concat(graveyard.Additions().Select(part => part.AsAdditionalCost()));
+        foreach (var cost in costs)
         {
             switch (PriceBranchValue.Payment(game, card, alternative, cost))
             {
@@ -55,11 +62,15 @@ internal sealed class HoldRequiredCastPayment() : CastHold(135, 35)
         if (life > 0)
         {
             var cast = new PriorityAction.CastSpell(card, [], AlternativeCost: alternative, AdditionalCosts: additional);
-            if (Rules.LifePayment.IsLethal(self, life + BotLifePolicy.LifePaidBy(cast)
-                + BotLifePolicy.PhyrexianLifeNeeded(cast, self, game.AllPlayers, game.ActivePlayer))) return true;
+            var total = life + BotLifePolicy.LifePaidBy(cast)
+                + BotLifePolicy.PhyrexianLifeNeeded(cast, self, game.AllPlayers, game.ActivePlayer);
+            if (Rules.LifePayment.IsLethal(self, total) || graveyard is not null
+                && SacrificeSituation.LifeOpensALethalAttack(self, game.AllPlayers, total, answered: 0)) return true;
             price += life;
         }
         if (price == 0) return false;
+        // A permanent cast again from the graveyard brings back one card, so it isn't worth two useful ones.
+        if (graveyard is not null && definition.Effect is null && price >= 2 * CreatureSacrificeActivationPolicy.PointsPerCard) return true;
 
         // The existing sacrifice judge values material sacrificed and protects a needed blocker.
         // Compare known draw and counter effects with the other material paid here.

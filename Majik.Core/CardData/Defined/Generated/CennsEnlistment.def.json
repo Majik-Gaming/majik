@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CennsEnlistment", "name": "Cenn's Enlistment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef",
+      "costs": [{"$type": "Discard", "count": 1, "filter": {"$type": "HasCardType", "type": "Land"}}],
+      "from": "Graveyard", "castKeyword": "Retrace"
+    }],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Kithkin", "Soldier"], "keywords": []
+    }}
+  }]}
+}

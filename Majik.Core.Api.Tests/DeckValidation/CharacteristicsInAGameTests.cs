@@ -200,7 +200,7 @@ public sealed partial class CharacteristicsInAGameTests
             if (WrongMana(inset) is { } wrongInset)
                 await InsetNotCastable(printed, inset, wrongInset, "the right amount of unsuitable mana");
         }
-        if (printed.Supertypes.Contains("Legendary"))
+        if (printed.IsPermanent && printed.Supertypes.Contains("Legendary"))
             await LegendRuleLeavesOne(printed);
     }
 
@@ -807,9 +807,9 @@ public sealed partial class CharacteristicsInAGameTests
 
     private static bool NeedsCombatTarget(Printed printed) =>
         NeedsBlocker(printed)
-        || NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell is
-            { Effect: EffectDef.PreventAllDamageThisTurn } shield
-            && shield.Targets.Any(target => target.Description.StartsWith("target attacking ", StringComparison.Ordinal))
+        || NeedsUnblockedTarget(printed)
+        || NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell?.Targets
+            .Any(target => target.Description.StartsWith("target attacking ", StringComparison.Ordinal)) == true
         || Repo.GetByName(printed.Name)?.OracleText is { } text
             && (!printed.IsPermanent && text.Contains("damage to target attacking or blocking creature", StringComparison.Ordinal)
                 || !printed.IsPermanent && CountDamageWords.Read(text) is
@@ -819,6 +819,10 @@ public sealed partial class CharacteristicsInAGameTests
 
     private static bool NeedsBlocker(Printed printed) => NeedsOwnBlocker(printed) || RemovalTargetWords(printed.Name) is "target blocking creature" or "target blocked creature"
         || Repo.GetByName(printed.Name)?.OracleText?.StartsWith("Target blocking creature gets ", StringComparison.Ordinal) == true;
+
+    private static bool NeedsUnblockedTarget(Printed printed) =>
+        NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell?.Targets
+            .Any(target => target.Description.StartsWith("target unblocked ", StringComparison.Ordinal)) == true;
 
     private static bool NeedsOwnBlocker(Printed printed) =>
         Repo.GetByName(printed.Name)?.OracleText?.StartsWith("Target blocking creature you control gets ", StringComparison.Ordinal) == true;
@@ -847,7 +851,7 @@ public sealed partial class CharacteristicsInAGameTests
     ];
 
     private static bool AtCastStep(LiveTable table, Printed printed) =>
-        NeedsBlocker(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareBlockers
+        NeedsBlocker(printed) || NeedsUnblockedTarget(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareBlockers
         : NeedsCombatTarget(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareAttackers : table.IsMain;
 
     private static readonly Dictionary<string, string> InTheCastersGraveyard = new(StringComparer.Ordinal)
@@ -902,9 +906,12 @@ public sealed partial class CharacteristicsInAGameTests
         // An adventurer card's row has no text of its own: its faces have it.
         var text = card is { Layout: "adventure" } ? string.Join('\n', card.Faces.Select(f => f.OracleText)) : card?.OracleText ?? "";
         var shrinksEnchantedCreature = printed.Subtypes.Contains("Aura", StringComparer.Ordinal)
-            && card is not null && PrintedLines.Of(card).Any(line =>
+            && card is not null && (PrintedLines.Of(card).Any(line =>
                 FamilyRegistry.LineFamily("static-bonus").Read(card, line) is { } bonus
-                && StaticBonusFamily.PartitionOf(bonus) == StaticBonusFamily.AttachedLowersToughness);
+                && StaticBonusFamily.PartitionOf(bonus) == StaticBonusFamily.AttachedLowersToughness)
+                || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Abilities.OfType<RuleEffects.StaticCombatRule>()
+                    .Any(rule => rule.Affects is AttachedToSelector && rule.Characteristics.Any(part =>
+                        part is LayerPart.PtModify { Delta.Toughness: Quantity.Constant { Value: < 0 } })) == true);
         var combat = NeedsCombatTarget(printed);
         // CR 704.5f. A creature whose size counts cards in a graveyard has one there; one that counts snow lands is paid
         // for with them, so no extra land changes what its price can be paid with.
@@ -914,7 +921,7 @@ public sealed partial class CharacteristicsInAGameTests
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
         var costs = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities
-            .OfType<CastWayDef>().SelectMany(way => way.Costs).ToArray() ?? [];
+            .OfType<CastWayDef>().Where(way => way.From is null).SelectMany(way => way.Costs).ToArray() ?? [];
         var material = costs.Select(RequiredCastPaymentFixture.MaterialFor)
             .OfType<RequiredCastPaymentFixture.Material>().ToArray();
         IEnumerable<string> ForPrice(ZoneType zone) => material.Where(item => item.Origin == zone)
@@ -931,6 +938,9 @@ public sealed partial class CharacteristicsInAGameTests
             ? new[] { "Memnite" }
             : text.StartsWith("Two target creatures you control ", StringComparison.Ordinal) ? ["Memnite", "Memnite"] : [];
         var devotion = DevotionPermanents(text);
+        // CR 205.4e: the price check for a legendary sorcery needs a legendary creature or planeswalker.
+        string[] requiredLegend = printed.Types.Contains("Sorcery") && printed.Supertypes.Contains("Legendary")
+            ? ["Isamaru, Hound of Konda"] : [];
         // A spell that destroys or exiles "target enchantment" has one to aim at (#5374).
         var enchantment = text.Contains("target enchantment", StringComparison.Ordinal) ? new[] { "Glorious Anthem" } : [];
         // A spell that destroys "target blue permanent" has one to aim at (#4374).
@@ -995,7 +1005,7 @@ public sealed partial class CharacteristicsInAGameTests
         var t = LiveTable.Create(
             // The table finds a split card by its first half's name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held, .. recentTarget],
-                Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
+                Battlefield: [.. lands, .. fodder, .. devotion, .. requiredLegend, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
                 Graveyard: [.. counted, .. own, .. ForPrice(ZoneType.Graveyard)]),
             new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. multicolored, .. nonartifact, .. plains, .. enchantedLand, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
         // CR 704.5f. A creature with a life-total penalty needs to enter while the caster's life is low enough.

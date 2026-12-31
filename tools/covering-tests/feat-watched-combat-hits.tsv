@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/Triggers/ObjectHitsAPlayerTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.WatchedCombatHitsInAGameTests	-	Project 363672506: singular combat hits, damage recipients and choices
+Majik.Core/CardText/Families/Triggers/YourCreaturesHitAPlayerTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.WatchedCombatHitsInAGameTests	-	CR 510.4 and 603.2c: one firing per recipient and damage step
+Majik.Core/Definitions/Frames/CombatHitRecipient.cs	Majik.Core.Tests	class	Multiplayer.WatchedCombatHitThreeSeatTests	-	CR 506.2a: attached damage and the specific defending player
+Majik.Core/CardData/Defined/Generated/StensiaMasquerade.def.json	Majik.Core.Tests	class	CardData.Factories.StensiaMasqueradeDefinitionTests	-	Project 363672506: the generated card retains the printed first-strike and combat-hit abilities

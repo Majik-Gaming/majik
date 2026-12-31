@@ -1,0 +1,6 @@
+card	line	proved by	text
+Inferno Fist	hash	02d5f17528828173	
+Inferno Fist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Inferno Fist	1	family:enchant-creature(creature you control)	Enchant creature you control
+Inferno Fist	2	family:static-bonus(enchanted +2/+0)	Enchanted creature gets +2/+0.
+Inferno Fist	3	family:targeted-damage-activation(any-target;{R}%2C Sacrifice this Aura: This Aura deals 2 damage to any target.)	{R}, Sacrifice this Aura: This Aura deals 2 damage to any target.

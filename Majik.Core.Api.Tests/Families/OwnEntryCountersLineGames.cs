@@ -76,7 +76,7 @@ public sealed class OwnEntryCountersLineGames
     }
 
     private static bool Supported(OwnEntryCountersDef frame) =>
-        (frame.Amount is QuantityDef.Fixed { Value: > 0 } or QuantityDef.X or QuantityDef.TurnCount or QuantityDef.LifeGainedThisTurn
+        (frame.Amount is QuantityDef.Fixed { Value: > 0 } or QuantityDef.X or QuantityDef.TurnCount or QuantityDef.LifeGainedThisTurn or QuantityDef.CastManaSpent.Total
             || frame.Amount.AsCounted is { Expression: Quantity.CountOf { Selector: ZoneSelector } }
             || frame.Amount is QuantityDef.Scaled
                 { Inner: QuantityDef.TurnCount or QuantityDef.CastManaSpent.Colors
@@ -92,6 +92,8 @@ public sealed class OwnEntryCountersLineGames
     {
         using var game = Table.New(deck: ["Forest"]);
         var card = game.Place(game.Alice, row.Name, ZoneType.Hand);
+        // A separate entry trigger may target a creature after the observed arrival.
+        game.Script(game.Alice).OtherTargets = request => request.LegalCandidates.Take(request.MinTargets).ToArray();
         var scales = frame.Kind == CounterType.PlusOnePlusOne && card.HasType(CardType.Creature);
         if (scales) game.Place(game.Alice, "Hardened Scales");
         var placements = new List<int>();
@@ -168,11 +170,16 @@ public sealed class OwnEntryCountersLineGames
             }
             if (!enabled)
             {
-                if (frame.Amount is QuantityDef.Scaled { Inner: QuantityDef.CastManaSpent }) cast = false;
+                if (frame.Amount is QuantityDef.CastManaSpent or QuantityDef.Scaled { Inner: QuantityDef.CastManaSpent }) cast = false;
                 return 0;
             }
             if (frame.Amount is QuantityDef.Scaled { Inner: QuantityDef.CastCount { Fact: QuantityDef.CastFact.Kicks }, Multiplier: var kicks })
                 return 2 * kicks;
+            if (frame.Amount is QuantityDef.CastManaSpent.Total)
+            {
+                x = 2;
+                return ManaCost.Parse(mana.Replace("{X}", "{2}", StringComparison.Ordinal)).TotalValue;
+            }
             if (frame.Amount is QuantityDef.Scaled { Inner: QuantityDef.CastManaSpent.Colors, Multiplier: var multiplier })
                 return multiplier * mana.Distinct().Count(c => c is 'W' or 'U' or 'B' or 'R' or 'G');
             if (frame.Amount.AsCounted is { Expression: Quantity.CountOf { Selector: ZoneSelector selection }, Each: var each })

@@ -250,6 +250,8 @@ public static class TargetEvaluator
                 });
         if (spec.Filter is StackObjectSelector stackObjects)
             return StackObjectSelector.Matches(o, stackObjects.Kinds);
+        if (spec.Filter is DamageTargetExceptSelector damage)
+            return damage.Matches(o);
         if (spec.Filter is SpellOrPermanentSelector alternatives)
             return alternatives.Matches(o, chooser);
         // CR 115.1 — the kind the phrase names. A gathered or fixed pool is the

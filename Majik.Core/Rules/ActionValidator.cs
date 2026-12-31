@@ -1,8 +1,10 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Domain.Exceptions;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -126,6 +128,19 @@ public class ActionValidator
     private static ValidationResult? CheckProposalGates(
         ICard card, Player? player, IAlternativeCost? alternative, out int minimumX)
     {
+        minimumX = 0;
+        // CR 205.4e. Check as casting begins, before costs can remove the legendary permanent.
+        if (player is not null && CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary)
+            && (CurrentCharacteristics.HasType(card, CardType.Sorcery) || CurrentCharacteristics.HasType(card, CardType.Instant))
+            && !player.Zones.Battlefield.CardsView.Any(static permanent =>
+                permanent is Permanent { IsPresentOnBattlefield: true }
+                && CurrentCharacteristics.HasSupertype(permanent, CardSupertype.Legendary)
+                && (CurrentCharacteristics.HasType(permanent, CardType.Creature)
+                    || CurrentCharacteristics.HasType(permanent, CardType.Planeswalker))))
+            return ValidationResult.Invalid(
+                $"Cannot cast {card.Name}: you must control a legendary creature or planeswalker (CR 205.4e).",
+                new RuleViolation("205.4e", "casting a legendary instant or sorcery requires a legendary creature or planeswalker"));
+
         var least = player is null ? null : CostReduction.LeastAllowedX(card, player, alternative);
         minimumX = least ?? 0;
         if (least is not null) return null;
@@ -504,9 +519,18 @@ public class ActionValidator
         if (!conditionHolds)
         {
             var sourceName = (action.Ability.Source as Cards.ICard)?.Name ?? "<unknown>";
+            var reason = (action.Ability as ActivatedAbility)?.Definition is ActivatedAbilityDef
+                { Timing: { AnyPlayerMayActivate: true } timing } ? timing.Window switch
+                {
+                    ActivationWindow.YourTurn => "Activate only during your turn",
+                    ActivationWindow.YourDrawStep => "Activate only during your draw step",
+                    ActivationWindow.AnyUpkeepStep => "Activate only during an upkeep step",
+                    _ => "Activate only if its condition is met",
+                } : "Activate only if its condition is met";
             return ValidationResult.Invalid(
-                $"{sourceName}'s ability: Activate only if its condition is met",
-                new RuleViolation("602.5b", "activate-only-if-condition"));
+                $"{sourceName}'s ability: {reason}",
+                new RuleViolation("602.5b", reason == "Activate only if its condition is met"
+                    ? "activate-only-if-condition" : "outside the printed activation window"));
         }
 
         // CR 117.1a / 307.5 — "Activate only as a sorcery" rider.

@@ -15,7 +15,12 @@ namespace Majik.Core.Players.Agents;
 public static class OptionalTopRevealPolicy
 {
     internal sealed record Offer(string Question, EffectDef.RevealTopIf Reveal)
-        : DecisionContext(DecisionReason.May, Question);
+        : DecisionContext(DecisionReason.May, Question)
+    {
+        internal bool MatchAlreadyChecked { get; init; }
+    }
+
+    internal sealed record LookAtTopOffer(string Question) : DecisionContext(DecisionReason.May, Question);
 
     internal sealed record LookOffer(DecisionReason Action, ObjectFilter Filter) : DecisionContext(Action);
 
@@ -68,6 +73,9 @@ public static class OptionalTopRevealPolicy
     {
         var library = player.Zones.Library.CardsView;
         if (library.Count == 0 || library[0] is not Card top) return false;
+        if (offer.MatchAlreadyChecked)
+            return offer.View is not { } view || BotPolicies.TopCardWorth.RevealPayoff(view, offer.Source, offer.Reveal.Then);
+
         if (SeatCardView.Of(player, top).MayKnowFace
             && !offer.Reveal.Matches(top, new LiveScope(offer.Source as Permanent, player, null)))
             return false;

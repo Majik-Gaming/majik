@@ -1,0 +1,4 @@
+card	line	proved by	text
+Druid's Deliverance	hash	dd31688b4722a2b9	
+Druid's Deliverance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Druid's Deliverance	1	family:ordered-steps-spell(prevent all combat damage that would be dealt to you this turn. Populate)	Prevent all combat damage that would be dealt to you this turn. Populate.

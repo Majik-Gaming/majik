@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cabaretti Ascendancy	hash	a2a842b2f92328e4	
+Cabaretti Ascendancy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G}{W} Enchantment
+Cabaretti Ascendancy	1	family:triggered(watched-event;At the beginning of your upkeep^ look at the top card of your library. If it's a creature or planeswalker card^ you may reveal it and put it into your hand. If you don't put the card into your hand^ you may put it on the bottom of your library.)	At the beginning of your upkeep, look at the top card of your library. If it's a creature or planeswalker card, you may reveal it and put it into your hand. If you don't put the card into your hand, you may put it on the bottom of your library.
