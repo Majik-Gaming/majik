@@ -60,6 +60,11 @@ public abstract partial record EffectDef
         internal override bool HasInstructionValue => UnlessKind is null;
         internal int EstimatedCount => IsWholeHand || ReadsAnnouncedX ? int.MaxValue : Count;
 
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
+            HasInstructionValue && worth.Recipient(Who) is { } recipient
+                ? CreatureSacrificeActivationPolicy.PointsPerCard * DiscardWorth.For(worth.Actor, recipient, EstimatedCount)
+                : 0;
+
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
             HasInstructionValue && Who is Drawers.Target && candidate is Player player
                 ? CreatureSacrificeActivationPolicy.PointsPerCard * DiscardWorth.For(game.Self, player, EstimatedCount) : null;

@@ -41,11 +41,8 @@ public abstract partial record EffectDef
 
         internal override int AttackInstructionValue(in AttackInstructionWorth worth)
         {
-            if (!MayDraw || Count is not QuantityDef.Fixed count || worth.Recipient(Who) is not { } recipient
-                || !Fx.MayChooseToDraw(recipient, count.Value)) return 0;
-
-            var value = Math.Max(0, SequenceWorth.DrawValue(recipient, count.Value));
-            return ContextOpponents.AreOpposed(worth.Actor, recipient) ? -value : value;
+            if (Count is not QuantityDef.Fixed count || worth.Recipient(Who) is not { } recipient) return 0;
+            return CombatHitValue.DrawWorth(worth.Actor, recipient, count.Value, MayDraw || worth.Optional);
         }
 
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;

@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
@@ -9,9 +10,9 @@ namespace Majik.Core.Players.Agents;
 public sealed class GroupedHitAttackValue
 {
     private readonly Player _controller;
-    private readonly List<(Permanent Source, TriggerDef When, double Value)> _rewards;
+    private readonly List<(Permanent Source, TriggeredAbilityDef Frame)> _rewards;
 
-    private GroupedHitAttackValue(Player controller, List<(Permanent, TriggerDef, double)> rewards)
+    private GroupedHitAttackValue(Player controller, List<(Permanent, TriggeredAbilityDef)> rewards)
     {
         _controller = controller;
         _rewards = rewards;
@@ -21,7 +22,7 @@ public sealed class GroupedHitAttackValue
     public static GroupedHitAttackValue? For(Player player)
     {
         if (player.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return null;
-        List<(Permanent, TriggerDef, double)>? rewards = null;
+        List<(Permanent, TriggeredAbilityDef)>? rewards = null;
         for (var i = 0; i < triggers.Count; i++)
         {
             var trigger = triggers[i];
@@ -32,8 +33,7 @@ public sealed class GroupedHitAttackValue
                 } frame || trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
                 || source.Controller != player || !trigger.IsActiveFace()
                 || !source.EffectiveAbilities.Contains(trigger)) continue;
-            var worth = frame.Effect.OpenHitReward;
-            if (worth > 0) (rewards ??= []).Add((source, frame.When, worth));
+            (rewards ??= []).Add((source, frame));
         }
         return rewards is null ? null : new(player, rewards);
     }
@@ -49,17 +49,19 @@ public sealed class GroupedHitAttackValue
         if (attackers.Length == 0) return null;
 
         BlockBoard? blocks = null;
-        foreach (var (source, when, value) in _rewards)
+        foreach (var (source, frame) in _rewards)
         {
             List<Permanent>? early = null;
             List<Permanent>? regular = null;
             var scope = new LiveScope(source, _controller, source.ActiveEffects);
             foreach (var attacker in attackers)
             {
-                var qualifies = when switch
+                var qualifies = frame.When switch
                 {
-                    TriggerDef.YourCreatureSubtypeGroupHitsAPlayer subtype => CurrentCharacteristics.HasSubtype(attacker, subtype.Subtype),
-                    TriggerDef.YourCreaturesHitAPlayer group => LiveDefinition.Matches(group.Creatures, scope, attacker),
+                    TriggerDef.YourCreatureSubtypeGroupHitsAPlayer subtype => Triggers.IsDamagedSeat(subtype.To, _controller, defender)
+                        && CurrentCharacteristics.HasSubtype(attacker, subtype.Subtype),
+                    TriggerDef.YourCreaturesHitAPlayer group => Triggers.IsDamagedSeat(group.To, _controller, defender)
+                        && LiveDefinition.Matches(group.Creatures, scope, attacker),
                     _ => false,
                 };
                 if (!qualifies) continue;
@@ -70,6 +72,11 @@ public sealed class GroupedHitAttackValue
                 if (doubleStrike || !firstStrike) (regular ??= []).Add(attacker);
             }
 
+            var first = early?[0] ?? regular?[0];
+            if (first is null) continue;
+            var value = CombatHitValue.Value(frame, _controller, _controller, first, defender, source) / 2d
+                + TokenValue(frame.Effect);
+            if (value == 0) continue;
             if (early is not null) (batches ??= []).Add(new(early, Options(), value));
             if (regular is not null) (batches ??= []).Add(new(regular, Options(), value));
         }
@@ -79,6 +86,13 @@ public sealed class GroupedHitAttackValue
             BattlefieldGroupGatherer.ControlledBy(defender).OfType<Permanent>().ToArray(),
             declaration?.Effects, taxed: null, defender: defender)).Options;
     }
+
+    private static double TokenValue(EffectDef effect) => effect switch
+    {
+        EffectDef.CreateCreatureTokens => effect.OpenHitReward,
+        EffectDef.Instructions sequence => sequence.Steps.Sum(TokenValue),
+        _ => 0,
+    };
 
     // The sum of possible slots is an upper bound on how many blocks the defender can assign to this batch.
     internal sealed class Batch

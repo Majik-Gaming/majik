@@ -290,6 +290,13 @@ public abstract partial record EffectDef
         }
 
         internal override double OpenHitReward => Steps.Sum(step => step.OpenHitReward);
+
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth)
+        {
+            var value = 0;
+            foreach (var step in Steps) value += step.AttackInstructionValue(worth);
+            return value;
+        }
         internal override bool HasInstructionValue => SequenceWorth.Supports(this);
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             SequenceWorth.Of(this, game, source, null, givesUp);

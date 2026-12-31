@@ -1,9 +1,13 @@
+using Majik.Bot;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
 using Majik.Core.Counters;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -17,6 +21,123 @@ public sealed class WatchedCombatHitsInAGameTests
 {
     private const string EdricLine =
         "Whenever a creature deals combat damage to one of your opponents, its controller may draw a card.";
+
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(false, "Edric, Spymaster of Trest")]
+    [InlineData(false, "Fynn, the Fangbearer")]
+    [InlineData(true, null)]
+    [InlineData(true, "Edric, Spymaster of Trest")]
+    [InlineData(true, "Fynn, the Fangbearer")]
+    public async Task BothBotsChumpOnlyWhenTheWatchedPoisonHitIsLethal(bool shipped, string? watcher)
+    {
+        using var game = WatchedAttackCohortInAGameTests.Seats(2);
+        if (watcher is not null) game.Place(game.Alice, watcher);
+        var fynn = watcher == "Fynn, the Fangbearer";
+        if (watcher == "Edric, Spymaster of Trest") game.Script(game.Alice).QueueYesNo(true);
+        var attacker = CombatDamageHits.Attacker(game, game.Alice, "with deathtouch");
+        var blocker = new WatchedCreatureFixtures.Creature(Power: 0, Toughness: 1).Place(game, game.Bob);
+        game.Bob.AddPoisonCounters(8);
+        game.SetAgent(game.Bob, shipped ? BotSeat.Create(game.Bob, "Midrange", seed: 7570) : new HeuristicBotAgent());
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(8, game.Bob.PoisonCounters);
+        Assert.Equal(fynn ? 20 : 19, game.Bob.LifeTotal);
+        Assert.Equal(!fynn, blocker.IsPresentOnBattlefield);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsSendTheAttackerToAPlayerThatPaysEdric(bool shipped)
+    {
+        using var game = WatchedAttackCohortInAGameTests.Seats(4);
+        ((Permanent)game.Place(game.Bob, "Edric, Spymaster of Trest")).Tap();
+        var attacker = CombatDamageHits.Attacker(game, game.Alice, "");
+        game.Bob.LoseLife(1);
+        var damage = game.Record<CombatDamageDealtEvent>();
+        var choices = game.Record<TriggeredAbilityTriggeredEvent>();
+        var draws = game.Record<CardDrawnEvent>();
+        game.SetAgent(game.Alice, shipped ? BotSeat.Create(game.Alice, "Midrange", seed: 7570) : new HeuristicBotAgent());
+
+        await game.RunTurnAsync(game.Alice);
+
+        var hit = Assert.Single(damage.Where(hit => hit.Source == attacker));
+        Assert.Contains(hit.TargetPlayer, new[] { game.Carol, game.Players[3] });
+        Assert.Single(choices.Where(record => record.Ability.Source is Permanent { Name: "Edric, Spymaster of Trest" }));
+        Assert.Contains(draws, draw => draw.Player == game.Alice && !draw.FirstOfDrawStep);
+        Assert.DoesNotContain(draws, draw => draw.Player == game.Bob);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsCastKeenSenseOnTheCreatureThatCanConnect(bool shipped)
+    {
+        using var game = WatchedAttackCohortInAGameTests.Seats(2);
+        game.Place(game.Alice, "Forest");
+        new WatchedCreatureFixtures.Creature(Power: 4, Toughness: 5, Keyword: "Defender").Place(game, game.Alice);
+        var flyer = new WatchedCreatureFixtures.Creature(Keyword: "Flying").Place(game, game.Alice);
+        flyer.ClearSummoningSickness();
+        new WatchedCreatureFixtures.Creature(Power: 4, Toughness: 5).Place(game, game.Bob);
+        var aura = (Permanent)game.Place(game.Alice, "Keen Sense", ZoneType.Hand);
+        game.SetAgent(game.Alice, shipped ? BotSeat.Create(game.Alice, "Midrange", seed: 7570) : new HeuristicBotAgent());
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Same(flyer, aura.AttachedTo);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsKeepTheAttackerHomeWhenAHitWouldDeckThem(bool shipped)
+    {
+        using var game = new TestGame(alice: new TestSeat(Deck: ["Island"]), bob: new TestSeat(Deck: ["Mountain"]));
+        var attacker = CombatDamageHits.Attacker(game, game.Alice, "");
+        ((Permanent)game.Place(game.Alice, "Goggles of Night")).AttachTo(attacker);
+        game.SetAgent(game.Alice, shipped ? BotSeat.Create(game.Alice, "Midrange", seed: 7570) : new HeuristicBotAgent());
+        var damage = game.Record<CombatDamageDealtEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Empty(game.Alice.Zones.Library.CardsView);
+        Assert.False(game.Alice.HasLost);
+        Assert.Empty(damage);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task BroodSliverLetsTheHittingSliversControllerChooseAndOwnTheToken(int seats)
+    {
+        using var game = WatchedAttackCohortInAGameTests.Seats(seats);
+        game.Place(game.Alice, "Brood Sliver");
+        var bob = game.Bob;
+        var defender = seats == 2 ? game.Alice : game.Carol;
+        var sliver = new WatchedCreatureFixtures.Creature(Type: CardSubtype.Sliver);
+        var first = sliver.Place(game, bob);
+        var second = sliver.Place(game, bob);
+        var other = CombatDamageHits.Attacker(game, bob, "");
+        first.ClearSummoningSickness();
+        second.ClearSummoningSickness();
+        game.Script(bob).QueueAttackers(new CombatPlan([new(first, defender), new(second, defender), new(other, defender)]));
+        game.Script(bob).QueueYesNo(true);
+        game.Script(bob).QueueYesNo(false);
+
+        await game.RunTurnAsync(bob);
+
+        Assert.Equal(["Create a 1/1 colorless Sliver creature token?", "Create a 1/1 colorless Sliver creature token?"],
+            game.Script(bob).YesNoAsked);
+        Assert.Empty(game.Script(game.Alice).YesNoAsked);
+        var token = Assert.Single(bob.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken));
+        Assert.Same(bob, token.Owner);
+        Assert.Contains(CardSubtype.Sliver, token.Subtypes);
+        Assert.Equal((1, 1), (token.GetEffectivePower(), token.GetEffectiveToughness()));
+        Assert.Empty(token.GetEffectiveColors());
+    }
 
     // CR 603.2c, 603.5: each creature that hits Carol gives Bob an independent choice.
     [Fact]

@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Tokens;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -14,6 +15,9 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
 {
     // More than any event game triggers.
     private const int Spares = 4;
+
+    private const string ArtifactToken = "create a token that's a copy of target artifact token you control";
+    private readonly PerGame<Artifact> _artifacts = new();
 
     internal override string Id => "token-copy";
 
@@ -56,7 +60,22 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
             }
             return;
         }
-        if (words.Contains("target creature token that entered", StringComparison.Ordinal))
+        if (words == ArtifactToken)
+        {
+            var token = (Artifact)game.Place(you, TokenFactory.CreateClue(you));
+            var foreign = game.Place(InstructionGame.Opponent(game, you), TokenFactory.CreateFood(InstructionGame.Opponent(game, you)));
+            _artifacts[game] = token;
+            var script = game.Script(you);
+            var other = script.OtherTargets;
+            script.OtherTargets = request =>
+            {
+                if (request.Description != "target artifact token you control") return other?.Invoke(request) ?? [];
+                Assert.Contains(token, request.LegalCandidates);
+                Assert.DoesNotContain(foreign, request.LegalCandidates);
+                return [token];
+            };
+        }
+        else if (words.Contains("target creature token that entered", StringComparison.Ordinal))
         {
             var original = TriggerEventGame.Creature(game, you);
             var token = Majik.Core.Tokens.TokenFactory.CreateCopies(original, you, zones: game.Services.Zones).First();
@@ -86,11 +105,11 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
                 ObjectAttackEventGame when head != ObjectAttackEventGame.Yours => InstructionGame.Opponent(game, you),
                 _ => null,
             } : null;
-        return Watch(game, you, source, words, namedController);
+        return Watch(game, you, source, words, namedController, words == ArtifactToken ? _artifacts[game] : null);
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
-        Watch(game, you, source, words, null);
+        Watch(game, you, source, words, null, words == ArtifactToken ? _artifacts[game] : null);
 
     private static Action<int> Watch(TestGame game, Player you, Permanent source, string words, Player? namedController,
         Permanent? named = null)
@@ -127,6 +146,17 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
             else
             {
                 Assert.NotEmpty(made);
+                if (named is Artifact artifact)
+                {
+                    Assert.Equal(times * each * TokenAndCounterMultiplier(you), made.Count);
+                    Assert.All(made, token =>
+                    {
+                        Assert.Equal(artifact.Name, token.Name);
+                        Assert.IsAssignableFrom<Artifact>(token);
+                        Assert.Same(you, token.Owner);
+                    });
+                    return;
+                }
                 Assert.All(made, token => Assert.Contains(token.Name, new[] { original, "Fixture Grunt" }));
                 // A copy of the source can trigger on later events (CR 707.2).
                 foreach (var creator in creators)

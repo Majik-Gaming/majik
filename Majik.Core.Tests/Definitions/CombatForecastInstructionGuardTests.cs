@@ -23,7 +23,6 @@ public sealed class CombatForecastInstructionGuardTests
         [typeof(EffectDef.LoseKeyword)] = Pump,
         [typeof(EffectDef.DoubleCounters)] = Pump,
         [typeof(EffectDef.MayPay)] = Pump,
-        [typeof(EffectDef.PutCounters)] = "On the attacker as a pump; on Slumbering Dragon and Thantis: " + OnTheWatcher,
         [typeof(EffectDef.SacrificeSource)] = OnTheWatcher,
         [typeof(EffectDef.CreateCreatureTokens)] = Later,
         [typeof(EffectDef.LibraryLook)] = Later,

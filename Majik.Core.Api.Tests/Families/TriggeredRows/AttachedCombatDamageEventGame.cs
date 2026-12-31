@@ -1,6 +1,8 @@
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -43,13 +45,25 @@ internal sealed class AttachedCombatDamageEventGame : TriggerEventGame
     }
 
     /// <summary>One attached creature and one without the attachment hit the same player: one trigger (CR 603.2).</summary>
-    internal static Task Hit(TestGame game, Player you, Permanent source, Func<Action<int>> watch, object? defender = null)
+    internal static async Task Hit(TestGame game, Player you, Permanent source, Func<Action<int>> watch,
+        object? defender = null, bool noncombatAlsoTriggers = false)
     {
         var host = CombatDamageHits.Attacker(game, you, "", power: 5);
-        var other = Creature(game, you);
-        host.ClearSummoningSickness();
-        other.ClearSummoningSickness();
         source.AttachTo(host);
-        return CombatDamageHits.Attack(game, you, [host, other], 1, watch, defender);
+        var foe = InstructionGame.Opponent(game, you);
+        using (game.Game.EnterScope())
+            Assert.Equal(5, DamageFunnel.Deal(foe, 5, host, events: game.Services.EventBus));
+        if (noncombatAlsoTriggers)
+        {
+            var check = watch();
+            await game.ResolveAsync();
+            check(1);
+            return;
+        }
+
+        Assert.DoesNotContain(game.Services.Triggers.WaitingOrDelayed, trigger => trigger.Source == source);
+        var other = Creature(game, you);
+        other.ClearSummoningSickness();
+        await CombatDamageHits.Attack(game, you, [host, other], 1, watch, defender);
     }
 }

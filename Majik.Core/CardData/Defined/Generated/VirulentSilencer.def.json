@@ -11,7 +11,7 @@
         {"$type": "HasCardType", "type": "Artifact"},
         {"$type": "Not", "a": "IsAToken"}
       ]}},
-      "effect": "CombatHitPoison"
+      "effect": {"$type": "PutCounters", "who": "TriggeringPlayer", "counter": {"name": "Poison"}, "count": 2}
     }]
   }]}
 }

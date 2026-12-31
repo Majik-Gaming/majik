@@ -14,18 +14,27 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>CR 122.1. Put counters on the permanent selected by this instruction.</summary>
+    /// <summary>CR 122.1. Put counters on the permanent or player selected by this instruction.</summary>
     public sealed record PutCounters(Affected Who, CounterType Counter, int Count, bool IsSupport = false) : EffectDef
     {
         internal override EffectDef? AtJoinedTarget(int slot) =>
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
 
-        internal override int AttackInstructionValue(in Players.Agents.AttackInstructionWorth worth) =>
-            Who is Affected.TriggeringPermanent && Counter == CounterType.PlusOnePlusOne
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth)
+        {
+            if (Who is Affected.TriggeringPlayer && Counter == CounterType.Poison && worth.NamedPlayer is { } player)
+            {
+                if (player.Replacements?.Prohibits(new PlayerCounterAddIntent(player, CounterType.Poison, Count)
+                    { PutBy = worth.Controller, ByEffect = true }) == true) return 0;
+                var value = player.PoisonCounters + Count >= Players.Player.LethalPoisonCounters ? SacrificeGain.Win : Count * 2;
+                return CardData.ContextOpponents.AreOpposed(worth.Actor, player) ? value : -value;
+            }
+            return Who is Affected.TriggeringPermanent && Counter == CounterType.PlusOnePlusOne
                 && worth.AttackerController is { } recipient
-                ? Count * Players.Agents.CreatureSacrificeActivationPolicy.CounterBonus
+                ? Count * CreatureSacrificeActivationPolicy.CounterBonus
                     * (CardData.ContextOpponents.AreOpposed(worth.Actor, recipient) ? -1 : 1)
                 : 0;
+        }
 
         internal override int? ChangedTargetSlot => Who is Affected.Target target ? target.Slot : null;
 
@@ -86,8 +95,17 @@ public abstract partial record EffectDef
             return new PutCountersEffectFamily().Render(this, session);
         }
 
-        internal long Apply(EffectContext context, bool countOnCreatures = false) =>
-            CountersService.AddTogether(Who.Resolve(context), Counter, Count, context.Controller, countOnCreatures);
+        internal long Apply(EffectContext context, bool countOnCreatures = false)
+        {
+            var recipients = Who.Resolve(context);
+            if (Counter == CounterType.Poison && Who is Affected.TriggeringPlayer)
+            {
+                foreach (var player in recipients.OfType<Players.Player>())
+                    player.AddPoisonCounters(Count, context.Controller);
+                return 0;
+            }
+            return CountersService.AddTogether(recipients, Counter, Count, context.Controller, countOnCreatures);
+        }
 
         internal override ValueTask Resolve(EffectContext context)
         {

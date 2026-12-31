@@ -64,7 +64,7 @@ internal static class CombatSearch
 
     internal static (CombatPlan plan, double score) FindBestAttackPlan(
         Player self, Player opp, IReadOnlyList<Permanent> eligible,
-        ArchetypeWeights weights, int workBudget, out int damageWorth,
+        ArchetypeWeights weights, int workBudget, out double triggerReward,
         IBotDecisionSink? sink = null, bool accompanied = false, IReadOnlySet<ICard>? committedReturns = null,
         WatchedCombatForecast? watched = null, int? lifeRemaining = null)
     {
@@ -97,12 +97,10 @@ internal static class CombatSearch
         var oppBlockers = opp.Zones.Battlefield.GetCards().Creatures()
             .Where(c => !c.IsTapped).ToList();
         Dictionary<Permanent, double>? openHitRewards = null;
-        Dictionary<Permanent, int>? damageRewards = null;
         foreach (var attacker in usable)
         {
-            var worth = AttackRewardPolicy.OnOpenHit(attacker, opp, out var damage);
-            if (worth > 0) (openHitRewards ??= []).Add(attacker, worth);
-            if (damage > 0) (damageRewards ??= []).Add(attacker, damage);
+            var worth = AttackRewardPolicy.OnOpenHit(attacker, opp);
+            if (worth != 0) (openHitRewards ??= []).Add(attacker, worth);
         }
         var groupedHits = GroupedHitAttackValue.For(self)?.Against(opp, usable);
         var speedHits = Majik.Core.Players.Agents.BotPolicies.SpeedChoices.CanAdvance(self)
@@ -160,15 +158,27 @@ internal static class CombatSearch
             usedDeep = true;
         }
 
-        damageWorth = 0;
-        if (damageRewards is not null)
-            foreach (var declaration in best.Attackers)
-                damageWorth += damageRewards.GetValueOrDefault(declaration.Attacker);
-        if (watched is not null)
+        triggerReward = groupedHits is null ? 0 : groupedHits.Score(best.Attackers.Select(attack => attack.Attacker).ToArray());
+        if (openHitRewards is not null || watched is not null)
             foreach (var attack in best.Attackers)
-                damageWorth += watched.ForAttack(attack.Attacker, opp).DefenderPressure;
+                triggerReward += (openHitRewards?.GetValueOrDefault(attack.Attacker) ?? 0)
+                    + (watched?.ForAttack(attack.Attacker, opp).DefenderPressure ?? 0);
         EmitDecision(self, opp, best, bestScore, scored, oppBlockers, usedDeep, sink);
         return (best, bestScore);
+    }
+
+    internal static (int Points, int Poison) WatchedBlockCost(Player defender, IReadOnlyList<Permanent> attackers,
+        BlockPlan blocks, IReadOnlySet<Permanent>? lifeAttackers)
+    {
+        var points = 0;
+        var poison = 0;
+        BlockCombatEval.ProjectDamage(blocks, attackers, lifeAttackers, (attacker, damage) =>
+        {
+            var cost = CombatHitBlockValue.For(defender, attacker, damage);
+            points += cost.Points;
+            poison += cost.Poison;
+        }, defendingPlayer: defender);
+        return (points, poison);
     }
 
     private static List<Permanent> TopRewardingAttackers(List<Permanent> usable,

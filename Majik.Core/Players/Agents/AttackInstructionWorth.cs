@@ -5,7 +5,7 @@ namespace Majik.Core.Players.Agents;
 
 /// <summary>The publicly known recipients of a speculative watched-attack instruction.</summary>
 internal readonly record struct AttackInstructionWorth(
-    Player Actor, Player Controller, Player? AttackerController, Player? Defender, Player? NamedPlayer)
+    Player Actor, Player Controller, Player? AttackerController, Player? Defender, Player? NamedPlayer, bool Optional = false)
 {
     internal int ForController(int value) => ContextOpponents.AreOpposed(Actor, Controller) ? -value : value;
 

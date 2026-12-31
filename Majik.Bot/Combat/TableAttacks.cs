@@ -79,14 +79,14 @@ internal static class TableAttacks
                 var opponent = open[i].Opponent;
                 var (plan, score) = CombatSearch.FindBestAttackPlan(
                     self, opponent, free.Where(a => MayAttack(a, opponent)).ToList(), weights, workBudget,
-                    out var damageWorth, accompanied: declared.Count > 0, committedReturns: committedReturns,
+                    out var triggerReward, accompanied: declared.Count > 0, committedReturns: committedReturns,
                     watched: watched, lifeRemaining: life);
                 if (plan.Attackers.Count == 0) continue;
                 var reward = rewards?.GetValueOrDefault(opponent) ?? 0;
                 if (opponent == initiative)
                     reward += Majik.Core.Players.Agents.BotPolicies.DungeonChoices.InitiativeReward(opponent, plan.Attackers);
-                // Weight the direct fight by its defender. The hit trigger already prices each extra recipient.
-                var value = (score - damageWorth) * open[i].Score / top + damageWorth + reward;
+                // Weight combat by its defender. Trigger rewards already account for who receives them.
+                var value = (score - triggerReward) * open[i].Score / top + triggerReward + reward;
                 if (best is null || value > best.Value.Value) best = (i, plan, value);
             }
 

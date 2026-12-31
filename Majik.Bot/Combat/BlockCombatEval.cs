@@ -107,7 +107,7 @@ internal static class BlockCombatEval
         IReadOnlyList<Permanent> attackers,
         int defenderLife,
         ArchetypeWeights weights,
-        IReadOnlySet<Permanent>? lifeAttackers = null)
+        IReadOnlySet<Permanent>? lifeAttackers = null, Player? defender = null)
     {
         if (candidates.Count == 0)
             return BlockPlan.None;
@@ -117,12 +117,13 @@ internal static class BlockCombatEval
             || candidates.Any(plan => plan.Blockers.Count > 1
                 && plan.Blockers.Select(d => d.Blocker).Distinct().Count() < plan.Blockers.Count);
         var statics = attackers.FirstOrDefault()?.Controller is { } active ? StaticCombatPolicy.For(active) : null;
+        var watched = defender is not null && CombatHitValue.CanMatter(defender) ? defender : null;
         var best = candidates[0];
-        var bestScore = ScorePlan(best, attackers, defenderLife, weights, damageSteps, lifeAttackers, statics);
+        var bestScore = ScorePlan(best, attackers, defenderLife, weights, damageSteps, lifeAttackers, statics, watched);
 
         for (int i = 1; i < candidates.Count; i++)
         {
-            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, damageSteps, lifeAttackers, statics);
+            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, damageSteps, lifeAttackers, statics, watched);
             if (score > bestScore)
             {
                 bestScore = score;
@@ -165,7 +166,7 @@ internal static class BlockCombatEval
         ArchetypeWeights weights,
         bool damageSteps,
         IReadOnlySet<Permanent>? lifeAttackers,
-        StaticCombatPolicy? statics)
+        StaticCombatPolicy? statics, Player? defender)
     {
         var (through, attackersLost, blockersLost) = damageSteps || statics is not null
             ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities, combat: statics?.After(allAttackers, plan))
@@ -173,9 +174,14 @@ internal static class BlockCombatEval
         if (through >= defenderLife) return double.MinValue;
         var totalAttackPower = ((damageSteps || statics is not null) && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
             .Sum(a => a.CombatDamagePower());
+        var (hitPoints, poison) = defender is null ? default
+            : CombatSearch.WatchedBlockCost(defender, allAttackers, plan, lifeAttackers);
+        if (defender is not null && poison > 0 && defender.PoisonCounters + poison >= Player.LethalPoisonCounters)
+            return double.MinValue;
         var threatScale = Math.Clamp((double)totalAttackPower / defenderLife, 0, 5);
         return weights.LifeDelta * (totalAttackPower - through) * threatScale
-             + weights.BoardPower * (attackersLost - blockersLost);
+             + weights.BoardPower * (attackersLost - blockersLost)
+             - hitPoints / (double)CreatureSacrificeActivationPolicy.PointsPerCard;
     }
 
     private static bool HasCombatTriggers(BlockPlan plan)

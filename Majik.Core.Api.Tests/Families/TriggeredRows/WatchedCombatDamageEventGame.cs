@@ -75,6 +75,8 @@ internal sealed class WatchedCombatDamageEventGame : TriggerEventGame
             : head.Contains("Goblin or Orc", StringComparison.Ordinal) ? CardSubtype.Orc : body.Type;
         var second = Place(body with { Power = toYou ? 1 : 3, Type = secondType });
         var attackers = new List<Permanent> { first, second };
+        if (head == Abomination)
+            attackers.Add(CombatDamageHits.Attacker(game, attacker, ""));
         foreach (var (creature, fits) in fixtures.Skip(1))
             if (!fits) attackers.Add(Place(creature));
         Permanent Place(WatchedCreatureFixtures.Creature creature)

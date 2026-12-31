@@ -1053,6 +1053,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (targets.Count == 0)
             return Task.FromResult(CombatPlan.None);
         var watched = AttackRewardPolicy.WatchDeclaration(ctx.Self);
+        var hitWatchers = CombatHitValue.CanMatter(ctx.Self);
         var defender = AttackRewardPolicy.ByDefender(ctx, ctx.Self, request) is { } rewards
             ? targets.MaxBy(r => r.Score + rewards.GetValueOrDefault(r.Opponent)).Opponent
             : targets[0].Opponent;
@@ -1138,7 +1139,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         // CR 510.3a: the last opponent loses before any damage trigger can resolve.
-        var winsBeforeDamageTriggers = reach && DamageEventCombatRisk.CanMatter(ctx.Self)
+        var winsBeforeDamageTriggers = reach && (hitWatchers || DamageEventCombatRisk.CanMatter(ctx.Self))
             && DamageEventCombatRisk.WinsThroughBlocks(ctx.Self, defender, eligibleAttackers
                 .Where(attacker => !holdBack.Contains(attacker) && AimOf(attacker) == defender), defenderCreatures);
         List<Permanent> sent = [];
@@ -1147,6 +1148,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         foreach (var atk in eligibleAttackers)
         {
             if (holdBack.Contains(atk)) continue;
+            if (hitWatchers && !winsBeforeDamageTriggers && AimOf(atk) is Player recipient
+                && AttackRewardPolicy.OnOpenHit(atk, recipient) <= -SacrificeGain.Win / 2) continue;
             if (!reach && watched?.ForAttack(atk, AimOf(atk)) is { InstructionValue: < 0 } risk
                 && CombatDamageAssignment.EstimateUnblockedDamage(atk) + risk.DefenderPressure + risk.InstructionValue <= 0)
                 continue;
@@ -1174,7 +1177,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         {
             foreach (var land in animatedLandAttackers)
             {
-                attacks.Add(new AttackerDeclaration(land, AimOf(land)));
+                var aim = AimOf(land);
+                if (hitWatchers && !winsBeforeDamageTriggers && aim is Player recipient
+                    && AttackRewardPolicy.OnOpenHit(land, recipient) <= -SacrificeGain.Win / 2) continue;
+                attacks.Add(new AttackerDeclaration(land, aim));
             }
         }
 
@@ -1277,10 +1283,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // the most dangerous creatures. Trample, lifelink and assignment size
         // weighted into the threat score; ties broken by mana value
         // (proxy for "what the spend is").
-        var sorted = attackers
-            .OrderByDescending(a => ThreatScore(a))
-            .ThenByDescending(a => Cmc(a))
-            .ToList();
+        var watchedHits = CombatHitValue.CanMatter(ctx.Self) ? WatchedHits(ctx, attackers) : null;
+        var incomingPoison = watchedHits?.Values.Sum(hit => hit.Poison) ?? 0;
+        var sorted = watchedHits is null ? attackers.OrderByDescending(ThreatScore).ThenByDescending(Cmc).ToList()
+            : RankWatchedAttackers(attackers, watchedHits);
 
         var incomingDamage = attackers.Sum(a => a.CombatDamagePower());
         var lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
@@ -1294,7 +1300,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             var atkMenace = Majik.Core.Combat.CombatAbilities.HasMenace(atk)
                 || Majik.Core.Combat.CombatDeclarationRules.MinBlockers(atk) > 1;
             // What its death gives back is no reason to let a lethal attack through.
-            var wantsItDead = lethalIncoming || WorthKilling(atk);
+            var hit = watchedHits?.GetValueOrDefault(atk) ?? default;
+            var lethalHit = hit.Poison > 0 && incomingPoison + ctx.Self.PoisonCounters >= Player.LethalPoisonCounters;
+            var wantsItDead = lethalIncoming || lethalHit || WorthKilling(atk);
 
             // CR 509.1b — only creatures that may legally block this attacker
             // (flying and reach, protection, "can't be blocked" effects, …).
@@ -1335,12 +1343,14 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             {
                 assignments.Add(new BlockerDeclaration(dtBlocker!, atk));
                 available.Remove(dtBlocker!);
+                if (!atkTrample) incomingPoison -= hit.Poison;
                 continue;
             }
             if (safeKill != null && !atkMenace)
             {
                 assignments.Add(new BlockerDeclaration(safeKill, atk));
                 available.Remove(safeKill);
+                if (!atkTrample) incomingPoison -= hit.Poison;
                 continue;
             }
 
@@ -1354,6 +1364,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             {
                 assignments.Add(new BlockerDeclaration(trade, atk));
                 available.Remove(trade);
+                if (!atkTrample) incomingPoison -= hit.Poison;
                 continue;
             }
 
@@ -1378,6 +1389,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 else
                 {
                     incomingDamage -= atk.CombatDamagePower();
+                    incomingPoison -= hit.Poison;
                 }
                 lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
                 continue;
@@ -1392,20 +1404,22 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             {
                 assignments.Add(new BlockerDeclaration(safe, atk));
                 available.Remove(safe);
+                if (!atkTrample) incomingPoison -= hit.Poison;
                 continue;
             }
 
-            // 6. Chump — blocker dies, attacker lives. Only when otherwise
-            //    lethal this combat step.
-            if (lethalIncoming && !atkMenace)
+            // 6. Chump if taking the hit would lose or its trigger costs more than the blocker.
+            if ((lethalIncoming || lethalHit || hit.Points > CreatureSacrificeActivationPolicy.PointsPerCard) && !atkMenace)
             {
-                var chump = able
-                    .OrderBy(CombatLoss)
-                    .FirstOrDefault();
+                var chump = lethalIncoming ? able.OrderBy(CombatLoss).FirstOrDefault()
+                    : WatchedChump(able, atk, atkTrample, lethalHit, hit.Points);
                 if (chump != null)
                 {
                     assignments.Add(new BlockerDeclaration(chump, atk));
                     available.Remove(chump);
+                    if (hit.Poison > 0 && (!atkTrample
+                        || BlockKeywordForecast.BlockerToughness(chump, atk) >= CombatDamageAssignment.EstimateUnblockedDamage(atk)))
+                        incomingPoison -= hit.Poison;
                     incomingDamage -= atkTrample ? Math.Max(0, atk.CombatDamagePower() - chump.GetEffectiveToughness()) : atk.CombatDamagePower();
                     lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
                     continue;
@@ -1415,6 +1429,22 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         return new BlockPlan(assignments);
     }
+
+    private static Permanent? WatchedChump(List<Permanent> able, Permanent attacker, bool trample, bool lethal, int points) =>
+        able.Where(blocker => (!trample
+                || BlockKeywordForecast.BlockerToughness(blocker, attacker) >= CombatDamageAssignment.EstimateUnblockedDamage(attacker))
+            && (lethal || points > CreatureSacrificeActivationPolicy.PointsPerCard + CombatLoss(blocker)))
+            .MinBy(CombatLoss);
+
+    private static Dictionary<Permanent, CombatHitBlockValue.Cost> WatchedHits(GameContext ctx, List<Permanent> attackers) =>
+        attackers.ToDictionary(attacker => attacker, attacker => ctx.Combat?.DefenderOf(attacker) is Permanent
+            ? default : CombatHitBlockValue.Unblocked(ctx.Self, attacker));
+
+    private static List<Permanent> RankWatchedAttackers(List<Permanent> attackers,
+        Dictionary<Permanent, CombatHitBlockValue.Cost> hits) => attackers
+            .OrderByDescending(attacker => hits[attacker].Poison)
+            .ThenByDescending(attacker => ThreatScore(attacker) + hits[attacker].Points)
+            .ThenByDescending(Cmc).ToList();
 
     // ----- combat-block helpers -----
 

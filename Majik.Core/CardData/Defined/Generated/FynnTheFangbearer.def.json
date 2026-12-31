@@ -12,7 +12,10 @@
           {"$type": "HasCardType", "type": "Creature"},
           {"$type": "WithKeyword", "keyword": "deathtouch"}
         ]}},
-        "effect": "CombatHitPoison"
+        "effect": {"$type": "PutCounters", "who": "TriggeringPlayer",
+          "counter": {"name": "Poison"},
+          "count": 2
+        }
       }
     ]
   }]}

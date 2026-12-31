@@ -51,7 +51,7 @@ public class TriggerManager
 
     private static bool ForCombatForecast(TriggeredAbility ability) =>
         ability.Definition is { FunctionsIn: ZoneType.Battlefield } frame
-        && (frame.Targets.Count == 0 || frame.HasLiveAttackReturn)
+        && (frame.Targets.Count == 0 || frame.HasLiveAttackReturn || CombatHitValue.IncludesOptional(frame))
         && (!frame.Optional && ability.OptionalPrompt is null
             || frame.When.CombatForecast?.IncludesOptional(frame.Effect) == true
             || CombatHitValue.IncludesOptional(frame))

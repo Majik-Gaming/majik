@@ -1,4 +1,6 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -121,6 +123,11 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (JoinedInstructionObservation.Read(words) is { ChecksCounterThreshold: true })
+        {
+            using var scope = game.Game.EnterScope();
+            source.Counters.Add(CounterType.Quest, 2);
+        }
         if (words == InitiativeAndTreasure)
         {
             DungeonGameBoard.Arrange(game);
@@ -173,6 +180,9 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
+        if (JoinedInstructionObservation.Read(words) is { WatchesOrderedHitSteps: true } joined
+            && !Wordings.ContainsKey(words) && !Steps.ContainsKey(words) && words != CounterThenDraw)
+            return ObserveJoined(game, you, source, joined);
         if (words != HitCounter + " and " + Blood) return Watch(game, you, source, words);
         var counter = new SourceCountersInstructionGame().WatchFor(at, game, you, source, head, HitCounter);
         var blood = new PredefinedTokensInstructionGame().Watch(game, you, source, Blood);
@@ -334,6 +344,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
                 pump(times);
             };
         }
+        if (!Wordings.ContainsKey(words) && JoinedInstructionObservation.Read(words) is { WatchesOrderedHitSteps: true } joined)
+            return ObserveJoined(game, you, source, joined);
         var (draws, yours, theirs) = Wordings[words];
         var hands = game.Players.Select(seat => (seat, seat.Zones.Hand.GetCards().Count())).ToArray();
         var lives = Life(game, seat => seat == you ? yours : theirs);
@@ -343,6 +355,17 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             lives(times);
             DestroyTargetInstructionGame.Destroyed(_victims[game], _victims[game].Length == 0 ? 0 : times);
         };
+    }
+
+    private static Action<int> ObserveJoined(TestGame game, Player you, Permanent source, JoinedInstructionObservation joined)
+    {
+        var dealers = joined.DestroysDealer
+            ? game.Services.Stack.GetAll().OfType<TriggeredAbility>().Reverse()
+                .Where(firing => firing.Source == source).Select(firing => firing.TriggeringObject?.Card)
+                .OfType<Permanent>().ToArray()
+            : null;
+        var multiplier = TokenAndCounterMultiplier(you);
+        return joined.WatchFirings(game, you, source, target: null, multiplier, multiplier, dealers);
     }
 
     private static Action<int> WatchSteps(TestGame game, Player you, Change change, int capturedDraws = 0)

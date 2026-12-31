@@ -12,7 +12,10 @@
           {"$type": "HasCardType", "type": "Creature"},
           {"$type": "WithKeyword", "keyword": "Toxic"}
         ]}},
-        "effect": {"$type": "CombatHitPoison", "additional": true}
+        "effect": {"$type": "PutCounters", "who": "TriggeringPlayer",
+          "counter": {"name": "Poison"},
+          "count": 1
+        }
       },
       {"$type": "ActivatedAbilityDef",
         "costs": [{"$type": "Mana", "cost": "{1}{B}{G}"}],
