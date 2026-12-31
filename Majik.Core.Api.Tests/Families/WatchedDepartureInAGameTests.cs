@@ -140,6 +140,26 @@ public sealed class WatchedDepartureInAGameTests
         (game.Alice.LifeTotal, Hand(game.Alice)).Should().Be((21, hand));
     }
 
+    [Fact]
+    public async Task ARegeneratedCreatureNeitherLeavesNorDies()
+    {
+        using var game = Seats();
+        Watcher(game, game.Alice, "Whenever a creature leaves the battlefield, you gain 1 life.");
+        Watcher(game, game.Alice, "Whenever a creature dies, draw a card.");
+        var creature = Put(game, game.Bob);
+        creature.AddRegenerationShield();
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "1BB");
+        (await game.CastAsync(game.Alice, murder, creature)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        creature.Zone.Should().Be(ZoneType.Battlefield, "CR 701.19a");
+        creature.IsTapped.Should().BeTrue();
+        game.Alice.LifeTotal.Should().Be(20);
+        Hand(game.Alice).Should().Be(0);
+    }
+
     // CR 111.7, 603.10a: a token leaves and is asked what it was, whatever zone it goes to.
     [Theory]
     [InlineData(ZoneType.Graveyard)]
