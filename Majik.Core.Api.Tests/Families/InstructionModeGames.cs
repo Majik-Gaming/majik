@@ -107,6 +107,25 @@ public sealed class InstructionModeGames
         Assert.Equal(before + (allUnavailable ? 0 : 2), game.Alice.LifeTotal);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DreamshackleGeistCanLeaveBothModesUnchosen(int seats)
+    {
+        var extra = seats == 4 ? new TestSeat() : null;
+        using var game = new TestGame(carol: extra, dave: extra);
+        game.Place(game.Alice, "Dreamshackle Geist");
+        var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var entries = game.Record<StackObjectAddedEvent>();
+        game.Script(game.Alice).QueueModes();
+
+        await game.BeginStepAsync(StepStateType.BeginningOfCombat);
+
+        Assert.Empty(entries);
+        Assert.False(target.IsTapped);
+        Assert.Empty(game.Script(game.Alice).TargetRequestsSeen);
+    }
+
     [Fact]
     public async Task AChosenTargetThatLeavesDoesNotFallThroughToAnotherMode()
     {

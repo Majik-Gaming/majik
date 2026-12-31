@@ -28,7 +28,7 @@ internal static class ModalInstructionCardGame
             var occurrence = TriggerEventGame.All.FirstOrDefault(witness => witness.Id == row!.Id);
             Assert.True(occurrence is not null, $"No game for event {row!.Id}.");
             var head = line.Parts[0].Text.Split(", choose ", StringSplitOptions.None)[0];
-            Assert.True(modal is { Min: 1, Max: 1 } && frame.If is null, $"No combined-mode or condition game for {name}.");
+            Assert.True(modal is { Min: 0 or 1, Max: 1 } && frame.If is null, $"No combined-mode or condition game for {name}.");
             for (var index = 0; index < modal.Modes.Count; index++)
             {
                 var mode = modal.Modes[index];
@@ -47,12 +47,16 @@ internal static class ModalInstructionCardGame
                     var words = SliceInfo.Lower(mode.Text.TrimEnd('.'));
                     observer.ArrangeFor(occurrence, game, you, source, head, words);
                     var offeredMode = true;
-                    for (var i = 0; i < 16; i++) game.Script(you).QueueMode(options =>
+                    int Choose(IReadOnlyList<string> options)
                     {
                         var answer = Array.IndexOf(options.ToArray(), mode.Text);
                         offeredMode &= answer >= 0;
                         return Math.Max(0, answer);
-                    });
+                    }
+                    var agent = game.Script(you);
+                    for (var i = 0; i < 16; i++)
+                        if (modal.Min == 0) agent.QueueModes(options => [Choose(options)]);
+                        else agent.QueueMode(Choose);
                     var checks = 0;
                     await occurrence.CauseHalf(half, game, you, source, head, () =>
                     {
