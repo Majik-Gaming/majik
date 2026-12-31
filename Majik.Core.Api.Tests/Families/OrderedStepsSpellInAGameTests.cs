@@ -269,6 +269,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (printed.Contains("The Ring tempts you.", StringComparison.Ordinal))
+        {
+            foreach (var seats in new[] { 2, 4 }) await TemptAsTheLastStep(name, seats);
+            return;
+        }
         if (TopTakeObserver.Match(printed) is { Success: true, Index: 0 } look)
         {
             foreach (var seats in new[] { 2, 4 }) await TopTakeGame.PlayJoined(name, printed, look, seats);

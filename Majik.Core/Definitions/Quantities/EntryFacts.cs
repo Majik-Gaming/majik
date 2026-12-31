@@ -12,7 +12,7 @@ public abstract partial record QuantityDef
 {
     internal enum TurnFact
     {
-        CreatureDeaths, Departures, OpponentLifeLost, SpellsCast, OtherSpellsCast,
+        CreatureDeaths, YourCreatureDeaths, Departures, OpponentLifeLost, SpellsCast, OtherSpellsCast,
         Attackers, YourAttackers, CardsDrawn, CardsDiscarded, InstantOrSorcerySpellsCast, NoncreatureSpellsCast, YourLifeLost, CreatureSpellsCast, HistoricSpellsCast,
     }
 
@@ -34,6 +34,7 @@ public abstract partial record QuantityDef
             return Fact switch
             {
                 TurnFact.CreatureDeaths => turn.CreaturesDiedThisTurn,
+                TurnFact.YourCreatureDeaths => turn.CreaturesDiedByController(you),
                 TurnFact.Attackers => turn.DistinctCreaturesDeclaredAsAttackers(),
                 TurnFact.YourAttackers => turn.CreaturesDeclaredAsAttackersBy(you),
                 TurnFact.CardsDrawn => turn.CardsDrawnByPlayer(you),
