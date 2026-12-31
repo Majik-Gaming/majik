@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DisplacerBeast", "name": "Displacer Beast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Cat", "Beast"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Venture"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{U}"}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"},
+        "flavorWord": "Displacement"
+      }
+    ]
+  }]}
+}

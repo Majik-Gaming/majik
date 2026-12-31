@@ -1,0 +1,5 @@
+card	line	proved by	text
+Displacer Beast	hash	f2c55d47fe418969	
+Displacer Beast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Cat Beast 3/2
+Displacer Beast	1	family:triggered(watched-event;When ~ enters^ venture into the dungeon.)	When this creature enters, venture into the dungeon.
+Displacer Beast	2	family:simple-activation(return-self;Displacement — {3}{U}: Return this creature to its owner's hand.)	Displacement — {3}{U}: Return this creature to its owner's hand.

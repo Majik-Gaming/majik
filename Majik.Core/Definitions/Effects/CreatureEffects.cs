@@ -219,6 +219,8 @@ public abstract partial record EffectDef
 
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
             Attachment is not null ? "create the creature token and attach the Equipment"
+                : Count is QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived }
+                ? "create that many creature tokens"
                 : Abilities is [QuotedAbilityDef] ? "create the creature tokens" : null;
 
         internal override async ValueTask Resolve(EffectContext context)

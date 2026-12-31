@@ -736,7 +736,12 @@ internal static class LegacyBoard
         var snapshot = new BoardPlayer(player.Ref, paying ? payment!.Life - payment.Damage : player.LifeTotal,
             player.SpellsCastThisTurn, paying ? payment!.Pool.Counts : player.ManaPool.Counts, player.HasMaxSpeed,
             player.PoisonCounters > 0, ReferenceEquals(game.Monarch, player), player.HasCitysBlessing,
-            turn.NonlandEntriesOf(player)) { IsInGame = player.IsInGame };
+            turn.NonlandEntriesOf(player))
+        {
+            IsInGame = player.IsInGame,
+            CompletedDungeon = Abilities.DungeonConditions.CompletedAny(player),
+            HoldsInitiative = ReferenceEquals(game.Initiative, player),
+        };
         const GrantMutation extended = GrantMutation.Hand | GrantMutation.Poison | GrantMutation.Draws | GrantMutation.SpellsCast;
         if (((game.Services.Effects.PlayerFactReads | entryPlayerReads) & extended) == 0) return snapshot;
         // CR 614.12. The projected entrant has already left its old zone.

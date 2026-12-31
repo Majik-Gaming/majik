@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "TriumphantAdventurer", "name": "Triumphant Adventurer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{B}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "InYourTurn"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "First strike"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Venture"}
+      }
+    ]
+  }]}
+}

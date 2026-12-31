@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunhome Enforcer	hash	ee6942f87d00405e	
+Sunhome Enforcer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Creature — Giant Soldier 2/4
+Sunhome Enforcer	1	family:triggered(watched-event;Whenever ~ deals combat damage^ you gain that much life.)	Whenever this creature deals combat damage, you gain that much life.
+Sunhome Enforcer	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{R})	{1}{R}: This creature gets +1/+0 until end of turn.

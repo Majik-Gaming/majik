@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ranger's Hawk	hash	136bb144cc785fd3	
+Ranger's Hawk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Bird 1/1
+Ranger's Hawk	1	family:combat-keyword(flying)	Flying
+Ranger's Hawk	2	family:simple-activation(keyword-action;{3}%2C {T}%2C Tap another untapped creature you control: Venture into the dungeon. Activate only as a sorcery.)	{3}, {T}, Tap another untapped creature you control: Venture into the dungeon. Activate only as a sorcery.

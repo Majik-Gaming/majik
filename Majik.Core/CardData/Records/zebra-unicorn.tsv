@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zebra Unicorn	hash	9a6f63d0b79c77db	
+Zebra Unicorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Creature — Unicorn 2/2
+Zebra Unicorn	1	family:triggered(watched-event;Whenever ~ deals damage^ you gain that much life.)	Whenever this creature deals damage, you gain that much life.

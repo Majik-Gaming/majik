@@ -35,7 +35,7 @@ internal sealed class AttachedCombatDamageEventGame : TriggerEventGame
     /// <summary>One attached creature and one without the attachment hit the same player: one trigger (CR 603.2).</summary>
     internal static Task Hit(TestGame game, Player you, Permanent source, Func<Action<int>> watch)
     {
-        var host = Creature(game, you);
+        var host = CombatDamageHits.Attacker(game, you, "", power: 5);
         var other = Creature(game, you);
         host.ClearSummoningSickness();
         other.ClearSummoningSickness();

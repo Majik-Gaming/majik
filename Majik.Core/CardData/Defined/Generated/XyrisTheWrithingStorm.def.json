@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "XyrisTheWrithingStorm", "name": "Xyris, the Writhing Storm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{U}{R}", "types": ["Creature"], "subtypes": ["Snake", "Leviathan"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "AnOpponent", "exceptFirstInDrawStep": true},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Green"], "subtypes": ["Snake"], "keywords": []
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Xyris"},
+        "effect": {"$type": "PlayersDraw",
+          "who": {"$type": "YouAnd", "others": "TriggeringPlayer"},
+          "count": "TriggeringCombatDamage"
+        }
+      }
+    ]
+  }]}
+}

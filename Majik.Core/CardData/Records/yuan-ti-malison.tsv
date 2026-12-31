@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yuan-Ti Malison	hash	c1cde000ea88446b	
+Yuan-Ti Malison	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Snake Rogue 2/1
+Yuan-Ti Malison	1	family:conditional-combat-restriction(unblockable-while;it's attacking alone)	This creature can't be blocked as long as it's attacking alone.
+Yuan-Ti Malison	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ venture into the dungeon.)	Whenever this creature deals combat damage to a player, venture into the dungeon.

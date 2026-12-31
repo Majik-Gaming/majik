@@ -6,7 +6,6 @@ BarbarianRingFactory.cs	1	sacrifices, exiles or moves itself
 BerserkFactory.cs	2	checks a target or another object, not the source
 BlastZoneFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 BloodchiefAscensionFactory.cs	1	puts a quest counter on itself
-CacklingProwlerFactory.cs	1	puts +1/+1 counters on itself
 CausticCaterpillarFactory.cs	1	sacrifices, exiles or moves itself
 CindervinesFactory.cs	1	sacrifices, exiles or moves itself
 CoalitionRelicFactory.cs	2	removes its own charge counters for mana

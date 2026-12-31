@@ -1,0 +1,5 @@
+card	line	proved by	text
+Balefire Dragon	hash	14952a8b546c6431	
+Balefire Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Dragon 6/6
+Balefire Dragon	1	family:combat-keyword(flying)	Flying
+Balefire Dragon	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ it deals that much damage to each creature that player controls.)	Whenever this creature deals combat damage to a player, it deals that much damage to each creature that player controls.

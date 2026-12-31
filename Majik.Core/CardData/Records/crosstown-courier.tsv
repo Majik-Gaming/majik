@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crosstown Courier	hash	bc9cb36592ddebec	
+Crosstown Courier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Vedalken 2/1
+Crosstown Courier	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ that player mills that many cards.)	Whenever this creature deals combat damage to a player, that player mills that many cards.

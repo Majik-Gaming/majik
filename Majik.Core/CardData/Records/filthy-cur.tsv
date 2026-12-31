@@ -1,0 +1,4 @@
+card	line	proved by	text
+Filthy Cur	hash	409d48465471a610	
+Filthy Cur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Dog 2/2
+Filthy Cur	1	family:triggered(watched-event;Whenever ~ is dealt damage^ you lose that much life.)	Whenever this creature is dealt damage, you lose that much life.

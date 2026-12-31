@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PiousWarrior", "name": "Pious Warrior",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Rebel", "Warrior"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature", "combatOnly": true},
+      "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringEventAmount",
+        "kind": "CombatDamageReceived"
+      }}
+    }]
+  }]}
+}

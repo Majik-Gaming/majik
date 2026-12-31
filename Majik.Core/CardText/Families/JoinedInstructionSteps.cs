@@ -84,7 +84,7 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
         var legacy = _trigger ? TriggerProduct.InstructionOf(local) : null;
         if (legacy is not null) return legacy;
         foreach (var row in JoinedRows)
-            if (row.Records(local) && row.MatchesJoined(local)) return row;
+            if (row.Records(local) && row.MatchesJoined(local, _host)) return row;
         return null;
     }
 

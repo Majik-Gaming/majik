@@ -1,0 +1,4 @@
+card	line	proved by	text
+Horned Cheetah	hash	284d0e3612f8274d	
+Horned Cheetah	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Creature — Cat 2/2
+Horned Cheetah	1	family:triggered(watched-event;Whenever ~ deals damage^ you gain that much life.)	Whenever this creature deals damage, you gain that much life.

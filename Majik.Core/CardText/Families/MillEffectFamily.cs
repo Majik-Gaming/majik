@@ -25,22 +25,27 @@ public sealed class MillEffectFamily : INodeFamily<EffectDef.Mill>
             && ReadNamed(phrase.Text, grammar) is { Count: QuantityDef.Fixed { Value: <= 5 } } legacy
             ? legacy : null;
 
-    internal static EffectDef.Mill? ReadNamed(string text, IGrammar grammar)
+    internal static EffectDef.Mill? ReadNamed(string text, IGrammar grammar, TriggerAmountKind eventAmount = TriggerAmountKind.None)
     {
         var explicitYou = text.StartsWith("you mill ", StringComparison.Ordinal);
         if (explicitYou) text = text["you ".Length..];
-        if (Players.Read(text, grammar.Targets.Count) is not { } subject
-            || CardCount.Read(text.AsSpan(subject.Offset), extended: true) is not { } count)
-            return null;
+        if (Players.Read(text, grammar.Targets.Count) is not { } subject) return null;
+        var words = text.AsSpan(subject.Offset);
+        var count = CardCount.Read(words, extended: true) is { } printed ? QuantityDef.Of(printed)
+            : subject.Who is Drawers.TriggeringPlayer && words.SequenceEqual("that many cards")
+                ? QuantityDef.TriggeringEventAmount.DamageOf(eventAmount) : null;
+        if (count is null) return null;
         if (subject.Target is { } target) grammar.DeclareTarget(target);
-        return new EffectDef.Mill(subject.Who, QuantityDef.Of(count), explicitYou);
+        return new EffectDef.Mill(subject.Who, count, explicitYou);
     }
 
     internal static string? CountWords(int count) => CardCount.Words(count, extended: true);
 
     internal static string? RenderWords(EffectDef.Mill mill, IRenderer renderer) =>
-        mill.Count is QuantityDef.Fixed count && CountWords(count.Value) is { } cards
-        && Players.Render(mill.Who, renderer) is { } subject ? (mill.ExplicitYou ? "you " : "") + subject + cards : null;
+        Players.Render(mill.Who, renderer) is { } subject
+        && (mill.Count is QuantityDef.Fixed count ? CountWords(count.Value)
+            : QuantityDef.TriggeringEventAmount.IsDamage(mill.Count) ? "that many cards" : null) is { } cards
+            ? (mill.ExplicitYou ? "you " : "") + subject + cards : null;
 
     public string Render(EffectDef.Mill node, IRenderer renderer) =>
         RenderWords(node, renderer) ?? throw new InvalidOperationException($"{Id} does not write {node}.");

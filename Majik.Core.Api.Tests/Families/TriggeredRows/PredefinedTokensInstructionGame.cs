@@ -15,7 +15,7 @@ internal sealed class PredefinedTokensInstructionGame : TriggerInstructionGame
     internal override bool IsControllerOnlyInstruction(string words) => PredefinedTokenWords.Read(words) is not null;
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        MakesDamageCountedTokens(words) ? at.NoCombatDamageAmount(head)
+        MakesDamageCountedTokens(words) ? at.NoDamageAmount(head)
             : at is WatchedEntryEventGame ? WatchedEntryEventGame.TokenEntersAgain(head) : null;
 
     internal override IReadOnlyList<string> Words =>

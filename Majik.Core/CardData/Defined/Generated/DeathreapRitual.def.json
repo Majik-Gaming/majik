@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DeathreapRitual", "name": "Deathreap Ritual",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachPlayerStep", "step": "End", "wording": "Each"},
+      "effect": {"$type": "Draw", "count": 1},
+      "if": {"$type": "CountAtLeast",
+        "count": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+        "minimum": 1
+      },
+      "optional": true, "word": "Morbid"
+    }]
+  }]}
+}
