@@ -8,6 +8,7 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Decisions;
 using Majik.Core.Game;
@@ -133,6 +134,57 @@ public sealed class TotalCostKeywordsInAGameTests
             .Select(prompt => prompt.PlayerId).Should().Equal(table.Alice.Id, table.Bob.Id, table.Alice.Id, table.Bob.Id);
         table.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Should().OnlyContain(land => land.IsTapped);
         spell.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    // CR 702.132a, 601.2b: a person may announce an X only help can pay. Asking nobody then takes the cast back
+    // before the payment prompt, which nothing they have could answer (CR 734.1).
+    [Fact]
+    public async Task APersonWhoAsksNobodyForNeededHelpGetsTheCardBackBeforePaying()
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["The Crowd Goes Wild"], Battlefield: ["Forest", "Grizzly Bears"]),
+            new Seat(Battlefield: ["Wastes", "Wastes", "Wastes"]), new Seat(), new Seat());
+        using var facade = table.Facade;
+        var spell = table.In(table.Alice, ZoneType.Hand, "The Crowd Goes Wild");
+        table.XAnswer = 3;
+        table.ChoiceAnswer = prompt => prompt.Label?.StartsWith("Assist: choose", StringComparison.Ordinal) == true
+            ? new ChoiceCommand(prompt.ChoiceView!.Kind, []) : null;
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(spell)));
+
+        table.Problems.Should().BeEmpty();
+        table.Prompts.Should().Contain(prompt => prompt.ExpectedKinds.Contains(nameof(ChooseXCommand)) && prompt.MaxX == 3);
+        table.Prompts.Should().NotContain(prompt => prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)));
+        table.Prompts.Should().Contain(prompt => prompt.Notice != null && prompt.Notice.Contains("unpaid mana after assist"));
+        spell.Zone.Should().Be(ZoneType.Hand);
+        facade.Seats.SelectMany(seat => seat.Zones.Battlefield.GetCards()).OfType<Permanent>()
+            .Should().OnlyContain(permanent => !permanent.IsTapped);
+    }
+
+    // CR 601.2g: when the search of a board stops at its limit, a person still names the sources themselves,
+    // whether they asked nobody or their helper gave nothing.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [ExpectsContainedFault]
+    public async Task APersonMayPayAnAssistSpellByHandWhenTheSearchStops(bool helperGivesNothing)
+    {
+        using var budget = ManaPaymentResolver.WithStateCap(0);
+        var table = LiveTable.Create(
+            new Seat(Hand: ["The Crowd Goes Wild"], Battlefield: ["Phyrexian Altar", "Grizzly Bears", "Runeclaw Bear", "Hill Giant", "Craw Wurm"]),
+            new Seat(Battlefield: ["Wastes"]), new Seat(), new Seat());
+        using var facade = table.Facade;
+        var spell = table.In(table.Alice, ZoneType.Hand, "The Crowd Goes Wild");
+        var altar = table.In(table.Alice, ZoneType.Battlefield, "Phyrexian Altar").InstanceId;
+        table.Observe = prompt => table.XAnswer = prompt.PlayerId == table.Alice.Id ? 2 : 0;
+        table.ChoiceAnswer = prompt => prompt.Label?.StartsWith("Assist: choose", StringComparison.Ordinal) == true
+            ? new ChoiceCommand(prompt.ChoiceView!.Kind, helperGivesNothing ? [table.Bob.Id] : []) : null;
+        table.ManaAnswer = _ => new ChooseManaCommand([altar, altar, altar]);
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(spell)));
+
+        table.Problems.Should().BeEmpty();
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        table.Alice.Zones.Graveyard.GetCards().Should().HaveCount(4, "the spell and three creatures sacrificed for its mana");
     }
 
     [Fact]

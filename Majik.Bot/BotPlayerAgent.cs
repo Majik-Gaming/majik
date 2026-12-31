@@ -4,7 +4,6 @@ using Majik.Bot.Search;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Game;
-using Majik.Core.Game.Casting;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Players.Agents.BotPolicies;
@@ -25,9 +24,6 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     private readonly Player _self;
     private readonly IBotStrategy _strategy;
     private readonly Action<bool>? _onThinking;
-    private HashSet<Guid>? _reversedAssistCasts;
-    private Guid? _lastAssistCast;
-    private int _assistTurn;
 
     /// <summary>#3699 — the permanents the costs of the ability this bot last
     /// chose to activate will sacrifice. Its targets are chosen before those
@@ -154,17 +150,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     public Task<PriorityAction> ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct = default)
         => WrapAsync(() =>
         {
-            if (_assistTurn != ctx.TurnNumber)
-            {
-                _assistTurn = ctx.TurnNumber;
-                _reversedAssistCasts?.Clear();
-            }
-            var view = _reversedAssistCasts is { Count: > 0 } blocked ? ctx.WithoutReversedAssistCasts(blocked) : ctx;
-            var action = _strategy.PickPriorityAction(view, _self);
-            // A deck directive can pick directly, without enumerating the usual offers.
-            if (action is PriorityAction.CastSpell choice && _reversedAssistCasts?.Contains(choice.Card.InstanceId) == true)
-                action = PriorityAction.Pass;
-            _lastAssistCast = action is PriorityAction.CastSpell cast && Assist.Has(cast.Card) ? cast.Card.InstanceId : null;
+            var action = _strategy.PickPriorityAction(ctx, _self);
             Committed(ctx, action);
             return action;
         }, ct);
@@ -572,10 +558,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     //   split into piles    one card, then the rest
     //   choose a pile       the first
 
-    public void NotifyActionReversed(string reason)
-    {
-        if (_lastAssistCast is { } card) (_reversedAssistCasts ??= []).Add(card);
-    }
+    public void NotifyActionReversed(string reason) { }
 
     public void NotifyCastUnavailable(string reason) { }
 

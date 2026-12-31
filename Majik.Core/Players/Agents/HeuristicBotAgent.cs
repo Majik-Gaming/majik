@@ -4,7 +4,6 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Game;
-using Majik.Core.Game.Casting;
 using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
 using Majik.Core.Players.Agents.BotPolicies;
@@ -44,7 +43,6 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     private readonly HashSet<Guid> _failedThisTurn = new();
     private int _failedTurnNumber = -1;
     private Guid? _lastProposed;
-    private bool _lastProposedWithAssist;
     // The alternative cost of the cast last proposed, so the X it is asked for
     // next is chosen against that cast's total (CR 601.2f).
     private IAlternativeCost? _lastProposedAlternative;
@@ -137,7 +135,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             if (LandPlayPreference.CardIn(landDrop) is { } leaving && !groupTapWindow
                 && ctx.Self.Zones.Hand.CardsView.Any(card => EntrySizePolicy.NeedsTheLandInHand(card, leaving, ctx.Self)))
             {
-                var proposed = (_lastProposed, _lastProposedAlternative, _lastProposedWithAssist);
+                var proposed = (_lastProposed, _lastProposedAlternative);
                 if (PickHighestPriorityCast(ctx, sorceryWindow) is { } first
                     && EntrySizePolicy.NeedsTheLandInHand(first.Card, leaving, ctx.Self)
                     && !BotLifePolicy.Refuses(first, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
@@ -145,7 +143,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     _aim = TargetChoice.CommittedAim(ctx, first, activation: false);
                     return Task.FromResult<PriorityAction>(first);
                 }
-                (_lastProposed, _lastProposedAlternative, _lastProposedWithAssist) = proposed;
+                (_lastProposed, _lastProposedAlternative) = proposed;
             }
             return Task.FromResult<PriorityAction>(landDrop);
         }
@@ -210,7 +208,6 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             _failedThisTurn.Add(prev);
         }
         _lastProposed = null;
-        _lastProposedWithAssist = false;
     }
 
     /// <summary>Pick a legal land, preferring expiring permissions and the visible library top.</summary>
@@ -328,7 +325,6 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             new PriorityAction.CastSpell(card, [], AlternativeCost: alt), view => Holds(view, card, alt)));
         _lastProposed = best.Card.InstanceId;
         _lastProposedAlternative = best.Alt;
-        _lastProposedWithAssist = Assist.Has(best.Card);
         return CastHold.PreferredOffer(CoreBotPolicies.CastHoldList.Engine, best.Card, best.Alt, ctx)
             ?? new PriorityAction.CastSpell(best.Card, [], AlternativeCost: best.Alt,
                 AdditionalCosts: KickedSpellWorth.Payable(best.Card, best.Alt, ctx));
@@ -1804,10 +1800,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Majik.Core.Decisions.SeatKind Kind => Majik.Core.Decisions.SeatKind.Bot;
 
-    public void NotifyActionReversed(string reason)
-    {
-        if (_lastProposedWithAssist && _lastProposed is { } card) _failedThisTurn.Add(card);
-    }
+    public void NotifyActionReversed(string reason) { }
 
     public void NotifyCastUnavailable(string reason) { }
 

@@ -94,11 +94,38 @@ public sealed class AssistBotCastTests(Xunit.Abstractions.ITestOutputHelper outp
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AHelperThatChangesTheirMindDoesNotCauseARetryInTheSameTurn(bool desktop)
+    public async Task ABotCountsOnATeammatesWholeShareForX(bool desktop)
     {
         var teams = ImmutableDictionary<int, int>.Empty.Add(0, 1).Add(1, 1).Add(2, 2).Add(3, 2);
         using var game = new TestGame(carol: new(), dave: new(), seatTeams: teams);
         var card = game.Place(game.Alice, "The Crowd Goes Wild", ZoneType.Hand);
+        game.Place(game.Alice, "Forest");
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, "Wastes");
+        for (var i = 0; i < 5; i++) game.Place(game.Alice, "Grizzly Bears");
+        for (var i = 0; i < 3; i++) game.Place(game.Bob, "Wastes");
+        game.SetAgent(game.Alice, Bot(game.Alice, desktop));
+        game.SetAgent(game.Bob, Bot(game.Bob, desktop));
+        var reversals = game.Record<CastReversedEvent>();
+        var casts = game.Record<SpellCastEvent>();
+
+        await game.ResolveAsync();
+
+        reversals.Should().BeEmpty();
+        casts.Should().ContainSingle(e => e.Spell.Card == card).Which.Spell.ChosenX.Should().Be(5);
+    }
+
+    // The bots' own memory of a cast that came back: what is still where it was is not proposed again this turn.
+    [Theory]
+    [InlineData(false, ZoneType.Hand)]
+    [InlineData(true, ZoneType.Hand)]
+    [InlineData(true, ZoneType.Exile)]
+    public async Task AHelperThatChangesTheirMindDoesNotCauseARetryInTheSameTurn(bool desktop, ZoneType from)
+    {
+        var teams = ImmutableDictionary<int, int>.Empty.Add(0, 1).Add(1, 1).Add(2, 2).Add(3, 2);
+        using var game = new TestGame(carol: new(), dave: new(), seatTeams: teams);
+        var card = game.Place(game.Alice, "The Crowd Goes Wild", from);
+        if (from == ZoneType.Exile)
+            card.GrantRuntimeExileCast(game.Alice, Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
         game.Place(game.Alice, "Forest");
         game.Place(game.Alice, "Grizzly Bears");
         game.Place(game.Bob, "Wastes");
@@ -113,7 +140,7 @@ public sealed class AssistBotCastTests(Xunit.Abstractions.ITestOutputHelper outp
         await game.BeginStepAsync(StepStateType.PostCombatMain);
 
         reversals.Should().ContainSingle(e => e.Card == card && e.Reason.Contains("unpaid mana after assist"));
-        card.Zone.Should().Be(ZoneType.Hand);
+        card.Zone.Should().Be(from);
     }
 
     public class ChangesMind : DispatchProxy
