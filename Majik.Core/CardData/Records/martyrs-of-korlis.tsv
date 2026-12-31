@@ -1,0 +1,4 @@
+card	line	proved by	text
+Martyrs of Korlis	hash	ea180a9ab7e361d0	
+Martyrs of Korlis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Human 1/6
+Martyrs of Korlis	1	family:static-damage-redirection(As long as ~ is untapped%2C all damage that would be dealt to you by artifacts is dealt to ~ instead.)	As long as this creature is untapped, all damage that would be dealt to you by artifacts is dealt to this creature instead.

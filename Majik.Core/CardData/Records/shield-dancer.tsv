@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shield Dancer	hash	8e9fc90aeb70579b	
+Shield Dancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Rebel 1/3
+Shield Dancer	1	family:simple-activation(redirect-damage;{2}{W}: The next time target attacking creature would deal combat damage to this creature this turn%2C that creature deals that damage to itself instead.)	{2}{W}: The next time target attacking creature would deal combat damage to this creature this turn, that creature deals that damage to itself instead.

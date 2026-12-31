@@ -16,7 +16,7 @@ internal static class DamageRedirectWords
     private const string Active = " deals that damage to ";
 
     internal static bool IsCandidate(string text) =>
-        text.AsSpan().TrimEnd('.').EndsWith(Instead, StringComparison.Ordinal)
+        text.AsSpan().TrimEnd().TrimEnd('.').TrimEnd().EndsWith(Instead, StringComparison.Ordinal)
         && (InstructionRows.Starts(text.AsSpan(), Choose) || InstructionRows.Starts(text.AsSpan(), Next)
             || InstructionRows.Starts(text.AsSpan(), All) && text.Contains("damage that ", StringComparison.Ordinal));
 
@@ -35,6 +35,7 @@ internal static class DamageRedirectWords
 
         string subject;
         string output;
+        string? actor = null;
         var comma = text.IndexOf(", ", StringComparison.Ordinal);
         var passive = text.IndexOf(Passive, StringComparison.Ordinal);
         if (next)
@@ -45,7 +46,10 @@ internal static class DamageRedirectWords
                 output = clause[("that damage" + Passive).Length..];
             else if (clause.IndexOf(Active, StringComparison.Ordinal) is > 0 and var action
                 && clause[..action] is "that source" or "that spell" or "that creature" or "it")
+            {
+                actor = clause[..action];
                 output = clause[(action + Active.Length)..];
+            }
             else return null;
         }
         else
@@ -58,6 +62,14 @@ internal static class DamageRedirectWords
         if (standing == subject.Contains(" this turn", StringComparison.Ordinal)) return null;
         var input = DamageMatchPhrase.Prefix + subject + (standing ? " this turn" : "");
         if (DamageMatchPhrase.Read(phrase with { Text = input }, grammar, redirect: true) is not { Match: { } match }) return null;
+        if (actor is not null && actor != (match.From.Kind switch
+            {
+                DamageEndpointKind.ChosenSource => "that source",
+                DamageEndpointKind.Spell => "that spell",
+                DamageEndpointKind.Target => "that creature",
+                DamageEndpointKind.Self => "it",
+                _ => null,
+            })) return null;
         var destination = ReadDestination(output, phrase, grammar, match, chosen, standing);
         return destination is null ? null : (match, destination, next);
     }
@@ -68,8 +80,12 @@ internal static class DamageRedirectWords
         const string Combat = "combat damage ";
         const string Verb = " would deal ";
         subject = text;
-        if (text.StartsWith(Damage, StringComparison.Ordinal) || text.StartsWith(Combat, StringComparison.Ordinal))
+        var damage = text.StartsWith(Combat, StringComparison.Ordinal) ? Combat : Damage;
+        if (text.StartsWith(damage + "would be dealt", StringComparison.Ordinal))
+        {
+            subject = damage + "that " + text[damage.Length..];
             return true;
+        }
         if (text.IndexOf(Verb, StringComparison.Ordinal) is not (> 0 and var verb)) return false;
         var rest = text[(verb + Verb.Length)..];
         var kind = rest.StartsWith("combat damage", StringComparison.Ordinal) ? "combat damage" : "damage";
@@ -88,7 +104,9 @@ internal static class DamageRedirectWords
             "enchanted creature" or "equipped creature" when standing => DamageDestinationKind.Attached,
             "you" when !chosen => DamageDestinationKind.You,
             "itself" when match.From.Kind is DamageEndpointKind.Self or DamageEndpointKind.Target => DamageDestinationKind.Source,
-            "that source's controller" or "that spell's controller" => DamageDestinationKind.SourceController,
+            "that source's controller" when match.From.Kind == DamageEndpointKind.ChosenSource => DamageDestinationKind.SourceController,
+            "that spell's controller" when match.From is { Kind: DamageEndpointKind.Spell or DamageEndpointKind.Target } =>
+                DamageDestinationKind.SourceController,
             "its controller" when standing && match.To.Kind == DamageEndpointKind.Attached => DamageDestinationKind.RecipientController,
             "its controller" when match.From.Kind is DamageEndpointKind.Target or DamageEndpointKind.Spell => DamageDestinationKind.SourceController,
             _ => (DamageDestinationKind?)null,

@@ -689,6 +689,8 @@ public static class DamageFunnel
     /// Read the current type line (CR 613.1d, 712.6d). Printed loyalty alone does
     /// not make a permanent a planeswalker (CR 205.1a).
     /// </summary>
+    internal static bool IsDamageablePermanent(Permanent permanent) => RecipientKindsOf(permanent) != RecipientKinds.None;
+
     private static RecipientKinds RecipientKindsOf(Permanent p)
     {
         var types = CurrentCharacteristics.Types(p);

@@ -128,7 +128,9 @@ public sealed record DamageIntent(
     internal int AvailablePrevention(IFiniteDamagePrevention shield) =>
         shield.RemainingPool - ((Group ?? Enclosing)?.ReservedPrevention(shield) ?? 0);
 
-    internal bool IsReserved(object effect) => (Group ?? Enclosing)?.IsReserved(effect) == true;
+    // A next-event redirection covers every hit of its group (CR 614.9, 120.4b).
+    internal bool IsReserved(object effect) =>
+        (effect is DamageRedirection ? Group?.Outer ?? Enclosing : Group ?? Enclosing)?.IsReserved(effect) == true;
 
     internal int PreventionAmount(IFiniteDamagePrevention shield) => Math.Min(Amount, AvailablePrevention(shield));
 
@@ -160,6 +162,7 @@ internal sealed record DamageProposal(Permanent? Attacker = null, Permanent? Blo
 internal sealed class ForecastDamageGroup(DamageValidity validity, DamageProposal proposal) : DamageGroup(validity)
 {
     internal DamageProposal Proposal { get; } = proposal;
+    internal Func<ICard, bool>? Departed { get; init; }
 }
 
 /// <summary>
@@ -176,6 +179,7 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
     private List<Preparation>? _preparations;
     private Preparation? _current;
     private Destination _destination;
+    private Destination _original;
     private HashSet<int>? _abandoned;
     private int _hit;
     private int _order;
@@ -186,8 +190,10 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         IReadOnlyList<object> history) => (maximum, hit);
     private int _readyCount;
 
+    internal DamageGroup? Outer => _outer;
     internal bool HasValidity => validity is not null;
-    internal bool CurrentHitIsValid => Includes(_hit) && _destination.IsPresent;
+    internal bool CurrentHitIsValid => Includes(_hit) && _destination.IsPresent
+        && (_current?.Redirected != true || _original.IsPresent && _destination.CanReceiveDamage);
     internal bool Includes(int hit) => validity?.Includes(hit) != false && _abandoned?.Contains(hit) != true;
 
     /// <summary>Until the result is disposed, this is the group <paramref name="bus"/>'s game prepares. Groups nest:
@@ -215,6 +221,7 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         _current = null;
         _destination = default;
         TrackRecipient(recipient);
+        _original = _destination;
     }
 
     internal void TrackRecipient(object? recipient)
@@ -269,7 +276,8 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         return null;
     }
 
-    private bool IsLive(Preparation entry) => Includes(entry.Hit) && entry.Destination.IsPresent;
+    private bool IsLive(Preparation entry) => Includes(entry.Hit) && entry.Destination.IsPresent
+        && (!entry.Redirected || entry.Original.IsPresent && entry.Destination.CanReceiveDamage);
 
     // CR 615.5, 615.7. A rider can cause a fresh event while its parent's shields are reserved.
     // Until the parent commits or abandons the reservation, those points are unavailable to either event.
@@ -316,7 +324,7 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
     private Preparation Current()
     {
         if (_current is not null) return _current;
-        _current = new Preparation(_hit, _order, _readyCount) { Destination = _destination };
+        _current = new Preparation(_hit, _order, _readyCount, _original) { Destination = _destination };
         (_preparations ??= []).Add(_current);
         return _current;
     }
@@ -367,8 +375,9 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
                 if (Includes(entry.Hit)) Run(entry.Afterwards);
     }
 
-    private sealed class Preparation(int hit, int order, int readyCount)
+    private sealed class Preparation(int hit, int order, int readyCount, Destination original)
     {
+        public Destination Original { get; } = original;
         public int Hit { get; } = hit;
         public int Order { get; } = order;
         public int ReadyCount { get; } = readyCount;
@@ -385,6 +394,8 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
 
     private readonly record struct Destination(object? Target, ObjectRef? Object)
     {
+        internal bool CanReceiveDamage => Target is Player || Target is Permanent permanent && DamageFunnel.IsDamageablePermanent(permanent);
+
         public bool IsPresent => Target switch
         {
             Player player => player.IsInGame,

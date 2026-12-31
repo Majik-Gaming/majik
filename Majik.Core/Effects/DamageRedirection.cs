@@ -22,11 +22,14 @@ internal sealed class DamageRedirection(DamageMatch match, DamageDestination des
     private DamageMatchBindings Bindings => standing?.Controller is { } you
         ? bindings with { You = you, Self = standing.Ref } : bindings;
 
+    private bool IsActive => standing is null || standing.IsPresentOnBattlefield && (!onlyUntapped || !standing.IsTapped);
+
     public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
-        intent.Amount > 0 && (standing is null || standing.IsPresentOnBattlefield && (!onlyUntapped || !standing.IsTapped))
-        && intent.Enclosing?.IsReserved(this) != true && match.Matches(intent, Bindings)
+        intent.Amount > 0 && IsActive
+        && match.Matches(intent, Bindings)
         && (intent.Group?.RedirectChoice(intent.RecipientController, match) is not { } choice
-            || choice == this || choice.Preview(intent, history) is null)
+            || choice == this || history.Contains(choice) || !choice.IsActive || !choice.Match.Matches(intent, choice.Bindings)
+            || choice.Preview(intent, history) is null)
         && Preview(intent, history) is not null;
 
     public DamageIntent? Preview(DamageIntent intent, IReadOnlyList<object> history) =>

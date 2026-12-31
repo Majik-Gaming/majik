@@ -120,7 +120,8 @@ public sealed partial class ReplacementBus
 
     internal bool HasDamageRedirection() =>
         _hasStandingDamageRegistration && _effects.Exists(static effect => effect is DamageRedirection
-            or Definitions.FaceReplacement<DamageIntent> { Inner: DamageRedirection });
+            or Definitions.FaceReplacement<DamageIntent>
+                { Inner: DamageRedirection, Source: Permanent { IsPresentOnBattlefield: true } });
 
     // CR 615.7. Only a replacement that is used up makes an earlier hit change a later one.
     internal bool HasSpendableDamageReplacement() =>
@@ -1193,6 +1194,13 @@ public sealed partial class ReplacementBus
     private ReplacementOrder<DamageIntent>? PreferredDamageOrder(DamageIntent hit, bool greatest, bool preserveUseOrder)
     {
         MeasureDamagePreview?.Invoke();
+        if (!HasDamageRedirection())
+        {
+            var (ordinary, _) = PreviewOrders(hit, [], maxOrders: 120, preserveUseOrder: preserveUseOrder,
+                best: greatest ? null : static result => result is null || result.Amount == 0);
+            return greatest ? ordinary.MaxBy(static order => order.Result?.Amount ?? 0)
+                : ordinary.MinBy(static order => order.Result?.Amount ?? 0);
+        }
         var original = hit.Target;
         var (orders, _) = PreviewOrders(hit, [], maxOrders: 120, preserveUseOrder: preserveUseOrder,
             best: greatest ? null : result => Arriving(result) == 0);
@@ -1205,7 +1213,7 @@ public sealed partial class ReplacementBus
         Func<ICard, bool>? departed, DamageProposal? proposal = null)
     {
         var validity = new DamageValidity(static _ => true, static () => { });
-        var group = proposal is null ? new DamageGroup(validity) : new ForecastDamageGroup(validity, proposal);
+        var group = proposal is null ? new DamageGroup(validity) : new ForecastDamageGroup(validity, proposal) { Departed = departed };
         group.Begin(0, 0, 0, hit.Target!);
         for (var i = 0; i < _effects.Count; i++)
         {

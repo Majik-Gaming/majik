@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "TurnTheTables", "name": "Turn the Tables",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "RedirectDamage",
+        "damage": {"from": {"kind": "Any"}, "to": {"kind": "You"}, "kind": "Combat"},
+        "destination": {"kind": "Target"},
+        "nextEvent": false,
+        "words": "all combat damage that would be dealt to you this turn is dealt to target attacking creature instead"
+      },
+      "targets": [{
+        "description": "target attacking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

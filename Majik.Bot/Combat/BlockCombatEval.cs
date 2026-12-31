@@ -275,7 +275,12 @@ internal static class BlockCombatEval
             if (combat is not null || standing is not null) AfterEarlyDamage();
         }
         DamageStep(first: false);
-        return (through, Lost(attackers), Lost(blockers));
+        return remaining.Count == attackers.Count + blockers.Length ? (through, Lost(attackers), Lost(blockers))
+            : (through, Lost(attackers) + Lost(RedirectedLosses(activeSide: true)),
+                Lost(blockers) + Lost(RedirectedLosses(activeSide: false)));
+
+        IEnumerable<Permanent> RedirectedLosses(bool activeSide) => remaining.Keys.Where(creature =>
+            (creature.Controller == active) == activeSide && !attackers.Contains(creature) && !attackersByBlocker.Contains(creature));
 
         void AfterEarlyDamage()
         {
@@ -361,18 +366,17 @@ internal static class BlockCombatEval
                     // A creature without trample assigns any excess to the last creature (CR 510.1c–d).
                     if (--unassignedRecipients == 0) damage = power;
                     assigned[recipient] = already + (deathtouch && damage > 0 ? lethal : damage);
-                    var actual = damage;
+                    (object? Target, int Amount) hit = (recipient, damage);
                     if (forecastsDealt && damage > 0)
                     {
-                        actual = projection?.Replace(source, recipient, damage) ?? (blockersByAttacker.Contains(source)
-                            ? standing!(source, recipient, damage, source, recipient)
-                            : standing!(source, recipient, damage, recipient, source));
-                        var loss = deathtouch && actual > 0 && !Has(recipient, "Indestructible")
-                            ? Math.Max(actual, remaining[recipient]) : actual;
-                        dealt[recipient] = dealt.GetValueOrDefault(recipient) + loss;
+                        hit = projection is not null ? (recipient, projection.Replace(source, recipient, damage))
+                            : blockersByAttacker.Contains(source) ? standing!(source, recipient, damage, source, recipient)
+                            : standing!(source, recipient, damage, recipient, source);
+                        RecordCreature(hit);
                     }
                     if (first && earlyPlayerDamage is not null)
-                        earlyPlayerDamage.Add(source.Controller, null, actual, Has(source, "Lifelink"), infect: false);
+                        earlyPlayerDamage.Add(source.Controller, hit.Target as Player, hit.Amount, Has(source, "Lifelink"),
+                            Has(source, "Infect"), toxic: CombatAbilities.GetToxic(source));
                     power -= damage;
                     if (power == 0) break;
                 }
@@ -382,10 +386,12 @@ internal static class BlockCombatEval
                     {
                         var combatState = CombatStatus.Of(source);
                         var defender = combatState?.IsAttacking(source) == true ? combatState.DefenderOf(source) : defendingPlayer;
-                        if (standing is not null && defender is not null)
-                            power = standing(source, defender, power, source, null);
-                        if (first) earlyPlayerDamage?.Add(source.Controller, defender as Player, power, Has(source, "Lifelink"),
+                        var hit = standing is not null && defender is not null
+                            ? standing(source, defender, power, source, null) : (defender, power);
+                        if (standing is not null) RecordCreature(hit);
+                        if (first) earlyPlayerDamage?.Add(source.Controller, hit.Item1 as Player, hit.Item2, Has(source, "Lifelink"),
                             Has(source, "Infect"), toxic: CombatAbilities.GetToxic(source));
+                        power = hit.Item1 == defender ? hit.Item2 : 0;
                     }
                     through += power;
                     recordThrough?.Invoke(source, power);
@@ -394,6 +400,15 @@ internal static class BlockCombatEval
                 // More than lethal damage to a creature, or damage to a planeswalker, still gains the life (CR 120.3f, 510.1c).
                 else if (first && power > 0 && (spill || fights))
                     earlyPlayerDamage?.Add(source.Controller, null, power, Has(source, "Lifelink"), infect: false);
+
+                void RecordCreature((object? Target, int Amount) hit)
+                {
+                    if (hit is not { Target: Permanent recipient, Amount: > 0 } || !recipient.IsEffectivelyCreature()) return;
+                    if (!remaining.ContainsKey(recipient))
+                        remaining.Add(recipient, ProjectedToughness(recipient) - recipient.MarkedDamage);
+                    var loss = deathtouch && !Has(recipient, "Indestructible") ? Math.Max(hit.Amount, remaining[recipient]) : hit.Amount;
+                    dealt[recipient] = dealt.GetValueOrDefault(recipient) + loss;
+                }
             }
         }
 

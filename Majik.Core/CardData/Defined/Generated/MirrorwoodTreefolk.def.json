@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "MirrorwoodTreefolk", "name": "Mirrorwood Treefolk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{R}{W}"}],
+      "effect": {"$type": "RedirectDamage",
+        "damage": {"from": {"kind": "Any"}, "to": {"kind": "Self"}},
+        "destination": {"kind": "Target"},
+        "nextEvent": true,
+        "words": "The next time damage would be dealt to this creature this turn, that damage is dealt to any target instead"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

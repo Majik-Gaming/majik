@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "GeneralsRegalia", "name": "General's Regalia",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}],
+      "effect": {"$type": "RedirectDamage",
+        "damage": {"from": {"kind": "ChosenSource"}, "to": {"kind": "You"}},
+        "destination": {"kind": "Target"},
+        "nextEvent": true,
+        "words": "The next time a source of your choice would deal damage to you this turn, that damage is dealt to target creature you control instead"
+      },
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

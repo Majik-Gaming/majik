@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "ShieldDancer", "name": "Shield Dancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Rebel"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{W}"}],
+      "effect": {"$type": "RedirectDamage",
+        "damage": {"from": {"kind": "Target"}, "to": {"kind": "Self"}, "kind": "Combat"},
+        "destination": {"kind": "Source"},
+        "nextEvent": true,
+        "words": "The next time target attacking creature would deal combat damage to this creature this turn, that creature deals that damage to itself instead"
+      },
+      "targets": [{
+        "description": "target attacking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soltari Guerrillas	hash	6604cf48aa3075c8	
+Soltari Guerrillas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Creature — Soltari Soldier 3/2
+Soltari Guerrillas	1	family:combat-keyword(shadow)	Shadow
+Soltari Guerrillas	2	family:simple-activation(redirect-damage;{0}: The next time this creature would deal combat damage to an opponent this turn%2C it deals that damage to target creature instead.)	{0}: The next time this creature would deal combat damage to an opponent this turn, it deals that damage to target creature instead.

@@ -87,7 +87,7 @@ internal static class StandingDamageForecast
     }
 
     /// <summary>What reaches <paramref name="recipient"/> of the damage one creature assigns it in a projected combat.</summary>
-    internal delegate int CombatPreview(Permanent dealer, object recipient, int assigned, Permanent attacker, Permanent? blocker);
+    internal delegate (object? Target, int Amount) CombatPreview(Permanent dealer, object recipient, int assigned, Permanent attacker, Permanent? blocker);
 
     /// <summary>Reads one projected combat hit by hit. A shield that is used up covers the earlier hits, and one whose permanent
     /// has <paramref name="departed"/> covers no more (CR 611.3b, 615.7).</summary>
@@ -95,16 +95,17 @@ internal static class StandingDamageForecast
     {
         if (!Active(player)) return null;
         var bus = player!.Replacements!;
-        var forecast = bus.CombatDecision;
+        var forecast = bus.HasDamageRedirection() ? null : bus.CombatDecision;
         Func<DamageIntent, DamageProposal, DamageIntent?>? sequence = null;
         return (dealer, recipient, assigned, attacker, blocker) =>
         {
-            if (assigned <= 0) return assigned;
+            if (assigned <= 0) return (recipient, assigned);
             if (forecast is not null && !bus.HasDepartedDamageReplacement(departed))
-                return forecast.Arrives(dealer, recipient, assigned, attacker, blocker);
-            if (DamageFunnel.IntentFor(recipient, assigned, dealer, combat: true) is not { } hit) return assigned;
+                return (recipient, forecast.Arrives(dealer, recipient, assigned, attacker, blocker));
+            if (DamageFunnel.IntentFor(recipient, assigned, dealer, combat: true) is not { } hit) return (recipient, assigned);
             sequence ??= bus.PreviewProposedDamageSequence(greatest: false, departed);
-            return sequence(hit, new DamageProposal(attacker, blocker)) is { } result && result.Target == hit.Target ? result.Amount : 0;
+            return Outcome(sequence(hit, new DamageProposal(attacker, blocker)));
         };
     }
+    private static (object? Target, int Amount) Outcome(DamageIntent? hit) => (hit?.Target, hit?.Amount ?? 0);
 }

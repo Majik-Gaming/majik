@@ -73,7 +73,7 @@ internal sealed class DamageRedirectTargets() : TargetChoice(78, 66, 66)
             };
             if (!redirect.Damage.Matches(hit, live) || bus.PreviewSingleDamage(hit) is not { } arriving || arriving.Target != target)
                 return;
-            if (candidate is null && redirect.Destination.Kind == DamageDestinationKind.Target
+            if (redirect.Destination.Kind == DamageDestinationKind.Target && (candidate is null || redirect.Destination.Slot != slot)
                 || redirect.Destination.Kind == DamageDestinationKind.ChosenPermanent)
             {
                 foreach (var possible in redirect.Destination.Kind == DamageDestinationKind.ChosenPermanent

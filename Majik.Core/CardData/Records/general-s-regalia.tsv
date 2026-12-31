@@ -1,0 +1,4 @@
+card	line	proved by	text
+General's Regalia	hash	373a9d2912bd7763	
+General's Regalia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+General's Regalia	1	family:simple-activation(redirect-damage;{3}: The next time a source of your choice would deal damage to you this turn%2C that damage is dealt to target creature you control instead.)	{3}: The next time a source of your choice would deal damage to you this turn, that damage is dealt to target creature you control instead.

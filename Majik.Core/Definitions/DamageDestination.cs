@@ -25,10 +25,10 @@ public sealed record DamageDestination(DamageDestinationKind Kind, int Slot = 0)
     internal DamageIntent? Redirect(DamageIntent hit, in DamageMatchBindings bindings, TrackedObject? permanent, Player? player)
     {
         var target = Find(hit, bindings, permanent is { IsGone: false } ? permanent.Card : player);
+        if (target is ICard card && hit.Group is ForecastDamageGroup { Departed: { } departed } && departed(card))
+            return null;
         if (target is Player { IsInGame: true } or Permanent { IsPresentOnBattlefield: true }
-            && DamageFunnel.IntentFor(target, hit.Amount, hit.Source, hit.IsCombatDamage, hit.SourceInfo) is { } redirected
-            && (Kind != DamageDestinationKind.ChosenPermanent || redirected.TargetCreature is not null
-                || redirected.TargetPlaneswalker is not null))
+            && DamageFunnel.IntentFor(target, hit.Amount, hit.Source, hit.IsCombatDamage, hit.SourceInfo) is { } redirected)
             return hit with
             {
                 TargetPlayer = redirected.TargetPlayer,

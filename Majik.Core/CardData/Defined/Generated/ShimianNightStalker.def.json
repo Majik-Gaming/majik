@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "ShimianNightStalker", "name": "Shimian Night Stalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Nightstalker"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}"}, "TapSelf"],
+      "effect": {"$type": "RedirectDamage",
+        "damage": {"from": {"kind": "Target"}, "to": {"kind": "You"}},
+        "destination": {"kind": "Self"},
+        "nextEvent": false,
+        "words": "All damage that would be dealt to you this turn by target attacking creature is dealt to this creature instead"
+      },
+      "targets": [{
+        "description": "target attacking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}

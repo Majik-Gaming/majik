@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Reverberation", "name": "Reverberation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "RedirectDamage",
+        "damage": {"from": {"kind": "Target"}, "to": {"kind": "Any"}},
+        "destination": {"kind": "SourceController"},
+        "nextEvent": false,
+        "words": "all damage that would be dealt this turn by target sorcery spell is dealt to that spell's controller instead"
+      },
+      "targets": [{
+        "description": "target sorcery spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "HasCardType", "type": "Sorcery"}}
+      }]
+    }
+  }]}
+}

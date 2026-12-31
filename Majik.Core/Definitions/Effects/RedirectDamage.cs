@@ -60,7 +60,7 @@ public abstract partial record EffectDef
             else if (Destination.Kind == DamageDestinationKind.ChosenPermanent)
             {
                 var options = EveryBattlefield.Permanents(you, chosen: null).OfType<Permanent>()
-                    .Where(card => card.Controller == you && (card.IsEffectivelyCreature() || card.IsEffectivePlaneswalker()))
+                    .Where(EligibleDestination)
                     .OrderByDescending(card => card.IsEffectivelyCreature() ? card.GetEffectiveToughness() : card.Counters.Count(CounterType.Loyalty))
                     .Cast<ICard>().ToArray();
                 if (options.Length == 0) return;
@@ -68,13 +68,16 @@ public abstract partial record EffectDef
                     ? await context.Resolution.Decisions.FromPileAsync(you, options, "choose a creature or planeswalker you control",
                         BotIntent.Protection, context.Resolution.Ct).ConfigureAwait(false)
                     : options[0];
-                if (target is not Permanent { IsPresentOnBattlefield: true } selected || selected.Controller != you) return;
+                if (target is not Permanent selected || !EligibleDestination(selected)) return;
             }
             if (!you.IsInGame || targetObject?.IsGone == true) return;
 
             var self = context.Resolution.SourceObject ?? context.SourceCard?.Ref;
             bus.Register(new DamageRedirection(Damage, Destination, new(you, self, context.Source, sources, recipients, chosen),
                 nextEvent: NextEvent, bound: target));
+
+            bool EligibleDestination(Permanent permanent) => permanent.IsPresentOnBattlefield && permanent.Controller == you
+                && (permanent.IsEffectivelyCreature() || permanent.IsEffectivePlaneswalker());
 
             ImmutableHashSet<DamageObject>? Bind(DamageEndpoint endpoint) =>
                 PreventAllDamageThisTurn.TakesSlot(endpoint)

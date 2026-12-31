@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "SoltariGuerrillas", "name": "Soltari Guerrillas",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}", "types": ["Creature"], "subtypes": ["Soltari", "Soldier"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Shadow"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{0}"}],
+        "effect": {"$type": "RedirectDamage",
+          "damage": {"from": {"kind": "Self"}, "to": {"kind": "Opponent"}, "kind": "Combat"},
+          "destination": {"kind": "Target"},
+          "nextEvent": true,
+          "words": "The next time this creature would deal combat damage to an opponent this turn, it deals that damage to target creature instead"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

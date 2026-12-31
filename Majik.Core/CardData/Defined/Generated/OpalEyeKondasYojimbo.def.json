@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "OpalEyeKondasYojimbo", "name": "Opal-Eye, Konda's Yojimbo",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Fox", "Samurai"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "Keyword", "name": "Bushido", "value": 1},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "RedirectDamage",
+          "damage": {"from": {"kind": "ChosenSource"}, "to": {"kind": "Any"}},
+          "destination": {"kind": "Self"},
+          "nextEvent": true,
+          "words": "The next time a source of your choice would deal damage this turn, that damage is dealt to Opal-Eye instead",
+          "printedSelf": "Opal-Eye"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+        "effect": {"$type": "PreventDamage",
+          "recipient": {"$type": "ThisObject", "printedReference": "Opal-Eye"},
+          "amount": 1
+        }
+      }
+    ]
+  }]}
+}
