@@ -97,21 +97,25 @@ public abstract partial record EffectDef
             : "";
 
         // "It gets +1/+1 for each other creature" excludes the recipient the trigger named (CR 608.2h).
+        private bool CountsOtherThanRecipient =>
+            Then is ModifyPt { Who: Affected.TriggeringPermanent } && Amount.AsCounted?.Expression is Layers.Quantity.CountOf
+            { Selector: ZoneSelector { Filter: ObjectFilter.And(_, ObjectFilter.NotTheSource) } };
+
         internal int? BattlefieldAmount(LiveScope scope, Permanent? recipient)
         {
             if (Amount.AsCounted is not { Expression: Layers.Quantity.CountOf { Selector: ZoneSelector } count } counted)
                 return null;
-            if (Then is ModifyPt { Who: Affected.TriggeringPermanent }
-                && count.Selector is ZoneSelector { Filter: ObjectFilter.And(_, ObjectFilter.NotTheSource) })
+            if (CountsOtherThanRecipient)
                 scope = new LiveScope(recipient, scope.You, scope.Effects);
             return (counted.Each ?? 1) * LiveDefinition.Evaluate(count, scope);
         }
 
         internal override ValueTask Resolve(EffectContext context)
         {
-            var amount = Math.Max(0, BattlefieldAmount(context.PermanentScope, context.Resolution.TriggeringObject?.OnTheBattlefield)
-                ?? Amount.Evaluate(context));
-            return Then.Resolve(context.WithX(amount));
+            var amount = CountsOtherThanRecipient && context.Resolution.TriggeringObject?.OnTheBattlefield is { } recipient
+                ? BattlefieldAmount(context.PermanentScope, recipient) ?? Amount.Evaluate(context)
+                : Amount.Evaluate(context);
+            return Then.Resolve(context.WithX(Math.Max(0, amount)));
         }
     }
 }

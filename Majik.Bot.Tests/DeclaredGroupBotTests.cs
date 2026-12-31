@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.TestSupport;
 using Xunit;
@@ -78,5 +79,47 @@ public sealed class DeclaredGroupBotTests
 
         Assert.Same(stronger, Assert.Single(attacks).Attacker);
         Assert.Equal(17, game.Bob.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData("Angelic Exaltation", 5, 20)]
+    [InlineData("Angelic Exaltation", 0, 20)]
+    [InlineData("Orim's Prayer", 5, 20)]
+    [InlineData("Everett K. Ross, Hapless Attaché", 4, 20)]
+    [InlineData("Angelic Exaltation", 5, 6)]
+    public async Task BothBotsCountTheAttackersThatGetPastOneBlocker(string watch, int ground, int defendingLife)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        foreach (var desktop in new[] { false, true })
+        {
+            var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 15)]);
+            using var game = new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null, seed: 7565);
+            var you = game.Alice;
+            var exaltation = watch == "Angelic Exaltation";
+            var strength = watch == "Everett K. Ross, Hapless Attaché" ? 2 : 3;
+            var watcher = (Permanent)game.Place(exaltation ? you : game.Bob, watch);
+            if (watcher.IsEffectivelyCreature()) watcher.Tap();
+            game.Place(game.Bob, "Grizzly Bears");
+            game.Bob.LoseLife(20 - defendingLife);
+            var flyer = CardDefinition.Creature("Fixture Flyer", "", 2, 2).WithKeyword("Flying").Build();
+            var evasive = (Permanent)game.Place(you, DefinitionBuild.Build(flyer, you));
+            evasive.ClearSummoningSickness();
+            for (var i = 0; i < ground; i++)
+                ((Permanent)game.Place(you, new Creature("Fixture Attacker", "", strength, strength))).ClearSummoningSickness();
+            var wall = CardDefinition.Creature("Fixture Defender", "", 0, 6)
+                .WithKeyword("Defender").WithKeyword("Reach").Build();
+            foreach (var other in game.Players.Skip(2))
+                for (var i = 0; i <= ground; i++)
+                    game.Place(other, DefinitionBuild.Build(wall, other));
+            game.SetAgent(you, desktop
+                ? new BotPlayerAgent(you, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 19))
+                : new HeuristicBotAgent());
+            var attacks = game.Record<CreatureAttacksEvent>();
+
+            await game.RunTurnAsync(you);
+
+            Assert.Contains(attacks, attack => attack.Attacker == evasive);
+            Assert.Equal(ground + 1, attacks.Count);
+        }
     }
 }

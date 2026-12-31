@@ -9,7 +9,8 @@ internal abstract class CombatForecastRule
 {
     internal virtual bool ValuesDeclaration => false;
     internal virtual int DeclarationValue(TriggeredAbility trigger, Player actor,
-        IReadOnlyList<AttackerDeclaration> attacks, Dictionary<object, int> targets) => 0;
+        IReadOnlyList<AttackerDeclaration> attacks, Dictionary<object, int> targets,
+        ref Dictionary<Permanent, int>? damageChanges) => 0;
 
     internal virtual bool IncludesOptional(EffectDef effect) => false;
 

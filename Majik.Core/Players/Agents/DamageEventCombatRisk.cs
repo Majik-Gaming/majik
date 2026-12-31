@@ -16,17 +16,22 @@ internal static class DamageEventCombatRisk
 
     /// <summary>The attack beats the last opponent although each untapped blocker stops the largest attacker it could.</summary>
     internal static bool WinsThroughBlocks(Player you, Player defender, IEnumerable<Permanent> attackers,
-        IReadOnlyList<Permanent> blockers)
+        IReadOnlyList<Permanent> blockers) =>
+        KillsLastOpponent(you, defender, OpenDamage(attackers, blockers, attacker => attacker.CombatDamagePower()));
+
+    internal static int OpenDamage(IEnumerable<Permanent> attackers, IReadOnlyList<Permanent> blockers,
+        Func<Permanent, int> damage)
     {
-        var ordered = attackers.OrderByDescending(attacker => attacker.CombatDamagePower()).ToList();
+        var ordered = attackers.Select(attacker => (Attacker: attacker, Damage: damage(attacker)))
+            .OrderByDescending(attack => attack.Damage).ToList();
         var blocks = blockers.Sum(blocker => blocker.ActiveEffects is not { } layers ? 1
             : (int)Math.Min(ordered.Count, layers.BlockingCapacity(blocker) ?? ordered.Count));
         var open = 0;
         var stopped = 0;
-        foreach (var attacker in ordered)
+        foreach (var (attacker, amount) in ordered)
             if (stopped < blocks && blockers.Any(blocker => BlockLegality.CanBlock(blocker, attacker, null))) stopped++;
-            else open += attacker.CombatDamagePower();
-        return KillsLastOpponent(you, defender, open);
+            else open += amount;
+        return open;
     }
 
     internal static bool KillsLastOpponent(Player you, Player defender, int damage) =>
