@@ -19,8 +19,8 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-[OwnCardRows("public and private looks with take, decline, and no eligible card at two and four seats")]
-public sealed class TopTakeGame
+[Trait("Category", "Guard")]
+public sealed class TopTakeMutationTests
 {
     [Fact]
     public async Task EachHostRejectsDifferentLibraryChoicesThroughAGameAssertion()
@@ -30,11 +30,22 @@ public sealed class TopTakeGame
         await CheckMutants(new SimpleActivationProof(), new SimpleActivationFamily(), "Memorial to Unity");
         await CheckMutants(new InstructionSpellProof(), new InstructionSpellFamily(), "Peer Through Depths");
         await CheckMutants(new TriggeredLineProof(), new TriggeredLineFamily(), "Glint-Nest Crane");
-        await CheckMutants(new TriggeredLineProof(), new TriggeredLineFamily(), "Astor, Bearer of Blades");
+        await CheckMutants(new TriggeredLineProof(), new TriggeredLineFamily(), "Glint-Nest Crane", "Equipment or Vehicle");
 
-        static async Task CheckMutants<T>(WholeLineProof<T> proof, T family, string name) where T : WholeLineFamily, new()
+        static async Task CheckMutants<T>(WholeLineProof<T> proof, T family, string name, string? artifactKind = null)
+            where T : WholeLineFamily, new()
         {
             var original = Assert.Single(family.LinesOf(name), line => TopTakeObserver.Match(line.Text).Success).Reading;
+            if (artifactKind is not null)
+            {
+                Assert.Contains("an artifact card", original.Parameters);
+                original = original with { Parameters = original.Parameters.Replace("an artifact card", $"an {artifactKind} card") };
+                using var scene = proof.NewScene();
+                proof.Arrange(original, scene);
+                var before = scene.Snapshot();
+                await proof.Play(original, scene);
+                proof.Check(original, scene, before, scene.Snapshot());
+            }
             var raw = original.Parameters[(original.Parameters.IndexOf(';') + 1)..];
             var expected = TopTakeObserver.Mutations(raw.Replace('^', ',')).ToArray();
             Assert.NotEmpty(expected);
@@ -54,7 +65,11 @@ public sealed class TopTakeGame
             }
         }
     }
+}
 
+[OwnCardRows("public and private looks with take, decline, and no eligible card at two and four seats")]
+public sealed class TopTakeGame
+{
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
