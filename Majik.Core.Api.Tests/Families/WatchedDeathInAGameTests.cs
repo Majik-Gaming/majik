@@ -27,6 +27,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// an entry by permanents that have, and lack, each word of the noun entering under either player (CR 603.6a).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[Collection(nameof(WatchedDeathInAGameTests))]
 public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 {
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
@@ -47,8 +48,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         + @"|(?:is|are) exiled from the battlefield|leaves? the battlefield(?: without dying)?), ")]
     private static partial Regex Departure();
 
+    // The other readings are played by WatchedDeathInAGameTestsSecondPart, in another CI job.
     [SlicedTheory]
-    [MemberData(nameof(Readings))]
+    [MemberData(nameof(WatchedDeathInAGameTestsSecondPart.ReadingsOfTheFirstPart),
+        MemberType = typeof(WatchedDeathInAGameTestsSecondPart))]
     [ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
     public async Task EveryReadingTriggersOnTheDeathsItsWordsName(LineReading reading)
     {
