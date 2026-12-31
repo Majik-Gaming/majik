@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mark of Asylum	hash	af173f599c5c4dc4	
+Mark of Asylum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Mark of Asylum	1	family:static-damage-prevention(Prevent all noncombat damage that would be dealt to creatures you control.)	Prevent all noncombat damage that would be dealt to creatures you control.

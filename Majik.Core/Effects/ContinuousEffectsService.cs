@@ -1118,7 +1118,9 @@ public sealed partial class ContinuousEffectsService
         var colors = Save(current.Colors, copiable.Colors);
         return new(types, subtypes, supertypes, colors, manaValue, permanent.IsAttacking(), permanent.IsBlocked(),
             current.Keywords.Contains("Flying"), current.Keywords.Contains("Trample"), current.Keywords.Contains("First strike"),
-            permanent.Attachments.Any(attachment => CurrentCharacteristics.HasSubtype(attachment, CardSubtype.Aura)));
+            !permanent.IsPhasedOut && permanent.LiveState.AttachmentList.Exists(static link =>
+                link.Current is Permanent { IsPresentOnBattlefield: true } attachment
+                && CurrentCharacteristics.HasSubtype(attachment, CardSubtype.Aura)));
 
         static ImmutableHashSet<T> Save<T>(HashSet<T> effective, ImmutableHashSet<T> copiable)
         {

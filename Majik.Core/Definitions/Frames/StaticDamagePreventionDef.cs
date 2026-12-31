@@ -39,14 +39,27 @@ public sealed record StaticDamagePreventionDef(DamageMatch Which, StandingPreven
     internal sealed class Shield(Permanent source, StaticDamagePreventionDef frame, ObjectFilter? condition)
         : IDamagePrevention
     {
+        private readonly bool _shareBoardCondition = condition is not null
+            && LiveDefinition.AsksOnlyWhatYouControl(condition, allowOther: false);
+
         public bool OneShot => false;
         public object? Tag => this;
+        internal (StandingPrevention Kind, int Amount, int? Limit) Reduction =>
+            (frame.Prevent, frame.Amount, frame.MaximumDamage);
 
         public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
             frame.Prevented(intent.Amount) > 0 && source.IsPresentOnBattlefield
             && source.Controller is { } you
             && frame.Which.Matches(intent, new DamageMatchBindings(you, source.Ref, source))
-            && (condition is null || LiveDefinition.Matches(condition, new LiveScope(source, you, source.ActiveEffects), source));
+            && ConditionHolds(you);
+
+        private bool ConditionHolds(Players.Player you)
+        {
+            if (condition is null) return true;
+            var scope = new LiveScope(source, you, source.ActiveEffects);
+            return _shareBoardCondition && scope.Effects is { } effects
+                ? effects.ReadPlayerGuard(condition, scope, source) : LiveDefinition.Matches(condition, scope, source);
+        }
 
         public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history) =>
             intent.ReduceByPrevention(frame.Prevented(intent.Amount));

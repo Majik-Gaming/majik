@@ -36,13 +36,13 @@ internal static partial class LiveDefinition
     /// <summary>Whether a condition asks only what its "you" controls, so that one reading of those permanents answers it
     /// for every creature that carries it (<see cref="DeclarationAnswers"/>): nothing of the creature itself but
     /// "another" (CR 109.5).</summary>
-    public static bool AsksOnlyWhatYouControl(ObjectFilter filter) => filter switch
+    public static bool AsksOnlyWhatYouControl(ObjectFilter filter, bool allowOther = true) => filter switch
     {
-        ObjectFilter.YouControlOne f => LeavesTheSourceOut(f.Matching) || ReadsNoSource(f.Matching),
+        ObjectFilter.YouControlOne f => ReadsNoSource(f.Matching) || allowOther && LeavesTheSourceOut(f.Matching),
         ObjectFilter.YouControlSeveral f => ReadsNoSource(f.Matching),
-        ObjectFilter.And f => AsksOnlyWhatYouControl(f.A) && AsksOnlyWhatYouControl(f.B),
-        ObjectFilter.Or f => AsksOnlyWhatYouControl(f.A) && AsksOnlyWhatYouControl(f.B),
-        ObjectFilter.Not f => AsksOnlyWhatYouControl(f.A),
+        ObjectFilter.And f => AsksOnlyWhatYouControl(f.A, allowOther) && AsksOnlyWhatYouControl(f.B, allowOther),
+        ObjectFilter.Or f => AsksOnlyWhatYouControl(f.A, allowOther) && AsksOnlyWhatYouControl(f.B, allowOther),
+        ObjectFilter.Not f => AsksOnlyWhatYouControl(f.A, allowOther),
         _ => false,
     };
 
@@ -311,7 +311,7 @@ internal static partial class LiveDefinition
         ObjectFilter.SourceMatches f => SourceMatches(f.Condition, scope),
         ObjectFilter.EnteredThisTurn => obj is Permanent { IsPresentOnBattlefield: true } entrant
             && (entrant.Controller ?? entrant.Owner)?.Game?.Services.TurnState.DidEnterThisTurn(entrant) == true,
-        ObjectFilter.IsAttackingNow => obj is Permanent permanent && permanent.IsAttacking(),
+        ObjectFilter.IsAttackingNow => obj is Permanent permanent && (ReferenceEquals(permanent, scope.ProposedAttacker) || permanent.IsAttacking()),
         ObjectFilter.Blocking => obj is Permanent blocker && blocker.IsBlocking(),
         ObjectFilter.IsBlockedNow => obj is Permanent blocked && blocked.IsBlocked(),
         ObjectFilter.HasName f => CardNames.Has(obj, f.Name),

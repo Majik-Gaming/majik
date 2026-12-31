@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ProtectionOfTheHekma", "name": "Protection of the Hekma",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "StaticDamagePreventionDef",
+      "which": {
+        "from": {
+          "kind": "Filtered",
+          "filter": {"$type": "And", "operands": ["AnyObject", "ControlledByAnOpponent"]}
+        },
+        "to": {"kind": "You"}
+      },
+      "prevent": "UpTo", "amount": 1
+    }]
+  }]}
+}

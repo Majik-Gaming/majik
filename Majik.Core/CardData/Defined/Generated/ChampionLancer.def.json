@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ChampionLancer", "name": "Champion Lancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "StaticDamagePreventionDef", "which": {
+      "from": {"kind": "Permanent", "filter": {"$type": "HasCardType", "type": "Creature"}},
+      "to": {"kind": "Self"}
+    }}]
+  }]}
+}

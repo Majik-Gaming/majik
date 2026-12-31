@@ -63,6 +63,8 @@ public sealed partial class StaticDamagePreventionFamily : WholeLineFamily, IAbi
             if (StaticClause.ReadCondition(guard.Words, null) is not { } condition
                 || ReadDamage(rest) is not { } frame) continue;
             if (found is not null) return null;
+            // The static frame reads its own permanent. The normalized reference carries no printed noun (CR 201.5).
+            if (condition is ConditionDef.SourceTapState status) condition = status with { Source = new Affected.ThisObject() };
             found = frame with { Condition = condition };
         }
         return found;

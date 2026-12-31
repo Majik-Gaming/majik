@@ -1,0 +1,7 @@
+card	line	proved by	text
+Tajic, Legion's Edge	hash	993bf8c4be3163e4	
+Tajic, Legion's Edge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Legendary Creature — Human Soldier 3/2
+Tajic, Legion's Edge	1	family:combat-keyword(haste)	Haste
+Tajic, Legion's Edge	2	family:triggered-keyword(Mentor)	Mentor
+Tajic, Legion's Edge	3	family:static-damage-prevention(Prevent all noncombat damage that would be dealt to other creatures you control.)	Prevent all noncombat damage that would be dealt to other creatures you control.
+Tajic, Legion's Edge	4	family:self-keyword-grant({R}{W};First strike)	{R}{W}: Tajic gains first strike until end of turn.

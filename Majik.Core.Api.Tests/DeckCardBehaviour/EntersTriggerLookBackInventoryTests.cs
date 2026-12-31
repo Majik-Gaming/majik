@@ -282,6 +282,9 @@ public sealed class EntersTriggerLookBackInventoryTests
         var needsAnotherCreature = needsExtraTarget || attachesOnEntry || targetsOutsideHost;
         string[] board = needsAnotherCreature || pumpsSubtypeGroup
             ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
+        // Give this entry trigger an otherwise unchanged Soldier to receive its counter.
+        if (oracle.Contains("put a +1/+1 counter on each other Soldier you control.", StringComparison.Ordinal))
+            board = [.. board, "Elite Vanguard"];
         if (attachesOnEntry) board = [.. board, "Isamaru, Hound of Konda"];
         string[] oppositeBoard = printedKickedEntry || destroysFlier || needsFlier ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board];
         // CR 702.73a, 113.7a. Both sides keep a creature of the named subtype after the source leaves.

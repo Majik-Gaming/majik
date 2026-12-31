@@ -403,6 +403,8 @@ public readonly record struct TargetEffect(
                 foreach (var change in rule.Changes)
                     if (OfRule(change) is { } does) said = said is TargetPolarity.Harmful ? said : does;
             }
+            else if (ability is StaticDamagePreventionDef { Which: { EitherEnd: false, From.Kind: DamageEndpointKind.Attached } })
+                said = TargetPolarity.Harmful;
         }
         return said;
     }

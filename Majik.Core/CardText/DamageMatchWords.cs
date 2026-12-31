@@ -60,17 +60,19 @@ internal static class DamageMatchWords
     {
         if (noun == "a source" || noun == "sources") return ObjectFilter.Any;
         var words = noun.Split(' ');
-        if (words is ["a", _, "source"] or [_, "sources"])
+        var quality = words switch
         {
-            var colorWord = words.Length == 3 ? words[1] : words[0];
-            if (Enum.TryParse<ManaColor>(colorWord, ignoreCase: true, out var value)
-                && value is ManaColor.White or ManaColor.Blue or ManaColor.Black or ManaColor.Red or ManaColor.Green
-                && value.ToString().ToLowerInvariant() == colorWord) return ObjectFilter.Is(value);
-        }
-        if (words is [var type, "sources"]
-            && PermanentNounFamily.ReadWords(type) is { } filter
-            && DamageMatch.SupportsSourceFilter(filter)) return filter;
-        return null;
+            [var article, var type, "source"] when LineText.Article(type) == article => type,
+            [var type, "sources"] => type,
+            _ => null,
+        };
+        if (quality is null) return null;
+        if (Enum.TryParse<ManaColor>(quality, ignoreCase: true, out var value)
+            && value is ManaColor.White or ManaColor.Blue or ManaColor.Black or ManaColor.Red or ManaColor.Green
+            && value.ToString().ToLowerInvariant() == quality) return ObjectFilter.Is(value);
+        // CR 609.7a: a source with the given quality can be a permanent, a spell, or an object in another zone.
+        return PermanentPhrase.Read($"{LineText.Article(quality)} {quality}")?.What is { } filter
+            && DamageMatch.SupportsSourceFilter(filter) ? filter : null;
     }
 
     private static DamageEndpoint? Group(string words, DamageEndpointKind endpoint)
@@ -94,7 +96,12 @@ internal static class DamageMatchWords
             + (match.Relation == DamagePairRelation.Any ? "" : $" {{ Relation = DamagePairRelation.{match.Relation} }}");
     }
 
-    private static string? EndpointSource(DamageEndpoint endpoint, DefinitionSourceWriter writer) =>
-        endpoint.Filter is null ? $"new DamageEndpoint(DamageEndpointKind.{endpoint.Kind})"
-        : writer.Filter(endpoint.Filter) is { } filter ? $"new DamageEndpoint(DamageEndpointKind.{endpoint.Kind}, {filter})" : null;
+    private static string? EndpointSource(DamageEndpoint endpoint, DefinitionSourceWriter writer)
+    {
+        var filter = endpoint.Filter is { } what ? writer.Filter(what) : "";
+        if (filter is null) return null;
+        var arguments = filter.Length == 0 ? "" : $", {filter}";
+        if (endpoint.Slot != 0) arguments += $", Slot: {DefinitionLiterals.Number(endpoint.Slot)}";
+        return $"new DamageEndpoint(DamageEndpointKind.{endpoint.Kind}{arguments})";
+    }
 }

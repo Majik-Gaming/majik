@@ -1,0 +1,4 @@
+card	line	proved by	text
+Personal Sanctuary	hash	ae594d59e42b3796	
+Personal Sanctuary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Personal Sanctuary	1	family:static-damage-prevention(During your turn%2C prevent all damage that would be dealt to you.)	During your turn, prevent all damage that would be dealt to you.

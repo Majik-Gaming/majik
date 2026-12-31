@@ -130,6 +130,8 @@ public record TargetRequest(
 
     // Set by target collection for the object asking this particular question.
     internal bool? SourceIsSpell { get; init; }
+    internal int? FixedDamageForecast { get; init; }
+    internal Card? DamageForecastSource { get; init; }
 
     /// <summary>What a joined instruction's other requests ask for or have: the objects the earlier ones chose, and the
     /// later one that must name another object, with its pool (CR 601.2c). For an agent that weighs them together.</summary>

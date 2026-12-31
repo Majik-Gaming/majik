@@ -30,6 +30,7 @@ public static class TargetedDamageActivationPolicy
         if (Judged(ability) is not { } judged) return true;
         // Asked of every ability a bot is offered: an opponent to hit for nothing given up needs no look at the board.
         if (judged.Frame.Effect.CountedDamage() is not null
+            || StandingDamageForecast.Active(game.Self)
             || judged.Frame.Effect is EffectDef.DealDamage { Amount: QuantityDef.SourcePower or QuantityDef.SourceToughness })
             return Choice(judged.Frame, judged.Ability, judged.Source, game) is not null;
         var aimed = judged.Frame.Targets[0];
@@ -79,6 +80,8 @@ public static class TargetedDamageActivationPolicy
         var amount = ((EffectDef.DealDamage)frame.Effect).Amount is QuantityDef.Fixed number ? number.Value : (int?)null;
         var lethalTouch = source is Permanent touch && CombatAbilities.HasDeathtouch(touch);
         var candidates = TargetEvaluator.Candidates(frame.Targets[0], game, new TargetChooser(game.Self, source));
+        if (amount is { } fixedAmount && StandingDamageForecast.Active(game.Self))
+            return CountedDamageWorth.Best(game.Self, source, fixedAmount, candidates, givenUp);
         var theirs = candidates
             .Where(o => o switch
             {

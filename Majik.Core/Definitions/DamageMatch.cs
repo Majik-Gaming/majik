@@ -57,16 +57,17 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
             DamageEndpointKind.Attached => sourceRef is { } host && host == CurrentHost(bindings)?.Ref,
             DamageEndpointKind.Spell => intent.SourceIsSpell,
             DamageEndpointKind.SpellTargetingSelf => intent.SourceIsSpell && bindings.Self is { } self
-                && DamageSourceScope.Current is Spell spell && ReferenceEquals(spell.Card, source) && Targets(spell, self),
+                && (intent.Proposal?.SpellTarget is Permanent target && target.Ref == self
+                    || DamageSourceScope.Current is Spell spell && ReferenceEquals(spell.Card, source) && Targets(spell, self)),
             DamageEndpointKind.Permanent => intent.SourceInfo?.LastKnown is { } past
                 ? past.Zone == Zones.ZoneType.Battlefield : source is Permanent { IsPresentOnBattlefield: true },
             // CR 506.4, 509.1g. These relations describe the current combat, even for noncombat damage.
             DamageEndpointKind.BlockingSelf => source is Permanent { IsPresentOnBattlefield: true } blocker
                 && blocker.Ref == sourceRef && bindings.Anchor is { } attack
-                && CombatStatus.Of(attack)?.IsBlocking(blocker, attack.Ref) == true,
+                && IsBlocking(intent, blocker, attack),
             DamageEndpointKind.BlockedBySelf => source is Permanent { IsPresentOnBattlefield: true } attacker
                 && attacker.Ref == sourceRef && bindings.Anchor is { } block
-                && CombatStatus.Of(attacker)?.IsBlocking(block, attacker.Ref) == true,
+                && IsBlocking(intent, block, attacker),
             DamageEndpointKind.Target => bindings.Sources?.Contains(named) == true,
             DamageEndpointKind.FilteredExceptTarget => bindings.Sources?.Contains(named) != true,
             DamageEndpointKind.FilteredByTargetController => bindings.Sources?.Contains(new(null, intent.SourceController)) == true,
@@ -76,6 +77,11 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
         return matches && (endpoint.Kind == DamageEndpointKind.ChosenSource || endpoint.Filter is not { } filter
             || MatchesSourceFilter(filter, intent, sourceRef, bindings));
     }
+
+    private static bool IsBlocking(DamageIntent intent, Permanent blocker, Permanent attacker) =>
+        intent.Proposal is { Attacker: { } proposed } forecast
+            ? proposed == attacker && forecast.Blocker == blocker
+            : CombatStatus.Of(attacker)?.IsBlocking(blocker, attacker.Ref) == true;
 
     private static bool Targets(Spell spell, ObjectRef recipient)
     {
@@ -109,7 +115,7 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
             DamageEndpointKind.Filtered or DamageEndpointKind.YouAndFiltered when permanent is { IsPresentOnBattlefield: true } =>
                 endpoint.Filter is not { } filter || LiveDefinition.Matches(filter,
                     new LiveScope(bindings.Anchor, bindings.You, permanent.ActiveEffects)
-                    { SourceHasLeft = bindings.Anchor?.Ref != bindings.Self }, permanent),
+                    { SourceHasLeft = bindings.Anchor?.Ref != bindings.Self, ProposedAttacker = intent.Proposal?.Attacker }, permanent),
             _ => false,
         };
     }
@@ -142,7 +148,8 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
             ObjectFilter.Not(var inner) => !MatchesSourceFilter(inner, intent, source, bindings),
             _ when last is not null => MatchesLastPermanent(filter, last, intent.SourceIsCreature),
             _ when (intent.SourceInfo?.Source ?? intent.Source) is Permanent { IsPresentOnBattlefield: true } permanent =>
-                LiveDefinition.Matches(filter, new LiveScope(bindings.Anchor, bindings.You, permanent.ActiveEffects), permanent),
+                LiveDefinition.Matches(filter, new LiveScope(bindings.Anchor, bindings.You, permanent.ActiveEffects)
+                { ProposedAttacker = intent.Proposal?.Attacker }, permanent),
             _ => false,
         };
     }

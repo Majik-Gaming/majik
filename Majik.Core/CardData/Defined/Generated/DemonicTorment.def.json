@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DemonicTorment", "name": "Demonic Torment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantAttack"]
+      },
+      {"$type": "StaticDamagePreventionDef", "which": {
+        "from": {"kind": "Attached"},
+        "to": {"kind": "Any"},
+        "kind": "Combat"
+      }}
+    ]
+  }]}
+}

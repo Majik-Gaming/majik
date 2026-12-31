@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "CrystalBarricade", "name": "Crystal Barricade",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature", "Artifact"], "subtypes": ["Wall"], "power": 0,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "PlayerKeywordDef", "given": "Hexproof"},
+      {"$type": "StaticDamagePreventionDef", "which": {
+        "from": {"kind": "Any"},
+        "to": {
+          "kind": "Filtered",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou", "NotTheSource"
+          ]}
+        },
+        "kind": "Noncombat"
+      }}
+    ]
+  }]}
+}

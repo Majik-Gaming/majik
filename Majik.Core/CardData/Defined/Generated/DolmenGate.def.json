@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DolmenGate", "name": "Dolmen Gate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "StaticDamagePreventionDef", "which": {
+      "from": {"kind": "Any"},
+      "to": {
+        "kind": "Filtered",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsAttackingNow", "ControlledByYou"
+        ]}
+      },
+      "kind": "Combat"
+    }}]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enchanted Being	hash	843a6dbdc5f34e5a	
+Enchanted Being	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human 2/2
+Enchanted Being	1	family:static-damage-prevention(Prevent all combat damage that would be dealt to ~ by enchanted creatures.)	Prevent all combat damage that would be dealt to this creature by enchanted creatures.

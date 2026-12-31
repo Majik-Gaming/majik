@@ -103,9 +103,10 @@ public sealed record SpellDef : IDefinitionData
                 Modes: Array.Empty<string>(),
                 HasVariableX: hasX,
                 // The card alone cannot tell an agent what this slot does, especially on a copy (CR 707.10c).
-                TargetRequests: [.. Targets.Select((spec, slot) => divided?.TargetSlot == slot
-                    ? TargetRequest.For(spec, divided)
-                    : announcedVariant || spec.EachOpponent
+                TargetRequests: [.. Targets.Select((spec, slot) =>
+                {
+                    var request = divided?.TargetSlot == slot ? TargetRequest.For(spec, divided)
+                        : announcedVariant || spec.EachOpponent
                         || spec.Rules is { DistinctFromRequest: not null } or { ControlledByRequest: not null }
                         || Targets.Count == 2 && effect is EffectDef.Instructions joined && JoinedTargetWorth.Reads(joined)
                         || effect is EffectDef.InsteadIf { Usually: EffectDef.DealDamageTogether }
@@ -116,7 +117,10 @@ public sealed record SpellDef : IDefinitionData
                         || SpellCopyPolicy.Of(effect, slot) is not null || DoubleCountersPolicy.At(effect, slot) is not null
                         ? TargetRequest.For(spec, effect)
                         // A step of ordered instructions: the prompt and the bots read that step (CR 608.2c).
-                        : TargetRequest.For(spec, effect.Intent).WithCountedDamagePrompt(spec, effect.CountedDamageAt(slot)))],
+                        : TargetRequest.For(spec, effect.Intent).WithCountedDamagePrompt(spec, effect.CountedDamageAt(slot));
+                    return Targets.Count == 1 && CountedDamageWorth.FixedTargetDamage(effect) is { } fixedDamage
+                        ? request with { FixedDamageForecast = fixedDamage } : request;
+                })],
                 EffectFactory: Effects,
                 DamageDivision: divided is { Amount: QuantityDef.Fixed }
                     ? divided.Division with { ValidateOnSubmit = true } : divided?.Division)

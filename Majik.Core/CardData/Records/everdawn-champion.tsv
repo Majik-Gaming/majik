@@ -1,0 +1,4 @@
+card	line	proved by	text
+Everdawn Champion	hash	3e5fd202b70ba298	
+Everdawn Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Soldier 2/2
+Everdawn Champion	1	family:static-damage-prevention(Prevent all combat damage that would be dealt to ~.)	Prevent all combat damage that would be dealt to this creature.

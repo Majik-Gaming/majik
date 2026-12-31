@@ -1,0 +1,6 @@
+card	line	proved by	text
+Djeru, With Eyes Open	hash	5cf159a2b3f69267	
+Djeru, With Eyes Open	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Legendary Creature — Human Warrior 4/3
+Djeru, With Eyes Open	1	family:combat-keyword(vigilance)	Vigilance
+Djeru, With Eyes Open	2	family:triggered(watched-event;When ~ enters^ you may search your library for a planeswalker card^ reveal it^ put it into your hand^ then shuffle.)	When Djeru enters, you may search your library for a planeswalker card, reveal it, put it into your hand, then shuffle.
+Djeru, With Eyes Open	3	family:static-damage-prevention(If a source would deal damage to a planeswalker you control%2C prevent 1 of that damage.)	If a source would deal damage to a planeswalker you control, prevent 1 of that damage.

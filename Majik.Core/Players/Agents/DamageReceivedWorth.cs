@@ -31,7 +31,10 @@ internal static class DamageReceivedWorth
         var intent = DamageFunnel.IntentFor(recipient, hit, dealer, combat);
         if (intent is null) return 0;
         // CR 614–616, 704.5g–h: account for amplification and prevention before claiming a survivable hit.
-        var result = you.Replacements is { } bus ? bus.PreviewDamageSequence(greatest: true)(intent) : intent;
+        var result = you.Replacements is not { } bus ? intent
+            : combat && dealer is Permanent attacker && StandingDamageForecast.Active(you)
+                ? bus.PreviewProposedDamageSequence(greatest: true)(intent, new(Attacker: attacker, Blocker: recipient))
+                : bus.PreviewDamageSequence(greatest: true)(intent);
         if (result is not { Amount: > 0 } || result.Target != recipient) return 0;
         if (result.SourceInfo is { MinusCountersToCreatures: true } && result.Amount >= toughness
             || !CombatAbilities.HasIndestructible(recipient)
