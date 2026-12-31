@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "EyesInTheSkies", "name": "Eyes in the Skies",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+        "colors": ["White"], "subtypes": ["Bird"], "keywords": ["Flying"]
+      }},
+      {"effect": {"$type": "KeywordAction", "action": "Populate"}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

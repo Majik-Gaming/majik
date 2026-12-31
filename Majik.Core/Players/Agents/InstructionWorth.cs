@@ -23,6 +23,14 @@ public static class InstructionWorth
         optional && SequenceWorth.Of(steps, game, null, null) > 0
         || candidates.Any(candidate => SequenceWorth.Of(steps, game, null, candidate) > 0);
 
+    /// <summary>Whether a joined library look and self-damage would spend more than its caster gains (CR 704.5a).</summary>
+    public static bool HoldsLibraryLookWithSelfDamage(EffectDef? effect, ICard source, GameContext game) =>
+        effect is EffectDef.Instructions joined
+        && joined.Steps.FirstOrDefault() is EffectDef.LibraryLook
+        && joined.Steps.LastOrDefault() is EffectDef.DealDamage { Players: DamagedPlayers.You }
+        && SequenceWorth.Supports(joined)
+        && SequenceWorth.Of(joined, game, source, null) <= 0;
+
     internal static TurnChange? ObservedTurnChange(EffectDef? effect, Player you, ICard? spell = null,
         Permanent? source = null, bool sacrificesSource = false, Permanent? target = null, Permanent? payment = null)
     {

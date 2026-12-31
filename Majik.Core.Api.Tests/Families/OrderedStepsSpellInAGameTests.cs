@@ -132,7 +132,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         Assert.Equal(board.Expected, board.Observe());
     }
 
-    private static async Task PlayJoinedBoard(string name, JoinedBoardLine joined, int seats)
+    internal static async Task PlayJoinedBoard(string name, JoinedBoardLine joined, int seats)
     {
         using var game = NewGame(seats);
         var you = game.Alice;
@@ -145,6 +145,31 @@ public sealed partial class OrderedStepsSpellInAGameTests
         spell = await ScenarioKit.Cast(game, you, name, SpellLines.Mana(printed.ManaCost));
         await game.ResolveAsync();
         scene.Check();
+    }
+
+    private static async Task SearchThenInvestigate(string name, int seats)
+    {
+        using var game = NewGame(seats);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var land = game.Place(you, "Forest", ZoneType.Library);
+        game.Script(you).QueueLibraryPick(cards => cards.Single(card => card == land));
+        var sequence = new List<string>();
+        game.Services.EventBus.Subscribe<LibraryShuffledEvent>(evt =>
+        {
+            if (evt.Player == you) sequence.Add("shuffle");
+        });
+        game.Services.EventBus.Subscribe<KeywordActionEvent>(evt =>
+        {
+            if (evt.Action == KeywordActionFamilies.Investigate && evt.Player == you)
+                sequence.Add(land is Permanent { IsTapped: true, Zone: ZoneType.Battlefield } ? "investigate" : "early");
+        });
+
+        await ScenarioKit.Cast(game, you, name, SpellLines.Mana(EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost));
+        await game.ResolveAsync();
+
+        Assert.Equal(new[] { "shuffle", "investigate" }, sequence);
+        Assert.Single(you.Zones.Battlefield.CardsView, card => card.Name == "Clue Token");
     }
 
     private static int Count(string word) => word switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => int.Parse(word) };
@@ -302,6 +327,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             return;
         }
 
+        if (printed == "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Investigate.")
+        {
+            foreach (var seats in new[] { 2, 4 }) await SearchThenInvestigate(name, seats);
+            return;
+        }
         if (JoinedBoardLine.ReadSpell(printed, name) is { } joined)
         {
             foreach (var seats in new[] { 2, 4 }) await PlayJoinedBoard(name, joined, seats);

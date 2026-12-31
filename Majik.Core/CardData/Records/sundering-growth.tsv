@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sundering Growth	hash	a9dd477b9e8f9295	
+Sundering Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G/W}{G/W} Instant
+Sundering Growth	1	family:ordered-steps-spell(destroy target artifact or enchantment; then populate)	Destroy target artifact or enchantment, then populate.

@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "BleedingEdge", "name": "Bleeding Edge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "KeywordAction",
+            "action": {"$type": "Amass", "subtype": "Zombie"},
+            "amount": 2
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "up to one target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shadowed Caravel	hash	44dc0ab549740fb7	
+Shadowed Caravel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Vehicle 2/2
+Shadowed Caravel	1	family:triggered(watched-event;Whenever a creature you control explores^ put a +1/+1 counter on ~.)	Whenever a creature you control explores, put a +1/+1 counter on this Vehicle.
+Shadowed Caravel	2	family:crew(2)	Crew 2

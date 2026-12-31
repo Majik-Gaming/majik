@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VivisurgeonsInsight", "name": "Vivisurgeon's Insight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 3}},
+      {"effect": {"$type": "KeywordAction", "action": "Proliferate"}, "join": "Sentence"}
+    ]}}
+  }]}
+}

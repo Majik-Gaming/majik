@@ -1,0 +1,5 @@
+card	line	proved by	text
+Radstorm	hash	e41b3f6b1c7a3af9	
+Radstorm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Radstorm	1	family:storm(1)	Storm
+Radstorm	2	family:proliferate(you;1)	Proliferate.

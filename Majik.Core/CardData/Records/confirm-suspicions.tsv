@@ -1,0 +1,5 @@
+card	line	proved by	text
+Confirm Suspicions	hash	393f185e942f1b46	
+Confirm Suspicions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Instant
+Confirm Suspicions	1	family:spell-instruction(counter;counter target spell)	Counter target spell.
+Confirm Suspicions	2	family:spell-instruction(predefined-tokens;investigate three times)	Investigate three times.

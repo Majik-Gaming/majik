@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rootborn Defenses	hash	a8afeca6e5ca1f3f	
+Rootborn Defenses	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Rootborn Defenses	1	family:ordered-steps-spell(populate. Creatures you control gain indestructible until end of turn)	Populate. Creatures you control gain indestructible until end of turn.

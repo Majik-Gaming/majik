@@ -35,6 +35,7 @@ internal static partial class TriggeredIfWitness
     private const string GainedLife = "you gained life this turn";
     private const string LostLife = "you lost life this turn";
     private const string GainedAndLostLife = "you gained and lost life this turn";
+    private const string GainedOrLostLife = "you gained or lost life this turn";
     private const string OlderSource = "~ didn't enter the battlefield this turn";
     private const string NoGrowthCounter = "~ doesn't have a +1/+1 counter on it";
     private const string NoChargeCounters = "~ has no charge counters on it";
@@ -53,7 +54,8 @@ internal static partial class TriggeredIfWitness
         NoManaSpentConditionGame.IsWording(condition) ||
         condition is Kicked or EntrantNamesConditionGame.Text or JoinedConditionGame.Desert or OpponentLostLifeConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest or NoTappedLands
-        || condition is GainedLife or LostLife or GainedAndLostLife or OlderSource or NoGrowthCounter or NoChargeCounters
+        || condition is GainedLife or LostLife or GainedAndLostLife or GainedOrLostLife or OlderSource or NoGrowthCounter or NoChargeCounters
+            or TurnActionConditionGame.Death or TurnActionConditionGame.Cast
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
         || DeclaredAttackersAgainstYouConditionGame.Minimum(condition) > 0
         || TotalPower().IsMatch(condition) || Read(condition) is not null || PlayerCountConditionGame.Expect(condition) is not null
@@ -151,9 +153,11 @@ internal static partial class TriggeredIfWitness
             GraveyardCountArrangement.Enable(game, you, graveyard);
         else if (condition == OpponentLostLifeConditionGame.Text)
             new OpponentLostLifeConditionGame().Set(game, you, condition, met: true);
-        else if (condition is GainedLife or LostLife or GainedAndLostLife)
+        else if (condition is TurnActionConditionGame.Death or TurnActionConditionGame.Cast)
+            new TurnActionConditionGame().Set(game, you, condition, met: true);
+        else if (condition is GainedLife or LostLife or GainedAndLostLife or GainedOrLostLife)
         {
-            if (condition is GainedLife or GainedAndLostLife) you.GainLife(1);
+            if (condition is GainedLife or GainedAndLostLife or GainedOrLostLife) you.GainLife(1);
             if (condition is LostLife or GainedAndLostLife) you.LoseLife(1);
         }
         else if (condition == JoinedConditionGame.Desert)
@@ -204,7 +208,14 @@ internal static partial class TriggeredIfWitness
             Assert.Equal(new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.OpponentLifeLost), 1), frame.If);
             return;
         }
-        if (condition is GainedLife or LostLife or GainedAndLostLife)
+        if (condition is TurnActionConditionGame.Death or TurnActionConditionGame.Cast)
+        {
+            var fact = condition == TurnActionConditionGame.Death
+                ? QuantityDef.TurnFact.CreatureDeaths : QuantityDef.TurnFact.NoncreatureSpellsCast;
+            Assert.Equal(new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(fact), 1), frame.If);
+            return;
+        }
+        if (condition is GainedLife or LostLife or GainedAndLostLife or GainedOrLostLife)
         {
             var gained = new ConditionDef.CountAtLeast(new QuantityDef.LifeGainedThisTurn(), 1);
             var lost = new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.YourLifeLost), 1);
@@ -212,7 +223,7 @@ internal static partial class TriggeredIfWitness
             {
                 GainedLife => gained,
                 LostLife => lost,
-                _ => new ConditionDef.Joined(gained, lost, Either: false),
+                _ => new ConditionDef.Joined(gained, lost, Either: condition == GainedOrLostLife),
             }, frame.If);
             return;
         }

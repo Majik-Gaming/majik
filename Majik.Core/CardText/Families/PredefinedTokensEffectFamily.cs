@@ -50,7 +50,8 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
     public EffectDef.CreatePredefinedTokens? Read(Phrase phrase, IGrammar grammar)
     {
         var text = SliceInfo.Lower(phrase.Text);
-        if (text == Investigate) return new(QuantityDef.Of(1), PredefinedToken.Clue, Investigate: true);
+        var investigations = text switch { Investigate => 1, "investigate twice" => 2, "investigate three times" => 3, _ => 0 };
+        if (investigations > 0) return new(QuantityDef.Of(investigations), PredefinedToken.Clue, Investigate: true);
         var batchCount = TokenBatchCount.Read(ref text, phrase, grammar);
         if (Create.Match(text) is not { Success: true } m) return null;
 
@@ -72,11 +73,13 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
     {
         if (node.Creator is { } target && (!node.HasTargetPlayerCreator || renderer.Target(target.Slot) != TargetSpec.Player()))
             throw new InvalidOperationException($"{Id} requires a matching target player for {node}.");
-        if (node.Investigate)
+        if (node.Investigate) return node.Count switch
         {
-            if (node.Count is QuantityDef.Fixed { Value: 1 }) return Investigate;
-            throw new InvalidOperationException($"{Id} does not write {node}.");
-        }
+            QuantityDef.Fixed { Value: 1 } => Investigate,
+            QuantityDef.Fixed { Value: 2 } => "investigate twice",
+            QuantityDef.Fixed { Value: 3 } => "investigate three times",
+            _ => throw new InvalidOperationException($"{Id} does not write {node}."),
+        };
 
         var singular = node.Count is QuantityDef.Fixed { Value: 1 };
         string number;

@@ -18,6 +18,10 @@ internal abstract class KeywordActionCase : ITriggeredPartition
     string ITriggeredPartition.Id => Id;
     internal abstract Type Kind { get; }
     internal abstract InstructionHost Hosts { get; }
+    internal virtual InstructionHost JoinedHosts => 0;
+    internal virtual string? JoinedPrefix => null;
+    internal virtual string? JoinedSuffix => null;
+    internal virtual bool UsesControllerAlone => false;
     internal virtual string? Prefix => null;
     internal virtual string? OptionalQuestion => null;
     internal virtual string? Suffix => null;
@@ -52,7 +56,7 @@ internal abstract class KeywordActionCase : ITriggeredPartition
         if (subject is "it" or "that creature" && phrase.Referent == Referent.TriggeringPermanent)
             return new Affected.TriggeringPermanent(subject);
         var target = SliceInfo.Lower(subject);
-        if (target.StartsWith("target ", StringComparison.Ordinal))
+        if (target.StartsWith("target ", StringComparison.Ordinal) || target.StartsWith("up to one target ", StringComparison.Ordinal))
             return session.Read<Affected.Target>(NodeKind.Filter, phrase with { Text = target });
         if (subject == WholeLineFamily.OwnName || !SelfReference.IsWholeReference(subject, phrase.Card)) return null;
         return new Affected.ThisObject(subject.StartsWith("This ", StringComparison.Ordinal) ? SliceInfo.Lower(subject) : subject);
@@ -81,19 +85,34 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
     };
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.KeywordAction;
-    // CR 608.2c, 701.47a: amass may follow another instruction ("... deals 1 damage to any target. Then amass Orcs 1").
-    // CR 701.36a: populate may follow another instruction without adding a target.
-    internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
-    internal override IReadOnlyList<string> JoinedWords { get; } = ["populate"];
+    internal override InstructionHost JoinedHosts { get; } =
+        KeywordActionCase.All.Aggregate((InstructionHost)0, (hosts, action) => hosts | action.JoinedHosts);
+    internal override IReadOnlyList<string> JoinedWords { get; } =
+        [.. KeywordActionCase.All.Where(action => (action.JoinedHosts & InstructionHost.Activation) != 0)
+            .Select(action => action.JoinedPrefix).OfType<string>().Distinct(StringComparer.Ordinal)];
     internal override bool Joins(EffectDef effect) => false;
-    internal override bool MatchesJoined(EffectDef effect) =>
-        effect is EffectDef.KeywordAction { Action: KeywordActionKind.Amass or KeywordActionKind.Populate } && MatchesExposed(effect);
+    internal override bool MatchesJoined(EffectDef effect) => MatchesJoined(effect, JoinedHosts);
+    internal override bool MatchesJoined(EffectDef effect, InstructionHost host) =>
+        effect is EffectDef.KeywordAction action && KeywordActionCase.Of(action.Action) is { } row
+        && (row.JoinedHosts & host) != 0 && row.Matches(action);
+
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host)
+    {
+        if (grammar is not Grammar.Session session) return null;
+        foreach (var action in KeywordActionCase.All)
+            if ((action.JoinedHosts & host) != 0 && (InstructionRows.Starts(phrase.Text, action.JoinedPrefix)
+                || InstructionRows.Ends(phrase.Text, action.JoinedSuffix, null)))
+                return ReadExposed(phrase, session);
+
+        return null;
+    }
+
     internal override bool ReservesLegacyRecords => false;
     internal override bool Matches(EffectDef effect) => false;
     internal override bool MayBeOptional(EffectDef effect) =>
         effect is EffectDef.KeywordAction action && KeywordActionCase.Of(action.Action).OptionalQuestion is not null;
     internal override bool UsesControllerAlone(EffectDef effect) =>
-        effect is EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate };
+        effect is EffectDef.KeywordAction action && KeywordActionCase.Of(action.Action).UsesControllerAlone;
     internal override bool MatchesExposed(EffectDef effect) =>
         effect is EffectDef.KeywordAction action && KeywordActionCase.Of(action.Action).Matches(action);
 
@@ -115,7 +134,7 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.KeywordAction { Subject: Affected.Target } action
             ? One(targets, ZoneType.Battlefield) && targets[0] is
-                { Min: 1, CountIsX: false, MaximumQuantity: null, EachOpponent: false,
+                { Max: 1, CountIsX: false, MaximumQuantity: null, EachOpponent: false,
                     Description: var description } && KeywordActionCase.Of(action.Action).TakesTarget(description)
             : targets.Count == 0;
 

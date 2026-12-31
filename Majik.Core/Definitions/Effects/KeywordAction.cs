@@ -13,6 +13,9 @@ public abstract partial record EffectDef
     internal sealed record KeywordAction(KeywordActionKind Action, Affected? Subject = null, QuantityDef? Amount = null) : EffectDef
     {
         internal override string? SelfWords => Subject?.SelfWords;
+        internal override int? JoinedTargetSlot => (Subject as Affected.Target)?.Slot;
+        internal override EffectDef? AtJoinedTarget(int slot) => Subject is Affected.Target target && Amount?.ReadsTargetSlot != true
+            ? this with { Subject = target with { Slot = slot } } : null;
         internal override bool ReadsAnnouncedX => Amount is QuantityDef.X;
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
             targets.Count == 0 ? KeywordActionCase.Of(Action).OptionalQuestion : null;
@@ -20,6 +23,7 @@ public abstract partial record EffectDef
         internal override bool HasInstructionValue => (KeywordActionCase.Of(Action).Hosts & InstructionHost.Activation) != 0;
         internal override int InstructionValue(Game.GameContext game, Cards.ICard source, Func<Cards.Permanent, bool>? givesUp) =>
             KeywordActionCase.Of(Action).ActivationValue(this, game, source, givesUp);
+        internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
             KeywordActionCase.Of(Action).TargetValue(this, game, candidate);
 

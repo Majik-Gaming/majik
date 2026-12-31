@@ -238,6 +238,7 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// spaces when the step starts with the source (" deals "). A line with none is turned down unread.</summary>
     internal virtual IReadOnlyList<string> JoinedWords => [];
     internal virtual bool MatchesJoined(EffectDef effect) => Matches(effect) && Joins(effect);
+    internal virtual bool MatchesJoined(EffectDef effect, InstructionHost host) => MatchesJoined(effect);
     internal virtual bool TakesJoined(EffectDef effect, IReadOnlyList<TargetSpec> targets) => Takes(effect, targets);
     internal virtual EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) => null;
 

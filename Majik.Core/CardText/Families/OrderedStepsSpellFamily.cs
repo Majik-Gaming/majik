@@ -43,6 +43,11 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
             return false;
         if (steps.Steps.Count > 3 && steps.Steps.Any(step => step is EffectDef.ReturnFromGraveyard
             or EffectDef.RestrictCombat)) return false;
+        // CR 701.23, 701.24, 701.16a: finish the basic land search, including its shuffle, before investigating.
+        if (spell.Targets.Count == 0 && steps is { Joins: [EffectDef.StepJoin.Sentence], Steps:
+            [EffectDef.SearchForLands { To: FoundLandsGo.OntoTheBattlefieldTapped, Searchers: LibrarySearchers.You,
+                Count: 1, May: false }, EffectDef.CreatePredefinedTokens { Investigate: true, Count: QuantityDef.Fixed { Value: 1 } }] })
+            return true;
         // A search, or the spell into its owner's library, is a step only where its games play it: a card put on top, or
         // one search and then the spell shuffled away (CR 701.24c).
         if (steps.Steps.Any(step => step is EffectDef.SearchForLands { To: not FoundLandsGo.TopAfterShuffle }
