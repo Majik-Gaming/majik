@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "FarTraveler", "name": "Far Traveler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Background"], "supertypes": ["Legendary"]
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "IsCommander", "OwnedByTheController"
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+        "$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "ExileThenReturn",
+          "who": {"$type": "Target", "slot": 0},
+          "when": "Now", "under": "Owner"
+        },
+        "targets": [{
+          "description": "up to one target tapped creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsTappedNow",
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}},
+          "min": 0
+        }]
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

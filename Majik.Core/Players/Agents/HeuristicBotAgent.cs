@@ -1022,8 +1022,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     public Task<IReadOnlyList<ITriggeredAbility>> OrderTriggersAsync(GameContext ctx, IReadOnlyList<ITriggeredAbility> mine, CancellationToken ct = default)
-        => Task.FromResult<IReadOnlyList<ITriggeredAbility>>(mine.Any(trigger => AmountForecast.ForTriggerOrdering(trigger) is not null)
+        => Task.FromResult<IReadOnlyList<ITriggeredAbility>>(mine.Any(trigger => AmountForecast.ForTriggerOrdering(trigger) is not null
+                || StandingGrantPolicy.ForUpkeepOrder(trigger) is not null)
             ? mine.OrderByDescending(AmountForecast.ExilesItsOwnGraveyardSource)
+                .ThenBy(StandingGrantPolicy.ForUpkeepOrder)
                 .ThenByDescending(trigger => AmountForecast.ForTriggerOrdering(trigger) ?? 0).ToList()
             : mine.ToList());
 

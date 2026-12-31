@@ -902,9 +902,12 @@ public sealed partial class CharacteristicsInAGameTests
         // An adventurer card's row has no text of its own: its faces have it.
         var text = card is { Layout: "adventure" } ? string.Join('\n', card.Faces.Select(f => f.OracleText)) : card?.OracleText ?? "";
         var shrinksEnchantedCreature = printed.Subtypes.Contains("Aura", StringComparer.Ordinal)
-            && card is not null && PrintedLines.Of(card).Any(line =>
+            && card is not null && (PrintedLines.Of(card).Any(line =>
                 FamilyRegistry.LineFamily("static-bonus").Read(card, line) is { } bonus
-                && StaticBonusFamily.PartitionOf(bonus) == StaticBonusFamily.AttachedLowersToughness);
+                && StaticBonusFamily.PartitionOf(bonus) == StaticBonusFamily.AttachedLowersToughness)
+                || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Abilities.OfType<RuleEffects.StaticCombatRule>()
+                    .Any(rule => rule.Affects is AttachedToSelector && rule.Characteristics.Any(part =>
+                        part is LayerPart.PtModify { Delta.Toughness: Quantity.Constant { Value: < 0 } })) == true);
         var combat = NeedsCombatTarget(printed);
         // CR 704.5f. A creature whose size counts cards in a graveyard has one there; one that counts snow lands is paid
         // for with them, so no extra land changes what its price can be paid with.

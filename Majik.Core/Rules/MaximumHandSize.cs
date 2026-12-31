@@ -32,7 +32,8 @@ public static class MaximumHandSize
         foreach (var other in players)
             foreach (var card in other.Zones.Battlefield.GetCards())
             {
-                if (card is not Permanent perm || !ReferenceEquals(perm.Controller ?? perm.Owner, player)) continue;
+                if (card is not Permanent { IsPresentOnBattlefield: true } perm
+                    || !ReferenceEquals(perm.Controller ?? perm.Owner, player)) continue;
                 foreach (var ability in perm.Abilities)
                     if (ability is NoMaximumHandSizeAbility) return null;
             }

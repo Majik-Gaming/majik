@@ -69,6 +69,9 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>A public board valuation for this instruction, shared by the bots.</summary>
     internal virtual bool HasInstructionValue => false;
+
+    /// <summary>Fixed life loss or damage this instruction directs at its controller (CR 109.5, 119.2, 120.3a).</summary>
+    internal virtual int ControllerLifeThreat => 0;
     internal virtual Players.Agents.AttachedHostActionWorth.Action? HostAction => null;
     internal virtual bool TakesHostAction(Players.Agents.AttachedHostActionWorth.Action action) => HostAction == action;
     internal virtual int? InstructionTargetValue(Game.GameContext game, object candidate) => null;

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RelicBane", "name": "Relic Bane",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Artifact"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "TriggeredAbilityDef",
+          "when": {"$type": "YourStep", "step": "Upkeep"},
+          "effect": {"$type": "LoseLife", "who": "You", "amount": 2}
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

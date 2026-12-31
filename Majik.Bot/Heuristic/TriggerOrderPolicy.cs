@@ -109,6 +109,7 @@ public static class TriggerOrderPolicy
     /// </summary>
     public static double ScoreTrigger(ITriggeredAbility trig)
     {
+        if (Majik.Core.Players.Agents.StandingGrantPolicy.ForUpkeepOrder(trig) is { } upkeep) return upkeep;
         if (Majik.Core.Players.Agents.AmountForecast.ForTriggerOrdering(trig) is { } worth) return worth;
         double s = 0.0;
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dormant Sliver	hash	18796afb1befc214	
+Dormant Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{U} Creature — Sliver 2/2
+Dormant Sliver	1	family:static-bonus(group-clause All Sliver creatures have defender.)	All Sliver creatures have defender.
+Dormant Sliver	2	family:static-grant(All Slivers;;;When this permanent enters%2C draw a card.)	All Slivers have "When this permanent enters, draw a card."
