@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SeraphOfTheSword", "name": "Seraph of the Sword",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "StaticDamagePreventionDef", "which": {
+        "from": {"kind": "Any"},
+        "to": {"kind": "Self"},
+        "kind": "Combat"
+      }}
+    ]
+  }]}
+}

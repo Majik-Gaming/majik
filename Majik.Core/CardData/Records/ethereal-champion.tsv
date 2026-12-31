@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ethereal Champion	hash	8e5e2646ad4a0226	
+Ethereal Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W}{W} Creature — Avatar 3/4
+Ethereal Champion	1	LifeAndDamageReleaseRulesTests.LifeBuysOnePointOfPreventionPerActivation, family:simple-activation(prevent-damage;Pay 1 life: Prevent the next 1 damage that would be dealt to this creature this turn.)	Pay 1 life: Prevent the next 1 damage that would be dealt to this creature this turn.

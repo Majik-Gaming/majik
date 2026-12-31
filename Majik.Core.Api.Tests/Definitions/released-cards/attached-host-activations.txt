@@ -1,0 +1,36 @@
+# Auras that act on the permanent they enchant.
+Aura of Dominion
+Blessing of Leeches
+Briar Shield
+Burden of Guilt
+Carapace
+Choking Restraints
+Cooped Up
+Crown of Ascension
+Crown of Fury
+Crown of Suspicion
+Crown of Vigor
+Dark Privilege
+Disappear
+Dramatic Accusation
+Dreadful Apathy
+Fortitude
+Freed from the Real
+Gaea's Embrace
+Ghostly Wings
+Jolrael's Favor
+Keldon Mantle
+Path to Redemption
+Phantom Wings
+Regeneration
+Second Wind
+Serpent Skin
+Shattered Ego
+Sigarda's Imprisonment
+Soul Channeling
+Stamina
+Strands of Undeath
+Sun Clasp
+The Brute
+Thrull Retainer
+Torture

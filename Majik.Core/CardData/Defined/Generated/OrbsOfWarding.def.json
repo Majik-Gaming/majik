@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "OrbsOfWarding", "name": "Orbs of Warding",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "PlayerKeywordDef", "given": "Hexproof"},
+      {"$type": "StaticDamagePreventionDef",
+        "which": {
+          "from": {"kind": "Permanent", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "to": {"kind": "You"}
+        },
+        "prevent": "UpTo", "amount": 1
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Betrayal	hash	258a5439a20ca393	
+Betrayal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Betrayal	1	family:enchant-creature(creature an opponent controls)	Enchant creature an opponent controls
+Betrayal	2	family:triggered(watched-event;Whenever enchanted creature becomes tapped^ you draw a card.)	Whenever enchanted creature becomes tapped, you draw a card.

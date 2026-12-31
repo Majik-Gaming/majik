@@ -53,7 +53,7 @@ internal static class XCastRule
         var cast = ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Card, card));
         if (ctx.SpellDefinitions?.Invoke(card, self) is { XInManaCost: true } definition
             && Majik.Core.Game.Casting.SharedPaymentX.TryLargest(card, self, ctx, definition, alternative,
-                cast?.Additional ?? definition.AdditionalCostsOrEmpty, out var shared, allowAssist: false))
+                cast?.Additional ?? definition.AdditionalCostsOrEmpty, out var shared, forBot: true))
             return shared ?? 0;
         var spend = CastSpend.ForChoosingX(card, self, cast);
         var upTo = Majik.Core.Api.PriorityLegalActions.PotentialMana(self, layers);

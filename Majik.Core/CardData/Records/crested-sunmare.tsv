@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crested Sunmare	hash	f4d99f98f24de458	
+Crested Sunmare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Horse 5/5
+Crested Sunmare	1	family:static-bonus(of other_Horses_you_control indestructible)	Other Horses you control have indestructible.
+Crested Sunmare	2	family:triggered(watched-event;At the beginning of each end step^ if you gained life this turn^ create a 5/5 white Horse creature token.)	At the beginning of each end step, if you gained life this turn, create a 5/5 white Horse creature token.

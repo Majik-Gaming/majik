@@ -1,0 +1,4 @@
+card	line	proved by	text
+Callous Giant	hash	4d4ba4b070d0d9fd	
+Callous Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Giant 4/4
+Callous Giant	1	family:static-damage-prevention(If a source would deal 3 or less damage to ~%2C prevent that damage.)	If a source would deal 3 or less damage to this creature, prevent that damage.

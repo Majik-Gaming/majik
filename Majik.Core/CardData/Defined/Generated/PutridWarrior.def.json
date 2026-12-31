@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "PutridWarrior", "name": "Putrid Warrior",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Soldier", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageDealtSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Each player loses 1 life.", "targets": [],
+            "effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 1}
+          },
+          {
+            "text": "Each player gains 1 life.", "targets": [],
+            "effect": {"$type": "GainLife", "amount": 1, "who": {"$type": "Each", "group": "Each"}}
+          }
+        ]
+      }
+    }]
+  }]}
+}

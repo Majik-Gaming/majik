@@ -34,7 +34,7 @@ public sealed class RemovedPermanentSearchTests
     private enum Finds { BasicLand, BasicLandType }
 
     private sealed record Rider(
-        Use Use, string Mana, Finds Finds, bool Tapped, bool May, string[] Targets);
+        Use Use, string Mana, Finds Finds, bool Tapped, bool May, string[] Targets, int? Mode = null);
 
     /// <summary>Every playable card with the rider, and the targets each is proved against.
     /// Darksteel Citadel is an indestructible artifact land; Darksteel Myr an indestructible creature.</summary>
@@ -50,6 +50,8 @@ public sealed class RemovedPermanentSearchTests
             ["Underground Mortuary", "Darksteel Citadel"]),
         ["Assassin's Trophy"] = new(Use.Spell, "BG", Finds.BasicLand, Tapped: false, May: true,
             ["Mind Stone", "Grizzly Bears", "Underground Mortuary", "Darksteel Citadel"]),
+        ["Avengers Disassembled"] = new(Use.Spell, "1RR", Finds.BasicLand, Tapped: true, May: true,
+            ["Underground Mortuary", "Darksteel Citadel"], Mode: 1),
         ["Path to Exile"] = new(Use.Spell, "W", Finds.BasicLand, Tapped: true, May: true,
             ["Grizzly Bears", "Darksteel Myr"]),
         ["Cleansing Wildfire"] = new(Use.Spell, "1R", Finds.BasicLand, Tapped: true, May: true,
@@ -258,6 +260,7 @@ public sealed class RemovedPermanentSearchTests
     {
         var alice = Seat(game, game.Alice, accept: false);
         alice.Target = target;
+        alice.Mode = rider.Mode;
         if (rider.Use == Use.Enters)
         {
             game.Enter(game.Alice, cardName);
@@ -294,10 +297,18 @@ public sealed class RemovedPermanentSearchTests
         public bool PaysLife { get; set; }
         public ICard? Target { get; set; }
         public bool FindsNothing { get; set; }
+        public int? Mode { get; set; }
 
         public override Task<IReadOnlyList<object>> ChooseTargetsAsync(
             GameContext ctx, TargetRequest request, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<object>>([Target!]);
+
+        public Task<IReadOnlyList<int>> ChooseModesAsync(GameContext ctx, IReadOnlyList<string> modes,
+            int minModes, int maxModes, IReadOnlyList<BotIntent>? modeIntents = null, CancellationToken ct = default)
+        {
+            Mode.Should().NotBeNull("the rider's mode is selected as the spell is cast (CR 700.2a)");
+            return Task.FromResult<IReadOnlyList<int>>([Mode!.Value]);
+        }
 
         public Task<bool> ChooseOptionalAsync(
             string question, BotIntent intent, string? sourceCardName, CancellationToken ct = default)

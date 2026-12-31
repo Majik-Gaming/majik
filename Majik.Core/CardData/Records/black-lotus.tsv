@@ -1,0 +1,4 @@
+card	line	proved by	text
+Black Lotus	hash	85f08655934b9987	
+Black Lotus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact
+Black Lotus	1	family:sacrifice-for-mana(3 of any one color;tap)	{T}, Sacrifice this artifact: Add three mana of any one color.

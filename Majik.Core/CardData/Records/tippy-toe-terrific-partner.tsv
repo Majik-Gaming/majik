@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tippy-Toe, Terrific Partner	hash	79813c929f99bc77	
+Tippy-Toe, Terrific Partner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Legendary Creature — Squirrel Hero 2/4
+Tippy-Toe, Terrific Partner	1	family:token-creation-replacement(If you would create one or more tokens%2C instead create those tokens plus an additional Food token.)	If you would create one or more tokens, instead create those tokens plus an additional Food token.
+Tippy-Toe, Terrific Partner	2	family:triggered(watched-event;At the beginning of your end step^ if you gained life this turn^ draw a card.)	At the beginning of your end step, if you gained life this turn, draw a card.

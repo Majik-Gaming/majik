@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shield of the Realm	hash	f18c5b465bcb49ea	
+Shield of the Realm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Shield of the Realm	1	family:static-damage-prevention(If a source would deal damage to equipped creature%2C prevent 2 of that damage.)	If a source would deal damage to equipped creature, prevent 2 of that damage.
+Shield of the Realm	2	family:equip({1})	Equip {1}

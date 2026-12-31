@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spider-Girl, Legacy Hero	hash	71511806fad7742a	
+Spider-Girl, Legacy Hero	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Legendary Creature — Spider Human Hero 2/2
+Spider-Girl, Legacy Hero	1	family:conditional-self-static(during;;flying;during your turn;)	During your turn, Spider-Girl has flying.
+Spider-Girl, Legacy Hero	2	family:triggered(watched-event;When ~ leaves the battlefield^ create a 1/1 green and white Human Citizen creature token.)	When Spider-Girl leaves the battlefield, create a 1/1 green and white Human Citizen creature token.

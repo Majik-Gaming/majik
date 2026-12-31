@@ -63,7 +63,8 @@ internal static class EngineTargetRanking
         // prefer caster-side targets.
         // An Aura or Equipment whose bonus asks about its bearer is judged on each candidate, whoever gathered the pool.
         var attachment = StaticBearerPolicy.For(ctx, request);
-        if (request.LegalCandidates.Count > 0 && (!request.CandidatesSynthesized || attachment is not null))
+        if (request.LegalCandidates.Count > 0 && (!request.CandidatesSynthesized || attachment is not null
+            || request.PreviewedDamage is not null || TargetEffect.IsCombatWardCast(ctx, request)))
         {
             // Vanilla-shell graceful degrade: notice any unimplemented card
             // in the candidate pool so the operator hears about it. We still
@@ -189,16 +190,22 @@ internal static class EngineTargetRanking
         var observed = TurnChangePolicy.ObserveTarget(request, ctx);
         var aimed = request is null ? TargetEffect.Unknown : TargetEffect.OfRequest(ctx, self, request);
         var damage = request is null ? null : TargetEffect.ConditionedDamage(ctx, self, request);
+        var combatWard = request is not null && TargetEffect.IsCombatWardCast(ctx, request);
         // Beside a creature that is sacrificed when it becomes the target, one that the damage kills counts as killed too.
         if (damage is null && aimed.Damage > 0 && request is not null
             && candidates.Any(c => OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed))) damage = aimed.Damage;
         return candidates.OrderByDescending(c =>
         {
+            var reaches = request?.PreviewedDamage?.GetValueOrDefault(c, request.FixedDamageForecast ?? aimed.Damage)
+                ?? aimed.Damage;
+            if (request?.PreviewedDamage?.ContainsKey(c) == true && reaches == 0
+                && !OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed)) return double.MinValue;
             if (c is Player player && ContextOpponents.AreOpposed(self, player)
-                && OpponentThreat.TakesTheLastLife(player, aimed.Damage)) return 10_000;
+                && OpponentThreat.TakesTheLastLife(player, reaches)) return 10_000;
             if (attachment is not null)
                 return (OwnSourceSacrificeTargets.Removes(ctx, request!, c, aimed) ? StaticBearerPolicy.ScoreOfRemoving((Permanent)c) : attachment.Score(c))
                     + Math.Clamp(Score(c, self, opponent, preferSelf, label, intent) * 0.01, -25, 25);
+            if (combatWard) return TargetEffect.CombatWardValue(c, self);
             if ((observed is { } known ? TurnChangePolicy.WorthOfATrade(known.Change, c, self)
                 : TurnChangePolicy.WorthOfATrade(effect, c, self)) is { } trade) return trade;
             if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
@@ -206,11 +213,12 @@ internal static class EngineTargetRanking
                 + CastJudge.CastTargetReward(helpfulCast, self, request, c);
             if (request is not null && OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed))
                 return (aimed.Damage > 0 ? 1000 : 0) + Score(c, self, opponent, false, label, intent);
-            if (damage is > 0 && c is Permanent { Controller: { } controller } target
+            var aimedDamage = request?.PreviewedDamage is null ? damage : reaches;
+            if (aimedDamage is > 0 && c is Permanent { Controller: { } controller } target
                 && controller != self && self.Game?.AreOpponents(self.Id, controller.Id) != false
                 && (target.IsEffectivelyCreature() && !CombatAbilities.HasIndestructible(target)
-                        && damage >= target.GetEffectiveToughness() - target.MarkedDamage
-                    || CurrentCharacteristics.HasType(target, CardType.Planeswalker) && damage >= target.GetEffectiveLoyalty()))
+                        && aimedDamage >= target.GetEffectiveToughness() - target.MarkedDamage
+                    || CurrentCharacteristics.HasType(target, CardType.Planeswalker) && aimedDamage >= target.GetEffectiveLoyalty()))
                 score += 1000;
             if (observed is { } seen ? TurnChangePolicy.WeakensAnEnemyInCombat(seen.Change, c, self)
                 : TurnChangePolicy.WeakensAnEnemyInCombat(effect, c, self)) return score + 1000;

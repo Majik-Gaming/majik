@@ -1,0 +1,5 @@
+card	line	proved by	text
+Moonlight Geist	hash	1b2772007bde5b09	
+Moonlight Geist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spirit 2/1
+Moonlight Geist	1	family:combat-keyword(flying)	Flying
+Moonlight Geist	2	family:simple-activation(prevent-combat-damage;{3}{W}: Prevent all combat damage that would be dealt to and dealt by this creature this turn.)	{3}{W}: Prevent all combat damage that would be dealt to and dealt by this creature this turn.

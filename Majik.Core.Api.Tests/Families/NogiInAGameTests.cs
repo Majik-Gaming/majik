@@ -258,7 +258,7 @@ public sealed partial class NogiInAGameTests
         game.Services.Effects.Register(TypeEffects.AddType(source, CardType.Artifact));
         game.Services.Effects.Register(TypeEffects.AddSubtype(source, CardSubtype.Equipment));
         CountersService.Add(source, CounterType.PlusOnePlusOne, 1);
-        game.Services.Replacements.Register(new PreventAllDamageToYouAndYourPermanentsShield(game.Bob));
+        game.Services.Replacements.Register(TurnDamageShield.ToPlayerAndPermanents(game.Bob));
         Dragons(game, game.Alice, 3);
 
         await Attack(game, game.Alice, game.Bob, source, fires: true, transforms: true, formPt: (6, 6));

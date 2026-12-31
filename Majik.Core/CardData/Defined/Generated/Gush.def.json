@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Gush", "name": "Gush",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Return two Islands you control to their owner's hand", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "ReturnToHand", "count": 2,
+        "filter": {"subtypes": ["Island"]},
+        "words": "return two Islands you control to their owner's hand"
+      }]
+    }}],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

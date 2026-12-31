@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sphere of Grace	hash	07b53b3a8bf1b801	
+Sphere of Grace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Sphere of Grace	1	family:static-damage-prevention(If a black source would deal damage to you%2C prevent 2 of that damage.)	If a black source would deal damage to you, prevent 2 of that damage.

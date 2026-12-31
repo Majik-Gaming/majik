@@ -22,6 +22,7 @@ public sealed class SplitCastOffersGuardTests
         game.Place(game.Bob, "Wind Drake");
         game.Place(game.Bob, "Mind Stone");
         game.Place(game.Bob, "Glorious Anthem");
+        game.Place(game.Bob, "Taiga");
         game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
         game.Place(player, "Forest", ZoneType.Graveyard);
         foreach (var color in new[] { 'W', 'U', 'B', 'R', 'G' })

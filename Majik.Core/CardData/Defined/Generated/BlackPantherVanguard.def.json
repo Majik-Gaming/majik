@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "BlackPantherVanguard", "name": "Black Panther, Vanguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Warrior", "Hero"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Hero"},
+          {"$type": "Not", "a": "IsAToken"}
+        ]},
+        "another": true
+      },
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Create a 1/1 white Soldier creature token.", "targets": [],
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+              "colors": ["White"], "subtypes": ["Soldier"], "keywords": []
+            }
+          },
+          {
+            "text": "Creatures you control get +1/+1 until end of turn.", "targets": [],
+            "effect": {"$type": "ModifyPt",
+              "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+                "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+              }}},
+              "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+            }
+          }
+        ]
+      }
+    }]
+  }]}
+}

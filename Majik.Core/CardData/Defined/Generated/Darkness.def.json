@@ -2,6 +2,10 @@
   "version": 1, "classKey": "Darkness", "name": "Darkness",
   "definition": {"faces": [{
     "printed": {"manaCost": "{B}", "types": ["Instant"]},
-    "spell": {"effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}}
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+      "from": {"kind": "Any"},
+      "to": {"kind": "Any"},
+      "kind": "Combat"
+    }}}
   }]}
 }

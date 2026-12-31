@@ -1,0 +1,5 @@
+card	line	proved by	text
+Argothian Pixies	hash	c0a38aec5e99b3b1	
+Argothian Pixies	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Faerie 2/1
+Argothian Pixies	1	family:blocking-pair(by;artifact creatures)	This creature can't be blocked by artifact creatures.
+Argothian Pixies	2	family:static-damage-prevention(Prevent all damage that would be dealt to ~ by artifact creatures.)	Prevent all damage that would be dealt to this creature by artifact creatures.

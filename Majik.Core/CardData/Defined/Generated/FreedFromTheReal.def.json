@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FreedFromTheReal", "name": "Freed from the Real",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}],
+        "effect": {"$type": "Tap", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}],
+        "effect": {"$type": "Untap", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}}
+      }
+    ]
+  }]}
+}

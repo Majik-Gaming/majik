@@ -46,6 +46,7 @@ public sealed partial class AttachedLayerTransformationInAGameTests
         ["Kasmina's Transmutation"] = new(1, 1, LosesAll: true),
         [Transformation] = new(3, 3, "Elk", Color: ManaColor.Green, LosesAll: true, ReplacesSubtypes: true, ReplacesCardTypes: true),
         ["Lignify"] = new(0, 4, "Treefolk", LosesAll: true, ReplacesSubtypes: true),
+        ["Magebane Armor"] = new(10, 13, LosesFlying: true),
         ["Monk's Fist"] = new(9, 9, "Monk"),
         ["Mystic Subdual"] = new(6, 9, LosesAll: true),
         ["Noggle the Mind"] = new(1, 1, "Noggle", LosesAll: true, ReplacesSubtypes: true, Colorless: true),

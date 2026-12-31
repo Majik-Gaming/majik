@@ -57,6 +57,8 @@ internal sealed class ActivationTurnChangeBoard
     private readonly Affected? _subjectWithoutTargets;
     private readonly TargetSpec? _target;
     private readonly Permanent? _attachedHost;
+    private readonly ObjectRef? _attachedHostRef;
+    private readonly bool _sharesAttachedType;
     private readonly ObjectRef _sourceRef;
     private readonly bool _countsSourcePower;
     private int? _sourcePowerBeforeDeparture;
@@ -72,6 +74,9 @@ internal sealed class ActivationTurnChangeBoard
         if (_countsSourcePower) ObjectAmountWitness.SeparateBody(game, source);
         _sourceRef = source.Ref;
         _attachedHost = source.AttachedTo;
+        _attachedHostRef = _attachedHost?.Ref;
+        _sharesAttachedType = subject.Equals("enchanted creature and other creatures that share a creature type with it",
+            StringComparison.OrdinalIgnoreCase);
         var foe = InstructionGame.Opponent(game, you);
         // More than one correct choice is present, as are creatures whose subtype, controller or combat role differs.
         PumpBoard.Set(game, you, foe);
@@ -147,12 +152,16 @@ internal sealed class ActivationTurnChangeBoard
     {
         var scope = new LiveScope(_source, _you, _game.Services.Effects);
         var sourcePresent = _source.IsPresentOnBattlefield && _source.Ref == _sourceRef;
+        var host = sourcePresent ? _source.AttachedTo
+            : _attachedHost is { IsPresentOnBattlefield: true } && _attachedHost.Ref == _attachedHostRef ? _attachedHost : null;
         var legal = _target is null ? [] : TargetEvaluator.Candidates(_target, _game.Context(_you),
             new TargetChooser(_you, _source) { SourceObject = _sourceRef });
         bool Named(Permanent card) => _subjectWithoutTargets switch
         {
             Affected.ThisObject => sourcePresent && card == _source,
-            Affected.AttachedHost => card == (sourcePresent ? _source.AttachedTo : _attachedHost),
+            Affected.AttachedHost => card == host,
+            Affected.Each when _sharesAttachedType => host is not null && (card == host
+                || card.IsEffectivelyCreature() && CreatureTypes.Share(host, card)),
             Affected.Each group => LiveDefinition.Picks(group.Filter, scope, card),
             _ => Choices.Contains(card) && legal.Contains(card),
         };

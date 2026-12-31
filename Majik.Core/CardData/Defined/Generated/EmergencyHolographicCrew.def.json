@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "EmergencyHolographicCrew", "name": "Emergency Holographic Crew",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Illusion", "Officer"],
+      "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Return target Spacecraft card from your graveyard to your hand.",
+            "targets": [{
+              "description": "target Spacecraft card from your graveyard",
+              "filter": {"$type": "ZoneSelector",
+                "filter": {"$type": "And", "operands": [
+                  "OwnedByTheController",
+                  {"$type": "HasCardSubtype", "subtype": "Spacecraft"}
+                ]},
+                "zone": "Graveyard"
+              }
+            }],
+            "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}
+          },
+          {
+            "text": "Surveil 2.", "targets": [],
+            "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}
+          }
+        ]
+      }
+    }]
+  }]}
+}

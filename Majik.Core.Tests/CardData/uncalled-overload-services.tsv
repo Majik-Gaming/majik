@@ -72,7 +72,6 @@ Bringer of the Last Gift	TriggerManager	Factory:owner/name/args	-	-
 Bristlebud Farmer	TriggerManager	Factory:owner/name/args	-	-
 Bristlebud Farmer	ZoneService	Factory:owner/name/args	-	-
 Brutal Cathar	TriggerManager	FrontFactory:owner/name/args	-	-
-Burrenton Forge-Tender	ReplacementBus	Factory:owner/name/args	-	-
 Cabal Therapist	TriggerManager	Factory:owner/name/args	-	-
 Call to the Netherworld	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Caretaker's Talent	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -159,8 +158,6 @@ Falkenrath Noble	TriggerManager	Factory:owner/name/args	-	-
 Fallen Shinobi	TriggerManager	Factory:owner/name/args	-	-
 Fallen Shinobi	ZoneService	Factory:owner/name/args	-	-
 Fanatic of the Harrowing	TriggerManager	Factory:owner/name/args	-	-
-Favored Hoplite	ReplacementBus	Factory:owner/name/args	-	-
-Favored Hoplite	TriggerManager	Factory:owner/name/args	-	-
 Fblthp, the Lost	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Fear of Falling	TriggerManager	Factory:owner/name/args	-	-
 Fear of Missing Out	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent

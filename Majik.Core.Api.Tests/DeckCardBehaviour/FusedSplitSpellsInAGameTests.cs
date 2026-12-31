@@ -80,6 +80,7 @@ public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? outp
     [InlineData(Alive)]
     [InlineData(Down)]
     [InlineData(Protect)]
+    [MemberData(nameof(Cards))]
     public async Task AllThreeWaysPayAndResolve(string name)
     {
         foreach (var seats in new[] { 2, 4 })
@@ -90,6 +91,14 @@ public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? outp
         }
     }
 
+    public static TheoryData<string> Cards()
+    {
+        var cards = new TheoryData<string>();
+        foreach (var row in EmbeddedCardRepository.SharedRows.Where(row => row.Layout == "split"))
+            if (GrantsAndUntaps(NamedCardFactory.DeclaredDefinitionOf(row.Name))) cards.Add(row.Name);
+        return cards;
+    }
+
     internal static async Task PlayWay(string name, string way)
     {
         using var game = new TestGame(playersGame: true);
@@ -98,6 +107,11 @@ public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? outp
         var foe = game.Players[^1];
         var card = game.Place(you, name, ZoneType.Hand);
         Assert.True(card.Definition?.HasSplitSpellFaces);
+        if (GrantsAndUntaps(card.Definition))
+        {
+            await PlayGrantAndUntap(game, card, way);
+            return;
+        }
         var left = way != CastOptions.SplitRightId;
         var right = way != CastOptions.SplitLeftId;
         var first = game.Place(you, "Grizzly Bears");

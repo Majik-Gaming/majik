@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pack Leader	hash	75a221815c5e42df	
+Pack Leader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Dog 2/2
+Pack Leader	1	family:static-bonus(group-pt-other Dog +1/+1)	Other Dogs you control get +1/+1.
+Pack Leader	2	family:triggered(watched-event;Whenever ~ attacks^ prevent all combat damage that would be dealt this turn to Dogs you control.)	Whenever this creature attacks, prevent all combat damage that would be dealt this turn to Dogs you control.

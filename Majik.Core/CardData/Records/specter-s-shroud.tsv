@@ -1,0 +1,6 @@
+card	line	proved by	text
+Specter's Shroud	hash	40c42e1641461c46	
+Specter's Shroud	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Specter's Shroud	1	family:equipped-creature-gets(+1/+0)	Equipped creature gets +1/+0.
+Specter's Shroud	2	family:triggered(watched-event;Whenever equipped creature deals combat damage to a player^ that player discards a card.)	Whenever equipped creature deals combat damage to a player, that player discards a card.
+Specter's Shroud	3	family:equip({1})	Equip {1}

@@ -75,14 +75,19 @@ public static class SacrificeSituation
         return false;
     }
 
-    private static Leaving WhatTakes(Permanent permanent)
+    // CR 117.3b, 608.1. Defer the choice to give up an Aura or its host until our prevention resolves.
+    internal static bool LostBeforePrevention(Permanent permanent, Player self) =>
+        WhatTakes(permanent, self) != Leaving.No;
+
+    private static Leaving WhatTakes(Permanent permanent, Player? waiting = null)
     {
         ArgumentNullException.ThrowIfNull(permanent);
         if ((permanent.Controller ?? permanent.Owner) is not { Game: { } game } controller) return Leaving.No;
         var taking = Leaving.No;
         if (!game.Services.Stack.IsEmpty)
-            foreach (var entry in game.Services.Stack.GetAll())
+            foreach (var entry in game.Services.Stack.ObjectsTopFirst)
             {
+                if (waiting is not null && TurnDamageWorth.OwnPrevention(entry, waiting)) return taking;
                 if (entry is DelayedTriggeredAbility delayed && BriefTokenPolicy.Takes(delayed, permanent))
                     taking |= Leaving.BriefToken;
                 if (!ReferenceEquals(entry.Controller, controller)) taking |= TakenBy(entry, permanent);
@@ -118,7 +123,7 @@ public static class SacrificeSituation
             : SacrificeGain.TargetShrink.Match(text) is { Success: true } less ? SacrificeGain.Count(less.Groups["t"].Value) : 0;
         if (shrink > 0 && SacrificeGain.ShrinksToDeath(permanent, shrink)) return Leaving.TargetedRemoval;
         return !indestructible && permanent.IsEffectivelyCreature() && Damage.Match(text) is { Success: true } damage
-            && int.Parse(damage.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
+            && DamageFrom(entry, permanent, int.Parse(damage.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture))
                 >= permanent.GetEffectiveToughness() - permanent.MarkedDamage
             ? Leaving.TargetedDestruction
             : Leaving.No;
@@ -129,17 +134,67 @@ public static class SacrificeSituation
     private static bool DiesInCombatForNothing(Permanent permanent, CombatState? state)
     {
         if (state is not { BlockersDeclared: true, CombatDamageDealt: false } combat
-            || !permanent.IsEffectivelyCreature() || CombatAbilities.HasIndestructible(permanent)) return false;
+            || !permanent.IsEffectivelyCreature() || permanent.HasRegenerationShield || CombatAbilities.HasIndestructible(permanent)) return false;
         var opposing = Fighting(combat, permanent);
         if (opposing.Count == 0) return false;
-        var left = permanent.GetEffectiveToughness() - permanent.MarkedDamage;
-        var dies = opposing.Sum(c => c.CombatDamagePower()) >= left
-            || opposing.Any(c => c.CombatDamagePower() > 0 && CombatAbilities.HasDeathtouch(c));
-        return dies
-            && !(CombatAbilities.HasDeathtouch(permanent) && permanent.CombatDamagePower() > 0)
+        return DiesOf(CombatHits(permanent, opposing), permanent)
             && !(combat.IsBlocking(permanent) && opposing.Any(CombatAbilities.HasTrample))
-            && opposing.All(c => c.GetEffectiveToughness() - c.MarkedDamage
-                > Fighting(combat, c).Sum(f => f.CombatDamagePower()));
+            && !opposing.Any(c => DiesOf(CombatHits(c, Fighting(combat, c)), c));
+    }
+
+    internal static bool DiesOf((int Amount, bool Deadly) hits, Permanent creature) =>
+        hits.Deadly || hits.Amount >= creature.GetEffectiveToughness() - creature.MarkedDamage;
+
+    /// <summary>What <paramref name="dealers"/> deal to <paramref name="victim"/> in this combat once every shield and
+    /// replacement on the table has applied, one hit after the other (CR 510.2, 615.1, 616.1), and whether damage from a
+    /// source with deathtouch is among it.</summary>
+    internal static (int Amount, bool Deadly) CombatHits(Permanent victim, IReadOnlyList<Permanent> dealers)
+    {
+        var preview = victim.Controller?.Game?.Services.Replacements.PreviewDamageSequence(greatest: false);
+        var (total, deadly) = (0, false);
+        var combat = victim.Controller?.Game?.Combat;
+        var early = combat?.DamageStep is CombatState.DamageProgress.Starting or CombatState.DamageProgress.FirstStrike;
+        if (early)
+            foreach (var dealer in dealers)
+                if (CombatAbilities.HasFirstOrDoubleStrike(dealer)) Add(dealer);
+
+        foreach (var dealer in dealers)
+        {
+            if (!CombatAbilities.HasDoubleStrike(dealer)
+                && (combat?.FirstStrikers?.Contains(dealer.Ref) ?? CombatAbilities.HasFirstOrDoubleStrike(dealer))) continue;
+            // CR 510.4. In a duel, lethal first-strike damage removes the opposing creature before it can hit back.
+            if (early && dealers.Count == 1 && CombatAbilities.HasFirstOrDoubleStrike(victim)
+                && !CombatAbilities.HasIndestructible(dealer) && Fighting(combat!, dealer).Count == 1
+                && FirstStrikeRemoves(dealer)) continue;
+            Add(dealer);
+        }
+        return (total, deadly);
+
+        void Add(Permanent dealer)
+        {
+            var amount = dealer.CombatDamagePower();
+            if (amount > 0 && preview is not null && DamageFunnel.IntentFor(victim, amount, dealer, combat: true) is { } hit)
+                amount = preview(hit) is { } result && result.Target == victim ? result.Amount : 0;
+            if (amount <= 0) return;
+            total += amount;
+            deadly |= CombatAbilities.HasDeathtouch(dealer);
+        }
+
+        bool FirstStrikeRemoves(Permanent dealer)
+        {
+            var amount = StandingDamageForecast.Arriving(victim.Controller?.Replacements, dealer,
+                victim.CombatDamagePower(), victim, combat: true);
+            return amount > 0 && DiesOf((amount, CombatAbilities.HasDeathtouch(victim)), dealer);
+        }
+    }
+
+    /// <summary>How much of <paramref name="amount"/> the object on the stack deals to <paramref name="permanent"/> once
+    /// every shield and replacement on the table has applied (CR 615.1, 616.1).</summary>
+    internal static int DamageFrom(object entry, Permanent permanent, int amount)
+    {
+        if (DamageSourceScope.SourceOf(entry) is not { } source) return amount;
+        using var resolving = DamageSourceScope.Enter(entry);
+        return StandingDamageForecast.Arriving(permanent.Controller?.Game?.Services.Replacements, permanent, amount, source);
     }
 
     /// <summary>Whether giving up <paramref name="given"/> lets an opponent's creatures kill

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "MartyrsTomb", "name": "Martyrs' Tomb",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Life", "amount": 2}],
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 1},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

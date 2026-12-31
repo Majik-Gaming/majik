@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "Farewell", "name": "Farewell",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 4,
+      "modes": [
+        {
+          "text": "Exile all artifacts.", "targets": [],
+          "effect": {"$type": "Exile", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Artifact"}
+          }}}
+        },
+        {
+          "text": "Exile all creatures.", "targets": [],
+          "effect": {"$type": "Exile", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Creature"}
+          }}}
+        },
+        {
+          "text": "Exile all enchantments.", "targets": [],
+          "effect": {"$type": "Exile", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Enchantment"}
+          }}}
+        },
+        {
+          "text": "Exile all graveyards.", "targets": [],
+          "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "AllOf", "group": "Each"}}
+        }
+      ]
+    }}
+  }]}
+}

@@ -38,23 +38,33 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
         var picks = Picks(words);
         // "an opponent controls" in the head is the only side watched beside yours; the victims take the other one.
         var namedPlayer = words.EndsWith("that player controls", StringComparison.Ordinal);
-        var owner = namedPlayer ? InstructionGame.Opponent(game, you) : words.Contains("you own", StringComparison.Ordinal) ? you
+        var owner = namedPlayer ? InstructionGame.Opponent(game, you)
+            : words.Contains("you own", StringComparison.Ordinal) || words.EndsWith("you control", StringComparison.Ordinal)
+            || words.Contains("you control.", StringComparison.Ordinal) ? you
             : words.Contains("opponent controls", StringComparison.Ordinal)
             || !(head.Contains("an opponent controls", StringComparison.Ordinal)
                 || head.Contains("an opponent's graveyard", StringComparison.Ordinal))
             ? game.Players.First(seat => seat != you) : you;
         var victims = Enumerable.Range(0, Spares * picks).Select(_ => words.Contains("target white creature", StringComparison.Ordinal)
             ? (Permanent)game.Place(owner, DefinitionBuild.Build(CardDefinition.Creature("Fixture White Creature", "{W}", 1, 4).Build(), owner))
-            : words.Contains("creature", StringComparison.Ordinal) ? TriggerEventGame.Creature(game, owner)
+            : !words.Contains("noncreature", StringComparison.Ordinal) && words.Contains("creature", StringComparison.Ordinal)
+                ? TriggerEventGame.Creature(game, owner)
             : words.Contains("target enchantment", StringComparison.Ordinal)
                 ? (Permanent)game.Place(owner, DefinitionBuild.Build(CardDefinition.Enchantment("Fixture Enchantment", "").Build(), owner))
                 : words.Contains("target Equipment", StringComparison.Ordinal)
                     ? (Permanent)game.Place(owner, DefinitionBuild.Build(
                         CardDefinition.Artifact("Fixture Equipment", "").WithSubtype(CardSubtype.Equipment).Build(), owner))
                     : Trinket(game, owner)).ToArray();
-        foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargetChoice(request => chosen.All(request.LegalCandidates.Contains)
-            && chosen.Length >= request.MinTargets && chosen.Length <= request.MaxTargets
-                ? [.. chosen] : [.. request.LegalCandidates.Take(request.MinTargets)]);
+        List<Permanent> excluded = [];
+        if (words.Contains("noncreature", StringComparison.Ordinal)) excluded.Add(TriggerEventGame.Creature(game, owner));
+        if (words.Contains("nonland", StringComparison.Ordinal)) excluded.Add((Permanent)game.Place(owner, "Forest"));
+        foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargetChoice(request =>
+        {
+            Assert.All(excluded, permanent => Assert.DoesNotContain(permanent, request.LegalCandidates));
+            return chosen.All(request.LegalCandidates.Contains)
+                && chosen.Length >= request.MinTargets && chosen.Length <= request.MaxTargets
+                    ? [.. chosen] : [.. request.LegalCandidates.Take(request.MinTargets)];
+        });
         return victims;
     }
 

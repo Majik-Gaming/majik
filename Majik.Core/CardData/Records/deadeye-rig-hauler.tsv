@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deadeye Rig-Hauler	hash	e2df90d8c7b3a1d7	
+Deadeye Rig-Hauler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Pirate 3/2
+Deadeye Rig-Hauler	1	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ you may return target creature to its owner's hand.)	Raid — When this creature enters, if you attacked this turn, you may return target creature to its owner's hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Splitting Headache	hash	9b02eaf60a4cc0d2	
+Splitting Headache	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Splitting Headache	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Target player discards two cards|spell-instruction~Target player reveals their hand. You choose a card from it. That player discards that card)	Choose one — • Target player discards two cards. • Target player reveals their hand. You choose a card from it. That player discards that card.

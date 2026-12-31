@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "SupremeWill", "name": "Supreme Will",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Counter target spell unless its controller pays {3}.",
+          "targets": [{
+            "description": "target spell",
+            "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+          }],
+          "effect": {"$type": "MayPay",
+            "price": {"$type": "Mana", "cost": "{3}"},
+            "otherwise": {"$type": "CounterSpell", "slot": 0},
+            "who": {"$type": "StackTargetController", "slot": 0},
+            "form": "Unless"
+          }
+        },
+        {
+          "text": "Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.",
+          "targets": [],
+          "effect": {"$type": "LookAndDistribute", "count": 4, "destinations": ["Hand"],
+            "remainder": "ChosenBottom"
+          }
+        }
+      ]
+    }}
+  }]}
+}

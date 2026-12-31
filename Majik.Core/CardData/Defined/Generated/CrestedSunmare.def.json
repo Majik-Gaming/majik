@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "CrestedSunmare", "name": "Crested Sunmare",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Horse"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Horse"},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Indestructible"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "End", "wording": "Each"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5,
+          "colors": ["White"], "subtypes": ["Horse"], "keywords": []
+        },
+        "if": {"$type": "CountAtLeast", "count": "LifeGainedThisTurn", "minimum": 1}
+      }
+    ]
+  }]}
+}

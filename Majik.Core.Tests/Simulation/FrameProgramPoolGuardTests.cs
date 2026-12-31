@@ -149,17 +149,35 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
             artifact = game.Place(game.Bob, "Darksteel Relic");
         }
 
-        List<Card> fixtures = ability.TargetRequests.Count == 0 || capturedTarget is not null ? [] :
-        [
-            game.Place(game.Alice, "Grizzly Bears"),
-            game.Place(game.Alice, "Young Wolf"),
-            game.Place(game.Bob, "Hill Giant"),
-            game.Place(game.Alice, "Darksteel Relic"),
-            game.Place(game.Bob, "Sol Ring"),
-            game.Place(game.Bob, "Glorious Anthem"),
-            game.Place(game.Alice, "Sol Ring", ZoneType.Graveyard),
-            game.Place(game.Alice, "Glorious Anthem", ZoneType.Graveyard),
-        ];
+        List<Card> fixtures = [];
+        IStackObject[] stackFixtures = [];
+        if (ability.TargetRequests.Count > 0 && capturedTarget is null)
+        {
+            using var scope = game.Game.EnterScope();
+            var giant = game.Place(game.Bob, "Hill Giant");
+            var creature = (Card)game.Game.CreateCard(game.Bob, "Grizzly Bears");
+            var spell = game.PushSpell(game.Bob, creature);
+            var activation = new ActivatedAbility(giant, game.Bob);
+            stack.Push(activation);
+            stackFixtures = [spell, activation];
+            fixtures =
+            [
+                game.Place(game.Alice, "Grizzly Bears"),
+                game.Place(game.Alice, "Young Wolf"),
+                giant,
+                game.Place(game.Alice, "Darksteel Relic"),
+                game.Place(game.Bob, "Sol Ring"),
+                game.Place(game.Bob, "Glorious Anthem"),
+                game.Place(game.Alice, new Artifact("Fixture Artifact Token", "") { IsToken = true }),
+                game.Place(game.Alice, "Sol Ring", ZoneType.Graveyard),
+                game.Place(game.Alice, "Glorious Anthem", ZoneType.Graveyard),
+                game.Place(game.Alice, "Black Panther, Vanguard", ZoneType.Graveyard),
+                game.Place(game.Alice, "Class-F Shuttlecraft", ZoneType.Graveyard),
+                game.Place(game.Alice, "Forest", ZoneType.Graveyard),
+                creature,
+            ];
+        }
+
         var context = game.Context(game.Alice);
         var chooser = new TargetChooser(game.Alice, ability.Source) { ThatPlayer = ability.TriggeringPlayer };
         foreach (var mode in modes)
@@ -203,6 +221,7 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
             }
             stack.Remove(entry).Should().BeTrue(because);
         }
+        foreach (var fixture in stackFixtures) stack.Remove(fixture).Should().BeTrue(because);
         if (artifact is not null) game.Leave(artifact, ZoneType.Graveyard);
         foreach (var fixture in fixtures)
             game.Services.Zones.MoveCard(fixture, fixture.Zone, ZoneType.Exile, fixture.Owner);
@@ -211,9 +230,11 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
         {
             // Each announcement exercises one mode independently of the previous turn's choices.
             game.SetTurn(game.Alice, turn: game.Game.TurnNumber + 1);
+            var priorEntries = stack.Count;
             game.Services.Triggers.EnqueuePending(ability);
             await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice, agents, game.Context());
-            var entry = stack.TargetableEntries().OfType<StackEntry>().Should().ContainSingle(because).Which;
+            var added = stack.TargetableEntries().Skip(priorEntries).Should().ContainSingle(because).Which;
+            var entry = added.Should().BeOfType<StackEntry>(because).Subject;
             return (entry, entry.Object.Should().BeOfType<TriggeredAbility>(because).Subject);
         }
     }

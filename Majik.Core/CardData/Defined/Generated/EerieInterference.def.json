@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "EerieInterference", "name": "Eerie Interference",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn",
+      "damage": {
+        "from": {"kind": "Filtered", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "to": {
+          "kind": "YouAndFiltered",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}
+        }
+      },
+      "wording": {"order": "PassiveTurnBeforeSource"}
+    }}
+  }]}
+}

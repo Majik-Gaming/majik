@@ -1,0 +1,5 @@
+card	line	proved by	text
+Subcommander T'Pol	hash	bc48ce42589410c5	
+Subcommander T'Pol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Vulcan Scientist 3/1
+Subcommander T'Pol	1	family:flash(this)	Flash
+Subcommander T'Pol	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;Subcommander%20T%27Pol;When Subcommander T'Pol enters%2C choose one — • Counter target activated or triggered ability. • Tap up to one target artifact or creature. Put a stun counter on it.)	When Subcommander T'Pol enters, choose one — • Counter target activated or triggered ability. • Tap up to one target artifact or creature. Put a stun counter on it.

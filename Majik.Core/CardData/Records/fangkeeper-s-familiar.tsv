@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fangkeeper's Familiar	hash	9b4eb42a2adb9033	
+Fangkeeper's Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G}{U} Creature — Snake 3/3
+Fangkeeper's Familiar	1	family:flash(this)	Flash
+Fangkeeper's Familiar	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • You gain 3 life and surveil 3. • Destroy target enchantment. • Counter target creature spell.)	When this creature enters, choose one — • You gain 3 life and surveil 3. • Destroy target enchantment. • Counter target creature spell.

@@ -393,8 +393,8 @@ public class BotIntentPerTemplateTests
     public class Misc
     {
         [Fact]
-        public void Fog_None_AllowedListed() =>
-            IntentOf(new FogTemplate()).Should().Be(BotIntent.None);
+        public void TurnDamagePrevention_Protection() =>
+            IntentOf(new TurnDamageTemplate()).Should().Be(BotIntent.Protection);
 
         [Fact]
         public void UntapAllYourCreatures_Buff() =>

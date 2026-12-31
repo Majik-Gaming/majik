@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Decisions;
 using Majik.Core.Primitives;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
@@ -48,6 +49,16 @@ public abstract partial record EffectDef
         internal override IEnumerable<LinkDef> Links => Who.Links;
         internal override Affected.Each? Removes => Who as Affected.Each;
         internal override BotIntent Intent => Who is Affected.Each ? BotIntent.Wrath : BotIntent.Removal;
+        internal override bool HasInstructionValue => Who is Affected.AttachedHost;
+
+        internal override AttachedHostActionWorth.Action? HostAction =>
+            HasInstructionValue ? AttachedHostActionWorth.Action.Exile : null;
+
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            HasInstructionValue ? AttachedHostActionWorth.For(game, source, AttachedHostActionWorth.Action.Exile, givesUp) : 0;
+
+        internal override void ProjectSequenceWorth(ref SequenceWorth worth) => worth.Add(this);
+
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: false);
 
         internal override ValueTask Resolve(EffectContext context) =>

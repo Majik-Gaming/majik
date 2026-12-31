@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HarmlessAssault", "name": "Harmless Assault",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+      "from": {
+        "kind": "Filtered",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsAttackingNow"
+        ]}
+      },
+      "to": {"kind": "Any"},
+      "kind": "Combat"
+    }}}
+  }]}
+}

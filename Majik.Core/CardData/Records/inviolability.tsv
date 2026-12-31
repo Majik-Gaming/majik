@@ -1,0 +1,5 @@
+card	line	proved by	text
+Inviolability	hash	31c71c857f7e2964	
+Inviolability	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Inviolability	1	family:enchant-creature(creature)	Enchant creature
+Inviolability	2	family:static-damage-prevention(Prevent all damage that would be dealt to enchanted creature.)	Prevent all damage that would be dealt to enchanted creature.

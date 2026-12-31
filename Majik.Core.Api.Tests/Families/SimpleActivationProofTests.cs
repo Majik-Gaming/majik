@@ -134,6 +134,10 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = AttachSourceRow.Partition)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "exile-top-choose-play")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "named-exile-search")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = TapHostRow.Partition)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = UntapHostRow.Partition)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ExileHostRow.Partition)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ReturnHostRow.Partition)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -878,7 +882,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 var (game, table, source) = Open(name, variant);
                 using var opened = game;
                 var run = new SimpleActivationGame(game, table.You, source, line);
-                run.Arrange(withMana: missing != "mana");
+                run.Arrange(withMana: missing != "mana", opposingHost: missing == "sacrifice");
                 var ability = run.Ability()!;
                 // A land that taps for mana would pay the cost itself.
                 var spent = missing == "tapped" || missing == "mana" && source is Land;

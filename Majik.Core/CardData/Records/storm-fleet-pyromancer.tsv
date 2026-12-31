@@ -1,0 +1,4 @@
+card	line	proved by	text
+Storm Fleet Pyromancer	hash	99582a51ebae1687	
+Storm Fleet Pyromancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Human Pirate Wizard 3/2
+Storm Fleet Pyromancer	1	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ ~ deals 2 damage to any target.)	Raid — When this creature enters, if you attacked this turn, this creature deals 2 damage to any target.

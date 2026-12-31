@@ -1,0 +1,5 @@
+card	line	proved by	text
+Heart of Light	hash	2e0ce1f5b4d21994	
+Heart of Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Heart of Light	1	family:enchant-creature(creature)	Enchant creature
+Heart of Light	2	family:static-damage-prevention(Prevent all damage that would be dealt to and dealt by enchanted creature.)	Prevent all damage that would be dealt to and dealt by enchanted creature.

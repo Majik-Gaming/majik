@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
@@ -8,6 +9,7 @@ namespace Majik.Core.Api.Tests.NodePilot;
 
 /// <summary>#5906 — the node family "Regenerate [subject]" reads every subject the filter families read, and renders what it
 /// read (line-shape proof design 6.2).</summary>
+[OwnCardRows("Checks both a card name and its shortened name in the grammar, including spellings outside the printed line.")]
 [Trait("NotAGuard", "reads and renders lines of one node family; the family guards check the family")]
 public sealed class RegenerateGrammarTests
 {

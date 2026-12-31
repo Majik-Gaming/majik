@@ -3,6 +3,10 @@
   "definition": {"faces": [{
     "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
     "abilities": [{"$type": "Keyword", "name": "Convoke"}],
-    "spell": {"effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}}
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+      "from": {"kind": "Any"},
+      "to": {"kind": "Any"},
+      "kind": "Combat"
+    }}}
   }]}
 }

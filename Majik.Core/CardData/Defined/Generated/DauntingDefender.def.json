@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "DauntingDefender", "name": "Daunting Defender",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "StaticDamagePreventionDef",
+      "which": {
+        "from": {"kind": "Any"},
+        "to": {
+          "kind": "Filtered",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardSubtype", "subtype": "Cleric"},
+            "ControlledByYou"
+          ]}
+        }
+      },
+      "prevent": "UpTo", "amount": 1
+    }]
+  }]}
+}

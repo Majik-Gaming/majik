@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "FavoredHoplite", "name": "Favored Hoplite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+        "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+          "source": {"printedReference": "this creature"}
+        }
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }},
+        {
+          "effect": {"$type": "PreventAllDamageThisTurn",
+            "damage": {"from": {"kind": "Any"}, "to": {"kind": "Self"}},
+            "wording": {"order": "PassiveTurnLast", "to": "It"}
+          },
+          "join": "And", "subject": "It"
+        }
+      ]},
+      "word": "Heroic"
+    }]
+  }]}
+}

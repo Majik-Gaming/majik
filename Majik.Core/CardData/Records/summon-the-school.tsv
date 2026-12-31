@@ -1,0 +1,5 @@
+card	line	proved by	text
+Summon the School	hash	1b2311256b66dc19	
+Summon the School	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Kindred Sorcery — Merfolk
+Summon the School	1	family:fixed-creature-token-spell(Create two 1/1 blue Merfolk Wizard creature tokens.)	Create two 1/1 blue Merfolk Wizard creature tokens.
+Summon the School	2	family:zone-ability(graveyard;Tap four untapped Merfolk you control)	Tap four untapped Merfolk you control: Return this card from your graveyard to your hand.

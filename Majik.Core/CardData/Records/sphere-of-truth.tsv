@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sphere of Truth	hash	7f66853c023423b3	
+Sphere of Truth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Sphere of Truth	1	family:static-damage-prevention(If a white source would deal damage to you%2C prevent 2 of that damage.)	If a white source would deal damage to you, prevent 2 of that damage.

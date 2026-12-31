@@ -1,0 +1,4 @@
+card	line	proved by	text
+Retreat to Kazandu	hash	16c8a72229fe21ca	
+Retreat to Kazandu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Retreat to Kazandu	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;;Landfall — Whenever a land you control enters%2C choose one — • Put a +1/+1 counter on target creature. • You gain 2 life.)	Landfall — Whenever a land you control enters, choose one — • Put a +1/+1 counter on target creature. • You gain 2 life.

@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "TraverseTheUlvenwald", "name": "Traverse the Ulvenwald",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "InsteadIf",
+      "if": {"$type": "GraveyardCount",
+        "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Graveyard"
+        }},
+        "comparison": "AtLeast", "count": 4
+      },
+      "usually": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "IntoYourHand"
+      },
+      "instead": {"$type": "SearchForLands",
+        "finds": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]},
+        "to": "IntoYourHand"
+      }
+    }}
+  }]}
+}

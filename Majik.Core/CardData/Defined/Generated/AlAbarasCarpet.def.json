@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AlAbarasCarpet", "name": "Al-abara's Carpet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{5}"}, "TapSelf"],
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {
+          "from": {
+            "kind": "Filtered",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "IsAttackingNow",
+              {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "Flying"}}
+            ]}
+          },
+          "to": {"kind": "You"}
+        },
+        "wording": {"order": "PassiveTurnBeforeSource"}
+      }
+    }]
+  }]}
+}

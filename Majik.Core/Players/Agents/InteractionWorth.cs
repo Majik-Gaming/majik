@@ -57,12 +57,13 @@ internal static class InteractionWorth
                 yield return (item, effect);
     }
 
-    internal static int Fog(GameContext game, Func<Permanent, bool>? givesUp = null)
+    internal static int Fog(GameContext game, Func<Permanent, bool>? givesUp = null, DamageMatch? match = null,
+        DamageMatchBindings bindings = default)
     {
         // Wait until blockers have been declared so an available block is not mistaken for a lethal hit (CR 509.1h).
         if (game.Combat is not { BlockersDeclared: true, CombatDamageDealt: false } combat || combat.AttackRecords.IsEmpty
             || game.CurrentPhase == StepStateType.EndOfCombat || game.Self.Game?.Services.Replacements is not { } bus
-            || OwnWaiting(game).Any(own => own.Effect is EffectDef.PreventCombatDamageThisTurn))
+            || match is null && TurnDamageWorth.Waiting(game))
             return 0;
 
         var self = game.Self;
@@ -71,65 +72,89 @@ internal static class InteractionWorth
             .ToDictionary(permanent => permanent.Ref);
         var blockers = combat.BlockRecords.ToLookup(block => block.Attacker);
         var players = game.AllPlayers.ToDictionary(player => player.Id);
-        var marked = new Dictionary<Permanent, (int Amount, bool Deadly)>();
-        var struck = new Dictionary<Permanent, int>();
-        var ownHarm = new OpponentThreat.Harm();
-        var enemyDamage = 0;
-        var spared = 0;
-        // CR 510.4: what falls to first strike deals no regular damage, and a first striker deals none twice.
-        if (combat.DamageStep is Progress.Starting or Progress.FirstStrike) Strike(CombatAbilities.HasFirstOrDoubleStrike);
-        Strike(creature => CombatAbilities.HasDoubleStrike(creature)
-            || !(combat.FirstStrikers?.Contains(creature.Ref) ?? CombatAbilities.HasFirstOrDoubleStrike(creature)));
+        var open = Loss(withShield: false);
+        var shielded = Loss(withShield: true);
+        // One of several lethal attackers stopped: the next shield can finish the work, and a player who dies keeps nothing.
+        var onTheWay = open.Lethal && shielded.Lethal && shielded.Harm < open.Harm ? 1_000 : 0;
+        return open.Value - shielded.Value + onTheWay;
 
-        // Keeping a player alive outweighs any ordinary permanent payment.
-        if (ownHarm.Kills(self) || struck.Any(hit => OpponentThreat.CommanderKills(self, hit.Key, hit.Value))) return 10_000;
-        return ownHarm.Life + ownHarm.Poison + spared - enemyDamage;
-
-        void Strike(Func<Permanent, bool> deals)
+        (int Value, int Harm, bool Lethal) Loss(bool withShield)
         {
-            foreach (var attack in combat.AttackRecords)
+            // Each alternative spends its own pools, once across both strikes (CR 615.7).
+            var preview = bus.HasSpendableDamageReplacement() ? bus.PreviewDamageSequence(greatest: false) : null;
+            var dead = new HashSet<ObjectRef>();
+            var marked = new Dictionary<Permanent, (int Amount, bool Deadly)>();
+            var struck = new Dictionary<Permanent, int>();
+            var ownHarm = new OpponentThreat.Harm();
+            var enemyDamage = 0;
+            var spent = 0;
+            // CR 510.4: the first-strike result decides which creatures are left for regular damage.
+            if (combat.DamageStep is Progress.Starting or Progress.FirstStrike) Strike(CombatAbilities.HasFirstOrDoubleStrike);
+            Strike(creature => CombatAbilities.HasDoubleStrike(creature)
+                || !(combat.FirstStrikers?.Contains(creature.Ref) ?? CombatAbilities.HasFirstOrDoubleStrike(creature)));
+            var lethal = ownHarm.Kills(self) || struck.Any(hit => OpponentThreat.CommanderKills(self, hit.Key, hit.Value));
+            var harm = ownHarm.Life + ownHarm.Poison;
+            return (harm + spent - enemyDamage + (lethal ? 10_000 : 0), harm, lethal);
+
+            void Strike(Func<Permanent, bool> deals)
             {
-                if (!fighting.TryGetValue(attack.Attacker, out var attacker)) continue;
-                var remaining = deals(attacker) ? attacker.CombatDamagePower() : 0;
-                foreach (var block in blockers[attack.Attacker])
+                foreach (var attack in combat.AttackRecords)
                 {
-                    if (!fighting.TryGetValue(block.Blocker, out var blocker)) continue;
-                    var dealt = Math.Min(remaining, Math.Max(0,
-                        CombatDamageAssignment.Lethal(attacker, blocker) - marked.GetValueOrDefault(blocker).Amount));
-                    Mark(blocker, dealt, attacker);
-                    remaining -= dealt;
-                    if (deals(blocker)) Mark(attacker, blocker.CombatDamagePower(), blocker);
+                    if (dead.Contains(attack.Attacker) || !fighting.TryGetValue(attack.Attacker, out var attacker)) continue;
+                    var remaining = deals(attacker) ? attacker.CombatDamagePower() : 0;
+                    foreach (var block in blockers[attack.Attacker])
+                    {
+                        if (dead.Contains(block.Blocker) || !fighting.TryGetValue(block.Blocker, out var blocker)) continue;
+                        var dealt = Math.Min(remaining, Math.Max(0,
+                            CombatDamageAssignment.Lethal(attacker, blocker) - marked.GetValueOrDefault(blocker).Amount));
+                        Mark(blocker, dealt, attacker);
+                        remaining -= dealt;
+                        if (deals(blocker)) Mark(attacker, blocker.CombatDamagePower(), blocker);
+                    }
+
+                    if (combat.WasBlocked(attack.Attacker) && !CombatAbilities.HasTrample(attacker)) continue;
+                    if (attack.Target.Permanent is { } attacked)
+                    {
+                        if (fighting.TryGetValue(attacked, out var permanent))
+                        {
+                            var reached = Arrives(permanent, remaining, attacker);
+                            spent += permanent.Controller == self ? reached : -reached;
+                        }
+                        continue;
+                    }
+                    if (!players.TryGetValue(attack.Target.DefendingPlayer, out var defender)) continue;
+                    remaining = Arrives(defender, remaining, attacker);
+                    if (remaining == 0) continue;
+                    if (ReferenceEquals(defender, self))
+                    {
+                        struck[attacker] = struck.GetValueOrDefault(attacker) + remaining;
+                        ownHarm += OpponentThreat.HarmOf(attacker, remaining);
+                    }
+                    else if (attacker.Controller == self) enemyDamage += remaining;
                 }
 
-                if (!attack.Target.IsPlayer || !players.TryGetValue(attack.Target.DefendingPlayer, out var defender)
-                    || combat.WasBlocked(attack.Attacker) && !CombatAbilities.HasTrample(attacker)
-                    || !Prevents(defender, remaining, attacker)) continue;
-                if (ReferenceEquals(defender, self))
+                foreach (var (creature, hit) in marked)
                 {
-                    struck[attacker] = struck.GetValueOrDefault(attacker) + remaining;
-                    ownHarm += OpponentThreat.HarmOf(attacker, remaining);
+                    if (CombatAbilities.HasIndestructible(creature) || !SacrificeSituation.DiesOf(hit, creature)
+                        || !dead.Add(creature.Ref) || creature.HasRegenerationShield
+                        || RegenerationWorth.Pending(game, creature)) continue;
+                    spent += (creature.Controller == self ? 1 : -1) * SacrificeTradePolicy.GiveUpValue(creature);
                 }
-                else if (attacker.Controller == self) enemyDamage += remaining;
             }
 
-            foreach (var (creature, hit) in marked)
+            void Mark(Permanent creature, int amount, Permanent source)
             {
-                if (CombatAbilities.HasIndestructible(creature)
-                    || !hit.Deadly && hit.Amount < creature.GetEffectiveToughness() - creature.MarkedDamage
-                    || !fighting.Remove(creature.Ref)) continue;
-                spared += (creature.Controller == self ? 1 : -1) * SacrificeTradePolicy.GiveUpValue(creature);
+                amount = Arrives(creature, amount, source);
+                if (amount == 0) return;
+                var before = marked.GetValueOrDefault(creature);
+                marked[creature] = (before.Amount + amount, before.Deadly || CombatAbilities.HasDeathtouch(source));
             }
-        }
 
-        void Mark(Permanent creature, int amount, Permanent source)
-        {
-            if (!Prevents(creature, amount, source)) return;
-            var before = marked.GetValueOrDefault(creature);
-            marked[creature] = (before.Amount + amount, before.Deadly || CombatAbilities.HasDeathtouch(source));
+            int Arrives(object target, int amount, Permanent source) =>
+                amount <= 0 || DamageFunnel.IntentFor(target, amount, source, combat: true) is not { } hit
+                    || withShield && !bus.CantBePrevented(hit) && (match is null || match.Matches(hit, bindings))
+                    ? 0 : preview is null ? bus.DamageArriving(hit)
+                    : preview(hit) is { } result && result.Target == target ? result.Amount : 0;
         }
-
-        bool Prevents(object target, int amount, Permanent source) =>
-            amount > 0 && DamageFunnel.IntentFor(target, amount, source, combat: true) is { } hit
-            && !bus.CantBePrevented(hit) && !bus.Lessens(hit);
     }
 }

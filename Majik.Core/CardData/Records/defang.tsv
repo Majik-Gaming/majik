@@ -1,0 +1,5 @@
+card	line	proved by	text
+Defang	hash	ef3c9472e7d1cab5	
+Defang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Defang	1	family:enchant-creature(creature)	Enchant creature
+Defang	2	family:static-damage-prevention(Prevent all damage that would be dealt by enchanted creature.)	Prevent all damage that would be dealt by enchanted creature.

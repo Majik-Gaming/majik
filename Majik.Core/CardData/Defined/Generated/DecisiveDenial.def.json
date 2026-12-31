@@ -1,0 +1,45 @@
+{
+  "version": 1, "classKey": "DecisiveDenial", "name": "Decisive Denial",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Target creature you control fights target creature you don't control.",
+          "targets": [
+            {
+              "description": "target creature you control",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou"
+              ]}}
+            },
+            {
+              "description": "target creature you don't control",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "Not", "a": "ControlledByYou"}
+              ]}}
+            }
+          ],
+          "effect": {"$type": "Fight", "first": 0, "second": 1}
+        },
+        {
+          "text": "Counter target noncreature spell unless its controller pays {3}.",
+          "targets": [{
+            "description": "target noncreature spell",
+            "filter": {"$type": "SpellSelector", "filter": {"$type": "Not", "a": {"$type": "HasCardType",
+              "type": "Creature"
+            }}}
+          }],
+          "effect": {"$type": "MayPay",
+            "price": {"$type": "Mana", "cost": "{3}"},
+            "otherwise": {"$type": "CounterSpell", "slot": 0},
+            "who": {"$type": "StackTargetController", "slot": 0},
+            "form": "Unless"
+          }
+        }
+      ]
+    }}
+  }]}
+}

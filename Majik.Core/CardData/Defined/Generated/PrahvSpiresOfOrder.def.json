@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PrahvSpiresOfOrder", "name": "Prahv, Spires of Order",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}{W}{U}"}, "TapSelf"],
+        "effect": {"$type": "PreventAllDamageThisTurn",
+          "damage": {"from": {"kind": "ChosenSource"}, "to": {"kind": "Any"}},
+          "wording": {"order": "Active"}
+        }
+      }
+    ]
+  }]}
+}

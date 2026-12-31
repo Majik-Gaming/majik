@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soul Parry	hash	03c88ed8e814cafb	
+Soul Parry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Soul Parry	1	family:spell-instruction(prevent-combat-damage;prevent all damage one or two target creatures would deal this turn)	Prevent all damage one or two target creatures would deal this turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nature's Rhythm	hash	7d0f4aae5d10dacd	
+Nature's Rhythm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G}{G} Sorcery
+Nature's Rhythm	1	family:spell-instruction(search-library;search your library for a creature card with mana value X or less%2C put it onto the battlefield%2C then shuffle)	Search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle.
+Nature's Rhythm	2	family:harmonize-keyword({X}{G}{G}{G}{G})	Harmonize {X}{G}{G}{G}{G}

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "CircularLogic", "name": "Circular Logic",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{U}"}}],
+    "spell": {
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "CountedMana", "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector", "filter": "OwnedByTheController", "zone": "Graveyard"
+          }}},
+          "multiplier": 1
+        }},
+        "otherwise": {"$type": "CounterSpell", "slot": 0},
+        "who": {"$type": "StackTargetController", "slot": 0},
+        "form": "Unless"
+      },
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

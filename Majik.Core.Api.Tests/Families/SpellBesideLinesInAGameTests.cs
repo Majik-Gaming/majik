@@ -176,7 +176,8 @@ public sealed partial class SpellBesideLinesInAGameTests
             else if (Harmonize().Match(line.Text) is { Success: true } harmonize) await Harmonizes(row, harmonize.Groups["cost"].Value, seats);
             else if (CostsLess().Match(line.Text) is { Success: true } less)
                 await CostsLessWith(row, less.Groups["type"].Value, int.Parse(less.Groups["less"].Value, System.Globalization.CultureInfo.InvariantCulture), seats);
-            else if (ZoneAbilityFamily.HandDiscardFrame(line.Text) is not null)
+            else if (ZoneAbilityFamily.HandDiscardFrame(line.Text) is not null
+                || PrintedZoneAbilityLinesInAGameTests.GeneratedGraveyardReturn(row, line))
                 await PrintedZoneAbilityLinesInAGameTests.PlayLineAtSeats(row, line, seats);
             else if (PutCountersSpellInAGameTests.Family.Read(row, line.RecordText) is not null)
                 await PutCountersSpellInAGameTests.PutsCounters(name, seats);
@@ -248,7 +249,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         await game.ResolveAsync();
         await board.Then();
 
-        board.Observe().Should().Be(board.Expected, $"{row.Name} is convoked");
+        board.Observe().Should().Be(board.ExpectedResult(), $"{row.Name} is convoked");
         card.Zone.Should().Be(ZoneType.Graveyard);
     }
 
@@ -263,7 +264,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         game.Place(you, card, ZoneType.Graveyard);
         var board = arrange(game, [you], game.Players[^1]);
         ScenarioKit.SupplyPrintedCastCosts(game, you, row);
-        game.AddMana(you, SpellLines.Mana(cost));
+        FundGraveyardCast(game, you, cost);
         CastOption way;
         using (game.Game.EnterScope())
             way = CastOptions.Candidates(you, game.Context()).Single(o => ReferenceEquals(o.Card, card) && o.Alternative is not null);
@@ -273,8 +274,18 @@ public sealed partial class SpellBesideLinesInAGameTests
         await game.ResolveAsync();
         await board.Then();
 
-        board.Observe().Should().Be(board.Expected, $"{row.Name} is cast from the graveyard");
+        board.Observe().Should().Be(board.ExpectedResult(), $"{row.Name} is cast from the graveyard");
         card.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    private static void FundGraveyardCast(TestGame game, Player you, string cost)
+    {
+        if (cost.Contains("{X}", StringComparison.Ordinal))
+        {
+            game.Script(you).QueueX(BoardSpellGame.X);
+            cost = cost.Replace("{X}", $"{{{BoardSpellGame.X}}}", StringComparison.Ordinal);
+        }
+        game.AddMana(you, SpellLines.Mana(cost));
     }
 
     private static TestGame PlayersGame(int seats, params string[] deck) =>
@@ -545,11 +556,11 @@ public sealed partial class SpellBesideLinesInAGameTests
         game.Place(you, card, ZoneType.Graveyard);
         game.SetTurn(you);
         var (target, check) = Spoken(row, Lines(row.Name)[0].Text)!(game);
-        game.AddMana(you, SpellLines.Mana(cost));
+        FundGraveyardCast(game, you, cost);
         CastOption way;
         using (game.Game.EnterScope())
             way = CastOptions.Candidates(you, game.Context()).Single(o => ReferenceEquals(o.Card, card) && o.Alternative is not null);
-        game.Script(you).QueueTargets([target!]);
+        if (target is not null) game.Script(you).QueueTargets([target]);
 
         (await game.ActAsync(you, new PriorityAction.CastSpell(
             card, [], AlternativeCost: way.Alternative, AdditionalCosts: way.Additional))).Should().BeTrue($"{row.Name} is harmonized");

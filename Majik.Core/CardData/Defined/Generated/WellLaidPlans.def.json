@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "WellLaidPlans", "name": "Well-Laid Plans",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "StaticDamagePreventionDef", "which": {
+      "from": {"kind": "Permanent", "filter": {"$type": "HasCardType", "type": "Creature"}},
+      "to": {"kind": "Filtered", "filter": {"$type": "HasCardType", "type": "Creature"}},
+      "relation": "DifferentAndShareColor"
+    }}]
+  }]}
+}

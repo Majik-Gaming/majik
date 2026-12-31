@@ -13,7 +13,7 @@ namespace Majik.Core.CardText.Families;
 /// source takes fixed +1/+1, -1/-1 or marker counters, or one stun counter, without declaring a target (CR 122.1, 201.5,
 /// 400.7). The counter words are <see cref="CounterWords"/>.
 /// A group ("each creature you control") and an attached creature ("enchanted creature", "equipped creature") take
-/// +1/+1 counters and declare no target either: the group is picked as the effect resolves (CR 608.2c, 301.5, 303.4).</summary>
+/// +1/+1 counters, and attached creatures also take -1/-1 counters. Neither declares a target: the group is picked as the effect resolves (CR 608.2c, 301.5, 303.4).</summary>
 public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 {
     private const string FamilyId = "effect.put-counters";
@@ -131,6 +131,9 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         var marker = CounterWords.Of(counter) is { Kind: CounterWordKind.Marker };
         if (counter == CounterType.Loyalty) return null;
         if (marker ? !namedTargets : distributive ? !IsBoundedCounter(counter) : NameOf(counter) is null) return null;
+        if (counter == CounterType.MinusOneMinusOne && namedTargets
+            && AffectedAttachedFamily.ReadForSource(grammar, phrase, subject) is { } host)
+            return new EffectDef.PutCounters(host, counter, count);
         if (counter == CounterType.PlusOnePlusOne && Untargeted(phrase, subject, grammar) is { } untargeted)
             return new EffectDef.PutCounters(untargeted, counter, count);
 
@@ -180,10 +183,11 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
             subject = renderer.Render(NodeKind.Filter, self);
         else if (node.Who is Affected.TriggeringPermanent entrant && node.Counter == CounterType.PlusOnePlusOne)
             subject = renderer.Render(NodeKind.Filter, entrant);
-        else if (node.Who is Affected.Each { Distributive: true } or Affected.AttachedHost
-            && node.Counter == CounterType.PlusOnePlusOne)
-            subject = node.Who is Affected.Each each
-                ? renderer.Render(NodeKind.Filter, each) : renderer.Render(NodeKind.Filter, (Affected.AttachedHost)node.Who);
+        else if (node.Who is Affected.Each { Distributive: true } each && node.Counter == CounterType.PlusOnePlusOne)
+            subject = renderer.Render(NodeKind.Filter, each);
+        else if (node.Who is Affected.AttachedHost host
+            && (node.Counter == CounterType.PlusOnePlusOne || namedTargets && node.Counter == CounterType.MinusOneMinusOne))
+            subject = renderer.Render(NodeKind.Filter, host);
         else if (node.Who is Affected.Target { JoinedSource: null } who)
             subject = RenderTarget(who, renderer);
         else

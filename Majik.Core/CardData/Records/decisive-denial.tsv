@@ -1,0 +1,4 @@
+card	line	proved by	text
+Decisive Denial	hash	58ab5f14fd62c58c	
+Decisive Denial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Instant
+Decisive Denial	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;fight~Target creature you control fights target creature you don't control|spell-instruction~Counter target noncreature spell unless its controller pays {3})	Choose one — • Target creature you control fights target creature you don't control. • Counter target noncreature spell unless its controller pays {3}.

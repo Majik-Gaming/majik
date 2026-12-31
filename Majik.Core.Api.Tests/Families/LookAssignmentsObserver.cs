@@ -143,7 +143,15 @@ internal sealed partial class LookAssignmentsObserver
         Assert.All(_remainder, card => Assert.Equal(destination, card.Zone));
         Assert.Equal(_outside, _you.Zones.Library.CardsView.Take(_outside.Length));
         if (_bottom && _chosen)
+        {
+            if (_remainder.Length > 1)
+            {
+                var order = Assert.Single(_questions.Entries.Select(entry => entry.Decision).OfType<ChooseOrder<ICard>>(),
+                    decision => decision.For == _you && decision.Context.Reason == DecisionReason.ReorderLibrary);
+                Assert.Equal(_remainder, order.Items);
+            }
             Assert.Equal(_remainder.Reverse(), _you.Zones.Library.CardsView.Skip(_outside.Length));
+        }
         if (_bottom && !_chosen)
             Assert.Equal(_remainder.Select(card => card.InstanceId).Order(),
                 _you.Zones.Library.CardsView.Skip(_outside.Length).Select(card => card.InstanceId).Order());

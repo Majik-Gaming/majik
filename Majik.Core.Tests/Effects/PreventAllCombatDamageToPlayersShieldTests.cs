@@ -15,7 +15,7 @@ public class PreventAllCombatDamageToPlayersShieldTests
     public void BlocksCombatDamageToAnyPlayer()
     {
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllCombatDamageToPlayersShield());
+        bus.Register<DamageIntent>(TurnDamageShield.CombatToPlayers());
 
         var attacker = new Creature("a", "", 4, 4);
         var defender = _game.Bob;
@@ -27,7 +27,7 @@ public class PreventAllCombatDamageToPlayersShieldTests
     public void DoesNotBlockCombatDamageToCreatures()
     {
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllCombatDamageToPlayersShield());
+        bus.Register<DamageIntent>(TurnDamageShield.CombatToPlayers());
 
         var attacker = new Creature("a", "", 4, 4);
         var blocker = new Creature("b", "", 2, 2);
@@ -40,7 +40,7 @@ public class PreventAllCombatDamageToPlayersShieldTests
     public void DoesNotBlockNonCombatDamageToPlayers()
     {
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllCombatDamageToPlayersShield());
+        bus.Register<DamageIntent>(TurnDamageShield.CombatToPlayers());
 
         // Source is an Instant (Lightning Bolt-style), not a Creature.
         var bolt = new Instant("Bolt", "{R}");
@@ -54,7 +54,7 @@ public class PreventAllCombatDamageToPlayersShieldTests
     public void DoesNotBlockCombatDamageToPlaneswalkers()
     {
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllCombatDamageToPlayersShield());
+        bus.Register<DamageIntent>(TurnDamageShield.CombatToPlayers());
 
         var attacker = new Creature("a", "", 4, 4);
         var pw = new Planeswalker("Pw", "", 4);
@@ -67,7 +67,7 @@ public class PreventAllCombatDamageToPlayersShieldTests
     public void DropsAtEndOfTurn()
     {
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllCombatDamageToPlayersShield());
+        bus.Register<DamageIntent>(TurnDamageShield.CombatToPlayers());
         bus.ExpireEndOfTurn();
 
         var attacker = new Creature("a", "", 4, 4);
