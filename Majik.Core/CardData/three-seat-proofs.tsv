@@ -617,8 +617,8 @@ Malleable Impostor	3	an opponent	EntersAsCopyThreeSeatTests.MalleableImpostorIsO
 Mana Geyser	1	an opponent	ManaGeyserThreeSeatTests.TheThirdSeatsManaIncludesTappedLandsOfBothOpponents	Add {R} for each tapped land your opponents control.
 Mangara, the Diplomat	2	an opponent	MangaraThreeSeatTests.EachOpponentCanTriggerTheDefenderWithOneDeclaration	Whenever an opponent attacks with creatures, if two or more of those creatures are attacking you and/or planeswalkers you control, draw a card.
 Mangara, the Diplomat	3	an opponent	MangaraThreeSeatTests.EachOpponentCanCastTheirOwnSecondSpellOnTheSameTurn	Whenever an opponent casts their second spell each turn, draw a card.
-Manticore of the Gauntlet	1	target opponent	ThreeSeatJoinedTargetGames.EntryPutsTheCounterOnACreatureAndDamagesOnlyTheChosenOpponent	When this creature enters, put a -1/-1 counter on target creature you control. This creature deals 3 damage to target opponent or planeswalker.
 Manta Ray	1	defending player	ThreeSeatAttackRestrictionTests.AThirdSeatsLandPermitsTheAttackWhileYourLandKeepsTheCreature	This creature can't attack unless defending player controls an Island.
+Manticore of the Gauntlet	1	target opponent	ThreeSeatJoinedTargetGames.EntryPutsTheCounterOnACreatureAndDamagesOnlyTheChosenOpponent	When this creature enters, put a -1/-1 counter on target creature you control. This creature deals 3 damage to target opponent or planeswalker.
 Marauding Blight-Priest	1	each opponent	ThreeSeatEachOpponentTests.WhenYouGainLife_EachOpponentLosesOne	Whenever you gain life, each opponent loses 1 life.
 Marauding Knight	2	an opponent	CountedOpponentsThreeSeatTests.EachOpponentAddsOneUntilThatOpponentLeaves	This creature gets +1/+1 for each Plains your opponents control.
 Marionette Apprentice	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.
@@ -1058,6 +1058,8 @@ Vampire Opportunist	1	each opponent	ThreeSeatJoinedInstructionGames.ActivationCh
 Vampire Sovereign	2	target opponent	PrintedOpponentLinesInAGameTests.ADrainReachesTheOpponentsThatItsWordsName, ThreeSeatJoinedInstructionGames.EntryChangesOnlyTheChosenOpponent	When this creature enters, target opponent loses 3 life and you gain 3 life.
 Vampire Spawn	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
 Vampiric Touch	1	target opponent	ThreeSeatTargetOpponentTests.ADrainSpell_DamagesTheTargetedOpponent_AndYouGainThatMuch	Vampiric Touch deals 2 damage to target opponent or planeswalker and you gain 2 life.
+Vantress Gargoyle	2	defending player	ThreeSeatAttackRestrictionTests.SevenCardsInTheThirdSeatsGraveyard_OpenTheAttackOnThatPlayerOnly	This creature can't attack unless defending player has seven or more cards in their graveyard.
+Vantress Gargoyle	4	each player	LibraryActivationThreeSeatTests.VantressGargoyle_EachOfTheThreeMillsACard	{T}: Each player mills a card.
 Vault Guardsman	2	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this creature enters, exile target artifact or creature an opponent controls until this creature leaves the battlefield.
 Vault of Champions	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Vedalken Mesmerist	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItAttacks_ItTargetsACreatureOfEitherOpponent	Whenever this creature attacks, target creature an opponent controls gets -2/-0 until end of turn.
