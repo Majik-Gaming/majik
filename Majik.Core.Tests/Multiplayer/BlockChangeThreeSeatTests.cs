@@ -13,6 +13,7 @@ public sealed class BlockChangeThreeSeatTests
     [ThreeSeatCase("Abyssal Nightstalker", 1, OpponentWordings.DefendingPlayer, true, 0)]
     [ThreeSeatCase("Alley Grifters", 1, OpponentWordings.DefendingPlayer, false, 0)]
     [ThreeSeatCase("Corrupt Official", 2, OpponentWordings.DefendingPlayer, false, 0)]
+    [ThreeSeatCase("Slate Street Ruffian", 1, OpponentWordings.DefendingPlayer, false, 0)]
     [ThreeSeatCase("Flint Golem", 1, OpponentWordings.DefendingPlayer, false, 3)]
     public async Task TheBlockInstructionChangesOnlyTheDefendingSeat(string name, bool unblocked, int mill)
     {

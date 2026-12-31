@@ -1163,9 +1163,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         foreach (var atk in eligibleAttackers)
         {
             if (holdBack.Contains(atk)) continue;
-            if (!reach && watched?.ForAttack(atk, AimOf(atk)) is { InstructionValue: < 0 } risk
-                && CombatDamageAssignment.EstimateUnblockedDamage(atk) + risk.DefenderPressure + risk.InstructionValue <= 0)
-                continue;
+            if (!reach && watched?.ForAttack(atk, AimOf(atk)) is { } risk && (risk.InstructionValue < 0 || risk.LifeCost > 0))
+            {
+                var worth = CombatDamageAssignment.EstimateUnblockedDamage(atk) + risk.DefenderPressure + risk.InstructionValue;
+                // An attack that costs its own player more life than it can take is no attack.
+                if (risk.InstructionValue < 0 && worth <= 0 || worth < risk.LifeCost) continue;
+            }
             // An attack that deals nothing taps a possible blocker, unless attacking itself is worth something.
             if (standing && atk.CombatDamagePower() > 0
                 && watched?.ForAttack(atk, AimOf(atk)) is not ({ InstructionValue: > 0 } or { DefenderPressure: > 0 })
@@ -1512,7 +1515,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// damage applies before blocker can return fire — blocker dies unless
     /// its toughness exceeds the attacker's damage, since it dies before its own
     /// damage step. (Indestructible short-circuits this.)</summary>
-    private static bool CanSurvive(Permanent blocker, Permanent attacker, bool attackerFirstStrike)
+    internal static bool CanSurvive(Permanent blocker, Permanent attacker, bool attackerFirstStrike)
     {
         var duel = BlockKeywordForecast.ForPair(attacker, blocker);
         var toughness = duel.BlockToughness(blocker);
@@ -1536,7 +1539,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// first-strikes and blocker doesn't, attacker's FS damage step happens
     /// first; if it would kill the blocker, the blocker never reaches the
     /// regular damage step and can't deal damage at all.</summary>
-    private static bool CanKill(Permanent blocker, Permanent attacker, bool attackerDeathtouch)
+    internal static bool CanKill(Permanent blocker, Permanent attacker, bool attackerDeathtouch)
     {
         if (Majik.Core.Combat.CombatAbilities.HasIndestructible(attacker)) return false;
 
