@@ -5,6 +5,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Xunit;
 using Xunit.Abstractions;
@@ -71,6 +72,8 @@ public sealed class HandChoiceInventoryTests
         var t = LiveTable.Create(
             new Seat(Hand: [name], Battlefield: Lands, Graveyard: ["Grizzly Bears", "Lightning Bolt"]),
             new Seat(Hand: BobHand, Battlefield: ["Plains"], Graveyard: ["Lightning Bolt", "Grizzly Bears"]));
+        if (NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Spell?.Effect is EffectDef.Modal modal)
+            t.ModeAnswer = Enumerable.Range(0, modal.Modes.Count).First(index => HandLine.IsMatch(modal.Modes[index].Text));
         var card = t.In(t.Alice, ZoneType.Hand, name);
         // Bob's hand (and library: Psychotic Episode also reveals its top card).
         var bobHand = t.Bob.Zones.Hand.GetCards().Concat(t.Bob.Zones.Library.GetCards()).Select(c => c.InstanceId).ToHashSet();

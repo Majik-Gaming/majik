@@ -611,7 +611,7 @@ public sealed partial class CharacteristicsInAGameTests
         if (text?.Contains("target creature you control", StringComparison.OrdinalIgnoreCase) == true)
             return (LiveTable.Create(new Seat(Hand: [whole.Name], Battlefield: [.. lands, "Grizzly Bears"]), new Seat()), null);
         if (text?.Contains("target instant or sorcery spell", StringComparison.OrdinalIgnoreCase) != true)
-            return (Table(whole, lands, "Glorious Anthem", "Air Elemental"), null);
+            return (Table(whole, lands, "Glorious Anthem", "Air Elemental", "Taiga"), null);
 
         var table = LiveTable.Create(new Seat(Hand: [whole.Name], Battlefield: [.. lands]),
             new Seat(Hand: ["Shock"], Battlefield: ["Mountain"]));

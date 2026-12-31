@@ -57,6 +57,9 @@ internal static class DrawSpellGame
             // The spell's own cost: these games hold the printed cost, which pays the lowered one (CR 601.2f).
             || name == SelfCostReductionFamily.FamilyName))
         || OptionalCastPriceInAGameTests.PlaysPrice(card, other)
+        || AlternativeCastPriceInAGameTests.PlaysPrice(card, other)
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Abilities.OfType<EscapeDef>().Any() == true
+            && FamilyRegistry.LineFamily(EscapeKeywordFamily.FamilyName).Reads(card, other.RecordText)
         || Attributed.Value.Contains((card.Name, other.Number));
 
     private static string Mana(CardEntity row) => SpellLines.Mana(row.ManaCost);

@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "StandDeliver", "name": "Stand // Deliver",
+  "definition": {
+    "faces": [
+      {
+        "printed": {"name": "Stand", "manaCost": "{W}", "types": ["Instant"]},
+        "spell": {
+          "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 2},
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }]
+        }
+      },
+      {
+        "printed": {"name": "Deliver", "manaCost": "{2}{U}", "types": ["Instant"]},
+        "spell": {
+          "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+          "targets": [{
+            "description": "target permanent",
+            "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+          }]
+        }
+      }
+    ],
+    "layout": "Split"
+  }
+}

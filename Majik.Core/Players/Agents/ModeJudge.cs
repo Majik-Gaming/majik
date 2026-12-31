@@ -326,6 +326,8 @@ public static class ModeJudge
             || CountedDamageWorth.HoldsSpell(ctx, card, asSpell)
             || HoldPayableCounter.Holds(new(ctx, self, card, price.Alternative), asSpell, forecastX, pools))
             return new(index, Never);
+        // Rule 402.3: every player knows that a hand is empty. The mode can still fill a required slot.
+        if (DiscardWorth.HoldsSpell(asSpell, card, ctx, price.Alternative)) return new(index, 0);
         // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.
         var pricedSweep = canChooseSeveral && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
         var view = new View(ctx, self, mode.Targets, pools, pricedSweep,

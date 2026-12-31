@@ -34,7 +34,8 @@ public sealed class ExileTopForPlaySpellInAGameTests
             || FamilyRegistry.LineFamily(HarmonizeKeywordFamily.FamilyName).Reads(card, l.RecordText)
             || AlternativeCastPriceInAGameTests.PlaysPrice(card, l)
             || PredefinedTokenWords.Read(l.Text.TrimEnd('.')) is not null
-            || l.Number > line.Number && l.Text == AdditionalLandPlaySpellInAGameTests.ExtraLand);
+            || l.Number > line.Number && l.Text == AdditionalLandPlaySpellInAGameTests.ExtraLand
+            || SpellParagraphsInAGameTests.Composes(card.Name) && ExileTopForPlaySpellGame.Pump(card, l) is not null);
 
     public static TheoryData<string> Cards() => Family.Cards();
 
@@ -48,8 +49,22 @@ public sealed class ExileTopForPlaySpellInAGameTests
         await ExileTopForPlaySpellGame.LastsItsDuration(name);
     }
 
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(PumpsBeforeExiling))]
+    public async Task AnIllegalPumpTargetPreventsTheExile(string name)
+    {
+        await ExileTopForPlaySpellGame.WithTargetGone(name, 2);
+        await ExileTopForPlaySpellGame.WithTargetGone(name, 4);
+    }
+
+    public static TheoryData<string> PumpsBeforeExiling() => [.. Family.PlayedCards()
+        .Where(ExileTopForPlaySpellGame.PumpsBeforeExiling)];
+
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() =>
         Family.PlayedCards().Should().BeEquivalentTo(
-            ["Act on Impulse", "Commune with Lava", "Escape to the Wilds", "Inspired Tinkering", "Light Up the Stage", "Reckless Impulse", "Wrenn's Resolve", "Zenith Festival"]);
+            new[] { "Act on Impulse", "Commune with Lava", "Escape to the Wilds", "Inspired Tinkering", "Light Up the Stage",
+                "Reckless Impulse", "Wrenn's Resolve", "Zenith Festival" }
+                .Concat(SpellParagraphsInAGameTests.Composed.Where(ExileTopForPlaySpellGame.PumpsBeforeExiling)));
 }

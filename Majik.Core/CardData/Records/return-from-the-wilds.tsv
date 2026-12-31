@@ -1,0 +1,4 @@
+card	line	proved by	text
+Return from the Wilds	hash	418f9b4cdfe06c39	
+Return from the Wilds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Return from the Wilds	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(two;land-search-spell~Search your library for a basic land card%2C put it onto the battlefield tapped%2C then shuffle|fixed-creature-token-spell~Create a 1/1 white Human creature token|predefined-token~Create a Food token)	Choose two — • Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. • Create a 1/1 white Human creature token. • Create a Food token.

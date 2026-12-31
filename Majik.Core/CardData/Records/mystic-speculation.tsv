@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mystic Speculation	hash	c2bff0bfd33db0ca	
+Mystic Speculation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Sorcery
+Mystic Speculation	1	family:optional-cast-price(Buyback {2})	Buyback {2}
+Mystic Speculation	2	family:scry(you;3)	Scry 3.

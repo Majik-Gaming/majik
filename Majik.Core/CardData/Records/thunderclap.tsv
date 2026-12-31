@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunderclap	hash	82da5dac9179de20	
+Thunderclap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Thunderclap	1	family:alternative-cast-price(You may sacrifice a Mountain rather than pay this spell's mana cost.)	You may sacrifice a Mountain rather than pay this spell's mana cost.
+Thunderclap	2	family:targeted-damage(spell;3;creature)	Thunderclap deals 3 damage to target creature.
