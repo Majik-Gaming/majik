@@ -1272,7 +1272,6 @@ public static partial class PartialTemplateBinds
         @"Sanctified Charge",
         @"Sandbenders' Storm",
         @"Sandman's Quicksand",
-        @"Sarkhan's Rage",
         @"Satyr's Cunning",
         @"Savage Beating",
         @"Savage Punch",

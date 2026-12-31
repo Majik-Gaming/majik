@@ -41,11 +41,6 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     {
         if (spell.Effect is not EffectDef.Instructions steps || SpellParagraphs.IsComposed(spell) || IsDrawThenDiscard(steps))
             return false;
-        // The new spell damage to its controller is proved in an independent library-look paragraph (CR 120.3a, 608.2c).
-        if (steps.Steps.Any(step => step is EffectDef.Conditional
-            { Then: EffectDef.DealDamage { Players: DamagedPlayers.You, PrintedSource: not null } })) return false;
-        if (steps.Steps.Any(step => step is EffectDef.DealDamage { Players: DamagedPlayers.You, PrintedSource: not null })
-            && !steps.Steps.Any(step => step is EffectDef.LibraryLook)) return false;
         if (steps.Steps.Count > 3 && steps.Steps.Any(step => step is EffectDef.ReturnFromGraveyard
             or EffectDef.RestrictCombat)) return false;
         // CR 701.23, 701.24, 701.16a: finish the basic land search, including its shuffle, before investigating.
