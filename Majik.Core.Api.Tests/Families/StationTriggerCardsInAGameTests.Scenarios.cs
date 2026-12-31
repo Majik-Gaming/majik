@@ -88,7 +88,7 @@ public sealed partial class StationTriggerCardsInAGameTests
         var attacker = (Permanent)game.Place(game.Alice, Bear);
         if (below) Charge(ship, 9);
         if (caseName == "prevented")
-            game.Services.Replacements.Register(new PreventAllDamageToYouAndYourPermanentsShield(game.Bob));
+            game.Services.Replacements.Register(TurnDamageShield.ToPlayerAndPermanents(game.Bob));
         Assert.False(ship.IsEffectivelyCreature());
         var damage = game.Record<DamageDealtEvent>();
         var asked = 0;

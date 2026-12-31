@@ -39,7 +39,6 @@ public class BotIntentTemplateCoverageTests
 
         // Misc utility templates with no clean intent classification.
         // Bot strategy falls back to legacy label-sniffing for these.
-        "Fog",
         "TakeExtraTurn",
         "ShuffleGraveyardIntoLibrary",
     };

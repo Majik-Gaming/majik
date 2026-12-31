@@ -10,12 +10,18 @@ namespace Majik.Core.CardText;
 /// <summary>Live endpoints named by damage instructions (CR 109.2, 120.1, 609.7b).</summary>
 internal static class DamageMatchWords
 {
-    internal static DamageEndpoint? Recipient(string words) => words switch
+    internal static DamageEndpoint? SimpleEndpoint(string words, bool source) => words switch
+    {
+        "you" when !source => new(DamageEndpointKind.You),
+        "players" when !source => new(DamageEndpointKind.Players),
+        "this creature" => new(DamageEndpointKind.Self),
+        _ => null,
+    };
+
+    internal static DamageEndpoint? Recipient(string words) =>
+        SimpleEndpoint(words == "~" ? "this creature" : words, source: false) ?? words switch
     {
         "" or "a permanent or player" => DamageEndpoint.Any,
-        "you" => new(DamageEndpointKind.You),
-        "players" => new(DamageEndpointKind.Players),
-        "~" => new(DamageEndpointKind.Self),
         "enchanted creature" or "equipped creature" => new(DamageEndpointKind.Attached),
         _ when words.StartsWith("you and ", StringComparison.Ordinal) => Group(words[8..], DamageEndpointKind.YouAndFiltered),
         _ when words.StartsWith("you or ", StringComparison.Ordinal) => Group(words[7..], DamageEndpointKind.YouAndFiltered),
@@ -24,10 +30,10 @@ internal static class DamageMatchWords
 
     internal static DamageEndpoint? Source(string words)
     {
+        if (SimpleEndpoint(words == "~" ? "this creature" : words, source: true) is { } named) return named;
         switch (words)
         {
             case "" or "a source" or "sources": return DamageEndpoint.Any;
-            case "~": return new(DamageEndpointKind.Self);
             case "enchanted creature" or "equipped creature": return new(DamageEndpointKind.Attached);
             case "creatures blocking it": return new(DamageEndpointKind.BlockingSelf);
             case "creatures it's blocking": return new(DamageEndpointKind.BlockedBySelf);
@@ -67,13 +73,14 @@ internal static class DamageMatchWords
             _ => null,
         };
         if (quality is null) return null;
-        if (Enum.TryParse<ManaColor>(quality, ignoreCase: true, out var value)
-            && value is ManaColor.White or ManaColor.Blue or ManaColor.Black or ManaColor.Red or ManaColor.Green
-            && value.ToString().ToLowerInvariant() == quality) return ObjectFilter.Is(value);
+        if (Color(quality) is { } color) return color;
         // CR 609.7a: a source with the given quality can be a permanent, a spell, or an object in another zone.
         return PermanentPhrase.Read($"{LineText.Article(quality)} {quality}")?.What is { } filter
             && DamageMatch.SupportsSourceFilter(filter) ? filter : null;
     }
+
+    internal static ObjectFilter? Color(string words) => words is "white" or "blue" or "black" or "red" or "green"
+        ? ObjectFilter.Is(Enum.Parse<ManaColor>(words, ignoreCase: true)) : null;
 
     private static DamageEndpoint? Group(string words, DamageEndpointKind endpoint)
     {
@@ -98,7 +105,7 @@ internal static class DamageMatchWords
 
     private static string? EndpointSource(DamageEndpoint endpoint, DefinitionSourceWriter writer)
     {
-        var filter = endpoint.Filter is { } what ? writer.Filter(what) : "";
+        var filter = endpoint.Filter is { } what ? writer.Filter(what) ?? TargetSpecSource.WriteFilter(what) : "";
         if (filter is null) return null;
         var arguments = filter.Length == 0 ? "" : $", {filter}";
         if (endpoint.Slot != 0) arguments += $", Slot: {DefinitionLiterals.Number(endpoint.Slot)}";

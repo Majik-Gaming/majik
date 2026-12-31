@@ -159,13 +159,14 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
         ObjectFilter.PowerCompared power => creature && power.Includes(last.Power),
         ObjectFilter.WithCounters { Kind: { } kind } counters => last.Status.Counters.Count(kind) >= counters.AtLeast,
         ObjectFilter.WithCounters counters => last.Status.Counters.Total >= counters.AtLeast,
-        ObjectFilter.WithKeyword { Keyword: "Flying" } => last.DamageCharacteristics?.Flying == true,
-        ObjectFilter.WithKeyword { Keyword: "Trample" } => last.DamageCharacteristics?.Trample == true,
-        ObjectFilter.WithKeyword { Keyword: "First strike" } => last.DamageCharacteristics?.FirstStrike == true,
+        ObjectFilter.WithKeyword { Keyword: "Flying" } => last.DamageCharacteristics?.Has(DamageSourceFacts.Flying) == true,
+        ObjectFilter.WithKeyword { Keyword: "Trample" } => last.DamageCharacteristics?.Has(DamageSourceFacts.Trample) == true,
+        ObjectFilter.WithKeyword { Keyword: "First strike" } => last.DamageCharacteristics?.Has(DamageSourceFacts.FirstStrike) == true,
         ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Aura } } =>
-            last.DamageCharacteristics?.Enchanted == true,
-        ObjectFilter.IsAttackingNow => last.DamageCharacteristics?.Attacking == true,
-        ObjectFilter.IsBlockedNow => last.DamageCharacteristics?.Blocked == true,
+            last.DamageCharacteristics?.Has(DamageSourceFacts.Enchanted) == true,
+        ObjectFilter.IsAttackingNow => last.DamageCharacteristics?.Has(DamageSourceFacts.Attacking) == true,
+        ObjectFilter.IsBlockedNow => last.DamageCharacteristics?.Has(DamageSourceFacts.Blocked) == true,
+        ObjectFilter.IsUnblockedNow => last.DamageCharacteristics?.Has(DamageSourceFacts.Unblocked) == true,
         _ => false,
     };
 
@@ -173,7 +174,8 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
     {
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.HasColor
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource
-            or ObjectFilter.PowerCompared or ObjectFilter.WithCounters or ObjectFilter.IsAttackingNow or ObjectFilter.IsBlockedNow
+            or ObjectFilter.PowerCompared or ObjectFilter.WithCounters or ObjectFilter.IsAttackingNow
+            or ObjectFilter.IsBlockedNow or ObjectFilter.IsUnblockedNow
             or ObjectFilter.WithKeyword { Keyword: "Flying" or "Trample" or "First strike" }
             or ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Aura } } => true,
         ObjectFilter.And(var left, var right) => SupportsSourceFilter(left) && SupportsSourceFilter(right),

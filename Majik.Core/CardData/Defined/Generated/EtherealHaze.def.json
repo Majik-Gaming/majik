@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "EtherealHaze", "name": "Ethereal Haze",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"], "subtypes": ["Arcane"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn",
+      "damage": {
+        "from": {"kind": "Filtered", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "to": {"kind": "Any"}
+      },
+      "wording": {"order": "PassiveTurnLast"}
+    }}
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Warning", "name": "Warning",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {"from": {"kind": "Target"}, "to": {"kind": "Any"}, "kind": "Combat"},
+        "wording": {"order": "PassiveTurnLast"}
+      },
+      "targets": [{
+        "description": "target attacking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

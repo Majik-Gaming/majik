@@ -761,6 +761,11 @@ public abstract partial record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.None;
     }
 
+    /// <summary>A creature attacking without a blocker after declarations (CR 509.1h).</summary>
+    public static ObjectFilter Unblocked { get; } = new IsUnblockedNow();
+
+    internal sealed record IsUnblockedNow : LiveOnly;
+
     internal sealed record IsBlockedNow : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => obj.Blocked;

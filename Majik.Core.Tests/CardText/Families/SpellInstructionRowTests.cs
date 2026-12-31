@@ -147,7 +147,7 @@ public sealed class SpellInstructionRowTests
         var paragraph = "Prevent all combat damage that would be dealt this turn.";
 
         Family.DefineSpell(Family.Read(Spell(paragraph), paragraph)!)!.Effect
-            .Should().Be(new EffectDef.PreventCombatDamageThisTurn(null));
+            .Should().Be(new EffectDef.PreventAllDamageThisTurn(new DamageMatch(DamageEndpoint.Any, DamageEndpoint.Any, DamageKind.Combat)));
     }
 
     [Fact]

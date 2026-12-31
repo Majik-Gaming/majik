@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SereneSunset", "name": "Serene Sunset",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {"from": {"kind": "Target"}, "to": {"kind": "Any"}, "kind": "Combat"},
+        "wording": {"order": "Active"}
+      },
+      "targets": [{
+        "description": "X target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

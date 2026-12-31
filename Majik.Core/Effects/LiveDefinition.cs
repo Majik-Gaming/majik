@@ -314,6 +314,7 @@ internal static partial class LiveDefinition
         ObjectFilter.IsAttackingNow => obj is Permanent permanent && (ReferenceEquals(permanent, scope.ProposedAttacker) || permanent.IsAttacking()),
         ObjectFilter.Blocking => obj is Permanent blocker && blocker.IsBlocking(),
         ObjectFilter.IsBlockedNow => obj is Permanent blocked && blocked.IsBlocked(),
+        ObjectFilter.IsUnblockedNow => obj is Permanent unblocked && unblocked.IsUnblocked(),
         ObjectFilter.HasName f => CardNames.Has(obj, f.Name),
         ObjectFilter.SharesTheSourcesName => CardNames.Current(obj).Shares(scope.NamesOfSource),
         ObjectFilter.AttachedToMatching f => obj is Permanent item

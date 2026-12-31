@@ -496,6 +496,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
                 using var game = NewGame(seats);
                 var line = printed.Text;
+                if (JoinedTurnDamageGame.Read(line) is { } prevention)
+                {
+                    var parsed = Assert.IsType<SpellDef>(Family.DefineSpell(Family.Read(row, printed)!));
+                    await prevention.Play(game, parsed);
+                    continue;
+                }
                 if (JoinedBoardLine.ReadSpell(line, row.Name) is { } board)
                 {
                     var parsed = Assert.IsType<SpellDef>(Family.DefineSpell(Family.Read(row, printed)!));

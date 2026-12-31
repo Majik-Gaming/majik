@@ -462,6 +462,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 return Of($"{trigger}, {subject[..^4]}.") with { Restrictions = what };
             return new(trigger, subject, 0, 0, [], null, 0, what);
         }
+        if (effect.Contains(" and prevent all ", StringComparison.Ordinal)
+            && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<TurnDamageEffectGame>())
+                is { } turnShield) return turnShield;
         var optional = effect.StartsWith("you may put ", StringComparison.Ordinal);
         if (Puts().Match(optional ? effect["you may ".Length..] : effect) is { Success: true } put)
         {

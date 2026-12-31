@@ -1,0 +1,4 @@
+card	line	proved by	text
+Redeem	hash	99afcf2193fdebe1	
+Redeem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Redeem	1	family:spell-instruction(prevent-combat-damage;prevent all damage that would be dealt this turn to up to two target creatures)	Prevent all damage that would be dealt this turn to up to two target creatures.

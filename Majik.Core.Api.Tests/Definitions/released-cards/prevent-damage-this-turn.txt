@@ -1,0 +1,54 @@
+# Cast spells and resolve abilities that prevent the damage they name for the rest of the turn.
+Al-abara's Carpet
+Auriok Replica
+Azorius Ploy
+Benalish Missionary
+Burrenton Forge-Tender
+Chameleon Blur
+Commencement of Festivities
+Defend the Hearth
+Divine Light
+Eerie Interference
+Endure
+Ethereal Haze
+Ethersworn Shieldmage
+Favored Hoplite
+Fend Off
+Forfend
+Godtoucher
+Harmless Assault
+Harvestguard Alseids
+Haze Frog
+Hindervines
+Horn of Deafening
+Hunter's Ambush
+Indestructible Aura
+Lady Evangela
+Luminesce
+Moonlight Geist
+Oketra's Avenger
+Pack Leader
+Pay No Heed
+Prahv, Spires of Order
+Radiant Kavu
+Redeem
+Repel the Abominable
+Resistance Fighter
+Safe Passage
+Safeguard
+Scarecrow
+Serene Sunset
+Shielded Passage
+Snag
+Songstitcher
+Soratami Cloud Chariot
+Soul Parry
+Stonewise Fortifier
+Tanglesap
+Terrifying Presence
+Thwart the Enemy
+Trained Pronghorn
+Urborg Phantom
+Vine Snare
+Warning
+Wellgabber Apothecary

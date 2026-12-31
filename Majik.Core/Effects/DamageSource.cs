@@ -8,14 +8,22 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
 
+[Flags]
+internal enum DamageSourceFacts : byte
+{
+    None = 0, Attacking = 1, Blocked = 2, Unblocked = 4, Flying = 8, Trample = 16, FirstStrike = 32, Enchanted = 64,
+}
+
 /// <summary>CR 608.2b, 608.2h, 702.16. The effective qualities saved when a source leaves the battlefield.</summary>
 internal readonly record struct DamageSourceCharacteristics(
     ImmutableHashSet<CardType> Types,
     ImmutableHashSet<CardSubtype> Subtypes,
     ImmutableHashSet<CardSupertype> Supertypes,
     ImmutableHashSet<ManaColor> Colors,
-    int ManaValue, bool Attacking = false, bool Blocked = false, bool Flying = false, bool Trample = false,
-    bool FirstStrike = false, bool Enchanted = false);
+    int ManaValue, DamageSourceFacts Facts = DamageSourceFacts.None)
+{
+    internal bool Has(DamageSourceFacts fact) => (Facts & fact) != 0;
+}
 
 /// <summary>
 /// #3991 — CR 120.1 / 609.7: the source of damage dealt while a spell or

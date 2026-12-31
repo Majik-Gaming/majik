@@ -1,9 +1,9 @@
-using Majik.Core.Combat;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Layers;
@@ -1116,11 +1116,21 @@ public sealed partial class ContinuousEffectsService
         var subtypes = Save(current.Subtypes, copiable.Subtypes);
         var supertypes = Save(current.Supertypes, copiable.Supertypes);
         var colors = Save(current.Colors, copiable.Colors);
-        return new(types, subtypes, supertypes, colors, manaValue, permanent.IsAttacking(), permanent.IsBlocked(),
-            current.Keywords.Contains("Flying"), current.Keywords.Contains("Trample"), current.Keywords.Contains("First strike"),
-            !permanent.IsPhasedOut && permanent.LiveState.AttachmentList.Exists(static link =>
+        var facts = DamageSourceFacts.None;
+        if (current.Keywords.Contains("Flying")) facts |= DamageSourceFacts.Flying;
+        if (current.Keywords.Contains("Trample")) facts |= DamageSourceFacts.Trample;
+        if (current.Keywords.Contains("First strike")) facts |= DamageSourceFacts.FirstStrike;
+        if (!permanent.IsPhasedOut && permanent.LiveState.AttachmentList.Exists(static link =>
                 link.Current is Permanent { IsPresentOnBattlefield: true } attachment
-                && CurrentCharacteristics.HasSubtype(attachment, CardSubtype.Aura)));
+                && CurrentCharacteristics.HasSubtype(attachment, CardSubtype.Aura))) facts |= DamageSourceFacts.Enchanted;
+        var combat = CombatStatus.Of(permanent);
+        if (combat?.AttackOf(permanent) is { } attack)
+        {
+            facts |= DamageSourceFacts.Attacking;
+            if (combat.WasBlocked(attack.Attacker)) facts |= DamageSourceFacts.Blocked;
+            else if (combat.BlockersDeclared) facts |= DamageSourceFacts.Unblocked;
+        }
+        return new(types, subtypes, supertypes, colors, manaValue, facts);
 
         static ImmutableHashSet<T> Save<T>(HashSet<T> effective, ImmutableHashSet<T> copiable)
         {

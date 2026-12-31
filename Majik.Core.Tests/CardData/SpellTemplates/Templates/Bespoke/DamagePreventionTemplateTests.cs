@@ -30,14 +30,14 @@ public class DamagePreventionTemplateTests
     [InlineData("Prevent all damage that would be dealt to you and creatures you control this turn.")]
     public void PreventAllToYouAndPermanents_BindsForFamilyTexts(string oracle)
     {
-        new PreventAllDamageToYouAndPermanentsTemplate().TryBind(Ctx(oracle, _game.Services.Replacements))
+        new TurnDamageTemplate().TryBind(Ctx(oracle, _game.Services.Replacements))
             .Should().NotBeNull();
     }
 
     [Fact]
     public void PreventAllToYouAndPermanents_GatesOnReplacementsBus()
     {
-        new PreventAllDamageToYouAndPermanentsTemplate().TryBind(Ctx(
+        new TurnDamageTemplate().TryBind(Ctx(
             "Prevent all damage that would be dealt to you and permanents you control this turn.",
             bus: null))
             .Should().BeNull();
@@ -47,9 +47,9 @@ public class DamagePreventionTemplateTests
     public void PreventAllToYouAndPermanents_DoesNotBindTrailingRider()
     {
         // Channel Harm-style — trailing "by sources you don't control" / rider.
-        // The lead clause has extra qualifier so the strict pattern rejects it.
-        new PreventAllDamageToYouAndPermanentsTemplate().TryBind(Ctx(
-            "Prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control.",
+        // The legacy binder accepts a single instruction.
+        new TurnDamageTemplate().TryBind(Ctx(
+            "Prevent all damage that would be dealt to you and permanents you control this turn. Then draw a card.",
             _game.Services.Replacements))
             .Should().BeNull();
     }
@@ -60,7 +60,7 @@ public class DamagePreventionTemplateTests
         var bus = _game.Services.Replacements;
         var caster = _game.Alice;
         var opp = _game.Bob;
-        var spell = new PreventAllDamageToYouAndPermanentsTemplate().TryBind(Ctx(
+        var spell = new TurnDamageTemplate().TryBind(Ctx(
             "Prevent all damage that would be dealt to you and permanents you control this turn.",
             bus, caster));
         spell.Should().NotBeNull();
@@ -92,26 +92,16 @@ public class DamagePreventionTemplateTests
     [InlineData("Prevent all combat damage that would be dealt to players this turn.")]
     public void PreventAllCombatDamageToPlayers_Binds(string oracle)
     {
-        new PreventAllCombatDamageToPlayersTemplate().TryBind(Ctx(oracle, _game.Services.Replacements))
+        new TurnDamageTemplate().TryBind(Ctx(oracle, _game.Services.Replacements))
             .Should().NotBeNull();
     }
 
     [Fact]
     public void PreventAllCombatDamageToPlayers_GatesOnReplacementsBus()
     {
-        new PreventAllCombatDamageToPlayersTemplate().TryBind(Ctx(
+        new TurnDamageTemplate().TryBind(Ctx(
             "Prevent all combat damage that would be dealt to players this turn.",
             bus: null))
-            .Should().BeNull();
-    }
-
-    [Fact]
-    public void PreventAllCombatDamageToPlayers_DoesNotBindFog()
-    {
-        // Plain Fog — no "to players" filter, belongs to FogTemplate.
-        new PreventAllCombatDamageToPlayersTemplate().TryBind(Ctx(
-            "Prevent all combat damage that would be dealt this turn.",
-            _game.Services.Replacements))
             .Should().BeNull();
     }
 
@@ -119,10 +109,11 @@ public class DamagePreventionTemplateTests
     public void PreventAllCombatDamageToPlayers_Rehydrate_PreventsOnlyPlayerBoundCombatDamage()
     {
         var bus = _game.Services.Replacements;
-        var spell = new PreventAllCombatDamageToPlayersTemplate().TryBind(Ctx(
-            "Prevent all combat damage that would be dealt to players this turn.",
-            bus));
-        spell.Should().NotBeNull();
+        const string instruction = "Prevent all combat damage that would be dealt to players this turn.";
+        var template = new TurnDamageTemplate();
+        var parameters = template.TryExtractParams(instruction);
+        parameters.Should().NotBeNull();
+        var spell = template.Rehydrate(parameters!, Ctx(instruction + " Draw a card.", bus));
 
         foreach (var fx in spell!.EffectFactory(new ChosenSpellParams(
             ModeIndex: null, X: null, Targets: Array.Empty<IReadOnlyList<object>>(),

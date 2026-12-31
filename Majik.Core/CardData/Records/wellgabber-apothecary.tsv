@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wellgabber Apothecary	hash	4e091d2b6481fa2b	
+Wellgabber Apothecary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Merfolk Cleric 2/3
+Wellgabber Apothecary	1	family:simple-activation(prevent-combat-damage;{1}{W}: Prevent all damage that would be dealt to target tapped Merfolk or Kithkin creature this turn.)	{1}{W}: Prevent all damage that would be dealt to target tapped Merfolk or Kithkin creature this turn.

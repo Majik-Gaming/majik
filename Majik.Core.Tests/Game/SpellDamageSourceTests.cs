@@ -59,7 +59,7 @@ public class SpellDamageSourceTests
     {
         var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
         _game.Place(_bob, bear);
-        _replacements.Register(new PreventAllDamageFromColoredSourcesToCreatureShield(bear, ManaColor.Red));
+        _replacements.Register(TurnDamageShield.ToPermanent(bear, Majik.Core.Targeting.ObjectFilter.Is(ManaColor.Red)));
 
         await Cast(_alice, "Lightning Bolt", new object[] { bear });
         await _resolver.ResolveTopAsync(_stack, null, Ctx(_alice));

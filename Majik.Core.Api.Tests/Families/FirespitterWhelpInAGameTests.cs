@@ -184,7 +184,7 @@ public sealed class FirespitterWhelpInAGameTests
     {
         using var game = new TestGame(carol: new(), dave: new());
         var source = (Permanent)game.Place(game.Alice, Whelp);
-        game.Services.Replacements.Register(new PreventAllDamageToYouAndYourPermanentsShield(game.Bob));
+        game.Services.Replacements.Register(TurnDamageShield.ToPlayerAndPermanents(game.Bob));
         game.Services.Replacements.Register(new DamageDoubleReplacement(intent => intent.TargetPlayer == game.Carol));
 
         await Verify(game, game.Alice, source, expectedAmounts: [0, 0, 2, 1]);

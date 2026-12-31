@@ -188,6 +188,7 @@ internal static class TargetedRemovalSpellGame
             case "tapped": return p.IsTapped;
             case "untapped": return !p.IsTapped;
             case "attacking": return p.IsAttacking();
+            case "blocked": return p.IsBlocked();
             case "blocking": return p.IsBlocking();
             case "enchanted": return p.Attachments.Any(a => a.HasSubtype(CardSubtype.Aura));
             case "nontoken": return !p.IsToken;
