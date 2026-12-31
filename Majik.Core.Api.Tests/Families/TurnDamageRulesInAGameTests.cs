@@ -455,4 +455,22 @@ public sealed class TurnDamageRulesInAGameTests
         theirs.ChangeController(bob);
         Assert.Equal(1, DamageFunnel.Deal(game.Alice, 1, theirs, combat: true));
     }
+
+    /// <summary>Words close to these cards' that say something else are refused, not read as the whole.</summary>
+    [Theory]
+    [InlineData("Prevent all combat damage that would be dealt this combat.")]
+    [InlineData("Prevent half the damage that would be dealt this turn.")]
+    [InlineData("Prevent all but 1 damage that would be dealt to target creature this turn.")]
+    [InlineData("Prevent all excess damage that would be dealt this turn.")]
+    [InlineData("Prevent all damage that would be dealt to you until your next turn.")]
+    [InlineData("Prevent all combat damage that would be dealt this turn by creatures with banding.")]
+    [InlineData("Prevent all combat damage that would be dealt by creatures that entered this turn.")]
+    [InlineData("Prevent all damage that would be dealt to target player's creatures this turn.")]
+    [InlineData("Prevent all combat damage that would be dealt this turn by creatures the monarch controls.")]
+    [InlineData("Prevent all damage that would be dealt this turn by the source of target ability.")]
+    [InlineData("Prevent all combat damage that would be dealt to and dealt by this turn.")]
+    [InlineData("Prevent all combat damage.")]
+    public void ANearMissIsRefused(string line) =>
+        Assert.Null(Majik.Core.CardText.DefinitionGenerator.GenerateReplacing(new Majik.Core.CardData.CardEntity
+            { Name = "Near miss", ManaCost = "{W}", TypeLine = "Instant", OracleText = line, Layout = "normal", ColorIdentity = "W", Colors = "W" }).Card);
 }
