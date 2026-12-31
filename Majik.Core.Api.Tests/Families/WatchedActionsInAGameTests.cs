@@ -15,7 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class WatchedActionsInAGameTests
 {
-    // A positive look can occur without moving cards (CR 701.22b-d and 701.25c-e).
+    // A positive look can occur without moving cards (CR 701.22b-d and 701.25c-d).
     [Theory]
     [InlineData(2, LibraryOperation.Scry, 1, 0, 1)]
     [InlineData(4, LibraryOperation.Surveil, 1, 1, 1)]
