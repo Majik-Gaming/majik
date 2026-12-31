@@ -137,8 +137,7 @@ public static class AttackRewardPolicy
     internal static bool CanDealCombatDamage(Permanent attacker, Player defender)
     {
         var damage = attacker.CombatDamagePower();
-        return damage > 0 && defender.Replacements?.Lessens(
-            new DamageIntent(attacker, damage, TargetPlayer: defender) { IsCombatDamage = true }) != true;
+        return StandingDamageForecast.Arriving(defender.Replacements, defender, damage, attacker, combat: true) > 0;
     }
 
     private static QuantityDef.ControlledByNamedPlayer? HitCount(TriggeredAbility ability, Permanent attacker) =>

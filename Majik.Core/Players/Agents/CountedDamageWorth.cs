@@ -15,11 +15,26 @@ internal static class CountedDamageWorth
     internal static bool HoldsSpell(GameContext game, ICard source, SpellDefinition spell)
     {
         if (ObjectAmountWorth.HoldsDamagePair(game, source, spell)) return true;
-        if (FixedTargetDamage(spell.Effect) is { } fixedAmount && spell.TargetRequests is [var aimed]
-            && StandingDamageForecast.Active(game.Self))
-            return Best(game.Self, source, fixedAmount,
-                TargetEvaluator.Candidates(aimed.Spec, game, new TargetChooser(game.Self, source, SourceIsSpell: true)),
-                proposedSpell: true) is null;
+        if (FixedTargetDamage(spell.Effect) is > 0 and var fixedAmount && spell.TargetRequests is [var aimed]
+            && game.Self.Replacements is { } bus && StandingDamageForecast.Active(game.Self))
+        {
+            var candidates = TargetEvaluator.Candidates(aimed.Spec, game, new TargetChooser(game.Self, source, SourceIsSpell: true));
+            var enemies = candidates.Where(target => target switch
+            {
+                Player player => ContextOpponents.AreOpposed(game.Self, player),
+                Permanent { Controller: { } controller } => ContextOpponents.AreOpposed(game.Self, controller),
+                _ => false,
+            });
+            // Other cast policies keep their usual valuations. Hold only if every opposing target takes nothing.
+            var hasEnemy = false;
+            foreach (var enemy in enemies)
+            {
+                hasEnemy = true;
+                if (StandingDamageForecast.Arriving(bus, enemy, fixedAmount, source, proposal: new(SpellTarget: enemy)) > 0)
+                    return false;
+            }
+            return hasEnemy;
+        }
         if (spell.Effect?.CountedDamage() is not { } damage
             || InstructionWorth.DamageAmount(spell.Effect, game.Self, spell: source as Card) is not { } amount) return false;
         if (amount <= 0) return true;
@@ -49,9 +64,8 @@ internal static class CountedDamageWorth
             if (ReferenceEquals(target, excluded)) continue;
             if (DamageFunnel.IntentFor(target, amount, source, combat: false, sourceInfo) is not { } hit) continue;
             var bus = self.Game?.Services.Replacements;
-            var result = bus?.Has<DamageIntent>() != true ? hit : proposedSpell
-                ? bus.PreviewProposedDamageSequence(greatest: false)(hit, new DamageProposal(SpellTarget: target))
-                : bus.PreviewDamageSequence(greatest: false)(hit);
+            var result = bus is null ? hit
+                : bus.PreviewSingleDamage(hit, proposedSpell ? new DamageProposal(SpellTarget: target) : null);
             if (result is not { Amount: > 0, Target: { } reached }) continue;
             var (rank, value) = Value(self, reached, result.Amount, result.SourceInfo?.Deathtouch == true, price);
             if (rank == Priority.None || rank < best.Rank || rank == best.Rank

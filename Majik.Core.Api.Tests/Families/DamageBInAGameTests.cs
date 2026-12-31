@@ -1,8 +1,11 @@
 using Majik.Bot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Targeting;
 using Majik.Core.Players.Agents;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
@@ -17,6 +20,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("Both bots choose an Aura bearer with several opposing creatures and the Aura’s other printed abilities present.")]
 public sealed class DamageBInAGameTests(ITestOutputHelper output)
 {
     [Theory]
@@ -333,13 +337,199 @@ public sealed class DamageBInAGameTests(ITestOutputHelper output)
         Assert.Same(blue, bus.Apply(blue));
 
         const int passes = 200;
-        long Measure(DamageIntent hit) => AllocationMeasurement.MinimumBytes(() =>
+        long Measure(DamageIntent hit) => AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < passes; i++) _ = bus.Apply(hit);
-        }) / passes;
+        }).ObservedBytes / passes;
 
         output.WriteLine($"{shields} shields, red hit {expected}, {Measure(red)} bytes per red hit, {Measure(blue)} per blue hit.");
     }
+
+    [Fact]
+    public void AStandingShieldUsesTheHistoricQualitiesOfTheNamedSource()
+    {
+        using var game = new TestGame();
+        using var scope = game.Game.EnterScope();
+        var frame = new StaticDamagePreventionDef(new DamageMatch(
+            new(DamageEndpointKind.Filtered, ObjectFilter.Historic), new(DamageEndpointKind.You)));
+        game.Place(game.Alice, DefinitionBuild.Build(
+            CardDefinition.Enchantment("Historic damage witness", "{0}").WithAbility(frame).Build(), game.Alice));
+        var source = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        Assert.Equal(1, DamageFunnel.Deal(game.Alice, 1, source));
+
+        game.Services.Effects.Register(TypeEffects.AddType(source, CardType.Artifact));
+        Assert.Equal(0, DamageFunnel.Deal(game.Alice, 1, source));
+        var oldObject = source.Ref;
+        game.Leave(source, ZoneType.Graveyard);
+        game.Place(game.Bob, source, ZoneType.Battlefield);
+        Assert.Equal(1, DamageFunnel.Deal(game.Alice, 1, source));
+
+        var departed = Assert.IsType<DamageSourceInfo>(DamageSourceInfo.Of(source, oldObject));
+        var oldHit = DamageFunnel.IntentFor(game.Alice, 1, source, combat: false, info: departed)!;
+        Assert.Null(game.Services.Replacements.Apply(oldHit));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsFogAfterArmorLeavesALethalAttack(bool shipped)
+    {
+        using var game = WithDefinitions(2, "Urza's Armor");
+        game.Alice.LifeTotal = 19;
+        game.Place(game.Alice, "Urza's Armor");
+        game.Place(game.Alice, "Forest");
+        var fog = game.Place(game.Alice, "Fog", ZoneType.Hand);
+        var attacks = Enumerable.Range(0, 5).Select(_ =>
+            new AttackerDeclaration((Permanent)game.Place(game.Bob, "Charging Monstrosaur"), game.Alice)).ToArray();
+        game.Script(game.Bob).QueueAttackers(new CombatPlan(attacks));
+        game.SetAgent(game.Alice, Bot(game.Alice, shipped));
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Equal(19, game.Alice.LifeTotal);
+        Assert.Equal(ZoneType.Graveyard, fog.Zone);
+    }
+
+    [Theory]
+    [InlineData(false, false, 4)]
+    [InlineData(true, false, 4)]
+    [InlineData(false, true, 6)]
+    [InlineData(true, true, 6)]
+    public async Task BothBotsDistinguishArmoredAndUnpreventableAttacks(bool shipped, bool unpreventable, int damage)
+    {
+        using var game = WithDefinitions(2, "Urza's Armor");
+        using var scope = game.Game.EnterScope();
+        game.Place(game.Bob, "Urza's Armor");
+        var scout = (Permanent)game.Place(game.Alice, "Raging Goblin");
+        var threat = (Permanent)game.Place(game.Alice, "Charging Monstrosaur");
+        if (unpreventable) game.Services.Replacements.RegisterSuppressor(new DamageCantBePreventedThisTurn());
+        game.SetAgent(game.Alice, Bot(game.Alice, shipped));
+        var hits = game.Record<CombatDamageDealtEvent>();
+
+        Assert.Equal(unpreventable, AttackRewardPolicy.CanDealCombatDamage(scout, game.Bob));
+        Assert.True(AttackRewardPolicy.CanDealCombatDamage(threat, game.Bob));
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(damage, hits.Where(hit => hit.TargetPlayer == game.Bob).Sum(hit => hit.Amount));
+        Assert.Equal(unpreventable, hits.Any(hit => hit.SourceCard == scout && hit.TargetPlayer == game.Bob));
+    }
+
+    [Theory]
+    [InlineData("Gaseous Form", 2, false)]
+    [InlineData("Gaseous Form", 2, true)]
+    [InlineData("Gaseous Form", 4, false)]
+    [InlineData("Gaseous Form", 4, true)]
+    [InlineData("Sandskin", 2, false)]
+    [InlineData("Sandskin", 2, true)]
+    [InlineData("Sandskin", 4, false)]
+    [InlineData("Sandskin", 4, true)]
+    [InlineData("Ghostly Possession", 2, false)]
+    [InlineData("Ghostly Possession", 2, true)]
+    [InlineData("Ghostly Possession", 4, false)]
+    [InlineData("Ghostly Possession", 4, true)]
+    public async Task BothBotsUseAurasThatStopCombatDamageAgainstTheOpposingThreat(string name, int seats, bool shipped)
+    {
+        using var game = WithDefinitions(seats, name);
+        game.SetAgent(game.Alice, Bot(game.Alice, shipped));
+        var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        var ours = game.Place(game.Alice, "Ancient Brontodon");
+        var threat = game.Place(game.Bob, "Charging Monstrosaur");
+        game.Place(game.Bob, "Raging Goblin");
+        game.Place(game.Alice, "Island");
+        game.Place(game.Alice, "Plains");
+        game.Place(game.Alice, "Forest");
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.True(ours.IsPresentOnBattlefield);
+        Assert.Same(threat, aura.AttachedTo);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsKeepTheirSpellAndAbilityTargetsWithAnUninvolvedFogBank(bool shipped)
+    {
+        foreach (var extraShield in new[] { false, true })
+        {
+            using (var game = ThreateningTable(extraShield))
+            {
+                game.SetAgent(game.Alice, Bot(game.Alice, shipped));
+                var spike = game.Place(game.Alice, "Lava Spike", ZoneType.Hand);
+                game.Place(game.Alice, "Mountain");
+                var hits = game.Record<DamageDealtEvent>();
+
+                await game.RunTurnAsync(game.Alice);
+
+                Assert.Same(game.Bob, Assert.Single(hits, hit => hit.SourceCard == spike).TargetPlayer);
+            }
+
+            using (var game = ThreateningTable(extraShield))
+            {
+                game.SetTurn(game.Alice);
+                var bot = Bot(game.Alice, shipped);
+                game.SetAgent(game.Alice, bot);
+                var pinger = (Permanent)game.Place(game.Alice, "Prodigal Pyromancer");
+                var raptor = game.Place(game.Alice, "Ripjaw Raptor");
+                pinger.ClearSummoningSickness();
+                var hits = game.Record<DamageDealtEvent>();
+
+                var action = Assert.IsType<PriorityAction.ActivateAbility>(
+                    await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+                Assert.True(await game.ActAsync(game.Alice, action));
+                game.SetAgent(game.Alice, game.Script(game.Alice));
+                await game.ResolveAsync();
+
+                Assert.Same(raptor, Assert.Single(hits, hit => hit.SourceCard == pinger).TargetCard);
+            }
+        }
+
+        static TestGame ThreateningTable(bool extraShield)
+        {
+            var game = WithDefinitions(4, "Fog Bank");
+            game.Place(game.Bob, "Ancient Brontodon");
+            game.Place(game.Bob, "Colossal Dreadmaw");
+            game.Carol.LifeTotal = 8;
+            if (extraShield) game.Place(game.Players[3], "Fog Bank");
+            return game;
+        }
+    }
+
+    [Theory]
+    [Trait("Category", "Measurement")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FourBotSeatsReportAllocationAndDamagePreviewSearches(bool shipped)
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;
+        string[] shields = ["Urza's Armor", "Bubble Matrix", "Orbs of Warding"];
+        foreach (var withShields in new[] { false, true })
+        {
+            using var game = WithDefinitions(4, shields);
+            foreach (var seat in game.Players)
+            {
+                game.SetAgent(seat, Bot(seat, shipped));
+                for (var i = 0; i < 10; i++)
+                {
+                    var creature = (Permanent)game.Place(seat, i < 4 ? "Charging Monstrosaur" : "Hill Giant");
+                    creature.ClearSummoningSickness();
+                    if (i < 3 && seat != game.Alice) creature.Tap();
+                }
+                foreach (var shield in shields)
+                    if (withShields) game.Place(seat, shield);
+                    else game.Place(seat, DefinitionBuild.Build(CardDefinition.Artifact(shield + " fixture", "{5}").Build(), seat));
+            }
+            var previews = 0;
+            game.Services.Replacements.MeasureDamagePreview = () => previews++;
+            var bytes = await AllocationMeasurement.ObserveProcessBytesAsync(
+                () => game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 5));
+            Assert.Equal(withShields, previews > 0);
+            output.WriteLine($"Combat forecasts: shipped={shipped}, shields={withShields}, {bytes:N0} bytes, {previews:N0} searches.");
+        }
+    }
+
+    private static IPlayerAgent Bot(Majik.Core.Players.Player player, bool shipped) =>
+        shipped ? new BotPlayerAgent(player, new BotConfig("Default", RandomSeed: 31)) : new HeuristicBotAgent();
 
     private static TestGame WithDefinitions(int seats, params string[] names)
     {

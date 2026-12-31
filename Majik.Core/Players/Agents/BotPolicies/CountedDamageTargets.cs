@@ -10,9 +10,6 @@ internal sealed class CountedDamageTargets() : TargetChoice(84, 64, 64)
     internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked)
     {
-        if (request is { MaxTargets: 1, DamageForecastSource: { } damageSource, FixedDamageForecast: { } fixedAmount }
-            && CountedDamageWorth.Best(self, damageSource, fixedAmount, request.LegalCandidates, proposedSpell: true) is { } fixedTarget)
-            return [fixedTarget];
         if (request is not CountedDamageTargetRequest { MaxTargets: 1, Instruction: var effect } origin) return null;
         var copy = request.CopyRetarget?.Card as Card;
         // A prompt without an identifiable damage source falls through to the source-independent ranking.

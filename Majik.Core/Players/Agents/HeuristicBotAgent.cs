@@ -1020,6 +1020,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<CombatPlan> DeclareAttackersAsync(GameContext ctx, IReadOnlyList<Permanent> eligibleAttackersAll, CancellationToken ct = default)
     {
+        using var forecast = StandingDamageForecast.BeginCombatDecision(ctx.Self);
         // Combat reads current types: a crewed Vehicle or an animated artifact
         // is weighed like any creature (CR 301.7, 613.1d). An animated land is
         // kept apart (it has no mana value the trade math keys off) and goes
@@ -1228,6 +1229,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<BlockPlan> DeclareBlockersAsync(GameContext ctx, IReadOnlyList<Permanent> attackersAll, IReadOnlyList<Permanent> eligibleBlockersAll, CancellationToken ct = default)
     {
+        using var forecast = StandingDamageForecast.BeginCombatDecision(ctx.Self);
         var plan = TollJudge.Blocks(ctx, ProposeBlocks(ctx, attackersAll, eligibleBlockersAll));
         // CR 509.1b–c — settle restrictions and requirements across the entire declaration.
         var request = ctx.BlockDeclaration

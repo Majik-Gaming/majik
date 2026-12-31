@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Dungeons;
@@ -383,6 +384,30 @@ public readonly record struct TargetEffect(
             return harm ? TargetPolarity.Harmful : TargetPolarity.Beneficial;
         }, aura);
 
+    internal static bool IsCombatWardCast(GameContext game, TargetRequest request) =>
+        request.SourceIsSpell != false && game.Stack.LatestCastBy(game.Self)?.Card is Card
+        {
+            Definition.Faces: [var face, ..],
+        }
+        && face.Abilities.Any(static ability => ability is StaticDamagePreventionDef
+        {
+            Prevent: StandingPrevention.All,
+            Which: { Kind: DamageKind.Combat, EitherEnd: true,
+                From.Kind: DamageEndpointKind.Attached, To.Kind: DamageEndpointKind.Attached },
+        });
+
+    // CR 303.4, 615.1. Trade the least useful possible attack for a blocker the opposing combat damage cannot kill.
+    internal static double CombatWardValue(object candidate, Player self)
+    {
+        if (candidate is not Permanent { Controller: { } controller } creature) return 0;
+        var canAttack = BlockLegality.CanAttackAfterUntap(creature, creature.ActiveEffects, withHaste: true);
+        if (!ReferenceEquals(controller, self))
+            return ContextOpponents.AreOpposed(self, controller) && canAttack && creature.CombatDamagePower() > 0
+                ? 20 + creature.CombatDamagePower() * 10 + (CombatAbilities.HasFlying(creature) ? 5 : 0) : 0;
+        return !canAttack && !CombatAbilities.HasCantBlock(creature)
+            && creature.ActiveEffects?.HasRestriction(creature, CombatRestriction.CannotBlock) != true ? 10 : -100;
+    }
+
     // -N/-N, or toughness given up for no more power than that (+2/-2 is a removal).
     private static bool Weakens(int power, int toughness) =>
         (power <= 0 && toughness <= 0) || (toughness < 0 && -toughness >= power);
@@ -403,7 +428,7 @@ public readonly record struct TargetEffect(
                 foreach (var change in rule.Changes)
                     if (OfRule(change) is { } does) said = said is TargetPolarity.Harmful ? said : does;
             }
-            else if (ability is StaticDamagePreventionDef { Which: { EitherEnd: false, From.Kind: DamageEndpointKind.Attached } })
+            else if (ability is StaticDamagePreventionDef { Which.From.Kind: DamageEndpointKind.Attached })
                 said = TargetPolarity.Harmful;
         }
         return said;

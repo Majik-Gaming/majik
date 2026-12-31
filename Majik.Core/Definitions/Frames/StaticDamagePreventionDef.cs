@@ -25,7 +25,7 @@ public sealed record StaticDamagePreventionDef(DamageMatch Which, StandingPreven
         if (condition is not null && !LiveDefinition.SupportsStatic(condition))
             throw new NotSupportedException("Unsupported live condition for a standing prevention effect.");
         var ability = context.Add(new FrameBuildContext.StaticAbility());
-        context.Replace(new Shield((Permanent)context.Card, this, condition), standingAbility: ability);
+        context.Replace(new StandingDamageShield((Permanent)context.Card, this, condition), standingAbility: ability);
     }
 
     internal int Prevented(int damage) => MaximumDamage < damage ? 0 : Prevent switch
@@ -36,7 +36,7 @@ public sealed record StaticDamagePreventionDef(DamageMatch Which, StandingPreven
         _ => throw new NotSupportedException($"Unknown prevention amount {Prevent}."),
     };
 
-    internal sealed class Shield(Permanent source, StaticDamagePreventionDef frame, ObjectFilter? condition)
+    internal sealed class StandingDamageShield(Permanent source, StaticDamagePreventionDef frame, ObjectFilter? condition)
         : IDamagePrevention
     {
         private readonly bool _shareBoardCondition = condition is not null

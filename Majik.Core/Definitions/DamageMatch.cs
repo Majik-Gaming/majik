@@ -60,7 +60,7 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
                 && (intent.Proposal?.SpellTarget is Permanent target && target.Ref == self
                     || DamageSourceScope.Current is Spell spell && ReferenceEquals(spell.Card, source) && Targets(spell, self)),
             DamageEndpointKind.Permanent => intent.SourceInfo?.LastKnown is { } past
-                ? past.Zone == Zones.ZoneType.Battlefield : source is Permanent { IsPresentOnBattlefield: true },
+                ? past.WasPermanent : source is Permanent { IsPresentOnBattlefield: true },
             // CR 506.4, 509.1g. These relations describe the current combat, even for noncombat damage.
             DamageEndpointKind.BlockingSelf => source is Permanent { IsPresentOnBattlefield: true } blocker
                 && blocker.Ref == sourceRef && bindings.Anchor is { } attack
@@ -128,6 +128,7 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
     {
         var qualities = (object?)intent.SourceInfo ?? intent.Source;
         var last = intent.SourceInfo?.LastKnown;
+        var sourceObject = intent.SourceInfo?.Source ?? intent.Source;
         return filter switch
         {
             ObjectFilter.AnyObject => true,
@@ -140,14 +141,16 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
             ObjectFilter.HasCardSubtype subtype => ProtectionQuality.Characteristics.Subtypes(qualities).Contains(subtype.Subtype),
             ObjectFilter.HasCardSupertype supertype => last?.DamageCharacteristics is { } saved
                 ? saved.Supertypes.Contains(supertype.Supertype)
-                : (intent.SourceInfo?.Source ?? intent.Source) is Card card
+                : sourceObject is Card card
                 && CurrentCharacteristics.HasSupertype(card, supertype.Supertype),
+            ObjectFilter.IsHistoricObject => last?.DamageCharacteristics is { } historic
+                ? HistoricCharacteristics.Matches(historic) : sourceObject is Card current && HistoricCharacteristics.Matches(current),
             ObjectFilter.HasColor color => ProtectionQuality.Characteristics.Colors(qualities).Contains(color.Color),
             ObjectFilter.And(var a, var b) => MatchesSourceFilter(a, intent, source, bindings) && MatchesSourceFilter(b, intent, source, bindings),
             ObjectFilter.Or(var a, var b) => MatchesSourceFilter(a, intent, source, bindings) || MatchesSourceFilter(b, intent, source, bindings),
             ObjectFilter.Not(var inner) => !MatchesSourceFilter(inner, intent, source, bindings),
             _ when last is not null => MatchesLastPermanent(filter, last, intent.SourceIsCreature),
-            _ when (intent.SourceInfo?.Source ?? intent.Source) is Permanent { IsPresentOnBattlefield: true } permanent =>
+            _ when sourceObject is Permanent { IsPresentOnBattlefield: true } permanent =>
                 LiveDefinition.Matches(filter, new LiveScope(bindings.Anchor, bindings.You, permanent.ActiveEffects)
                 { ProposedAttacker = intent.Proposal?.Attacker }, permanent),
             _ => false,
@@ -172,7 +175,8 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
 
     internal static bool SupportsSourceFilter(ObjectFilter filter) => filter switch
     {
-        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.HasColor
+        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
+            or ObjectFilter.IsHistoricObject or ObjectFilter.HasColor
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource
             or ObjectFilter.PowerCompared or ObjectFilter.WithCounters or ObjectFilter.IsAttackingNow
             or ObjectFilter.IsBlockedNow or ObjectFilter.IsUnblockedNow

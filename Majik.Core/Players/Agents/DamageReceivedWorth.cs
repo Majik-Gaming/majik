@@ -33,8 +33,8 @@ internal static class DamageReceivedWorth
         // CR 614–616, 704.5g–h: account for amplification and prevention before claiming a survivable hit.
         var result = you.Replacements is not { } bus ? intent
             : combat && dealer is Permanent attacker && StandingDamageForecast.Active(you)
-                ? bus.PreviewProposedDamageSequence(greatest: true)(intent, new(Attacker: attacker, Blocker: recipient))
-                : bus.PreviewDamageSequence(greatest: true)(intent);
+                ? bus.PreviewSingleDamage(intent, new(Attacker: attacker, Blocker: recipient), greatest: true)
+                : bus.PreviewSingleDamage(intent, greatest: true);
         if (result is not { Amount: > 0 } || result.Target != recipient) return 0;
         if (result.SourceInfo is { MinusCountersToCreatures: true } && result.Amount >= toughness
             || !CombatAbilities.HasIndestructible(recipient)
