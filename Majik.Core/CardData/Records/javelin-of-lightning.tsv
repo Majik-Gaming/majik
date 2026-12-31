@@ -1,0 +1,7 @@
+card	line	proved by	text
+Javelin of Lightning	hash	043e7534a43a9df5	
+Javelin of Lightning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Equipment
+Javelin of Lightning	1	family:flash(this)	Flash
+Javelin of Lightning	2	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Javelin of Lightning	3	family:static-bonus(attachment-clause During your turn%2C equipped creature gets +2/+0 and has first strike.)	During your turn, equipped creature gets +2/+0 and has first strike.
+Javelin of Lightning	4	family:equip({4})	Equip {4}

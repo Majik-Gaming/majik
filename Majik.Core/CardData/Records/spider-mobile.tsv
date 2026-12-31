@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spider-Mobile	hash	bf31944876d9ca50	
+Spider-Mobile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Vehicle 3/3
+Spider-Mobile	1	family:combat-keyword(trample)	Trample
+Spider-Mobile	2	family:triggered(watched-event;Whenever ~ attacks or blocks^ it gets +1/+1 until end of turn for each Spider you control.)	Whenever this Vehicle attacks or blocks, it gets +1/+1 until end of turn for each Spider you control.
+Spider-Mobile	3	family:crew(2)	Crew 2

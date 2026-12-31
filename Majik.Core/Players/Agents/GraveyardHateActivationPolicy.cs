@@ -56,7 +56,7 @@ public static class GraveyardHateActivationPolicy
     internal static bool WorthActivating(IActivatedAbility ability, Player self, GameContext game)
     {
         if (!Judges(ability)) return true;
-        if (MakesACreatureFrom(ability, self, game)) return true;
+        if (ExileIsThePrice(ability, self, game)) return true;
         if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Targets: [var target] } }
             && !TargetEvaluator.Candidates(target, game, new TargetChooser(self, ability.Source)).Any(candidate => candidate switch
             {
@@ -69,19 +69,26 @@ public static class GraveyardHateActivationPolicy
         return ThreatExists(self, game.AllPlayers, game.Stack);
     }
 
-    /// <summary>Whether the ability now makes a creature token out of a card its controller can spare (Necrogenesis, Cemetery
-    /// Reaper, Selesnya Eulogist): an opponent's, or one of its own that does nothing from the graveyard. The token is the point
-    /// and the card its price, so no threat is needed.</summary>
-    internal static bool MakesACreatureFrom(IActivatedAbility ability, Player self, GameContext game) =>
+    /// <summary>Whether the ability now makes a creature token (Necrogenesis, Cemetery Reaper, Selesnya Eulogist) or the counter
+    /// another ability of its source spends (Conversion Chamber) out of a card its controller can spare: an opponent's, or one
+    /// of its own that does nothing from the graveyard. That is the point and the card its price, so no threat is needed. One
+    /// counter is enough: the next activation spends it.</summary>
+    internal static bool ExileIsThePrice(IActivatedAbility ability, Player self, GameContext game) =>
         ability is ActivatedAbility
         {
             Definition: ActivatedAbilityDef { Effect: EffectDef.Instructions { Steps: var steps }, Targets: [var target] },
         }
         && steps.Any(step => step is EffectDef.CreateCreatureTokens
+            || step is EffectDef.PutCounters { Who: Affected.ThisObject, Counter: var kind } && LacksForAnotherAbility(ability.Source, kind)
             || step is EffectDef.KeywordAction { Action: KeywordActionKind.Populate } && Keywords.PopulateAction.CreatureTokensOf(self).Any())
         && TargetEvaluator.Candidates(target, game, new TargetChooser(self, ability.Source)).Any(candidate =>
             candidate is ICard { Owner: { } owner } card
             && (CardData.ContextOpponents.AreOpposed(self, owner) || !UsableFromGraveyard(card)));
+
+    private static bool LacksForAnotherAbility(object? source, Counters.CounterType kind) =>
+        source is Permanent permanent && permanent.EffectiveAbilities.OfType<ActivatedAbility>()
+            .Select(other => other.Definition).OfType<ActivatedAbilityDef>().SelectMany(other => other.Costs)
+            .OfType<CostDef.RemoveCounters>().Any(price => price.Counter == kind && permanent.Counters.Count(kind) < price.Count);
 
     /// <summary>Whether a graveyard threat to <paramref name="self"/> exists (see the type's rules).</summary>
     public static bool ThreatExists(Player self, IReadOnlyList<Player> players, Majik.Core.Stack.Stack stack)

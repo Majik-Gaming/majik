@@ -18,6 +18,7 @@ using Majik.Core.Effects;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Xunit;
 using Xunit.Abstractions;
@@ -208,7 +209,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.AttachSource };
 
     private static async Task<(bool Cast, string Before, string After, string Problems, bool NewlyExiled, bool Attached)> Play(
-        string name, bool leaveAtOnce)
+        string name, bool leaveAtOnce, CardDefinition? definition = null)
     {
         if (CounterThenCastInventoryGame.Applies(name))
         {
@@ -228,6 +229,16 @@ public sealed class EntersTriggerLookBackInventoryTests
             {
                 Steps: [EffectDef.ModifyPt { Who: Affected.Each }, EffectDef.GrantKeywords { Who: Affected.Each }],
             },
+        });
+        var pumpsSubtypeGroup = triggers.Any(frame => frame is
+        {
+            When: TriggerDef.EntersSelf,
+            Effect: EffectDef.ModifyPt { Who: Affected.Each { Filter: ZoneSelector
+            {
+                Zone: ZoneType.Battlefield,
+                Filter: ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.HasCardSubtype)
+                    or ObjectFilter.And(ObjectFilter.HasCardSubtype, ObjectFilter.HasCardType { Type: CardType.Creature })
+            } } }
         });
         var separateMill = triggers.Any(frame => frame is { When: TriggerDef.PlayerDraws, Effect: EffectDef.Mill });
         var separateDiscard = triggers.Any(frame => frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.PlayersDiscard })
@@ -264,9 +275,12 @@ public sealed class EntersTriggerLookBackInventoryTests
             .Any(line => counters.ParametersOf(row, line.RecordText)?.StartsWith(
                 PutCountersOnTargetFamily.EntersFiltered + ";", StringComparison.Ordinal) == true);
         var attachesOnEntry = triggers.Any(AttachesOnEntry);
-        string[] board = needsExtraTarget || attachesOnEntry ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
+        string[] board = needsExtraTarget || attachesOnEntry || pumpsSubtypeGroup
+            ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
         if (attachesOnEntry) board = [.. board, "Isamaru, Hound of Konda"];
         string[] oppositeBoard = printedKickedEntry || destroysFlier || needsFlier ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board];
+        // CR 702.73a, 113.7a. Both sides keep a creature of the named subtype after the source leaves.
+        if (pumpsSubtypeGroup) oppositeBoard = [.. oppositeBoard, "Universal Automaton"];
         // CR 700.8. Give a party-counting entry trigger all four roles with or without its source.
         if (PrintedLines.Of(row).Any(line => line.RecordText.Contains(" in your party", StringComparison.Ordinal)
             && EntersSelf.IsMatch(SelfAsTilde(name, line.RecordText))))
@@ -309,11 +323,15 @@ public sealed class EntersTriggerLookBackInventoryTests
             ? [name, Bounce, .. Hand, "Dragon Whelp"] : [name, Bounce, .. Hand];
         // Every opening shuffle leaves a match in the look. Keep the card it takes so the snapshot can see it.
         var library = witness is null ? Library : Enumerable.Repeat(witness, 20).ToArray();
-        var t = LiveTable.Create(
+        Seat[] seats =
+        [
             new Seat(Hand: hand, Battlefield: board, Graveyard: GraveyardFor(name, Graveyard), Library: library,
                 Wastes: witness is null ? 20 : 0),
             new Seat(Hand: Hand, Battlefield: oppositeBoard,
-                Graveyard: Graveyard, Library: Library));
+                Graveyard: Graveyard, Library: Library)
+        ];
+        var t = definition is null ? LiveTable.Create(seats[0], seats[1])
+            : LiveTable.CreateWithDefinitions(new Dictionary<string, CardDefinition> { [name] = definition }, seats);
         // CR 113.7a, 603.6a, 603.6c. Measure the entry apart from departure and any life loss for casting Boomerang.
         if (leaveAtOnce)
             t.Facade.Game.Services.Triggers.AddAbilitySuppression(t, ability => ability is TriggeredAbility
@@ -341,6 +359,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         var kicked = printedKickedEntry && card is Card { PrintedKickerCost: not null };
         var trackCreatureState = kicked || pumpsAndGrants || damageByPower || damagesGroup || bonusByPower;
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);
+        trackCreatureState |= pumpsSubtypeGroup;
         if (simpleDiscard)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Hand, "Lightning Bolt").InstanceId);
         if (returnsColoredCreature)
@@ -465,6 +484,31 @@ public sealed class EntersTriggerLookBackInventoryTests
             && TopTakeObserver.Match(line[(look + 2)..]) is { Success: true } instruction
             ? TopTakeObserver.Witnesses(instruction.Value).FirstOrDefault()
             : null;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheInventorySeesASubtypeBonusOnBothSidesAfterItsSourceLeaves(bool missing)
+    {
+        const string name = "Goblin Pyromancer";
+        var original = NamedCardFactory.DeclaredDefinitionOf(name)!;
+        var face = original.Faces.Single();
+        var entry = face.Abilities.OfType<TriggeredAbilityDef>().Single(frame => frame.When is TriggerDef.EntersSelf);
+        var effect = missing ? (EffectDef)new EffectDef.Draw(new QuantityDef.Fixed(0))
+            : EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn(3, 0);
+        var changed = new FaceDef(face.Printed,
+            new Seq<Majik.Core.Layers.AbilityDef>(face.Abilities.Select(ability => ability == entry ? entry with { Effect = effect } : ability)));
+        var altered = new CardDefinition(name, original.Layout, Seq.Of(changed), original.DefinitionKey);
+
+        var stays = await Play(name, leaveAtOnce: false);
+        var leaves = await Play(name, leaveAtOnce: true);
+        var mutant = await Play(name, leaveAtOnce: true, altered);
+
+        Assert.True(stays.Cast && leaves.Cast && mutant.Cast);
+        Assert.NotEqual(stays.Before, stays.After);
+        Assert.Equal(stays.After, leaves.After);
+        Assert.NotEqual(leaves.After, mutant.After);
     }
 
     [Fact]

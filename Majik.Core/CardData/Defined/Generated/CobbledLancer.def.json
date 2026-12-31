@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CobbledLancer", "name": "Cobbled Lancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Zombie", "Horse"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "ExileGraveyardCards", "count": 1, "type": "Creature"}]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}{U}"},
+          {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+        ],
+        "effect": {"$type": "Draw", "count": 1},
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

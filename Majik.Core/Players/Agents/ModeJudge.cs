@@ -312,6 +312,32 @@ public static class ModeJudge
                     self, effect.Counter)
                 : 0) ?? 0;
 
+        /// <summary>One for each card of an opponent's that is worth answering in a graveyard: it works from there, is worth
+        /// reanimating, or an opponent's spell or ability already targets it. One less for each such card of the bot's side.
+        /// Any other card is worth nothing there, so an exile alone waits (<see cref="GraveyardHateActivationPolicy"/>).</summary>
+        internal double GraveyardExile(GraveyardCards what)
+        {
+            var endangered = GraveyardExileTargetPolicy.Endangered(self);
+            return what switch
+            {
+                GraveyardCards.Target target when (uint)target.Slot < (uint)pools.Count =>
+                    Best(target.Slot, pools[target.Slot].OfType<ICard>().Select(Card)),
+                GraveyardCards.TargetPlayers target when (uint)target.Slot < (uint)pools.Count =>
+                    Best(target.Slot, pools[target.Slot].OfType<Player>().Select(Yard)),
+                GraveyardCards.AllOf group => ctx.AllPlayers
+                    .Where(player => group.Group == DamagedPlayers.Each || CardData.ContextOpponents.AreOpposed(self, player))
+                    .Sum(Yard),
+                _ => Unread,
+            };
+
+            double Best(int slot, IEnumerable<double> worths) => worths.OrderDescending().Take(specs[slot].Max)
+                .Where((worth, index) => index < specs[slot].Min || worth > 0).Sum();
+            double Yard(Player player) => player.Zones.Graveyard.CardsView.Sum(Card);
+            double Card(ICard card) => card is Permanent { IsToken: true } || card.Owner is not { } owner
+                || !GraveyardHateActivationPolicy.UsableFromGraveyard(card) && !endangered.Contains(card) ? 0
+                    : CardData.ContextOpponents.AreOpposed(self, owner) ? 1 : -1;
+        }
+
         internal double GroupTap(EffectDef.Tap tap) =>
             Math.Min(2, GroupTapPolicy.Worth(ctx, tap, sorcery, slot => (uint)slot < pools.Count ? pools[slot] : []));
 

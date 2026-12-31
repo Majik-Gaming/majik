@@ -1,0 +1,5 @@
+card	line	proved by	text
+Regal Bloodlord	hash	400123510c0c21c3	
+Regal Bloodlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{B} Creature — Vampire Soldier 2/4
+Regal Bloodlord	1	family:combat-keyword(flying)	Flying
+Regal Bloodlord	2	family:triggered(watched-event;At the beginning of each end step^ if you gained life this turn^ create a 1/1 black Bat creature token with flying.)	At the beginning of each end step, if you gained life this turn, create a 1/1 black Bat creature token with flying.

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ImplementsOfSacrifice", "name": "Implements of Sacrifice",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}"],
+      "price": {"cost": "{1}"},
+      "sacrificeSelf": true
+    }]
+  }]}
+}
