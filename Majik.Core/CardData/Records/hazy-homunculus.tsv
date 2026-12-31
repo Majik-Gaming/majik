@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hazy Homunculus	hash	5e30b63f0fe0be4a	
+Hazy Homunculus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Homunculus Illusion 1/1
+Hazy Homunculus	1	family:conditional-combat-restriction(unblockable-while;defending player controls an untapped land)	This creature can't be blocked as long as defending player controls an untapped land.

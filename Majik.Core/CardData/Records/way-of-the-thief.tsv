@@ -1,0 +1,6 @@
+card	line	proved by	text
+Way of the Thief	hash	39a9d98042a9f657	
+Way of the Thief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Way of the Thief	1	family:enchant-creature(creature)	Enchant creature
+Way of the Thief	2	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.
+Way of the Thief	3	family:static-combat-restriction(declaration Enchanted creature can't be blocked as long as you control a Gate.)	Enchanted creature can't be blocked as long as you control a Gate.

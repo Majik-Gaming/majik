@@ -26,6 +26,8 @@ public sealed partial class TurnCountConditionFamily : INodeFamily<ConditionDef.
         ("You attacked this turn", QuantityDef.TurnFact.YourAttackers),
         ("You've cast another spell this turn", QuantityDef.TurnFact.SpellsCast),
         ("You've cast a noncreature spell this turn", QuantityDef.TurnFact.NoncreatureSpellsCast),
+        ("You've cast a creature spell this turn", QuantityDef.TurnFact.CreatureSpellsCast),
+        ("You've cast a historic spell this turn", QuantityDef.TurnFact.HistoricSpellsCast),
         ("You've cast an instant or sorcery spell this turn", QuantityDef.TurnFact.InstantOrSorcerySpellsCast),
         // Read of an instruction only: the other places that print it have their own readers.
         ("A permanent left the battlefield under your control this turn", QuantityDef.TurnFact.Departures),

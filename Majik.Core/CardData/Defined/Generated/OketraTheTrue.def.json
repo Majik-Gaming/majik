@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "OketraTheTrue", "name": "Oketra the True",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["God"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Double strike"},
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "YouControlSeveral",
+          "count": 3,
+          "matching": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "NotTheSource"
+          ]}
+        }}},
+        "changes": ["CantAttack", "CantBlock"]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{W}"}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Warrior"], "keywords": ["Vigilance"]
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "VantressGargoyle", "name": "Vantress Gargoyle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Gargoyle"], "power": 5,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "RuleEffects.StaticAttackRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Any",
+          "when": {"$type": "Not", "a": {"$type": "ReadAs", "who": "DefendingPlayer",
+            "condition": {"$type": "GraveyardQuantity", "condition": {
+              "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+                "filter": "OwnedByTheController", "zone": "Graveyard"
+              }},
+              "comparison": "AtLeast", "count": 7, "wording": "YouHave"
+            }}
+          }}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "PlayerCount",
+          "condition": {"who": "You", "measure": "Hand", "comparison": "AtLeast", "count": 4}
+        }}},
+        "changes": ["CantBlock"]
+      },
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+      }
+    ]
+  }]}
+}

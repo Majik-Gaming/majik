@@ -1,0 +1,6 @@
+card	line	proved by	text
+High Alert	hash	cc42d0955a10096d	
+High Alert	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Enchantment
+High Alert	1	family:combat-damage-by-toughness(yours)	Each creature you control assigns combat damage equal to its toughness rather than its power.
+High Alert	2	family:static-combat-restriction(declaration Creatures you control can attack as though they didn't have defender.)	Creatures you control can attack as though they didn't have defender.
+High Alert	3	family:simple-activation(untap-target;{2}{W}{U}: Untap target creature.)	{2}{W}{U}: Untap target creature.

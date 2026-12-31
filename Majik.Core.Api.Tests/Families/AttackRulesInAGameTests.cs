@@ -184,9 +184,9 @@ public sealed class AttackRulesInAGameTests
     }
 
     [Fact]
-    public void TheDefendingPlayerFilterCannotEscapeTheAttackQuestion()
+    public void TheDefendingPlayerFilterRequiresAnOpponentInTheDeclaration()
     {
-        Assert.Throws<ArgumentException>(() => RuleEffects.CantBeBlockedBy(Selector.Source, NeedsIsland));
+        Assert.IsType<RuleEffects.BlockPairRule>(RuleEffects.CantBeBlockedBy(Selector.Source, NeedsIsland));
         Assert.Throws<ArgumentException>(() => RuleEffects.StaticAttacksAsThoughNoDefender(Selector.SourceMatching(NeedsIsland)));
     }
 

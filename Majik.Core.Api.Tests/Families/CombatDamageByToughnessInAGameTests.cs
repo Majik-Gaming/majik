@@ -3,6 +3,7 @@ using Majik.Bot.Combat;
 using Majik.Bot.Evaluation;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.CardData.SpellTemplates.Templates.Damage;
@@ -32,6 +33,27 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class CombatDamageByToughnessInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(PrintedDamageRuleIsUsedWhilePresent);
+
+    private static async Task PrintedDamageRuleIsUsedWhilePresent(string name)
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var all = new CombatDamageByToughnessFamily().LinesOf(name).Single().Parameters == "all";
+        foreach (var present in new[] { true, false })
+        {
+            using var game = Table.New(Variant.Plain, ScenarioKit.Library);
+            var table = Table.Of(game);
+            var source = table.Put(row.Name);
+            var attacker = (Permanent)game.Place(table.You, "Ornithopter");
+            var opposing = (Permanent)game.Place(table.Foe, "Ornithopter");
+            if (!present) game.Leave(source, ZoneType.Graveyard);
+            Assert.Equal(present && all ? 2 : 0, opposing.CombatDamagePower());
+            game.Script(table.You).QueueAttackers(new CombatPlan([new(attacker, table.Foe)]));
+            await game.RunTurnAsync(table.You);
+            Assert.Equal(present ? 18 : 20, table.Foe.LifeTotal);
+        }
+    }
 
     [Theory]
     [InlineData("Assault Formation")]

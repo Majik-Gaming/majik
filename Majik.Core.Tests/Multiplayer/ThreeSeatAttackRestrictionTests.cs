@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Players.Agents;
 using Majik.Core.Players;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -82,6 +83,23 @@ public class ThreeSeatAttackRestrictionTests
         var game = new TestGame(carol: new());
         var creature = Put(game, game.Alice, "Chained Throatseeker");
         using (game.Game.EnterScope()) game.Carol.AddPoisonCounters(1, byEffect: false);
+
+        MayAttack(game, creature, game.Carol).Should().BeTrue();
+        MayAttack(game, creature, game.Bob).Should().BeFalse();
+    }
+
+    [Fact]
+    [ThreeSeatProof("Vantress Gargoyle", 2, Defending)]
+    public void SevenCardsInTheThirdSeatsGraveyard_OpenTheAttackOnThatPlayerOnly()
+    {
+        using var game = new TestGame(carol: new());
+        var creature = Put(game, game.Alice, "Vantress Gargoyle");
+        for (var i = 0; i < 7; i++)
+        {
+            game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+            game.Place(game.Carol, "Forest", ZoneType.Graveyard);
+            if (i < 6) game.Place(game.Bob, "Forest", ZoneType.Graveyard);
+        }
 
         MayAttack(game, creature, game.Carol).Should().BeTrue();
         MayAttack(game, creature, game.Bob).Should().BeFalse();
