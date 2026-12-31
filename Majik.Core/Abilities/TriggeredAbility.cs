@@ -1575,6 +1575,16 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             return Players.Agents.MillWorth.Offer(mill, new Definitions.EffectContext(context, Source as ICard), offered);
         if (frame.Effect is Definitions.EffectDef.GainLife gain && Source is ICard gainSource)
             return Players.Agents.LifeGainRiderPolicy.Offer(gain, new Definitions.EffectContext(context, gainSource), offered);
+        if (frame.Effect is Definitions.EffectDef.AttachSource attach)
+        {
+            if (attach.Move(new Definitions.EffectContext(context, Source as ICard)) is not { } move) return null;
+            return offered with
+            {
+                Question = $"A{Definitions.EffectDef.AttachSource.Words(move)[1..]}?",
+                Intent = Players.Agents.AttachmentWorth.Move(controller, move.Source, move.Bearer) > 0
+                    ? offered.Intent : BotIntent.BenefitsOpponent,
+            };
+        }
         if (frame.OptionalFight is { } fight)
         {
             // CR 608.2d, 701.14b: with a fighter gone there is nothing to choose.
@@ -1628,6 +1638,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (frame.Effect is Definitions.EffectDef.PutIntoLibrary placement
             && placement.CostsItsController(new(context, Source as ICard)))
             return offered with { Intent = BotIntent.BenefitsOpponent };
+        if (frame.Effect is Definitions.EffectDef.SacrificeSource sacrifice)
+            return Source is Permanent sacrificed && context.SourceIsStillThatPermanent(sacrificed)
+                && (sacrifice.AtEndOfCombat || Primitives.SacrificeChoice.CanSacrifice(controller, sacrificed, default))
+                ? offered : null;
         // CR 400.7, 608.2d: with nothing there to return there is nothing to choose. Only the controller's own can come back: a
         // bot declines, so it never repeats a free return (CR 603.5).
         if (frame.Effect is Definitions.EffectDef.ReturnSelfToOwnersHand)

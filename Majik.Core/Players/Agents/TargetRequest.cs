@@ -84,6 +84,9 @@ public record TargetRequest(
     private bool BoundedPool { get; init; }
     private bool EntryPool { get; init; }
 
+    /// <summary>The targets of this slot must come from one owner's graveyard (CR 601.2c, 115.7).</summary>
+    public bool SameGraveyard { get; private init; }
+
     /// <summary>The printed description asks what entered this turn, also after <see cref="WithCandidates"/> replaced the filter.</summary>
     internal bool ReadsEntryHistory => EntryPool || Filter is Majik.Core.Targeting.ZoneSelector { Filter.ReadsEntryHistory: true };
 
@@ -118,6 +121,9 @@ public record TargetRequest(
 
     // An announcement-time estimate for the agent. Resolution evaluates the damage again.
     internal int EstimatedDamage { get; init; }
+
+    // Set by target collection for the object asking this particular question.
+    internal bool? SourceIsSpell { get; init; }
 
     /// <summary>What a joined instruction's other requests ask for or have: the objects the earlier ones chose, and the
     /// later one that must name another object, with its pool (CR 601.2c). For an agent that weighs them together.</summary>
@@ -234,6 +240,7 @@ public record TargetRequest(
             NotItsSource = spec.Rules.NotItsSource,
             BringsItsPool = bringsItsPool,
             SeatBinding = spec.SeatBinding,
+            SameGraveyard = spec is { Max: > 1, Filter: Majik.Core.Targeting.ZoneSelector { UsesOneGraveyard: true } },
         };
     }
 
@@ -348,7 +355,6 @@ internal sealed record CountedDamageTargetRequest : TargetRequest
     internal string PromptDescription { get; }
     internal Card? Source { get; init; }
     internal ObjectRef? SourceObject { get; init; }
-    internal bool SourceIsSpell { get; init; }
 }
 
 /// <summary>

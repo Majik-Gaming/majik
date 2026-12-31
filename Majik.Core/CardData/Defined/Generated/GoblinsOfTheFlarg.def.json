@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GoblinsOfTheFlarg", "name": "Goblins of the Flarg",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Mountainwalk"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ControlState", "condition": {"$type": "YouControl", "filter": {
+          "$type": "HasCardSubtype", "subtype": "Dwarf"
+        }}},
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}

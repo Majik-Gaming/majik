@@ -34,7 +34,7 @@ internal sealed partial class TargetChange
         foreach (int slot in slots)
         {
             var request = Request(slot);
-            if (request?.ControlledByRequest is not null) return null;
+            if (request?.ControlledByRequest is not null || request?.SameGraveyard == true) return null;
             if (request?.DistinctFromRequest is not int other || slot == other || !slots.Contains(other)) continue;
             if (request.EachOpponent || Request(other)?.EachOpponent == true) return null;
             // Each distinct-from request names an earlier word. Overlapping

@@ -41,7 +41,10 @@ internal sealed class MayPayRow : TriggerInstructionRow
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition)
     {
-        var offered = ((EffectDef.MayPay)effect).Price;
+        var paid = (EffectDef.MayPay)effect;
+        var offered = paid.Price;
+        if (paid.Then is EffectDef.AttachSource attach)
+            return offered is CostDef.Mana && AttachSourceRow.OffersBearer(trigger, attach);
         // A cast or combat hit can trigger a battlefield source whose controller can sacrifice it
         // on resolution (CR 118.12, 510.3a, 601.2i, 701.21a).
         if (offered is CostDef.SacrificeSelf) return trigger is TriggerDef.CombatDamageSelf or TriggerDef.SpellCast;

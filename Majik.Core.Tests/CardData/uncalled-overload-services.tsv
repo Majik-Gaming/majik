@@ -34,8 +34,6 @@ Ashiok, Dream Render	ReplacementBus	Factory:owner/name/args	-	-
 Asmoranomardicadaistinaculdacar	TriggerManager	Factory:owner/name/args	-	-
 Asylum Visitor	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Asylum Visitor	TriggerManager	Factory:owner/name/args	-	replacement:MadnessReplacement
-Ball Lightning	TriggerManager	Factory:effects	-	-
-Ball Lightning	ZoneService	Factory:effects	-	-
 Bandit's Talent	TriggerManager	Factory:owner/name/args	-	-
 Bane of Bala Ged	TriggerManager	Factory:owner/name/args	-	-
 Beastbond Outcaster	TriggerManager	Factory:owner/name/args	-	-
@@ -236,8 +234,6 @@ Heaped Harvest	TriggerManager	Factory:owner/name/args	-	-
 Helga, Skittish Seer	TriggerManager	Factory:owner/name/args	-	-
 Heliod's Pilgrim	TriggerManager	Factory:owner/name/args	-	-
 Hellrider	TriggerManager	Factory:owner/name/args	-	-
-Hellspark Elemental	TriggerManager	Factory:effects	-	-
-Hellspark Elemental	ZoneService	Factory:effects	-	-
 Hero of Bladehold	TriggerManager	Factory:owner/name/args	-	-
 Hivespine Wolverine	TriggerManager	Factory:owner/name/args	-	-
 Hollow Marauder	TriggerManager	Factory:owner/name/args	-	-
@@ -296,8 +292,6 @@ Leonin Arbiter	ContinuousEffectsService	Factory:owner/name/args	-	effect:Defined
 Leyline of Combustion	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Lightning	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Resonance	TriggerManager	Factory:owner/name/args	-	-
-Lightning Skelemental	TriggerManager	Factory:effects	-	-
-Lightning Skelemental	ZoneService	Factory:effects	-	-
 Liliana, the Last Hope	ContinuousEffectsService	Factory:owner/name/args	-	-
 Liliana, the Last Hope	TriggerManager	Factory:owner/name/args	-	-
 Lonis, Cryptozoologist	TriggerManager	Factory:owner/name/args	-	-
@@ -329,8 +323,6 @@ Massacre Wurm	TriggerManager	Factory:owner/name/args	-	-
 Master of Waves	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Master of Waves	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Master of Waves	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Maul of the Skyclaves	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
-Maul of the Skyclaves	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
 Mausoleum Wanderer	Stack	Factory:effects	-	-
 Mausoleum Wanderer	TriggerManager	Factory:effects	-	-
 Mayhem Devil	TriggerManager	Factory:owner/name/args	-	-
@@ -374,7 +366,6 @@ Necropede	ReplacementBus	Factory:owner/name/args	-	-
 Necropede	TriggerManager	Factory:owner/name/args	-	-
 Nekrataal	TriggerManager	Factory:owner/name/args	-	-
 Nightshade Assassin	TriggerManager	Factory:owner/name/args	-	-
-Nihil Spellbomb	TriggerManager	Factory:effects	-	-
 Niko, Light of Hope	ContinuousEffectsService	Factory:owner/name/args	-	-
 Niko, Light of Hope	TriggerManager	Factory:owner/name/args	-	-
 Niko, Light of Hope	ZoneService	Factory:owner/name/args	-	-
@@ -409,7 +400,6 @@ Pashalik Mons	ZoneService	Factory:owner/name/args	-	-
 Patient Naturalist	TriggerManager	Factory:owner/name/args	-	-
 Pawpatch Recruit	TriggerManager	Factory:owner/name/args	-	-
 Pentad Prism	ReplacementBus	Factory:owner/name/args	-	-
-Phantasmal Bear	TriggerManager	Factory:owner/name/args	-	-
 Phelia, Exuberant Shepherd	TriggerManager	Factory:owner/name/args	EsperBlink	-
 Phoenix Chick	TriggerManager	Factory:owner/name/args	-	-
 Phyrexian Obliterator	TriggerManager	Factory:owner/name/args	-	-
@@ -465,7 +455,6 @@ Saffi Eriksdotter	TriggerManager	Factory:owner/name/args	-	-
 Saffi Eriksdotter	ZoneService	Factory:owner/name/args	-	-
 Saheeli, Sublime Artificer	ContinuousEffectsService	Factory:owner/name/args	-	-
 Saheeli, Sublime Artificer	ZoneService	Factory:owner/name/args	-	-
-Sai of the Shinobi	TriggerManager	Factory:owner/name/args	-	-
 Sanctifier en-Vec	ReplacementBus	Factory:owner/name/args	BorosEnergy	-
 Sanctifier en-Vec	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Sanctifier en-Vec	ZoneService	Factory:owner/name/args	BorosEnergy	-
@@ -520,8 +509,6 @@ Soulherder	TriggerManager	Factory:owner/name/args	-	-
 Soulherder	ZoneService	Factory:owner/name/args	-	-
 Sowing Mycospawn	TriggerManager	Factory:owner/name/args	EldraziRamp	-
 Sowing Mycospawn	ZoneService	Factory:owner/name/args	EldraziRamp	-
-Spark Elemental	TriggerManager	Factory:effects	-	-
-Spark Elemental	ZoneService	Factory:effects	-	-
 Spell Queller	Stack	Factory:owner/name/args	-	-
 Spell Queller	TriggerManager	Factory:owner/name/args	-	-
 Spellstutter Sprite	Stack	Factory:owner/name/args	AzoriusBlink	-

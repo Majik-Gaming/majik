@@ -311,6 +311,7 @@ public sealed class StaticDoesNotUntapProofTests(ITestOutputHelper output)
         }
         else
         {
+            ControlStateEventGame.SustainForOtherLines(game, name);
             source = table.Put(name);
             (held, free) = StaticDoesNotUntapProof.SetUp(game, source, subject == "~" ? table.You : table.Foe, subject);
         }

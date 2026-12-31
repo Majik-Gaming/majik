@@ -1,0 +1,5 @@
+card	line	proved by	text
+Viashino Cutthroat	hash	454431bad818f815	
+Viashino Cutthroat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Lizard 5/3
+Viashino Cutthroat	1	family:combat-keyword(haste)	Haste
+Viashino Cutthroat	2	family:triggered(watched-event;At the beginning of the end step^ return ~ to its owner's hand.)	At the beginning of the end step, return this creature to its owner's hand.

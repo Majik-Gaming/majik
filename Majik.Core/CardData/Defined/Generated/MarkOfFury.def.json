@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MarkOfFury", "name": "Mark of Fury",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Haste"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "End", "wording": "The"},
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this Aura"}
+      }
+    ]
+  }]}
+}

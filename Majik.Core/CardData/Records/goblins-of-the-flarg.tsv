@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblins of the Flarg	hash	6cdd77561cfaa8ea	
+Goblins of the Flarg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Warrior 1/1
+Goblins of the Flarg	1	family:landwalk(mountainwalk)	Mountainwalk
+Goblins of the Flarg	2	family:triggered(watched-event;When you control a Dwarf^ sacrifice ~.)	When you control a Dwarf, sacrifice this creature.

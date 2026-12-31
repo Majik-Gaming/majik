@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vile Rebirth	hash	05ef6eb7cccccdc6	
+Vile Rebirth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Vile Rebirth	1	family:ordered-steps-spell(exile target creature card from a graveyard. Create a 2/2 black Zombie creature token)	Exile target creature card from a graveyard. Create a 2/2 black Zombie creature token.

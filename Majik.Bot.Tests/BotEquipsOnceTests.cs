@@ -85,13 +85,26 @@ public sealed class BotEquipsOnceTests
     public async Task TheBot_MovesAnEquipmentToTheCreatureItAimsAt_Once()
     {
         using var game = Table("Mountain");
-        var first = Put(game, game.Alice, Bears);
+        var first = Put(game, game.Alice, "Hill Giant");
         var second = Put(game, game.Alice, Bears);
         var cutter = Put(game, game.Alice, "Cori-Steel Cutter");
         cutter.AttachTo(second);
 
         (await AttachActivations(game, cutter)).Should().Be(1);
         cutter.AttachedTo.Should().BeSameAs(first);
+    }
+
+    [Fact]
+    public async Task TheBotKeepsTheCurrentBearerWhenTheOtherCreatureIsEqual()
+    {
+        using var game = Table("Mountain");
+        Put(game, game.Alice, Bears);
+        var bearer = Put(game, game.Alice, Bears);
+        var cutter = Put(game, game.Alice, "Cori-Steel Cutter");
+        cutter.AttachTo(bearer);
+
+        (await AttachActivations(game, cutter)).Should().Be(0);
+        cutter.AttachedTo.Should().BeSameAs(bearer);
     }
 
     /// <summary>"Equip—Remove a charge counter": the same attach, with a cost

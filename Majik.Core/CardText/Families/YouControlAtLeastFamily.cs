@@ -34,14 +34,15 @@ public sealed partial class YouControlAtLeastFamily : INodeFamily<ConditionDef.Y
         var plural = m.Groups["noun"].Value;
         var noun = plural == "Plains" ? plural : plural[..^1];
         return plural == Plural(noun)
-            && grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = $"{SliceInfo.Article(noun)} {noun}" }) is { } filter
+            && (noun == "permanent" ? ObjectFilter.Any
+                : grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = $"{SliceInfo.Article(noun)} {noun}" })) is { } filter
             ? new ConditionDef.YouControlAtLeast(count, filter)
             : null;
     }
 
     public string Render(ConditionDef.YouControlAtLeast node, IRenderer renderer)
     {
-        var one = renderer.Render(NodeKind.Filter, node.Filter);
+        var one = node.Filter == ObjectFilter.Any ? "a permanent" : renderer.Render(NodeKind.Filter, node.Filter);
         return $"You control {KeywordActionLineFamily.Words[node.Count]} or more {Plural(one[(one.IndexOf(' ') + 1)..])}";
     }
 

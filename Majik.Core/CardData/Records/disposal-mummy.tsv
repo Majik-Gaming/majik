@@ -1,0 +1,4 @@
+card	line	proved by	text
+Disposal Mummy	hash	6ca7fd1b13d1a8f8	
+Disposal Mummy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Zombie Jackal 2/3
+Disposal Mummy	1	family:triggered(watched-event;When ~ enters^ exile target card from an opponent's graveyard.)	When this creature enters, exile target card from an opponent's graveyard.

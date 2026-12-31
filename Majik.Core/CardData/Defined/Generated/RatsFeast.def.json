@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RatsFeast", "name": "Rats' Feast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "X target cards from a single graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard", "graveyard": "Single"
+        },
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

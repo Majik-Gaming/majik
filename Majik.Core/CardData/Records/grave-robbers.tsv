@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grave Robbers	hash	8c7c373b7b6e2309	
+Grave Robbers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Human Rogue 1/1
+Grave Robbers	1	family:joined-activation(;{B}%2C {T}: Exile target artifact card from a graveyard. You gain 2 life.)	{B}, {T}: Exile target artifact card from a graveyard. You gain 2 life.

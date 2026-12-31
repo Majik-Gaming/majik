@@ -1,0 +1,6 @@
+card	line	proved by	text
+Necromancer's Familiar	hash	99ecb94a68c7af1f	
+Necromancer's Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Bird Spirit 3/1
+Necromancer's Familiar	1	family:combat-keyword(flying)	Flying
+Necromancer's Familiar	2	family:conditional-self-static(last;;lifelink;you have no cards in hand;)	Hellbent — This creature has lifelink as long as you have no cards in hand.
+Necromancer's Familiar	3	family:joined-activation(;{B}%2C Discard a card: This creature gains indestructible until end of turn. Tap it.)	{B}, Discard a card: This creature gains indestructible until end of turn. Tap it.

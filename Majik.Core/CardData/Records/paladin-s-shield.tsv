@@ -1,0 +1,7 @@
+card	line	proved by	text
+Paladin's Shield	hash	c87c4e408cc42095	
+Paladin's Shield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Equipment
+Paladin's Shield	1	family:flash(this)	Flash
+Paladin's Shield	2	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Paladin's Shield	3	family:equipped-creature-gets(+0/+2)	Equipped creature gets +0/+2.
+Paladin's Shield	4	family:equip({3})	Equip {3}

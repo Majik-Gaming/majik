@@ -80,10 +80,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
              cut = body.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
             if (ReadCut(phrase, body[..cut], body[(cut + Comma.Length)..], word) is not { } read) continue;
-            // A non-self entry spelled "When" is proved with the Dragon return only. Check
-            // the complete frame so optional and ordered effects use the same boundary.
+            // Singular "When" and "Whenever" observe the same entry (CR 603.1, 603.6a).
+            // A non-self entry spelled "When" must have the product's game for the complete frame.
             if (read.Node.When is TriggerDef.ObjectEnters { SaysWhen: true }
-                && !DragonEntryReturnPartition.Matches(read.Node)) continue;
+                && !WatchedEventPartition.Matches(read.Node)) continue;
             if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
                     Amount: QuantityDef.CountOf } && !DamageRow.ReadsAnnouncedX(read.Node) && !WhereXRow.Binds(read.Node)
                 && !MayPayRow.Binds(read.Node) && !GroupRemovalRow.BindsAnnouncedX(read.Node)
@@ -161,7 +161,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 || spellCast.ManaValue is not null) return cast;
         }
         // An unfiltered controller cast needs a whole-line partition with its own proof.
-        if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
+        if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, SaysWhen: false })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
         // The product checks that the event carries the object the condition needs (CR 603.4, 608.2h).
         if (condition is { AsksTheSource: true } or { AsksTheEventObject: true })

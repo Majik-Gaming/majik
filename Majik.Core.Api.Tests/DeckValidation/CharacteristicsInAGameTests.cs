@@ -256,6 +256,13 @@ public sealed partial class CharacteristicsInAGameTests
 
     // ── spells and nonland permanents ───────────────────────────────────
 
+    private static bool HasDepartureTrigger(FaceDef? face, ZoneType destination) =>
+        face?.Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
+            frame is { When: TriggerDef.ControlState or TriggerDef.EachPlayerStep { Step: StepStateType.End },
+                Effect: EffectDef.SacrificeSource } && destination == ZoneType.Graveyard
+            || frame is { When: TriggerDef.EachPlayerStep { Step: StepStateType.End },
+                Effect: EffectDef.ReturnSelfToOwnersHand } && destination == ZoneType.Hand) == true;
+
     private static async Task CastForExactlyItsCost(Printed printed)
     {
         var t = Table(printed, PayingLands(printed));
@@ -301,9 +308,13 @@ public sealed partial class CharacteristicsInAGameTests
 
         CardSnapshotDto? asEntered = null;
         CastBoard boardOnEntry = default;
+        var returnedAtOwnEndStep = false;
         t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
         {
-            if (!ReferenceEquals(move.Card, card) || move.ToZone != ZoneType.Battlefield) return;
+            if (!ReferenceEquals(move.Card, card)) return;
+            if (move is { FromZone: ZoneType.Battlefield, ToZone: ZoneType.Hand }
+                && t.AliceTurn && t.Facade.CurrentPhase == StepStateType.End) returnedAtOwnEndStep = true;
+            if (move.ToZone != ZoneType.Battlefield) return;
             asEntered = Snapshot(t, card);
             boardOnEntry = Board(t);
         });
@@ -332,9 +343,11 @@ public sealed partial class CharacteristicsInAGameTests
         onStack.Should().NotBeNull($"{printed.Name} was on the stack");
         Matches(onStack!, printed, stackX: x, where: "on the stack");
 
-        // CR 603.3d, 608.2d: with only lands beside it, a return of its own takes the card itself back.
-        if (printed.IsPermanent && card.Zone == ZoneType.Hand && ReturnsItselfOnEntry().IsMatch(EmbeddedCardRepository.Shared
-            .GetByName(printed.Name)!.OracleText ?? ""))
+        // CR 603.3d, 608.2d, 513.2: check the characteristics when the permanent entered if its own trigger returned it.
+        var hasEndStepReturn = face?.Abilities.Any(ability => ability is TriggeredAbilityDef
+            { When: TriggerDef.YourStep { Step: StepStateType.End }, Effect: EffectDef.ReturnSelfToOwnersHand }) == true;
+        if (printed.IsPermanent && card.Zone == ZoneType.Hand && (hasEndStepReturn && returnedAtOwnEndStep
+            || ReturnsItselfOnEntry().IsMatch(EmbeddedCardRepository.Shared.GetByName(printed.Name)!.OracleText ?? "")))
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before it was returned");
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
@@ -344,6 +357,13 @@ public sealed partial class CharacteristicsInAGameTests
             asEntered.Should().NotBeNull($"{printed.Name} entered before the sacrifice");
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
             card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} is sacrificed after declining its entry price (CR 701.21a)");
+        }
+        else if (printed.IsPermanent && HasDepartureTrigger(face, card.Zone))
+        {
+            // The line is checked when the permanent enters, before its own state or end-step trigger removes it.
+            asEntered.Should().NotBeNull($"{printed.Name} entered before its own trigger resolved");
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield",
+                ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
         }
         else if (mayCopy && printed.Toughness == 0)
         {
@@ -641,6 +661,12 @@ public sealed partial class CharacteristicsInAGameTests
         if (paysToStay) t.YesNoAnswer = true;
         if (returnsALand) t.PreferTargets.Add(t.Alice.Zones.Battlefield.GetCards().Single().InstanceId);
         var land = t.In(t.Alice, ZoneType.Hand, printed.Name);
+        var face = (land as Card)?.Definition?.Faces[0];
+        CardSnapshotDto? asEntered = null;
+        t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (ReferenceEquals(move.Card, land) && move.ToZone == ZoneType.Battlefield) asEntered = Snapshot(t, land);
+        });
         var second = t.Alice.Zones.Hand.GetCards().First(c => c.Name == "Wastes" && c.InstanceId != land.InstanceId);
         bool? playable = null, castable = null, secondPlayable = null;
         var step = 0;
@@ -673,15 +699,10 @@ public sealed partial class CharacteristicsInAGameTests
         second.Zone.Should().Be(ZoneType.Hand, "the second land play is refused");
         t.Problems.Where(p => !p.Contains("PlayLandCommand rejected", StringComparison.Ordinal)).Should().BeEmpty();
 
-        var onBattlefield = t.Alice.Zones.Battlefield.GetCards().FirstOrDefault(c => c.InstanceId == land.InstanceId);
-        if (onBattlefield is null)
-        {
-            // A land that leaves at once (a fetchland is still there until its
-            // ability is used, so this is only a land that sacrifices itself).
+        if (!HasDepartureTrigger(face, land.Zone))
             land.Zone.Should().Be(ZoneType.Battlefield, $"{printed.Name} entered the battlefield");
-            return;
-        }
-        var snap = Snapshot(t, land);
+        asEntered.Should().NotBeNull($"{printed.Name} entered before any departure");
+        var snap = land.Zone == ZoneType.Battlefield ? Snapshot(t, land) : asEntered!;
         var inPlay = printed with { Subtypes = [.. printed.Subtypes.Union(selfGranted)] };
         Matches(snap, inPlay, stackX: null, where: "on the battlefield");
         foreach (var (type, colour) in BasicLandMana)
@@ -860,9 +881,10 @@ public sealed partial class CharacteristicsInAGameTests
         var enchantment = text.Contains("target enchantment", StringComparison.Ordinal) ? new[] { "Glorious Anthem" } : [];
         // A spell that destroys "target blue permanent" has one to aim at (#4374).
         var blue = text.Contains("target blue permanent", StringComparison.Ordinal) ? new[] { "Merfolk Looter" } : [];
-        // A spell that exiles "target card from a graveyard" has one to aim at (#4374).
+        // A spell that exiles a creature, artifact or unrestricted card has one to aim at (CR 601.2c).
         // An Aura that enchants a creature card in a graveyard has one there (CR 303.4a).
-        var graveyard = text.Contains("target card from a graveyard", StringComparison.Ordinal)
+        var graveyard = System.Text.RegularExpressions.Regex.IsMatch(text,
+                @"\btarget (?:artifact |creature )?cards? from (?:a (?:single )?graveyard|graveyards)\b")
             || text.Contains("Enchant creature card in a graveyard", StringComparison.Ordinal) ? new[] { "Memnite" } : [];
         // CR 601.2f. A targetless spell that counts both battlefields needs
         // an empty creature board to exercise its unreduced printed price.
@@ -1009,9 +1031,21 @@ public sealed partial class CharacteristicsInAGameTests
                 var candidate = (Card)DeckCardShellBuilder.Build(row);
                 candidate.SetOwner(player);
                 candidate.SetController(player);
-                if (!LiveDefinition.Matches(zone.Filter, scope, candidate)
-                    || !TargetEvaluator.Admits(spec, candidate, chooser)) continue;
-                StartingPosition.Put(t.Facade, player, candidate, zone.Zone);
+                if (!LiveDefinition.Matches(zone.Filter, scope, candidate)) continue;
+                if (zone.Zone == ZoneType.Graveyard)
+                {
+                    StartingPosition.Put(t.Facade, player, candidate, zone.Zone);
+                    if (!TargetEvaluator.IsCandidate(spec, candidate, context, chooser))
+                    {
+                        player.Zones.Graveyard.RemoveCard(candidate);
+                        continue;
+                    }
+                }
+                else
+                {
+                    if (!TargetEvaluator.Admits(spec, candidate, chooser)) continue;
+                    StartingPosition.Put(t.Facade, player, candidate, zone.Zone);
+                }
                 for (var i = 1; i < missing; i++)
                     StartingPosition.Put(t.Facade, player, DeckCardShellBuilder.Build(row), zone.Zone);
                 return;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Icehide Troll	hash	26490e13cee1a2e1	
+Icehide Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Snow Creature — Troll Warrior 2/3
+Icehide Troll	1	family:joined-activation(;{S}{S}: This creature gets +2/+0 and gains indestructible until end of turn. Tap it.)	{S}{S}: This creature gets +2/+0 and gains indestructible until end of turn. Tap it.

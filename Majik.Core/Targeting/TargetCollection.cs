@@ -362,7 +362,10 @@ public static class TargetCollection
             var poolUnknown = live.Count == 0 && ownPoolEmpty
                 && TargetCandidateService.Classify(req.Description) == TargetCategory.None;
             var legalCount = poolUnknown ? -1 : req.MinTargets > 1
-                ? ChooseTargets.TogetherLegal(live, req.Description).Count : live.Count;
+                ? ChooseTargets.AvailableCount(live, req) : live.Count;
+            if (req.SameGraveyard && req.MinTargets > 1)
+                live = TargetCandidateService.ByGraveyard(live).Where(group => group.Count() >= req.MinTargets)
+                    .SelectMany(group => group).Cast<object>().ToArray();
             var cannotBeMet = req.MaxTargets < req.MinTargets || legalCount >= 0 && legalCount < req.MinTargets;
             if (throwOnInsufficient && offeredOnly && cannotBeMet)
                 throw new InvalidOperationException(
@@ -646,6 +649,7 @@ public static class TargetCollection
         var prompt = ReferenceEquals(live, req.LegalCandidates)
             ? req
             : req.WithCandidates(live) with { CandidatesSynthesized = ownPoolEmpty && live.Count > 0 };
+        prompt = prompt with { SourceIsSpell = who.SourceIsSpell };
         if (prompt is CountedDamageTargetRequest damage)
             // The candidate pool has already read the target restriction. The prompt can now show the whole instruction.
             prompt = damage with
@@ -653,9 +657,11 @@ public static class TargetCollection
                 Description = damage.PromptDescription,
                 Source = who.Source as Card,
                 SourceObject = who.SourceObject,
-                SourceIsSpell = who.SourceIsSpell,
             };
-        if (prompt.Effect is Definitions.EffectDef.WhereX
+        if ((prompt.IsEquipTarget || prompt.Effect is Definitions.EffectDef.AttachSource) && who.Source is Permanent attachment
+            && (who.SourceObject is null || who.SourceObject == attachment.Ref))
+            prompt = new Players.Agents.BotPolicies.AttachmentTargetRequest(prompt, attachment);
+        else if (prompt.Effect is Definitions.EffectDef.WhereX
             { Amount: Definitions.QuantityDef.SourcePower or Definitions.QuantityDef.SourceToughness }
             && who.Source is Permanent source && (who.SourceObject is null || who.SourceObject == source.Ref))
             prompt = new Players.Agents.ObjectTurnChangeTargetRequest(prompt, source);

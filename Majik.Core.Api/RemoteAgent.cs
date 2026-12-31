@@ -1163,7 +1163,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             MinTargets: request.MinTargets,
             MaxTargets: request.MaxTargets,
             RequirementIndex: request.RequirementIndex,
-            RequirementCount: request.RequirementCount);
+            RequirementCount: request.RequirementCount)
+        {
+            SameGraveyard = request.SameGraveyard,
+        };
         _pendingPayload = new PromptPayload(TargetsView: targetsView);
 
         // Only ship a candidate payload when the request actually carries a
@@ -1215,7 +1218,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         try
         {
             return PromptWithReview(review, ct, WithCancel(canBackOut || CastInProgress(ctx), typeof(ChooseTargetsCommand)),
-                keepWireJudge: request.CountIsX);
+                keepWireJudge: request.CountIsX || request.SameGraveyard);
         }
         catch
         {

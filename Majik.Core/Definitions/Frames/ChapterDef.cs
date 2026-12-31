@@ -30,7 +30,7 @@ public sealed record ChapterDef : FrameDef
     {
         if (chapters.Count == 0 || chapters.Any(number => number < 1))
             throw new ArgumentException("A chapter line names at least one chapter, counted from I.", nameof(chapters));
-        DefinitionTargets.RefuseRuntimeBound(targets);
+        DefinitionTargets.RefuseRuntimeBound(targets, effect);
         Chapters = chapters;
         Text = text;
         Effect = effect;

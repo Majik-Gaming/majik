@@ -1,0 +1,6 @@
+card	line	proved by	text
+Manta Ray	hash	da936bb4638ed62f	
+Manta Ray	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Fish 3/3
+Manta Ray	1	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.
+Manta Ray	2	family:blocking-pair(except;blue creatures)	This creature can't be blocked except by blue creatures.
+Manta Ray	3	family:triggered(watched-event;When you control no Islands^ sacrifice ~.)	When you control no Islands, sacrifice this creature.

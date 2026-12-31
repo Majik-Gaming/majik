@@ -58,7 +58,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         && (frame.If is null || TriggerProduct.Asks(on, frame.When, frame.If))
         && TriggerProduct.InstructionFor(frame) is { } then
         && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If)
-        && (!frame.Optional || then.MayBeOptional(frame.Effect))
+        && (!frame.Optional || frame.When is not TriggerDef.ControlState && then.MayBeOptional(frame.Effect))
         && (frame.Effect is not EffectDef.ShareKeywords || frame is { If: null, Word: null })
         && (frame.Effect is not EffectDef.Goad { IsConditionalPair: true }
             || frame is { If: null, EachModeOncePerTurn: false })
@@ -71,19 +71,16 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     {
         // A "you may" that is part of an instruction's record leaves the frame's own slot empty.
         var own = effect.StartsWith(MayWords, StringComparison.Ordinal)
-            ? TriggerProduct.ReadOwnMay(TriggerProduct.EffectWords(effect, phrase.Card, trigger), session) : null;
+            ? TriggerProduct.ReadOwnMay(TriggerProduct.EffectWords(effect, phrase.Card, trigger, condition), session) : null;
         var optional = own is null && effect.StartsWith(MayWords, StringComparison.Ordinal);
         var words = optional ? effect[MayWords.Length..] : effect;
         var optionalGain = optional && words.StartsWith("gain ", StringComparison.Ordinal);
-        var referent = trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, IsInstantOrSorcery: true }
-            && condition is ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" }
-                ? Referent.Source : trigger.Referent;
-        var body = new Phrase(words, phrase.Card, referent);
+        var body = TriggerProduct.EffectWords(words, phrase.Card, trigger, condition);
         var read = own ?? (optionalGain ? GainLifeEffectFamily.ReadFixed(words, session, optional: true) : null)
-            ?? TriggerProduct.ReadOwnWords(TriggerProduct.EffectWords(words, phrase.Card, trigger), session)
-            ?? session.Read<EffectDef>(NodeKind.Effect, body)
-            ?? session.Read<EffectDef>(NodeKind.Effect, body with { Text = SliceInfo.Sentence(words) })
-            ?? TriggerProduct.ReadExposed(TriggerProduct.EffectWords(words, phrase.Card, trigger), session, trigger);
+            ?? TriggerProduct.ReadOwnWords(body, session)
+            ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(words, phrase.Card, body.Referent))
+            ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(SliceInfo.Sentence(words), phrase.Card, body.Referent))
+            ?? TriggerProduct.ReadExposed(body, session, trigger);
         var on = TriggerProduct.EventOf(trigger);
         if (condition is ConditionDef.NoManaSpentOnTriggeringSpell && trigger is not TriggerDef.SpellCast) return null;
         // A syntax reader can recognize an instruction the event does not supply. Reject it before

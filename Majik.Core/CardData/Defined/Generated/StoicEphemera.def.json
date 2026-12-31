@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "StoicEphemera", "name": "Stoic Ephemera",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature", "onlyBlocks": true,
+          "saysWhen": true
+        },
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}, "atEndOfCombat": true}
+      }
+    ]
+  }]}
+}

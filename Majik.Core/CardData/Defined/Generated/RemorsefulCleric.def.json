@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "RemorsefulCleric", "name": "Remorseful Cleric",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Spirit", "Cleric"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "TargetPlayers", "slot": 0}},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

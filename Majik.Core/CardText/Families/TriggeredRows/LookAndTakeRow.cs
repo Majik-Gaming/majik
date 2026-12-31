@@ -20,7 +20,7 @@ internal sealed class LookAndTakeRow : TriggerInstructionRow
 
     internal override bool Joins(EffectDef effect) => Matches(effect);
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => Read(phrase.Text);
-    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) => Read(phrase.Text);
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) => Read(phrase.Text);
 
     internal static EffectDef.LookAndTakeToHand? Read(string words) =>
         (words.StartsWith("look at the top ", StringComparison.OrdinalIgnoreCase)

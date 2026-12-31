@@ -259,6 +259,9 @@ public sealed class TriggeredMayInventoryTests
         if (line.StartsWith("Whenever an opponent casts a spell that targets you", StringComparison.Ordinal))
             return Drive.OpponentCastTargetingYou;
         if (line.StartsWith("Whenever this creature becomes tapped, ", StringComparison.Ordinal)) return Drive.Battlefield;
+        if (line.StartsWith("Whenever this creature deals combat damage to a player, you may exile ", StringComparison.Ordinal)
+            && line.EndsWith(" from that player's graveyard.", StringComparison.Ordinal))
+            return Drive.SelfHit;
         if (line.StartsWith("Whenever a creature you control deals combat damage to a player, ", StringComparison.Ordinal))
             return Drive.Battlefield;
         if (line.StartsWith("Whenever this Vehicle attacks, you may sacrifice ", StringComparison.Ordinal))
@@ -355,13 +358,14 @@ public sealed class TriggeredMayInventoryTests
                 Graveyard: inGraveyard ? [.. Graveyard, name] : EntersTriggerLookBackInventoryTests.GraveyardFor(name, Graveyard),
                 Library: library);
         // Bob holds cards (a look at or reveal of his hand has a nonland card) and has a flyer.
-        var guardedExile = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains(
-            "exile target creature with toughness ", StringComparison.Ordinal) == true;
+        var guardedExile = oracle.Contains(
+            "exile target creature with toughness ", StringComparison.Ordinal);
         string[] bobBoard = guardedExile ? ["Plains", "Island", "Ornithopter", "Craw Wurm"] : ["Plains", "Island", "Ornithopter"];
         if (drive == Drive.CastTargetingSource) bobBoard = [.. bobBoard, "Ghostly Prison"];
         if (drive == Drive.OpponentCastTargetingYou) bobBoard = [.. bobBoard, "Mountain"];
         var bob = new Seat(Hand: bobHand, Battlefield: bobBoard,
-            Library: ["Grizzly Bears", "Lightning Bolt", "Island", "Mountain"]);
+            Library: ["Grizzly Bears", "Lightning Bolt", "Island", "Mountain"],
+            Graveyard: oracle.Contains(" from that player's graveyard.", StringComparison.Ordinal) ? Graveyard : []);
         var t = drive == Drive.OwnedCommanderOnEntry
             ? LiveTable.CreateCommander(alice, "Kari Zev, Skyship Raider", bob, "Isamaru, Hound of Konda")
             : LiveTable.Create(alice, bob);
@@ -626,7 +630,8 @@ public sealed class TriggeredMayInventoryTests
             var card = repo.GetByName(name)!;
             var optionalObservation = await GainLifeInstructionGame.Asked(card, line)
                 ?? await EventCounterGames.Asked(card, line)
-                ?? await WatchedDeathInAGameTests.AskedWithSelfDamage(card, line);
+                ?? await WatchedDeathInAGameTests.AskedWithSelfDamage(card, line)
+                ?? await AttachSourceInstructionGame.Asked(card, line);
             if (optionalObservation is { } asked)
                 return (name, line, verdict: asked ? "asks" : "not-asked", drive: Drive.Battlefield, problems: "");
             var stationAt = StationAttackAt(card, line);

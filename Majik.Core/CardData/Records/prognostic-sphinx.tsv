@@ -1,0 +1,6 @@
+card	line	proved by	text
+Prognostic Sphinx	hash	31c47edbc882b680	
+Prognostic Sphinx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Sphinx 3/5
+Prognostic Sphinx	1	family:combat-keyword(flying)	Flying
+Prognostic Sphinx	2	family:joined-activation(;Discard a card: This creature gains hexproof until end of turn. Tap it.)	Discard a card: This creature gains hexproof until end of turn. Tap it.
+Prognostic Sphinx	3	family:triggered(watched-event;Whenever ~ attacks^ scry 3.)	Whenever this creature attacks, scry 3.

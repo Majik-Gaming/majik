@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ebony Charm	hash	f01b7cbfecfe62fa	
+Ebony Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Ebony Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;ordered-steps-spell~Target opponent loses 1 life and you gain 1 life|spell-instruction~Exile up to three target cards from a single graveyard|spell-instruction~Target creature gains fear until end of turn)	Choose one — • Target opponent loses 1 life and you gain 1 life. • Exile up to three target cards from a single graveyard. • Target creature gains fear until end of turn.

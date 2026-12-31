@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TarPitWarrior", "name": "Tar Pit Warrior",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Cyclops", "Warrior"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+        "who": "APlayer", "saysWhen": true
+      },
+      "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}}
+    }]
+  }]}
+}

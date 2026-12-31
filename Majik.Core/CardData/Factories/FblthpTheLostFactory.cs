@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   flag (CR 704.5b) fire correctly per CR 121.1.
 ///
 /// - <b>"Becomes the target of a spell" triggered ability (CR 603.6c)</b>:
-///   Unlike <see cref="PhantasmalBearFactory"/>'s "spell or ability" posture,
+///   Unlike Phantasmal Bear's "spell or ability" posture,
 ///   Fblthp's oracle says "spell" only — the predicate gates on
 ///   <c>e.StackObject is ISpell</c> (CR 115.6 — spells and abilities are
 ///   distinct stack objects; only ISpell qualifies here).

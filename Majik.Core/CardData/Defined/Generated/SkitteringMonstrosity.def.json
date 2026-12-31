@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SkitteringMonstrosity", "name": "Skittering Monstrosity",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Type", "value": "Creature"},
+        "nth": null, "targetsAtCast": "None", "saysWhen": true
+      },
+      "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+    }]
+  }]}
+}

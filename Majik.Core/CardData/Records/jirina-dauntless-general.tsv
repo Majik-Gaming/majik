@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jirina, Dauntless General	hash	a8c43805ff65e8e2	
+Jirina, Dauntless General	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Legendary Creature — Human Soldier 2/2
+Jirina, Dauntless General	1	family:triggered(watched-event;When ~ enters^ exile target player's graveyard.)	When Jirina enters, exile target player's graveyard.
+Jirina, Dauntless General	2	family:pump-activation(group;Sacrifice Jirina: Humans you control gain hexproof and indestructible until end of turn.)	Sacrifice Jirina: Humans you control gain hexproof and indestructible until end of turn.

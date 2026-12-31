@@ -540,6 +540,20 @@ public class ThreeSeatTargetOpponentTests
     }
 
     [Fact]
+    [ThreeSeatProof("Ebony Charm", 1, Target, 1)]
+    public async Task EbonyCharm_OnlyTheChosenOpponentLosesLife()
+    {
+        _game.Script(Alice).QueueMode(0);
+
+        await CastAsync("Ebony Charm", "B", Carol);
+
+        BothOpponentsWereOffered();
+        Alice.LifeTotal.Should().Be(21);
+        Bob.LifeTotal.Should().Be(20);
+        Carol.LifeTotal.Should().Be(19);
+    }
+
+    [Fact]
     [ThreeSeatProof("Wail of War", 1, Target, 1)]
     public async Task WailOfWar_TheTargetedOpponentsCreaturesShrink()
     {

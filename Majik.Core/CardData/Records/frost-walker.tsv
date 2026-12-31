@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frost Walker	hash	e3066782d43652d9	
+Frost Walker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Elemental 4/1
+Frost Walker	1	family:triggered(watched-event;When ~ becomes the target of a spell or ability^ sacrifice it.)	When this creature becomes the target of a spell or ability, sacrifice it.

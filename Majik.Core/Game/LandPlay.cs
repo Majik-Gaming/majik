@@ -77,6 +77,7 @@ internal static class LandPlay
         await zones.MoveCardToAsync(land, ZoneType.Battlefield, resolution, controller: player)
             .ConfigureAwait(false);
         landDrops.RecordLandPlayed(player);
+        zones.Triggers?.ReportLandPlayed(player, land);
     }
 
     // The object itself, not one that answers to the same id.

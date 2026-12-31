@@ -647,6 +647,8 @@ public sealed partial class SpellParagraphsInAGameTests
                 // A countered entry has left the stack: the other of a copy and its original has no legal target.
                 TargetsStay: !onlyTheCasters && !instruction.StartsWith("Return", StringComparison.Ordinal)
                     && !ReturnsWhatItExiles(instruction)
+                    && !(instruction.StartsWith("Exile ", StringComparison.Ordinal)
+                        && board.Chosen.Any(target => target is Card { Zone: ZoneType.Graveyard }))
                     && !instruction.StartsWith("Counter", StringComparison.Ordinal))
             {
                 Then = async () =>

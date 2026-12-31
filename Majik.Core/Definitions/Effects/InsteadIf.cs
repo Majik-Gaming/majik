@@ -13,6 +13,8 @@ public abstract partial record EffectDef
     internal sealed record InsteadIf(ConditionDef If, EffectDef Usually, EffectDef Instead) : EffectDef
     {
         internal override BotIntent Intent => Usually.Intent | Instead.Intent;
+        internal override bool ExilesGraveyardTarget(int slot) =>
+            Usually.ExilesGraveyardTarget(slot) || Instead.ExilesGraveyardTarget(slot);
 
         // Read as the condition stands, with the spell not yet in the graveyard (CR 608.2n).
         internal override IReadOnlyList<ValueObjects.ManaCost>? ManaForThisStep(Player caster, ICard spell,

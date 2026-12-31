@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gorilla Pack	hash	4c70f4b47611f9d1	
+Gorilla Pack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Ape 3/3
+Gorilla Pack	1	family:conditional-combat-restriction(attack-unless;defending player controls a Forest)	This creature can't attack unless defending player controls a Forest.
+Gorilla Pack	2	family:triggered(watched-event;When you control no Forests^ sacrifice ~.)	When you control no Forests, sacrifice this creature.

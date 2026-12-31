@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arc Runner	hash	bad0aeabd2727edd	
+Arc Runner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental Ox 5/1
+Arc Runner	1	family:combat-keyword(haste)	Haste
+Arc Runner	2	family:triggered(watched-event;At the beginning of the end step^ sacrifice ~.)	At the beginning of the end step, sacrifice this creature.

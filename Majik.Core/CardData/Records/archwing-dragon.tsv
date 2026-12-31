@@ -1,0 +1,5 @@
+card	line	proved by	text
+Archwing Dragon	hash	eea6de9dd1d10f59	
+Archwing Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Dragon 4/4
+Archwing Dragon	1	family:combat-keyword(flying;haste)	Flying, haste
+Archwing Dragon	2	family:triggered(watched-event;At the beginning of the end step^ return ~ to its owner's hand.)	At the beginning of the end step, return this creature to its owner's hand.

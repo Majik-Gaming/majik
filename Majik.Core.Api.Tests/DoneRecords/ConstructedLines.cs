@@ -6,11 +6,13 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
@@ -119,7 +121,8 @@ internal static class ConstructedLines
                 if (!matched) Report(line, citation, "citation does not read this printed occurrence");
             }
             compared?.Invoke(line, claim, stationCount + (proved?.Count ?? 0),
-                new ReplayLine(line.Number, line.RecordText, Math.Max(face, 0), paragraph, claim.ProvedBy));
+                new ReplayLine(line.Number, line.RecordText, Math.Max(face, 0), paragraph, claim.ProvedBy,
+                    LevelBand: LevelerSections.HasBand(line) ? LevelerSections.BoundsOf(line.Section.Label) : null));
         }
         station?.CheckUnmatched(problems);
         return problems;
@@ -241,7 +244,7 @@ internal static class ConstructedLines
 
     /// <summary>The card's own activated registrations, including the children of printed symbols when audited.</summary>
     internal static IEnumerable<(IAbility Registration, ActivatedAbility Ability, ConditionalSelfGrant? Grant)> Own(
-        Card card, IReadOnlyList<IAbility> registrations, bool includeStation = false)
+        Card card, IReadOnlyList<IAbility> registrations, bool includeStation = false, bool includeLevelBands = false)
     {
         var seen = new HashSet<IAbility>(ReferenceEqualityComparer.Instance);
         foreach (var registration in registrations)
@@ -252,11 +255,17 @@ internal static class ConstructedLines
                 || ability.GrantedFrom is not null || ability.ActivatedFromId is not null
                 || ability.RequiresAttachment != (grant is not null)) continue;
             if (grant is not null && !Keywords.SpeedRules.IsMaxSpeedGrant(grant)
-                && !(includeStation && PrintedAbilities.IsStationGrant(card, grant))) continue;
+                && !(includeStation && PrintedAbilities.IsStationGrant(card, grant))
+                && !(includeLevelBands && LevelBandOf(grant) is not null)) continue;
             if (!seen.Add(ability)) continue;
             yield return (registration, ability, grant);
         }
     }
+
+    // CR 711.2b: a printed level symbol installs its own ability, gated by an inclusive level-counter range.
+    internal static (int Min, int Max)? LevelBandOf(ConditionalSelfGrant? grant) =>
+        grant is { IsUnderOwnSymbol: true, CounterFilter: ObjectFilter.SourceCounters range } && range.Kind == CounterType.Level
+            ? (range.Min, range.Max) : null;
 
     // StationSections describes one printed face. The threshold scopes each child of the joined symbol.
     private static ActivationSlot StationSlot(int counters, ActivatedAbilityDef operation) =>

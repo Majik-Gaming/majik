@@ -1,5 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
@@ -50,19 +53,49 @@ public static class GraveyardHateActivationPolicy
     public static bool WorthActivating(IActivatedAbility ability, Player self, IReadOnlyList<Player> players, Majik.Core.Stack.Stack stack) =>
         !Judges(ability) || ThreatExists(self, players, stack);
 
+    internal static bool WorthActivating(IActivatedAbility ability, Player self, GameContext game)
+    {
+        if (!Judges(ability)) return true;
+        if (MakesACreatureFrom(ability, self, game)) return true;
+        if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Targets: [var target] } }
+            && !TargetEvaluator.Candidates(target, game, new TargetChooser(self, ability.Source)).Any(candidate => candidate switch
+            {
+                ICard { Owner: { } owner } => CardData.ContextOpponents.AreOpposed(self, owner),
+                Player player => CardData.ContextOpponents.AreOpposed(self, player)
+                    && player.Zones.Graveyard.CardsView.Any(card => card is not Permanent { IsToken: true }),
+                _ => false,
+            }))
+            return false;
+        return ThreatExists(self, game.AllPlayers, game.Stack);
+    }
+
+    /// <summary>Whether the ability now makes a creature token out of a card its controller can spare (Necrogenesis, Cemetery
+    /// Reaper, Selesnya Eulogist): an opponent's, or one of its own that does nothing from the graveyard. The token is the point
+    /// and the card its price, so no threat is needed.</summary>
+    internal static bool MakesACreatureFrom(IActivatedAbility ability, Player self, GameContext game) =>
+        ability is ActivatedAbility
+        {
+            Definition: ActivatedAbilityDef { Effect: EffectDef.Instructions { Steps: var steps }, Targets: [var target] },
+        }
+        && steps.Any(step => step is EffectDef.CreateCreatureTokens
+            || step is EffectDef.KeywordAction { Action: KeywordActionKind.Populate } && Keywords.PopulateAction.CreatureTokensOf(self).Any())
+        && TargetEvaluator.Candidates(target, game, new TargetChooser(self, ability.Source)).Any(candidate =>
+            candidate is ICard { Owner: { } owner } card
+            && (CardData.ContextOpponents.AreOpposed(self, owner) || !UsableFromGraveyard(card)));
+
     /// <summary>Whether a graveyard threat to <paramref name="self"/> exists (see the type's rules).</summary>
     public static bool ThreatExists(Player self, IReadOnlyList<Player> players, Majik.Core.Stack.Stack stack)
     {
         ArgumentNullException.ThrowIfNull(self);
         foreach (var p in players)
         {
-            if (ReferenceEquals(p, self)) continue;
+            if (!CardData.ContextOpponents.AreOpposed(self, p)) continue;
             foreach (var card in p.Zones.Graveyard.GetCards())
                 if (UsableFromGraveyard(card)) return true;
         }
         foreach (var entry in stack.GetAll())
         {
-            if (ReferenceEquals(entry.Controller, self)) continue;
+            if (!CardData.ContextOpponents.AreOpposed(self, entry.Controller)) continue;
             if (Majik.Core.Simulation.StackDryRun.MovesACardOutOfAGraveyard(entry, players)) return true;
         }
         return false;
@@ -77,7 +110,7 @@ public static class GraveyardHateActivationPolicy
         var total = 0;
         foreach (var opponent in players)
         {
-            if (ReferenceEquals(opponent, self)) continue;
+            if (!CardData.ContextOpponents.AreOpposed(self, opponent)) continue;
             var other = 0;
             foreach (var card in opponent.Zones.Graveyard.GetCards())
                 if (UsableFromGraveyard(card)) total += SacrificeTradePolicy.CardValue(card);

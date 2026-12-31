@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///   with them, and no player gets priority while it has none.
 /// - <b>{T}, Remove a mining counter from this land: Add one mana of any
 ///   color</b> — five <see cref="ManaAbility"/> instances (one per WUBRG),
-///   the same "any color" pattern as <see cref="GlimmervoidFactory"/> /
+///   the same "any color" pattern as Glimmervoid /
 ///   Aether Hub / <see cref="ChromaticStarFactory"/>.
 ///   Each ability uses the (source, controller, manaGenerated,
 ///   canActivateCheck, additionalCostPayer) overload:

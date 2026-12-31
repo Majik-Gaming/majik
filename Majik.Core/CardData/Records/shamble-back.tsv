@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shamble Back	hash	1f91c07cd42c53c5	
+Shamble Back	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Shamble Back	1	family:ordered-steps-spell(exile target creature card from a graveyard. Create a 2/2 black Zombie creature token. You gain 2 life)	Exile target creature card from a graveyard. Create a 2/2 black Zombie creature token. You gain 2 life.

@@ -520,8 +520,8 @@ public sealed class PhasedActionsInAGameTests
         using var size = TestGame.AtLeastSeats(seats);
         using var game = new TestGame();
         var tome = (Permanent)game.Place(game.Alice, "Mazemind Tome");
-        tome.Counters.Add(CounterType.Page, 4);
         tome.SetPhasedStatus(new(game.Alice.Id));
+        tome.Counters.Add(CounterType.Page, 4);
 
         game.CheckStateBasedActions();
         Assert.Equal(0, game.Services.Triggers.PendingCount);

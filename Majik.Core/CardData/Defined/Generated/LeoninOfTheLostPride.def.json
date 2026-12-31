@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "LeoninOfTheLostPride", "name": "Leonin of the Lost Pride",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Cat", "Warrior"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target card from an opponent's graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard",
+          "graveyard": "Opponent"
+        }
+      }]
+    }]
+  }]}
+}
