@@ -163,6 +163,12 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
         }
         if (Agent is ICastJudgingAgent)
         {
+            if (decision is ChooseOption { Context: TriggerModePolicy.Offer offer } modes
+                && TriggerModePolicy.Choose(modes, offer) is { } chosen)
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, IReadOnlyList<int>>(Task.FromResult(chosen));
+            }
             if (decision is YesNo { ContinuesChoiceCircle: true })
             {
                 ct.ThrowIfCancellationRequested();

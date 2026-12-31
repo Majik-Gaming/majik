@@ -1,0 +1,4 @@
+card	line	proved by	text
+Irreverent Revelers	hash	89fdcce44452e9ab	
+Irreverent Revelers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Satyr 2/2
+Irreverent Revelers	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Destroy target artifact. • This creature gains haste until end of turn.)	When this creature enters, choose one — • Destroy target artifact. • This creature gains haste until end of turn.

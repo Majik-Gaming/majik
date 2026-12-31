@@ -10,6 +10,7 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.Stack;
@@ -1717,7 +1718,7 @@ public class TriggerManager
             IReadOnlyList<int>? modes = null;
             try
             {
-                modes = await ChooseModesForTriggerAsync(agent, controller, request, reasons, view, retryGame is not null, ct)
+                modes = await ChooseModesForTriggerAsync(trigger, agent, controller, request, reasons, view, retryGame is not null, ct)
                     .ConfigureAwait(false);
             }
             catch (DecisionInterrupted) { }
@@ -1751,15 +1752,16 @@ public class TriggerManager
     /// first <see cref="ModeRequest.MinModes"/> modes that can be chosen.
     /// </summary>
     private static async Task<IReadOnlyList<int>> ChooseModesForTriggerAsync(
-        IPlayerAgent agent, Player chooser, ModeRequest req, IReadOnlyList<string?> unavailable,
+        TriggeredAbility trigger, IPlayerAgent agent, Player chooser, ModeRequest req, IReadOnlyList<string?> unavailable,
         GameContext ctx, bool canRetry, CancellationToken ct)
     {
+        var offered = Enumerable.Range(0, req.Modes.Count).Where(i => unavailable[i] is null).ToArray();
         try
         {
             return await Majik.Core.Decisions.AgentDecisions.Of(agent).Ask(
                 new Majik.Core.Decisions.ChooseOption(
                     chooser,
-                    new Majik.Core.Decisions.DecisionContext(Majik.Core.Decisions.DecisionReason.Modes) { View = ctx },
+                    new TriggerModePolicy.Offer(trigger) { View = ctx.AsSeenBy(chooser) },
                     req.Modes,
                     req.MinModes,
                     req.MaxModes)
@@ -1779,10 +1781,7 @@ public class TriggerManager
 
         // CR 700.2e — deterministic fallback: the first MinModes modes that
         // can be chosen (the caller has checked enough of them can).
-        var n = Math.Clamp(req.MinModes, 1, Math.Max(1, req.Modes.Count));
-        var choosable = Enumerable.Range(0, req.Modes.Count)
-            .Where(i => i >= unavailable.Count || unavailable[i] == null).ToList();
-        return (choosable.Count >= n ? choosable : Enumerable.Range(0, req.Modes.Count).ToList()).Take(n).ToList();
+        return offered.Take(req.MinModes).ToArray();
     }
 
     public void Clear()

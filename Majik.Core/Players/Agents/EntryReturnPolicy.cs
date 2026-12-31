@@ -86,6 +86,12 @@ public static class EntryReturnPolicy
         foreach (var ability in card.Abilities)
         {
             if (EntryOf(ability) is not { } frame || !Asks(frame, card, owner)) continue;
+            if (frame.Effect is EffectDef.Modal modal && owner.Game is { } game)
+            {
+                var view = new GameContext(owner, game.Players, owner, 0, null, game.Services.Stack);
+                value += (int)(4 * Math.Max(0, ModeJudge.EntryModeWorth(view, card, modal)));
+                continue;
+            }
             value += (int)(4 * frame.Effect.DrawReplacementValue)
                 + (frame.Effect.Intent.HasAny(SacrificeTradePolicy.HostileIntents) ? 3 : 0);
             if (includeDraws && frame.Effect is EffectDef.Draw { Count: QuantityDef.Fixed count })
@@ -107,6 +113,12 @@ public static class EntryReturnPolicy
                 && !(casting is not null && GroupRemovalPolicy.AttackKillsBefore(sweep, entrant, casting))) return false;
             if (TakesTheLastLifeEachTurn(ability, card, self)) return false;
             if (EntryOf(ability) is not { } frame || frame.Optional || !Asks(frame, card, self)) continue;
+            if (frame.Effect is EffectDef.Modal modal && self.Game is { } game)
+            {
+                var view = new GameContext(self, players, self, 0, null, game.Services.Stack);
+                if (!ModeJudge.MaySurviveEntryMode(view, card, modal)) return false;
+                continue;
+            }
             if (frame.Effect.TakesLife() && LifePayment.IsLethal(self,
                     -frame.Effect.LifeChange(new LibraryTakeProbe(self, card, X: 0, Game: null, Targeted: []), self))) return false;
             if (LosesItselfToItsPrice(frame.Effect, card, self)) return false;

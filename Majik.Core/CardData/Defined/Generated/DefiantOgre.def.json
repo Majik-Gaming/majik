@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "DefiantOgre", "name": "Defiant Ogre",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Warrior"], "power": 3, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Put a +1/+1 counter on this creature.", "targets": [],
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "ThisObject", "printedReference": "this creature"},
+              "counter": {"name": "+1/+1"},
+              "count": 1
+            }
+          },
+          {
+            "text": "Destroy target artifact.",
+            "targets": [{
+              "description": "target artifact",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+            }],
+            "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+          }
+        ]
+      }
+    }]
+  }]}
+}

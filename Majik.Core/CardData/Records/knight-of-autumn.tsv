@@ -1,4 +1,4 @@
 card	line	proved by	text
 Knight of Autumn	hash	1a827bca3444303d	
-Knight of Autumn	0	-	{1}{G}{W} Creature — Dryad Knight 2/1
-Knight of Autumn	1	-	When this creature enters, choose one — • Put two +1/+1 counters on this creature. • Destroy target artifact or enchantment. • You gain 4 life.
+Knight of Autumn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Dryad Knight 2/1
+Knight of Autumn	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Put two +1/+1 counters on this creature. • Destroy target artifact or enchantment. • You gain 4 life.)	When this creature enters, choose one — • Put two +1/+1 counters on this creature. • Destroy target artifact or enchantment. • You gain 4 life.

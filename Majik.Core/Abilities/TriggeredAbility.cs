@@ -173,7 +173,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             Simulation.TriggerProgram.DelayedProgram => GetType() == typeof(DelayedTriggeredAbility),
             _ => GetType() == typeof(TriggeredAbility),
         })
-        && (ModeRequest is null ? _chosenModes is null && ModalPlay is null : HasTypedMode && ModeRequest.IsSingleMode)
+        && (ModeRequest is null ? _chosenModes is null && ModalPlay is null : HasTypedMode)
         && DamageDivision == program.FiringFrame?.DamageDivision
         && (DamageDivision is not null || _chosenDamageDivision is null)
         && OptionalPrompt == program.Optional && (OnceEachTurnLine is not null) == (program.FiringFrame?.OnceEachTurn == true)
@@ -1223,12 +1223,17 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     {
         if (HasTypedMode && chosen is not null)
         {
-            if (chosen.Count != 1 || (uint)chosen[0] >= (uint)ModeRequest!.Modes.Count)
-                throw new ArgumentException("A typed modal trigger requires one offered mode.", nameof(chosen));
-            chosen = System.Collections.Immutable.ImmutableArray.Create(chosen[0]);
+            if (!ModeChoiceFits(chosen))
+                throw new ArgumentException("The chosen modes must fit the trigger's mode request.", nameof(chosen));
+            chosen = System.Collections.Immutable.ImmutableArray.CreateRange(chosen);
         }
         _chosenModes = chosen;
     }
+
+    internal bool ModeChoiceFits(IReadOnlyList<int> chosen) => ModeRequest is { } request
+        && chosen.Count >= Math.Max(1, request.MinModes) && chosen.Count <= request.MaxModes
+        && chosen.All(index => (uint)index < (uint)request.Modes.Count)
+        && chosen.Distinct().Count() == chosen.Count;
 
     /// <summary>
     /// CR 601.2d / CR 119.4 — store the per-target damage split chosen by the

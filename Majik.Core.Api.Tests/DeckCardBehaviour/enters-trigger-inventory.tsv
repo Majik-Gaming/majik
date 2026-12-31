@@ -2,6 +2,7 @@
 Abominable Treefolk	no-effect
 Accelerated Evolution	no-effect
 Acid Web Spider	unmeasured
+Adaptive Sporesinger	no-effect
 Aegis Angel	no-effect
 Akki Rockspeaker	no-effect
 Alabaster Host Intercessor	duration
@@ -21,6 +22,7 @@ Archway Angel	no-effect
 Asmoranomardicadaistinaculdacar	unmeasured
 Aspect of Manticore	no-effect
 Atraxi Warden	no-effect
+Aven Surveyor	no-effect
 Bala Ged Scorpion	unmeasured
 Banisher Priest	duration
 Banishing Light	duration
@@ -76,8 +78,10 @@ Daring Waverider	no-effect
 Daybreak Charger	no-effect
 Daybreak Combatants	no-effect
 Deadshot Minotaur	unmeasured
+Deceiver Exarch	no-effect
 Deep-Cavern Bat	duration
 Deepglow Skate	no-effect
+Defiant Ogre	no-effect
 Depthshaker Titan	no-effect
 Detention Chariot	duration
 Devout Lightcaster	unmeasured
@@ -105,6 +109,7 @@ Falcon's Wing Harness	source-attachment
 Famished Foragers	no-effect
 Fang Guardian	no-effect
 Fblthp, the Lost	differs
+Federation Probe	no-effect
 Felidar Guardian	no-effect
 Fervent Cathar	no-effect
 Fierce Empath	no-effect
@@ -125,7 +130,9 @@ Frost Lynx	no-effect
 Frost Trickster	no-effect
 Gale Swooper	no-effect
 Garruk's Uprising	unmeasured
+Giant-Sized Flying Ant	no-effect
 Gilt-Leaf's Embrace	no-effect
+Glamermite	no-effect
 Glaring Aegis	no-effect
 Glass Casket	duration
 Glint-Sleeve Siphoner	no-effect
@@ -249,6 +256,7 @@ Rampart Hunter	no-effect
 Ranger-Captain of Eos	no-effect
 Rank and File	no-effect
 Ravager's Mace	source-attachment
+Ravenous Sailback	no-effect
 Regal Force	differs
 Renet, Temporal Apprentice	no-effect
 Restoration Angel	no-effect
@@ -257,6 +265,8 @@ Rubblebelt Boar	no-effect
 Rustspore Ram	unmeasured
 Sage of Shaila's Claim	no-effect
 Sally Pride, Lioness Leader	differs
+Sandsteppe Outcast	no-effect
+Saurian Symbiote	no-effect
 Scavenged Blade	source-attachment
 Scorch Rider	no-effect
 Scourge Devil	no-effect
@@ -329,10 +339,13 @@ Thundermaw Hellkite	no-effect
 Tidebinder Mage	no-effect
 Tishana's Tidebinder	no-effect
 Tishana, Voice of Thunder	differs
+Tormentor Exarch	no-effect
 Toucan-Puffin	no-effect
 Touch the Spirit Realm	duration
 Toxic Scorpion	no-effect
 Trapped in the Screen	duration
+Trufflesnout	no-effect
+Trusty Retriever	no-effect
 Tuvok, Chief Tactical Officer	unmeasured
 Twisted Spider-Clone	no-effect
 U.S.S. Excelsior, Cutting Edge	unmeasured
@@ -372,6 +385,7 @@ Wispweaver Angel	no-effect
 Wood Elves	no-effect
 Yavimaya Iconoclast	no-effect
 Yeva's Forcemage	no-effect
+Yuriko, Hope from the Shadows	no-effect
 Zealous Conscripts	no-effect
 Zegana, Utopian Speaker	unmeasured
 Zog, Triceraton Castaway	no-effect

@@ -549,8 +549,7 @@ internal abstract partial record TriggerProgram
             {
                 if (waiting)
                     return firing.HeldTargetsForChange.Slots.Count == 0 ? TriggerCarry.Build : TriggerCarry.Unsupported;
-                if (mode is not { } announced || announced.Choice.Count != 1
-                    || (uint)announced.Choice[0] >= (uint)firing.ModeRequest!.Modes.Count)
+                if (mode is not { } announced || !firing.ModeChoiceFits(announced.Choice))
                     return TriggerCarry.Unsupported;
                 requests = firing.RequestsForMode(announced.Choice).Requests;
             }

@@ -56,7 +56,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         }
     }
 
-    private static string? SelfOfFrame(TriggeredAbilityDef frame) =>
+    internal static string? SelfOfFrame(TriggeredAbilityDef frame) =>
         TriggerProduct.WatchedOnly(frame.When) is { } row
             ? row.PrintedReference(frame.When) ?? frame.Effect.SelfWords
             : LegacySelf(frame);

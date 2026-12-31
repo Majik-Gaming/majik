@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "InquisitorExarch", "name": "Inquisitor Exarch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Phyrexian", "Cleric"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {"text": "You gain 2 life.", "targets": [], "effect": {"$type": "GainLife", "amount": 2}},
+          {
+            "text": "Target opponent loses 2 life.",
+            "targets": [{"description": "target opponent"}],
+            "effect": {"$type": "LoseLife", "who": "Target", "amount": 2}
+          }
+        ]
+      }
+    }]
+  }]}
+}

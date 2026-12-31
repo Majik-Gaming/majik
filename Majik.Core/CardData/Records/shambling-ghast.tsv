@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shambling Ghast	hash	7b9e91eafb1256b0	
+Shambling Ghast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie 1/1
+Shambling Ghast	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature dies%2C choose one — • Target creature an opponent controls gets -1/-1 until end of turn. • Create a Treasure token.)	When this creature dies, choose one — • Target creature an opponent controls gets -1/-1 until end of turn. • Create a Treasure token.

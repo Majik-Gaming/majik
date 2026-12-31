@@ -242,7 +242,7 @@ Deadbridge Shaman	1	target opponent	ThreeSeatPlayerDiscardTests.DyingDiscardsFro
 Deadeye Duelist	2	target opponent	ThreeSeatTargetedDamageActivationTests.OnlyTheTargetedOpponentIsDealtDamage	{1}, {T}: This creature deals 1 damage to target opponent.
 Deathcurse Ogre	1	each player	ThreeSeatLifeRecipientTests.DeathChangesEachPlayersLife	When this creature dies, each player loses 3 life.
 Debris Beetle	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this Vehicle enters, each opponent loses 3 life and you gain 3 life.
-Deceiver Exarch	2	an opponent	-	When this creature enters, choose one — • Untap target permanent you control. • Tap target permanent an opponent controls.
+Deceiver Exarch	2	an opponent	ModalTriggerThreeSeatTests.TheTapModeCanTargetEitherOpponentsPermanent	When this creature enters, choose one — • Untap target permanent you control. • Tap target permanent an opponent controls.
 Deception	1	target opponent	ThreeSeatPlayerDiscardTests.ASpellDiscardsFromTheNamedSeats	Target opponent discards two cards.
 Deep-Cavern Bat	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, look at target opponent's hand. You may exile a nonland card from it until this creature leaves the battlefield.
 Deep-Sea Serpent	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
@@ -314,6 +314,7 @@ Etched Familiar	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	
 Eternal Thirst	2	an opponent	AttachedGrantedDeathTriggerTests.TheThirdSeatsCreatureDyingCountsAndTheBearersControllersOwnDoesNot	Enchanted creature has lifelink and "Whenever a creature an opponent controls dies, put a +1/+1 counter on this creature."
 Ethereal Whiskergill	2	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Ethersworn Canonist	1	each player	ThreeSeatEachPlayerTests.EachPlayer_CastsOnlyOneSpellATurn	Each player who has cast a nonartifact spell this turn can't cast additional nonartifact spells.
+Etherwrought Page	1	each opponent	ModalTriggerThreeSeatTests.TheUpkeepModeTakesOneLifeFromBothOpponents	At the beginning of your upkeep, choose one — • You gain 2 life. • Surveil 1. • Each opponent loses 1 life.
 Evincar's Justice	2	each player	PaidSpellsThreeSeatTests.ThePaidSpellDamagesAllThreePlayers	Evincar's Justice deals 2 damage to each creature and each player.
 Exclusion Mage	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, return target creature an opponent controls to its owner's hand.
 Exhaustion	1	target opponent	ThreeSeatTargetOpponentTests.Exhaustion_HoldsOnlyTheChosenOpponent	Creatures and lands target opponent controls don't untap during their next untap step.
@@ -514,6 +515,7 @@ Infected Vermin	2	each player	ThreeSeatFixedGroupDamageTests.TheActivationHitsAl
 Infectious Horror	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 2 life.
 Inferno	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Inferno deals 6 damage to each creature and each player.
 Inferno Jet	1	target opponent	ThreeSeatDamageSpellTests.InfernoJet_DamagesTheTargetedOpponent	Inferno Jet deals 6 damage to target opponent or planeswalker.
+Inquisitor Exarch	1	target opponent	ModalTriggerThreeSeatTests.TheLifeLossModeCanTargetEitherOpponent	When this creature enters, choose one — • You gain 2 life. • Target opponent loses 2 life.
 Inquisitor Greyfax	3	an opponent	ThreeSeatJoinedTargetGames.ActivationCanTapEitherOpponentsCreature	Hunt for Heresy — {1}, {T}: Tap target creature an opponent controls. Investigate.
 Insight	1	an opponent	DrawAndCycleTriggerThreeSeatTests.EachOpponentsSpellOfTheColorDrawsOnce	Whenever an opponent casts a green spell, you draw a card.
 Inspired Sphinx	2	an opponent	ReleaseOpponentCountThreeSeatTests.TheSphinxDrawsForOpponentsStillInTheGame	When this creature enters, draw cards equal to the number of opponents you have.
@@ -867,6 +869,7 @@ Severance Priest	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACa
 Shadow in the Warp	2	an opponent	ThreeSeatBattlefieldSpellPriceTests.ShadowDamagesOnlyTheOpponentWhoCastsAndOnlyOnTheirFirstNoncreatureSpell	Whenever an opponent casts their first noncreature spell each turn, this enchantment deals 2 damage to that player.
 Shadowspear	2	an opponent	-	{1}: Permanents your opponents control lose hexproof and indestructible until end of turn.
 Shaman of the Pack	1	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this creature enters, target opponent loses life equal to the number of Elves you control.
+Shambling Ghast	1	an opponent	ModalTriggerThreeSeatTests.TheDeathTriggerCanShrinkASecondOpponentsCreature	When this creature dies, choose one — • Target creature an opponent controls gets -1/-1 until end of turn. • Create a Treasure token.
 Shambling Goblin	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.
 Shao Jun	2	each opponent	StaticClauseThreeSeatTests.RopeDartReachesBothOpponentsAfterTwoArtifactsTap	Rope Dart — Tap two untapped artifacts you control: Shao Jun deals 1 damage to each opponent.
 Sharpshooter Elf	3	an opponent	ObjectAmountThreeSeatTests.TheTriggerCanChooseAThirdSeatsCreature	When this creature enters, it deals damage equal to its power to target creature with flying an opponent controls.

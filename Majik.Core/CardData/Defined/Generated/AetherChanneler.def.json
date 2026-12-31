@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "AetherChanneler", "name": "Aether Channeler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Create a 1/1 white Bird creature token with flying.", "targets": [],
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+              "colors": ["White"], "subtypes": ["Bird"], "keywords": ["Flying"]
+            }
+          },
+          {
+            "text": "Return another target nonland permanent to its owner's hand.",
+            "targets": [{
+              "description": "another target nonland permanent",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+                "AnyObject"
+              ]}}
+            }],
+            "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}
+          },
+          {"text": "Draw a card.", "targets": [], "effect": {"$type": "Draw", "count": 1}}
+        ]
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yuriko, Hope from the Shadows	hash	e8f6f4e4ccd3de92	
+Yuriko, Hope from the Shadows	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Legendary Creature — Human Ninja 1/1
+Yuriko, Hope from the Shadows	1	family:flash(this)	Flash
+Yuriko, Hope from the Shadows	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;Yuriko;When Yuriko enters%2C choose one — • Target creature gets -X/-0 until end of turn%2C where X is the number of cards in your graveyard. • Surveil 2.)	When Yuriko enters, choose one — • Target creature gets -X/-0 until end of turn, where X is the number of cards in your graveyard. • Surveil 2.
