@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BoneSabres", "name": "Bone Sabres",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Equipped"}
+        },
+        "effect": {"$type": "PutCounters", "who": "TriggeringPermanent",
+          "counter": {"name": "+1/+1"},
+          "count": 4
+        }
+      },
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

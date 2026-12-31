@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "ByrkeLongEarOfTheLaw", "name": "Byrke, Long Ear of the Law",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{W}", "types": ["Creature"], "subtypes": ["Rabbit", "Soldier"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "up to two target creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0, "max": 2
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithCounters", "kind": {"name": "+1/+1"}}
+        ]}},
+        "effect": {"$type": "DoubleCounters", "who": "TriggeringPermanent", "counter": {"name": "+1/+1"}}
+      }
+    ]
+  }]}
+}

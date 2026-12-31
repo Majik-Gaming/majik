@@ -19,7 +19,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private static readonly IAbilitySourceWriter[] EarlierWriters =
         [new ArtifactSacrificeDrawFamily(), new SacrificeSourceFixedDrawFamily(), new SourceCounterDrawFamily(),
             new CommanderIdentityLifeDrawFamily(), new RegenerateSelfFamily(), new CombatRestrictionThisTurnFamily(),
-            new ActivatedFlyingSweepFamily(), new LookAndTakeActivationFamily()];
+            new ActivatedFlyingSweepFamily(), new LookAndTakeActivationFamily(), new TreasureExileActivationFamily()];
 
     private static readonly Lazy<SimpleActivationFamily> SharedReader = new(() => new());
 
@@ -70,7 +70,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
             || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost) || ActivationCostRows.Placement.Accepts(cost)
             || ActivationCostRows.Life.Accepts(cost) || PaysTokenBatchX(cost)
-            || ActivationCostRows.ExileSelf.Accepts(cost);
+            || ActivationCostRows.ExileSelf.Accepts(cost) || ActivationCostRows.Blight.Accepts(cost);
 
     private protected override bool AcceptsCondition(ConditionDef condition) => true;
 
@@ -115,9 +115,10 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             : sweepsByX) return false;
         if (row.Partition == SimpleInstructionRows.NextCastCopy)
             return frame.Timing == TimingDef.AnyTime && frame.CostsLess is null
-                && frame.Costs.All(cost => cost is CostDef.Mana or CostDef.TapSelf or CostDef.RemoveCounters)
+                && frame.Costs.All(cost => cost is CostDef.Mana or CostDef.TapSelf or CostDef.RemoveCounters
+                    || ActivationCostRows.Blight.Accepts(cost))
                 && frame.Costs.Select(cost => cost.GetType()).Distinct().Count() == frame.Costs.Count;
-        if (!frame.Costs.Any(cost => cost is CostDef.PutCounters)) return true;
+        if (!frame.Costs.Any(cost => cost is CostDef.PutCounters { Blights: false })) return true;
 
         // CR 602.2b. Only the proved combinations of {T}, optional fixed mana and one placement.
         return row.Partition is SimpleInstructionRows.Draw or SimpleInstructionRows.Scry
@@ -135,7 +136,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             return null;
         if (frame.Effect is EffectDef.WhereX { Amount: QuantityDef.SacrificedPower }
             && !ObjectAmountCosts.PaysOneCreature(frame.Costs)) return null;
-        if (frame.CostsLess is not null || frame.Costs.Any(cost => cost is CostDef.PutCounters || PaysTokenBatchX(cost)))
+        if (frame.CostsLess is not null || frame.Costs.Any(cost => cost is CostDef.PutCounters { Blights: false } || PaysTokenBatchX(cost)))
             return null;
 
         // A required self-sacrifice removes the original incarnation; a choice of sacrifice does not.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curse of Predation	hash	dd230f91a7f1ab92	
+Curse of Predation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura Curse
+Curse of Predation	1	WatchedAttackCohortInAGameTests.CursesCanEnchantAnOpponentAndKeepTheirDifferentRecipients, family:enchant-creature(player)	Enchant player
+Curse of Predation	2	family:triggered(watched-event;Whenever a creature attacks enchanted player^ put a +1/+1 counter on it.)	Whenever a creature attacks enchanted player, put a +1/+1 counter on it.

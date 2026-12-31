@@ -34,7 +34,7 @@ public sealed class ZonePermissionsAndSearchesInAGameTests
         var cards = Enumerable.Range(0, librarySize).Select(i =>
             game.Place(game.Alice, i == 0 ? "Grizzly Bears" : "Forest", ZoneType.Library)).ToArray();
         var chosen = cards.LastOrDefault();
-        if (chosen is not null) game.Script(game.Alice).QueueLibraryPick(options => options.Single(card => card == chosen));
+        if (chosen is not null) game.Script(game.Alice).QueueFromRevealed((_, options) => options.Single(card => card == chosen));
         source.GetEffectivePower().Should().Be(1);
         source.GetEffectiveToughness().Should().Be(3);
 
@@ -69,7 +69,11 @@ public sealed class ZonePermissionsAndSearchesInAGameTests
         var redirected = game.Place(game.Alice, "Forest", ZoneType.Library);
         var eligible = game.Place(game.Alice, "Mountain", ZoneType.Library);
         game.Services.Replacements.Register(new KeepOutOfExile(redirected));
-        game.Script(game.Alice).QueueLibraryPick(options => options.Should().ContainSingle().Which);
+        game.Script(game.Alice).QueueFromRevealed((shown, options) =>
+        {
+            shown.Should().ContainSingle().Which.Should().BeSameAs(eligible);
+            return options.Should().ContainSingle().Which;
+        });
 
         (await game.ActivateAsync(game.Alice, source.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
         await game.ResolveAsync();

@@ -1,0 +1,2 @@
+Majik.Core/CardText/Families/StaticClause.Transform.cs	Majik.Core.Api.Tests	class	Families.StaticTransformInAGameTests	-	Read linked attachment clauses whole and verify type and ability timestamps in play
+Majik.Core/Players/Agents/StaticTransformPolicy.cs	Majik.Core.Api.Tests	class	Families.StaticBearerInAGameTests	-	Both bots value the public change in each prospective bearer

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SaheelisSilverwing", "name": "Saheeli's Silverwing",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Drake"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReorderLibraryTop", "count": 1, "leaveOrder": true,
+          "owner": {"$type": "Target", "slot": 0}
+        },
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

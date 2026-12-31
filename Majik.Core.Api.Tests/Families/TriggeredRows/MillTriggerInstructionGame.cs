@@ -16,7 +16,7 @@ internal sealed class MillTriggerInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         words == EventCount ? at.NoCombatDamageAmount(head) ?? at.NoNamedPlayer(head)
         : words.StartsWith("that player ", StringComparison.Ordinal) ? at.NoNamedPlayer(head)
-        : words.StartsWith("defending player ", StringComparison.Ordinal) && at is not (SelfAttackEventGame or AttachedAttackEventGame)
+        : words.StartsWith("defending player ", StringComparison.Ordinal) && at is not (SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame)
             ? "CR 508.5: this event does not identify a defending player." : null;
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
@@ -30,7 +30,9 @@ internal sealed class MillTriggerInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words) =>
         words == EventCount ? WatchCount(game, you, source, head)
-            : MillInstructionGame.Read(words)!.Watch(game, you, MillInstructionGame.EventRecipient(game, you, head));
+            : MillInstructionGame.Read(words)!.Watch(game, you,
+                at is ObjectAttackEventGame && words.StartsWith("defending player ", StringComparison.Ordinal)
+                    ? ObjectAttackEventGame.Defends(game, you, head) : MillInstructionGame.EventRecipient(game, you, head));
 
     private static Action<int> WatchCount(TestGame game, Player you, Permanent source, string head)
     {

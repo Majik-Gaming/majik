@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "CachedDefenses", "name": "Cached Defenses",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "KeywordAction", "action": "Bolster", "amount": 3}}
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Caltrops", "name": "Caltrops",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "whose": "APlayer"
+      },
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "TriggeringPermanent", "printedReference": "it"},
+        "printedSource": "this artifact"
+      }
+    }]
+  }]}
+}

@@ -202,6 +202,48 @@ public sealed class FaceFrameGameTests
         card.Zone.Should().Be(ZoneType.Library);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APlayInOneForkLeavesTheOtherGrantAndBothClocksIntact(bool nextEndStep)
+    {
+        using var game = new TestGame(alice: new(Deck: ["Forest", "Mountain", "Island"]));
+        var you = game.Alice;
+        var library = you.Zones.Library.CardsView.Cast<Card>().ToArray();
+        var expiry = nextEndStep ? ExilePlayExpiry.UntilYourNextEndStep : ExilePlayExpiry.EndOfYourNextTurn;
+        var definition = CardDefinition.Artifact("Exile fixture", "{0}")
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.ExileTopForPlay(2) { Expiry = expiry }));
+        game.SetTurn(you, StepStateType.End);
+        game.Enter(you, (Permanent)DefinitionBuild.Build(definition, you));
+        await game.ResolveAsync();
+
+        using var fork = new GameCopy(game);
+        fork.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ => new PriorityAction.PlayLand(fork.Of(library[0])));
+
+        var liveClock = Watch(game.Services.EventBus, library[1]);
+        var copiedClock = Watch(fork.Services.EventBus, fork.Of(library[1]));
+        await fork.RunTurnAsync(you, turn: 3);
+        library[0].Zone.Should().Be(ZoneType.Exile);
+        library[0].RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(you);
+        await game.RunTurnAsync(you, turn: 3);
+        var expected = new[] { true, !nextEndStep, false };
+        liveClock.Should().Equal(expected);
+        copiedClock.Should().Equal(expected);
+        library[0].RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
+        fork.Of(library[0]).Zone.Should().Be(ZoneType.Battlefield);
+
+        static List<bool> Watch(IEventBus bus, Card card)
+        {
+            var states = new List<bool>();
+            bus.Subscribe<StepStartedEvent>(step =>
+            {
+                if (step.StepType is StepStateType.PreCombatMain or StepStateType.End or StepStateType.Cleanup)
+                    states.Add(card.RuntimeExileLandPlayAllowedPlayer is not null);
+            });
+            return states;
+        }
+    }
+
     /// <summary>CR 107.3a: a fork made while the spell waits keeps the announced X; a fork made after it resolved keeps
     /// its own permissions and ends them itself (CR 514.2).</summary>
     [Fact]

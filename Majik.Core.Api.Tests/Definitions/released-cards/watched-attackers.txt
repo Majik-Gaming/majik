@@ -1,0 +1,61 @@
+# Permanents that watch individual creatures attack now act on each declared attacker.
+Armory of Iroas
+Barbed Foliage
+Blood Reckoning
+Bone Sabres
+Briar Patch
+Byrke, Long Ear of the Law
+Calculating Lich
+Caltrops
+Campaign of Vengeance
+Captain America's Shield
+Caught in the Brights
+Cavalcade of Calamity
+Circle of Flame
+Clockwork Droid
+Curse of Predation
+Curse of the Forsaken
+Dreadhorde Invasion
+Extra Arms
+Gahiji, Honored One
+Genestealer Locus
+Gleam of Battle
+Glory Bearers
+Gravity Well
+Heart-Piercer Bow
+Hellrider
+Hissing Miasma
+Isperia, Supreme Judge
+Keleth, Sunmane Familiar
+Kragma Warcaller
+Leeching Sliver
+Linden, the Steadfast Queen
+MacCready, Lamplight Mayor
+Marchesa's Decree
+Master Symmetrist
+Miriam, Herd Whisperer
+Ognis, the Dragon's Lash
+Ojutai, Soul of Winter
+Parasitic Impetus
+Psychic Impetus
+Raid Bombardment
+Raking Canopy
+Revenge of Ravens
+Reyav, Master Smith
+Riddlekeeper
+Righteous Cause
+Sanctum Seeker
+Search the Premises
+Skyboon Evangelist
+Slaughter Singer
+Slumbering Dragon
+Spiked Ripsaw
+Spiritual Asylum
+Stonebrow, Krosan Hero
+Stonehoof Chieftain
+Tenured Inkcaster
+Thantis, the Warweaver
+Thunder Lasso
+Thunderous Might
+Titans' Vanguard
+Windreader Sphinx

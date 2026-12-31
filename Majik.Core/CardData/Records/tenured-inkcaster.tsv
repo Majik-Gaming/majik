@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tenured Inkcaster	hash	5f892fbdae76a3ce	
+Tenured Inkcaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Vampire Warlock 2/2
+Tenured Inkcaster	1	WatchedAttackCohortInAGameTests.EntryEffectsLeaveTheMonarchAndTheChosenCreatureInPlace, family:put-counters-on-target(enters;+1/+1;1;target creature)	When this creature enters, put a +1/+1 counter on target creature.
+Tenured Inkcaster	2	family:triggered(watched-event;Whenever a creature you control with a +1/+1 counter on it attacks^ each opponent loses 1 life and you gain 1 life.)	Whenever a creature you control with a +1/+1 counter on it attacks, each opponent loses 1 life and you gain 1 life.

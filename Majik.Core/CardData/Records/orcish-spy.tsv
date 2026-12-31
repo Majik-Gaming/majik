@@ -1,0 +1,4 @@
+card	line	proved by	text
+Orcish Spy	hash	814320eaf507b0cf	
+Orcish Spy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Orc Rogue 1/1
+Orcish Spy	1	family:simple-activation(reorder-library-top;{T}: Look at the top three cards of target player's library.)	{T}: Look at the top three cards of target player's library.

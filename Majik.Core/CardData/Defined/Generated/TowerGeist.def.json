@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TowerGeist", "name": "Tower Geist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAssignments", "count": 2, "keep": 1, "remainder": "ToGraveyard",
+          "wording": "Other"
+        }
+      }
+    ]
+  }]}
+}

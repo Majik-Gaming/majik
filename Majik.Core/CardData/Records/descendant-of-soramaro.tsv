@@ -1,0 +1,4 @@
+card	line	proved by	text
+Descendant of Soramaro	hash	7e1322581a022ac0	
+Descendant of Soramaro	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Wizard 2/3
+Descendant of Soramaro	1	family:simple-activation(reorder-library-top;{1}{U}: Look at the top X cards of your library%2C where X is the number of cards in your hand%2C then put them back in any order.)	{1}{U}: Look at the top X cards of your library, where X is the number of cards in your hand, then put them back in any order.

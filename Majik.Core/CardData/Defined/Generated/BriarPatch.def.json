@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "BriarPatch", "name": "Briar Patch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "whose": "APlayer", "against": "You"
+      },
+      "effect": {"$type": "ModifyPt", "who": "TriggeringPermanent", "power": -1,
+        "toughness": {"$type": "Negated", "inner": 0},
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

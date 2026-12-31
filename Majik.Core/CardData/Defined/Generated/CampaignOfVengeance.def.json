@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CampaignOfVengeance", "name": "Campaign of Vengeance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks", "what": {"$type": "HasCardType", "type": "Creature"}},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "DefendingPlayer", "amount": 1}},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

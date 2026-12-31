@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fomori Vault	hash	58fc0f7d0acfa7f4	
+Fomori Vault	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Fomori Vault	1	family:tap-for-mana(C)	{T}: Add {C}.
+Fomori Vault	2	family:simple-activation(look-assignments;{3}%2C {T}%2C Discard a card: Look at the top X cards of your library%2C where X is the number of artifacts you control. Put one of those cards into your hand and the rest on the bottom of your library in a random order.)	{3}, {T}, Discard a card: Look at the top X cards of your library, where X is the number of artifacts you control. Put one of those cards into your hand and the rest on the bottom of your library in a random order.

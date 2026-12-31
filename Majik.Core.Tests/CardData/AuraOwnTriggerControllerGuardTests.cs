@@ -39,6 +39,11 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // plays the generated triggers under the Aura's new controller.
         ["Coercive Impetus"] = "the Aura's controller",
         ["Shiny Impetus"] = "the Aura's controller",
+        // WatchedAttachmentAttackInAGameTests separates the Aura's controller from the attacking creature's.
+        ["Extra Arms"] = "the attacking creature deals damage to the target chosen by the Aura's controller",
+        ["Parasitic Impetus"] = "the attacking creature's controller loses life and the Aura's controller gains it",
+        ["Psychic Impetus"] = "the Aura's controller",
+        ["Thunderous Might"] = "the attacker, using the Aura controller's devotion to red",
         // AttackedPlayerRewardsInAGameTests copies firings and changes control before they resolve.
         ["Curse of Disturbance"] = "the Aura's controller, then their opponents still attacking the enchanted player",
         ["Curse of Opulence"] = "the Aura's controller, then their opponents still attacking the enchanted player",

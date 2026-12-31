@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grounded	hash	27c1eb606c1e9ed3	
+Grounded	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Grounded	1	family:enchant-creature(creature)	Enchant creature
+Grounded	2	family:attached-layer-transformation(Enchanted creature loses flying.)	Enchanted creature loses flying.

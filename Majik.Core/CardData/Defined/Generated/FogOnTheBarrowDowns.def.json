@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "FogOnTheBarrowDowns", "name": "Fog on the Barrow-Downs",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "changes": ["CantAttack", "CantBlock"],
+        "characteristics": [
+          {"$type": "Type", "change": {"$type": "RemoveTypes", "types": [], "supertypes": [],
+            "allCreatureTypes": true
+          }},
+          {"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Spirit"],
+            "supertypes": []
+          }}
+        ]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sinister Gnarlbark	hash	36b44dc107b36113	
+Sinister Gnarlbark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Treefolk Warlock 0/4
+Sinister Gnarlbark	1	family:triggered(watched-event;At the beginning of your end step^ draw a card and blight 1.)	At the beginning of your end step, draw a card and blight 1.

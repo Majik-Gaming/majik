@@ -73,7 +73,7 @@ internal static partial class SacrificePriceFixture
             // A synthetic source can keep the printed self reference or name its fixture.
             // The event above proves which source was actually paid.
             var wording = price == "~" ? ": sacrifice " : $": sacrifice {price} ";
-            Assert.Contains(wording, question.Offer!.Question, StringComparison.Ordinal);
+            Assert.Contains(wording, question.Offer!.Question.Replace("?", " ", StringComparison.Ordinal), StringComparison.Ordinal);
         });
     }
 

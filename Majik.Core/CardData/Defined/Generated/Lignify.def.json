@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Lignify", "name": "Lignify",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment", "Kindred"], "subtypes": ["Treefolk", "Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Type", "change": {"$type": "RemoveTypes", "types": [], "supertypes": [],
+            "allCreatureTypes": true
+          }},
+          {"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Treefolk"],
+            "supertypes": []
+          }},
+          {"$type": "Abilities", "change": "RemoveAllAbilities"},
+          {"$type": "PtSet", "formula": {"power": 0, "toughness": 4}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

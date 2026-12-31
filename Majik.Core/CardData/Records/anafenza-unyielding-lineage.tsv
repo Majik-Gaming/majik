@@ -1,0 +1,6 @@
+card	line	proved by	text
+Anafenza, Unyielding Lineage	hash	8b08c1ea0359360d	
+Anafenza, Unyielding Lineage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Spirit Soldier 2/2
+Anafenza, Unyielding Lineage	1	family:flash(this)	Flash
+Anafenza, Unyielding Lineage	2	family:combat-keyword(first strike)	First strike
+Anafenza, Unyielding Lineage	3	family:triggered(watched-event;Whenever another nontoken creature you control dies^ ~ endures 2.)	Whenever another nontoken creature you control dies, Anafenza endures 2.

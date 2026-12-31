@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "DragonlordOjutai", "name": "Dragonlord Ojutai",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{U}", "types": ["Creature"], "subtypes": ["Elder", "Dragon"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": "IsTappedNow"}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Hexproof"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Dragonlord Ojutai"},
+        "effect": {"$type": "LookAssignments", "count": 3, "keep": 1, "remainder": "ChosenBottom"}
+      }
+    ]
+  }]}
+}

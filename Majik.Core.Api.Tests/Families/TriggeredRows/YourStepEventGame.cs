@@ -23,7 +23,8 @@ internal sealed class YourStepEventGame : TriggerEventGame
         return AtStep(game, you, step, watch);
     }
 
-    internal static async Task AtStep(TestGame game, Player you, StepStateType step, Func<Action<int>> watch)
+    internal static async Task AtStep(TestGame game, Player you, StepStateType step, Func<Action<int>> watch,
+        Action? beforeOwnStep = null)
     {
         game.SetTurn(game.Players.Last(seat => seat != you));
         await game.BeginStepAsync(step);
@@ -31,6 +32,7 @@ internal sealed class YourStepEventGame : TriggerEventGame
         Assert.Equal(0, game.Services.Triggers.PendingCount);
 
         game.SetTurn(you);
+        beforeOwnStep?.Invoke();
         Action<int>? happened = null;
         var looked = false;
         game.Script(you).QueuePriorityAt(step, _ =>

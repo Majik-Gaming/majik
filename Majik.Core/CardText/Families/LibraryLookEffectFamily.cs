@@ -28,7 +28,8 @@ public sealed class LibraryLookEffectFamily : INodeFamily<EffectDef.LibraryLook>
     public EffectDef.LibraryLook? Read(Phrase phrase, IGrammar grammar)
     {
         if (!phrase.AsStep) return null;
-        var text = phrase.Text;
+        var saysYou = phrase.Text.StartsWith("you ", StringComparison.Ordinal);
+        var text = saysYou ? phrase.Text["you ".Length..] : phrase.Text;
         var (operation, at) = text.StartsWith(Scry, StringComparison.Ordinal) ? (LibraryOperation.Scry, Scry.Length)
             : text.StartsWith(Surveil, StringComparison.Ordinal) ? (LibraryOperation.Surveil, Surveil.Length)
             : (LibraryOperation.Draw, 0);
@@ -36,7 +37,7 @@ public sealed class LibraryLookEffectFamily : INodeFamily<EffectDef.LibraryLook>
         if (at == 0 || !int.TryParse(text.AsSpan(at), NumberStyles.None, CultureInfo.InvariantCulture, out var count)
             || count < 1 || count > MostOf(operation)) return null;
         return grammar.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = text[at..] }) is { } amount
-            ? new EffectDef.LibraryLook(operation, amount)
+            ? new EffectDef.LibraryLook(operation, amount) { SaysYou = saysYou }
             : null;
     }
 
@@ -44,5 +45,5 @@ public sealed class LibraryLookEffectFamily : INodeFamily<EffectDef.LibraryLook>
         operation == LibraryOperation.Scry ? KeywordActionFamilies.Scry : KeywordActionFamilies.Surveil).MaxAmount;
 
     public string Render(EffectDef.LibraryLook node, IRenderer renderer) =>
-        (node.Operation == LibraryOperation.Scry ? Scry : Surveil) + renderer.Render(NodeKind.Quantity, node.Count);
+        (node.SaysYou ? "you " : "") + (node.Operation == LibraryOperation.Scry ? Scry : Surveil) + renderer.Render(NodeKind.Quantity, node.Count);
 }

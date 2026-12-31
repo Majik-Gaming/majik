@@ -55,7 +55,8 @@ public sealed class KeywordActionFamilyGuardTests(ITestOutputHelper output)
     [Fact]
     public void EveryKeywordActionOfTheItem_IsAFamily_OrListedAsMissing()
     {
-        var listed = F.All.Select(f => f.ScryfallKeyword).Concat(F.NotImplemented.Keys).Concat(F.NoSharedAction.Keys).ToList();
+        var listed = F.All.Select(f => f.ScryfallKeyword).Concat(F.NotImplemented.Keys).Concat(F.NoSharedAction.Keys)
+            .Concat(F.SharedInstructions).ToList();
         listed.Should().OnlyHaveUniqueItems().And.BeEquivalentTo(
             "Scry", "Surveil", "Mill", "Fight", "Proliferate", "Explore", "Connive", "Amass", "Investigate",
             "Discover", "Populate", "Bolster", "Adapt", "Exert");

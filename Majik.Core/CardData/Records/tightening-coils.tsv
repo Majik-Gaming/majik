@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tightening Coils	hash	f10eea39cb0fd4ee	
+Tightening Coils	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Tightening Coils	1	family:enchant-creature(creature)	Enchant creature
+Tightening Coils	2	family:attached-layer-transformation(Enchanted creature gets -6/-0 and loses flying.)	Enchanted creature gets -6/-0 and loses flying.

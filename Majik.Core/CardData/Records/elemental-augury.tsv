@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elemental Augury	hash	751f73a11b5381a3	
+Elemental Augury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B}{R} Enchantment
+Elemental Augury	1	family:simple-activation(reorder-library-top;{3}: Look at the top three cards of target player's library%2C then put them back in any order.)	{3}: Look at the top three cards of target player's library, then put them back in any order.

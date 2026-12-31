@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunderous Might	hash	421da4a9dfd1f4d7	
+Thunderous Might	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Thunderous Might	1	family:enchant-creature(creature)	Enchant creature
+Thunderous Might	2	family:triggered(watched-event;Whenever enchanted creature attacks^ it gets +X/+0 until end of turn^ where X is your devotion to red.)	Whenever enchanted creature attacks, it gets +X/+0 until end of turn, where X is your devotion to red.

@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "DreadhordeInvasion", "name": "Dreadhorde Invasion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}},
+          {
+            "effect": {"$type": "KeywordAction",
+              "action": {"$type": "Amass", "subtype": "Zombie"},
+              "amount": 1
+            },
+            "join": "And"
+          }
+        ]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Zombie"},
+          "IsAToken",
+          {"$type": "PowerCompared", "value": 6, "atLeast": true}
+        ]}},
+        "effect": {"$type": "GrantKeywords", "who": "TriggeringPermanent",
+          "keywords": [{"name": "Lifelink"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

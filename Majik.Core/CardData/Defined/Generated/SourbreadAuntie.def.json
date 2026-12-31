@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SourbreadAuntie", "name": "Sourbread Auntie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "PutCounters",
+          "counter": {"name": "-1/-1"},
+          "count": 2, "recipient": "ControlledCreature", "printedReference": ""
+        },
+        "then": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+          "colors": ["Black", "Red"], "subtypes": ["Goblin"], "keywords": []
+        }
+      }
+    }]
+  }]}
+}

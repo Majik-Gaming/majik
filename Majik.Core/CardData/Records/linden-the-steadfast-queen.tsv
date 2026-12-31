@@ -1,0 +1,5 @@
+card	line	proved by	text
+Linden, the Steadfast Queen	hash	02908d21338a3ccd	
+Linden, the Steadfast Queen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W}{W} Legendary Creature — Human Noble 3/3
+Linden, the Steadfast Queen	1	family:combat-keyword(vigilance)	Vigilance
+Linden, the Steadfast Queen	2	family:triggered(watched-event;Whenever a white creature you control attacks^ you gain 1 life.)	Whenever a white creature you control attacks, you gain 1 life.

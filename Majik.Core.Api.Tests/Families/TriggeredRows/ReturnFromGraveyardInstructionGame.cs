@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -48,15 +50,22 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         if (words == ReturnIt) return;
-        var bounded = words.Contains("mana value 3 or less", StringComparison.Ordinal);
+        var ceiling = Regex.Match(words, @" with mana value (?:(?<number>[0-9]+) or less|less than or equal to (?:~|this creature)'s power) ");
+        var bounded = ceiling.Success;
+        var maximum = ceiling.Groups["number"].Success
+            ? int.Parse(ceiling.Groups["number"].ValueSpan, CultureInfo.InvariantCulture)
+            : bounded ? source.GetEffectivePower() : 3;
         var noun = words.Split("target ", 2, StringSplitOptions.None)[1].Split(" card", 2, StringSplitOptions.None)[0];
-        var cheap = Enumerable.Range(0, Spares).Select(_ => Candidate(you, "", noun)).ToArray();
-        var dear = Candidate(you, "{4}", noun);
+        var cheap = Enumerable.Range(0, Spares).Select(i =>
+            Candidate(you, bounded && i == Spares - 1 ? Mana(maximum) : "", noun)).ToArray();
+        var dear = Candidate(you, Mana(maximum + 1), noun);
         var foe = game.Players.First(seat => seat != you);
         Card[] others = [Candidate(foe, "", noun), Candidate(you, "", noun == "creature" ? "artifact" : "creature"),
             .. bounded ? [dear] : Array.Empty<Card>()];
         var scene = new Scene(bounded ? cheap : [.. cheap, dear], others, []);
         _scenes[game] = scene;
+
+        static string Mana(int value) => "{" + value.ToString(CultureInfo.InvariantCulture) + "}";
 
         Card Candidate(Player owner, string cost, string kind) => (Card)game.Place(owner,
             DefinitionBuild.Build((kind switch

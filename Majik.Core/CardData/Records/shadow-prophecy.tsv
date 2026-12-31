@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shadow Prophecy	hash	b6bbb5819d4945db	
+Shadow Prophecy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Shadow Prophecy	1	family:ordered-steps-spell(domain — Look at the top X cards of your library; where X is the number of basic land types among lands you control. Put up to two of them into your hand and the rest into your graveyard. You lose 2 life)	Domain — Look at the top X cards of your library, where X is the number of basic land types among lands you control. Put up to two of them into your hand and the rest into your graveyard. You lose 2 life.

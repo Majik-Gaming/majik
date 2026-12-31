@@ -11,6 +11,7 @@ namespace Majik.Core.Combat;
 /// <summary>Projects mandatory per-attacker turn changes from public battlefield information.</summary>
 public sealed class AttackerPumpForecast
 {
+    private readonly List<(TriggerDef.ObjectAttacks When, Permanent Source, int Power, int Toughness)>? _qualified;
     private readonly int _counted;
     private readonly int _power;
     private readonly int _toughness;
@@ -20,8 +21,10 @@ public sealed class AttackerPumpForecast
     private readonly Dictionary<Permanent, IReadOnlySet<CardSubtype>> _types = [];
 
     private AttackerPumpForecast(int counted, int power, int toughness,
-        List<(TriggerDef When, Permanent Source, int Count)>? counters, Player controller, StaticCombatPolicy? statics)
+        List<(TriggerDef When, Permanent Source, int Count)>? counters, Player controller, StaticCombatPolicy? statics,
+        List<(TriggerDef.ObjectAttacks When, Permanent Source, int Power, int Toughness)>? qualified = null)
     {
+        _qualified = qualified;
         _counted = counted;
         _power = power;
         _toughness = toughness;
@@ -36,6 +39,7 @@ public sealed class AttackerPumpForecast
         var power = 0;
         var toughness = 0;
         List<(TriggerDef When, Permanent Source, int Count)>? placed = null;
+        List<(TriggerDef.ObjectAttacks When, Permanent Source, int Power, int Toughness)>? qualified = null;
         // The registered combat triggers, not the board: a game without one of these pays for an empty list.
         var statics = StaticCombatPolicy.For(controller, forecastAttack: true);
         if (controller.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers)
@@ -44,7 +48,7 @@ public sealed class AttackerPumpForecast
         {
             var trigger = triggers[i];
             if (trigger.Definition is not { } frame) continue;
-            var pump = AttackerPump.Of(frame);
+            var pump = AttackerPump.Projected(frame);
             var counters = pump is null ? AttackerCounters.Of(frame) : 0;
             if ((pump is null && counters == 0)
                 || trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
@@ -54,12 +58,18 @@ public sealed class AttackerPumpForecast
                 (placed ??= []).Add((frame.When, source, counters));
                 continue;
             }
+            if (!AttackerPump.Watches(frame.When) && frame.When is TriggerDef.ObjectAttacks watch)
+            {
+                (qualified ??= []).Add((watch, source, pump.Power.Printed.GetValueOrDefault(),
+                    pump.Toughness.Printed.GetValueOrDefault()));
+                continue;
+            }
             if (pump.Power is QuantityDef.OtherAttackingCreaturesSharingType) counted++;
             else power += pump.Power.Printed.GetValueOrDefault();
             toughness += pump.Toughness.Printed.GetValueOrDefault();
         }
-        return counted == 0 && power == 0 && toughness == 0 && placed is null && statics is null
-            ? null : new(counted, power, toughness, placed, controller, statics);
+        return counted == 0 && power == 0 && toughness == 0 && placed is null && statics is null && qualified is null
+            ? null : new(counted, power, toughness, placed, controller, statics, qualified);
     }
 
     public Dictionary<Permanent, (int Damage, int Toughness)> Project(IReadOnlyList<Permanent> attackers) =>
@@ -77,6 +87,14 @@ public sealed class AttackerPumpForecast
                 foreach (var (when, source, count) in _counters)
                     if (AttackerCounters.Reaches(when, attacker, source, _controller)) counters += count;
             var power = _power + counters;
+            var addedToughness = _toughness + counters;
+            if (_qualified is not null)
+                foreach (var (when, source, boost, protection) in _qualified)
+                    if (when.Subject.Matches(attacker, source, _controller, atDeclaration: true))
+                    {
+                        power += boost;
+                        addedToughness += protection;
+                    }
             if (_counted != 0)
             {
                 var types = TypesOf(attacker);
@@ -85,7 +103,7 @@ public sealed class AttackerPumpForecast
                         power += _counted;
             }
             var delta = combat?.SizeDelta(attacker) ?? default;
-            var toughness = attacker.GetEffectiveToughness() + _toughness + counters + delta.Toughness;
+            var toughness = attacker.GetEffectiveToughness() + addedToughness + delta.Toughness;
             var damage = attacker.ActiveEffects?.AssignsByToughness(attacker) == true
                 ? toughness : attacker.GetEffectivePower() + power + delta.Power;
             stats.Add(attacker, (Math.Max(0, damage), toughness));

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TighteningCoils", "name": "Tightening Coils",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Abilities", "change": {"$type": "RemoveKeywordAbility", "keyword": "Flying"}},
+          {"$type": "PtModify", "delta": {"power": -6, "toughness": 0}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

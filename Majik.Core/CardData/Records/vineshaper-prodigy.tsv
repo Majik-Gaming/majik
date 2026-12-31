@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vineshaper Prodigy	hash	1e948fb2aacf26fe	
+Vineshaper Prodigy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Druid 2/2
+Vineshaper Prodigy	1	family:kicker-keyword({1}{U})	Kicker {1}{U}
+Vineshaper Prodigy	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.)	When this creature enters, if it was kicked, look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.

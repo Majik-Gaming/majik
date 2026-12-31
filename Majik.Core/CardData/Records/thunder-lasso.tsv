@@ -1,0 +1,7 @@
+card	line	proved by	text
+Thunder Lasso	hash	7697627054e43847	
+Thunder Lasso	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact — Equipment
+Thunder Lasso	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Thunder Lasso	2	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Thunder Lasso	3	WatchedAttachmentAttackInAGameTests.OnlyCreaturesOfTheHostDefenderAreLegalTargets, family:triggered(watched-event;Whenever equipped creature attacks^ tap target creature defending player controls.)	Whenever equipped creature attacks, tap target creature defending player controls.
+Thunder Lasso	4	family:equip({2})	Equip {2}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wiccan, Young Avenger	hash	667c0bdad794497f	
+Wiccan, Young Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Mutant Warlock Hero 3/3
+Wiccan, Young Avenger	1	family:triggered(watched-event;Whenever you cast a noncreature spell^ exile the top card of your library. Until your next end step^ you may play that card.)	Whenever you cast a noncreature spell, exile the top card of your library. Until your next end step, you may play that card.

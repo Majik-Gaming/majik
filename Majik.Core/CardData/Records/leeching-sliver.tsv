@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leeching Sliver	hash	f6fd6d460eae3b67	
+Leeching Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Sliver 1/1
+Leeching Sliver	1	family:triggered(watched-event;Whenever a Sliver you control attacks^ defending player loses 1 life.)	Whenever a Sliver you control attacks, defending player loses 1 life.

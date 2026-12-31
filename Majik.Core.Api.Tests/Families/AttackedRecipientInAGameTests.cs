@@ -67,7 +67,7 @@ public sealed class AttackedRecipientInAGameTests
     [Theory]
     [InlineData("When this creature enters", Damage)]
     [InlineData("Whenever this creature becomes blocked", Damage)]
-    [InlineData("Whenever a creature you control attacks", "this creature deals 1 damage to the player or planeswalker it's attacking")]
+    [InlineData("Whenever another creature enters", "this creature deals 1 damage to the player or planeswalker it's attacking")]
     [InlineData(Head, Damage + " this turn")]
     [InlineData(Head, "it deals 1 damage to any target and deals 1 damage to the player or planeswalker it's attacking")]
     [InlineData(Head, "it deals 1 damage to the player, planeswalker, or battle it's attacking")]
@@ -379,7 +379,7 @@ public sealed class AttackedRecipientInAGameTests
         _ => new TestGame(carol: new(), dave: new()),
     };
 
-    private static async Task<Permanent> Battle(TestGame game, Player protector)
+    internal static async Task<Permanent> Battle(TestGame game, Player protector)
     {
         game.Script(game.Alice).QueueChoice(_ => [protector]);
         var battle = (Permanent)await game.EnterAsync(game.Alice, "Invasion of Gobakhan // Lightshield Array");
