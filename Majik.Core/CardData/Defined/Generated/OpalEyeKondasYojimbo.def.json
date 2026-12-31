@@ -13,7 +13,7 @@
           "damage": {"from": {"kind": "ChosenSource"}, "to": {"kind": "Any"}},
           "destination": {"kind": "Self"},
           "nextEvent": true,
-          "words": "The next time a source of your choice would deal damage this turn, that damage is dealt to Opal-Eye instead",
+          "wording": {"order": "Active"},
           "printedSelf": "Opal-Eye"
         }
       },

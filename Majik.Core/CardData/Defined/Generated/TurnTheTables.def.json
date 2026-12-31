@@ -7,7 +7,7 @@
         "damage": {"from": {"kind": "Any"}, "to": {"kind": "You"}, "kind": "Combat"},
         "destination": {"kind": "Target"},
         "nextEvent": false,
-        "words": "all combat damage that would be dealt to you this turn is dealt to target attacking creature instead"
+        "wording": {"order": "PassiveTurnLast"}
       },
       "targets": [{
         "description": "target attacking creature",

@@ -152,7 +152,8 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     }
 
     private protected override bool Says(SpellDef spell, string self, string words) =>
-        spell.Kicked is not null || base.Says(spell, self, RowOf(spell, out _) is { } row ? row.Canonical(words) : words);
+        spell.Kicked is not null || base.Says(spell, self, RowOf(spell, out _) is { } row ? row.Canonical(words)
+            : spell.Effect is EffectDef.RedirectDamage ? words.TrimEnd() : words);
 
     private protected override bool Writes(SpellDef spell, string cardName) =>
         // These clauses read back from the printed paragraphs. The spell record keeps the instructions, not the

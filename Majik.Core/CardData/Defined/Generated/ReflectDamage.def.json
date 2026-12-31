@@ -6,7 +6,7 @@
       "damage": {"from": {"kind": "ChosenSource"}, "to": {"kind": "Any"}},
       "destination": {"kind": "SourceController"},
       "nextEvent": true,
-      "words": "the next time a source of your choice would deal damage this turn, that damage is dealt to that source's controller instead"
+      "wording": {"order": "Active"}
     }}
   }]}
 }

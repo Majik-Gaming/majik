@@ -20,7 +20,7 @@
         },
         "destination": {"kind": "Self"},
         "nextEvent": false,
-        "words": "All combat damage that would be dealt to you by unblocked creatures this turn is dealt to this creature instead"
+        "wording": {"order": "PassiveTurnLast"}
       }
     }]
   }]}

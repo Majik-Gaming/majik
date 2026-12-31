@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 
@@ -85,6 +86,38 @@ internal static class StandingDamageForecast
         return bus.CombatDecision is { } forecast ? forecast.Arrives(dealer, recipient, assigned, attacker, blocker)
             : Arriving(bus, recipient, assigned, dealer, combat: true, new DamageProposal(attacker, blocker));
     }
+
+    internal static bool RemovesRedirectedDefender(Permanent attacker, object defender) =>
+        attacker.Controller is { Replacements: { } bus } you && bus.HasDamageRedirection()
+        && DamageFunnel.IntentFor(defender, attacker.CombatDamagePower(), attacker, combat: true) is { } hit
+        && bus.PreviewSingleDamage(hit, new DamageProposal(attacker, null)) is
+            { TargetCreature: { Controller: { } controller } sink } moved
+        && !ReferenceEquals(defender, sink) && ContextOpponents.AreOpposed(you, controller)
+        && IsLethal(moved, sink);
+
+    // CR 509.1, 510.1: if the only incoming hit lands harmlessly on another creature,
+    // retain a blocker that could neither trade nor prevent the loss of a permanent.
+    internal static BlockPlan SpareChumpBlock(GameContext game, IReadOnlyList<Permanent> attackers, BlockPlan plan)
+    {
+        if (attackers is not [var attacker] || plan.Blockers is not [{ Blocker: var blocker }]
+            || game.Self.Replacements is not { } bus || !bus.HasDamageRedirection() || bus.HasSpendableDamageReplacement()
+            || game.Combat?.DefenderOf(attacker) is not Player defender || defender != game.Self
+            || CombatAbilities.HasDoubleStrike(attacker) || CombatAbilities.HasDoubleStrike(blocker)
+            || CombatAbilities.HasLifelink(blocker)
+            || DamageFunnel.IntentFor(defender, attacker.CombatDamagePower(), attacker, combat: true) is not { } hit
+            || bus.PreviewSingleDamage(hit, new DamageProposal(attacker, null)) is not
+                { TargetCreature: { Controller: { } controller } sink } moved
+            || controller != defender || sink == blocker || IsLethal(moved, sink)) return plan;
+
+        var counter = BlockKeywordForecast.BlockerDamage(blocker, attacker);
+        if (counter > 0 && (CombatAbilities.HasDeathtouch(blocker)
+            || counter + attacker.MarkedDamage >= attacker.GetEffectiveToughness())) return plan;
+        return BlockPlan.None;
+    }
+
+    private static bool IsLethal(DamageIntent hit, Permanent creature) =>
+        !CombatAbilities.HasIndestructible(creature)
+        && (hit.Amount + creature.MarkedDamage >= creature.GetEffectiveToughness() || hit.SourceInfo?.Deathtouch == true);
 
     /// <summary>What reaches <paramref name="recipient"/> of the damage one creature assigns it in a projected combat.</summary>
     internal delegate (object? Target, int Amount) CombatPreview(Permanent dealer, object recipient, int assigned, Permanent attacker, Permanent? blocker);

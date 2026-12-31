@@ -112,7 +112,8 @@ internal static class DamageMatchPhrase
         if (text is null) return (DamageEndpoint.Any, default);
         if (redirect && !source)
         {
-            if (text is "this creature and/or you" or "you and/or this creature") return (new(DamageEndpointKind.YouAndSelf), default);
+            if (text is "this creature and/or you" or "you and/or this creature")
+                return (new(DamageEndpointKind.YouAndSelf), text.StartsWith("you ", StringComparison.Ordinal) ? DamageEndWords.YouFirst : default);
             if (text is "enchanted creature" or "equipped creature" or "an opponent"
                 || text is "you and other permanents you control" or "you and permanents you control" or "you and/or permanents you control")
                 return (text switch
@@ -121,7 +122,12 @@ internal static class DamageMatchPhrase
                     "enchanted creature" or "equipped creature" => new(DamageEndpointKind.Attached),
                     "you and other permanents you control" => new(DamageEndpointKind.YouAndFiltered, ObjectFilter.YouControl & ObjectFilter.Other),
                     _ => new(DamageEndpointKind.YouAndFiltered, ObjectFilter.YouControl),
-                }, default);
+                }, text switch
+                {
+                    "equipped creature" => DamageEndWords.Equipped,
+                    "you and/or permanents you control" => DamageEndWords.AndOr,
+                    _ => default,
+                });
         }
         if (redirect && source && text == "an instant or sorcery spell")
             return (new(DamageEndpointKind.Spell, ObjectFilter.Is(CardType.Instant) | ObjectFilter.Is(CardType.Sorcery)), default);
@@ -218,32 +224,53 @@ internal static class DamageMatchPhrase
 
     internal static string? Print(DamageMatch match, DamageWording words, IRenderer renderer)
     {
-        var to = PrintEnd(match.To, words.To, renderer);
+        var subject = PrintSubject(match, words, renderer);
+        return subject is null ? null : Prefix + subject;
+    }
+
+    internal static string? PrintSubject(DamageMatch match, DamageWording words, IRenderer renderer,
+        bool thisTurn = true, bool nextEvent = false, string? self = null)
+    {
+        var to = PrintEnd(match.To, words.To, renderer, self);
         var from = words.Order == DamageWordOrder.Exception && match.From.Filter is ObjectFilter.Not excluded
-            ? PrintGroup(excluded.A) : PrintEnd(match.From, words.From, renderer);
+            ? PrintGroup(excluded.A) : PrintEnd(match.From, words.From, renderer, self);
         if (to is null || from is null) return null;
-        var prefix = Prefix + DamageWords(match.Kind) + " ";
+        var damage = DamageWords(match.Kind);
+        var turn = thisTurn ? Turn : "";
+        var passive = damage + (nextEvent ? " would be dealt" : " " + Passive);
         var recipient = to.Length == 0 ? "" : To + to;
         var source = from.Length == 0 ? "" : From + from;
         if (match.EitherEnd) (recipient, source) = (Both + from, "");
         return words.Order switch
         {
-            DamageWordOrder.PassiveTurnFirst => prefix + Passive + Turn + recipient + source,
-            DamageWordOrder.PassiveTurnBeforeSource => prefix + Passive + recipient + Turn + source,
-            DamageWordOrder.PassiveTurnLast => prefix + Passive + recipient + source + Turn,
-            DamageWordOrder.Exception => prefix + Passive + Turn + Except + from,
-            DamageWordOrder.Active or DamageWordOrder.ActiveThat => prefix
-                + (words.Order == DamageWordOrder.ActiveThat ? That : "") + from + Active + recipient + Turn,
+            DamageWordOrder.PassiveTurnFirst => passive + turn + recipient + source,
+            DamageWordOrder.PassiveTurnBeforeSource => passive + recipient + turn + source,
+            DamageWordOrder.PassiveTurnLast => passive + recipient + source + turn,
+            DamageWordOrder.Exception when !nextEvent => passive + turn + Except + from,
+            DamageWordOrder.Active or DamageWordOrder.ActiveThat =>
+                (nextEvent ? "" : damage + " ") + (words.Order == DamageWordOrder.ActiveThat ? That : "")
+                + from + Active + (nextEvent ? " " + damage : "") + recipient + turn,
             _ => null,
         };
     }
 
-    private static string? PrintEnd(DamageEndpoint end, DamageEndWords form, IRenderer renderer) => end.Kind switch
+    private static string? PrintEnd(DamageEndpoint end, DamageEndWords form, IRenderer renderer, string? self) => end.Kind switch
     {
         DamageEndpointKind.Any => "",
         DamageEndpointKind.You => "you",
         DamageEndpointKind.Players => "players",
-        DamageEndpointKind.Self => form == DamageEndWords.It ? "it" : "this creature",
+        DamageEndpointKind.Self => form == DamageEndWords.It ? "it" : self ?? "this creature",
+        DamageEndpointKind.YouAndSelf => form == DamageEndWords.YouFirst ? $"you and/or {self ?? "this creature"}"
+            : $"{self ?? "this creature"} and/or you",
+        DamageEndpointKind.Attached => form == DamageEndWords.Equipped ? "equipped creature" : "enchanted creature",
+        DamageEndpointKind.Opponent => "an opponent",
+        DamageEndpointKind.Spell when end.Filter == (ObjectFilter.Is(CardType.Instant) | ObjectFilter.Is(CardType.Sorcery)) =>
+            "an instant or sorcery spell",
+        DamageEndpointKind.Permanent => PrintGroup(end.Filter),
+        DamageEndpointKind.YouAndFiltered when end.Filter == ObjectFilter.YouControl =>
+            form == DamageEndWords.AndOr ? "you and/or permanents you control" : "you and permanents you control",
+        DamageEndpointKind.YouAndFiltered when end.Filter == (ObjectFilter.YouControl & ObjectFilter.Other) =>
+            "you and other permanents you control",
         DamageEndpointKind.Target when form == DamageEndWords.It => "it",
         DamageEndpointKind.Target when form == DamageEndWords.ThatCreature => "that creature",
         DamageEndpointKind.Target => renderer.Target(end.Slot).Description,
@@ -265,6 +292,7 @@ internal static class DamageMatchPhrase
     private static string? PrintGroup(ObjectFilter? filter)
     {
         if (filter is null) return null;
+        if (filter == ObjectFilter.Is(CardType.Artifact)) return "artifacts";
         if (filter == (ObjectFilter.Is(CardType.Creature) & ObjectFilter.Unblocked)) return "unblocked creatures";
         if (filter is ObjectFilter.And(var basis, var quality))
         {

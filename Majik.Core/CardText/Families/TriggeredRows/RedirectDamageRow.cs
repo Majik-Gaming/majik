@@ -26,10 +26,13 @@ internal sealed class RedirectDamageRow : TriggerInstructionRow
         string? printedSelf = null;
         if (phrase.Card is { } card)
             SelfReference.MarkNames(phrase.Text, card, (name, _) => printedSelf = name);
-        return new EffectDef.RedirectDamage(read.Match, read.Destination, read.NextEvent, phrase.Text.TrimEnd('.'))
+        return new EffectDef.RedirectDamage(read.Match, read.Destination, read.NextEvent, read.Wording, read.ActiveOutcome)
             { PrintedSelf = printedSelf };
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        effect is EffectDef.RedirectDamage redirect ? redirect.Words : null;
+        effect is EffectDef.RedirectDamage redirect
+            ? DamageRedirectWords.Print(redirect.Damage, redirect.Destination, redirect.NextEvent, redirect.Wording,
+                renderer, activeOutcome: redirect.ActiveOutcome, self: redirect.PrintedSelf)
+            : null;
 }

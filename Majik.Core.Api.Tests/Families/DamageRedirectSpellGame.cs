@@ -56,12 +56,40 @@ internal sealed class DamageRedirectSpellGame : BoardSpellGame
     {
         if (words.Contains("combat damage", StringComparison.Ordinal))
             yield return words.Replace("combat damage", "damage", StringComparison.Ordinal);
+        if (words.Contains("unblocked ", StringComparison.Ordinal))
+            yield return words.Replace("unblocked creatures", "creatures", StringComparison.Ordinal)
+                .Replace("target unblocked attacking creature", "target attacking creature", StringComparison.Ordinal)
+                .Replace("target unblocked creature", "target attacking creature", StringComparison.Ordinal);
         if (words.Contains("another target", StringComparison.Ordinal))
             yield return words.Replace("another target", "target", StringComparison.Ordinal);
         if (words.Contains("would be dealt to you", StringComparison.Ordinal))
             yield return words.Replace("would be dealt to you", "would be dealt to an opponent", StringComparison.Ordinal);
-        if (words.Contains("instead", StringComparison.Ordinal))
-            yield return words[..words.LastIndexOf(" to ", StringComparison.Ordinal)] + " to you instead";
+
+        var lastTo = words.LastIndexOf(" to ", StringComparison.Ordinal);
+        if (lastTo < 0 || !words.Contains(" instead", StringComparison.Ordinal)) yield break;
+        var ending = words.EndsWith('.') ? " instead." : " instead";
+        if (words.StartsWith(DamageRedirectWords.Next, StringComparison.OrdinalIgnoreCase)
+            && !words.Contains("an instant or sorcery spell", StringComparison.Ordinal)
+            && words.IndexOf(", ", StringComparison.Ordinal) is > 0 and var comma)
+        {
+            var when = words[DamageRedirectWords.Next.Length..comma];
+            if (when.IndexOf(" would deal ", StringComparison.Ordinal) is > 0 and var verb)
+            {
+                var damage = when[(verb + " would deal ".Length)..];
+                var kind = damage.StartsWith("combat damage", StringComparison.Ordinal) ? "combat damage" : "damage";
+                when = kind + " that " + when[..verb] + " would deal" + damage[kind.Length..];
+            }
+            else when = when.Replace("damage would be dealt", "damage that would be dealt", StringComparison.Ordinal);
+            yield return "all " + when + " is dealt" + words[lastTo..];
+        }
+        if (words.StartsWith(DamageRedirectWords.Choose, StringComparison.OrdinalIgnoreCase))
+            yield return words.Replace("you and permanents you control", "you", StringComparison.Ordinal);
+        else
+        {
+            var other = words.AsSpan(lastTo).StartsWith(" to you instead", StringComparison.Ordinal)
+                ? "that source's controller" : "you";
+            yield return words[..lastTo] + " to " + other + ending;
+        }
     }
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words) =>
@@ -76,8 +104,8 @@ internal sealed class DamageRedirectSpellGame : BoardSpellGame
         var grammar = Grammar.Engine.Start();
         var printed = self is null ? null : EmbeddedCardRepository.Shared.GetByName(self.Name) ?? new CardEntity { Name = self.Name };
         var (match, destination, next) = standing is not null ? (standing.Damage, standing.Destination, false)
-            : DamageRedirectWords.Read(new Phrase(words!, printed, self is null ? Referent.None : Referent.Source), grammar)
-                ?? throw new InvalidOperationException(words);
+            : DamageRedirectWords.Read(new Phrase(words!, printed, self is null ? Referent.None : Referent.Source), grammar) is { } read
+                ? (read.Match, read.Destination, read.NextEvent) : throw new InvalidOperationException(words);
         var attacker = (Permanent)Put(game, foe, "Colossal Dreadmaw");
         var other = (Permanent)Put(game, foe, "Wall of Stone");
         var artifact = (Permanent)Put(game, foe, "Myr Enforcer");
@@ -90,8 +118,8 @@ internal sealed class DamageRedirectSpellGame : BoardSpellGame
                 .GetAwaiter().GetResult()
             : null;
         if (spells) game.SetTurn(you);
-        LiveAttack.Declare(foe, you, attacker);
-        LiveAttack.NoBlocks(foe);
+        LiveAttack.Declare(foe, you, attacker, other);
+        LiveAttack.Block(ally, other);
         if (self is not null && (match.To.Kind == DamageEndpointKind.Attached || destination.Kind == DamageDestinationKind.Attached))
             self.AttachTo(match.To.Kind == DamageEndpointKind.Attached ? other : host);
         foreach (var seat in game.Players) seat.SetLifeTotal(50);
@@ -170,17 +198,28 @@ internal sealed class DamageRedirectSpellGame : BoardSpellGame
             yield return (attacker, you, true);
             yield return (attacker, ally, true);
             yield return (attacker, foe, true);
+            if (next)
+            {
+                yield return (attacker, you, false);
+                yield return (attacker, foe, true);
+            }
             yield return (artifact, you, false);
             yield return (other, you, true);
             yield return (attacker, other, false);
             if (self is { IsPresentOnBattlefield: true } && self.IsEffectivelyCreature())
             {
+                if (match.Kind == DamageKind.Combat) yield return (attacker, self, false);
                 yield return (attacker, self, true);
                 if (next) yield return (attacker, self, true);
+                if (match.From.Kind == DamageEndpointKind.Self && match.Kind == DamageKind.Combat)
+                    yield return (self, foe, false);
                 yield return (self, foe, true);
             }
             if (picked.Count > 0 && picked[0] is Permanent target && target != ally && target != self)
+            {
                 yield return (attacker, target, false);
+                if (next) yield return (attacker, target, false);
+            }
             if (standing is { OnlyUntapped: true })
             {
                 self!.Tap();

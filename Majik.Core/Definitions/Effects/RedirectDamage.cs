@@ -13,7 +13,8 @@ namespace Majik.Core.Definitions;
 public abstract partial record EffectDef
 {
     /// <summary>CR 609.7a, 611.2c, 614.9. Bind the named objects on resolution and redirect whole hits this turn.</summary>
-    public sealed record RedirectDamage(DamageMatch Damage, DamageDestination Destination, bool NextEvent, string Words) : EffectDef
+    public sealed record RedirectDamage(DamageMatch Damage, DamageDestination Destination, bool NextEvent,
+        DamageWording Wording, bool ActiveOutcome = false) : EffectDef
     {
         public string? PrintedSelf { get; init; }
 
@@ -34,7 +35,8 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             DamageMatchWords.WriteSource(Damage, writer) is { } match
                 ? writer.Using("Majik.Core.Definitions", $"new EffectDef.RedirectDamage({match}, {Destination.SourceIn()}, "
-                    + $"{(NextEvent ? "true" : "false")}, {DefinitionLiterals.Literal(Words)})"
+                    + $"{(NextEvent ? "true" : "false")}, new DamageWording(DamageWordOrder.{Wording.Order}, "
+                    + $"DamageEndWords.{Wording.From}, DamageEndWords.{Wording.To}), {(ActiveOutcome ? "true" : "false")})"
                     + (PrintedSelf is null ? "" : $" {{ PrintedSelf = {DefinitionLiterals.Literal(PrintedSelf)} }}")) : null;
 
         internal override async ValueTask Resolve(EffectContext context)
@@ -61,7 +63,8 @@ public abstract partial record EffectDef
             {
                 var options = EveryBattlefield.Permanents(you, chosen: null).OfType<Permanent>()
                     .Where(EligibleDestination)
-                    .OrderByDescending(card => card.IsEffectivelyCreature() ? card.GetEffectiveToughness() : card.Counters.Count(CounterType.Loyalty))
+                    .OrderByDescending(RedirectionValue)
+                    .ThenByDescending(card => card.IsEffectivelyCreature() ? card.GetEffectiveToughness() : card.Counters.Count(CounterType.Loyalty))
                     .Cast<ICard>().ToArray();
                 if (options.Length == 0) return;
                 target = context.Resolution.Decisions.IsSeated(you)
@@ -75,6 +78,11 @@ public abstract partial record EffectDef
             var self = context.Resolution.SourceObject ?? context.SourceCard?.Ref;
             bus.Register(new DamageRedirection(Damage, Destination, new(you, self, context.Source, sources, recipients, chosen),
                 nextEvent: NextEvent, bound: target));
+
+            int RedirectionValue(Permanent card) =>
+                context.Resolution is { Agent.Kind: SeatKind.Bot, Game: { } game }
+                    ? Players.Agents.BotPolicies.DamageRedirectTargets.Value(game, this, context.SourceCard, card, controller: you)
+                    : 0;
 
             bool EligibleDestination(Permanent permanent) => permanent.IsPresentOnBattlefield && permanent.Controller == you
                 && (permanent.IsEffectivelyCreature() || permanent.IsEffectivePlaneswalker());

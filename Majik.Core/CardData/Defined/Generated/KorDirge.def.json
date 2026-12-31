@@ -7,7 +7,7 @@
         "damage": {"from": {"kind": "ChosenSource"}, "to": {"kind": "Target"}},
         "destination": {"kind": "Target", "slot": 1},
         "nextEvent": false,
-        "words": "all damage that would be dealt this turn to target creature you control by a source of your choice is dealt to another target creature instead"
+        "wording": {"order": "PassiveTurnFirst"}
       },
       "targets": [
         {

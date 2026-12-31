@@ -6,7 +6,7 @@
       "damage": {"from": {"kind": "Any"}, "to": {"kind": "YouAndFiltered", "filter": "ControlledByYou"}},
       "destination": {"kind": "ChosenPermanent"},
       "nextEvent": false,
-      "words": "choose a creature or planeswalker you control. All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead "
+      "wording": {"order": "PassiveTurnFirst"}
     }}
   }]}
 }

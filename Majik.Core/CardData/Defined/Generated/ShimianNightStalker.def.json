@@ -10,7 +10,7 @@
         "damage": {"from": {"kind": "Target"}, "to": {"kind": "You"}},
         "destination": {"kind": "Self"},
         "nextEvent": false,
-        "words": "All damage that would be dealt to you this turn by target attacking creature is dealt to this creature instead"
+        "wording": {"order": "PassiveTurnBeforeSource"}
       },
       "targets": [{
         "description": "target attacking creature",

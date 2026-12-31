@@ -8,7 +8,8 @@
         "damage": {"from": {"kind": "ChosenSource"}, "to": {"kind": "Target"}},
         "destination": {"kind": "You"},
         "nextEvent": true,
-        "words": "The next time a source of your choice would deal damage to target creature this turn, that source deals that damage to you instead"
+        "wording": {"order": "Active"},
+        "activeOutcome": true
       },
       "targets": [{
         "description": "target creature",

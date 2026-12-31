@@ -20,5 +20,5 @@ internal sealed class RedirectDamageCase : RecordCase<EffectDef.RedirectDamage>
 {
     protected override EffectDef.RedirectDamage Make() =>
         new(new(new(DamageEndpointKind.ChosenSource), DamageEndpoint.Any), new(DamageDestinationKind.SourceController),
-            true, "the next time a source of your choice would deal damage this turn, that damage is dealt to that source's controller instead");
+            true, new(DamageWordOrder.Active));
 }

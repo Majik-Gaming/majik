@@ -13,7 +13,8 @@
           "damage": {"from": {"kind": "Self"}, "to": {"kind": "Opponent"}, "kind": "Combat"},
           "destination": {"kind": "Target"},
           "nextEvent": true,
-          "words": "The next time this creature would deal combat damage to an opponent this turn, it deals that damage to target creature instead"
+          "wording": {"order": "Active", "from": "ThisCreature"},
+          "activeOutcome": true
         },
         "targets": [{
           "description": "target creature",

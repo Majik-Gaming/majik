@@ -13,7 +13,7 @@
           "damage": {"from": {"kind": "Any"}, "to": {"kind": "YouAndSelf"}},
           "destination": {"kind": "Target"},
           "nextEvent": true,
-          "words": "The next time damage would be dealt to this creature and/or you this turn, that damage is dealt to any target instead"
+          "wording": {"order": "PassiveTurnLast"}
         },
         "targets": [{"description": "any target"}]
       }

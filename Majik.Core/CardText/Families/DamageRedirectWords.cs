@@ -20,7 +20,7 @@ internal static class DamageRedirectWords
         && (InstructionRows.Starts(text.AsSpan(), Choose) || InstructionRows.Starts(text.AsSpan(), Next)
             || InstructionRows.Starts(text.AsSpan(), All) && text.Contains("damage that ", StringComparison.Ordinal));
 
-    internal static (DamageMatch Match, DamageDestination Destination, bool NextEvent)? Read(
+    internal static (DamageMatch Match, DamageDestination Destination, bool NextEvent, DamageWording Wording, bool ActiveOutcome, bool Equipped)? Read(
         Phrase phrase, IGrammar grammar, bool standing = false)
     {
         var normalized = phrase.Card is { } card ? SelfReference.Normalise(phrase.Text, card) : phrase.Text;
@@ -61,18 +61,53 @@ internal static class DamageRedirectWords
 
         if (standing == subject.Contains(" this turn", StringComparison.Ordinal)) return null;
         var input = DamageMatchPhrase.Prefix + subject + (standing ? " this turn" : "");
-        if (DamageMatchPhrase.Read(phrase with { Text = input }, grammar, redirect: true) is not { Match: { } match }) return null;
-        if (actor is not null && actor != (match.From.Kind switch
-            {
-                DamageEndpointKind.ChosenSource => "that source",
-                DamageEndpointKind.Spell => "that spell",
-                DamageEndpointKind.Target => "that creature",
-                DamageEndpointKind.Self => "it",
-                _ => null,
-            })) return null;
+        if (DamageMatchPhrase.Read(phrase with { Text = input }, grammar, redirect: true) is not { } read) return null;
+        var (match, wording) = read;
+        // NextSubject introduces ''that'' for the shared reader. The printed next-event sentence has no such prefix.
+        if (next && wording.Order == DamageWordOrder.ActiveThat) wording = wording with { Order = DamageWordOrder.Active };
+        if (actor is not null && actor != ActingSource(match.From.Kind)) return null;
         var destination = ReadDestination(output, phrase, grammar, match, chosen, standing);
-        return destination is null ? null : (match, destination, next);
+        return destination is null ? null : (match, destination, next, wording, actor is not null, output == "equipped creature");
     }
+
+    internal static string? Print(DamageMatch match, DamageDestination destination, bool nextEvent, DamageWording wording,
+        IRenderer renderer, bool standing = false, bool activeOutcome = false, bool equipped = false, string? self = null)
+    {
+        var subject = DamageMatchPhrase.PrintSubject(match, wording, renderer, !standing, nextEvent, self);
+        var recipient = destination.Kind switch
+        {
+            DamageDestinationKind.Self => self ?? "this creature",
+            DamageDestinationKind.Attached => equipped ? "equipped creature" : "enchanted creature",
+            DamageDestinationKind.You => "you",
+            DamageDestinationKind.Source => "itself",
+            DamageDestinationKind.SourceController when match.From.Kind == DamageEndpointKind.ChosenSource => "that source's controller",
+            DamageDestinationKind.SourceController when match.From.Kind == DamageEndpointKind.Target
+                && renderer.Target(match.From.Slot).Description.EndsWith(" spell", StringComparison.Ordinal) => "that spell's controller",
+            DamageDestinationKind.SourceController or DamageDestinationKind.RecipientController => "its controller",
+            DamageDestinationKind.Target => renderer.Target(destination.Slot).Description,
+            DamageDestinationKind.ChosenPermanent => "the chosen permanent",
+            _ => null,
+        };
+        if (subject is null || recipient is null) return null;
+        var ending = recipient + Instead;
+        if (nextEvent)
+        {
+            var actor = ActingSource(match.From.Kind);
+            if (activeOutcome && actor is null) return null;
+            return Next + subject + ", " + (activeOutcome ? actor + Active : "that damage" + Passive) + ending;
+        }
+        return (destination.Kind == DamageDestinationKind.ChosenPermanent ? "choose a creature or planeswalker you control. All " : All)
+            + subject + Passive + ending;
+    }
+
+    private static string? ActingSource(DamageEndpointKind kind) => kind switch
+    {
+        DamageEndpointKind.ChosenSource => "that source",
+        DamageEndpointKind.Spell => "that spell",
+        DamageEndpointKind.Target => "that creature",
+        DamageEndpointKind.Self => "it",
+        _ => null,
+    };
 
     private static bool NextSubject(string text, out string subject)
     {

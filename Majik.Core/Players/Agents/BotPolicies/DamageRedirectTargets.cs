@@ -1,5 +1,8 @@
 using System.Collections.Immutable;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -9,25 +12,42 @@ using Majik.Core.Targeting;
 namespace Majik.Core.Players.Agents.BotPolicies;
 
 /// <summary>Value the damage gained and lost at its actual destinations, using public combat and the stack.</summary>
-internal sealed class DamageRedirectTargets() : TargetChoice(78, 66, 66)
+internal sealed class DamageRedirectTargets() : TargetChoice(78, 68, 66)
 {
     internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked)
     {
-        var (effect, slot) = TargetEffect.PlayerInstruction(game, request);
-        if (effect is not EffectDef.RedirectDamage redirect || request.MaxTargets != 1) return null;
+        if (request.MaxTargets != 1) return null;
         var source = request.DamageForecastSource ?? game.Stack.LatestCastBy(self)?.Card;
+        if (request.SourceIsSpell != false && RedirectsToBearer(source))
+            return [.. request.LegalCandidates.OrderByDescending(candidate => BearerValue(self, candidate)).Take(1)];
+        var (effect, slot) = TargetEffect.PlayerInstruction(game, request);
+        if (effect is not EffectDef.RedirectDamage redirect) return null;
         var picks = request.LegalCandidates.OrderByDescending(candidate => Value(game, redirect, source, candidate, slot))
             .ThenByDescending(candidate => Fallback(candidate, self, redirect.Destination.Kind == DamageDestinationKind.Target
                 && redirect.Destination.Slot == slot)).Take(1).ToArray();
         return picks.Length > 0 ? picks : null;
     }
 
-    internal static int Value(GameContext game, EffectDef.RedirectDamage redirect, ICard? source, object? candidate = null, int slot = 0)
+    internal static bool RedirectsToBearer(ICard? card) => card is Card { Definition.Faces: [var face, ..] }
+        && CurrentCharacteristics.HasSubtype(card, CardSubtype.Aura)
+        && face.Abilities.Any(ability => ability is StaticDamageRedirectionDef { Destination.Kind: DamageDestinationKind.Attached });
+
+    internal static int BearerValue(Player you, object candidate)
     {
-        var you = game.Self;
+        if (candidate is not Permanent { Controller: { } controller } bearer) return 0;
+        if (CombatAbilities.HasIndestructible(bearer)) return controller == you ? 1 : 0;
+        return ContextOpponents.AreOpposed(you, controller) ? 1 + SacrificeTradePolicy.GiveUpValue(bearer) : -1;
+    }
+
+    internal static int Value(GameContext game, EffectDef.RedirectDamage redirect, ICard? source,
+        object? candidate = null, int slot = 0, Player? controller = null)
+    {
+        var you = controller ?? game.Self;
         if (you.Replacements is not { } bus) return 0;
-        if (game.Stack.TargetableOnStack().Any(entry => entry.Controller == you
+        var stackTargets = game.Stack.TargetableOnStack();
+        if (stackTargets.Any(entry => entry.Controller == you
+            && !ReferenceEquals(StackEntry.Unwrap(entry), game.Stack.CurrentlyResolving)
             && ChosenSourceShieldWorth.EffectOf(StackEntry.Unwrap(entry), game) is EffectDef.RedirectDamage)) return 0;
 
         var targets = candidate is null ? null : ImmutableHashSet.Create(EffectDef.PreventAllDamageThisTurn.DamageObjectOf(candidate));
@@ -35,7 +55,7 @@ internal sealed class DamageRedirectTargets() : TargetChoice(78, 66, 66)
         var best = 0;
         var board = game.AllPlayers.Where(player => player.IsInGame).SelectMany(player => player.Zones.Battlefield.CardsView)
             .OfType<Permanent>().Where(card => card.IsPresentOnBattlefield).ToArray();
-        foreach (var entry in game.Stack.TargetableOnStack())
+        foreach (var entry in stackTargets)
         {
             var item = StackEntry.Unwrap(entry);
             if (item is not IStackObject stack || DamageSourceScope.SourceOf(item) is not Card dealer
@@ -74,10 +94,10 @@ internal sealed class DamageRedirectTargets() : TargetChoice(78, 66, 66)
             if (!redirect.Damage.Matches(hit, live) || bus.PreviewSingleDamage(hit) is not { } arriving || arriving.Target != target)
                 return;
             if (redirect.Destination.Kind == DamageDestinationKind.Target && (candidate is null || redirect.Destination.Slot != slot)
-                || redirect.Destination.Kind == DamageDestinationKind.ChosenPermanent)
+                || redirect.Destination.Kind == DamageDestinationKind.ChosenPermanent && candidate is null)
             {
                 foreach (var possible in redirect.Destination.Kind == DamageDestinationKind.ChosenPermanent
-                    ? board.Where(body => body.Controller == you).Cast<object>()
+                    ? board.Where(body => body.Controller == you && (body.IsEffectivelyCreature() || body.IsEffectivePlaneswalker())).Cast<object>()
                     : game.AllPlayers.Cast<object>().Concat(board))
                     Try(possible);
             }
@@ -93,15 +113,22 @@ internal sealed class DamageRedirectTargets() : TargetChoice(78, 66, 66)
         }
     }
 
-    private static int Loss(DamageIntent? hit, Player you) => hit switch
+    private static int Loss(DamageIntent? hit, Player you)
     {
-        { TargetPlayer: { } player } => (player == you ? 1 : -1) * (hit.Amount +
-            (OpponentThreat.TakesTheLastLife(player, hit.Amount) && hit.SourceInfo?.PoisonToPlayers != true ? 10000 : 0)),
-        { TargetCreature: { } creature } when !Combat.CombatAbilities.HasIndestructible(creature)
-            && (hit.Amount + creature.MarkedDamage >= creature.GetEffectiveToughness() || hit.SourceInfo?.Deathtouch == true) =>
-            (creature.Controller == you ? 1 : -1) * SacrificeTradePolicy.GiveUpValue(creature),
-        _ => 0,
-    };
+        if (hit is null) return 0;
+        if (hit.TargetPlayer is { } player)
+            return (player == you ? 1 : -1) * (hit.Amount +
+                (OpponentThreat.TakesTheLastLife(player, hit.Amount) && hit.SourceInfo?.PoisonToPlayers != true ? 10000 : 0));
+        if (hit.TargetPermanent is not { } permanent) return 0;
+
+        var counters = hit.TargetPlaneswalker is not null ? permanent.GetEffectiveLoyalty() ?? 0
+            : hit.TargetBattle is not null ? permanent.Counters.Count(Counters.CounterType.Defense) : 0;
+        var dies = hit.TargetCreature is { } creature && !CombatAbilities.HasIndestructible(creature)
+            && (hit.Amount + creature.MarkedDamage >= creature.GetEffectiveToughness() || hit.SourceInfo?.Deathtouch == true);
+        var loss = dies || counters > 0 && hit.Amount >= counters
+            ? SacrificeTradePolicy.GiveUpValue(permanent) : Math.Min(hit.Amount, counters);
+        return permanent.Controller == you ? loss : -loss;
+    }
 
     private static int Fallback(object candidate, Player you, bool destination) => candidate switch
     {
