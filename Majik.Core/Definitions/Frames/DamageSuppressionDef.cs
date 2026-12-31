@@ -12,10 +12,8 @@ public sealed record DamageSuppressionDef(UnpreventableDamage Damage) : FrameDef
         $"new DamageSuppressionDef(UnpreventableDamage.{Damage})";
 
     internal override void Materialize(FrameBuildContext context) =>
-        context.WhileOnBattlefield(this, new FrameBuildContext.StaticAbility(), (source, ability) => () =>
-        {
-            if ((source.Controller ?? source.Owner)?.Replacements is not { } bus) return static () => { };
-            var rule = new DamageCantBePreventedWhileOnBattlefield(source, hit =>
+        context.WhileOnBattlefield(this, new FrameBuildContext.StaticAbility(), (source, ability) =>
+            new DamageCantBePreventedWhileOnBattlefield(source, hit =>
                 source.HasAttachedAbility(ability) && Damage switch
                 {
                     UnpreventableDamage.All => true,
@@ -25,8 +23,5 @@ public sealed record DamageSuppressionDef(UnpreventableDamage Damage) : FrameDef
                     UnpreventableDamage.ControlledCreatureCombat => hit.IsCombatDamage && hit.SourceIsCreature
                         && ReferenceEquals(hit.SourceController, source.Controller),
                     _ => false,
-                });
-            bus.RegisterSuppressor(rule);
-            return () => bus.UnregisterSuppressor(rule);
-        });
+                }));
 }

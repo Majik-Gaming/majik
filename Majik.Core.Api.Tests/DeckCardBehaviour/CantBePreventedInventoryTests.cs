@@ -29,6 +29,9 @@ public sealed class CantBePreventedInventoryTests
         "Combust",          // the individual hit (DamageHInAGameTests)
         "Pinpoint Avalanche", // the individual hit (DamageHInAGameTests)
         "Bonecrusher Giant", // Stomp: this turn
+        "Impractical Joke",  // this turn, with or without a target (OrderedStepsSpellInAGameTests)
+        "Unstable Footing",  // this turn, kicked or unkicked (KickedSpellGame)
+        "Urza's Rage",       // the kicked hit (KickedSpellGame)
     };
 
     /// <summary>Shrink-only: cards that say it and do not register it yet.</summary>

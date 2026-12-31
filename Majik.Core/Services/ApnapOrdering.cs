@@ -112,7 +112,7 @@ public static class ApnapOrdering
         var apnap = Players(inTurnOrder, activePlayer);
 
         var all = items as IReadOnlyList<T> ?? items.ToList();
-        if (all.Count < 2) return all;
+        if (all.Count < 2 || apnap.Count == 0) return all;
         return OrderInto(all, playerOf, apnap, new(all.Count), new(all.Count));
     }
 

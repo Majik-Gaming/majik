@@ -794,8 +794,6 @@ public class Permanent : Card
         var gone = was ?? new PermanentState(this);
         gone.Power = power;
         gone.Toughness = toughness;
-        if (gone.Counters.Count(Majik.Core.Counters.CounterType.Shield) > 0)
-            Majik.Core.Effects.ShieldCounter.Sync(this, present: false);
         gone.Counters.InvalidateCharacteristics = null;
         gone.Counters.OnMutated = null;
         _hasBeenOnTheBattlefield = true;

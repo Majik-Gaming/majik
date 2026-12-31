@@ -5,13 +5,10 @@ Abstergo Entertainment	The joined-activation games do not play "Return up to one
 Baylen, the Haymaker	The mana-line inventory cannot verify a mana ability paid by tapping two untapped tokens, so line 1 is unproved and the card is refused in play (CR 605.1a). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Blinding Fog	Play the prevention and hexproof together at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360724849.
 Bog Down	Next release slice. The two kicker groups of the joint landing read it whole only together. Its whole-card games at two and four seats remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363687429.
-Boon of Safety	Play shield counter placement and scry together at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
 Bramble Wurm	The engine bot does not use its graveyard ability with spare mana, and the desktop bot uses it instead of casting a cheaper spell it could cast. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
-Brokers Veteran	Play the death trigger and shield the other creature at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
 Capashen Standard	Next release slice. Every line has a reader since "Sacrifice this Aura" is read as a price. Its whole-card games at two and four seats remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363999567.
 Constable Odo	The modal game cannot watch the first mode's instruction (tap an opponent's creature, then two stun counters), so it cannot play that mode (CR 603.3c). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363687429.
 Crackling Club	Next release slice. Every line has a reader since "Sacrifice this Aura" is read as a price. Its whole-card games at two and four seats remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363999567.
-Dapper Shieldmate	Play the shield entry and the power bonus during its controller's turn at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
 Djeru's Resolve	Play untapping the target and preventing its incoming damage in printed order at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360724849.
 Dramatic Finale	Next release slice. Every line has a reader since #7563. Its whole-card games at two and four seats remain. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=364313414.
 Druid's Deliverance	Play prevention followed by populate with a legal creature token at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360724849.
@@ -27,7 +24,6 @@ Gluttonous Guest	Next release slice. Every line has a reader since #7563. Its wh
 Homicide Investigator	Next release slice. Every line has a reader since #7563. Its whole-card games at two and four seats remain. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=364313414.
 Ignoble Soldier	Next release slice. The joined event and instruction readers can generate this card. Verify its whole-card games at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=364313414.
 Illuminated Wings	Next release slice. Every line has a reader since "Sacrifice this Aura" is read as a price. Its whole-card games at two and four seats remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363999567.
-Impractical Joke	Play the optional target, the spell resolving without a target, and the spell losing its announced target. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
 Inferno Fist	Next release slice. Every line has a reader since "Sacrifice this Aura" is read as a price. Its whole-card games at two and four seats remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363999567.
 Into the Time Vortex	The live resolver returns no spell body for this sorcery with cascade and rebound. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
 Ith, High Arcanist	Play the untap and both directions of prevention alongside vigilance and suspend at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360724849.
@@ -35,10 +31,7 @@ Kor Haven	Play both land abilities and verify that prevention still applies afte
 Leap of Faith	Play the flying grant and prevention in printed order at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360724849.
 Lithomancer's Focus	Play the power and toughness change with prevention from colorless sources at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360724849.
 Maze of Ith	Play the untap and observe both directions of prevention at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360724849.
-Oathsworn Knight	Play its forced attack and verify that prevention stops when the last counter is removed. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
-Phantom Nishoba	Play the life gain alongside the counter prevention at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
 Photosynthetic Physician	The engine bot does not use its graveyard ability in its own main phase with spare green mana. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
-Protection Magic	Play the complete spell with the intended shield counter targets at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
 Quirion Elves	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Restrain	Check the attacking target, prevention, and card draw at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360724849.
 Rubblebelt Maverick	The engine bot does not use its graveyard ability in its own main phase with spare green mana and a legal creature target. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
@@ -48,19 +41,13 @@ Shade's Form	Next release slice. Every line has a reader since #7563. Its whole-
 Shadewing Laureate	Next release slice. Every line has a reader since #7563. Its whole-card games at two and four seats remain. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=364313414.
 Shieldmage Elder	Play both tap costs and check the chosen creature and spell at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360724849.
 Silhana Starfletcher	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
-Singer of Swift Rivers	Play the entry trigger and flash grant at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
 Sol Grail	The mana-line inventory cannot verify "one mana of the chosen color", so a card with that line is refused in play (CR 106.5, 607.2d). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348745506.
 Soul of Zendikar	The engine bot does not use its graveyard ability with spare mana, and the desktop bot uses it instead of casting a cheaper spell it could cast. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363596704.
 Spiral into Solitude	Next release slice. Every line has a reader since an Aura can exile the creature it is on. Its whole-card games at two and four seats remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363999567.
 Stomped by the Foot	Release after the additional-cost and kicked-effect branches both land and the whole card passes at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352984695.
 Tendrils of Despair	The bot sacrifice policy does not value making the chosen opponent discard two cards. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
-Ugin's Conjurant	Play the chosen entry count and multiple simultaneous hits that remove that many counters. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
 Unbridled Growth	Next release slice. Every line has a reader since "Sacrifice this Aura" is read as a price. Its whole-card games at two and four seats remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363999567.
-Undergrowth Champion	Play landfall and verify that prevention stops when the last counter is removed. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
-Unstable Footing	Play both the kicked and unkicked cast with live prevention at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
-Urza's Rage	Play both damage amounts with and without prevention and verify the independent countering restriction. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
 Utter Insignificance	Next release slice. Every line has a reader since an Aura can exile the creature it is on. Its whole-card games at two and four seats remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363999567.
 Vraan, Executioner Thane	Next release slice. Every line has a reader since #7563. Its whole-card games at two and four seats remain. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=364313414.
 Wardens of the Cycle	The modal game has no game for a trigger with an intervening condition: it needs both modes after a creature died, and none when none did (CR 603.3c, 603.4). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363687429.
-Wingshield Agent	Play the entry shield and attack trigger at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
 Wolfwillow Haven	Next release slice. Every line has a reader since "Sacrifice this Aura" is read as a price. Its whole-card games at two and four seats remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363999567.

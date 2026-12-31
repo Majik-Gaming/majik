@@ -25,7 +25,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class DamageHShieldStateTests
 {
     [Fact]
-    public void AGameForkSpendsItsOwnShieldAndAddsCountersToTheSameRegistration()
+    public void AGameForkSpendsItsOwnShieldWithoutRegisteringAnAbility()
     {
         using var live = new TestGame();
         var bearer = (Permanent)live.Place(live.Alice, "Rumbling Baloth");
@@ -157,8 +157,7 @@ public sealed class DamageHShieldStateTests
     private static void SpendTwoShields(Permanent bearer, Permanent source, ReplacementBus bus)
     {
         CountersService.Add(bearer, CounterType.Shield);
-        Assert.Single(bus.Registered<DamageIntent>().OfType<CounterDamagePrevention>(),
-            effect => ReferenceEquals(effect.Target, bearer) && effect.Counter == CounterType.Shield);
+        Assert.Empty(bus.Registered<DamageIntent>());
         Assert.Equal(0, DamageFunnel.Deal(bearer, 1, source));
         Assert.Equal(1, bearer.Counters.Count(CounterType.Shield));
         Assert.Equal(0, DamageFunnel.Deal(bearer, 1, source));

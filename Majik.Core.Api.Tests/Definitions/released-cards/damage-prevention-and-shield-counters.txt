@@ -1,16 +1,29 @@
 # Unpreventable damage, Phantom prevention and shield counters.
+Boon of Safety
+Brokers Veteran
 Call In a Professional
 Combust
+Dapper Shieldmate
 Disciplined Duelist
 Excruciator
 Flaring Pain
 Frenzied Baloth
+Impractical Joke
+Oathsworn Knight
 Phantom Centaur
 Phantom Flock
 Phantom Nantuko
+Phantom Nishoba
 Phantom Nomad
 Phantom Tiger
 Phantom Wurm
 Pinpoint Avalanche
+Protection Magic
 Rhox Pummeler
+Singer of Swift Rivers
 Swooping Protector
+Ugin's Conjurant
+Undergrowth Champion
+Unstable Footing
+Urza's Rage
+Wingshield Agent

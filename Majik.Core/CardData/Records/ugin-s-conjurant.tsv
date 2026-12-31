@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ugin's Conjurant	hash	f1ca8798fdcd044e	
+Ugin's Conjurant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X} Creature — Spirit Monk 0/0
+Ugin's Conjurant	1	family:own-entry-counters(;;;;X;+1/+1;it;)	This creature enters with X +1/+1 counters on it.
+Ugin's Conjurant	2	family:counter-damage-prevention(If damage would be dealt to this creature while it has a +1/+1 counter on it%2C prevent that damage and remove that many +1/+1 counters from this creature.)	If damage would be dealt to this creature while it has a +1/+1 counter on it, prevent that damage and remove that many +1/+1 counters from this creature.

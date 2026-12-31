@@ -132,6 +132,8 @@ public sealed partial class SpellParagraphsInAGameTests
             await SpellRowGame.For(TopTakeSpellGame.Key).PlayCard(name, Variant.Plain, seats);
         else if (ExileTopForPlaySpellGame.PumpsBeforeExiling(name))
             await ExileTopForPlaySpellGame.Plays(name, Variant.Plain, seats);
+        else if (lines is [var shield, var scry] && PutCountersSpellInAGameTests.ShieldsBeforeScry(shield, scry))
+            await PutCountersSpellInAGameTests.PutShieldBeforeScry(name, seats);
         else if (lines is [var beforeLook, var lookWords] && ReadLibraryLook(lookWords) is { } look)
             await LooksAfterAnotherInstruction(name, seats, beforeLook, look);
         else if (lines is ["Assist", "Support X.", "Each creature with a +1/+1 counter on it gains trample until end of turn."])

@@ -168,7 +168,7 @@ internal sealed class BlockChangeValue : CombatForecastRule
 
     internal static (object? Target, int Amount) DamageHit(Player actor, object target, Permanent dealer, int amount)
     {
-        if (actor.Replacements is not { } bus || !bus.Has<DamageIntent>())
+        if (actor.Replacements is not { } bus || !bus.MayReplaceDamageTo(target))
             return (target, Protection.IsProtectedFrom(target, dealer) ? 0 : amount);
         if (DamageFunnel.IntentFor(target, amount, dealer, combat: false) is not { } hit) return (target, 0);
         return bus.PreviewSingleDamage(hit, greatest: true) is { } dealt ? (dealt.Target, dealt.Amount) : (target, 0);

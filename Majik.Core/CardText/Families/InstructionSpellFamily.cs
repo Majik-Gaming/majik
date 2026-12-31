@@ -139,7 +139,9 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
 
     private protected override string? SelfIn(SpellDef spell, string words) =>
         spell.Effect is EffectDef.DivideDamage
-            ? SpellInstructionRows.FixedDividedDamageSpellRow.SourceName(words) : base.SelfIn(spell, words);
+            ? SpellInstructionRows.FixedDividedDamageSpellRow.SourceName(words)
+        : RowOf(spell, out _) is UnpreventableHitSpellRow ? SourceDamagePhrase.Read(words)?.Source
+        : base.SelfIn(spell, words);
 
     private protected override string? Render(SpellDef spell, string self) =>
         RowOf(spell, out var ambiguous) is { } row ? row.Render(spell, self) ?? base.Render(spell, self)

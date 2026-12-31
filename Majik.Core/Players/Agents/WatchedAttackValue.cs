@@ -74,7 +74,7 @@ internal sealed class WatchedAttackValue : CombatForecastRule
             if (dealer is null || damageRecipient is null || DamageFunnel.IntentFor(damageRecipient, amount.Value, dealer, combat: false) is not { } hit)
                 return;
             var bus = actor.Game?.Services.Replacements;
-            var dealt = bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: damageRecipient == actor)(hit) : hit;
+            var dealt = bus?.MayReplaceDamageTo(hit.Target) == true ? bus.PreviewDamageSequence(greatest: damageRecipient == actor)(hit) : hit;
             if (dealt is not { Amount: > 0 }) return;
             if (dealt.TargetCreature == attacker)
             {

@@ -22,10 +22,10 @@ internal readonly record struct DamageToDeal(object Recipient, int Amount, objec
 internal sealed record DamageValidity(Func<int, bool> Includes, Action Freeze)
 {
     // CR 800.4a. A spell or ability that leaves the stack while a replacement asks cannot deal its batch.
-    internal static DamageValidity? ForResolution(ResolutionContext context)
+    internal static DamageValidity? ForResolution(ResolutionContext context, bool mayAskForShield = false)
     {
         // A controller-free effect cannot lose its controller. Protection alone never suspends damage.
-        if (context.Controller is not { } controller || controller.Replacements?.Has<DamageIntent>() != true)
+        if (context.Controller is not { } controller || !mayAskForShield && controller.Replacements?.Has<DamageIntent>() != true)
             return null;
         var stack = ResolvingGame.Stack(context, built: null);
         var resolving = stack?.ResolvingStillOnStack;
@@ -89,6 +89,9 @@ public static class DamageFunnel
         private OrderedDictionary<ReceiptKey, Receipt>? _receipts;
         private bool _closed;
         private ContinuousEffectsService.SimultaneousChange? _change;
+        private DamageGroup? _counterRiders;
+
+        internal DamageGroup CounterRiders => _counterRiders ??= new DamageGroup(null);
 
         public void Include(object target) => _change ??= Primitives.Fx.ChangeTogether(target);
 
@@ -128,6 +131,7 @@ public static class DamageFunnel
             _closed = true;
             Open.Value = null;
             using var change = _change;
+            _counterRiders?.DealWhatFollows();
             foreach (var hit in _combatHits)
                 hit.Bus.Publish(new CreaturesHitPlayer(hit.Controller, hit.Damaged, hit.Creatures) { Hits = hit.Hits });
             PublishReceipts(_receipts);
@@ -232,11 +236,11 @@ public static class DamageFunnel
                 if (intent is not null)
                 {
                     if (bus.PreparingDamage is { } enclosing) intent = intent with { Enclosing = enclosing };
-                    if (bus.HasCounterDamagePrevention())
+                    if (bus.HasCounterDamagePrevention(target))
                     {
-                        judged = new DamageGroup(null);
-                        judged.Begin(0, 0, 0, target);
-                        intent = intent with { Group = judged };
+                        var riders = group?.CounterRiders ?? (judged = new DamageGroup(null));
+                        riders.Begin(0, 0, 0, target);
+                        intent = intent with { CounterRiders = riders };
                     }
                     var replaced = bus.Apply(intent);
                     if (replaced is null || replaced.Amount <= 0)
@@ -277,7 +281,7 @@ public static class DamageFunnel
         IEventBus events, ReplacementBus replacements, bool firstStrike, CancellationToken ct)
     {
         if (assigned.Count == 0) return;
-        if (assigned.Count == 1 && !replacements.Has<DamageIntent>())
+        if (assigned.Count == 1 && !replacements.MayReplaceDamageTo(assigned[0].Target))
         {
             // A single hit with only standing protection needs neither a buffer nor a question context.
             var hit = assigned[0];
@@ -332,7 +336,10 @@ public static class DamageFunnel
         ArgumentNullException.ThrowIfNull(damage);
         ArgumentNullException.ThrowIfNull(context);
         (int Amount, object? Recipient)[] results = combat ? [] : new (int, object?)[damage.Count];
-        var plainCombat = combat && replacements is not null && !replacements.Has<DamageIntent>();
+        var hasShieldRecipient = false;
+        for (var i = 0; i < damage.Count && !hasShieldRecipient; i++)
+            hasShieldRecipient = ShieldCounter.Protects(damage[i].Recipient);
+        var plainCombat = combat && replacements is not null && !replacements.Has<DamageIntent>() && !hasShieldRecipient;
 
         // What deals it, how much and to which objects are all read before anyone is asked anything.
         var hits = new List<Hit>(damage.Count);
@@ -385,8 +392,8 @@ public static class DamageFunnel
         DamageGroup judged = bus?.HasFiniteDamageShield() == true
             ? new DamageGroupWithFiniteShields(validity ?? DamageValidity.ForResolution(context) ?? new(static _ => true, static () => { }),
                 ordered, bus, combat)
-            : new DamageGroup(validity ?? (bus?.HasDamageRedirection() == true
-                ? DamageValidity.ForResolution(context) ?? new(static _ => true, static () => { }) : null));
+            : new DamageGroup(validity ?? (bus?.HasDamageRedirection() == true || hasShieldRecipient
+                ? DamageValidity.ForResolution(context, hasShieldRecipient) ?? new(static _ => true, static () => { }) : null));
         using (judged.EnterPreparation(bus))
         {
             for (var order = 0; order < ordered.Count;)

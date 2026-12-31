@@ -9,14 +9,25 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Uses the game's damage replacement preview to score proposed combat (CR 510, 615, 616).</summary>
 internal static class StandingDamageForecast
 {
-    internal static bool Active(Player? seat) => seat?.Replacements?.HasStandingDamagePrevention() == true;
+    internal static bool Active(Player? seat) => seat?.Replacements?.HasStandingDamagePrevention() == true
+        || HasShieldCounters(seat);
+
+    internal static bool HasShieldCounters(Player? seat)
+    {
+        if (seat?.Game is not { } game) return false;
+        foreach (var player in game.Players)
+            foreach (var card in player.Zones.Battlefield.CardsView)
+                if (ShieldCounter.Protects(card)) return true;
+        return false;
+    }
 
     // A synchronous bot decision compares hypothetical attacks and blocks on one unchanged live board (CR 508–509).
     // Each decision has its own memo and replacements with a spendable shield always forecast as a sequence.
     internal static IDisposable? BeginCombatDecision(Player player)
     {
         var bus = player.Replacements;
-        if (bus?.HasStandingDamagePrevention() != true || bus.HasSpendableDamageReplacement()) return null;
+        if (bus?.HasStandingDamagePrevention() != true || bus.HasSpendableDamageReplacement() || HasShieldCounters(player))
+            return null;
         return bus.CombatDecision = new CombatForecast(bus, bus.CombatDecision);
     }
 
@@ -38,8 +49,8 @@ internal static class StandingDamageForecast
 
     internal static int Arriving(ReplacementBus? bus, object recipient, int assigned, object source, bool combat = false,
         DamageProposal? proposal = null, bool cantBePrevented = false) =>
-        bus is null || assigned <= 0 || !bus.Has<DamageIntent>() && !Rules.Protection.IsProtectedFrom(recipient, source) ? assigned
-        : combat && bus.CombatDecision is { } forecast ? forecast.Arrives(source, recipient, assigned, proposal?.Attacker, proposal?.Blocker, proposal?.WasBlocked)
+        bus is null || assigned <= 0 || !bus.MayReplaceDamageTo(recipient) && !Rules.Protection.IsProtectedFrom(recipient, source) ? assigned
+        : combat && !cantBePrevented && bus.CombatDecision is { } forecast ? forecast.Arrives(source, recipient, assigned, proposal?.Attacker, proposal?.Blocker, proposal?.WasBlocked)
         : DamageFunnel.IntentFor(recipient, assigned, source, combat) is { } hit ? bus.DamageArriving(cantBePrevented ? hit with { CantBePrevented = true } : hit, proposal) : assigned;
 
     // CR 601.2c, 603.3d. Keep the announced pool legal while the bots compare the damage that reaches each candidate.
@@ -82,8 +93,8 @@ internal static class StandingDamageForecast
     internal static int Combat(Permanent attacker, Permanent? blocker, object recipient, int assigned)
     {
         var dealer = ReferenceEquals(recipient, attacker) && blocker is not null ? blocker : attacker;
-        if (assigned <= 0 || !Active(attacker.Controller)) return assigned;
-        var bus = attacker.Controller!.Replacements!;
+        if (assigned <= 0 || attacker.Controller?.Replacements is not { } bus
+            || !bus.HasStandingDamagePrevention() && !ShieldCounter.Protects(recipient)) return assigned;
         return bus.CombatDecision is { } forecast ? forecast.Arrives(dealer, recipient, assigned, attacker, blocker)
             : Arriving(bus, recipient, assigned, dealer, combat: true, new DamageProposal(attacker, blocker));
     }
@@ -105,10 +116,11 @@ internal static class StandingDamageForecast
             || game.Combat?.DefenderOf(attacker) is not Player defender || defender != game.Self
             || CombatAbilities.HasDoubleStrike(attacker) || CombatAbilities.HasDoubleStrike(blocker)
             || CombatAbilities.HasLifelink(blocker)
-            || DamageFunnel.IntentFor(defender, attacker.CombatDamagePower(), attacker, combat: true) is not { } hit
-            || bus.PreviewSingleDamage(hit, new DamageProposal(attacker, null)) is not
-                { TargetCreature: { Controller: { } controller } sink } moved
-            || controller != defender || sink == blocker || IsLethal(moved, sink)) return plan;
+            || DamageFunnel.IntentFor(defender, attacker.CombatDamagePower(), attacker, combat: true) is not { } hit) return plan;
+
+        var moved = bus.PreviewSingleDamage(hit, new DamageProposal(attacker, null));
+        if (moved is not null && (moved.TargetCreature is not { Controller: { } controller } sink
+            || controller != defender || sink == blocker || IsLethal(moved, sink))) return plan;
 
         var counter = BlockKeywordForecast.BlockerDamage(blocker, attacker);
         if (counter > 0 && (CombatAbilities.HasDeathtouch(blocker)
@@ -140,7 +152,7 @@ internal static class StandingDamageForecast
         if (player?.Replacements is not { } bus
             || !Active(player) && !(includeBlockTriggers && bus.Has<DamageIntent>())) return null;
         var forecast = bus.HasDamageRedirection() ? null : bus.CombatDecision;
-        Func<DamageIntent, DamageProposal, int, DamageIntent?>? sequence = null;
+        Func<DamageIntent, DamageProposal?, int, DamageIntent?>? sequence = null;
         return (dealer, recipient, assigned, attacker, blocker, wasBlocked, strikeStep) =>
         {
             if (assigned <= 0) return (recipient, assigned);

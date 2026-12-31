@@ -9,16 +9,41 @@ internal sealed class ShieldCounter : IReplacementEffect<DestroyIntent>
 {
     internal static ShieldCounter Destroy { get; } = new();
 
-    internal static void Sync(Permanent target, bool present)
+    internal static DamagePrevention Damage { get; } = new();
+
+    internal static int CountOn(Permanent target) =>
+        target.ExistingPermanentState?.Counters.Count(CounterType.Shield) ?? 0;
+
+    internal static bool Protects(object? recipient) =>
+        recipient is Permanent { IsPresentOnBattlefield: true } target && CountOn(target) > 0;
+
+    internal sealed class DamagePrevention : IIndependentDamagePrevention, IScopedDamageReplacement
     {
-        if (!present || (target.IsPresentOnBattlefield || target.IsPhasedOut))
-            (target.Controller ?? target.Owner)?.Replacements?.SyncShieldCounter(target, present);
+        public bool OneShot => false;
+        public object Tag => this;
+        DamageReplacementScope IScopedDamageReplacement.Scope => new(RequiresPermanentRecipient: true);
+
+        public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
+            intent.Amount > 0 && intent.TargetPermanent is { } target && Protects(target)
+            && (intent.Group as ForecastDamageGroup)?.HasSpentAllShieldsOn(target) != true;
+
+        public string Instead(DamageIntent intent) => $"a shield counter is removed from {intent.TargetPermanent?.Name}";
+        public DamageIntent? Preview(DamageIntent intent, IReadOnlyList<object> history) => null;
+
+        public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
+        {
+            ApplyRider(intent);
+            return null;
+        }
+
+        public void ApplyRider(DamageIntent intent) =>
+            intent.AfterDamageRemoveCounters(this, intent.TargetPermanent!, CounterType.Shield, 1, oncePerEvent: true);
     }
 
     public bool OneShot => false;
     public object Tag => this;
     public bool Applies(DestroyIntent intent, IReadOnlyList<object> history) =>
-        intent.ByEffect && intent.Target.IsPresentOnBattlefield && intent.Target.Counters.Count(CounterType.Shield) > 0;
+        intent.ByEffect && Protects(intent.Target);
 
     public string Instead(DestroyIntent intent) => "a shield counter is removed";
     public DestroyIntent? Preview(DestroyIntent intent, IReadOnlyList<object> history) => null;

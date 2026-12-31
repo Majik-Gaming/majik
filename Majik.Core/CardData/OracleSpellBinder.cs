@@ -435,14 +435,17 @@ public static class OracleSpellBinder
             .ToArray();
         var moves = new List<Services.ZoneMove>(named.Length);
         List<DestructionConsequence>? consequences = null;
-        var seats = ctx.Controller.Game?.Players;
-        var ordered = named.Length > 1 && seats is not null && IsDestruction(reason)
-            ? ApnapOrdering.By(named, static move => move.Card.Controller ?? move.Card.Owner, seats, ApnapOrdering.ActiveAmong(seats))
-            : named;
-        foreach (var move in ordered)
+        var destroys = IsDestruction(reason);
+        var seats = destroys
+            ? ctx.Game?.AllPlayers ?? ctx.Controller?.Game?.Players
+                ?? named.Select(move => (move.Card.Controller ?? move.Card.Owner)?.Game?.Players)
+                    .FirstOrDefault(players => players is not null)
+            : null;
+        foreach (var move in ApnapOrdering.By(named, static move => move.Card.Controller ?? move.Card.Owner,
+            seats ?? [], ctx.Game?.ActivePlayer ?? (seats is null ? null : ApnapOrdering.ActiveAmong(seats))))
         {
             if (!StillPresent(move)) continue;
-            if (IsDestruction(reason) && move.Card is Permanent target)
+            if (destroys && move.Card is Permanent target)
             {
                 if (HasIndestructible(target)) continue;
                 var bus = DestructionBus(target);

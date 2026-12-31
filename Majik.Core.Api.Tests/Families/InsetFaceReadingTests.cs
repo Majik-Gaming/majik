@@ -104,6 +104,7 @@ public sealed class InsetFaceReadingTests
         // These families tell the faces apart themselves, and read these lines before and after.
         others.Should().Equal(
             "Bellowing Bruiser // Beat a Path 2 combat-restriction-this-turn",
+            "Bonecrusher Giant // Stomp 2 ordered-steps-spell",
             "Giant Killer // Chop Down 1 pay-and-tap-target",
             "Lovestruck Beast // Heart's Desire 1 conditional-combat-restriction",
             "Sea Hag // Aquatic Ingress 2 combat-restriction-this-turn",

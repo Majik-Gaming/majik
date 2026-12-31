@@ -1,0 +1,5 @@
+card	line	proved by	text
+Undergrowth Champion	hash	0da81b103b71d468	
+Undergrowth Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Elemental 2/2
+Undergrowth Champion	1	family:counter-damage-prevention(If damage would be dealt to this creature while it has a +1/+1 counter on it%2C prevent that damage and remove a +1/+1 counter from this creature.)	If damage would be dealt to this creature while it has a +1/+1 counter on it, prevent that damage and remove a +1/+1 counter from this creature.
+Undergrowth Champion	2	family:triggered(watched-event;Landfall — Whenever a land you control enters^ put a +1/+1 counter on ~.)	Landfall — Whenever a land you control enters, put a +1/+1 counter on this creature.

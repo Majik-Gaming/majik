@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Players;
 using Majik.Core.Abilities;
+using DamageResource = (int Registration, System.Guid Card, int Incarnation);
 
 namespace Majik.Core.Effects;
 
@@ -107,24 +108,14 @@ public sealed partial class ReplacementBus
 
     internal bool Has<TIntent>() where TIntent : class => _effects.Exists(e => e is IReplacementEffect<TIntent>);
 
-    private Dictionary<Cards.Permanent, CounterDamagePrevention>? _shieldCounters;
+    internal bool MayReplaceDestruction(Permanent target) =>
+        target.HasRegenerationShield || ShieldCounter.Protects(target) || Has<DestroyIntent>();
 
-    internal void SyncShieldCounter(Cards.Permanent target, bool present)
-    {
-        if (present)
-        {
-            if (_shieldCounters?.ContainsKey(target) != true)
-                RegisterForTheGame(new CounterDamagePrevention(target, Counters.CounterType.Shield, requiresCounter: true));
-        }
-        else if (_shieldCounters?.Remove(target, out var prevention) == true) Unregister(prevention);
-    }
+    internal bool MayReplaceDamageTo(object? recipient) => ShieldCounter.Protects(recipient) || Has<DamageIntent>();
 
-    internal bool MayReplaceDestruction(Cards.Permanent target) =>
-        target.HasRegenerationShield || _shieldCounters?.ContainsKey(target) == true || Has<DestroyIntent>();
-
-    internal bool HasCounterDamagePrevention() => _hasStandingDamageRegistration
-        && (_shieldCounters is { Count: > 0 }
-            || _effects.Exists(static effect => effect is Definitions.FaceReplacement<DamageIntent> { Inner: CounterDamagePrevention }));
+    internal bool HasCounterDamagePrevention(object? recipient) => ShieldCounter.Protects(recipient)
+        || _hasStandingDamageRegistration && (HasDamageRedirection()
+            || _effects.Exists(static effect => CounterPrevention(effect) is not null));
 
     internal bool HasFiniteDamageShield() =>
         _effects.Exists(static effect => effect is IReplacementEffect<DamageIntent> damage && FiniteShield(damage) is { RemainingPool: > 0 });
@@ -284,8 +275,6 @@ public sealed partial class ReplacementBus
     private void AddRegistration(object effect)
     {
         _effects.Add(effect);
-        if (effect is CounterDamagePrevention counter && counter.Counter == Counters.CounterType.Shield)
-            (_shieldCounters ??= [])[counter.Target] = counter;
         _hasMoveContributionClaims |= effect is IReplacementEffect<ZoneMoveIntent> { ExistingMoveContributionClaim: not null };
         _hasStandingDamageRegistration |= IsStandingDamagePrevention(effect);
     }
@@ -440,8 +429,8 @@ public sealed partial class ReplacementBus
 
     internal DamageIntent? PreviewSingleDamage(DamageIntent hit, DamageProposal? proposal = null, bool greatest = false)
     {
-        if (!Has<DamageIntent>() && !ProtectionDamagePrevention.Instance.Applies(hit, [])) return hit;
-        if (proposal is not null) hit = WithPreviewDamageResources(hit, ImmutableSortedDictionary<int, int>.Empty, null, proposal);
+        if (!MayReplaceDamageTo(hit.Target) && !ProtectionDamagePrevention.Instance.Applies(hit, [])) return hit;
+        if (proposal is not null) hit = WithPreviewDamageResources(hit, ImmutableSortedDictionary<DamageResource, int>.Empty, null, proposal);
         if (ApplicableNow(hit, []) is null) return hit;
         return PreferredDamageOrder(hit, greatest, preserveUseOrder: false) is { } order ? order.Result : hit;
     }
@@ -914,7 +903,11 @@ public sealed partial class ReplacementBus
                 (result ??= []).Add(effect);
         }
 
-        if (typeof(TIntent) == typeof(DamageIntent)) Consider(ProtectionDamagePrevention.Instance);
+        if (intent is DamageIntent hit)
+        {
+            Consider(ProtectionDamagePrevention.Instance);
+            if (hit.TargetPermanent is not null) Consider(ShieldCounter.Damage);
+        }
         if (intent is DestroyIntent destruction)
         {
             if (destruction.ByEffect) Consider(ShieldCounter.Destroy);
@@ -1152,7 +1145,7 @@ public sealed partial class ReplacementBus
         // CR 702.16e. Protection is a standing rule, absent from _effects.
         // Use ApplicableNow for it as well, including CR 615.12 suppression.
         hit = hit with { PaymentView = view };
-        if (!Has<DamageIntent>() && !ProtectionDamagePrevention.Instance.Applies(hit, []))
+        if (!MayReplaceDamageTo(hit.Target) && !ProtectionDamagePrevention.Instance.Applies(hit, []))
         {
             var loss = PreviewDamageLife(hit, view.Payer);
             yield return loss is { } amount ? prefix with { LifeLost = prefix.LifeLost + amount } : null;
@@ -1162,8 +1155,8 @@ public sealed partial class ReplacementBus
         hit = WithPreviewDamageResources(hit, prefix.ShieldUse, view.Departed.Contains);
         // An identical resulting hit can still spend different amounts from
         // individual pools. Only coalesce once that footprint is known.
-        var preserveUseOrder = _effects.OfType<IReplacementEffect<DamageIntent>>()
-            .Any(effect => effect.OneShot || FiniteShield(effect) is not null);
+        var preserveUseOrder = ShieldCounter.Protects(hit.Target) || HasDamageRedirection()
+            || _effects.OfType<IReplacementEffect<DamageIntent>>().Any(IsSpendable);
         var (orders, complete) = PreviewOrders(hit, Array.Empty<object>(), maxOrders: 120, preserveUseOrder: preserveUseOrder);
         if (!complete || orders.Count == 0)
         {
@@ -1199,13 +1192,14 @@ public sealed partial class ReplacementBus
     /// (CR 614–616). Each caller supplies events in the order it projects them.</summary>
     public Func<DamageIntent, DamageIntent?> PreviewDamageSequence(bool greatest)
     {
-        var used = ImmutableSortedDictionary<int, int>.Empty;
+        var used = ImmutableSortedDictionary<DamageResource, int>.Empty;
         return hit => PreviewDamageHit(hit, greatest, ref used, null, null);
     }
 
-    internal Func<DamageIntent, DamageProposal, int, DamageIntent?> PreviewProposedDamageSequence(bool greatest, Func<ICard, bool>? departed = null)
+    // Equal step numbers share the counter snapshot for simultaneous damage (CR 120.4b, 510.2).
+    internal Func<DamageIntent, DamageProposal?, int, DamageIntent?> PreviewProposedDamageSequence(bool greatest, Func<ICard, bool>? departed = null)
     {
-        var used = ImmutableSortedDictionary<int, int>.Empty;
+        var used = ImmutableSortedDictionary<DamageResource, int>.Empty;
         var beforeStep = used;
         var step = 0;
         return (hit, proposal, strikeStep) =>
@@ -1216,10 +1210,10 @@ public sealed partial class ReplacementBus
         };
     }
 
-    private DamageIntent? PreviewDamageHit(DamageIntent hit, bool greatest, ref ImmutableSortedDictionary<int, int> used,
-        Func<ICard, bool>? departed, DamageProposal? proposal, ImmutableSortedDictionary<int, int>? counterAtStart = null)
+    private DamageIntent? PreviewDamageHit(DamageIntent hit, bool greatest, ref ImmutableSortedDictionary<DamageResource, int> used,
+        Func<ICard, bool>? departed, DamageProposal? proposal, ImmutableSortedDictionary<DamageResource, int>? counterAtStart = null)
     {
-        if (!Has<DamageIntent>() && !ProtectionDamagePrevention.Instance.Applies(hit, [])) return hit;
+        if (!MayReplaceDamageTo(hit.Target) && !ProtectionDamagePrevention.Instance.Applies(hit, [])) return hit;
         hit = WithPreviewDamageResources(hit, used, departed, proposal, counterAtStart);
         if (ApplicableNow(hit, []) is null || PreferredDamageOrder(hit, greatest, preserveUseOrder: true) is not { } order)
             return hit;
@@ -1252,12 +1246,12 @@ public sealed partial class ReplacementBus
         int Arriving(DamageIntent? result) => result?.Target == original ? result?.Amount ?? 0 : 0;
     }
 
-    private DamageIntent WithPreviewDamageResources(DamageIntent hit, ImmutableSortedDictionary<int, int> used,
+    private DamageIntent WithPreviewDamageResources(DamageIntent hit, ImmutableSortedDictionary<DamageResource, int> used,
         Func<ICard, bool>? departed, DamageProposal? proposal = null,
-        ImmutableSortedDictionary<int, int>? counterAtStart = null)
+        ImmutableSortedDictionary<DamageResource, int>? counterAtStart = null)
     {
         var validity = new DamageValidity(static _ => true, static () => { });
-        var group = proposal is null ? new DamageGroup(validity) : new ForecastDamageGroup(validity, proposal) { Departed = departed };
+        var group = new ForecastDamageGroup(validity, proposal) { Departed = departed, UsedAtStart = counterAtStart ?? used };
         group.Begin(0, 0, 0, hit.Target!);
         for (var i = 0; i < _effects.Count; i++)
         {
@@ -1265,12 +1259,12 @@ public sealed partial class ReplacementBus
             if ((effect as IReplacementSource)?.Source is { } source && departed?.Invoke(source) == true
                 || CounterPrevention(effect) is { } counter && departed?.Invoke(counter.Target) == true)
                 group.ReserveUse(effect, static () => { });
-            else if (used.TryGetValue(i, out var spent))
+            else if (used.TryGetValue((i, default, 0), out var spent))
             {
                 if (effect.OneShot) group.ReserveUse(effect, static () => { });
                 else if (FiniteShield(effect) is { } shield) group.ReservePrevention(shield, spent);
                 else if (CounterPrevention(effect) is { } counters && counters.RequiresCounter
-                    && counters.Target.Counters.Count(counters.Counter) <= (counterAtStart?.GetValueOrDefault(i) ?? spent))
+                    && counters.Target.Counters.Count(counters.Counter) <= (counterAtStart?.GetValueOrDefault((i, default, 0)) ?? spent))
                     group.ReserveUse(effect, static () => { });
             }
         }
@@ -1278,9 +1272,9 @@ public sealed partial class ReplacementBus
         return hit with { Group = group };
     }
 
-    private (ImmutableSortedDictionary<int, int> Used, IReplaceableEvent? Aftermath)? DamageOrderResources(
-        DamageIntent hit, ReplacementOrder<DamageIntent> order, ImmutableSortedDictionary<int, int> used,
-        ImmutableSortedDictionary<int, int>? counterAtStart = null)
+    private (ImmutableSortedDictionary<DamageResource, int> Used, IReplaceableEvent? Aftermath)? DamageOrderResources(
+        DamageIntent hit, ReplacementOrder<DamageIntent> order, ImmutableSortedDictionary<DamageResource, int> used,
+        ImmutableSortedDictionary<DamageResource, int>? counterAtStart = null)
     {
         if (!order.Effects.Any(IsSpendable)) return (used, null);
 
@@ -1291,14 +1285,23 @@ public sealed partial class ReplacementBus
         {
             if (current is null) break;
             var index = _effects.IndexOf(effect);
-            if (index >= 0)
+            if (ReferenceEquals(effect, ShieldCounter.Damage) && current.TargetPermanent is { } target)
             {
+                var resource = ShieldResource(target);
+                var spent = used.GetValueOrDefault(resource);
+                if (counterAtStart is null || counterAtStart.GetValueOrDefault(resource) == spent)
+                    used = used.SetItem(resource, spent + 1);
+            }
+            else if (index >= 0)
+            {
+                DamageResource resource = (index, default, 0);
+                var spent = used.GetValueOrDefault(resource);
                 var consumed = effect.OneShot ? 1 : FiniteShield(effect) is { } shield
                     ? current.PreventionAmount(shield) : CounterPrevention(effect) is { } counters
                     ? counters.RemovePerPoint ? current.Amount
-                    : counterAtStart is null || counterAtStart.GetValueOrDefault(index) == used.GetValueOrDefault(index) ? 1 : 0
+                    : counterAtStart is null || counterAtStart.GetValueOrDefault(resource) == spent ? 1 : 0
                     : 0;
-                if (consumed > 0) used = used.SetItem(index, used.GetValueOrDefault(index) + consumed);
+                if (consumed > 0) used = used.SetItem(resource, spent + consumed);
             }
             if (PreventionShield(effect) is { } prevention)
             {
@@ -1330,8 +1333,12 @@ public sealed partial class ReplacementBus
     private static CounterDamagePrevention? CounterPrevention(object effect) =>
         (effect is Definitions.FaceReplacement<DamageIntent> face ? face.Inner : effect) as CounterDamagePrevention;
 
+    // CR 122.1c, 400.7. The intrinsic rule has no registration index and spends the recipient's counter.
+    internal static DamageResource ShieldResource(Permanent target) => (-1, target.Ref.CardId, target.Ref.Incarnation);
+
     private static bool IsSpendable(IReplacementEffect<DamageIntent> effect) =>
-        effect.OneShot || FiniteShield(effect) is not null || PreventionShield(effect) is not null || CounterPrevention(effect) is not null;
+        effect is ShieldCounter.DamagePrevention || effect.OneShot || FiniteShield(effect) is not null
+        || PreventionShield(effect) is not null || CounterPrevention(effect) is not null;
 
     private static PreventNextDamageFromChosenSourceShield? PreventionShield(IReplacementEffect<DamageIntent> effect) =>
         (effect is Definitions.FaceReplacement<DamageIntent> face ? face.Inner : effect) as PreventNextDamageFromChosenSourceShield;

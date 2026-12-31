@@ -318,6 +318,17 @@ public sealed class FrameBuildContext
         WhileOnBattlefield(held, frame, inASection);
     }
 
+    /// <summary>CR 611.3, 615.12. Register the printed face's damage prevention prohibition while it is on the battlefield.</summary>
+    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker,
+        Func<Permanent, IAbility, IDamagePreventionSuppressor> suppression) =>
+        WhileOnBattlefield(frame, marker, (source, ability) => () =>
+        {
+            if ((source.Controller ?? source.Owner)?.Replacements is not { } bus) return static () => { };
+            var rule = suppression(source, ability);
+            bus.RegisterSuppressor(rule);
+            return () => bus.UnregisterSuppressor(rule);
+        });
+
     /// <summary>A standing zone permission follows this face's current static ability and controller (CR 611.3a),
     /// and is off while its source is phased out (CR 702.26b).</summary>
     internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, ZonePlayPermission permission,

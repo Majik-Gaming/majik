@@ -1,6 +1,5 @@
 using Majik.Core.Cards;
 using Majik.Core.Counters;
-using Majik.Core.Services;
 
 namespace Majik.Core.Effects;
 
@@ -31,7 +30,6 @@ internal sealed class CounterDamagePrevention(Permanent target, CounterType coun
     }
 
     public void ApplyRider(DamageIntent intent) =>
-        intent.AfterDamageRemoveCounters(this, RemovePerPoint ? intent.Amount : 1);
-
-    internal void Remove(int amount) => CountersService.Remove(Target, Counter, amount);
+        intent.AfterDamageRemoveCounters(this, Target, Counter, RemovePerPoint ? intent.Amount : 1,
+            oncePerEvent: !RemovePerPoint);
 }

@@ -13,6 +13,7 @@ using Majik.Core.Primitives;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -31,6 +32,9 @@ public sealed class DamageHInAGameTests
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => name switch
     {
         "Excruciator" or "Frenzied Baloth" => new DamageHInAGameTests().StaticSuppressionTracksTheSourceAndTheKindOfDamage(name, 2),
+        "Oathsworn Knight" or "Undergrowth Champion" => ConditionalCounterPrevention(name),
+        "Ugin's Conjurant" => ConjurantSpendsACounterForEachPoint(),
+        "Phantom Nishoba" => new DamageHInAGameTests().PhantomPreventionContinuesAfterTheLastCounter(name, 2, 7),
         _ => new DamageHInAGameTests().PhantomPreventionContinuesAfterTheLastCounter(name, 2,
             name == "Phantom Wurm" ? 4 : name is "Phantom Flock" or "Phantom Centaur" ? 3 : 2),
     });
@@ -38,7 +42,84 @@ public sealed class DamageHInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
     private static bool Selects(CardEntity card) => card.Name is
         "Phantom Nomad" or "Phantom Tiger" or "Phantom Flock" or "Phantom Wurm"
-        or "Phantom Centaur" or "Phantom Nantuko" or "Excruciator" or "Frenzied Baloth";
+        or "Phantom Centaur" or "Phantom Nantuko" or "Excruciator" or "Frenzied Baloth"
+        or "Oathsworn Knight" or "Phantom Nishoba" or "Ugin's Conjurant" or "Undergrowth Champion";
+
+    [Theory]
+    [InlineData("Oathsworn Knight", false)]
+    [InlineData("Ugin's Conjurant", true)]
+    public async Task TheGameRejectsTheWrongCounterPrevention(string name, bool perPoint)
+    {
+        using var altered = DefinitionBuild.Altering(definition =>
+        {
+            if (definition.Name != name) return definition;
+            var face = Assert.Single(definition.Faces);
+            var abilities = new Seq<Majik.Core.Layers.AbilityDef>(face.Abilities.Select(ability =>
+                ability is CounterDamagePreventionDef counter
+                    ? perPoint ? counter with { PerPoint = false } : counter with { RequiresCounter = false }
+                    : ability));
+            return new CardDefinition(name, definition.Layout, Seq.Of(new FaceDef(face.Printed, abilities, face.Spell)),
+                definition.DefinitionKey);
+        });
+
+        await Assert.ThrowsAsync<Xunit.Sdk.EqualException>(() => perPoint
+            ? ConjurantSpendsACounterForEachPoint()
+            : ConditionalCounterPrevention(name));
+    }
+
+    private static async Task ConditionalCounterPrevention(string name)
+    {
+        using var game = WithDefinitions(2, name);
+        var target = (Permanent)await game.EnterAsync(game.Alice, name);
+        var dealer = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(target, 0, 4));
+        var placesCountersOnEntry = name == "Oathsworn Knight";
+        var count = placesCountersOnEntry ? 4 : 0;
+        Assert.Equal(count, target.Counters.Count(CounterType.PlusOnePlusOne));
+        if (!placesCountersOnEntry)
+        {
+            Assert.Equal(1, DamageFunnel.Deal(target, 1, dealer));
+            var land = game.Place(game.Alice, "Forest", ZoneType.Hand);
+            Assert.True(await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land)));
+            await game.ResolveAsync();
+            Assert.Equal(1, target.Counters.Count(CounterType.PlusOnePlusOne));
+            count++;
+            await game.EnterAsync(game.Bob, "Forest");
+            await game.ResolveAsync();
+            Assert.Equal(count, target.Counters.Count(CounterType.PlusOnePlusOne));
+        }
+        // CR 615.5: this prevention applies only while a +1/+1 counter remains.
+        for (; count > 0; count--)
+        {
+            Assert.Equal(0, DamageFunnel.Deal(target, 2, dealer));
+            Assert.Equal(count - 1, target.Counters.Count(CounterType.PlusOnePlusOne));
+        }
+        Assert.Equal(1, DamageFunnel.Deal(target, 1, dealer));
+    }
+
+    private static async Task ConjurantSpendsACounterForEachPoint()
+    {
+        const string name = "Ugin's Conjurant";
+        using var game = WithDefinitions(2, name);
+        var target = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        game.Script(game.Alice).QueueX(4);
+        game.AddMana(game.Alice, "4");
+        Assert.True(await game.CastAsync(game.Alice, target));
+        await game.ResolveAsync();
+        Assert.Equal(4, target.Counters.Count(CounterType.PlusOnePlusOne));
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(target, 0, 5));
+        var first = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var second = (Permanent)game.Place(game.Players[^1], "Hill Giant");
+        var context = ResolutionContext.For(game.Bob, game.Script(game.Bob), game.Context(game.Bob), null);
+
+        // War of the Spark release notes: if any counter remains it prevents the whole hit, even if counters run out.
+        var together = await DamageFunnel.DealTogetherAsync([new(target, 1, first), new(target, 2, second)], context);
+        Assert.All(together, result => Assert.Equal(0, result.Amount));
+        Assert.Equal(1, target.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(0, DamageFunnel.Deal(target, 3, first));
+        Assert.Equal(0, target.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(1, DamageFunnel.Deal(target, 1, second));
+    }
 
     [Theory]
     [InlineData(false, 0)]
@@ -329,6 +410,68 @@ public sealed class DamageHInAGameTests
         Assert.Equal(incoming, hits.Where(hit => hit.TargetCard == blocker).Sum(hit => hit.Amount));
         Assert.Equal(shields, spent.Count(entry => entry.Target == blocker));
         Assert.Equal(ZoneType.Graveyard, attacker.Zone);
+    }
+
+    [Fact]
+    public void AShieldedFightUsesOneDamageEvent()
+    {
+        using var game = WithDefinitions(2);
+        var first = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var second = (Permanent)game.Place(game.Bob, "Hill Giant");
+        foreach (var fighter in new[] { first, second }) CountersService.Add(fighter, CounterType.Shield);
+        var spent = game.Record<CountersRemovedEvent>();
+
+        Fx.Fight(first, second);
+
+        Assert.Equal(2, spent.Count);
+        Assert.Single(spent, hit => hit.Target == first);
+        Assert.Single(spent, hit => hit.Target == second);
+        Assert.All(new[] { first, second }, fighter =>
+        {
+            Assert.Equal(0, fighter.Counters.Count(CounterType.Shield));
+            Assert.Equal(0, fighter.MarkedDamage);
+        });
+    }
+
+    [Fact]
+    public async Task EachPermanentAsksItsControllerInApnapOrderBeforeEitherShieldIsSpent()
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat, seat);
+        var first = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var second = (Permanent)game.Place(game.Carol, "Hill Giant");
+        foreach (var target in new[] { first, second })
+        {
+            CountersService.Add(target, CounterType.Shield);
+            target.AddRegenerationShield();
+        }
+        var questions = new List<Player>();
+        game.SetTurn(game.Bob);
+        game.SetAgent(game.Alice, new ReplacementOrderRecorder(game.Alice, questions, first, second));
+        game.SetAgent(game.Carol, new ReplacementOrderRecorder(game.Carol, questions, first, second));
+        var context = ResolutionContext.For(game.Bob, game.Script(game.Bob), game.Context(game.Bob), null);
+
+        await OracleSpellBinder.MoveToGraveyardAsync([first, second], ZoneMoveReason.Destroy, context);
+
+        Assert.Equal([game.Carol, game.Alice], questions);
+        Assert.All(new[] { first, second }, target =>
+        {
+            Assert.True(target.IsPresentOnBattlefield);
+            Assert.Equal(0, target.Counters.Count(CounterType.Shield));
+            Assert.Equal(1, target.RegenerationShieldCount);
+        });
+    }
+
+    private sealed class ReplacementOrderRecorder(Player seat, List<Player> questions, Permanent first, Permanent second)
+        : StubAgent, IPlayerAgent
+    {
+        public Task<int> ChooseReplacementOrderAsync(GameContext context, IReadOnlyList<string> orders, CancellationToken ct)
+        {
+            questions.Add(seat);
+            Assert.All(new[] { first, second }, target => Assert.Equal(1, target.Counters.Count(CounterType.Shield)));
+            var shield = Assert.Single(orders, option => option.Contains("a shield counter is removed", StringComparison.Ordinal));
+            return Task.FromResult(Array.IndexOf(orders.ToArray(), shield));
+        }
     }
 
     [Theory]

@@ -3,7 +3,6 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -94,11 +93,8 @@ public class CopiedDefinitionCardsGuardTests
                     : TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except, auraEntry: entry))
                     .Should().ContainSingle($"{name}: one token copy enters").Which;
                 if (needsEquippedHost) EquipCopy(game, token, face);
-                // CR 122.1c, 122.6: a copy can enter with its own shield. Count its intrinsic
-                // replacement separately from the copied entry replacement.
-                var intrinsic = token.Counters.Count(CounterType.Shield) > 0 ? 1 : 0;
                 problems.AddRange(FrameExpectations.CopyProblems($"{name}, token copy", face, token,
-                    game.Services.Replacements.Count - before - intrinsic, DefinitionCases.All, reached));
+                    game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, token copy", statics, token);
                 if (except is not null)
                     token.Supertypes.Should().ContainSingle(type => type == CardSupertype.Legendary,

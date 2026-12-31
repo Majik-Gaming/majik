@@ -198,6 +198,7 @@ public static class Fx
         if (ReferenceEquals(a, b)) DealFightDamage(a, b, aPower * 2); // CR 701.14c.
         else
         {
+            using var damage = DamageFunnel.Simultaneously();
             DealFightDamage(a, b, aPower);
             DealFightDamage(b, a, bPower);
         }
