@@ -1,0 +1,6 @@
+card	line	proved by	text
+Monk's Fist	hash	2c470e7e92137438	
+Monk's Fist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Monk's Fist	1	family:living-weapon(Job select)	Job select
+Monk's Fist	2	family:attached-layer-transformation(Equipped creature gets +1/+0 and is a Monk in addition to its other types.)	Equipped creature gets +1/+0 and is a Monk in addition to its other types.
+Monk's Fist	3	family:equip({2})	Equip {2}

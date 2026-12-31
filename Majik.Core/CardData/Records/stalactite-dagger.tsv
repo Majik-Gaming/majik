@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stalactite Dagger	hash	8c105673f2234fc7	
+Stalactite Dagger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Stalactite Dagger	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Shapeshifter creature token with changeling.)	When this Equipment enters, create a 1/1 colorless Shapeshifter creature token with changeling.
+Stalactite Dagger	2	family:attached-layer-transformation(Equipped creature gets +1/+1 and is all creature types.)	Equipped creature gets +1/+1 and is all creature types.
+Stalactite Dagger	3	family:equip({2})	Equip {2}

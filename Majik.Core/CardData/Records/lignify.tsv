@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lignify	hash	1c4b9d5d8b2f0b5b	
+Lignify	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Kindred Enchantment — Treefolk Aura
+Lignify	1	family:enchant-creature(creature)	Enchant creature
+Lignify	2	family:attached-layer-transformation(Enchanted creature is a Treefolk with base power and toughness 0/4 and loses all abilities.)	Enchanted creature is a Treefolk with base power and toughness 0/4 and loses all abilities.

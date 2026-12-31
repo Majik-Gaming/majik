@@ -27,8 +27,6 @@ internal static class LayerIssues
     public const int GuideOfSoulsOtherText = 3954;
     /// <summary>Nothing asks a player for the order of their own objects that enter at once (CR 613.7m).</summary>
     public const int SimultaneousEntryOrderChoice = 4991;
-    /// <summary>Colossus Hammer gives +10/+0, not the printed +10/+10.</summary>
-    public const int ColossusHammerToughness = 4647;
 }
 
 internal static class Look

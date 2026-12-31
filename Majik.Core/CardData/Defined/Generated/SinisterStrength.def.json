@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SinisterStrength", "name": "Sinister Strength",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Color", "change": {"$type": "SetColors", "colors": ["Black"]}},
+          {"$type": "PtModify", "delta": {"power": 3, "toughness": 1}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

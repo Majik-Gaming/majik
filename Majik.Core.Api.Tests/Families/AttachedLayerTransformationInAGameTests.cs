@@ -24,13 +24,13 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [PlaysFamily(AttachedLayerTransformationFamily.FamilyName)]
-public sealed class AttachedLayerTransformationInAGameTests
+public sealed partial class AttachedLayerTransformationInAGameTests
 {
     private const string Transformation = "Kenrith's Transformation";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Selects(CardEntity card) => card.Name == Transformation;
+    public static bool Selects(CardEntity card) => Expected.ContainsKey(card.Name);
 
     [Theory]
     [InlineData(2)]

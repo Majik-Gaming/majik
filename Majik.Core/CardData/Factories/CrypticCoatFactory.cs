@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Why a hand-rolled C# factory (not the JSON CardDefinition path)
 ///
 /// Same reason as the rest of the equipment cycle (<see cref="LavaspurBootsFactory"/>,
-/// <see cref="ColossusHammerFactory"/>): the data-driven
+/// <c>Colossus Hammer</c>): the data-driven
 /// <see cref="Majik.Core.CardData.Definitions.CardDefinitionFactory"/> has no
 /// cloak / attach / dynamic attached-boost / return-to-hand shapes, so a JSON
 /// def alone produces only a vanilla Equipment shell.

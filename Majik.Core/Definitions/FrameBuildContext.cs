@@ -413,7 +413,7 @@ public sealed class FrameBuildContext
     // (CR 613.6). An animation of the source replaces its creature types
     // (CR 205.1a), sets its base power and toughness and can give one quoted activated ability.
     // A definition that asks for more is refused until there is a frame that applies it (CR 613.1).
-    private Layer LayerOf(AbilityDef.Static ability)
+    internal Layer LayerOf(AbilityDef.Static ability)
     {
         if (ability.CharacteristicDefining)
             throw new NotSupportedException(
@@ -433,11 +433,6 @@ public sealed class FrameBuildContext
             && parts.All(part => part is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
                 && add.Added.All(a => a is AbilityDef.Keyword { Value: null })))
             return Layer.Abilities;
-        if (ability.Effect.Affects == Selector.AttachedTo && parts is
-            [LayerPart.Type { Change: TypeChange.CreatureForm }, LayerPart.Color { Change: ColorChange.SetColors },
-                LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities },
-                LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }])
-            return Layer.Type;
         // CR 305.7: a land type change uses layer 4 for the types and the loss of printed abilities.
         var changesLandTypes = parts is [LayerPart.Type { Change: var change }]
             && (ability.Effect.Affects is ZoneSelector { Zone: ZoneType.Battlefield } group && SelectsLands(group.Filter)
@@ -448,12 +443,6 @@ public sealed class FrameBuildContext
                 TypeChange.AddTypes([], var types, []) => !types.IsDefaultOrEmpty && types.All(BasicLandManaColors.IsBasicLandSubtype),
                 _ => false,
             };
-        // "Enchanted artifact is a creature with base power and toughness 5/5 in addition to its other types" (CR 205.1b,
-        // 613.6): one effect, first in layer 4.
-        if (ability.Effect.Affects == Selector.AttachedTo && parts is
-            [LayerPart.Type { Change: TypeChange.AddTypes { Types: [CardType.Creature], Supertypes.IsEmpty: true } },
-                LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }])
-            return Layer.Type;
         // "Has the power, toughness, and creature types of the card exiled with it" (CR 607.2a, 613.6): one effect, first
         // in layer 4. An effect that changes the types of cards in exile is one it depends on (CR 613.8a, LayerPart.Reads).
         if (ability.Effect.Affects is SourceSelector { Filter: ObjectFilter.ExiledWithIt } && parts is
@@ -464,9 +453,29 @@ public sealed class FrameBuildContext
         var setsBase = parts.Count(p => p is LayerPart.PtSet);
         var givesAbilities = parts.Count(p => p is LayerPart.Abilities);
         var changesType = parts.Any(p => p is LayerPart.Type);
-        var changesColor = parts is [LayerPart.Color];
+        var changesColor = parts.Any(p => p is LayerPart.Color);
         var onItself = ability.Effect.Affects is SourceSelector;
-        if (changesType && onItself)
+        var transformsAttachment = !changesLandTypes && ability.Effect.Affects is AttachedToSelector
+            && (changesType || changesColor || setsBase > 0 || parts.Any(p =>
+                p is LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities or AbilityChange.RemoveKeywordAbility }));
+        if (transformsAttachment)
+        {
+            // CR 613.6: the attachment supplies one set of recipients to its linked parts.
+            var typed = parts.OfType<LayerPart.Type>().Select(part => part.Change).ToArray();
+            if (typed is not ([] or [TypeChange.AddTypes or TypeChange.CreatureForm]
+                    or [TypeChange.RemoveTypes { Types.IsEmpty: true, Supertypes.IsEmpty: true }, TypeChange.AddTypes])
+                || typed.OfType<TypeChange.AddTypes>().Any(add => add.Types.Contains(CardType.Creature) && setsBase == 0)
+                // CR 208.1: an object that becomes a creature needs a size.
+                || typed.Any(change => change is TypeChange.CreatureForm) && setsBase == 0
+                // CR 613.1f: what the effect takes goes before what it gives, or it would take its own gift.
+                || parts.SkipWhile(p => p is not LayerPart.Abilities { Change: AbilityChange.AddAbilities })
+                    .Any(p => p is LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities })
+                || parts.Count(p => p is LayerPart.Color) > 1 || changesPt > 1 || setsBase > 1
+                || parts.Any(p => p is not (LayerPart.Type or LayerPart.Color or LayerPart.Abilities or LayerPart.PtSet or LayerPart.PtModify))
+                || parts.Any(p => p is LayerPart.PtSet { Formula: not { Power.Fixed: not null, Toughness.Fixed: not null } }))
+                throw new NotSupportedException($"{_card.Name}: unsupported linked attachment characteristics (CR 613.6).");
+        }
+        else if (changesType && onItself)
         {
             // CR 205.3d, 613.1d: the source can lose just the creature type, without changing base power or toughness.
             var losesCreature = parts is
@@ -500,7 +509,7 @@ public sealed class FrameBuildContext
                 throw new NotSupportedException(
                     $"{_card.Name}: a static group can add creature or land subtypes or set a fixed base power and toughness (CR 613.6).");
         }
-        else if (!changesLandTypes && !changesColor && (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length))
+        else if (!changesLandTypes && parts is not [LayerPart.Color] && (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length))
             throw new NotSupportedException(
                 $"{_card.Name}: only one power and toughness change and one ability change have a static ability frame yet "
                 + "(CR 613.1f, 613.4c, 613.6).");
@@ -518,6 +527,9 @@ public sealed class FrameBuildContext
         const CharacteristicSet pt = CharacteristicSet.Power | CharacteristicSet.Toughness;
         if ((filter.Reads & pt) != 0 || parts.Any(part => (part.Reads & pt) != 0))
             throw new NotSupportedException($"{_card.Name}: a layer 7c dependency has no frame yet (CR 613.8, #4592).");
+        if (transformsAttachment && changesType && (filter.Reads & (CharacteristicSet.Types | CharacteristicSet.Subtypes
+            | CharacteristicSet.Supertypes | CharacteristicSet.Colors)) != 0)
+            throw new NotSupportedException($"{_card.Name}: a linked attachment cannot select its own transformed type (CR 613.8).");
         if ((changesType || setsBase > 0) && (filter.Reads & CharacteristicSet.Abilities) != 0)
             throw new NotSupportedException($"{_card.Name}: a group changing types or base size cannot read abilities (CR 613.8).");
         if (givesAbilities > 0)
@@ -532,6 +544,8 @@ public sealed class FrameBuildContext
                     $"{_card.Name}: a selector that reads abilities has no frame for an ability change yet (CR 613.8, #3890).");
             foreach (LayerPart.Abilities part in parts.Where(p => p is LayerPart.Abilities))
             {
+                if (transformsAttachment && part.Change is AbilityChange.RemoveAllAbilities or AbilityChange.RemoveKeywordAbility)
+                    continue;
                 if (part.Change is not AbilityChange.AddAbilities add
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
                         && !(grantsToOthers && (a is TriggeredAbilityDef || IsGrantableTriggeredKeyword(a)))

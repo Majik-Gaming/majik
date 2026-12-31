@@ -48,7 +48,7 @@ public class EquipActivatedAbilityTests
     [Fact]
     public void Construction_ExposesPrintedCost_And_TargetCreatureRequest()
     {
-        var hammer = ColossusHammerFactory.Create(_alice);
+        var hammer = NamedCardFactory.Create("Colossus Hammer", _alice);
         var equip = hammer.Abilities.OfType<EquipActivatedAbility>().Single();
 
         equip.EquipCost.Generic.Should().Be(8, "Colossus Hammer prints Equip {8}");
@@ -64,7 +64,7 @@ public class EquipActivatedAbilityTests
     {
         // Sanity-check the cross-factory retrofit. If anyone adds an
         // equipment factory that hand-rolls equip, this test should grow.
-        ColossusHammerFactory.Create(_alice)
+        NamedCardFactory.Create("Colossus Hammer", _alice)
             .Abilities.OfType<EquipActivatedAbility>().Single()
             .EquipCost.Generic.Should().Be(8);
 

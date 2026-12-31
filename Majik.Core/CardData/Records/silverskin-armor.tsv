@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silverskin Armor	hash	4cc0ffa5d65b94eb	
+Silverskin Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Silverskin Armor	1	family:attached-layer-transformation(Equipped creature gets +1/+1 and is an artifact in addition to its other types.)	Equipped creature gets +1/+1 and is an artifact in addition to its other types.
+Silverskin Armor	2	family:equip({2})	Equip {2}
