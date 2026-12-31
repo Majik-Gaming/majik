@@ -22,11 +22,27 @@ internal sealed partial class DamageRow
         TrampleExcessToController: false, Recipient: Affected.Each group,
         Players: DamagedPlayers.None or DamagedPlayers.Each or DamagedPlayers.Opponents,
     } damage && damage.PrintedSource != SelfReference.Mark
-        && GroupDamagePhrase.Print(group, damage.Players, splitTypes: true) is not null;
+        && GroupWords(group, damage) is not null;
+
+    // The printed words of the group and its players, in the order the line says them.
+    private static string? GroupWords(Affected.Each group, EffectDef.DealDamage damage, bool splitTypes = true) =>
+        GroupDamagePhrase.Print(group, damage.Players, splitTypes, damage.Wording,
+            (damage.Amount as QuantityDef.Fixed)?.Value);
 
     private static EffectDef.DealDamage? ReadGroup(string source, QuantityDef amount, string recipient) =>
         recipient.StartsWith("each ", StringComparison.Ordinal)
-        && GroupDamagePhrase.Read(recipient) is var (group, players)
-            ? new(group, amount) { Players = players, PrintedSource = source }
+        && GroupDamagePhrase.ReadWorded(recipient, (amount as QuantityDef.Fixed)?.Value) is var (group, players, wording)
+            ? new(group, amount) { Players = players, PrintedSource = source, Wording = wording }
             : null;
+
+    // A step after another sentence (CR 608.2c). The split lowered the card's own name; "this Spacecraft" and "it"
+    // keep their spelling.
+    private EffectDef? ReadJoinedGroup(Phrase phrase, Grammar.Session session, InstructionHost host)
+    {
+        var text = phrase.Text;
+        if (!IsGroupDamageText(text)) return null;
+        if (!text.StartsWith("this ", StringComparison.Ordinal) && !text.StartsWith("it ", StringComparison.Ordinal))
+            text = SliceInfo.Sentence(text);
+        return ReadDamage(phrase with { Text = text }, session) is { } damage && MatchesJoined(damage, host) ? damage : null;
+    }
 }

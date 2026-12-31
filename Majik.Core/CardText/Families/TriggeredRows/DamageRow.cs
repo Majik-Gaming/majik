@@ -29,7 +29,9 @@ internal sealed partial class DamageRow : TriggerInstructionRow
 
     internal override string Id => "damage";
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation | InstructionHost.Spell;
-    internal override bool MatchesJoined(EffectDef effect, InstructionHost host) => MatchesJoined(effect)
+    // CR 120.4, 608.2c: a fixed group is a step of its own in every host.
+    internal override bool MatchesJoined(EffectDef effect, InstructionHost host) => IsFixedGroup(effect)
+        || MatchesJoined(effect)
         && (host != InstructionHost.Spell || effect is EffectDef.DealDamage { Players: DamagedPlayers.You });
     internal override IReadOnlyList<string> JoinedWords { get; } = [" deals "];
     internal override bool MatchesJoined(EffectDef effect) => Matches(effect)
@@ -38,9 +40,11 @@ internal sealed partial class DamageRow : TriggerInstructionRow
 
     internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
         host == InstructionHost.Spell && grammar is Grammar.Session session
-        && phrase.Text.EndsWith(SourceDamagePhrase.To + You, StringComparison.Ordinal)
-        && ReadDamage(phrase with { Text = SliceInfo.Sentence(phrase.Text) }, session) is { } damage
-        && MatchesJoined(damage, host) ? damage : null;
+            ? phrase.Text.EndsWith(SourceDamagePhrase.To + You, StringComparison.Ordinal)
+                ? ReadDamage(phrase with { Text = SliceInfo.Sentence(phrase.Text) }, session) is { } damage
+                    && MatchesJoined(damage, host) ? damage : null
+                : ReadJoinedGroup(phrase, session, host)
+            : null;
 
     internal override InstructionExposure Exposure { get; } =
         new(typeof(EffectDef.WhereX), InstructionHost.Spell | InstructionHost.Activation, [],
@@ -277,7 +281,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
 
     private static string? RecipientWords(EffectDef.DealDamage damage, IRenderer renderer) =>
         damage.Recipient is Affected.Each { Filter: TriggeringPlayerPermanentSelector } ? "each creature that player controls"
-            : damage.Recipient is Affected.Each group ? GroupDamagePhrase.Print(group, damage.Players, splitTypes: IsFixedGroup(damage))
+            : damage.Recipient is Affected.Each group ? GroupWords(group, damage, splitTypes: IsFixedGroup(damage))
             : damage.Players == DamagedPlayers.Each ? "each player"
             : damage.Players == DamagedPlayers.Opponents ? "each opponent"
             : damage.Players == DamagedPlayers.You ? You

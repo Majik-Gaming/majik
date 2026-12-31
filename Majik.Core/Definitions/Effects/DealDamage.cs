@@ -127,6 +127,9 @@ public abstract partial record EffectDef
         /// <summary>The seats that are dealt damage in the same event.</summary>
         public DamagedPlayers Players { get; init; }
 
+        /// <summary>The printed order of the group and the players, where it isn't the usual one.</summary>
+        public GroupWording Wording { get; init; }
+
         public override XGroup? DescribeXGroup() => Recipient is Affected.Each each && Amount == QuantityDef.AnnouncedX
             ? new XGroup(each, XGroupTakes.Damage, Players) : null;
 
@@ -196,6 +199,7 @@ public abstract partial record EffectDef
             if (who is null) return null;
             var members = new List<string>(2);
             if (Recipient is not null && Players != DamagedPlayers.None) members.Add($"Players = DamagedPlayers.{Players}");
+            if (Wording != GroupWording.Usual) members.Add($"Wording = GroupWording.{Wording}");
             if (PrintedSource is { } self) members.Add($"PrintedSource = {writer.Self(self)}");
             var init = members.Count == 0 ? "" : $" {{ {string.Join(", ", members)} }}";
             return $"new EffectDef.DealDamage({who}, {amount}){init}";
