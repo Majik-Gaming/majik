@@ -1,0 +1,6 @@
+card	line	proved by	text
+Weatherlight	hash	da9d40c6ec4694ae	
+Weatherlight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Legendary Artifact — Vehicle 4/5
+Weatherlight	1	family:combat-keyword(flying)	Flying
+Weatherlight	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ look at the top five cards of your library. You may reveal a historic card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	Whenever Weatherlight deals combat damage to a player, look at the top five cards of your library. You may reveal a historic card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+Weatherlight	3	family:crew(3)	Crew 3

@@ -11,6 +11,9 @@ namespace Majik.Core.Players.Agents;
 /// </summary>
 public static class LibraryActivationPolicy
 {
+    internal static bool WorthActivating(Game.GameContext game, IActivatedAbility ability) =>
+        BotPolicies.TopSelection.Allows(game, ability) && WorthActivating(ability, game.Self);
+
     /// <summary>Whether this policy judges <paramref name="ability"/>.</summary>
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility

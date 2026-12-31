@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SkallaWolf", "name": "Skalla Wolf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Wolf", "Spirit"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 5, "what": {"$type": "Color", "value": "Green"}}
+    }]
+  }]}
+}

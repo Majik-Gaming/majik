@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eclipsed Merrow	hash	41e6bd10d0336c11	
+Eclipsed Merrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W/U}{W/U}{W/U} Creature — Merfolk Scout 2/3
+Eclipsed Merrow	1	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library. You may reveal a Merfolk^ Plains^ or Island card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	When this creature enters, look at the top four cards of your library. You may reveal a Merfolk, Plains, or Island card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Beastrider Vanguard	hash	aedf700f7e145db7	
+Beastrider Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Knight 2/2
+Beastrider Vanguard	1	family:simple-activation(look-and-take;{4}{G}: Look at the top three cards of your library. You may reveal a permanent card from among them and put it into your hand. Put the rest on the bottom of your library in any order.)	{4}{G}: Look at the top three cards of your library. You may reveal a permanent card from among them and put it into your hand. Put the rest on the bottom of your library in any order.

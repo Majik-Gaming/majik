@@ -35,7 +35,7 @@ public class CardSelectionManaSinkTests
 
     private static ActivatedAbility Henge(BotTestScenario s)
     {
-        var land = Majik.Core.CardData.Factories.MonumentalHengeFactory.Create(s.Self);
+        var land = (Land)NamedCardFactory.Create("Monumental Henge", s.Self);
         s.Self.Game!.Place(s.Self, land, ZoneType.Battlefield);
         return land.Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.OfType<ManaCostCost>().Any());
     }
@@ -84,7 +84,7 @@ public class CardSelectionManaSinkTests
     [Fact]
     public void ItIsTaken_AtTheOpponentsEndStep()
     {
-        var s = new BotTestScenario();
+        var s = new BotTestScenario(deck: ["Forest", "Grizzly Bears"]);
         ActivatedAbilityPolicy.ProjectActivateDelta(Henge(s), At(s, StepStateType.End, ourTurn: false), s.Self, ArchetypeWeights.AzoriusControl)
             .Should().BeGreaterThan(0);
     }
@@ -99,7 +99,7 @@ public class CardSelectionManaSinkTests
     [InlineData(StepStateType.End, false, true)]
     public void WithCounterspellInHand_HengeWaitsForTheOpponentsEndStep(StepStateType step, bool ourTurn, bool activates)
     {
-        var s = new BotTestScenario();
+        var s = new BotTestScenario(deck: ["Forest", "Grizzly Bears"]);
         for (var i = 0; i < 2; i++) s.AddLandToBattlefield(s.Self, $"Plains{i}");
         for (var i = 0; i < 2; i++) s.AddLandToBattlefield(s.Self, $"Island{i}");
         var henge = Henge(s);

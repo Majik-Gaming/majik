@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ArcaneInfusion", "name": "Arcane Infusion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{3}{U}{R}"}]}],
+    "spell": {"effect": {"$type": "LookAndTakeToHand", "count": 4,
+      "what": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Instant"},
+        "right": {"$type": "Type", "value": "Sorcery"},
+        "usesAnd": false
+      }
+    }}
+  }]}
+}

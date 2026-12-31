@@ -24,13 +24,13 @@ namespace Majik.Core.CardData.Factories;
 /// Card shape comes from the embedded JSON (<c>cache-grab.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 /// <see cref="CardDefinitionFactory"/> (same data-only Instant shape as
-/// <see cref="GrislySalvageFactory"/>). The resolve-time body lives in
+/// <c>Grisly Salvage</c>). The resolve-time body lives in
 /// <see cref="BuildResolveEffect"/> because the mill-and-choose closure needs
 /// the live caster (not expressible in the data-only JSON schema).
 ///
 /// The mill-and-choose half routes through the shared
 /// <see cref="RevealAndChoose.RevealTopAndChooseAsync"/> primitive — the same
-/// entry point <see cref="MalevolentRumbleFactory"/> uses. CR 701.17a: "mill
+/// entry point <c>Malevolent Rumble</c> uses. CR 701.17a: "mill
 /// four cards" = put the top four cards of the library into the graveyard.
 /// Routing the unpicked cards to <see cref="ZoneType.Graveyard"/> (and the
 /// chosen permanent to <see cref="ZoneType.Hand"/>) is mechanically identical

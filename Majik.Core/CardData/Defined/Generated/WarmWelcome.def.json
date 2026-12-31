@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "WarmWelcome", "name": "Warm Welcome",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LookAndTakeToHand", "count": 5, "what": {"$type": "Type", "value": "Creature"}}},
+      {
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Green", "White"], "subtypes": ["Citizen"], "keywords": []
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

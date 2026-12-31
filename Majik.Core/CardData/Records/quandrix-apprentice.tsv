@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quandrix Apprentice	hash	ecde2ca81fc950dc	
+Quandrix Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Creature — Human Wizard 2/2
+Quandrix Apprentice	1	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ look at the top three cards of your library. You may reveal a land card from among them and put that card into your hand. Put the rest on the bottom of your library in any order.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, look at the top three cards of your library. You may reveal a land card from among them and put that card into your hand. Put the rest on the bottom of your library in any order.

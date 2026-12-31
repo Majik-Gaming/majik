@@ -466,8 +466,9 @@ public sealed class EntersTriggerLookBackInventoryTests
     private static string? LookWitness(string name, string line)
     {
         var look = line.IndexOf(", look at the top ", StringComparison.Ordinal);
-        return look >= 0 && line.EndsWith("in a random order.", StringComparison.Ordinal) && EntersSelf.IsMatch(SelfAsTilde(name, line))
-            ? LookAndTakeEffectGame.Witnesses(line[(look + 2)..^1]).FirstOrDefault()
+        return look >= 0 && EntersSelf.IsMatch(SelfAsTilde(name, line))
+            && TopTakeObserver.Match(line[(look + 2)..]) is { Success: true } instruction
+            ? TopTakeObserver.Witnesses(instruction.Value).FirstOrDefault()
             : null;
     }
 
