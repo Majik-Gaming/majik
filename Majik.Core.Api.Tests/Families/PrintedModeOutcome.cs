@@ -111,6 +111,7 @@ internal sealed partial class PrintedModeOutcome
                         Attacking = game.Game.Combat?.Attacks.Any(attack => attack.Attacker == ((held as Permanent)?.Ref)) == true,
                         Blocking = held is Permanent blocker && game.Game.Combat?.IsBlocking(blocker) == true,
                         Loyalty = held is Permanent walker ? walker.Counters.Count(CounterType.Loyalty) : 0,
+                        Plus = held is Permanent permanent ? permanent.Counters.Count(CounterType.PlusOnePlusOne) : 0,
                     });
         }
     }
@@ -187,6 +188,12 @@ internal sealed partial class PrintedModeOutcome
         var slot = 0;
         // Each sentence, and "A and B" of one ("you draw a card and gain 2 life"), in the order printed (CR 608.2c).
         var instructions = words.TrimEnd('.');
+        if (FollowRevealedHand(instructions, picks, offered, ref slot)
+            || FollowModeLook(instructions, picks, offered, ref slot))
+        {
+            slot.Should().Be(offered.Count);
+            return;
+        }
         var hasLinkedSentence = instructions.StartsWith("Counter target ", StringComparison.Ordinal)
             && instructions.EndsWith(CounterExileClause, StringComparison.Ordinal)
             || instructions.StartsWith("Create ", StringComparison.Ordinal) && Tokens().IsMatch(instructions);
@@ -205,6 +212,7 @@ internal sealed partial class PrintedModeOutcome
         var countedBoost = CountedBoostWords.Of(words);
         if (FollowTargetedPlayerInstruction(words, picks, offered, ref slot)) return;
         if (FollowLibraryInstruction(words, picks, offered, ref slot)) return;
+        if (FollowReleaseInstruction(words, picks, offered, ref slot)) return;
         if (FollowOpponentSacrifice(words)) return;
         if (FollowColoredInstruction(words, picks, offered, ref slot)) return;
         if (FollowGroupTap(words, picks, offered, ref slot)) return;
@@ -241,7 +249,7 @@ internal sealed partial class PrintedModeOutcome
             // The one spell on the stack of that kind goes to its owner's named zone (CR 701.6a).
             var countered = (Majik.Core.Spells.Spell)picks[slot];
             offered[slot].Should().ContainSingle().Which.Should().BeSameAs(countered, $"{_card}: \"{words}\"");
-            var noun = words["Counter target ".Length..].Split('.', 2)[0];
+            var noun = words["Counter target ".Length..].Split('.', 2)[0].Split(" unless ", 2)[0];
             CounterSpellGame.Is(countered.Card.Name, noun).Should().BeTrue($"{_card}: \"{words}\"");
             slot++;
             var zone = words.EndsWith(CounterExileClause, StringComparison.Ordinal) ? ZoneType.Exile : ZoneType.Graveyard;
@@ -701,6 +709,7 @@ internal sealed partial class PrintedModeOutcome
         foreach (var (card, original) in _blinked)
             card.Ref.Should().NotBe(original, $"{context}: the exiled permanent is a new object");
         CheckDiscards(spell, context);
+        foreach (var observe in _releaseChecks) observe(context);
         foreach (var observe in _damageShields) observe(1);
         CheckLibraryInstructions(context);
 

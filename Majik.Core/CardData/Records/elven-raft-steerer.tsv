@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elven Raft-Steerer	hash	6958c381bfcb0b47	
+Elven Raft-Steerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Elf Pilot 3/2
+Elven Raft-Steerer	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;;Landfall — Whenever a land you control enters%2C choose one — • Tap target creature an opponent controls. • Untap target creature you control.)	Landfall — Whenever a land you control enters, choose one — • Tap target creature an opponent controls. • Untap target creature you control.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Benalish Missionary	hash	067459e6a6af20ca	
+Benalish Missionary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 1/1
+Benalish Missionary	1	family:simple-activation(prevent-combat-damage;{1}{W}%2C {T}: Prevent all combat damage that would be dealt by target blocked creature this turn.)	{1}{W}, {T}: Prevent all combat damage that would be dealt by target blocked creature this turn.

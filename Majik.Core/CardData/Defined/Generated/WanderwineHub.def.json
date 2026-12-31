@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WanderwineHub", "name": "Wanderwine Hub",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Merfolk"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}"]}
+    ]
+  }]}
+}

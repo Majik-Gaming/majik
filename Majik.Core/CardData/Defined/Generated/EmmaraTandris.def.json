@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "EmmaraTandris", "name": "Emmara Tandris",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{W}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 7
+    },
+    "abilities": [{"$type": "StaticDamagePreventionDef", "which": {
+      "from": {"kind": "Any"},
+      "to": {
+        "kind": "Filtered",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsAToken", "ControlledByYou"
+        ]}
+      }
+    }}]
+  }]}
+}

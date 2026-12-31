@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sleeper's Robe	hash	2f64e5e95faf1e49	
+Sleeper's Robe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Enchantment — Aura
+Sleeper's Robe	1	family:enchant-creature(creature)	Enchant creature
+Sleeper's Robe	2	family:static-bonus(enchanted fear)	Enchanted creature has fear.
+Sleeper's Robe	3	family:triggered(watched-event;Whenever enchanted creature deals combat damage to an opponent^ you may draw a card.)	Whenever enchanted creature deals combat damage to an opponent, you may draw a card.

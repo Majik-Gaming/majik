@@ -66,6 +66,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Flora Colossus"] = ((5, 5), (5, 5), (5, 5)),
             ["Freedom Fighter Recruit"] = ((4, 2), (3, 2), (3, 2)),
             ["Geist-Honored Monk"] = ((4, 4), (3, 3), (3, 3)),
+            ["Greensleeves, Maro-Sorcerer"] = ((5, 5), (5, 5), (5, 5)),
             ["Harmonious Grovestrider"] = ((5, 5), (5, 5), (5, 5)),
             ["Haughty Djinn"] = ((2, 4), (2, 4), (2, 4)),
             ["Heedless One"] = ((1, 1), (0, 0), (0, 0)),

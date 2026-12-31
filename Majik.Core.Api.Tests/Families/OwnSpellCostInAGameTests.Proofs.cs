@@ -35,6 +35,7 @@ public sealed partial class OwnSpellCostInAGameTests
             ["Cryptic Serpent"] = new(2, ZoneType.Graveyard, ["Opt", "Divination"]),
             ["Daybreak Chimera"] = new(2, ZoneType.Battlefield, ["White Knight"]),
             ["Deadly Alliance"] = new(2, ZoneType.Battlefield, ["Universal Automaton", "Spellstutter Sprite"]),
+            ["Diamond Weapon"] = new(2, ZoneType.Graveyard, ["Forest", "Grizzly Bears", "Opt"]),
             ["Drag to the Roots"] = new(2, ZoneType.Graveyard, ["Forest", "Grizzly Bears", "Opt", "Welding Jar"]),
             ["Drag to the Underworld"] = new(2, ZoneType.Battlefield, ["Black Knight"]),
             ["Dusk Feaster"] = new(2, ZoneType.Graveyard, ["Forest", "Grizzly Bears", "Opt", "Welding Jar"]),

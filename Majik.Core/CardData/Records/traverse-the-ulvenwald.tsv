@@ -1,0 +1,5 @@
+card	line	proved by	text
+Traverse the Ulvenwald	hash	74ccacb855e2360a	
+Traverse the Ulvenwald	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Traverse the Ulvenwald	1	family:land-search-spell(hand;basic land;it)	Search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+Traverse the Ulvenwald	2	family:spell-instruction(conditioned;Search your library for a basic land card%2C reveal it%2C put it into your hand%2C then shuffle ^ Delirium — If there are four or more card types among cards in your graveyard%2C instead search your library for a creature or land card%2C reveal it%2C put it into your hand%2C then shuffle)	Delirium — If there are four or more card types among cards in your graveyard, instead search your library for a creature or land card, reveal it, put it into your hand, then shuffle.

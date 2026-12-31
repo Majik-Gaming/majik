@@ -51,7 +51,7 @@ internal static class StaticSourceConditionGame
                 game.SetTurn(other);
                 return () => game.SetTurn(controller);
             case ObjectFilter.Not(ObjectFilter.IsTappedNow):
-                source.Untap();
+                if (source.IsTapped) source.Untap();
                 return () => source.Tap();
             case ObjectFilter.IsAttackingNow:
                 Attack(game, source);

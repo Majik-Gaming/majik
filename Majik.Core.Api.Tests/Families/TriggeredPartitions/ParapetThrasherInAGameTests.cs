@@ -372,7 +372,7 @@ public sealed class ParapetThrasherInAGameTests
     {
         using var game = NewGame(4);
         var source = (Permanent)game.Place(game.Alice, Name);
-        game.Services.Replacements.Register(new PreventAllDamageToYouAndYourPermanentsShield(game.Carol));
+        game.Services.Replacements.Register(TurnDamageShield.ToPlayerAndPermanents(game.Carol));
         game.Script(game.Alice).QueueMode(1);
         Hit(game, (source, game.Bob));
         await Announce(game);

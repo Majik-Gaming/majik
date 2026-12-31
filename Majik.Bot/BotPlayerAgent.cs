@@ -380,12 +380,17 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         eligible.Where(p => p.IsEffectivelyCreature() && !CurrentCharacteristics.HasType(p, Majik.Core.Cards.Types.CardType.Land)).ToList();
 
     public Task<CombatPlan> DeclareAttackersAsync(GameContext ctx, IReadOnlyList<Permanent> eligibleAttackers, CancellationToken ct = default)
-        => WrapAsync(() => Majik.Bot.Combat.LegalAttacks.Ensure(
-            ctx, _strategy.PickAttackers(ctx, _self, Fighters(StaticCombatPolicy.SurvivingAttacks(_self, eligibleAttackers)))), ct);
+        => WrapAsync(() =>
+        {
+            using var forecast = StandingDamageForecast.BeginCombatDecision(_self);
+            return Majik.Bot.Combat.LegalAttacks.Ensure(
+                ctx, _strategy.PickAttackers(ctx, _self, Fighters(StaticCombatPolicy.SurvivingAttacks(_self, eligibleAttackers))));
+        }, ct);
 
     public Task<BlockPlan> DeclareBlockersAsync(GameContext ctx, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> eligibleBlockers, CancellationToken ct = default)
         => WrapAsync(() =>
         {
+            using var forecast = StandingDamageForecast.BeginCombatDecision(_self);
             var plan = _strategy.PickBlockers(ctx, _self, attackers.Creatures().ToList(), Fighters(eligibleBlockers));
             return ctx.BlockDeclaration is null
                 ? Majik.Bot.Combat.LegalBlocks.Ensure(plan, attackers, eligibleBlockers)

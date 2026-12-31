@@ -403,6 +403,8 @@ internal sealed partial class KickedSpellGame : SpellRowGame
             var printed = Assert.Single(card.PrintedKickers);
             if (printed.Costs is [CostDef.Sacrifice { Noun: "a creature" or "an artifact or creature" }])
                 return game.Place(caster, "Ornithopter");
+            if (printed.Costs is [CostDef.Sacrifice { Noun: "a land" }])
+                return game.Place(caster, Land);
             var price = printed.Mana!.ToBraceString();
             // CR 702.33a: what is paid is what the card prints.
             if (card.Name != Fixture) Assert.Contains($"Kicker {price}", EmbeddedCardRepository.Shared.GetByName(card.Name)!.OracleText);

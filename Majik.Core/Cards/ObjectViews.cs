@@ -89,6 +89,7 @@ public sealed class ObjectSnapshot : IObjectView
     /// <summary>CR 608.2h. Power as a spell on the stack, captured for a firing that reads it.</summary>
     internal int? CastSpellPower { get; }
 
+    /// <summary>Whether this snapshot is of a permanent as it last existed (CR 110.1, 608.2h).</summary>
     internal bool WasPermanent => Zone == ZoneType.Battlefield;
 
     public int Power => Status.Power ?? (WasPermanent ? 0 : CurrentObjectView.PowerOf(_card));

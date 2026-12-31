@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mine Collapse	hash	fc2766b98f4908b5	
+Mine Collapse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Mine Collapse	1	family:alternative-cast-price(If it's your turn^ you may sacrifice a Mountain rather than pay this spell's mana cost.)	If it's your turn, you may sacrifice a Mountain rather than pay this spell's mana cost.
+Mine Collapse	2	family:targeted-damage(spell;5;creature-or-planeswalker)	Mine Collapse deals 5 damage to target creature or planeswalker.

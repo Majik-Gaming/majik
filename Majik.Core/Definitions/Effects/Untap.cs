@@ -31,12 +31,14 @@ public abstract partial record EffectDef
             Who is Affected.ThisObject self ? "untap " + (self.PrintedReference ?? "this permanent")
                 : Who is Affected.Target && targets is [var target] ? "untap " + target.Description : null;
 
-        internal override bool HasInstructionValue => Who is Affected.ThisObject;
+        internal override bool HasInstructionValue => Who is Affected.ThisObject or Affected.AttachedHost;
 
         internal override int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
             Func<Permanent, bool>? givesUp) =>
-            Who is Affected.ThisObject && source is Permanent permanent && givesUp?.Invoke(permanent) != true
-                ? UntapWorth.For(game, permanent, activation.Costs, givesUp) : 0;
+            Who is Affected.AttachedHost
+                ? AttachedHostActionWorth.Untap(game, activation, givesUp)
+                : Who is Affected.ThisObject && source is Permanent permanent && givesUp?.Invoke(permanent) != true
+                    ? UntapWorth.For(game, permanent, activation.Costs, givesUp) : 0;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who ? $"new EffectDef.Untap({who})" : null;

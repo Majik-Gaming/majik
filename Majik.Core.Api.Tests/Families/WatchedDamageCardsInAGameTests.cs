@@ -6,7 +6,9 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Services;
@@ -359,6 +361,33 @@ public sealed class WatchedDamageCardsInAGameTests
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Graveyard, recipient.Zone);
         Assert.Equal(ZoneType.Battlefield, dealer.Zone);
+    }
+
+    // CR 120.8 and 615.1. Forecasting a hit preserves any shield that would prevent it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ForecastRespectsStandingAndSpendablePrevention(bool standing)
+    {
+        var fogBank = DefinitionGenerator.GenerateReplacing(EmbeddedCardRepository.Shared.GetByName("Fog Bank")!);
+        Assert.NotNull(fogBank.Card);
+        using var game = new TestGame(definitions: new Dictionary<string, CardDefinition>
+            { ["Fog Bank"] = fogBank.Card.Definition });
+        var dealer = game.Place(game.Alice, new Creature("Small dealer", "", 1, 5));
+        var recipient = standing ? (Permanent)game.Place(game.Bob, "Fog Bank")
+            : game.Place(game.Bob, new Creature("Shielded creature", "", 0, 5));
+        var shield = new FiniteDamageShield(recipient, 1);
+        if (!standing) game.Services.Replacements.Register(shield);
+        game.Place(game.Bob, "Death Pits of Rath");
+
+        Assert.Equal(0, StandingDamageForecast.Combat(dealer, recipient, recipient, 1));
+        Assert.False(WatchedDamageValue.DestroysDamaged(dealer, recipient, 1));
+        Assert.Equal(1, shield.RemainingPool);
+        Assert.Equal(0, DamageFunnel.Deal(recipient, 1, dealer, combat: true));
+        Assert.Empty(game.Services.Triggers.WaitingOrDelayed);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, recipient.Zone);
+        Assert.Equal(standing ? 1 : 0, shield.RemainingPool);
     }
 
     public static TheoryData<string, bool, bool, bool> BotAuras()

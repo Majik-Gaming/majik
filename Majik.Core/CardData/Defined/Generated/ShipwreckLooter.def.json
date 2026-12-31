@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ShipwreckLooter", "name": "Shipwreck Looter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DrawIfYouDoDiscard", "drawing": {"count": 1}, "discarding": {"count": 1}},
+      "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "YourAttackers"}, "minimum": 1},
+      "optional": true, "word": "Raid"
+    }]
+  }]}
+}

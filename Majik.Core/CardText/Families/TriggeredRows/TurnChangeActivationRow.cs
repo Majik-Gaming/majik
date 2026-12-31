@@ -37,7 +37,7 @@ internal sealed class TurnChangeActivationRow : TurnChangeInstructionRow
         var who = TurnChangeRows.Of(effect)?.Who;
         var amount = base.Needs(effect);
         if (who?.AsAntecedent == Referent.Source) return amount | Changes(who);
-        if (who is Affected.AttachedHost) return amount | TriggerOffer.SourcePermanent;
+        if (who is Affected.AttachedHost || AffectedGroupFamily.IsAuraGroup(who)) return amount | TriggerOffer.Host;
         return amount | (who is Affected.Each { Filter: ZoneSelector { Filter: var filter } }
             && LiveDefinition.ReadsTheSource(filter) ? TriggerOffer.Source : TriggerOffer.None);
     }
@@ -45,8 +45,9 @@ internal sealed class TurnChangeActivationRow : TurnChangeInstructionRow
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session)
     {
         var effect = TurnChangeRows.Read(phrase, session);
-        return effect is not null && TurnChangeRows.Of(effect)?.Who is Affected.AttachedHost
-            && phrase.Card?.TypeLine.Contains(" Aura", StringComparison.Ordinal) != true ? null : effect;
+        var who = effect is null ? null : TurnChangeRows.Of(effect)?.Who;
+        return (who is Affected.AttachedHost || AffectedGroupFamily.IsAuraGroup(who))
+            && !AffectedAttachedFamily.Offers(phrase.Card, Attachment.Enchanted) ? null : effect;
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>

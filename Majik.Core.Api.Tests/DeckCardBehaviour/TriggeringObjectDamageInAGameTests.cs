@@ -97,7 +97,7 @@ public sealed partial class TriggeringObjectDamageInAGameTests
         game.Place(game.Alice, TargetingBearer(game.Alice, AnotherDragon));
         var target = (Permanent)game.Place(game.Carol, "Hill Giant");
         if (protection == "red shield")
-            game.Services.Replacements.Register(new PreventAllDamageFromColoredSourcesToCreatureShield(target, ManaColor.Red));
+            game.Services.Replacements.Register(TurnDamageShield.ToPermanent(target, Majik.Core.Targeting.ObjectFilter.Is(ManaColor.Red)));
         else if (protection is not null)
             target.AddAbility(new ProtectionAbility(protection));
         var dealer = game.Enter(game.Alice, Dragon(game.Alice));

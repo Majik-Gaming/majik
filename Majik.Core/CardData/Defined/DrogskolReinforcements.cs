@@ -20,5 +20,6 @@ public static partial class DrogskolReinforcements
         .WithSubtypes(CardSubtype.Spirit, CardSubtype.Soldier)
         .WithKeyword("Melee")
         .WithAbility(new StaticKeywordGrant(YourSpirits & ObjectFilter.Other, "Melee"))
-        .WithAbility(new StaticNoncombatDamagePreventionDef(YourSpirits));
+        .WithAbility(new StaticDamagePreventionDef(new(DamageEndpoint.Any,
+            new(DamageEndpointKind.Filtered, YourSpirits), DamageKind.Noncombat)));
 }

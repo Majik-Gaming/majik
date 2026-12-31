@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thrull Retainer	hash	428823c20d0edd38	
+Thrull Retainer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Thrull Retainer	1	family:enchant-creature(creature)	Enchant creature
+Thrull Retainer	2	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
+Thrull Retainer	3	family:simple-activation(regenerate;Sacrifice this Aura: Regenerate enchanted creature.)	Sacrifice this Aura: Regenerate enchanted creature.

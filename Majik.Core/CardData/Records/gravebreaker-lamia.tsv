@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gravebreaker Lamia	hash	95e3f85996c61db3	
+Gravebreaker Lamia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Enchantment Creature — Snake Lamia 4/4
+Gravebreaker Lamia	1	family:combat-keyword(lifelink)	Lifelink
+Gravebreaker Lamia	2	family:triggered(watched-event;When ~ enters^ search your library for a card^ put it into your graveyard^ then shuffle.)	When this creature enters, search your library for a card, put it into your graveyard, then shuffle.
+Gravebreaker Lamia	3	family:battlefield-spell-price(Spells you cast from your graveyard cost {1} less to cast.)	Spells you cast from your graveyard cost {1} less to cast.

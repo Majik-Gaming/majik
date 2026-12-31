@@ -646,7 +646,7 @@ public static partial class CastJudge
             && player.Zones.Battlefield.CardsView.OfType<Permanent>().Any(permanent => each.Includes(permanent, self)));
     }
 
-    // â”€â”€ which way (CR 601.2b) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── which way (CR 601.2b) ────────────────────────────────────────────────
 
     /// <summary>Whether <paramref name="card"/>, which <paramref name="effect"/> lets its holder cast, has a way the bot would
     /// take: an adventure, a half of a split card, a back face (CR 709.3, 712.3, 716.3).</summary>

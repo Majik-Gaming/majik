@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RepelTheAbominable", "name": "Repel the Abominable",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn",
+      "damage": {
+        "from": {
+          "kind": "Filtered",
+          "filter": {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Human"}}
+        },
+        "to": {"kind": "Any"}
+      },
+      "wording": {"order": "PassiveTurnFirst", "from": "Sources"}
+    }}
+  }]}
+}

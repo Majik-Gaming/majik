@@ -33,7 +33,9 @@ internal static class ClientTargetRanking
         // A request carrying the amount of damage to this slot can rank a lethal hit against damage to a player.
         // An Aura or Equipment whose bonus asks about its bearer is judged on each candidate as well.
         var attachment = StaticBearerPolicy.For(ctx, request);
+        var combatWard = TargetEffect.IsCombatWardCast(ctx, request);
         var labelDefaults = request.CandidatesSynthesized && attachment is null && effect.Polarity != TargetPolarity.Beneficial
+            && request.PreviewedDamage is null && !combatWard
             && !(request.Effect is not null && effect.Damage > 0)
             && !(request.MinTargets == 0 && request.Intent is BotIntent.Removal or BotIntent.Tutor);
         if (request.LegalCandidates.Count == 0 || labelDefaults)
@@ -68,7 +70,15 @@ internal static class ClientTargetRanking
                     return (candidate: c, score: attachment is null ? removed
                         : StaticBearerPolicy.ScoreOfRemoving((Permanent)c) + Math.Clamp(removed * 0.01, -25, 25));
                 }
-                var score = Score(c, self, effect, threat) + CastJudge.CastTargetReward(helpfulCast, self, request, c);
+                if (combatWard) return (candidate: c, score: TargetEffect.CombatWardValue(c, self));
+                var aimed = effect;
+                if (request.PreviewedDamage is { } forecast)
+                {
+                    var damage = forecast.GetValueOrDefault(c, request.FixedDamageForecast ?? effect.Damage);
+                    if (damage == 0) return (candidate: c, score: double.MinValue);
+                    aimed = effect with { Polarity = TargetPolarity.Harmful, Damage = damage };
+                }
+                var score = Score(c, self, aimed, threat) + CastJudge.CastTargetReward(helpfulCast, self, request, c);
                 if (effect.Returns is { } returns) score = ReturnScore(ctx, self, c, returns, score);
                 if (effect.Polarity == TargetPolarity.Beneficial && score < 0
                     && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent)

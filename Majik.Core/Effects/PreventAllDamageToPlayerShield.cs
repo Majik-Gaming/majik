@@ -10,7 +10,7 @@ namespace Majik.Core.Effects;
 /// Solitary Confinement's persistent "Prevent all damage that would be dealt
 /// to you" static.
 ///
-/// Unlike <see cref="PreventAllDamageToYouAndYourPermanentsShield"/> — a
+/// Unlike <see cref="TurnDamageShield"/> — a
 /// once-per-turn "this turn" prevention that auto-drops at cleanup — this
 /// shield is NOT <see cref="IEndOfTurnExpirable"/>: it persists for as long
 /// as its <paramref name="source"/> permanent remains on the battlefield

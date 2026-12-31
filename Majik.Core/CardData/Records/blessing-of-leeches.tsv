@@ -1,0 +1,7 @@
+card	line	proved by	text
+Blessing of Leeches	hash	1ca3338609ca53a1	
+Blessing of Leeches	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Blessing of Leeches	1	family:flash(this)	Flash
+Blessing of Leeches	2	family:enchant-creature(creature)	Enchant creature
+Blessing of Leeches	3	family:triggered(watched-event;At the beginning of your upkeep^ you lose 1 life.)	At the beginning of your upkeep, you lose 1 life.
+Blessing of Leeches	4	family:simple-activation(regenerate;{0}: Regenerate enchanted creature.)	{0}: Regenerate enchanted creature.

@@ -70,6 +70,7 @@ internal readonly record struct LiveScope(
 
     // A bot can evaluate a possible attachment without moving any permanent (CR 301.5, 303.4a).
     internal Permanent? ProposedHost { get; init; }
+    internal Permanent? ProposedAttacker { get; init; }
 
     /// <summary>What the source is attached to: a proposed attachment, the given last known host (CR 608.2h), or the current host.</summary>
     public Permanent? HostOfSource => ProposedHost ?? (AttachmentState is { } state ? state.CurrentHost

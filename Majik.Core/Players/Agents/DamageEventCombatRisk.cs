@@ -46,7 +46,7 @@ internal static class DamageEventCombatRisk
             if (attack.DestroysDealer || attack.Poison > 0 && attack.Poison + you.PoisonCounters >= Player.LethalPoisonCounters
                 || attack.Board > 0 && attack.Board >= attacker.CombatDamagePower()
                 || defenders.Any(blocker => BlockLegality.CanBlock(blocker, attacker, null)
-                    && PoisonFromHit(you, attacker, blocker, attacker.CombatDamagePower()) is > 0 and var poison
+                    && PoisonFromHit(you, attacker, blocker, attacker.CombatDamagePower(), attacker, blocker) is > 0 and var poison
                     && poison + you.PoisonCounters >= Player.LethalPoisonCounters)) return true;
         }
         var loss = MostDealt(you, attacker, defenders, defending);
@@ -64,23 +64,23 @@ internal static class DamageEventCombatRisk
             var dealt = dealer.CombatDamagePower();
             var most = OnOpenAttack(seat, dealer, dealt, defender);
             foreach (var blocker in blockers)
-                if (BlockLegality.CanBlock(blocker, dealer, null)) most = Math.Max(most, ForHit(seat, dealer, blocker, dealt));
+                if (BlockLegality.CanBlock(blocker, dealer, null)) most = Math.Max(most, ForHit(seat, dealer, blocker, dealt, attacking: dealer));
             return most;
         }
 
         static int MostTaken(Player seat, Permanent blocker, Permanent blocked) => BlockLegality.CanBlock(blocker, blocked, null)
-            ? ForHit(seat, blocker, blocked, BlockKeywordForecast.BlockerDamage(blocker, blocked)) : 0;
+            ? ForHit(seat, blocker, blocked, BlockKeywordForecast.BlockerDamage(blocker, blocked), attacking: blocked) : 0;
     }
 
-    /// <summary>The triggers of this block would take the last life, or draw more cards than the library holds (CR 704.5aÃ¢â‚¬â€œb).</summary>
+    /// <summary>The triggers of this block would take the last life, or draw more cards than the library holds (CR 704.5a–b).</summary>
     internal static bool BlockLoses(Player you, Permanent blocker, Permanent attacker) =>
         CanMatter(you) && (ForBlock(you, blocker, attacker) >= you.LifeTotal
-            || PoisonFromHit(you, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker)) is > 0 and var poison && poison + you.PoisonCounters >= Player.LethalPoisonCounters
+            || PoisonFromHit(you, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker), attacker, blocker) is > 0 and var poison && poison + you.PoisonCounters >= Player.LethalPoisonCounters
             || DrawsOut(you, blocker, attacker));
 
-    private static int PoisonFromHit(Player you, Permanent source, Permanent target, int damage) =>
+    private static int PoisonFromHit(Player you, Permanent source, Permanent target, int damage, Permanent attacker, Permanent blocker) =>
         you.Game?.Services.Triggers.HasWatchedDamage == true
-        && Dealt(you, source, target, damage) is { } hit
+        && Dealt(you, source, target, damage, new(attacker, blocker)) is { } hit
             ? WatchedDamageValue.For(you, hit).Poison : 0;
 
     private static bool DrawsOut(Player you, Permanent blocker, Permanent attacker)
@@ -92,8 +92,8 @@ internal static class DamageEventCombatRisk
                 || !ReferenceEquals(you, controller)) continue;
             var hit = frame.When switch
             {
-                TriggerDef.DamageReceivedSelf => Dealt(you, attacker, blocker, attacker.CombatDamagePower()),
-                TriggerDef.DamageDealtSelf => Dealt(you, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker)),
+                TriggerDef.DamageReceivedSelf => Dealt(you, attacker, blocker, attacker.CombatDamagePower(), new(attacker, blocker)),
+                TriggerDef.DamageDealtSelf => Dealt(you, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker), new(attacker, blocker)),
                 _ => null,
             };
             if (hit is { Amount: > 0 and var amount })
@@ -104,22 +104,21 @@ internal static class DamageEventCombatRisk
     }
 
     internal static int ForBlock(Player you, Permanent blocker, Permanent attacker) =>
-        ForHit(you, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker))
-        + ForHit(you, attacker, blocker, attacker.CombatDamagePower());
+        ForHit(you, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker), attacking: attacker)
+        + ForHit(you, attacker, blocker, attacker.CombatDamagePower(), attacking: attacker);
 
-    internal static int ForHit(Player you, Permanent source, Permanent recipient, int assigned)
+    internal static int ForHit(Player you, Permanent source, Permanent recipient, int assigned, Permanent? attacking = null)
     {
-        if (!CanMatter(you) || Dealt(you, source, recipient, assigned) is not { Amount: > 0, Target: Permanent hit } dealt) return 0;
+        if (!CanMatter(you)) return 0;
+        var proposal = attacking is null ? null : new DamageProposal(attacking, attacking == source ? recipient : source);
+        if (Dealt(you, source, recipient, assigned, proposal) is not { Amount: > 0, Target: Permanent hit } dealt) return 0;
         return Loss(you, source, dealt.Amount, receiving: false) + Loss(you, hit, dealt.Amount, receiving: true)
             + WatchedDamageValue.For(you, dealt).Life;
     }
 
-    private static DamageIntent? Dealt(Player you, Permanent source, object recipient, int assigned)
-    {
-        if (assigned <= 0 || DamageFunnel.IntentFor(recipient, assigned, source, combat: true) is not { } intent) return null;
-        var bus = you.Game?.Services.Replacements;
-        return bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: true)(intent) : intent;
-    }
+    private static DamageIntent? Dealt(Player you, Permanent source, object recipient, int assigned, DamageProposal? proposal) =>
+        assigned > 0 && DamageFunnel.IntentFor(recipient, assigned, source, combat: true) is { } intent
+            ? WatchedDamageValue.Preview(you, intent, proposal) : null;
 
     internal static int OnOpenAttack(Player you, Permanent source, int assigned, Player? defending = null) =>
         ForecastOpenAttack(you, source, assigned, defending).Life;
@@ -127,9 +126,9 @@ internal static class DamageEventCombatRisk
     internal static WatchedDamageValue.Cost ForecastOpenAttack(Player you, Permanent source, int assigned, Player? defending)
     {
         if (assigned <= 0 || !CanMatter(you)) return default;
-        var life = Loss(you, source, assigned, receiving: false);
-        if (defending is null || you.Game?.Services.Triggers.HasWatchedDamage != true
-            || Dealt(you, source, defending, assigned) is not { } dealt) return new(life, false);
+        if (defending is null) return new(Loss(you, source, assigned, receiving: false), false);
+        if (Dealt(you, source, defending, assigned, new(source, null)) is not { Amount: > 0 } dealt) return default;
+        var life = Loss(you, source, dealt.Amount, receiving: false);
         var cost = WatchedDamageValue.For(you, dealt);
         return cost with
         {

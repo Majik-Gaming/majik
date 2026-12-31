@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SphereOfPurity", "name": "Sphere of Purity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "StaticDamagePreventionDef",
+      "which": {
+        "from": {"kind": "Permanent", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+        "to": {"kind": "You"}
+      },
+      "prevent": "UpTo", "amount": 1
+    }]
+  }]}
+}

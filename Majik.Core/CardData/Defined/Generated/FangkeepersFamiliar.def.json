@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "FangkeepersFamiliar", "name": "Fangkeeper's Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{G}{U}", "types": ["Creature"], "subtypes": ["Snake"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "You gain 3 life and surveil 3.", "targets": [],
+              "effect": {"$type": "Instructions", "steps": [
+                {"effect": {"$type": "GainLife", "amount": 3}},
+                {"effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 3}, "join": "And"}
+              ]}
+            },
+            {
+              "text": "Destroy target enchantment.",
+              "targets": [{
+                "description": "target enchantment",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+              }],
+              "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+            },
+            {
+              "text": "Counter target creature spell.",
+              "targets": [{
+                "description": "target creature spell",
+                "filter": {"$type": "SpellSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+              }],
+              "effect": {"$type": "CounterSpell", "slot": 0}
+            }
+          ]
+        }
+      }
+    ]
+  }]}
+}

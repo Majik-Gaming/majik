@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stonewise Fortifier	hash	45199d5817e6897d	
+Stonewise Fortifier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Wizard 2/2
+Stonewise Fortifier	1	family:simple-activation(prevent-combat-damage;{4}{W}: Prevent all damage that would be dealt to this creature by target creature this turn.)	{4}{W}: Prevent all damage that would be dealt to this creature by target creature this turn.

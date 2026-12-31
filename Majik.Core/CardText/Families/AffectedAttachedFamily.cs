@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.CardData;
 
 namespace Majik.Core.CardText.Families;
 
@@ -27,13 +28,30 @@ public sealed class AffectedAttachedFamily : INodeFamily<Affected.AttachedHost>
 
     public Affected.AttachedHost? Read(Phrase phrase, IGrammar grammar)
     {
-        var kind = SliceInfo.Lower(phrase.Text) switch
+        return SliceInfo.Lower(phrase.Text) switch
         {
-            "enchanted creature" => Attachment.Enchanted,
-            "equipped creature" => Attachment.Equipped,
-            _ => (Attachment?)null,
+            "enchanted creature" => new(Attachment.Enchanted),
+            "enchanted permanent" => new(Attachment.Enchanted) { AnyPermanent = true },
+            "equipped creature" => new(Attachment.Equipped),
+            _ => null,
         };
-        return kind is null ? null : new Affected.AttachedHost(kind.Value);
+    }
+
+    internal static Affected.AttachedHost? ReadForSource(IGrammar grammar, Phrase phrase, string subject) =>
+        grammar.Read<Affected.AttachedHost>(NodeKind.Filter, phrase with { Text = subject }) is { } host
+            && Offers(phrase.Card, host.Attachment) ? host : null;
+
+    internal static bool Offers(CardEntity? card, Attachment attachment)
+    {
+        if (card is null) return false;
+        var name = attachment == Attachment.Enchanted ? "Aura" : "Equipment";
+        var dash = card.TypeLine.IndexOf('—');
+        if (dash < 0) dash = card.TypeLine.IndexOf(" - ", StringComparison.Ordinal) is var ascii and >= 0 ? ascii + 1 : -1;
+        if (dash < 0) return false;
+        var subtypes = card.TypeLine.AsSpan(dash + 1).TrimStart();
+        foreach (var word in subtypes.Split(' '))
+            if (subtypes[word].SequenceEqual(name)) return true;
+        return false;
     }
 
     public string Render(Affected.AttachedHost node, IRenderer renderer) =>

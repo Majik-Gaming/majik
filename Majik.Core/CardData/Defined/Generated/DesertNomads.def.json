@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DesertNomads", "name": "Desert Nomads",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Nomad"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Desertwalk"},
+      {"$type": "StaticDamagePreventionDef", "which": {
+        "from": {"kind": "Permanent", "filter": {"$type": "HasCardSubtype", "subtype": "Desert"}},
+        "to": {"kind": "Self"}
+      }}
+    ]
+  }]}
+}

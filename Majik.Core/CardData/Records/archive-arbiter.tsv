@@ -1,0 +1,5 @@
+card	line	proved by	text
+Archive Arbiter	hash	80d0f85f6bf4a996	
+Archive Arbiter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Sphinx 4/4
+Archive Arbiter	1	family:combat-keyword(flying)	Flying
+Archive Arbiter	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Destroy target noncreature%2C nonland permanent. • You gain 4 life.)	When this creature enters, choose one — • Destroy target noncreature, nonland permanent. • You gain 4 life.

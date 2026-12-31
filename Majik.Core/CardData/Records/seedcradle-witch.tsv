@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seedcradle Witch	hash	097e3bf390bd2744	
+Seedcradle Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G/W} Creature — Elf Shaman 1/1
+Seedcradle Witch	1	family:joined-activation(;{2}{G}{W}: Target creature gets +3/+3 until end of turn. Untap that creature.)	{2}{G}{W}: Target creature gets +3/+3 until end of turn. Untap that creature.

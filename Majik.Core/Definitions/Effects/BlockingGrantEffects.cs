@@ -55,6 +55,12 @@ public abstract partial record EffectDef
 
         public override RecipientChange? DescribeRecipientChange() => Count > 0 ? CounterChange(Who, Counter) : null;
 
+        internal override bool HasInstructionValue => Who is Affected.AttachedHost
+            && (Counter == CounterType.PlusOnePlusOne || Counter == CounterType.MinusOneMinusOne);
+
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            HasInstructionValue ? CounterPlacementWorth.ForAttached(game, source, this, givesUp) : 0;
+
         internal override double ModeWorth(ModeJudge.View view) =>
             Who is Affected.ThisObject && Counter == CounterType.PlusOnePlusOne ? 0.4 * Count : base.ModeWorth(view);
 
@@ -152,7 +158,7 @@ public abstract partial record EffectDef
         return ValueTask.CompletedTask;
     }
 
-    /// <summary>CR 205.1b, 400.7, 611.2a and 613.1dâ€“g. Animate the same object through cleanup.
+    /// <summary>CR 205.1b, 400.7, 611.2a and 613.1d–g. Animate the same object through cleanup.
     /// RetainedType records an explicit retention sentence. The type change is additive, so it
     /// preserves all existing card types, supertypes and noncreature subtypes. ReplaceCreatureSubtypes is
     /// for "[creature types] artifact creature" only: any other wording keeps the creature types too.</summary>

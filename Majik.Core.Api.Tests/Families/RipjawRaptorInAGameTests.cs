@@ -102,7 +102,7 @@ public sealed class RipjawRaptorInAGameTests
     {
         using var game = Table.New(deck: ScenarioKit.Library);
         var source = (Permanent)game.Place(game.Alice, Raptor);
-        game.Services.Replacements.Register(new PreventAllDamageToCreatureShield(source));
+        game.Services.Replacements.Register(TurnDamageShield.ToPermanent(source));
         await Verify(game, game.Alice, game.Bob, source, prevented: true);
     }
 

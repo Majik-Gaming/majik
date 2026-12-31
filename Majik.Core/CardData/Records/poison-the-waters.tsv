@@ -1,0 +1,4 @@
+card	line	proved by	text
+Poison the Waters	hash	1c4a8455ec22538b	
+Poison the Waters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Poison the Waters	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~All creatures get -1/-1 until end of turn|spell-instruction~Target player reveals their hand. You choose an artifact or creature card from it. That player discards that card)	Choose one — • All creatures get -1/-1 until end of turn. • Target player reveals their hand. You choose an artifact or creature card from it. That player discards that card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Farewell	hash	1af9a44b8200512e	
+Farewell	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Sorcery
+Farewell	1	GraveyardAndBoardModesReleaseRulesTests.FarewellExilesInPrintedOrderAndMovesOverlappingObjectsOnce, ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-more;group-removal~Exile all artifacts|group-removal~Exile all creatures|group-removal~Exile all enchantments|spell-instruction~Exile all graveyards)	Choose one or more — • Exile all artifacts. • Exile all creatures. • Exile all enchantments. • Exile all graveyards.

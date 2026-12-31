@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Dungeons;
@@ -81,6 +83,18 @@ public readonly record struct TargetEffect(
                 Instead: EffectDef.DealDamage { Recipient: Affected.Target other, Amount: QuantityDef.Fixed extraDamage },
             } || usual.Slot != slot || other != usual) return null;
         return choice.If.HoldsFor(self, card, ctx.AllPlayers) ? extraDamage.Value : baseDamage.Value;
+    }
+
+    /// <summary>The fixed damage the asking spell or ability deals to this one target, when its instructions do nothing else
+    /// to it: such a target is worth nothing where the damage is prevented.</summary>
+    internal static int? FixedDamage(GameContext ctx, Player self, TargetRequest request)
+    {
+        if (ConditionedDamage(ctx, self, request) is { } conditioned) return conditioned;
+        var printed = request.Effect ?? (request.SourceIsSpell != false
+            && ctx.Stack.BeingCast.LastOrDefault(cast => ReferenceEquals(cast.Caster, self)) is { } announced
+                ? ctx.SpellDefinitions?.Invoke(announced.Card, self)?.Effect ?? PrintedEffect(announced.Card) : null);
+        var (effect, slot) = InstructionOf(printed, request, request.RequirementIndex);
+        return OfSlot(effect, slot) is { Polarity: TargetPolarity.Harmful, Damage: > 0 } read ? read.Damage : null;
     }
 
     // For this joined instruction the public body and the printed counters give the agent a damage estimate.
@@ -358,8 +372,8 @@ public readonly record struct TargetEffect(
     /// CR 303.4a — the target of an Aura spell is what it will enchant. The
     /// Aura's controller keeps the Aura, so it helps the enchanted permanent
     /// unless what it does to the enchanted permanent harms it (it can't
-    /// attack or block, it gets -N/-N): read from the static abilities of its
-    /// definition, and from its text when it has none. One that enchants a card
+    /// attack or block, it gets -N/-N). Static effects take precedence over activated instructions on the host.
+    /// Printed words supply the fallback. One that enchants a card
     /// in a graveyard returns it, whoever's it is, so it has no side.
     /// </summary>
     private static TargetEffect OfAura(ICard card, TargetRequest request) =>
@@ -371,7 +385,8 @@ public readonly record struct TargetEffect(
         AuraCache.GetOrAdd((aura.Name, false), static (key, card) =>
         {
             if (AttackProtectionPolicy.AttachedRule(card) is not null || WatchedDamageTargets.HarmsHost(card)) return TargetPolarity.Harmful;
-            if (card is Card { Definition.Faces: [var face, ..] } && OfStatics(face) is { } defined) return defined;
+            if (card is Card { Definition.Faces: [var face, ..] }
+                && (OfStatics(face) ?? OfHostActivations(face)) is { } defined) return defined;
             var oracle = Reminder.Replace(EmbeddedCardRepository.Shared.GetByName(key.Name)?.OracleText ?? "", "");
             var harm = false;
             foreach (var sentence in oracle.Split('\n').SelectMany(l => SentenceBreak.Split(l)).Where(s => EnchantedSentence.IsMatch(s)))
@@ -382,6 +397,62 @@ public readonly record struct TargetEffect(
             }
             return harm ? TargetPolarity.Harmful : TargetPolarity.Beneficial;
         }, aura);
+
+    internal static bool IsCombatWardCast(GameContext game, TargetRequest request) =>
+        request.SourceIsSpell != false && game.Stack.LatestCastBy(game.Self)?.Card is Card
+        {
+            Definition.Faces: [var face, ..],
+        }
+        && face.Abilities.Any(static ability => ability is StaticDamagePreventionDef
+        {
+            Prevent: StandingPrevention.All,
+            Which: { Kind: DamageKind.Combat, EitherEnd: true,
+                From.Kind: DamageEndpointKind.Attached, To.Kind: DamageEndpointKind.Attached },
+        });
+
+    // CR 303.4, 615.1. Trade the least useful possible attack for a blocker the opposing combat damage cannot kill.
+    internal static double CombatWardValue(object candidate, Player self)
+    {
+        if (candidate is not Permanent { Controller: { } controller } creature) return 0;
+        var canAttack = BlockLegality.CanAttackAfterUntap(creature, creature.ActiveEffects, withHaste: true);
+        if (!ReferenceEquals(controller, self))
+            return ContextOpponents.AreOpposed(self, controller) && canAttack && creature.CombatDamagePower() > 0
+                ? 20 + creature.CombatDamagePower() * 10 + (CombatAbilities.HasFlying(creature) ? 5 : 0) : 0;
+        return !canAttack && !CombatAbilities.HasCantBlock(creature)
+            && creature.ActiveEffects?.HasRestriction(creature, CombatRestriction.CannotBlock) != true ? 10 : -100;
+    }
+
+    private static TargetPolarity? OfHostActivations(FaceDef face)
+    {
+        var harmful = false;
+        foreach (var ability in face.Abilities)
+        {
+            if (ability is not ActivatedAbilityDef activation) continue;
+            var polarity = OfHostInstruction(activation.Effect);
+            if (polarity == TargetPolarity.Beneficial) return polarity;
+            harmful |= polarity == TargetPolarity.Harmful;
+        }
+        return harmful ? TargetPolarity.Harmful : null;
+    }
+
+    private static TargetPolarity? OfHostInstruction(EffectDef effect)
+    {
+        var harmful = false;
+        if (effect.DescribeRecipientChange() is { } change
+            && (change.Who is Affected.AttachedHost { Attachment: Attachment.Enchanted }
+                || ReturnHostRow.IncludesAura(change.Who) || AffectedGroupFamily.IsAuraGroup(change.Who)))
+        {
+            if (change.Helps) return TargetPolarity.Beneficial;
+            harmful = true;
+        }
+        foreach (var step in effect.InnerEffects)
+        {
+            var polarity = OfHostInstruction(step);
+            if (polarity == TargetPolarity.Beneficial) return polarity;
+            harmful |= polarity == TargetPolarity.Harmful;
+        }
+        return harmful ? TargetPolarity.Harmful : null;
+    }
 
     // -N/-N, or toughness given up for no more power than that (+2/-2 is a removal).
     private static bool Weakens(int power, int toughness) =>
@@ -403,6 +474,8 @@ public readonly record struct TargetEffect(
                 foreach (var change in rule.Changes)
                     if (OfRule(change) is { } does) said = said is TargetPolarity.Harmful ? said : does;
             }
+            else if (ability is StaticDamagePreventionDef { Which.From.Kind: DamageEndpointKind.Attached })
+                said = TargetPolarity.Harmful;
         }
         return said;
     }

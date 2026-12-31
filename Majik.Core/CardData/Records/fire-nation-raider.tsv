@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fire Nation Raider	hash	c7d439958b7a56ab	
+Fire Nation Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Soldier 4/2
+Fire Nation Raider	1	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ create a Clue token.)	Raid — When this creature enters, if you attacked this turn, create a Clue token.

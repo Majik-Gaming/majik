@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ready // Willing	hash	29d6666c17c755f1	
+Ready // Willing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} // {1}{W}{B} Instant // Instant
+Ready // Willing	1	family:ordered-steps-spell(creatures you control gain indestructible until end of turn. Untap each creature you control;fuse-face=Ready)	Ready: Creatures you control gain indestructible until end of turn. Untap each creature you control.
+Ready // Willing	2	family:spell-instruction(turn-change;creatures you control gain deathtouch and lifelink until end of turn;fuse-face=Willing)	Willing: Creatures you control gain deathtouch and lifelink until end of turn.
+Ready // Willing	3	family:fuse(fuse)	Fuse

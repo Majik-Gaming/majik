@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guardian Seraph	hash	6cc1bcbbdeae7219	
+Guardian Seraph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Angel 3/4
+Guardian Seraph	1	family:combat-keyword(flying)	Flying
+Guardian Seraph	2	family:static-damage-prevention(If a source an opponent controls would deal damage to you%2C prevent 1 of that damage.)	If a source an opponent controls would deal damage to you, prevent 1 of that damage.

@@ -19,10 +19,18 @@ internal static class WatchedDamageValue
     {
         if (amount <= 0 || dealer.Controller is not { } you || recipient.Controller?.Game?.Services.Triggers.HasWatchedDamage != true
             || DamageFunnel.IntentFor(recipient, amount, dealer, combat: true) is not { } hit) return false;
-        var bus = you.Replacements;
-        var result = bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: true)(hit) : hit;
-        return result is { } dealt && dealt.Target == recipient && For(you, dealt).DestroysRecipient;
+        return Preview(you, hit) is { } dealt && dealt.Target == recipient && For(you, dealt).DestroysRecipient;
     }
+
+    internal static DamageIntent? Preview(Player actor, DamageIntent hit, DamageProposal? proposal = null) =>
+        actor.Replacements is { } bus ? bus.PreviewSingleDamage(hit, proposal) : hit;
+
+    internal static Cost AfterDamage(Player actor, Permanent dealer, object recipient, int amount) =>
+        amount > 0 && DamageFunnel.IntentFor(recipient, amount, dealer, combat: true) is { } hit ? For(actor, hit) : default;
+
+    internal static bool DestroysAfterDamage(Permanent dealer, Permanent recipient, int amount) =>
+        dealer.Controller is { } you && you.Game?.Services.Triggers.HasWatchedDamage == true
+        && AfterDamage(you, dealer, recipient, amount).DestroysRecipient;
 
     internal static Cost For(Player actor, DamageIntent hit)
     {

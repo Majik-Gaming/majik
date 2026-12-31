@@ -13,6 +13,9 @@ public abstract partial record EffectDef
     {
         public override CastMoment? DescribeCastMoment() => new(CastNeed.ThreatenedOwn, Who);
 
+        public override RecipientChange? DescribeRecipientChange() => Who is Affected.AttachedHost
+            ? new(Who, Helps: true, Temporary: true) : null;
+
         internal override string? SelfWords => Who.SelfWords;
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who ? $"new EffectDef.Regenerate({who})" : null;
@@ -26,8 +29,7 @@ public abstract partial record EffectDef
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             Who is Affected.Each each ? RegenerationWorth.ForGroup(game, each, givesUp)
-            : Who is Affected.ThisObject && source is Permanent permanent && givesUp?.Invoke(permanent) != true
-                ? RegenerationWorth.For(game, permanent) : 0;
+            : RegenerationWorth.ForSource(game, Who, source, givesUp);
 
         internal override ValueTask Resolve(EffectContext context)
         {

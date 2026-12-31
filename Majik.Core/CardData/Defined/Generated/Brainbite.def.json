@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Brainbite", "name": "Brainbite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ChooseFromRevealedHand", "slot": 0, "quality": "AnyObject", "to": "Discard"}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

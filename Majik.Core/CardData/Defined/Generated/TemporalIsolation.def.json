@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "TemporalIsolation", "name": "Temporal Isolation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Shadow"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "StaticDamagePreventionDef", "which": {"from": {"kind": "Attached"}, "to": {"kind": "Any"}}}
+    ]
+  }]}
+}

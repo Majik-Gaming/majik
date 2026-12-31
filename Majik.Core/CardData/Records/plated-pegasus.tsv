@@ -1,0 +1,6 @@
+card	line	proved by	text
+Plated Pegasus	hash	f4c00cca96bddcb1	
+Plated Pegasus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Pegasus 1/2
+Plated Pegasus	1	family:flash(this)	Flash
+Plated Pegasus	2	family:combat-keyword(flying)	Flying
+Plated Pegasus	3	family:static-damage-prevention(If a spell would deal damage to a permanent or player%2C prevent 1 damage that spell would deal to that permanent or player.)	If a spell would deal damage to a permanent or player, prevent 1 damage that spell would deal to that permanent or player.

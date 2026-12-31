@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sphere of Purity	hash	ced8a9ebcf63c185	
+Sphere of Purity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Sphere of Purity	1	family:static-damage-prevention(If an artifact would deal damage to you%2C prevent 1 of that damage.)	If an artifact would deal damage to you, prevent 1 of that damage.

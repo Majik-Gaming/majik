@@ -14,12 +14,14 @@ namespace Majik.Core.Players.Agents;
 /// and untapping to produce the same mana is not itself a payoff.</summary>
 internal static class UntapWorth
 {
-    internal static int For(GameContext game, Permanent source, IReadOnlyList<ICost> costs, Func<Permanent, bool>? givesUp)
+    internal static int For(GameContext game, Permanent source, IReadOnlyList<ICost> costs, Func<Permanent, bool>? givesUp,
+        Permanent? attachment = null)
     {
         if (!source.IsPresentOnBattlefield || !source.IsTapped || source.Controller != game.Self) return 0;
         foreach (var entry in game.Stack.ObjectsTopFirst)
-            if (entry is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.Untap { Who: Affected.ThisObject } },
-                    Source: Permanent pending } && pending == source)
+            if (entry is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.Untap { Who: var who } } } waiting
+                && (who is Affected.ThisObject && waiting.Source == source
+                    || who is Affected.AttachedHost && Affected.AttachedHost.Of(waiting) == source))
                 return 0;
 
         if (SummoningSicknessTapGate.CanTapForAbility(source)
@@ -50,7 +52,10 @@ internal static class UntapWorth
                 return false;
             var spend = ManaSpendContext.ForAbilityCost(source);
             var total = ManaCost.Zero;
-            foreach (var cost in costs.Concat(followUp).OfType<ManaCostCost>())
+            var activationSpend = attachment is null ? spend : ManaSpendContext.ForAbilityCost(attachment);
+            foreach (var cost in costs.OfType<ManaCostCost>())
+                total = total.Combine(cost.CostFor(game.Self, activationSpend));
+            foreach (var cost in followUp.OfType<ManaCostCost>())
                 total = total.Combine(cost.CostFor(game.Self, spend));
             if (!game.Self.CanPayManaUnderSpendContext(total, spend)) return false;
 

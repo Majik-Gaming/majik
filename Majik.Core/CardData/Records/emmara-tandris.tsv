@@ -1,0 +1,4 @@
+card	line	proved by	text
+Emmara Tandris	hash	c19fc28d230d453b	
+Emmara Tandris	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{W} Legendary Creature — Elf Shaman 5/7
+Emmara Tandris	1	family:static-damage-prevention(Prevent all damage that would be dealt to creature tokens you control.)	Prevent all damage that would be dealt to creature tokens you control.

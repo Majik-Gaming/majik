@@ -27,7 +27,6 @@ public sealed class StackProducerTests
     {
         { typeof(ActivatedAbility), "Kessig Wolf Run", "2RG" },
         { typeof(EquipActivatedAbility), "Bonesplitter", "1" },
-        { typeof(BurrentonForgeTenderAbility), "Burrenton Forge-Tender", "" },
         { typeof(ClawsOfGixAbility), "Claws of Gix", "1" },
         { typeof(PersistentPetitionersMillTwelveAbility), "Persistent Petitioners", "" },
         { typeof(PrimeSpeakerVannifarAbility), "Prime Speaker Vannifar", "" },

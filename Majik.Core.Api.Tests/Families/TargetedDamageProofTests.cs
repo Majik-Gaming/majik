@@ -175,6 +175,12 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
     public async Task TheSpellPaysBeforeDamagingItsTarget(string name)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (PrintedLines.Of(row).Any(line => AlternativeCastPriceInAGameTests.PlaysPrice(row, line)))
+        {
+            foreach (var seats in new[] { 2, 4 })
+                await AlternativeCastPriceInAGameTests.Play(name, seats, damage: TargetedDamageSpellGame.AmountOf(name));
+            return;
+        }
         var clause = Assert.IsType<string>(AdditionalCostSentence.Find(row.OracleText));
         var cost = Assert.Single(CastCostRows.ReadRequired(clause));
         CastCostRows.Print(cost).Should().Be(clause);

@@ -15,7 +15,9 @@ public sealed class AttackerCountTokensAndPreventionFamily : WholeLineFamily, IA
     private static readonly SpellDef Frame = new(default, new EffectDef.Sequence(Seq.Of<EffectDef>(
         new EffectDef.CreateCreatureTokens(new QuantityDef.CreaturesAttackingYou(), 1, 2,
             ManaColor.Green, Seq.Of(CardSubtype.Spider), Seq.Of("Reach")),
-        new EffectDef.PreventCombatDamageThisTurn(CardSubtype.Spider))));
+        new EffectDef.PreventAllDamageThisTurn(new DamageMatch(
+            new(DamageEndpointKind.Filtered, Targeting.ObjectFilter.Is(CardType.Creature) & !Targeting.ObjectFilter.Is(CardSubtype.Spider)),
+            DamageEndpoint.Any, DamageKind.Combat)))));
 
     public AttackerCountTokensAndPreventionFamily() : base(FamilyName, "CR 109.5", "CR 111.3", "CR 107.3c",
         "CR 506.4", "CR 508.1b", "CR 508.4", "CR 510.2", "CR 514.2", "CR 608.2c", "CR 608.2h", "CR 615.1", "CR 701.7a")

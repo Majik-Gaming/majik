@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SphereOfGrace", "name": "Sphere of Grace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "StaticDamagePreventionDef",
+      "which": {
+        "from": {"kind": "Filtered", "filter": {"$type": "HasColor", "color": "Black"}},
+        "to": {"kind": "You"}
+      },
+      "prevent": "UpTo", "amount": 2
+    }]
+  }]}
+}

@@ -62,7 +62,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 /// - <b>"Combat damage that would be dealt by creatures you control can't
 ///   be prevented" (CR 615.x prevention-suppression)</b>: NO-OP. The engine
-///   has prevention <i>shields</i> (<see cref="PreventAllCombatDamageShield"/>
+///   has prevention <i>shields</i> (<see cref="TurnDamageShield"/>
 ///   et al.) but no prevention-<i>suppression</i> surface to disable them —
 ///   the same documented gap deferred by <see cref="WildSlashFactory"/> and
 ///   Skullcrack ("damage can't be prevented this turn").

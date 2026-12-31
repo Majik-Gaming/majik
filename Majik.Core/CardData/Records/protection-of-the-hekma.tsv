@@ -1,0 +1,4 @@
+card	line	proved by	text
+Protection of the Hekma	hash	24eef9d7ccbbe1dd	
+Protection of the Hekma	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Enchantment
+Protection of the Hekma	1	family:static-damage-prevention(If a source an opponent controls would deal damage to you%2C prevent 1 of that damage.)	If a source an opponent controls would deal damage to you, prevent 1 of that damage.

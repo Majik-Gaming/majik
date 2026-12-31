@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "BurrentonForgeTender", "name": "Burrenton Forge-Tender",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Kithkin", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "Red"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+        "effect": {"$type": "PreventAllDamageThisTurn",
+          "damage": {
+            "from": {"kind": "ChosenSource", "filter": {"$type": "HasColor", "color": "Red"}},
+            "to": {"kind": "Any"}
+          },
+          "wording": {"order": "Active"}
+        }
+      }
+    ]
+  }]}
+}

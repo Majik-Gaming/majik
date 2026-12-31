@@ -1,0 +1,6 @@
+card	line	proved by	text
+Phantom Wings	hash	1b2aa8df15bc21ad	
+Phantom Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Phantom Wings	1	family:enchant-creature(creature)	Enchant creature
+Phantom Wings	2	family:static-bonus(enchanted flying)	Enchanted creature has flying.
+Phantom Wings	3	family:simple-activation(return-host;Sacrifice this Aura: Return enchanted creature to its owner's hand.)	Sacrifice this Aura: Return enchanted creature to its owner's hand.

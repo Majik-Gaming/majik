@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -16,6 +17,10 @@ internal static partial class StaticClause
                 return new ConditionDef.YourTurn();
             case "during turns other than yours":
                 return new ConditionDef.StaticStatus(StaticStatusKind.OtherTurn);
+            case "you control a permanent of each color":
+                return ObjectFilter.ColorsCounted.Colors
+                    .Select(color => (ConditionDef)new ConditionDef.YouControl(ObjectFilter.Is(color)))
+                    .Aggregate((left, right) => new ConditionDef.Joined(left, right, Either: false));
         }
         if (ConditionPhrases.Condition(words, card, asStaticBonus: true) is { } shared) return shared;
 

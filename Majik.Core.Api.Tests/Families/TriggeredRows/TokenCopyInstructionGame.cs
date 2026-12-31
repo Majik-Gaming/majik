@@ -1,7 +1,9 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -14,6 +16,8 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
 {
     // More than any event game triggers.
     private const int Spares = 4;
+    private const string ArtifactToken = "create a token that's a copy of target artifact token you control";
+    private readonly PerGame<Permanent> _artifact = new();
 
     internal override string Id => "token-copy";
 
@@ -45,6 +49,21 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         if (!words.Contains("target ", StringComparison.Ordinal)) return;
+        if (words == ArtifactToken)
+        {
+            using var scope = game.Game.EnterScope();
+            var token = TokenFactory.CreateTreasure(you, game.Services.Zones, entersTapped: true);
+            token.Counters.Add(CounterType.Stun);
+            _artifact[game] = token;
+            game.Place(you, "Mind Stone");
+            TokenFactory.CreateTreasure(Opponents(game, you)[0], game.Services.Zones);
+            game.Script(you).OtherTargets = request =>
+            {
+                Assert.Same(token, Assert.Single(request.LegalCandidates));
+                return [token];
+            };
+            return;
+        }
         if (words.StartsWith("target opponent ", StringComparison.Ordinal))
         {
             // CR 707.2: copies can receive the same trigger later, controlled by a different seat.
@@ -60,7 +79,7 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
         if (words.Contains("target creature token that entered", StringComparison.Ordinal))
         {
             var original = TriggerEventGame.Creature(game, you);
-            var token = Majik.Core.Tokens.TokenFactory.CreateCopies(original, you, zones: game.Services.Zones).First();
+            var token = TokenFactory.CreateCopies(original, you, zones: game.Services.Zones).First();
             for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([token]);
         }
         else
@@ -71,6 +90,27 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
+        if (words == ArtifactToken)
+        {
+            var original = _artifact[game];
+            return times =>
+            {
+                var copies = you.Zones.Battlefield.GetCards().OfType<Permanent>()
+                    .Where(token => token.IsToken && token != original).ToArray();
+                Assert.Equal(times * TokenAndCounterMultiplier(you), copies.Length);
+                foreach (var copy in copies)
+                {
+                    // CR 707.2: a copy gets the printed ability, without the tapped status or counters.
+                    Assert.Equal(original.Name, copy.Name);
+                    var mana = copy.Abilities.OfType<IManaAbility>().ToArray();
+                    Assert.Equal(original.Abilities.OfType<IManaAbility>().Select(ability => ability.ManaGenerated),
+                        mana.Select(ability => ability.ManaGenerated));
+                    Assert.All(mana, ability => Assert.True(ability.TapsAsCost && ability.CostSacrificesOnlyItsSource));
+                    Assert.False(copy.IsTapped);
+                    Assert.Equal(0, copy.Counters.Count(CounterType.Stun));
+                }
+            };
+        }
         if (words.EndsWith("of it", StringComparison.Ordinal) || words.EndsWith("of that creature", StringComparison.Ordinal))
         {
             var named = at switch

@@ -13,7 +13,6 @@ Depthshaker Titan: line 2
 Devourer of Destiny: line 2
 Dreadwing: line 1
 Drogskol Reinforcements: line 2
-Drogskol Reinforcements: line 3
 Dross Hopper: line 1
 Fledgling Imp: line 1
 Glory to the Empire!: line 1

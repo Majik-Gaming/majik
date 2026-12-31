@@ -72,6 +72,7 @@ internal static class ActivationCostSource
     {
         if (self == CostDef.SacrificeSelf.ThisArtifact) return "CostDef.SacrificeSelf.ThisArtifact";
         if (self == CostDef.SacrificeSelf.ThisEnchantment) return "CostDef.SacrificeSelf.ThisEnchantment";
+        if (self == CostDef.SacrificeSelf.ThisAura) return "CostDef.SacrificeSelf.ThisAura";
         if (self == CostDef.SacrificeSelf.ThisCreature) return "CostDef.SacrificeSelf.ThisCreature";
         if (self == CostDef.SacrificeSelf.ThisLand) return "CostDef.SacrificeSelf.ThisLand";
         if (self == CostDef.SacrificeSelf.ThisPermanent) return "CostDef.SacrificeSelf.ThisPermanent";

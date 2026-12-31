@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ElderMastery", "name": "Elder Mastery",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{B}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 3, "toughness": 3}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Flying"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttachedCreatureHitsAPlayer", "attachment": "Enchanted", "damage": "Any"},
+        "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 2}
+      }
+    ]
+  }]}
+}

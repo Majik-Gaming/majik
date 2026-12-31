@@ -407,7 +407,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         term is ObjectFilter.HasCardSubtype subtype && CreatureTypes.IsCreatureType(subtype.Subtype);
 
     private static bool IsStatus(ObjectFilter? term) => term is ObjectFilter.IsAttackingNow or ObjectFilter.Blocking
-        or ObjectFilter.IsTappedNow or ObjectFilter.Not { A: ObjectFilter.IsTappedNow or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking }
+        or ObjectFilter.IsBlockedNow or ObjectFilter.IsUnblockedNow or ObjectFilter.IsTappedNow or ObjectFilter.Not { A: ObjectFilter.IsTappedNow or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking }
         || Equals(term, ObjectFilter.Enchanted);
 
     private static bool IsNoun(ObjectFilter? term) => term is ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype
@@ -458,6 +458,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     {
         if (word == "attacking") return ObjectFilter.Attacking;
         if (word == "blocking") return new ObjectFilter.Blocking();
+        if (word == "blocked") return ObjectFilter.Blocked;
+        if (word == "unblocked") return ObjectFilter.Unblocked;
         if (word == "nonattacking") return !ObjectFilter.Attacking;
         if (word == "nonblocking") return !new ObjectFilter.Blocking();
         if (word == "tapped") return ObjectFilter.Tapped;
@@ -544,6 +546,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
             ObjectFilter.ExactPt pt => $"{pt.Power}/{pt.Toughness}",
             ObjectFilter.IsAttackingNow => "attacking",
             ObjectFilter.Blocking => "blocking",
+            ObjectFilter.IsBlockedNow => "blocked",
+            ObjectFilter.IsUnblockedNow => "unblocked",
             ObjectFilter.Not { A: ObjectFilter.IsAttackingNow } => "nonattacking",
             ObjectFilter.Not { A: ObjectFilter.Blocking } => "nonblocking",
             ObjectFilter.IsTappedNow => "tapped",

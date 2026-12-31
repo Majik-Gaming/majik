@@ -316,7 +316,11 @@ public sealed partial class CharacteristicsInAGameTests
         var casterIsActive = !NeedsOwnBlocker(printed);
         var first = SpellToAnswer(t, printed);
         var recentTarget = RecentTargetFixture(t, printed);
-        t.Observe += _ => first.ObserveAbility();
+        t.Observe += p =>
+        {
+            first.ObserveAbility();
+            t.ModeAnswer = first.CounterMode(p);
+        };
         // CR 614.12, 707.5: line 0 shows the card as printed, so the player of a card that may enter as a copy copies nothing.
         var mayCopy = FamilyRegistry.LineFamily("enters-as-copy").LinesOf(printed.Name).Any();
         if (mayCopy)
@@ -607,7 +611,7 @@ public sealed partial class CharacteristicsInAGameTests
         if (text?.Contains("target creature you control", StringComparison.OrdinalIgnoreCase) == true)
             return (LiveTable.Create(new Seat(Hand: [whole.Name], Battlefield: [.. lands, "Grizzly Bears"]), new Seat()), null);
         if (text?.Contains("target instant or sorcery spell", StringComparison.OrdinalIgnoreCase) != true)
-            return (Table(whole, lands, "Glorious Anthem", "Air Elemental"), null);
+            return (Table(whole, lands, "Glorious Anthem", "Air Elemental", "Taiga"), null);
 
         var table = LiveTable.Create(new Seat(Hand: [whole.Name], Battlefield: [.. lands]),
             new Seat(Hand: ["Shock"], Battlefield: ["Mountain"]));
@@ -758,9 +762,10 @@ public sealed partial class CharacteristicsInAGameTests
     private static async Task LegendRuleLeavesOne(Printed printed)
     {
         // CR 704.5f. A size that counts lands needs one, or both die before the legend rule is asked.
-        var countsDifferentLandNames = Repo.GetByName(printed.Name)?.OracleText
-            ?.Contains("the number of differently named lands you control", StringComparison.Ordinal) == true;
-        string[] counted = countsDifferentLandNames
+        var oracle = Repo.GetByName(printed.Name)?.OracleText;
+        var countsControlledLands = oracle?.Contains("the number of lands you control", StringComparison.Ordinal) == true
+            || oracle?.Contains("the number of differently named lands you control", StringComparison.Ordinal) == true;
+        string[] counted = countsControlledLands
             || printed.Name is "Braulios of Pheres Band" or "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
         // CR 704.5f, j: the initial battlefield skips entry. Give a printed 0/0 time to reach the legend rule.
         if (printed.Toughness == 0
@@ -802,6 +807,9 @@ public sealed partial class CharacteristicsInAGameTests
 
     private static bool NeedsCombatTarget(Printed printed) =>
         NeedsBlocker(printed)
+        || NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell is
+            { Effect: EffectDef.PreventAllDamageThisTurn } shield
+            && shield.Targets.Any(target => target.Description.StartsWith("target attacking ", StringComparison.Ordinal))
         || Repo.GetByName(printed.Name)?.OracleText is { } text
             && (!printed.IsPermanent && text.Contains("damage to target attacking or blocking creature", StringComparison.Ordinal)
                 || !printed.IsPermanent && CountDamageWords.Read(text) is
@@ -809,7 +817,7 @@ public sealed partial class CharacteristicsInAGameTests
                 || RemovalTargetWords(printed.Name)?.Contains("attacking", StringComparison.Ordinal) == true
                 || text.StartsWith("Target attacking creature gets ", StringComparison.Ordinal));
 
-    private static bool NeedsBlocker(Printed printed) => NeedsOwnBlocker(printed) || RemovalTargetWords(printed.Name) == "target blocking creature"
+    private static bool NeedsBlocker(Printed printed) => NeedsOwnBlocker(printed) || RemovalTargetWords(printed.Name) is "target blocking creature" or "target blocked creature"
         || Repo.GetByName(printed.Name)?.OracleText?.StartsWith("Target blocking creature gets ", StringComparison.Ordinal) == true;
 
     private static bool NeedsOwnBlocker(Printed printed) =>
@@ -1234,6 +1242,12 @@ public sealed partial class CharacteristicsInAGameTests
                 : s.Kind == "ActivatedAbility" && s.SourceCardId == source!.InstanceId);
             table.PreferTargets.Insert(0, entry.Id);
         }
+
+        // CR 700.2b, 603.3c: choose the counter mode while the spell the fixture supplied is still on the stack.
+        public int? CounterMode(PromptDto prompt) => spell?.Zone == ZoneType.Stack
+            ? prompt.ModeOptions?.FirstOrDefault(mode =>
+                mode.IsChoosable && mode.Text.StartsWith("Counter target ", StringComparison.Ordinal))?.Index
+            : null;
 
         // The pump wears off at cleanup. Observe its result when the next prompt gives a player priority.
         public void ObserveAbility() => _pumpResolved |= _sent && source is not null && source.GetEffectivePower() != _powerBefore;

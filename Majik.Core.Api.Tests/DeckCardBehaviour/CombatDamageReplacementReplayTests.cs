@@ -20,11 +20,12 @@ public sealed class CombatDamageReplacementReplayTests
     private const int Seed = 737779;
 
     [Theory]
-    [InlineData("Grizzly Bears", false, 20, 13, false)]
-    [InlineData("Fencing Ace", false, 20, 12, true)]
-    [InlineData("Fencing Ace", true, 19, 14, false)]
+    [InlineData("Grizzly Bears", false, 20, 13, false, false)]
+    [InlineData("Fencing Ace", false, 20, 12, true, false)]
+    [InlineData("Fencing Ace", true, 19, 14, false, false)]
+    [InlineData("Hill Giant", false, 20, 0, false, true)]
     public async Task AForkAndASaveResumeThePendingCombatDamageStep(
-        string source, bool secondStep, int lifeAtQuestion, int finalLife, bool firstStrikePending)
+        string source, bool secondStep, int lifeAtQuestion, int finalLife, bool firstStrikePending, bool standing)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         using var live = Position();
@@ -37,7 +38,12 @@ public sealed class CombatDamageReplacementReplayTests
         Assert.Equal(lifeAtQuestion, live.Bob.LifeTotal);
 
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
-        var fork = SandboxGame.From(live.Seats, new GameRandom(Seed), static _ => new ScriptedAgent { PlainAnswers = true },
+        var fork = SandboxGame.From(live.Seats, new GameRandom(Seed), _ =>
+        {
+            var script = new ScriptedAgent { PlainAnswers = true };
+            if (standing) script.QueueReplacementOrder(1);
+            return script;
+        },
             liveStack: live.LiveStack, liveTurnState: live.Game.Services.TurnState);
         var copyBob = fork.State.PlayerFor(live.Bob);
         var forkHits = new List<CombatDamageDealtEvent>();
@@ -51,7 +57,12 @@ public sealed class CombatDamageReplacementReplayTests
         await fork.ResumeAsync(PhaseStateType.Combat, fork.State.PlayerFor(live.Alice), 1, 1,
             within: StepStateType.CombatDamage).WaitAsync(HangGuard.Bound);
         Assert.Equal(firstStrikePending ? [20, 17] : new[] { lifeAtQuestion }, forkQuestions);
-        Assert.Equal(finalLife, copyBob.LifeTotal);
+        if (standing)
+        {
+            Assert.Contains(copyBob.LifeTotal, new[] { 14, 16 });
+            finalLife = copyBob.LifeTotal == 14 ? 16 : 14;
+        }
+        else Assert.Equal(finalLife, copyBob.LifeTotal);
         Assert.Equal(lifeAtQuestion, live.Bob.LifeTotal);
         Assert.Equal(firstStrikePending, forkHits[0].IsFirstStrike);
 
@@ -64,6 +75,7 @@ public sealed class CombatDamageReplacementReplayTests
         while (replayPrompt.ModeOptions?.Count != 2);
         Assert.Equal(prompt.ModeOptions, replayPrompt.ModeOptions);
 
+        (string Source, int Amount, bool FirstStrike)[]? liveHits = null;
         foreach (var (facade, queue, pending) in new[] { (live, prompts, prompt), (replay, replayPrompts, replayPrompt) })
         {
             var hits = new List<CombatDamageDealtEvent>();
@@ -72,7 +84,9 @@ public sealed class CombatDamageReplacementReplayTests
             await PlayTo(facade, queue.Reader, p => facade.CurrentPhase == StepStateType.EndOfCombat
                 && p.ExpectedKinds.Contains(nameof(PassPriorityCommand)));
             Assert.Equal(finalLife, facade.Bob.LifeTotal);
-            Assert.Equal(forkHits.Select(Hit), hits.Select(Hit));
+            if (!standing) Assert.Equal(forkHits.Select(Hit), hits.Select(Hit));
+            else if (liveHits is null) liveHits = hits.Select(Hit).ToArray();
+            else Assert.Equal(liveHits, hits.Select(Hit));
         }
 
         Assert.Equal(StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount),
@@ -80,12 +94,16 @@ public sealed class CombatDamageReplacementReplayTests
 
         GameFacade Position()
         {
-            var facade = LiveTable.Create(new Seat(Battlefield: [source, "Runeclaw Bear"]), new Seat()).Facade;
+            var attackers = new Seat(Battlefield: [source, "Runeclaw Bear"]);
+            var facade = standing
+                ? LiveTable.Create(attackers,
+                    new Seat(Battlefield: ["Sphere of Law"]), new Seat(), new Seat()).Facade
+                : LiveTable.Create(attackers, new Seat()).Facade;
             bool Applies(DamageIntent intent) => intent.IsCombatDamage
                 && intent.Source is Cards.ICard card && card.Name == source
                 && (!secondStep || intent.TargetPlayer is { LifeTotal: < 20 });
             facade.Replacements.Register(new DamageDoubleReplacement(Applies));
-            facade.Replacements.Register(new DamageIncreaseReplacement(Applies, 1));
+            if (!standing) facade.Replacements.Register(new DamageIncreaseReplacement(Applies, 1));
             return facade;
         }
 
@@ -179,16 +197,22 @@ public sealed class CombatDamageReplacementReplayTests
         Assert.All(copies, copy => Assert.Equal(16, copy.Life));
     }
 
-    [Fact]
-    public async Task ReplacementChoicesUseApnapAndTheOtherDefenderStillTakesDamageAfterAConcession()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReplacementChoicesUseApnapAndTheOtherDefenderStillTakesDamageAfterAConcession(bool standing)
     {
-        var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears", "Runeclaw Bear"]), new Seat(), new Seat());
+        var attackers = new Seat(Battlefield: ["Grizzly Bears", "Runeclaw Bear"]);
+        var table = standing
+            ? LiveTable.Create(attackers,
+                new Seat(Battlefield: ["Urza's Armor"]), new Seat(Battlefield: ["Urza's Armor"]), new Seat())
+            : LiveTable.Create(attackers, new Seat(), new Seat());
         using var facade = table.Facade;
         table.AttackAnswer = _ => new([
             new(table.In(table.Alice, Zones.ZoneType.Battlefield, "Runeclaw Bear").InstanceId, table.Carol.Id),
             new(table.In(table.Alice, Zones.ZoneType.Battlefield, "Grizzly Bears").InstanceId, table.Bob.Id)]);
         facade.Replacements.Register(new DamageDoubleReplacement(static intent => intent.IsCombatDamage));
-        facade.Replacements.Register(new DamageIncreaseReplacement(static intent => intent.IsCombatDamage, 1));
+        if (!standing) facade.Replacements.Register(new DamageIncreaseReplacement(static intent => intent.IsCombatDamage, 1));
         var hits = new List<CombatDamageDealtEvent>();
         facade.EventBus.Subscribe<CombatDamageDealtEvent>(hits.Add);
         var choices = new List<(Guid Seat, int Hits, int CarolLife)>();
@@ -209,7 +233,8 @@ public sealed class CombatDamageReplacementReplayTests
         await departure.WaitAsync(HangGuard.Bound);
         Assert.Equal([(table.Bob.Id, 0, 20), (table.Carol.Id, 0, 20)], choices);
         Assert.Same(table.Carol, Assert.Single(hits).TargetPlayer);
-        Assert.Equal(15, table.Carol.LifeTotal);
+        if (standing) Assert.Contains(table.Carol.LifeTotal, new[] { 17, 18 });
+        else Assert.Equal(15, table.Carol.LifeTotal);
     }
 
     private static async Task<PromptDto> PlayTo(GameFacade facade, ChannelReader<PromptDto> queue, Func<PromptDto, bool> stop)
