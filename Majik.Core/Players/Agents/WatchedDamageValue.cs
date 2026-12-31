@@ -57,7 +57,12 @@ internal static class WatchedDamageValue
             var amount = hit.Amount;
             if (!frame.Optional)
             {
-                life += frame.Effect.WatchedDamageLifeCost(actor, controller, (named as Permanent)?.Controller, namedPlayer, amount);
+                var cost = frame.Effect.WatchedDamageLifeCost(actor, controller, (named as Permanent)?.Controller, namedPlayer, amount);
+                // The ability's own damage meets the replacements too (CR 614-616).
+                life += cost > 0 && frame.Effect is EffectDef.DealDamage dealt
+                    ? StandingDamageForecast.ToPlayer(actor,
+                        dealt.Dealer is Affected.TriggeringPermanent && named is Permanent itself ? itself : source, cost)
+                    : cost;
                 if (named is Permanent permanent && !CombatAbilities.HasIndestructible(permanent)
                     && (frame.Effect is EffectDef.Destroy { Who: Affected.TriggeringPermanent }
                         || frame.Effect is EffectDef.DealDamage

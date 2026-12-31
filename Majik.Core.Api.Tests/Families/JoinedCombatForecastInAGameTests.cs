@@ -506,6 +506,108 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
         Assert.Equal(2, game.Alice.PoisonCounters);
     }
 
+    [Theory]
+    [InlineData("", 2)]
+    [InlineData("Gratuitous Violence", 4)]
+    [InlineData("Urza's Armor", 1)]
+    [InlineData("Pariah", 0)]
+    public async Task TheDamageAWatcherDealsIsWhatStillArrives(string table, int loss)
+    {
+        using var game = Seats(2);
+        var attacker = Fixture(game, game.Bob, 2, 9);
+        var blocker = Fixture(game, game.Alice, 0, 6);
+        ((Permanent)game.Place(game.Bob, "Spiteful Shadows")).AttachTo(blocker);
+        if (table != "")
+        {
+            var replacement = (Permanent)game.Place(game.Alice, table);
+            if (table == "Pariah") replacement.AttachTo(Fixture(game, game.Alice, 0, 9));
+        }
+
+        // CR 614.1: the blocker's own damage to its controller is doubled, reduced and moved like any other.
+        Assert.Equal(loss, DamageEventCombatRisk.ForBlock(game.Alice, blocker, attacker));
+        if (loss > 2)
+        {
+            game.Alice.LifeTotal = loss;
+            foreach (var shipped in new[] { false, true })
+                Assert.Empty((await Bot(game.Alice, shipped).DeclareBlockersAsync(game.Context(game.Alice), [attacker], [blocker])).Blockers);
+            game.Alice.LifeTotal = 20;
+        }
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+        game.Script(game.Alice).QueueBlockers(new BlockPlan([new(blocker, attacker)]));
+        await game.RunTurnAsync(game.Bob);
+        Assert.Equal(20 - loss, game.Alice.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData("", 2, 0)]
+    [InlineData("Infect", 0, 2)]
+    [InlineData("Toxic", 2, 1)]
+    [InlineData("Deathtouch", 2, 2)]
+    public async Task AMovedHitCostsItsPlayerLifeAndPoisonOnceEach(string keyword, int life, int poison)
+    {
+        using var game = Seats(4);
+        var definition = CardDefinition.Creature("Striker", "", 2, 9);
+        if (keyword == "Toxic") definition.WithAbility(new Majik.Core.Layers.AbilityDef.Keyword("Toxic") { Value = 1 });
+        else if (keyword != "") definition.WithKeyword(keyword);
+        var attacker = Put(game, game.Bob, definition.Build());
+        var linked = Fixture(game, game.Alice, 0, 3);
+        var other = Fixture(game, game.Alice, 0, 4);
+        ((Permanent)game.Place(game.Bob, "Treacherous Link")).AttachTo(linked);
+        if (poison > 0) game.Place(game.Bob, "Repercussion");
+        game.Place(game.Bob, "Fynn, the Fangbearer");
+
+        Assert.Equal(life, DamageEventCombatRisk.ForBlock(game.Alice, linked, attacker));
+        if (poison > 0)
+        {
+            game.Alice.AddCounters(CounterType.Poison, Player.LethalPoisonCounters - poison - 1);
+            Assert.False(DamageEventCombatRisk.BlockLoses(game.Alice, linked, attacker));
+            game.Alice.AddCounters(CounterType.Poison, 1);
+            Assert.True(DamageEventCombatRisk.BlockLoses(game.Alice, linked, attacker));
+        }
+        else
+        {
+            game.Alice.LifeTotal = life + 1;
+            Assert.False(DamageEventCombatRisk.BlockLoses(game.Alice, linked, attacker));
+            game.Alice.LifeTotal = life;
+            Assert.True(DamageEventCombatRisk.BlockLoses(game.Alice, linked, attacker));
+        }
+
+        // Only the other creature's block saves its player (CR 704.5a, 704.5c).
+        await Declare(game, game.Bob, (attacker, game.Alice));
+        foreach (var shipped in new[] { false, true })
+            Assert.Equal(other, Assert.Single((await Bot(game.Alice, shipped).DeclareBlockersAsync(
+                game.Context(game.Alice), [attacker], [linked, other])).Blockers).Blocker);
+
+        using var played = Seats(2);
+        var hit = Put(played, played.Bob, definition.Build());
+        var moved = Fixture(played, played.Alice, 0, 3);
+        ((Permanent)played.Place(played.Bob, "Treacherous Link")).AttachTo(moved);
+        played.Place(played.Bob, "Repercussion");
+        played.Place(played.Bob, "Fynn, the Fangbearer");
+        played.Script(played.Bob).QueueAttackers(new CombatPlan([new(hit, played.Alice)]));
+        played.Script(played.Alice).QueueBlockers(new BlockPlan([new(moved, hit)]));
+        await played.RunTurnAsync(played.Bob);
+        Assert.Equal((20 - life, poison), (played.Alice.LifeTotal, played.Alice.PoisonCounters));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NoBotAttacksIntoABlockWhoseMovedPoisonIsLethal(bool shipped)
+    {
+        using var game = Seats(2);
+        var attacker = Fixture(game, game.Bob, 5, 5);
+        ((Permanent)game.Place(game.Alice, "Treacherous Link")).AttachTo(attacker);
+        var blocker = Fixture(game, game.Alice, 2, 2, "Infect");
+        Assert.False(DamageEventCombatRisk.KeepsAttackerHome(game.Bob, attacker, [], [blocker], game.Alice));
+        game.Bob.AddCounters(CounterType.Poison, Player.LethalPoisonCounters - 2);
+        Assert.True(DamageEventCombatRisk.KeepsAttackerHome(game.Bob, attacker, [], [blocker], game.Alice));
+        game.SetAgent(game.Bob, Bot(game.Bob, shipped));
+        var attacks = game.Record<CreatureAttacksEvent>();
+        await game.RunTurnAsync(game.Bob);
+        Assert.Empty(attacks);
+    }
+
     [Fact]
     public async Task RiteOfPassageCountersChangeTheLiveSecondStrike()
     {

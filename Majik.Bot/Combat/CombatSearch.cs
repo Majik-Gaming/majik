@@ -612,16 +612,24 @@ internal static class CombatSearch
         var plan = new BlockPlan(blocks);
         var projection = combat?.WithBlocks(plan);
         var life = 0;
+        var poison = 0;
         var board = 0.0;
         Action<WatchedDamageValue.Cost>? record = null;
         if (defender.Game?.Services.Triggers.HasWatchedDamage == true)
-            record = cost => { life += cost.Life; board += cost.Board; };
+            record = cost => { life += cost.Life; poison += cost.Poison; board += cost.Board; };
         var active = attackers.FirstOrDefault()?.Controller;
         Action<Permanent, object, int>? arrived = active is not null && DamageEventCombatRisk.CanMatter(active)
-            ? (source, target, amount) => life += DamageEventCombatRisk.ForArrival(active, source, target, amount) : null;
+            ? (source, target, amount) =>
+            {
+                life += DamageEventCombatRisk.ForArrival(active, source, target, amount);
+                poison += DamageEventCombatRisk.MovedPoison(active, source, target, amount);
+            } : null;
         var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers,
             abilities: abilities, boosted: boosted, combat: projection, defendingPlayer: defender,
             recordDamage: arrived, recordWatchedCost: record);
+        // CR 704.5c: poison that is lethal costs what lethal damage costs.
+        if (active is not null && poison > 0 && active.PoisonCounters + poison >= Player.LethalPoisonCounters)
+            life = Math.Max(life, active.LifeTotal);
         return (life, through, attackersLost + board, blockersLost);
     }
 
