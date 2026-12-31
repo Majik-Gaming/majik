@@ -16,7 +16,7 @@ public enum DamageEndpointKind
 {
     Any, Filtered, Self, Target, FilteredExceptTarget, FilteredByTargetController, ChosenSource,
     Players, You, YouAndFiltered, Opponent, OpponentOrTheirPermanent,
-    Attached, Spell, BlockingSelf, BlockedBySelf, Permanent, SpellTargetingSelf,
+    Attached, Spell, BlockingSelf, BlockedBySelf, Permanent, SpellTargetingSelf, YouAndSelf,
 }
 
 public enum DamagePairRelation { Any, DifferentAndShareColor }
@@ -105,6 +105,7 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
             DamageEndpointKind.Any => true,
             DamageEndpointKind.Players => player is not null,
             DamageEndpointKind.You => ReferenceEquals(player, bindings.You),
+            DamageEndpointKind.YouAndSelf => ReferenceEquals(player, bindings.You) || permanent is not null && permanent.Ref == bindings.Self,
             DamageEndpointKind.Opponent => ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, bindings.You, player),
             DamageEndpointKind.OpponentOrTheirPermanent =>
                 ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, bindings.You, intent.RecipientController),

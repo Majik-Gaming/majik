@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -223,6 +224,24 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         if (_current is { } current) current.Destination = _destination;
     }
 
+    internal DamageRedirection? RedirectChoice(Player? chooser, DamageMatch match)
+    {
+        if (chooser is null || _preparations is null) return null;
+        foreach (var entry in _preparations)
+            if (entry.Redirections is { } redirects && IsLive(entry))
+                foreach (var (player, effect) in redirects)
+                    if (chooser == player && effect.Match == match) return effect;
+        return null;
+    }
+
+    internal void RememberRedirect(Player? chooser, DamageRedirection effect)
+    {
+        var entry = Current();
+        entry.Redirected = true;
+        if (chooser is not null && RedirectChoice(chooser, effect.Match) is null)
+            (entry.Redirections ??= []).Add((chooser, effect));
+    }
+
     internal void Freeze() => validity?.Freeze();
 
     // CR 120.4b, 616.1. A later hit can have used or been offered a different
@@ -235,7 +254,7 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         if (FirstInvalidated() is not { } invalid) return null;
         // CR 800.4a. A redirected destination can leave even when both original fighters stay.
         foreach (var entry in _preparations!)
-            if (!entry.Destination.IsPresent) (_abandoned ??= []).Add(entry.Hit);
+            if (!entry.Destination.IsPresent && !entry.Redirected) (_abandoned ??= []).Add(entry.Hit);
         _preparations!.RemoveAll(entry => entry.Order >= invalid.Order);
         _current = null;
         ResetPreventionOrder();
@@ -359,7 +378,9 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         public (Player Player, int Amount)? Life { get; set; }
         public List<Action>? Instead { get; set; }
         public List<Action>? Afterwards { get; set; }
-        public bool CanAffectLaterHits => Prevention is not null || OneShots is not null || Life is not null;
+        public List<(Player Chooser, DamageRedirection Effect)>? Redirections { get; set; }
+        public bool Redirected { get; set; }
+        public bool CanAffectLaterHits => Prevention is not null || OneShots is not null || Life is not null || Redirected;
     }
 
     private readonly record struct Destination(object? Target, ObjectRef? Object)

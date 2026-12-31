@@ -1,0 +1,84 @@
+using System.Collections.Immutable;
+using Majik.Core.Abilities;
+using Majik.Core.CardData.SpellTemplates;
+using Majik.Core.Cards;
+using Majik.Core.CardText;
+using Majik.Core.Decisions;
+using Majik.Core.Counters;
+using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record EffectDef
+{
+    /// <summary>CR 609.7a, 611.2c, 614.9. Bind the named objects on resolution and redirect whole hits this turn.</summary>
+    public sealed record RedirectDamage(DamageMatch Damage, DamageDestination Destination, bool NextEvent, string Words) : EffectDef
+    {
+        public string? PrintedSelf { get; init; }
+
+        internal override BotIntent Intent => BotIntent.Protection | BotIntent.CombatTrick;
+        internal override bool HasInstructionValue => true;
+
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            Players.Agents.BotPolicies.DamageRedirectTargets.Value(game, this, source);
+
+        internal override string? SelfWords =>
+            Damage.From.Kind is DamageEndpointKind.Self || Damage.To.Kind is DamageEndpointKind.Self or DamageEndpointKind.YouAndSelf
+                || Destination.Kind == DamageDestinationKind.Self ? PrintedSelf ?? "this creature" : null;
+
+        internal int TargetCount => (PreventAllDamageThisTurn.TakesSlot(Damage.From) ? 1 : 0)
+            + (PreventAllDamageThisTurn.TakesSlot(Damage.To) ? 1 : 0)
+            + (Destination.Kind == DamageDestinationKind.Target ? 1 : 0);
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            DamageMatchWords.WriteSource(Damage, writer) is { } match
+                ? writer.Using("Majik.Core.Definitions", $"new EffectDef.RedirectDamage({match}, {Destination.SourceIn()}, "
+                    + $"{(NextEvent ? "true" : "false")}, {DefinitionLiterals.Literal(Words)})"
+                    + (PrintedSelf is null ? "" : $" {{ PrintedSelf = {DefinitionLiterals.Literal(PrintedSelf)} }}")) : null;
+
+        internal override async ValueTask Resolve(EffectContext context)
+        {
+            var you = context.Controller;
+            var bus = ResolvingGame.Replacements(context.Resolution) ?? you.Game?.Services.Replacements;
+            if (bus is null) return;
+            var sources = Bind(Damage.From);
+            var recipients = Bind(Damage.To);
+            if (sources is { Count: 0 } || recipients is { Count: 0 }) return;
+
+            object? target = Destination.Kind == DamageDestinationKind.Target
+                ? context.Targets(Destination.Slot).FirstOrDefault() : null;
+            if (Destination.Kind == DamageDestinationKind.Target && target is not (Permanent or Players.Player)) return;
+            var targetObject = TrackedObject.Of(target as Permanent);
+            DamageSourceChoice? chosen = null;
+            if (Damage.From.Kind == DamageEndpointKind.ChosenSource)
+            {
+                chosen = await DamageSourceChoice.ChooseAsync(context.Resolution, you, bus, Damage.From.Filter, Damage)
+                    .ConfigureAwait(false);
+                if (chosen is null) return;
+            }
+            else if (Destination.Kind == DamageDestinationKind.ChosenPermanent)
+            {
+                var options = EveryBattlefield.Permanents(you, chosen: null).OfType<Permanent>()
+                    .Where(card => card.Controller == you && (card.IsEffectivelyCreature() || card.IsEffectivePlaneswalker()))
+                    .OrderByDescending(card => card.IsEffectivelyCreature() ? card.GetEffectiveToughness() : card.Counters.Count(CounterType.Loyalty))
+                    .Cast<ICard>().ToArray();
+                if (options.Length == 0) return;
+                target = context.Resolution.Decisions.IsSeated(you)
+                    ? await context.Resolution.Decisions.FromPileAsync(you, options, "choose a creature or planeswalker you control",
+                        BotIntent.Protection, context.Resolution.Ct).ConfigureAwait(false)
+                    : options[0];
+                if (target is not Permanent { IsPresentOnBattlefield: true } selected || selected.Controller != you) return;
+            }
+            if (!you.IsInGame || targetObject?.IsGone == true) return;
+
+            var self = context.Resolution.SourceObject ?? context.SourceCard?.Ref;
+            bus.Register(new DamageRedirection(Damage, Destination, new(you, self, context.Source, sources, recipients, chosen),
+                nextEvent: NextEvent, bound: target));
+
+            ImmutableHashSet<DamageObject>? Bind(DamageEndpoint endpoint) =>
+                PreventAllDamageThisTurn.TakesSlot(endpoint)
+                    ? context.Targets(endpoint.Slot).Select(PreventAllDamageThisTurn.DamageObjectOf).ToImmutableHashSet() : null;
+        }
+    }
+}

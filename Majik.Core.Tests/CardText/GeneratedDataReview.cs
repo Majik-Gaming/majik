@@ -141,6 +141,10 @@ internal static class GeneratedDataReview
         (TemporaryCreatureEntryCopyDef or QualifiedCreatureEntryCopyDef or EntersAsCopyDef, "Origin")
             or (KickedEntryCountersDef or ConditionDef.SourceWasKicked or QuantityDef.CastCount, "LinkedCardName")
             or (CopyExceptionsDef, nameof(CopyExceptionsDef.Name)) => text == row.Name,
+        (EffectDef.RedirectDamage, nameof(EffectDef.RedirectDamage.PrintedSelf)) => SelfReference.IsWholeReference(text, row),
+        (EffectDef.RedirectDamage, nameof(EffectDef.RedirectDamage.Words)) =>
+            PrintedLines.Of(row).Any(line =>
+                line.Text.Contains(text.Replace("~", row.Name, StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase)),
         (TargetSpec target, nameof(TargetSpec.Description)) => IsTargetLabel(target, text),
         (ModeDef mode, nameof(ModeDef.Text)) => IsModeLabel(row, mode, text),
         (DrawReplacementDef, nameof(DrawReplacementDef.May)) => text == DrawReplacementDef.RevealOrDrawQuestion,

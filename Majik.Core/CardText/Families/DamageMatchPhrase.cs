@@ -23,7 +23,7 @@ internal static class DamageMatchPhrase
     private const string That = "that ";
     private const string Chosen = "source of your choice";
 
-    internal static (DamageMatch Match, DamageWording Wording)? Read(Phrase phrase, IGrammar grammar)
+    internal static (DamageMatch Match, DamageWording Wording)? Read(Phrase phrase, IGrammar grammar, bool redirect = false)
     {
         var text = phrase.Text.TrimEnd('.');
         if (!text.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) return null;
@@ -91,9 +91,9 @@ internal static class DamageMatchPhrase
 
         // The declaration order is the order in the sentence, including a recipient followed by a source.
         var sourceFirst = either || to is null || wording is DamageWordOrder.Active or DamageWordOrder.ActiveThat;
-        var first = ReadEnd(sourceFirst ? from : to, phrase, grammar, sourceFirst);
+        var first = ReadEnd(sourceFirst ? from : to, phrase, grammar, sourceFirst, redirect);
         if (first is null) return null;
-        var second = either ? first : ReadEnd(sourceFirst ? to : from, phrase, grammar, !sourceFirst);
+        var second = either ? first : ReadEnd(sourceFirst ? to : from, phrase, grammar, !sourceFirst, redirect);
         if (second is null || either && first.Value.Endpoint.Kind is not (DamageEndpointKind.Self or DamageEndpointKind.Target)) return null;
         var source = sourceFirst ? first.Value : second.Value;
         var recipient = sourceFirst ? second.Value : first.Value;
@@ -107,9 +107,24 @@ internal static class DamageMatchPhrase
             new(wording, source.Form, recipient.Form));
     }
 
-    private static (DamageEndpoint Endpoint, DamageEndWords Form)? ReadEnd(string? text, Phrase phrase, IGrammar grammar, bool source)
+    private static (DamageEndpoint Endpoint, DamageEndWords Form)? ReadEnd(string? text, Phrase phrase, IGrammar grammar, bool source, bool redirect)
     {
         if (text is null) return (DamageEndpoint.Any, default);
+        if (redirect && !source)
+        {
+            if (text is "this creature and/or you" or "you and/or this creature") return (new(DamageEndpointKind.YouAndSelf), default);
+            if (text is "enchanted creature" or "equipped creature" or "an opponent"
+                || text is "you and other permanents you control" or "you and permanents you control" or "you and/or permanents you control")
+                return (text switch
+                {
+                    "an opponent" => new(DamageEndpointKind.Opponent),
+                    "enchanted creature" or "equipped creature" => new(DamageEndpointKind.Attached),
+                    "you and other permanents you control" => new(DamageEndpointKind.YouAndFiltered, ObjectFilter.YouControl & ObjectFilter.Other),
+                    _ => new(DamageEndpointKind.YouAndFiltered, ObjectFilter.YouControl),
+                }, default);
+        }
+        if (redirect && source && text == "an instant or sorcery spell")
+            return (new(DamageEndpointKind.Spell, ObjectFilter.Is(CardType.Instant) | ObjectFilter.Is(CardType.Sorcery)), default);
         if (SimpleEndpoint(text, source) is { } simple)
             return (simple, simple.Kind == DamageEndpointKind.Self ? DamageEndWords.ThisCreature : default);
         if (text == "it" && phrase.Referent is Referent.Source or Referent.DepartedSource)
@@ -141,6 +156,7 @@ internal static class DamageMatchPhrase
         if (source && text == "sources you don't control")
             return (new(DamageEndpointKind.Filtered, ObjectFilter.OpponentControls), DamageEndWords.Sources);
         if (source && SourceGroup(text) is { } sources) return sources;
+        if (redirect && source && DamageMatchWords.Source(text) is { } known) return (known, default);
         var you = !source && text.StartsWith("you and ", StringComparison.Ordinal);
         var words = you ? text["you and ".Length..] : text;
         var filter = ReadGroup(words, phrase);

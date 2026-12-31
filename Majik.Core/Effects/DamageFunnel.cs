@@ -369,7 +369,8 @@ public static class DamageFunnel
         DamageGroup judged = bus?.HasFiniteDamageShield() == true
             ? new DamageGroupWithFiniteShields(validity ?? DamageValidity.ForResolution(context) ?? new(static _ => true, static () => { }),
                 ordered, bus, combat)
-            : new DamageGroup(validity);
+            : new DamageGroup(validity ?? (bus?.HasDamageRedirection() == true
+                ? DamageValidity.ForResolution(context) ?? new(static _ => true, static () => { }) : null));
         using (judged.EnterPreparation(bus))
         {
             for (var order = 0; order < ordered.Count;)

@@ -53,6 +53,8 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
             .Concat(shields.SelectMany(NamedBy))
             .Concat(bus.Registered<DamageIntent>().OfType<TurnDamageShield>()
                 .Select(shield => shield.ChosenSource).OfType<DamageSourceChoice>())
+            .Concat(bus.Registered<DamageIntent>().OfType<DamageRedirection>()
+                .Select(redirect => redirect.ChosenSource).OfType<DamageSourceChoice>())
             .Where(candidate => !candidate.Card.HasLeftTheGame && !candidate.Card.IsExiledFaceDown
                 && candidate.Matches(quality))
             .OrderByDescending(candidate => scores?.GetValueOrDefault(candidate.Object)
