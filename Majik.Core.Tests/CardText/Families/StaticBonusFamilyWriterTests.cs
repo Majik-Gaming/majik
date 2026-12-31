@@ -62,6 +62,8 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("Equipped creature gets +0/+2 and has defender.", "equipped +0/+2 defender")]
     [InlineData("Equipped creature has ward {2}.", "equipped ward {2}")]
     [InlineData("Equipped creature has protection from red.", "equipped protection from red")]
+    [InlineData("Equipped creature has protection from each color.", "equipped protection from each color")]
+    [InlineData("Equipped creature has melee.", "equipped melee")]
     [InlineData("Equipped creature gets +1/+1 and has vigilance and ward {1}.", "equipped +1/+1 vigilance|ward {1}")]
     [InlineData("Equipped creature gets +1/+0 and can't be blocked.", "equipped +1/+0; can't be blocked")]
     public void ReadsAnEquipmentLine(string line, string parameters) =>
@@ -81,8 +83,8 @@ public sealed class StaticBonusFamilyWriterTests
 
     [Theory]
     [InlineData("Equipped creature has ward—Pay 2 life.")]                           // a ward with no generic price
-    [InlineData("Equipped creature has melee.")]                                     // a triggered keyword
-    [InlineData("Equipped creature has protection from each color.")]                // several qualities at once
+    [InlineData("Equipped creature has battle cry.")]                                 // another triggered keyword
+    [InlineData("Equipped creature has protection from each color except green.")]   // an unsupported exception
     [InlineData("Equipped creature gets +1/+1 and can't block.")]                    // no Equipment frame for it
     [InlineData("Equipped creature gets +1/+1 as long as you control a Goblin, then untaps.")]
     [InlineData("Equipped creature gets +1/+1 and has \"{T}: Add {G}.\"")]          // a quoted ability
@@ -111,6 +113,10 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("Attacking creatures you control have double strike.", "attacking-creatures-you-control double strike", "ObjectFilter.Attacking")]
     [InlineData("Other creatures you control have haste.", "other-creatures-you-control haste", "ObjectFilter.Other")]
     [InlineData("Other creatures you control have trample.", "other-creatures-you-control trample", "ObjectFilter.Other")]
+    [InlineData("Creatures you control have ward {2}.", "creatures-you-control ward {2}", "ObjectFilter.YouControl")]
+    [InlineData("Creatures you control have protection from red.", "creatures-you-control protection from red", "ObjectFilter.YouControl")]
+    [InlineData("Creatures you control have melee.", "creatures-you-control melee", "ObjectFilter.YouControl")]
+    [InlineData("Other creatures you control have ward {2}.", "other-creatures-you-control ward {2}", "ObjectFilter.Other")]
     public void RoundTripsAGroupGrant(string line, string parameters, string filter)
     {
         var reading = Read(line, "Enchantment")!;
@@ -137,11 +143,11 @@ public sealed class StaticBonusFamilyWriterTests
     }
 
     [Theory]
-    [InlineData("Creatures you control have ward {2}.")]
-    [InlineData("Creatures you control have protection from red.")]
-    [InlineData("Creatures you control have melee.")]
+    [InlineData("Creatures you control have ward {W}.")]
+    [InlineData("Creatures you control have protection from the chosen color.")]
+    [InlineData("Creatures you control have melee until end of turn.")]
     [InlineData("Creatures you control have haste until your next turn.")]
-    [InlineData("Other creatures you control have ward {2}.")]
+    [InlineData("Other creatures you control have ward—Pay 2 life.")]
     public void LeavesOtherGroupChangesToTheirOwnShape(string line) => Read(line, "Enchantment").Should().BeNull();
 
     [Theory]
@@ -182,6 +188,7 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("Creatures your opponents control have haste.", "of creatures_your_opponents_control haste")]
     [InlineData("Creatures you control get -1/-1.", "of creatures_you_control -1/-1")]
     [InlineData("Creatures you control get +1/+1 and have flying.", "of creatures_you_control +1/+1 flying")]
+    [InlineData("Creatures you control get +1/+1 and have ward {2}.", "of creatures_you_control +1/+1 ward {2}")]
     [InlineData("Other creatures you control get +1/+1.", "of other_creatures_you_control +1/+1")]
     [InlineData("Other Elves and Dinosaurs you control get +1/+1.", "of other_Elves_and_Dinosaurs_you_control +1/+1")]
     [InlineData("Other red Dinosaurs you control get +1/+1.", "of other_red_Dinosaurs_you_control +1/+1")]
@@ -204,7 +211,7 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("Creatures you control with power 4 or greater get +1/+1.")] // a group held to power
     [InlineData("Creatures you control get +1/+1 and have flying until end of turn.")]
     [InlineData("Creatures you control get +2147483648/+3 and have flying.")]
-    [InlineData("Creatures you control get +1/+1 and have ward {2}.")]
+    [InlineData("Creatures you control get +1/+1 and have ward {2} until end of turn.")]
     public void RefusesAGroupOrAGrantItDoesNotRead(string line) => Read(line, "Enchantment").Should().BeNull();
 
     [Theory]

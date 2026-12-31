@@ -818,7 +818,7 @@ public class DefinitionStaticAbilityTests
     }
 
     [Theory]
-    [InlineData("Melee")]     // a triggered ability the bearer must have
+    [InlineData("Dethrone")]  // a triggered keyword outside the static grant set
     [InlineData("Equip")]     // not a marker of its own
     public void AStaticOfAKeywordThatNeedsMoreThanItsMarker_IsRefused(string keyword)
     {
@@ -826,7 +826,19 @@ public class DefinitionStaticAbilityTests
 
         var build = () => DefinitionBuild.Build(definition, Alice);
 
-        build.Should().Throw<NotSupportedException>().WithMessage("*keyword that works from its marker alone*");
+        build.Should().Throw<NotSupportedException>().WithMessage("*only a supported keyword or protection*");
+    }
+
+    [Fact]
+    public async Task AStaticMeleeGrantBuildsTheBearersTrigger()
+    {
+        var bear = Bear();
+        var wing = OnBattlefield(Wing(Keywords("Melee")));
+
+        await Equip(wing, bear);
+
+        bear.Abilities.OfType<TriggeredAbility>().Should().ContainSingle(trigger =>
+            trigger.KeywordName == "Melee" && trigger.Source == bear);
     }
 
     [Fact]
@@ -836,7 +848,7 @@ public class DefinitionStaticAbilityTests
 
         var build = () => DefinitionBuild.Build(definition, Alice);
 
-        build.Should().Throw<NotSupportedException>().WithMessage("*keyword that works from its marker alone*");
+        build.Should().Throw<NotSupportedException>().WithMessage("*one quoted trigger or activation has a static ability frame*");
     }
 
     [Fact]
@@ -846,7 +858,7 @@ public class DefinitionStaticAbilityTests
 
         var build = () => DefinitionBuild.Build(definition, Alice);
 
-        build.Should().Throw<NotSupportedException>().WithMessage("*keyword that works from its marker alone*");
+        build.Should().Throw<NotSupportedException>().WithMessage("*only a supported keyword or protection*");
     }
 
     [Fact]

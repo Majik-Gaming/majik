@@ -61,7 +61,8 @@ public partial class TriggerManager
         (IReadOnlyList<TriggeredAbility>?)_combatForecastTriggers ?? Array.Empty<TriggeredAbility>();
 
     private static bool ForCombatForecast(TriggeredAbility ability) =>
-        ability.Definition is { FunctionsIn: ZoneType.Battlefield } frame
+        ability.KeywordName == Myriad.Keyword
+        || ability.Definition is { FunctionsIn: ZoneType.Battlefield } frame
         && (frame.Targets.Count == 0 || frame.HasLiveAttackReturn || CombatHitValue.IncludesOptional(frame))
         && (!frame.Optional && ability.OptionalPrompt is null
             || frame.CombatForecast?.IncludesOptional(frame.Effect) == true
@@ -472,6 +473,7 @@ public partial class TriggerManager
                 _watchedCombatCount++;
                 if (rule.ValuesDeclaration) _declarationForecastCount++;
             }
+            else if (trigger.KeywordName == Myriad.Keyword) _watchedCombatCount++;
         }
         if (ability is TriggeredAbility state && state.Condition is StateChangeTriggerCondition)
         {
@@ -513,6 +515,7 @@ public partial class TriggerManager
                     _watchedCombatCount--;
                     if (rule.ValuesDeclaration) _declarationForecastCount--;
                 }
+                else if (trigger.KeywordName == Myriad.Keyword) _watchedCombatCount--;
                 if (BlockKeywordForecast.ChangesSize(trigger.Definition)) _blockSizeListeners--;
                 if (trigger.Definition?.When is TriggerDef.BecomesTapped { Attached: not null }) _hostTapListeners--;
             }
