@@ -384,8 +384,10 @@ public sealed class WatchedDamageCardsInAGameTests
         Assert.False(WatchedDamageValue.DestroysDamaged(dealer, recipient, 1));
         var sequence = StandingDamageForecast.Preview(game.Alice, _ => false, includeSpendable: true);
         Assert.NotNull(sequence);
-        Assert.Equal(0, sequence(dealer, recipient, 1, dealer, recipient));
-        Assert.Equal(standing ? 0 : 1, sequence(dealer, recipient, 1, dealer, recipient));
+        Assert.Equal(0, sequence(dealer, recipient, 1, dealer, recipient).Amount);
+        var second = sequence(dealer, recipient, 1, dealer, recipient);
+        Assert.Equal(standing ? 0 : 1, second.Amount);
+        if (!standing) Assert.Same(recipient, second.Target);
         Assert.Equal(1, shield.RemainingPool);
         Assert.Equal(0, DamageFunnel.Deal(recipient, 1, dealer, combat: true));
         Assert.Empty(game.Services.Triggers.WaitingOrDelayed);
