@@ -1,0 +1,6 @@
+card	line	proved by	text
+Forebear's Blade	hash	9b008a577e40d0fd	
+Forebear's Blade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Forebear's Blade	1	family:static-bonus(equipped +3/+0 vigilance|trample)	Equipped creature gets +3/+0 and has vigilance and trample.
+Forebear's Blade	2	family:triggered(watched-event;Whenever equipped creature dies^ attach ~ to target creature you control.)	Whenever equipped creature dies, attach this Equipment to target creature you control.
+Forebear's Blade	3	family:equip({3})	Equip {3}

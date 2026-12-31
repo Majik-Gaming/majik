@@ -1,0 +1,6 @@
+card	line	proved by	text
+Infinity Formula	hash	d6cb86f666a6539e	
+Infinity Formula	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact — Equipment
+Infinity Formula	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Infinity Formula	2	family:static-grant(Equipped creature;+1/+2;;Whenever this creature attacks%2C you gain 2 life.)	Equipped creature gets +1/+2 and has "Whenever this creature attacks, you gain 2 life."
+Infinity Formula	3	family:equip({2})	Equip {2}

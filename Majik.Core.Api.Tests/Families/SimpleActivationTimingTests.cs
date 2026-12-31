@@ -5,6 +5,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -26,6 +27,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>When the costs of a simple activation are paid and what may happen around it, with the printed cards
 /// (CR 602.2b, 601.2g, 601.2h, 603.3, 302.6, 701.21a).</summary>
 [Trait("Category", "Guard")]
+[OwnCardRows("Checks activation timing, the state before resolution and replay of an ability already on the stack.")]
 public sealed class SimpleActivationTimingTests
 {
     private const string Market = "High Market";
@@ -479,13 +481,15 @@ public sealed class SimpleActivationTimingTests
     }
 
     /// <summary>A game saved with the ability on the stack replays to the same position and resolves it.</summary>
-    [Fact]
-    public async Task ASavedGameReplaysTheAbilityOnTheStack()
+    [Theory]
+    [InlineData(Market, 21)]
+    [InlineData("Cavern Harpy", 19)]
+    public async Task ASavedGameReplaysTheAbilityOnTheStack(string name, int life)
     {
         const int seed = 4627;
-        static LiveTable Position()
+        LiveTable Position()
         {
-            var table = LiveTable.Create(new Seat(Battlefield: [Market, "Grizzly Bears"]), new Seat());
+            var table = LiveTable.Create(new Seat(Battlefield: [name, "Grizzly Bears"]), new Seat());
             table.KeepOpeningHands = true;
             return table;
         }
@@ -493,7 +497,7 @@ public sealed class SimpleActivationTimingTests
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         var table = Position();
         using var live = table.Facade;
-        var market = (Permanent)table.In(table.Alice, ZoneType.Battlefield, Market);
+        var source = (Permanent)table.In(table.Alice, ZoneType.Battlefield, name);
         GameSnapshot? saved = null;
         string? fingerprint = null;
         table.Observe = prompt =>
@@ -503,7 +507,7 @@ public sealed class SimpleActivationTimingTests
             saved = live.SaveSnapshot();
             fingerprint = StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount);
         };
-        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(market.InstanceId, Ability(market).Id)));
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(source.InstanceId, Ability(source).Id)));
         table.Problems.Should().BeEmpty();
         saved.Should().NotBeNull();
 
@@ -522,7 +526,9 @@ public sealed class SimpleActivationTimingTests
             current = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
         }
 
-        restored.Alice.LifeTotal.Should().Be(21);
+        restored.Alice.LifeTotal.Should().Be(life);
+        if (name == "Cavern Harpy")
+            restored.Alice.Zones.Hand.CardsView.Should().ContainSingle(card => card.Name == name);
     }
 
     [Fact(Skip = "Blocked by https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=337494299 "

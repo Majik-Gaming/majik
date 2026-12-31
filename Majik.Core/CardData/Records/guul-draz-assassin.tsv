@@ -1,0 +1,10 @@
+card	line	proved by	text
+Guul Draz Assassin	hash	3722c5b45f5e1c52	
+Guul Draz Assassin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Vampire Assassin 1/1
+Guul Draz Assassin	1	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack, family:level-up({1}{B})	Level up {1}{B}
+Guul Draz Assassin	2	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 2-3
+Guul Draz Assassin	3	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	2/2
+Guul Draz Assassin	4	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	{B}, {T}: Target creature gets -2/-2 until end of turn.
+Guul Draz Assassin	5	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 4+
+Guul Draz Assassin	6	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	4/4
+Guul Draz Assassin	7	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	{B}, {T}: Target creature gets -4/-4 until end of turn.

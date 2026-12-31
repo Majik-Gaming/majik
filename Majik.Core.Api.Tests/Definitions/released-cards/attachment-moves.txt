@@ -1,0 +1,34 @@
+# Equipment and Auras move onto the creature chosen by their ability or the creature that entered.
+Baseball Bat
+Bespoke Battlegarb
+Bramble Armor
+Brilliant Wings
+Cliffhaven Kitesail
+Cloak and Dagger
+Dueling Rapier
+Dwarven Mattock
+Falcon's Wing Harness
+Forebear's Blade
+Hero's Blade
+Infinity Formula
+Inventor's Goggles
+Malamet Scythe
+Mantle of Tides
+Maul of the Skyclaves
+Mechanical Glider
+Meltstrider's Gear
+Mirran Banesplitter
+Mithril Coat
+Obsidian Battle-Axe
+Paladin's Shield
+Pirate's Cutlass
+Ronin Warclub
+Rosethorn Halberd
+Sai of the Shinobi
+Scavenged Blade
+Shielded by Faith
+Shining Armor
+Skyclave Pick-Axe
+Stormrider Rig
+Utility Knife
+Vibranium Strike Gauntlets

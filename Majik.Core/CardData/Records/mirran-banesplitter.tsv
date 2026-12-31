@@ -1,0 +1,7 @@
+card	line	proved by	text
+Mirran Banesplitter	hash	e30f9851580128e7	
+Mirran Banesplitter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Artifact — Equipment
+Mirran Banesplitter	1	family:flash(this)	Flash
+Mirran Banesplitter	2	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Mirran Banesplitter	3	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Mirran Banesplitter	4	family:equip({3})	Equip {3}

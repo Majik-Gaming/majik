@@ -1,0 +1,10 @@
+card	line	proved by	text
+Kazandu Tuskcaller	hash	d6e45df489ad7d05	
+Kazandu Tuskcaller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Shaman 1/1
+Kazandu Tuskcaller	1	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack, family:level-up({1}{G})	Level up {1}{G}
+Kazandu Tuskcaller	2	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 2-5
+Kazandu Tuskcaller	3	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	1/1
+Kazandu Tuskcaller	4	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	{T}: Create a 3/3 green Elephant creature token.
+Kazandu Tuskcaller	5	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 6+
+Kazandu Tuskcaller	6	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	1/1
+Kazandu Tuskcaller	7	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	{T}: Create two 3/3 green Elephant creature tokens.

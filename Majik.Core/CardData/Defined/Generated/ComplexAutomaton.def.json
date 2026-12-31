@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ComplexAutomaton", "name": "Complex Automaton",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"},
+      "if": {"$type": "YouControlAtLeast", "count": 7, "filter": "AnyObject"}
+    }]
+  }]}
+}

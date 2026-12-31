@@ -655,7 +655,10 @@ public static class TargetCollection
                 Source = who.Source as Card,
                 SourceObject = who.SourceObject,
             };
-        if (prompt.Effect is Definitions.EffectDef.WhereX
+        if ((prompt.IsEquipTarget || prompt.Effect is Definitions.EffectDef.AttachSource) && who.Source is Permanent attachment
+            && (who.SourceObject is null || who.SourceObject == attachment.Ref))
+            prompt = new Players.Agents.BotPolicies.AttachmentTargetRequest(prompt, attachment);
+        else if (prompt.Effect is Definitions.EffectDef.WhereX
             { Amount: Definitions.QuantityDef.SourcePower or Definitions.QuantityDef.SourceToughness }
             && who.Source is Permanent source && (who.SourceObject is null || who.SourceObject == source.Ref))
             prompt = new Players.Agents.ObjectTurnChangeTargetRequest(prompt, source);
