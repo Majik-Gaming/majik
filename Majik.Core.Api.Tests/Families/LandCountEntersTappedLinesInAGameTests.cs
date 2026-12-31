@@ -1,6 +1,8 @@
 using Majik.Core.CardText;
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -44,6 +46,22 @@ public sealed class LandCountEntersTappedLinesInAGameTests
     public static readonly WholeLineFamily OrFewerOtherLands = FamilyRegistry.LineFamily("enters-tapped-unless-fewer-other-lands");
 
     public static readonly WholeLineFamily OrMoreBasicLands = FamilyRegistry.LineFamily("enters-tapped-unless-basic-lands");
+
+    public static IPlaysLine LineGame => new CardLineGame(async (card, lines) =>
+    {
+        var games = new LandCountEntersTappedLinesInAGameTests();
+        foreach (var line in lines)
+            await (line.Reading.Family switch
+            {
+                "enters-tapped-unless-more-other-lands" =>
+                    games.EverySlowLandLine_EntersTapped_UnlessItsControllerHasThatManyOtherLands(card),
+                "enters-tapped-unless-fewer-other-lands" =>
+                    games.EveryFastLandLine_EntersTapped_UnlessItsControllerHasThatFewOtherLands(card),
+                "enters-tapped-unless-basic-lands" =>
+                    games.EveryBattleLandLine_EntersTapped_UnlessItsControllerHasThatManyBasicLands(card),
+                _ => throw new NotSupportedException(line.Reading.Family),
+            });
+    });
 
     public static TheoryData<string> SlowLands() => OrMoreOtherLands.Cards();
 
@@ -174,7 +192,7 @@ public sealed class LandCountEntersTappedLinesInAGameTests
     /// <summary>Whether the land, played from the hand, was tapped as it entered.</summary>
     private static async Task<bool> Played(string name, Action<TestGame> arrange)
     {
-        using var game = new TestGame();
+        using var game = Table.New();
         arrange(game);
         var others = Untapped(game);
         var land = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
@@ -186,7 +204,7 @@ public sealed class LandCountEntersTappedLinesInAGameTests
     /// <summary>Whether the land, put onto the battlefield by an effect, was tapped as it entered.</summary>
     private static async Task<bool> Entered(string name, Action<TestGame> arrange)
     {
-        using var game = new TestGame();
+        using var game = Table.New();
         arrange(game);
         var others = Untapped(game);
         var land = (Permanent)game.Game.CreateCard(game.Alice, name);

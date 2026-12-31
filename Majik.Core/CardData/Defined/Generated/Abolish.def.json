@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "Abolish", "name": "Abolish",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Discard a Plains card", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "Discard", "count": 1,
+        "filter": {"subtypes": ["Plains"]},
+        "words": "discard a Plains card"
+      }]
+    }}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact or enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}}
+      }]
+    }
+  }]}
+}

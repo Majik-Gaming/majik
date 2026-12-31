@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Tokens;
@@ -232,11 +233,9 @@ public sealed class ReplacementOrderingTests
         nameof(ReplaceColoredMana),
         // damage
         "DamageDoubleReplacement", "DamageIncreaseReplacement", "DamageHalveRoundedUpReplacement",
-        "WorshipDamageReplacement", "ProtectionDamagePrevention", "PreventAllCombatDamageShield",
-        "PreventAllCombatDamageToPlayersShield", "PreventAllDamageFromColoredSourcesToControlledCreaturesShield",
-        "PreventAllDamageFromColoredSourcesToCreatureShield", "PreventAllDamageToCreatureShield",
-        "PreventAllDamageToPlayerShield", "PreventAllDamageToYouAndYourPermanentsShield",
-        "PreventDamageToPlayerFromCardTypeShield", "NoncombatDamagePreventionShield",
+        "WorshipDamageReplacement", "ProtectionDamagePrevention", "TurnDamageShield",
+        nameof(StaticDamagePreventionDef.StandingDamageShield), "PreventAllDamageToPlayerShield",
+        "PreventDamageToPlayerFromCardTypeShield",
         // life, tokens, draw counts
         "CantGainLife", "LifeGainLock", nameof(LifeGainReplacement), "TokenDoublerReplacement",
         nameof(ModifyTokenCreation), "QuantumRiddlerDrawCountReplacement", nameof(DrawLimitReplacement),

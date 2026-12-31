@@ -30,15 +30,22 @@ internal static class CardCopies
         copy.IsCardCopy = true;
         player.Zones.Exile.AddCard(copy);
 
-        // The player is not asked about a cast the game would refuse.
-        var paying = Game.EffectCast.PayingItsCosts;
-        if (whyNot(player, copy, paying) is not null) return;
-        if (!await ctx.Decisions.MayAsync(
-                player, ctx.Game, $"Cast the copy of {original.Name}?", BotIntent.CardAdvantage,
-                original.Name, ctx.Ct).ConfigureAwait(false))
+        var stack = ctx.Game.Stack;
+        var previous = stack.CardCopyOfferedFromExile;
+        stack.CardCopyOfferedFromExile = copy.Ref;
+        try
         {
-            return;
+            // The player is not asked about a cast the game would refuse.
+            var paying = Game.EffectCast.PayingItsCosts;
+            if (whyNot(player, copy, paying) is not null) return;
+            if (await ctx.Decisions.MayAsync(
+                    player, ctx.Game, $"Cast the copy of {original.Name}?", BotIntent.CardAdvantage,
+                    original.Name, ctx.Ct).ConfigureAwait(false))
+                await cast(player, copy, paying, ctx.Ct).ConfigureAwait(false);
         }
-        await cast(player, copy, paying, ctx.Ct).ConfigureAwait(false);
+        finally
+        {
+            stack.CardCopyOfferedFromExile = previous;
+        }
     }
 }

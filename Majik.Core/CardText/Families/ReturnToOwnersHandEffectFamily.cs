@@ -32,13 +32,18 @@ public sealed class ReturnToOwnersHandEffectFamily : INodeFamily<EffectDef.Retur
     {
         var text = SliceInfo.Lower(phrase.Text);
         if (!text.StartsWith(Verb, StringComparison.Ordinal)) return null;
+        if (text == ReturnHostRow.Together && AffectedAttachedFamily.Offers(phrase.Card, Attachment.Enchanted))
+            return new EffectDef.ReturnToOwnersHand(ReturnHostRow.HostAndAura);
         // "Their owner's hand" is printed where the targets are yours, and is read only there.
         var shared = text.EndsWith(SharedOwner, StringComparison.Ordinal);
         var several = shared || text.EndsWith(Many, StringComparison.Ordinal);
         var suffix = shared ? SharedOwner : several ? Many : One;
         if (!text.EndsWith(suffix, StringComparison.Ordinal) || text.Length <= Verb.Length + suffix.Length) return null;
+        var subject = text[Verb.Length..^suffix.Length];
+        if (!several && AffectedAttachedFamily.ReadForSource(grammar, phrase, subject) is { } host)
+            return new EffectDef.ReturnToOwnersHand(host);
         var mark = grammar.Targets.Count;
-        if (RemovalPhrase.Read(phrase, text[Verb.Length..^suffix.Length], grammar) is not { } who
+        if (RemovalPhrase.Read(phrase, subject, grammar) is not { } who
             || grammar.Targets[mark].Max > 1 != several
             || shared && !text.Contains(" you control to ", StringComparison.Ordinal)) return null;
         return new EffectDef.ReturnToOwnersHand(who) { OneOwner = shared };
@@ -46,6 +51,8 @@ public sealed class ReturnToOwnersHandEffectFamily : INodeFamily<EffectDef.Retur
 
     public string Render(EffectDef.ReturnToOwnersHand node, IRenderer renderer)
     {
+        if (node.Who is Affected.AttachedHost host) return Verb + renderer.Render(NodeKind.Filter, host) + One;
+        if (ReturnHostRow.IncludesAura(node.Who)) return ReturnHostRow.Together;
         var (targets, several) = RemovalPhrase.Write(node.Who, renderer);
         return Verb + targets + (!several ? One : node.OneOwner ? SharedOwner : Many);
     }

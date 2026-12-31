@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sculpted Perfection	hash	53775bf25843bd41	
+Sculpted Perfection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{B} Enchantment
+Sculpted Perfection	1	family:incubator(you;incubate 2;this enters)	When this enchantment enters, incubate 2.
+Sculpted Perfection	2	family:static-bonus(of Phyrexians_you_control +1/+1)	Phyrexians you control get +1/+1.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mogg Alarm	hash	6511cb0104316451	
+Mogg Alarm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Sorcery
+Mogg Alarm	1	family:alternative-cast-price(You may sacrifice two Mountains rather than pay this spell's mana cost.)	You may sacrifice two Mountains rather than pay this spell's mana cost.
+Mogg Alarm	2	family:fixed-creature-token-spell(Create two 1/1 red Goblin creature tokens.)	Create two 1/1 red Goblin creature tokens.

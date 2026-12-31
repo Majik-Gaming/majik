@@ -1,0 +1,4 @@
+card	line	proved by	text
+Safeguard	hash	cd0ed8db2c60d18b	
+Safeguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Enchantment
+Safeguard	1	family:simple-activation(prevent-combat-damage;{2}{W}: Prevent all combat damage that would be dealt by target creature this turn.)	{2}{W}: Prevent all combat damage that would be dealt by target creature this turn.

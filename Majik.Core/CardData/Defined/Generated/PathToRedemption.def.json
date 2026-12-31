@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "PathToRedemption", "name": "Path to Redemption",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantAttack", "CantBlock"]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{5}"},
+          {"$type": "SacrificeSelf", "printedReference": "this Aura"}
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Exile", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}}},
+          {
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+              "colors": ["White"], "subtypes": ["Ally"], "keywords": []
+            },
+            "join": "Sentence"
+          }
+        ]},
+        "timing": {"window": "YourTurn", "limit": "None"}
+      }
+    ]
+  }]}
+}

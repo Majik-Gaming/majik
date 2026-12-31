@@ -1,0 +1,5 @@
+card	line	proved by	text
+Apothecary Stomper	hash	c8ab5968deaf3692	
+Apothecary Stomper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Elephant 4/4
+Apothecary Stomper	1	family:combat-keyword(vigilance)	Vigilance
+Apothecary Stomper	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Put two +1/+1 counters on target creature you control. • You gain 4 life.)	When this creature enters, choose one — • Put two +1/+1 counters on target creature you control. • You gain 4 life.

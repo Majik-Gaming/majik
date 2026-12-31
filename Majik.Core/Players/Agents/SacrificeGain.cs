@@ -239,8 +239,8 @@ public static class SacrificeGain
 
     internal static int PlayerDamageWorth(int dealt, EffectContext context, Player opponent)
     {
-        if (dealt <= 0 || context.SourceCard is not { } source || Lessened(source, dealt, opponent, combat: false))
-            return 0;
+        if (dealt <= 0 || context.SourceCard is not { } source) return 0;
+        dealt = StandingDamageForecast.Arriving(opponent.Replacements, opponent, dealt, source);
         return dealt >= opponent.LifeTotal
             ? (EndsWell(opponent, CardData.ContextOpponents.Of(context.Controller.Game?.Players ?? [context.Controller],
                 context.Controller).ToList(), context.Controller) ? Win : Win - 1)
@@ -397,10 +397,14 @@ public static class SacrificeGain
         int BestDamage(int amount) => Best(board.Where(c => c.IsEffectivelyCreature() && !CombatAbilities.HasIndestructible(c)
             && c.GetEffectiveToughness() - c.MarkedDamage <= amount));
         // The uses it takes to bring the opponent down, against those it has; public information only.
-        bool Falls(Player o, int n, bool damage, bool targets) =>
-            n > 0 && o.LifeTotal <= (long)n * payment.Times
-            && !(targets && !CanTarget(o, self, source))
-            && !(damage && (Lessened(source, n, o, combat: false) || Lessened(source, o.LifeTotal, o, combat: false)));
+        bool Falls(Player opponent, int amount, bool damage, bool targets)
+        {
+            if (amount <= 0 || targets && !CanTarget(opponent, self, source)) return false;
+            var reached = damage ? StandingDamageForecast.Arriving(opponent.Replacements, opponent, amount, source) : amount;
+            var total = (int)Math.Min(int.MaxValue, (long)amount * payment.Times);
+            return opponent.LifeTotal <= (long)reached * payment.Times
+                && (!damage || StandingDamageForecast.Arriving(opponent.Replacements, opponent, total, source) >= opponent.LifeTotal);
+        }
 
         if (Draw.Match(text) is { Success: true } d)
         {
@@ -527,15 +531,15 @@ public static class SacrificeGain
     {
         const int lifeValue = 3 * CreatureSacrificeActivationPolicy.PointsPerCard;
         var opponents = CardData.ContextOpponents.Of(game.AllPlayers, game.Self).ToArray();
-        var damage = OpponentThreat.AttackDamage(attacker);
-        var harm = OpponentThreat.HarmOf(attacker, damage);
+        var strikes = CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1;
         var best = 0;
         foreach (var defender in opponents)
         {
             if (!OpponentThreat.CanAttackSeat(attacker, defender, afterCleanup: false)
-                || !AttackRewardPolicy.CanHitPlayerUnblocked(attacker, defender)
-                || Lessened(attacker, Math.Min(damage, defender.LifeTotal), defender, combat: true))
-                continue;
+                || !AttackRewardPolicy.CanHitPlayerUnblocked(attacker, defender)) continue;
+            var damage = strikes * StandingDamageForecast.Arriving(defender.Replacements, defender,
+                attacker.CombatDamagePower(), attacker, combat: true);
+            var harm = OpponentThreat.HarmOf(attacker, damage);
 
             if (harm.Kills(defender) || OpponentThreat.CommanderKills(defender, attacker, damage))
             {
@@ -659,37 +663,42 @@ public static class SacrificeGain
 
     /// <summary>What this attack does to <paramref name="defender"/> after <paramref name="uses"/> uses, with
     /// <paramref name="helped"/> that much stronger: life or poison (CR 702.90b), what a trampler has left after its
-    /// blockers (CR 702.19b), nothing for damage an effect everyone sees prevents or lowers.</summary>
+    /// blockers (CR 702.19b) and what reaches the defender after visible replacements (CR 615–616).</summary>
     private static OpponentThreat.Harm Through(CombatState combat, Player defender, IReadOnlyList<Permanent>? helped, int more,
         bool tramples, Payment payment, int uses)
     {
         var harm = new OpponentThreat.Harm();
         Permanent? last = null;
+        var assignedLife = 0;
         foreach (var attacker in combat.AttackingCreatures(defender))
         {
             if (payment.Takes(attacker, uses) || !ReferenceEquals(combat.DefenderOf(attacker), defender)) continue;
             var pumped = helped?.Contains(attacker) == true;
             var dealt = attacker.CombatDamagePower() + (pumped ? more : 0);
+            var strikes = 1;
             if (!combat.IsBlocked(attacker))
-            {
-                if (CombatAbilities.HasDoubleStrike(attacker)) dealt *= 2;
-            }
+                strikes = CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1;
             else if (pumped && tramples || CombatAbilities.HasTrample(attacker))
                 dealt -= combat.BlockersOf(attacker).Sum(b => Math.Max(0, b.GetEffectiveToughness() - b.MarkedDamage));
             else continue;
-            if (dealt <= 0 || Lessened(attacker, dealt, defender, combat: true)) continue;
-            harm += OpponentThreat.HarmOf(attacker, dealt);
-            last = attacker;
+            if (dealt <= 0) continue;
+            var arriving = strikes * StandingDamageForecast.Arriving(defender.Replacements, defender, dealt, attacker, combat: true);
+            harm += OpponentThreat.HarmOf(attacker, arriving);
+            if (OpponentThreat.HarmOf(attacker, arriving).Life > 0)
+            {
+                assignedLife += dealt * strikes;
+                last = attacker;
+            }
         }
-        return last is not null && harm.TakesTheLastLife(defender) && Lessened(last, harm.Life, defender, combat: true)
-            ? harm with { Life = 0 }
-            : harm;
-    }
 
-    // One hit, and all of it at once: "damage that would bring your life below 1" shows only in the last.
-    private static bool Lessened(object source, int amount, Player to, bool combat) =>
-        to.Game?.Services.Replacements.Lessens(
-            new DamageIntent(source, amount, TargetPlayer: to) { IsCombatDamage = combat }) == true;
+        // A replacement keyed to the defender's last life may apply only once their earlier damage is counted.
+        if (last is not null && harm.TakesTheLastLife(defender))
+        {
+            var aggregate = StandingDamageForecast.Arriving(defender.Replacements, defender, assignedLife, last, combat: true);
+            return harm with { Life = Math.Min(harm.Life, aggregate) };
+        }
+        return harm;
+    }
 
     /// <summary>Whether a card in a graveyard is of the kind the words name; none for words not read.</summary>
     private static bool IsCardOfKind(ICard card, string kinds)

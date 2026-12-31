@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
 ///
 /// Requires <see cref="SpellBindContext.Triggers"/> to register the delayed
 /// trigger — <see cref="CanBind"/> returns false when absent (template
-/// silently skips, matching <see cref="Templates.Misc.StubBindTemplates.FogTemplate"/>'s
+/// silently skips, matching <see cref="TurnDamageTemplate"/>'s
 /// gating on <see cref="SpellBindContext.Replacements"/>).
 ///
 /// v1 stub: P/T pump applied; on death, returns to battlefield. "Tapped" and

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Putrid Warrior	hash	5743491145607578	
+Putrid Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Creature — Zombie Soldier Warrior 2/2
+Putrid Warrior	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;Whenever this creature deals damage%2C choose one — • Each player loses 1 life. • Each player gains 1 life.)	Whenever this creature deals damage, choose one — • Each player loses 1 life. • Each player gains 1 life.

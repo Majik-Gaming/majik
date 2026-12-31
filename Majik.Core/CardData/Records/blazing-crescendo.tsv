@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blazing Crescendo	hash	0d465308b1396cc1	
+Blazing Crescendo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Blazing Crescendo	1	family:target-creature-gets(+3/+1)	Target creature gets +3/+1 until end of turn.
+Blazing Crescendo	2	family:exile-top-for-play-spell(1;next-turn)	Exile the top card of your library. Until the end of your next turn, you may play that card.

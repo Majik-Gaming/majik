@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "KitsuneHealer", "name": "Kitsune Healer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Fox", "Cleric"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 1},
+        "targets": [{"description": "any target"}]
+      },
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "PreventAllDamageThisTurn",
+          "damage": {"from": {"kind": "Any"}, "to": {"kind": "Target"}},
+          "wording": {"order": "PassiveTurnLast"}
+        },
+        "targets": [{
+          "description": "target legendary creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSupertype", "supertype": "Legendary"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

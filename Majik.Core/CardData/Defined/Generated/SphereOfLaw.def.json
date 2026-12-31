@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SphereOfLaw", "name": "Sphere of Law",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "StaticDamagePreventionDef",
+      "which": {
+        "from": {"kind": "Filtered", "filter": {"$type": "HasColor", "color": "Red"}},
+        "to": {"kind": "You"}
+      },
+      "prevent": "UpTo", "amount": 2
+    }]
+  }]}
+}

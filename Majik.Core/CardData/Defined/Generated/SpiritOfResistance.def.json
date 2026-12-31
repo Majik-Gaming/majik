@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "SpiritOfResistance", "name": "Spirit of Resistance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "StaticDamagePreventionDef",
+      "which": {"from": {"kind": "Any"}, "to": {"kind": "You"}},
+      "condition": {"$type": "Joined",
+        "left": {"$type": "Joined",
+          "left": {"$type": "Joined",
+            "left": {"$type": "Joined",
+              "left": {"$type": "YouControl", "filter": {"$type": "HasColor", "color": "White"}},
+              "right": {"$type": "YouControl", "filter": {"$type": "HasColor", "color": "Blue"}},
+              "either": false
+            },
+            "right": {"$type": "YouControl", "filter": {"$type": "HasColor", "color": "Black"}},
+            "either": false
+          },
+          "right": {"$type": "YouControl", "filter": {"$type": "HasColor", "color": "Red"}},
+          "either": false
+        },
+        "right": {"$type": "YouControl", "filter": {"$type": "HasColor", "color": "Green"}},
+        "either": false
+      }
+    }]
+  }]}
+}

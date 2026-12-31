@@ -33,15 +33,15 @@ internal abstract class TargetChoice(int engine, int client = 0, int strategy = 
     }
 
     internal static TargetRequest Prepare(GameContext game, TargetRequest request, IReadOnlyList<Permanent> sacrificed) =>
-        HoldOwnSourceSacrificeCast.AvoidOwnFragileTargets(game, WardPricePolicy.Constrain(game,
-            ExiledCastActivationPolicy.Constrain(AimedByXPolicy.Constrain(game,
-                ConditionalTargetPolicy.Constrain(game, TargetPoolDefaults.WithoutSacrificed(request, sacrificed))))));
+        StandingDamageForecast.ForTargetRanking(game, HoldOwnSourceSacrificeCast.AvoidOwnFragileTargets(game,
+            WardPricePolicy.Constrain(game, ExiledCastActivationPolicy.Constrain(AimedByXPolicy.Constrain(game,
+                ConditionalTargetPolicy.Constrain(game, TargetPoolDefaults.WithoutSacrificed(request, sacrificed)))))));
 
     internal static object? CommittedAim(GameContext game, PriorityAction action, bool activation) =>
         CreatureSacrificeActivationPolicy.AimOf(action, game)
         ?? (activation ? TargetedDamageActivationPolicy.AimOf(action, game) : null)
         ?? (action is PriorityAction.ActivateAbility
-            { Ability: ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.PreventDamage } } shield }
+            { Ability: ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.PreventDamage or EffectDef.PreventAllDamageThisTurn } } shield }
             ? InstructionWorth.OfActivation(shield, game)?.Aim : null);
 
     internal static IEnumerable<Permanent> LostBeforeTargets(GameContext game, IActivatedAbility ability) =>

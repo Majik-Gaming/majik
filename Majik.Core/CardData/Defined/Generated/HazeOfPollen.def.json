@@ -3,6 +3,10 @@
   "definition": {"faces": [{
     "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
     "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}],
-    "spell": {"effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}}
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+      "from": {"kind": "Any"},
+      "to": {"kind": "Any"},
+      "kind": "Combat"
+    }}}
   }]}
 }

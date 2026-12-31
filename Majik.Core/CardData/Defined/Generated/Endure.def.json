@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Endure", "name": "Endure",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn",
+      "damage": {
+        "from": {"kind": "Any"},
+        "to": {
+          "kind": "YouAndFiltered",
+          "filter": {"$type": "And", "operands": ["AnyObject", "ControlledByYou"]}
+        }
+      },
+      "wording": {"order": "PassiveTurnLast"}
+    }}
+  }]}
+}

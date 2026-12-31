@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "LadyEvangela", "name": "Lady Evangela",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}{B}", "types": ["Creature"], "subtypes": ["Human", "Cleric"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}{B}"}, "TapSelf"],
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {"from": {"kind": "Target"}, "to": {"kind": "Any"}, "kind": "Combat"},
+        "wording": {"order": "PassiveTurnLast"}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

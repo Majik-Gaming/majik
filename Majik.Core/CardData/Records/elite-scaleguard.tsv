@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elite Scaleguard	hash	b48059f1c55c3f09	
+Elite Scaleguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Soldier 2/3
+Elite Scaleguard	1	family:triggered(watched-event;When ~ enters^ bolster 2.)	When this creature enters, bolster 2.
+Elite Scaleguard	2	family:triggered(watched-event;Whenever a creature you control with a +1/+1 counter on it attacks^ tap target creature defending player controls.)	Whenever a creature you control with a +1/+1 counter on it attacks, tap target creature defending player controls.

@@ -7,7 +7,11 @@
     },
     "abilities": [{"$type": "ActivatedAbilityDef",
       "costs": [{"$type": "Mana", "cost": "{G}"}, "TapSelf", {"$type": "Discard", "count": 1}],
-      "effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}
+      "effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+        "from": {"kind": "Any"},
+        "to": {"kind": "Any"},
+        "kind": "Combat"
+      }}
     }]
   }]}
 }

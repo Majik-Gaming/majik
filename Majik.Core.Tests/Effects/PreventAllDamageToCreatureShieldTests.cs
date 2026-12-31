@@ -8,7 +8,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.Effects;
 
 /// <summary>
-/// Unit tests for <see cref="PreventAllDamageToCreatureShield"/>.
+/// Unit tests for <see cref="TurnDamageShield"/>.
 /// </summary>
 public class PreventAllDamageToCreatureShieldTests
 {
@@ -20,7 +20,7 @@ public class PreventAllDamageToCreatureShieldTests
         var alice = _game.Alice;
         var hero = new Creature("Hero", "", 1, 2) { Owner = alice, Controller = alice };
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllDamageToCreatureShield(hero));
+        bus.Register<DamageIntent>(TurnDamageShield.ToPermanent(hero));
 
         var src = new Creature("src", "", 3, 3);
         bus.Apply(new DamageIntent(src, 3, TargetCreature: hero))
@@ -34,7 +34,7 @@ public class PreventAllDamageToCreatureShieldTests
         var hero = new Creature("Hero", "", 1, 2) { Owner = alice, Controller = alice };
         var other = new Creature("Other", "", 2, 2) { Owner = alice, Controller = alice };
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllDamageToCreatureShield(hero));
+        bus.Register<DamageIntent>(TurnDamageShield.ToPermanent(hero));
 
         var src = new Creature("src", "", 3, 3);
         var result = bus.Apply(new DamageIntent(src, 2, TargetCreature: other));
@@ -50,7 +50,7 @@ public class PreventAllDamageToCreatureShieldTests
         var hero = new Creature("Hero", "", 1, 2) { Owner = alice, Controller = alice };
         var pw = new Planeswalker("PW", "", 4) { Owner = alice, Controller = alice };
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllDamageToCreatureShield(hero));
+        bus.Register<DamageIntent>(TurnDamageShield.ToPermanent(hero));
 
         var src = new Creature("src", "", 3, 3);
         bus.Apply(new DamageIntent(src, 3, TargetPlayer: alice))!.Amount.Should().Be(3);
@@ -63,7 +63,7 @@ public class PreventAllDamageToCreatureShieldTests
         var alice = _game.Alice;
         var hero = new Creature("Hero", "", 1, 2) { Owner = alice, Controller = alice };
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllDamageToCreatureShield(hero));
+        bus.Register<DamageIntent>(TurnDamageShield.ToPermanent(hero));
 
         var src = new Creature("src", "", 0, 0);
         var result = bus.Apply(new DamageIntent(src, 0, TargetCreature: hero));
@@ -79,7 +79,7 @@ public class PreventAllDamageToCreatureShieldTests
         var alice = _game.Alice;
         var hero = new Creature("Hero", "", 1, 2) { Owner = alice, Controller = alice };
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllDamageToCreatureShield(hero));
+        bus.Register<DamageIntent>(TurnDamageShield.ToPermanent(hero));
         bus.ExpireEndOfTurn();
 
         var src = new Creature("src", "", 3, 3);

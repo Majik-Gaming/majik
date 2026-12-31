@@ -141,7 +141,7 @@ public sealed partial class ExpendOpponentDamageInAGameTests
         var source = (Permanent)game.Place(game.Alice, Slinger);
         var shielded = game.Bob;
         var departing = game.Players[3];
-        game.Services.Replacements.Register(new PreventAllDamageToYouAndYourPermanentsShield(shielded));
+        game.Services.Replacements.Register(TurnDamageShield.ToPlayerAndPermanents(shielded));
 
         await Verify(game, game.Alice, source, (4, 2), () =>
         {

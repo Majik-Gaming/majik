@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Crash", "name": "Crash",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Sacrifice a Mountain", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "Sacrifice", "count": 1,
+        "filter": {"subtypes": ["Mountain"]},
+        "words": "sacrifice a Mountain"
+      }]
+    }}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }]
+    }
+  }]}
+}

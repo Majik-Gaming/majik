@@ -1,0 +1,6 @@
+card	line	proved by	text
+The Brute	hash	d05d8c88dccc1f52	
+The Brute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+The Brute	1	family:enchant-creature(creature)	Enchant creature
+The Brute	2	family:static-bonus(enchanted +1/+0)	Enchanted creature gets +1/+0.
+The Brute	3	family:simple-activation(regenerate;{R}{R}{R}: Regenerate enchanted creature.)	{R}{R}{R}: Regenerate enchanted creature.

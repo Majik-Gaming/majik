@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aura of Dominion	hash	4f383010aba8c2d3	
+Aura of Dominion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Enchantment — Aura
+Aura of Dominion	1	family:enchant-creature(creature)	Enchant creature
+Aura of Dominion	2	family:simple-activation(untap-host;{1}%2C Tap an untapped creature you control: Untap enchanted creature.)	{1}, Tap an untapped creature you control: Untap enchanted creature.

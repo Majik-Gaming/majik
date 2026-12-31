@@ -177,6 +177,14 @@ public sealed class OwnEntryCountersLineGames
                 return multiplier * mana.Distinct().Count(c => c is 'W' or 'U' or 'B' or 'R' or 'G');
             if (frame.Amount.AsCounted is { Expression: Quantity.CountOf { Selector: ZoneSelector selection }, Each: var each })
             {
+                if (selection.Filter is ObjectFilter.And
+                    { A: ObjectFilter.HasCardType { Type: CardType.Land }, B: ObjectFilter.IsTappedNow })
+                {
+                    game.Place(game.Alice, "Forest");
+                    foreach (var player in game.Players)
+                        Assert.IsAssignableFrom<Permanent>(game.Place(player, "Forest")).Tap();
+                    return game.Players.Count * (each ?? 1);
+                }
                 PutCountedObject(selection);
                 return each ?? 1;
             }

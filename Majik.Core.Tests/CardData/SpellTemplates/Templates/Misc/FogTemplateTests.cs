@@ -3,7 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardData;
 using Majik.Core.CardData.SpellTemplates;
-using Majik.Core.CardData.SpellTemplates.Templates.Misc;
+using Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -25,7 +25,7 @@ public class FogTemplateTests
     [Fact]
     public void TryBind_NullReplacements_ReturnsNullViaCanBind()
     {
-        new FogTemplate().TryBind(Ctx(
+        new TurnDamageTemplate().TryBind(Ctx(
             "Prevent all combat damage that would be dealt this turn.",
             bus: null))
             .Should().BeNull();
@@ -35,7 +35,7 @@ public class FogTemplateTests
     public void Rehydrate_RegistersPreventionShield()
     {
         var bus = _game.Services.Replacements;
-        var spell = new FogTemplate().TryBind(Ctx(
+        var spell = new TurnDamageTemplate().TryBind(Ctx(
             "Prevent all combat damage that would be dealt this turn.",
             bus));
         spell.Should().NotBeNull();
@@ -63,7 +63,7 @@ public class FogTemplateTests
         // (i.e., combat damage). A spell-source intent (Source is a Player
         // proxy or an Instant card) passes through unchanged.
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllCombatDamageShield());
+        bus.Register<DamageIntent>(new TurnDamageShield());
 
         var spellSource = new Instant("Lightning Bolt", "{R}");
         var target = _game.Bob;
@@ -75,7 +75,7 @@ public class FogTemplateTests
     public void Shield_ExpiresAtEndOfTurn()
     {
         var bus = _game.Services.Replacements;
-        bus.Register<DamageIntent>(new PreventAllCombatDamageShield());
+        bus.Register<DamageIntent>(new TurnDamageShield());
 
         // Combat damage intent cancelled while shield active.
         var atk = new Creature("a", "", 2, 2);

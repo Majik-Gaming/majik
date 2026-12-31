@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CommencementOfFestivities", "name": "Commencement of Festivities",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn",
+      "damage": {"from": {"kind": "Any"}, "to": {"kind": "Players"}, "kind": "Combat"},
+      "wording": {"order": "PassiveTurnLast"}
+    }}
+  }]}
+}

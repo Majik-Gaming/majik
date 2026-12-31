@@ -1,0 +1,5 @@
+card	line	proved by	text
+Burden of Guilt	hash	68d4e33a0ad2a5ec	
+Burden of Guilt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Burden of Guilt	1	family:enchant-creature(creature)	Enchant creature
+Burden of Guilt	2	family:simple-activation(tap-host;{1}: Tap enchanted creature.)	{1}: Tap enchanted creature.

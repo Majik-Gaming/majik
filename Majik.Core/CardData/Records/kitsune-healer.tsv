@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kitsune Healer	hash	1cec25dc7d7d485d	
+Kitsune Healer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Fox Cleric 2/2
+Kitsune Healer	1	family:simple-activation(prevent-damage;{T}: Prevent the next 1 damage that would be dealt to any target this turn.)	{T}: Prevent the next 1 damage that would be dealt to any target this turn.
+Kitsune Healer	2	family:simple-activation(prevent-combat-damage;{T}: Prevent all damage that would be dealt to target legendary creature this turn.)	{T}: Prevent all damage that would be dealt to target legendary creature this turn.

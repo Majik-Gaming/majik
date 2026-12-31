@@ -52,6 +52,8 @@ public sealed partial class ReplacementBus
     // true, but the actual claims are always read from the live registrations.
     [Simulation.NotCopied(Simulation.CopyRule.Transient, "Rebuilt as effects are registered on the copy's bus.")]
     private bool _hasMoveContributionClaims;
+    [Simulation.NotCopied(Simulation.CopyRule.Transient, "Rebuilt as effects are registered on the copy's bus.")]
+    private bool _hasStandingDamageRegistration;
     private readonly List<IDamagePreventionSuppressor> _suppressors = new();
     private readonly Dictionary<object, Cards.Permanent> _staticOf = new(ReferenceEqualityComparer.Instance);
 
@@ -92,7 +94,7 @@ public sealed partial class ReplacementBus
     /// <summary>CR 615.12 — whether the damage of <paramref name="intent"/>
     /// can't be prevented.</summary>
     public bool CantBePrevented(DamageIntent intent) =>
-        intent.CantBePrevented || _suppressors.ToList().Any(s => s.Suppresses(intent));
+        intent.CantBePrevented || _suppressors.Count > 0 && _suppressors.ToList().Any(s => s.Suppresses(intent));
 
     /// <summary>Registered replacement effects (the double-registration
     /// guard and the card-build path compare counts, #3654 stage 1).</summary>
@@ -107,6 +109,24 @@ public sealed partial class ReplacementBus
 
     internal bool HasFiniteDamageShield() =>
         _effects.Exists(static effect => effect is IReplacementEffect<DamageIntent> damage && FiniteShield(damage) is { RemainingPool: > 0 });
+
+    // A resolved turn shield also applies to every matching hit in the proposed combat (CR 615.1).
+    internal bool HasStandingDamagePrevention() =>
+        _hasStandingDamageRegistration && _effects.Exists(static effect => effect is TurnDamageShield
+            or Definitions.FaceReplacement<DamageIntent>
+                { Inner: Definitions.StaticDamagePreventionDef.StandingDamageShield, Source: Permanent { IsPresentOnBattlefield: true } });
+
+    // CR 615.7. Only a replacement that is used up makes an earlier hit change a later one.
+    internal bool HasSpendableDamageReplacement() =>
+        _effects.Exists(static effect => effect is IReplacementEffect<DamageIntent> damage && IsSpendable(damage));
+
+    internal bool HasDepartedDamageReplacement(Func<ICard, bool> departed)
+    {
+        foreach (var effect in _effects)
+            if (effect is IReplacementEffect<DamageIntent> and IReplacementSource { Source: { } source } && departed(source))
+                return true;
+        return false;
+    }
 
     /// <summary>Whether an effect replaces <paramref name="intent"/> as the game stands (CR 614.1). Allocates
     /// nothing when none does.</summary>
@@ -232,6 +252,8 @@ public sealed partial class ReplacementBus
     {
         _effects.Add(effect);
         _hasMoveContributionClaims |= effect is IReplacementEffect<ZoneMoveIntent> { ExistingMoveContributionClaim: not null };
+        _hasStandingDamageRegistration |= effect is TurnDamageShield or Definitions.FaceReplacement<DamageIntent>
+            { Inner: Definitions.StaticDamagePreventionDef.StandingDamageShield };
     }
 
     internal bool HasMoveContributionClaims => _hasMoveContributionClaims;
@@ -374,15 +396,20 @@ public sealed partial class ReplacementBus
         return ApplicableNow(intent, Array.Empty<object>()) is { Count: > 0 } eligible && eligible[0].IsProhibition;
     }
 
-    /// <summary>CR 614, 615 — whether some effect in force would prevent or lower <paramref name="hit"/>.
-    /// Nothing is applied: for a player who looks at the table before acting.</summary>
-    internal bool Lessens(DamageIntent hit)
+    /// <summary>Damage that reaches the named recipient in the affected seat's preferred order (CR 616.1).
+    /// A single forecast reads the board without spending a shield or changing state.</summary>
+    internal int DamageArriving(DamageIntent hit, DamageProposal? proposal = null)
     {
-        ArgumentNullException.ThrowIfNull(hit);
-        if (!Has<DamageIntent>() || ApplicableNow(hit, Array.Empty<object>()) is not { } effects) return false;
-        foreach (var effect in effects)
-            if (effect.Preview(hit, Array.Empty<object>()) is not { } left || left.Amount < hit.Amount) return true;
-        return false;
+        var result = PreviewSingleDamage(hit, proposal);
+        return result?.Target == hit.Target ? Math.Max(0, result?.Amount ?? 0) : 0;
+    }
+
+    internal DamageIntent? PreviewSingleDamage(DamageIntent hit, DamageProposal? proposal = null, bool greatest = false)
+    {
+        if (!Has<DamageIntent>() && !ProtectionDamagePrevention.Instance.Applies(hit, [])) return hit;
+        if (proposal is not null) hit = WithPreviewDamageResources(hit, ImmutableSortedDictionary<int, int>.Empty, null, proposal);
+        if (ApplicableNow(hit, []) is null) return hit;
+        return PreferredDamageOrder(hit, greatest, preserveUseOrder: false) is { } order ? order.Result : hit;
     }
 
     /// <summary>
@@ -934,6 +961,19 @@ public sealed partial class ReplacementBus
         if (intent is LifeGainIntent gain && LifeGainChoices(gain, eligible) is { } lifeChoices)
             return lifeChoices;
 
+        // Identical standing damage reductions commute (CR 616.1). With no other
+        // damage replacement to distinguish them, no order or preview tree is needed.
+        if (_hasStandingDamageRegistration && intent is DamageIntent
+            && eligible[0] is Definitions.FaceReplacement<DamageIntent>
+                { Inner: Definitions.StaticDamagePreventionDef.StandingDamageShield first }
+            && eligible.All(choice => SameReduction(choice, first))
+            && _effects.TrueForAll(effect => effect is not IReplacementEffect<DamageIntent> || SameReduction(effect, first)))
+            return [];
+
+        static bool SameReduction(object effect, Definitions.StaticDamagePreventionDef.StandingDamageShield first) =>
+            effect is Definitions.FaceReplacement<DamageIntent> { Inner: Definitions.StaticDamagePreventionDef.StandingDamageShield shield }
+            && shield.Reduction == first.Reduction;
+
         // PreviewOrders stops at an optional entry question.
         if (eligible[^1] is UnleashReplacement or RiotReplacement)
             return eligible.Select(effect => new ReplacementChoice<TIntent>(SourceName(effect), [effect])).ToArray();
@@ -1115,24 +1155,49 @@ public sealed partial class ReplacementBus
     public Func<DamageIntent, DamageIntent?> PreviewDamageSequence(bool greatest)
     {
         var used = ImmutableSortedDictionary<int, int>.Empty;
-        return hit =>
-        {
-            if (!Has<DamageIntent>() && !ProtectionDamagePrevention.Instance.Applies(hit, [])) return hit;
-            hit = WithPreviewDamageResources(hit, used, null);
-            var (orders, _) = PreviewOrders(hit, [], maxOrders: 120, preserveUseOrder: true);
-            if (orders.Count == 0) return hit;
-            var order = greatest ? orders.MaxBy(Amount)! : orders.MinBy(Amount)!;
-            if (DamageOrderResources(hit, order, used) is { } resources) used = resources.Used;
-            return order.Result;
-        };
+        return hit => PreviewDamageHit(hit, greatest, ref used, null, null);
+    }
+
+    internal Func<DamageIntent, DamageProposal, DamageIntent?> PreviewProposedDamageSequence(bool greatest, Func<ICard, bool>? departed = null)
+    {
+        var used = ImmutableSortedDictionary<int, int>.Empty;
+        return (hit, proposal) => PreviewDamageHit(hit, greatest, ref used, departed, proposal);
+    }
+
+    private DamageIntent? PreviewDamageHit(DamageIntent hit, bool greatest, ref ImmutableSortedDictionary<int, int> used,
+        Func<ICard, bool>? departed, DamageProposal? proposal)
+    {
+        if (!Has<DamageIntent>() && !ProtectionDamagePrevention.Instance.Applies(hit, [])) return hit;
+        hit = WithPreviewDamageResources(hit, used, departed, proposal);
+        if (ApplicableNow(hit, []) is null || PreferredDamageOrder(hit, greatest, preserveUseOrder: true) is not { } order)
+            return hit;
+        if (DamageOrderResources(hit, order, used) is { } resources) used = resources.Used;
+        return order.Result;
+    }
+
+    /// <summary>What a bot has forecast in the combat decision under way on this game's board, else null.</summary>
+    [Simulation.NotCopied(Simulation.CopyRule.Transient, "A copy's bots start their own combat decision.")]
+    internal Players.Agents.StandingDamageForecast.CombatForecast? CombatDecision;
+
+    [Simulation.NotCopied(Simulation.CopyRule.Transient, "Measures forecast searches in this game only.")]
+    internal Action? MeasureDamagePreview;
+
+    private ReplacementOrder<DamageIntent>? PreferredDamageOrder(DamageIntent hit, bool greatest, bool preserveUseOrder)
+    {
+        MeasureDamagePreview?.Invoke();
+        // No order leaves less than nothing: the first that prevents the whole hit is the answer.
+        var (orders, _) = PreviewOrders(hit, [], maxOrders: 120, preserveUseOrder: preserveUseOrder,
+            best: greatest ? null : static result => result is not { Amount: > 0 });
+        return greatest ? orders.MaxBy(Amount) : orders.MinBy(Amount);
 
         static int Amount(ReplacementOrder<DamageIntent> order) => order.Result?.Amount ?? 0;
     }
 
     private DamageIntent WithPreviewDamageResources(DamageIntent hit, ImmutableSortedDictionary<int, int> used,
-        Func<Cards.ICard, bool>? departed)
+        Func<ICard, bool>? departed, DamageProposal? proposal = null)
     {
-        var group = new DamageGroup(new DamageValidity(static _ => true, static () => { }));
+        var validity = new DamageValidity(static _ => true, static () => { });
+        var group = proposal is null ? new DamageGroup(validity) : new ForecastDamageGroup(validity, proposal);
         group.Begin(0, 0, 0, hit.Target!);
         for (var i = 0; i < _effects.Count; i++)
         {
@@ -1152,8 +1217,7 @@ public sealed partial class ReplacementBus
     private (ImmutableSortedDictionary<int, int> Used, IReplaceableEvent? Aftermath)? DamageOrderResources(
         DamageIntent hit, ReplacementOrder<DamageIntent> order, ImmutableSortedDictionary<int, int> used)
     {
-        if (!order.Effects.Any(effect => effect.OneShot || FiniteShield(effect) is not null || PreventionShield(effect) is not null))
-            return (used, null);
+        if (!order.Effects.Any(IsSpendable)) return (used, null);
 
         IReplaceableEvent? aftermath = null;
         DamageIntent? current = hit;
@@ -1179,6 +1243,9 @@ public sealed partial class ReplacementBus
         }
         return (used, aftermath);
     }
+
+    private static bool IsSpendable(IReplacementEffect<DamageIntent> effect) =>
+        effect.OneShot || FiniteShield(effect) is not null || PreventionShield(effect) is not null;
 
     private static PreventNextDamageFromChosenSourceShield? PreventionShield(IReplacementEffect<DamageIntent> effect) =>
         (effect is Definitions.FaceReplacement<DamageIntent> face ? face.Inner : effect) as PreventNextDamageFromChosenSourceShield;
@@ -1211,7 +1278,7 @@ public sealed partial class ReplacementBus
 
     private (IReadOnlyList<ReplacementOrder<TIntent>> Orders, bool Complete) PreviewOrders<TIntent>(
         TIntent intent, IReadOnlyList<object> prior, int? maxOrders, bool preserveUseOrder = false,
-        Services.EntryBatch? stateCheck = null) where TIntent : class
+        Services.EntryBatch? stateCheck = null, Predicate<TIntent?>? best = null) where TIntent : class
     {
         var orders = new List<ReplacementOrder<TIntent>>();
         var path = new List<IReplacementEffect<TIntent>>();
@@ -1229,8 +1296,11 @@ public sealed partial class ReplacementBus
             return string.Join(',', preserveUseOrder ? keys : keys.Order()) + "|" + string.Join('|', besides.Order(StringComparer.Ordinal));
         }
 
-        void Add(TIntent? result) =>
+        void Add(TIntent? result)
+        {
             orders.Add(new ReplacementOrder<TIntent>(path.ToList(), result) { Instead = besides.ToList() });
+            if (best?.Invoke(result) == true) maxOrders = orders.Count;
+        }
 
         void Walk(TIntent current)
         {

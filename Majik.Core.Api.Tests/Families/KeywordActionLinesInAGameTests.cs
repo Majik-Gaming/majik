@@ -43,8 +43,6 @@ public sealed class KeywordActionLinesInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Archive Trap"] = "#4877 the engine refuses it: its alternative cost is never offered",
-        ["Blightbelly Rat"] = "#5391 a game builds it with no \"When this creature dies, proliferate.\" trigger",
-        ["Core Prowler"] = "#5391 a game builds it with no \"When this creature dies, proliferate.\" trigger",
     };
 
     /// <summary>A line a family reads.</summary>
@@ -152,7 +150,8 @@ public sealed class KeywordActionLinesInAGameTests
         bool emptyLibraries, bool shortMill = false)
     {
         var library = emptyLibraries ? [] : shortMill ? ["Wastes"] : Library;
-        using var game = NodePilot.Table.New(deck: library, atLeast: 3);
+        var deathProliferates = way == Way.Dies && lines is [{ Action.Family.Name: F.Proliferate, Action.Amount: 1 }];
+        using var game = NodePilot.Table.New(deck: library, atLeast: deathProliferates ? 2 : 3);
         var librarySize = game.Players.Sum(player => player.Zones.Library.Count);
         Creature? mine = null, theirs = null;
         var targets = new List<object>();
@@ -185,6 +184,16 @@ public sealed class KeywordActionLinesInAGameTests
         var card =game.Place(game.Alice, row.Name, way == Way.Dies ? ZoneType.Battlefield : ZoneType.Hand);
         var seen = game.Record<KeywordActionEvent>();
         var life = game.Players.Select(p => p.LifeTotal).ToList();
+        var poisoned = game.Players[^1];
+        if (deathProliferates)
+        {
+            poisoned.AddPoisonCounters(1);
+            game.Script(game.Alice).QueueChoice(options =>
+            {
+                options.Should().Contain(poisoned);
+                return [poisoned];
+            });
+        }
 
         // The choice of a scry or surveil is the player's (CR 701.22a, 701.25a):
         // Alice keeps every card she looks at, in the other order. A line that
@@ -243,6 +252,11 @@ public sealed class KeywordActionLinesInAGameTests
         var expected = lines.SelectMany(line => Performers(game, line.Action).Select(p => (line.Action.Family.Name, p, line.Action.Family.Name == KeywordActionFamilies.Fight ? 1 : line.Action.Amount))).ToList();
         seen.Select(e => (e.Action, e.Player, e.Amount)).Should().Equal(expected,
             $"{row.Name}'s printed {string.Join(" / ", lines.Select(l => l.Action.Citation))}{(emptyLibraries ? " with empty libraries" : "")}");
+        if (deathProliferates)
+        {
+            card.Zone.Should().Be(ZoneType.Graveyard);
+            poisoned.PoisonCounters.Should().Be(2, "the dying permanent's controller chose this player (CR 701.34a)");
+        }
         if (emptyLibraries) return;
 
         foreach (var (line, done) in lines.SelectMany(l => Performers(game, l.Action).Select(_ => l)).Zip(seen))

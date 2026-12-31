@@ -1,0 +1,4 @@
+card	line	proved by	text
+Auriok Replica	hash	26e7459c23ae4b4f	
+Auriok Replica	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Cleric 2/2
+Auriok Replica	1	family:simple-activation(prevent-combat-damage;{W}%2C Sacrifice this creature: Prevent all damage a source of your choice would deal to you this turn.)	{W}, Sacrifice this creature: Prevent all damage a source of your choice would deal to you this turn.

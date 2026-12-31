@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "GaseousForm", "name": "Gaseous Form",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "StaticDamagePreventionDef", "which": {
+        "from": {"kind": "Attached"},
+        "to": {"kind": "Attached"},
+        "kind": "Combat", "eitherEnd": true
+      }}
+    ]
+  }]}
+}

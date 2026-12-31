@@ -1,0 +1,5 @@
+card	line	proved by	text
+Acceptable Losses	hash	e2a2fd434627ee26	
+Acceptable Losses	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Acceptable Losses	1	family:printed-sacrifice-cost(discard a card at random)	As an additional cost to cast this spell, discard a card at random.
+Acceptable Losses	2	family:targeted-damage(spell;5;creature)	Acceptable Losses deals 5 damage to target creature.

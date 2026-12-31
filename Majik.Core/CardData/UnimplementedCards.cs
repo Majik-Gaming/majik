@@ -196,8 +196,6 @@ public static class UnimplementedCards
         ["Necropotence"] = new(4798, "Put that card into your hand at the beginning of your next end step."),
         ["The One Ring"] = new(4798, "you gain protection from everything until your next turn."),
         ["Urza's Bauble"] = new(4798, "Look at a card at random in target player's hand."),
-        // #4905 — found by #4804's review: the static bonus is bound to nothing.
-        ["Force of Virtue"] = new(4905, "Creatures you control get +1/+1."),
         // #4824 — a mana ability that works from the hand is never offered to a player.
         ["Simian Spirit Guide"] = new(4824, "Exile this card from your hand: Add {R}."),
     };

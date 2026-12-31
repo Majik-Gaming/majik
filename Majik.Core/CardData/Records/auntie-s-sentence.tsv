@@ -1,0 +1,4 @@
+card	line	proved by	text
+Auntie's Sentence	hash	a10cb34a85be1e62	
+Auntie's Sentence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Auntie's Sentence	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Target opponent reveals their hand. You choose a nonland permanent card from it. That player discards that card|target-creature-gets~Target creature gets -2/-2 until end of turn)	Choose one — • Target opponent reveals their hand. You choose a nonland permanent card from it. That player discards that card. • Target creature gets -2/-2 until end of turn.

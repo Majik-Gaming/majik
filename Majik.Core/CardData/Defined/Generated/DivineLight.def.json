@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DivineLight", "name": "Divine Light",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+      "from": {"kind": "Any"},
+      "to": {
+        "kind": "Filtered",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}
+      }
+    }}}
+  }]}
+}

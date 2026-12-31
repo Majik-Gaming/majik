@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SoulChanneling", "name": "Soul Channeling",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Life", "amount": 2}],
+        "effect": {"$type": "Regenerate", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}}
+      }
+    ]
+  }]}
+}

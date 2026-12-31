@@ -1,0 +1,4 @@
+card	line	proved by	text
+Navigator's Ruin	hash	935d7982b26ac24d	
+Navigator's Ruin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Navigator's Ruin	1	family:triggered(watched-event;Raid — At the beginning of your end step^ if you attacked this turn^ target opponent mills four cards.)	Raid — At the beginning of your end step, if you attacked this turn, target opponent mills four cards.

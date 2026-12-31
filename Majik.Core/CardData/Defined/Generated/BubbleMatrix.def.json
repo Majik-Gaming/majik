@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BubbleMatrix", "name": "Bubble Matrix",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "StaticDamagePreventionDef", "which": {
+      "from": {"kind": "Any"},
+      "to": {"kind": "Filtered", "filter": {"$type": "HasCardType", "type": "Creature"}}
+    }}]
+  }]}
+}

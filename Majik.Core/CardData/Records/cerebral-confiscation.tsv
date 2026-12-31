@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cerebral Confiscation	hash	acf7ff8272887082	
+Cerebral Confiscation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Cerebral Confiscation	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Target opponent discards two cards|spell-instruction~Target opponent reveals their hand. You choose a nonland card from it. That player discards that card)	Choose one — • Target opponent discards two cards. • Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.

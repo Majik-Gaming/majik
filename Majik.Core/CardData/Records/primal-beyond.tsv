@@ -1,0 +1,6 @@
+card	line	proved by	text
+Primal Beyond	hash	84bf2db587686d57	
+Primal Beyond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Primal Beyond	1	family:reveal-or-enters-tapped(Elemental)	As this land enters, you may reveal an Elemental card from your hand. If you don't, this land enters tapped.
+Primal Beyond	2	family:tap-for-mana(C)	{T}: Add {C}.
+Primal Beyond	3	family:pay-and-tap-for-mana(;any color;tap;;cast an Elemental spell or activate an ability of an Elemental)	{T}: Add one mana of any color. Spend this mana only to cast an Elemental spell or activate an ability of an Elemental.

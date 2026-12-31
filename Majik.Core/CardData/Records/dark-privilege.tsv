@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dark Privilege	hash	69b736af7ec29fe9	
+Dark Privilege	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Dark Privilege	1	family:enchant-creature(creature)	Enchant creature
+Dark Privilege	2	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
+Dark Privilege	3	family:simple-activation(regenerate;Sacrifice a creature: Regenerate enchanted creature.)	Sacrifice a creature: Regenerate enchanted creature.

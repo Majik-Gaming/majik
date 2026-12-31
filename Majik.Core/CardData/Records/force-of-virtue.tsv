@@ -1,0 +1,6 @@
+card	line	proved by	text
+Force of Virtue	hash	0713894a81e97f78	
+Force of Virtue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment
+Force of Virtue	1	family:alternative-cast-price(If it's not your turn^ you may exile a white card from your hand rather than pay this spell's mana cost.)	If it's not your turn, you may exile a white card from your hand rather than pay this spell's mana cost.
+Force of Virtue	2	family:flash(this)	Flash
+Force of Virtue	3	family:static-bonus(creatures-you-control +1/+1)	Creatures you control get +1/+1.

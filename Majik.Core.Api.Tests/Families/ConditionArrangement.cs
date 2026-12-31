@@ -247,7 +247,7 @@ internal static class ConditionArrangement
     // Removing a battlefield enabler must not satisfy a second static condition in the graveyard (CR 611.3a).
     private static Action Leaving(TestGame game, Permanent[] made) => () => game.Leave(made[0], ZoneType.Exile);
 
-    private static Permanent Make(TestGame game, Player player, ObjectFilter filter)
+    internal static Permanent Make(TestGame game, Player player, ObjectFilter filter)
     {
         var wanted = new Wanted([], [], [], []);
         var token = Collect(filter, wanted);
@@ -316,7 +316,7 @@ internal static class ConditionArrangement
                 return false;
             case ObjectFilter.Not negated when negated == TargetPhraseFamily.Colorless:
             case ObjectFilter.Not(ObjectFilter.IsAToken or ObjectFilter.HasCardSupertype or ObjectFilter.IsTappedNow):
-            case ObjectFilter.NotTheSource or ObjectFilter.AnyObject:
+            case ObjectFilter.NotTheSource or ObjectFilter.AnyObject or ObjectFilter.ControlledByYou or ObjectFilter.IsAttackingNow:
                 return false;
             case ObjectFilter.ColorsCounted { Several: true }:
                 wanted.Colors.AddRange(["W", "U"]);

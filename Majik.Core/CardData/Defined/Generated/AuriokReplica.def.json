@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AuriokReplica", "name": "Auriok Replica",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Cleric"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{W}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {"from": {"kind": "ChosenSource"}, "to": {"kind": "You"}},
+        "wording": {"order": "Active"}
+      }
+    }]
+  }]}
+}

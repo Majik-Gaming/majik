@@ -1,0 +1,6 @@
+card	line	proved by	text
+Metropolis Reformer	hash	580e6d6c17414658	
+Metropolis Reformer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Angel Cleric 2/3
+Metropolis Reformer	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Metropolis Reformer	2	LifeAndDamageReleaseRulesTests.PlayerHexproofStillAllowsOwnSpellsAndLethalDamageStillGainsLife, family:player-keyword(hexproof)	You have hexproof.
+Metropolis Reformer	3	LifeAndDamageReleaseRulesTests.PlayerHexproofStillAllowsOwnSpellsAndLethalDamageStillGainsLife, family:triggered(watched-event;Whenever ~ is dealt damage^ you gain that much life.)	Whenever this creature is dealt damage, you gain that much life.

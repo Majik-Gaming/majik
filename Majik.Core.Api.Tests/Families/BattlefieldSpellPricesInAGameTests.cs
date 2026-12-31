@@ -99,19 +99,26 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
     internal static bool Selects(CardEntity card) => CanPlay(card.Name)
         && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 
-    private static bool CanPlay(string name) => Witnesses.ContainsKey(name) || name is "Patrician Geist" or "Boreal Elemental"
-        || TargetPriceReleaseGames.CoversSource(name);
+    private const string GraveyardDiscount = "Spells you cast from your graveyard cost {1} less to cast.";
+
+    private static bool HasGraveyardDiscount(string name) =>
+        EmbeddedCardRepository.Shared.GetByName(name) is { } card
+        && PrintedLines.Of(card).Any(line => line.Text == GraveyardDiscount);
+
+    private static bool CanPlay(string name) => Witnesses.ContainsKey(name) || name == "Boreal Elemental"
+        || HasGraveyardDiscount(name) || TargetPriceReleaseGames.CoversSource(name);
 
     public static TheoryData<string, int> Cards()
     {
         var rows = new TheoryData<string, int>();
-        foreach (var name in Witnesses.Keys)
+        var graveyardDiscounts = EmbeddedCardRepository.SharedRows
+            .Where(card => HasGraveyardDiscount(card.Name) && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null)
+            .Select(card => card.Name);
+        foreach (var name in Witnesses.Keys.Concat(graveyardDiscounts))
         {
             rows.Add(name, 2);
             rows.Add(name, 4);
         }
-        rows.Add("Patrician Geist", 2);
-        rows.Add("Patrician Geist", 4);
         return rows;
     }
 
@@ -132,9 +139,9 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
             await new TargetSpellPriceInAGameTests().BorealElementalTaxesSpellsAimedAtIt(seats);
             return;
         }
-        if (name == "Patrician Geist")
+        if (HasGraveyardDiscount(name))
         {
-            await PlayGraveyardDiscount(seats);
+            await PlayGraveyardDiscount(name, seats);
             return;
         }
         var witness = Witnesses[name];
@@ -168,11 +175,11 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
             Assert.Equal(3, ((Permanent)source).GetEffectivePower());
     }
 
-    private static async Task PlayGraveyardDiscount(int seats)
+    private static async Task PlayGraveyardDiscount(string name, int seats)
     {
         using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
         var you = game.Alice;
-        PutFromText(game, you, "Patrician Geist");
+        PutFromText(game, you, name);
         var buried = game.Place(you, "Deep Analysis", ZoneType.Graveyard);
         var inHand = game.Place(you, "Deep Analysis", ZoneType.Hand);
         Assert.Equal("{3}{U}", Quote(game, you, inHand));
@@ -189,6 +196,12 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
         Assert.Equal(17, you.LifeTotal);
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Exile, buried.Zone);
+
+        var escaping = game.Place(you, "Sweet Oblivion", ZoneType.Graveyard);
+        for (var i = 0; i < 4; i++) game.Place(you, "Forest", ZoneType.Graveyard);
+        var escape = Assert.Single(CastOptions.Candidates(you, game.Context(you)),
+            option => option.Card == escaping && option.Kind == CastOptions.EscapeKind);
+        Assert.Equal("{2}{U}", escape.ManaCost.ToBraceString());
     }
 
     [Theory]

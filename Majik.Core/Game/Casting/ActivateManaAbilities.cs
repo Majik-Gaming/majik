@@ -34,6 +34,13 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         CastProposal proposal, CastStageContext context, CancellationToken ct)
     {
         var helper = await Assist.PrepareAsync(proposal, context, ct).ConfigureAwait(false);
+        if (helper is null)
+        {
+            var payment = proposal.Payment!.Context ?? PaymentContext.For(proposal.Caster);
+            var dry = new CastDryContext(context.Game, new ManaAvailability(payment), null);
+            if (!CanPay(proposal, dry, proposal.Total!, allowAssist: false))
+                throw Assist.Unpaid(proposal.Card);
+        }
         return await RunAsync(helper is null ? proposal : proposal with { Assisting = helper }, context, ct)
             .ConfigureAwait(false);
     }
@@ -87,7 +94,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             plan = await CastPayment.ChooseAsync(cost, paymentContext, card, context.Stack.FindCast(card)?.Id,
                 agent, ctx, ct: ct).ConfigureAwait(false);
         }
-        else if (!total.ManaToPay.IsZero)
+        else if (!cost.ManaToPay.IsZero)
         {
             plan = Majik.Core.Payments.Payment.Propose(cost, paymentContext)
                 ?? await Majik.Core.Payments.Payment.AskAsync(

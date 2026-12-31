@@ -183,6 +183,45 @@ public sealed class ActivatedInteractionGames
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task BothBotsUseOneTargetedShieldOnlyAfterBlocks(bool clientBot)
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        for (var copy = 0; copy < 3; copy++)
+        {
+            game.Place(you, "Fend Off", ZoneType.Hand);
+            game.Place(foe, "Fend Off", ZoneType.Hand);
+        }
+        game.AddMana(you, "3WWW");
+        var biggest = (Permanent)game.Place(foe, "Hill Giant");
+        var other = (Permanent)game.Place(foe, "Grizzly Bears");
+        you.LifeTotal = 4;
+        var bot = clientBot ? (IPlayerAgent)BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent();
+        game.SetTurn(foe, StepStateType.DeclareAttackers);
+        LiveAttack.Declare(foe, you, biggest, other);
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        LiveAttack.NoBlocks(foe);
+        game.SetTurn(foe, StepStateType.DeclareBlockers);
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Equal("Fend Off", cast.Card.Name);
+        var spell = (Card)cast.Card;
+        var request = new TargetRequest("target creature", 1, 1, [other, biggest])
+            { Effect = spell.Definition!.Faces[0].Spell!.Effect };
+        var targets = await bot.ChooseTargetsAsync(game.Context(you), request);
+        Assert.Same(biggest, Assert.Single(targets));
+        Assert.True(await game.CastAsync(you, spell, [.. targets]));
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        await game.ResolveAsync();
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        using var scope = game.Game.EnterScope();
+        Assert.Equal(0, DamageFunnel.Deal(you, 3, biggest, combat: true));
+        Assert.Equal(2, DamageFunnel.Deal(you, 2, other, combat: true));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task BothBotsPreventTheTwentyFirstPointOfCommanderDamage(bool clientBot)
     {
         var defender = new TestSeat(Commanders: ["Isamaru, Hound of Konda"]);
@@ -232,6 +271,7 @@ public sealed class ActivatedInteractionGames
 
     [Theory]
     [InlineData("Daring Apprentice")]
+    [InlineData("Warning")]
     [InlineData("Kami of False Hope")]
     [InlineData("Spore Frog")]
     public async Task TheNewAbilitiesMatterInASeededFourBotGame(string sourceName)
@@ -249,23 +289,37 @@ public sealed class ActivatedInteractionGames
 
         defender.LifeTotal = 3;
         var preventDamage = sourceName != "Daring Apprentice";
-        var source = game.Place(defender, sourceName);
+        var spellShield = sourceName == "Warning";
+        var source = game.Place(defender, sourceName, spellShield ? ZoneType.Hand : ZoneType.Battlefield);
         var dragon = game.Place(opponent, "Shivan Dragon", preventDamage ? ZoneType.Battlefield : ZoneType.Hand);
         if (preventDamage)
         {
             // Give the attacker a reason to attack the fog holder first at a four-seat table.
             for (var i = 0; i < 8; i++) game.Place(defender, "Island");
+            if (spellShield)
+            {
+                for (var i = 0; i < 2; i++) game.Place(defender, sourceName, ZoneType.Hand);
+                for (var i = 0; i < 3; i++) game.Place(opponent, sourceName, ZoneType.Hand);
+                game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
+                {
+                    if (step.StepType != StepStateType.DeclareBlockers) return;
+                    game.AddMana(defender, "WWW");
+                    game.AddMana(opponent, "WWW");
+                });
+            }
         }
         else
             for (var i = 0; i < 6; i++) game.Place(opponent, "Mountain");
         var activations = game.Record<AbilityActivatedEvent>();
         var counters = game.Record<SpellCounteredEvent>();
+        var casts = game.Record<SpellCastEvent>();
 
         var result = await game.PlayOnAsync(opponent, turn: 1, lastTurn: 36).WaitAsync(HangGuard.Bound);
 
         Assert.NotNull(result.Winner);
         Assert.Equal(4, result.Standing.Rows.Count);
-        Assert.Single(activations, activation => activation.Ability.Source == source);
+        if (spellShield) Assert.Contains(casts, cast => cast.Spell.Card.Name == sourceName && cast.Spell.Controller == defender);
+        else Assert.Single(activations, activation => activation.Ability.Source == source);
         if (!preventDamage) Assert.Single(counters, counter => counter.CounteredSpell.Card == dragon);
     }
 

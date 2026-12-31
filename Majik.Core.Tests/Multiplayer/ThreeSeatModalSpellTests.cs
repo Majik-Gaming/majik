@@ -25,7 +25,7 @@ public class ThreeSeatModalSpellTests
     {
         _game.SetTurn(Alice);
         var spell = _game.Place(Alice, card, ZoneType.Hand);
-        _game.AddMana(Alice, "{W}{W}{W}{B}{B}{B}{R}{R}{R}{G}{G}{G}{C}{C}{C}");
+        _game.AddMana(Alice, "{W}{W}{W}{U}{B}{B}{B}{R}{R}{R}{G}{G}{G}{C}{C}{C}");
         _game.Script(Alice).QueueMode(mode);
         (await _game.CastAsync(Alice, spell, targets)).Should().BeTrue();
         await _game.ResolveAsync();
@@ -62,6 +62,7 @@ public class ThreeSeatModalSpellTests
     }
 
     [Theory]
+    [ThreeSeatCase("Maestros Charm", 1, OpponentWordings.EachOpponent, 1, ModeArgument = 0)]
     [ThreeSeatCase("Silverquill Charm", 1, OpponentWordings.EachOpponent, 2, ModeArgument = 0)]
     public async Task EachOpponentLosesLife_BothDo(string card, int mode)
     {

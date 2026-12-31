@@ -10,10 +10,7 @@ namespace Majik.Core.Tests.Effects;
 
 /// <summary>
 /// Unit tests for
-/// <see cref="PreventAllDamageFromColoredSourcesToCreatureShield"/> —
-/// backs Burrenton Forge-Tender's "Prevent all damage that would be
-/// dealt to target creature this turn by red sources" activated ability
-/// (CR 615 + CR 105).
+/// <see cref="TurnDamageShield"/> matches a named recipient and a colored source (CR 615, CR 105).
 /// </summary>
 public class PreventAllDamageFromColoredSourcesToCreatureShieldTests
 {
@@ -27,7 +24,7 @@ public class PreventAllDamageFromColoredSourcesToCreatureShieldTests
         var target = new Creature("mine", "", 2, 2) { Owner = alice, Controller = alice };
 
         bus.Register<DamageIntent>(
-            new PreventAllDamageFromColoredSourcesToCreatureShield(target, ManaColor.Red));
+            TurnDamageShield.ToPermanent(target, Majik.Core.Targeting.ObjectFilter.Is(ManaColor.Red)));
 
         // Red source = a card with a {R} pip in its mana cost.
         var redSource = new Creature("Lightning Bolt's Stand-in", "{R}", 1, 1);
@@ -43,7 +40,7 @@ public class PreventAllDamageFromColoredSourcesToCreatureShieldTests
         var target = new Creature("mine", "", 2, 2) { Owner = alice, Controller = alice };
 
         bus.Register<DamageIntent>(
-            new PreventAllDamageFromColoredSourcesToCreatureShield(target, ManaColor.Red));
+            TurnDamageShield.ToPermanent(target, Majik.Core.Targeting.ObjectFilter.Is(ManaColor.Red)));
 
         var blueSource = new Creature("Counter-spell's Stand-in", "{U}", 1, 1);
         var passed = bus.Apply(new DamageIntent(blueSource, 2, TargetCreature: target));
@@ -60,7 +57,7 @@ public class PreventAllDamageFromColoredSourcesToCreatureShieldTests
         var bystander = new Creature("bystander", "", 1, 1) { Owner = alice, Controller = alice };
 
         bus.Register<DamageIntent>(
-            new PreventAllDamageFromColoredSourcesToCreatureShield(protectee, ManaColor.Red));
+            TurnDamageShield.ToPermanent(protectee, Majik.Core.Targeting.ObjectFilter.Is(ManaColor.Red)));
 
         var redSource = new Creature("red-src", "{R}", 1, 1);
         var passed = bus.Apply(new DamageIntent(redSource, 1, TargetCreature: bystander));
@@ -81,7 +78,7 @@ public class PreventAllDamageFromColoredSourcesToCreatureShieldTests
         var target = new Creature("mine", "", 2, 2) { Owner = alice, Controller = alice };
 
         bus.Register<DamageIntent>(
-            new PreventAllDamageFromColoredSourcesToCreatureShield(target, ManaColor.Red));
+            TurnDamageShield.ToPermanent(target, Majik.Core.Targeting.ObjectFilter.Is(ManaColor.Red)));
 
         var passed = bus.Apply(new DamageIntent(bob, 3, TargetCreature: target));
         passed.Should().NotBeNull("Player-typed sources are colourless from the shield's perspective");
@@ -93,7 +90,7 @@ public class PreventAllDamageFromColoredSourcesToCreatureShieldTests
     {
         var alice = _game.Alice;
         var target = new Creature("mine", "", 2, 2) { Owner = alice, Controller = alice };
-        var shield = new PreventAllDamageFromColoredSourcesToCreatureShield(target, ManaColor.Red);
+        var shield = TurnDamageShield.ToPermanent(target, Majik.Core.Targeting.ObjectFilter.Is(ManaColor.Red));
 
         shield.ExpiresAtEndOfTurn.Should().BeTrue(
             "shield drops at cleanup per CR 514.2 / IEndOfTurnExpirable");

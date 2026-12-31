@@ -160,6 +160,7 @@ internal static partial class PricedManaGames
                 ("Darksteel Ingot", "Centaur Courser", "Mind Stone", Changeling),
             ["cast a Dinosaur spell or activate an ability of a Dinosaur source"] = (Changeling, "Grizzly Bears", Changeling, "Mind Stone"),
             ["cast an Ally spell or activate an ability of an Ally source"] = (Changeling, "Grizzly Bears", Changeling, "Mind Stone"),
+            ["cast an Elemental spell or activate an ability of an Elemental"] = (Changeling, "Grizzly Bears", Changeling, "Mind Stone"),
             ["cast a Hero spell or to activate an ability of a Hero source"] = (Changeling, "Grizzly Bears", Changeling, "Mind Stone"),
             ["cast Myr spells or activate abilities of Myr"] = (Changeling, "Grizzly Bears", Changeling, "Mind Stone"),
             ["cast a Cleric, Rogue, Warrior, or Wizard spell or to activate an ability of a Cleric, Rogue, Warrior, or Wizard"] =

@@ -14,11 +14,20 @@ internal sealed record InteractionInstructionGame(string Words)
     internal static InteractionInstructionGame? Read(string words)
     {
         var lower = char.ToLowerInvariant(words[0]) + words[1..];
-        return lower == Fog || lower.StartsWith("counter target ", StringComparison.Ordinal) ? new(lower) : null;
+        return lower.StartsWith("prevent all ", StringComparison.Ordinal) && lower.Contains(" this turn", StringComparison.Ordinal)
+            || lower.StartsWith("counter target ", StringComparison.Ordinal) ? new(lower) : null;
     }
 
-    internal BoardSpellGame.Board? Arrange(TestGame game, Player you) => Words == Fog ? null
-        : CounterSpellGame.ArrangeCounter(game, you, game.Players.First(p => p != you), Words);
+    internal bool IsShield => Words.StartsWith("prevent all ", StringComparison.Ordinal);
+
+    internal BoardSpellGame.Board? Arrange(TestGame game, Player you, Permanent? source = null, Func<bool>? resolved = null)
+    {
+        var foe = game.Players.First(p => p != you);
+        if (Words == Fog) return null;
+        return IsShield
+            ? PreventCombatDamageSpellGame.ArrangeDamage(game, [you], foe, Words, source, resolved)
+            : CounterSpellGame.ArrangeCounter(game, you, foe, Words);
+    }
 
     internal static void Prevented(TestGame game, Player you, int times)
     {

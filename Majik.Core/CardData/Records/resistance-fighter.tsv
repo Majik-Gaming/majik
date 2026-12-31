@@ -1,0 +1,4 @@
+card	line	proved by	text
+Resistance Fighter	hash	4c13ea784d91154d	
+Resistance Fighter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Soldier 1/1
+Resistance Fighter	1	family:simple-activation(prevent-combat-damage;Sacrifice this creature: Prevent all combat damage target creature would deal this turn.)	Sacrifice this creature: Prevent all combat damage target creature would deal this turn.

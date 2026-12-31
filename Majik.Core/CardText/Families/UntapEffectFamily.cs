@@ -23,9 +23,11 @@ public sealed class UntapEffectFamily : INodeFamily<EffectDef.Untap>
     };
 
     public EffectDef.Untap? Read(Phrase phrase, IGrammar grammar) =>
-        ((Affected?)TapWords.Read(phrase, Verb, grammar) ?? TapWords.ReadSource(phrase, Verb, grammar)) is { } who
+        ((Affected?)TapWords.Read(phrase, Verb, grammar) ?? (Affected?)TapWords.ReadSource(phrase, Verb, grammar)
+            ?? (phrase.Text.StartsWith(Verb, StringComparison.OrdinalIgnoreCase)
+                ? AffectedAttachedFamily.ReadForSource(grammar, phrase, phrase.Text[Verb.Length..]) : null)) is { } who
             ? new EffectDef.Untap(who) : null;
 
-    public string Render(EffectDef.Untap node, IRenderer renderer) => node.Who is Affected.ThisObject
+    public string Render(EffectDef.Untap node, IRenderer renderer) => node.Who is Affected.ThisObject or Affected.AttachedHost
         ? Verb + renderer.Render(NodeKind.Filter, node.Who) : TapWords.Write(node.Who, Verb, renderer);
 }

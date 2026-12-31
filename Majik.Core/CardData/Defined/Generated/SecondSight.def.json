@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SecondSight", "name": "Second Sight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Entwine",
+      "costs": [{"$type": "Mana", "cost": "{U}"}]
+    }],
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Look at the top five cards of target opponent's library, then put them back in any order.",
+          "targets": [{"description": "target opponent"}],
+          "effect": {"$type": "ReorderLibraryTop", "count": 5, "owner": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Look at the top five cards of your library, then put them back in any order.",
+          "targets": [],
+          "effect": {"$type": "ReorderLibraryTop", "count": 5}
+        }
+      ]
+    }}
+  }]}
+}

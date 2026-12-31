@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "AzoriusPloy", "name": "Azorius Ploy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PreventAllDamageThisTurn",
+          "damage": {"from": {"kind": "Target"}, "to": {"kind": "Any"}, "kind": "Combat"},
+          "wording": {"order": "Active"}
+        }},
+        {
+          "effect": {"$type": "PreventAllDamageThisTurn",
+            "damage": {"from": {"kind": "Any"}, "to": {"kind": "Target", "slot": 1}, "kind": "Combat"},
+            "wording": {"order": "PassiveTurnLast"}
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        },
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }
+      ]
+    }
+  }]}
+}
