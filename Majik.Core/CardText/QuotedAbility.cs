@@ -144,10 +144,16 @@ internal static class QuotedAbility
         ReadPermanentLine(new CardEntity { TypeLine = bearerType, OracleText = quote }, quote)?.Abilities is [ActivatedAbilityDef activation]
         && IsBattlefieldActivation(activation) ? activation : null;
 
+    // Not given yet: a limit on its uses in a turn, which each giver would count apart (CR 602.5c), and an ability that makes
+    // mana, alone or among other instructions, which would be a mana ability (CR 605.1a).
     internal static bool IsBattlefieldActivation(ActivatedAbilityDef activation) =>
-        activation is { ActivatedFrom: null, Boast: false, MaxSpeed: false }
-        && activation.Effect is not (EffectDef.AddMana or EffectDef.AddFixedMana or EffectDef.AddManaOfChosenColor)
+        activation is { ActivatedFrom: null, Boast: false, MaxSpeed: false, Timing.OnceEachTurn: false }
+        && !MakesMana(activation.Effect)
         && !activation.Reads.Any();
+
+    private static bool MakesMana(EffectDef effect) =>
+        effect is EffectDef.AddMana or EffectDef.AddFixedMana or EffectDef.AddManaOfChosenColor
+        || effect.InnerEffects.Any(MakesMana);
 
     internal static TapManaDef? ReadTapMana(string quote, string bearerType)
     {

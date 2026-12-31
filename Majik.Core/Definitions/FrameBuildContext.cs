@@ -393,7 +393,7 @@ public sealed class FrameBuildContext
                 {
                     // A trigger that names its granter is built for that source by StaticEffectBuild.For.
                     TriggeredAbilityDef trigger => GrantedAbility.Triggered(trigger),
-                    ActivatedAbilityDef activation => StaticActivatedAbilityGrant.Granted(activation, _card),
+                    ActivatedAbilityDef activation => StaticActivatedAbilityGrant.Granted(activation),
                     AbilityDef.Keyword { Value: null } keyword when IsGrantableTriggeredKeyword(keyword) =>
                         GrantedAbility.Keyword(keyword.Name),
                     AbilityDef.Keyword { Name: PrintedManaWardDef.WardKeyword, Value: > 0 and var amount } =>

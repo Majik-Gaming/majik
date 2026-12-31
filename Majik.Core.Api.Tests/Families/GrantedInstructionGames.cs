@@ -216,37 +216,6 @@ public sealed class GrantedInstructionGames
     }
 
     [Fact]
-    public async Task EachGiverProvidesItsOwnOncePerTurnActivation()
-    {
-        using var game = Table.New(atLeast: 4);
-        const string quote = "{1}: You gain 1 life. Activate only once each turn.";
-        var line = $"All Slivers have \"{quote}\"";
-        var row = new CardEntity { Name = "Fixture Limited Grant", TypeLine = "Enchantment", OracleText = line };
-        var family = new StaticGrantFamily();
-        var reading = Assert.IsType<LineReading>(family.Read(row, line));
-        var builder = CardDefinition.Enchantment(row.Name, "{2}");
-        foreach (var ability in Assert.IsType<Seq<AbilityDef>>(family.DefineOn(row, reading)))
-            builder.WithAbility(ability);
-        var definition = builder.Build();
-        game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition, game.Alice));
-        game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition, game.Alice));
-        var bearer = (Permanent)game.Place(game.Bob, "Metallic Sliver");
-        var grants = Grants(bearer, quote).ToArray();
-        Assert.Equal(2, grants.Length);
-        game.AddMana(game.Bob, "{R}{R}{R}");
-        var life = game.Bob.LifeTotal;
-
-        foreach (var grant in grants)
-        {
-            Assert.True(await game.ActivateAsync(game.Bob, grant));
-            await game.ResolveAsync();
-            Assert.False(await game.ActivateAsync(game.Bob, grant));
-        }
-
-        Assert.Equal(life + 2, game.Bob.LifeTotal);
-    }
-
-    [Fact]
     public async Task AKindredArtifactCanPayItsTapCostOnEntry()
     {
         using var game = Table.New(atLeast: 4);
