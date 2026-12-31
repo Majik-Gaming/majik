@@ -93,14 +93,7 @@ internal static partial class KickedReferences
         if (words.Split(' ') is not ["create", var amount, "of", "those", "tokens"]) return null;
         var count = Array.IndexOf(KeywordActionLineFamily.Words, amount);
         if (count < 2) return null;
-        var n = new QuantityDef.Fixed(count);
-        return basis.Effect switch
-        {
-            EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed } tokens
-                when (tokens with { Count = n }) is var batch && CreatureTokenEffectFamily.CanWrite(batch)
-                => new(basis.Targets, batch),
-            EffectDef.CreateTokenCopies copy when TokenCopyPhrase.Accepts(basis) => new(basis.Targets, copy with { Count = n }),
-            _ => null,
-        };
+        return basis.Effect.WithFixedTokenCount(new QuantityDef.Fixed(count), basis.Targets) is { } replacement
+            ? new(basis.Targets, replacement) : null;
     }
 }
