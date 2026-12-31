@@ -1,0 +1,7 @@
+card	line	proved by	text
+Woe Strider	hash	f47d9c120b13187f	
+Woe Strider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Horror 3/2
+Woe Strider	1	family:triggered(enters;When ~ enters^ create a 0/1 white Goat creature token.)	When this creature enters, create a 0/1 white Goat creature token.
+Woe Strider	2	family:simple-activation(scry;Sacrifice another creature: Scry 1.)	Sacrifice another creature: Scry 1.
+Woe Strider	3	family:escape-keyword({3}{B}{B};4)	Escape—{3}{B}{B}, Exile four other cards from your graveyard.
+Woe Strider	4	family:escaped-entry-counters(two +1/+1 counters)	This creature escapes with two +1/+1 counters on it.

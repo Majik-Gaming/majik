@@ -2,7 +2,7 @@
 # them (#4729, class of #3654). Card<TAB>what is missing. Only falls: never add
 # a line. See UncalledOverloadGuardTests.
 # #4700 added, once, the cards the Legacy and Vintage pool brought in already
-# broken (owner, 2026-12-07). Each is refused: #4796, #4798 (Muxus) and, for
+# broken (owner, 2026-12-07). Each is refused: #4796 and, for
 # Animate Dead, the Aura rule (#4191).
 # Every card here is refused until it is built in full (owner decision, 2026-12-07,
 # #4885, #4887): Majik.Core embeds this file (UncalledOverloadLosses), and the
@@ -23,7 +23,6 @@ Mabel, Heir to Cragflame	effect:DefinedStaticEffect
 Maha, Its Feathers Night	effect:DefinedStaticEffect
 Master of Waves	effect:DefinedStaticEffect
 Mox Diamond	replacement:LambdaReplacement`1
-Muxus, Goblin Grandee	effect:DefinedStaticEffect
 Ocelot Pride	handler:CombatDamageDealtEvent | handler:TurnStartedEvent
 Omnath, Locus of Creation	handler:TurnStartedEvent
 Rattlechains	handler:CardMovedEvent

@@ -114,8 +114,11 @@ public sealed class EntersWithCountersReplacement : IReplacementEffect<ZoneMoveI
         // observation); every other type queues onto the generic bag.
         // Additive — a card stacking two ETB-counter sources of the same type
         // accumulates instead of clobbering.
-        return type == CounterType.PlusOnePlusOne
+        return Add(intent, type, n);
+    }
+
+    internal static ZoneMoveIntent Add(ZoneMoveIntent intent, CounterType type, int n) =>
+        type == CounterType.PlusOnePlusOne
             ? intent with { PlusOneCountersOnEnter = intent.PlusOneCountersOnEnter + n }
             : intent.WithExtraCounter(type, n);
-    }
 }

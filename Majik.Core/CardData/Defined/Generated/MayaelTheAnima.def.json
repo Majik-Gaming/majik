@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MayaelTheAnima", "name": "Mayael the Anima",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}{W}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{R}{G}{W}"}, "TapSelf"],
+      "effect": {"$type": "LookAssignments", "count": 5, "keep": 1, "remainder": "ChosenBottom",
+        "destination": "Battlefield", "fromAmong": true,
+        "kind": {"$type": "Type", "value": "Creature"},
+        "minimumPower": 5, "separateRemainder": true, "take": "Optional", "upTo": true
+      }
+    }]
+  }]}
+}

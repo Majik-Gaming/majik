@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "UnitedBattlefront", "name": "United Battlefront",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 7, "keep": 2, "remainder": "RandomBottom",
+      "destination": "Battlefield", "fromAmong": true,
+      "kind": {"$type": "Both",
+        "left": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+        "right": {"$type": "Both",
+          "left": {"$type": "Except", "filter": {"$type": "Type", "value": "Land"}},
+          "right": "PermanentCard"
+        }
+      },
+      "maximumManaValue": 3, "separateRemainder": true, "take": "Capped"
+    }}
+  }]}
+}

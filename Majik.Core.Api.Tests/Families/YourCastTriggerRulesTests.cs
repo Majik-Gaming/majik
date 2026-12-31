@@ -204,7 +204,11 @@ public sealed class YourCastTriggerRulesTests
         game.SetTurn(game.Alice);
         var rite = CardDefinition.Sorcery("Fixture Rite", "{R}")
             .WithSpell(new SpellDef(default, new EffectDef.GainLife(new QuantityDef.Fixed(0))));
-        if (legendary) rite.WithSupertype(CardSupertype.Legendary);
+        if (legendary)
+        {
+            rite.WithSupertype(CardSupertype.Legendary);
+            game.Place(game.Alice, "Isamaru, Hound of Konda");
+        }
         await Cast(game, game.Alice, Held(game, game.Alice, rite));
 
         await Gains(game, game.Alice, times);

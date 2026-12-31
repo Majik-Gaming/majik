@@ -22,12 +22,16 @@ public sealed class CastInProgress
         Card = card;
         Caster = caster;
         Id = id;
+        From = card.Zone;
         FromPrivateLook = IsPrivateLibraryProposal(card);
     }
 
     public ICard Card { get; }
     public Player Caster { get; }
     public Guid Id { get; }
+
+    /// <summary>CR 601.2a. The zone the card is cast from. Some proposals leave it there until the cast is finished.</summary>
+    internal ZoneType From { get; }
 
     internal CastReveal? Reveal { get; private set; }
     internal bool FromPrivateLook { get; }

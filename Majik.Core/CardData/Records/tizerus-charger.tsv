@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tizerus Charger	hash	22774f9193516ae8	
+Tizerus Charger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Pegasus 3/2
+Tizerus Charger	1	family:escape-keyword({4}{B};5)	Escape—{4}{B}, Exile five other cards from your graveyard.
+Tizerus Charger	2	family:escaped-entry-counters(your choice of a +1/+1 counter or a flying counter)	This creature escapes with your choice of a +1/+1 counter or a flying counter on it.

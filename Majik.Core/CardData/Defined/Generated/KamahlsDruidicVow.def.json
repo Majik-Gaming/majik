@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "KamahlsDruidicVow", "name": "Kamahl's Druidic Vow",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}{G}", "types": ["Sorcery"], "supertypes": ["Legendary"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": "X", "keep": null, "remainder": "ToGraveyard",
+      "destination": "Battlefield", "fromAmong": true,
+      "kind": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Land"},
+        "right": {"$type": "Both",
+          "left": {"$type": "Supertype", "value": "Legendary"},
+          "right": "PermanentCard"
+        },
+        "usesAnd": false
+      },
+      "manaValueUsesX": true, "separateRemainder": true, "take": "Any", "upTo": true
+    }}
+  }]}
+}

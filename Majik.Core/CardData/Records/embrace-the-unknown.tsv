@@ -1,0 +1,5 @@
+card	line	proved by	text
+Embrace the Unknown	hash	43fd8b5b214e6571	
+Embrace the Unknown	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Embrace the Unknown	1	family:exile-top-for-play-spell(2;next-turn)	Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
+Embrace the Unknown	2	family:priced-graveyard-cast(Retrace)	Retrace

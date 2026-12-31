@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "LoathsomeChimera", "name": "Loathsome Chimera",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Chimera"], "power": 4, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "EscapeDef", "cost": "{4}{G}", "others": 3},
+      {"$type": "EscapedEntryCountersDef", "kind": {"name": "+1/+1"}, "count": 1}
+    ]
+  }]}
+}

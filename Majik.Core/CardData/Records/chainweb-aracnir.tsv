@@ -1,0 +1,7 @@
+card	line	proved by	text
+Chainweb Aracnir	hash	98e28bf9641e0f0a	
+Chainweb Aracnir	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Spider 1/2
+Chainweb Aracnir	1	family:combat-keyword(reach)	Reach
+Chainweb Aracnir	2	family:triggered(watched-event;When ~ enters^ it deals damage equal to its power to target creature with flying an opponent controls.)	When this creature enters, it deals damage equal to its power to target creature with flying an opponent controls.
+Chainweb Aracnir	3	family:escape-keyword({3}{G}{G};4)	Escape—{3}{G}{G}, Exile four other cards from your graveyard.
+Chainweb Aracnir	4	family:escaped-entry-counters(three +1/+1 counters)	This creature escapes with three +1/+1 counters on it.

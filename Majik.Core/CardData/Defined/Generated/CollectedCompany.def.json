@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "CollectedCompany", "name": "Collected Company",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 6, "keep": 2, "remainder": "ChosenBottom",
+      "destination": "Battlefield", "fromAmong": true,
+      "kind": {"$type": "Type", "value": "Creature"},
+      "maximumManaValue": 3, "separateRemainder": true, "take": "Capped"
+    }}
+  }]}
+}

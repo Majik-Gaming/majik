@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TizerusCharger", "name": "Tizerus Charger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Pegasus"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "EscapeDef", "cost": "{4}{B}", "others": 5},
+      {"$type": "EscapedEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "count": 1,
+        "orKind": {"name": "Flying"}
+      }
+    ]
+  }]}
+}

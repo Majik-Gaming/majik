@@ -1,0 +1,6 @@
+card	line	proved by	text
+Raffine's Guidance	hash	8e4f6a7062d414a5	
+Raffine's Guidance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Raffine's Guidance	1	family:enchant-creature(creature)	Enchant creature
+Raffine's Guidance	2	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
+Raffine's Guidance	3	family:priced-graveyard-cast(You may cast this card from your graveyard by paying {2}{W} rather than paying its mana cost.)	You may cast this card from your graveyard by paying {2}{W} rather than paying its mana cost.

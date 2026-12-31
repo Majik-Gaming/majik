@@ -331,9 +331,6 @@ Murasa Sproutling	ZoneService	Factory:owner/name/args	-	-
 Mutable Explorer	ContinuousEffectsService	Factory:owner/name/args	EldraziRamp	-
 Mutable Explorer	TriggerManager	Factory:owner/name/args	EldraziRamp	-
 Mutable Explorer	ZoneService	Factory:owner/name/args	EldraziRamp	-
-Muxus, Goblin Grandee	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Muxus, Goblin Grandee	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Muxus, Goblin Grandee	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Nadu, Winged Wisdom	TriggerManager	Factory:owner/name/args	-	-
 Nahiri, the Harbinger	GameRandom	Factory:owner/name/args	BorosLandDestruction	-
 Nahiri, the Harbinger	TriggerManager	Factory:owner/name/args	BorosLandDestruction	-

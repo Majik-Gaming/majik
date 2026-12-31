@@ -48,6 +48,7 @@ public sealed class GraveyardCastAlternativeCost : IAlternativeCost
     /// <summary>CR 118.8 — what the permission to cast makes the caster pay in
     /// addition (retrace's land card): the cast-costs judge adds it.</summary>
     internal Func<IAdditionalCost>? AdditionalCost { get; init; }
+    internal bool ReplacesManaCost { get; init; }
 
     public GraveyardCastAlternativeCost(
         string description,
@@ -66,7 +67,7 @@ public sealed class GraveyardCastAlternativeCost : IAlternativeCost
     /// beyond the mana: the life, and a limited permission to use up
     /// (CR 601.3).</summary>
     internal bool SameRidersAs(GraveyardCastAlternativeCost other) =>
-        LifeCost == other.LifeCost && PaysPrintedCost == other.PaysPrintedCost
+        LifeCost == other.LifeCost && PaysPrintedCost == other.PaysPrintedCost && ReplacesManaCost == other.ReplacesManaCost
         && AdditionalCost?.Invoke().Description == other.AdditionalCost?.Invoke().Description
         && (_gate is null || other._gate is not null);
 
@@ -83,10 +84,8 @@ public sealed class GraveyardCastAlternativeCost : IAlternativeCost
         return true;
     }
 
-    /// <summary>CR 118.6 — a permission to cast a card from your graveyard
-    /// (CR 601.3) is not an alternative cost (CR 118.9): the spell is cast for
-    /// the card's mana cost, with whatever life or cost the permission adds.</summary>
-    public bool ChargesItsManaCost(ICard card) => true;
+    /// <summary>CR 118.8–9: a permission can keep the spell's mana cost or name a price in its place.</summary>
+    public bool ChargesItsManaCost(ICard card) => !ReplacesManaCost;
 
     internal void RecordUse(ICard card, Player caster) => _gate?.NotePerformed(card, caster);
 

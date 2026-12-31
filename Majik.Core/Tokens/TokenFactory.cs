@@ -592,6 +592,8 @@ public static class TokenFactory
             ? AuraEntry.AttachedTo(spell.ChosenTargets.FirstOrDefault()) : null;
         using var entry = PrepareCopy(copy, AsTokenSpec(copy), spell.Controller, zones);
         if (copy.Spec.Faces is { IsRoom: true } doors) entry.Token.SetCastFace(doors.AsSpellFace());
+        // CR 702.138c, 707.10: a resolving copy carries the escape choice of its original.
+        if (spell.WasCastForEscape) entry.Token.SetWasCastForEscape(true);
         var stamp = Definitions.PermanentCardGiftDef.EntryStamp(spell);
         var paid = spell.Program?.Additional ?? [];
         var cleanup = spell.Program?.Alternative.Cleanup;

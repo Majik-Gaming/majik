@@ -42,6 +42,47 @@ internal static class CardKindPhrase
             ? new CostSpellFilter.Both(new CostSpellFilter.Except(left), new CostSpellFilter.Except(right)) : null;
     }
 
+    // Battlefield nouns can qualify a permanent with a conjunction of exclusions.
+    internal static CostSpellFilter? ReadEntryWords(string words, bool singular)
+    {
+        var noun = singular && words.IndexOf(' ') is var space && space > 0 ? words[(space + 1)..] : words;
+        CostSpellFilter? read = null;
+        foreach (var term in noun.Split(", ", StringSplitOptions.None))
+        {
+            var filter = ReadWords(term);
+            if (filter is null && term.StartsWith("non", StringComparison.Ordinal))
+            {
+                var end = term.IndexOf(' ');
+                var prefix = term.StartsWith("non-", StringComparison.Ordinal) ? 4 : 3;
+                var excluded = end < 0 ? term[prefix..] : term[prefix..end];
+                if (ReadWords(excluded) is { } excludedKind)
+                {
+                    filter = new CostSpellFilter.Except(excludedKind);
+                    if (end >= 0)
+                        filter = ReadWords(term[(end + 1)..]) is { } other ? new CostSpellFilter.Both(filter, other) : null;
+                }
+            }
+            if (filter is null) return null;
+            read = read is null ? filter : new CostSpellFilter.Both(read, filter);
+        }
+        return read is not null && PrintEntryWords(read, singular) == words ? read : null;
+    }
+
+    internal static string PrintEntryWords(CostSpellFilter filter, bool singular)
+    {
+        var noun = filter switch
+        {
+            CostSpellFilter.Both { Left: CostSpellFilter.Except left,
+                Right: CostSpellFilter.Both { Left: CostSpellFilter.Except, Right: _ } right } =>
+                $"{PrintBare(left)}, {PrintBare(right)}",
+            CostSpellFilter.Either either => $"{PrintBare(either.Left)} and/or {PrintBare(either.Right)}",
+            CostSpellFilter.Both { Left: CostSpellFilter.Except { Filter: CostSpellFilter.Subtype subtype }, Right: var right } =>
+                $"non-{PrintBare(subtype)} {PrintBare(right)}",
+            _ => PrintBare(filter),
+        };
+        return singular ? $"{LineText.Article(noun)} {noun}" : noun;
+    }
+
     internal static string PrintBare(CostSpellFilter filter) => CostModifierFamily.Print(filter);
 
     internal static string PrintWords(CostSpellFilter filter, EffectDef.TopTake take) => (filter, take) switch
