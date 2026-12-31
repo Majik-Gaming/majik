@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "GougedZealot", "name": "Gouged Zealot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Cyclops", "Berserker"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "distributive": true, "ofDefendingPlayer": true
+          },
+          "printedSource": "this creature"
+        },
+        "if": {"$type": "GraveyardCount",
+          "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 4
+        },
+        "word": "Delirium"
+      }
+    ]
+  }]}
+}

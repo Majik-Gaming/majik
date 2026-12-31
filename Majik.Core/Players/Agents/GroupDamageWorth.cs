@@ -42,11 +42,12 @@ internal static class GroupDamageWorth
     }
 
     /// <summary>The damage a permanent deals now as part of a resolving ability, for a payment offered for it.</summary>
-    internal static int ForResolution(EffectDef.DealDamage damage, GameContext game, ICard source)
+    internal static int ForResolution(EffectDef.DealDamage damage, GameContext game, ICard source, Player? defender = null)
     {
         var group = (Affected.Each)damage.Recipient!;
         return For(damage, game, source, game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
-            .Where(permanent => group.Includes(permanent, game.Self, source as Permanent)), price: 0, repeatPrice: null);
+            .Where(permanent => group.Includes(permanent, game.Self, source as Permanent, defender)),
+            price: 0, repeatPrice: null);
     }
 
     internal static int ForCast(EffectDef.DealDamage damage, GameContext game, ICard source, bool enters = false)
