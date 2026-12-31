@@ -5,6 +5,7 @@ using Majik.Core.CardText;
 using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Keywords;
+using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -60,6 +61,13 @@ public abstract partial record EffectDef
         }
 
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
+
+        public override bool DrawsAnnouncedX() => ReadsAnnouncedX;
+
+        /// <summary>No draw, and at most what the library holds, like a mill (CR 401.3, 704.5b).</summary>
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            probe.DrawsOnly || !ReferenceEquals(player, probe.Controller) ? 0
+                : Math.Clamp(Count is QuantityDef.Fixed count ? count.Value : Count.Evaluate(probe.Context()), 0, player.Zones.Library.Count);
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
@@ -137,7 +145,12 @@ public abstract partial record EffectDef
                     var playable = resolution.Game is { } game
                         ? offered.Where(option => CastJudge.CanPlayFromTimedExile(game, controller, option, Expiry)).ToArray()
                         : [];
-                    var distribution = new LibraryDistributionPick(false, playable) { ToTimedExile = true };
+                    var distribution = new LibraryDistributionPick(false, playable)
+                    {
+                        ToTimedExile = true,
+                        PlayedNextTurn = resolution.Game is { } now
+                            && Players.Agents.BotPolicies.TopSelection.ReachesNextTurn(now, controller, Expiry),
+                    };
                     return new(controller, new DecisionContext(DecisionReason.FromRevealed, question)
                     {
                         Intent = BotIntent.CardAdvantage,

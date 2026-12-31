@@ -42,10 +42,6 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             // CR 201.5: a named source in the condition can supply the instruction's "it".
             var printed = Render(frame);
             var self = SelfOfFrame(frame);
-            // CR 201.5: an inline target limit can be the only place that names the source.
-            if (self is null && frame.Targets is
-                [{ Filter: GraveyardManaValueSelector { Inline: true, Maximum: QuantityDef.SourcePower power } }])
-                self = power.ObjectAmountSelf;
             var host = frame.If switch
             {
                 ConditionDef.SourceWasKicked(var linked) => LinkedKickerHost(linked, SelfOfFrame(frame)),
@@ -62,10 +58,12 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         }
     }
 
+    // CR 201.5: the event, else the instruction, else a target limit names the source.
     internal static string? SelfOfFrame(TriggeredAbilityDef frame) =>
-        TriggerProduct.WatchedOnly(frame.When) is { } row
+        (TriggerProduct.WatchedOnly(frame.When) is { } row
             ? row.PrintedReference(frame.When) ?? frame.Effect.SelfWords
-            : LegacySelf(frame);
+            : LegacySelf(frame))
+        ?? frame.Targets.Select(target => target.Filter.SelfWords).FirstOrDefault(words => words is not null);
 
     private static string? LegacySelf(TriggeredAbilityDef frame) => frame.When switch
     {

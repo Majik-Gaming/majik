@@ -223,7 +223,7 @@ public sealed partial class TreasureExileInAGameTests
     [InlineData(true, false, true)]
     public async Task BothBotsPreserveNeededManaAndPlayTheirExiledCard(bool clientBot, bool spell, bool neededFromExile)
     {
-        string[] cards = [spell ? "Grizzly Bears" : "Forest", "Forest", "Forest"];
+        string[] cards = [spell ? "Grizzly Bears" : "Forest", .. Enumerable.Repeat("Forest", 8)];
         using var game = Table(4, neededFromExile ? ["Goblin Guide", .. cards] : cards);
         var you = game.Alice;
         var source = game.Place(you, FaceBreaker);
@@ -280,7 +280,7 @@ public sealed partial class TreasureExileInAGameTests
     [InlineData(true)]
     public async Task BothBotsCountOtherTreasuresAsAvailableMana(bool clientBot)
     {
-        using var game = Table(4, ["Grizzly Bears", "Forest"]);
+        using var game = Table(4, ["Grizzly Bears", .. Enumerable.Repeat("Forest", 8)]);
         var you = game.Alice;
         var source = game.Place(you, FaceBreaker);
         var land = (Permanent)game.Place(you, "Forest", ZoneType.Hand);

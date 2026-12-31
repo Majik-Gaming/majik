@@ -26,7 +26,7 @@ internal static class OutsideCardPolicy
         return [Best(chooser, candidates)];
     }
 
-    internal static ICard Best(Player chooser, IReadOnlyList<ICard> candidates)
+    internal static ICard Best(Player chooser, IReadOnlyList<ICard> candidates, bool nextTurn = false)
     {
         var lands = 0;
         var colors = new HashSet<ManaColor>();
@@ -46,7 +46,7 @@ internal static class OutsideCardPolicy
         var bestRank = -1;
         foreach (var card in candidates)
         {
-            var rank = Rank(chooser, card, lands, colors);
+            var rank = Rank(chooser, card, lands, colors, nextTurn);
             if (rank == 3) return card;
             if (rank > bestRank) (best, bestRank) = (card, rank);
         }
@@ -56,14 +56,16 @@ internal static class OutsideCardPolicy
 
     private static bool IsLand(ICard card) => CurrentCharacteristics.HasType(card, CardType.Land);
 
-    private static int Rank(Player chooser, ICard card, int lands, HashSet<ManaColor> colors)
+    private static int Rank(Player chooser, ICard card, int lands, HashSet<ManaColor> colors, bool nextTurn)
     {
         if (IsLand(card)) return 0;
         // CR 202.1b — a card with no mana cost cannot be cast for one.
         if (card is not Card { ManaCost.Length: > 0 } spell) return 1;
         // An X of 0 does nothing for these: it must be able to pay for one.
         var cost = spell.ManaCostValue.WithX(1);
-        if (PaymentContext.For(chooser).Search.CanAfford(chooser, cost, card)) return 3;
+        // Next turn every land is untapped (CR 502.3).
+        if (nextTurn ? cost.CheapestTotal <= lands && Makes(colors, cost)
+            : PaymentContext.For(chooser).Search.CanAfford(chooser, cost, card)) return 3;
         return cost.CheapestTotal <= lands + 1 && Makes(colors, cost) ? 2 : 1;
     }
 

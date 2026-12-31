@@ -4,9 +4,11 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.Core.Spells;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -86,12 +88,34 @@ public sealed class TimedTopPlayGame
         Assert.Equal(ZoneType.Hand, hand.Zone);
     }
 
+    // CR 608.2h: the number counts the cards its controller owns in exile, so it would grow with each card exiled.
+    [Fact]
+    public async Task TheNumberIsReadBeforeAnyCardMovesAndAnEarlierCardOfTheNameStaysShut()
+    {
+        using var game = new TestGame(alice: new(Deck: [.. Enumerable.Repeat("Forest", 6)]));
+        var you = game.Alice;
+        var earlier = Enumerable.Range(0, 2).Select(_ => (Card)game.Place(you, "Forest", ZoneType.Exile)).ToArray();
+        var owned = Quantity.Count(Selector.CardsIn(ZoneType.Exile, ObjectFilter.OwnedByYou));
+        var source = game.Place(you, (Card)DefinitionBuild.Build(CardDefinition.Artifact("Timed Play Fixture", "")
+            .WithAbility(new ActivatedAbilityDef(default, default,
+                new EffectDef.ExileTopForPlay(new QuantityDef.InView(owned)), TimingDef.AnyTime)).Build(), you));
+        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        var library = you.Zones.Library.CardsView.Cast<Card>().ToArray();
+        game.SetTurn(you);
+        Assert.True(await game.ActivateAsync(you, ability));
+        await game.ResolveAsync();
+
+        Assert.Equal(library[2..], you.Zones.Library.CardsView);
+        Assert.All(library[..2], card => Assert.Same(you, card.RuntimeExileLandPlayAllowedPlayer));
+        Assert.All(earlier, card => Assert.Null(card.RuntimeExileLandPlayAllowedPlayer));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task BothAgentsPayForAnnouncedXAndPlayACardItExiles(bool client)
     {
-        using var game = new TestGame(alice: new(Deck: ["Forest", "Mountain", "Island"]));
+        using var game = new TestGame(alice: new(Deck: ["Forest", "Mountain", "Island", "Forest", "Mountain", "Island", "Forest"]));
         var you = game.Alice;
         game.SetTurn(you);
         var spell = game.Place(you, "Commune with Lava", ZoneType.Hand);

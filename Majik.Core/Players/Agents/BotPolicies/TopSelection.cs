@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
@@ -20,8 +21,29 @@ internal static class TopSelection
         _ => OutsideCardPolicy.Best(self, eligible),
     };
 
-    internal static ICard? PickTimedExile(Player self, IReadOnlyList<ICard> eligible, IReadOnlyList<ICard> playable) =>
-        Pick(self, playable.Count == 0 ? eligible : playable);
+    internal static ICard? PickTimedExile(Player self, IReadOnlyList<ICard> eligible, LibraryDistributionPick pick)
+    {
+        var from = pick.PlayableFromExile.Count == 0 ? eligible : pick.PlayableFromExile;
+        return from.Count > 1 ? OutsideCardPolicy.Best(self, from, pick.PlayedNextTurn) : Pick(self, from);
+    }
+
+    /// <summary>Whether the window holds a main phase after the player's lands untap again (CR 502.3).</summary>
+    internal static bool ReachesNextTurn(GameContext game, Player player, ExilePlayExpiry expiry) =>
+        expiry == ExilePlayExpiry.EndOfYourNextTurn || expiry == ExilePlayExpiry.UntilYourNextEndStep
+            && !(game.ActivePlayer == player && game.CurrentPhase is { } step && step < StepStateType.End);
+
+    // Every card exiled unseen is a draw step less to win in (CR 504.1, 704.5b).
+    private const int DrawsKept = 5;
+
+    /// <summary>Whether exiling the top cards leaves a library to go on with. X is what the caster would announce, one at least.</summary>
+    internal static bool KeepsLibrary(GameContext game, EffectDef? effect, int x = 1)
+    {
+        if (effect is EffectDef.Sequence sequence) return sequence.Steps.All(step => KeepsLibrary(game, step, x));
+        if (effect is not EffectDef.ExileTopForPlay exile) return true;
+        var left = game.Self.Zones.Library.Count - PairedDrawPolicy.CommittedTakes(game, game.Self);
+        return left > 0 && (left - (exile.Count is QuantityDef.Fixed count ? count.Value : x) >= DrawsKept
+            || game.Self.Replacements?.SavesFromEmptyLibrary(game.Self) == true);
+    }
 
     internal static bool HasMainInWindow(GameContext game, Player player, ExilePlayExpiry expiry) =>
         expiry == ExilePlayExpiry.EndOfYourNextTurn
@@ -39,13 +61,17 @@ internal static class TopSelection
             || game.CurrentPhase is not null && !HasMainInWindow(game, game.Self, exile.Expiry)) return 0;
         var cards = Math.Min(exile.ChooseOne ? 1 : count.Value, game.Self.Zones.Library.Count);
         // Use only the public count. A top card with a deadline is worth less than a card in hand.
-        return Math.Max(0, cards) * (CreatureSacrificeActivationPolicy.PointsPerCard / 2);
+        // One that waits for the next turn's lands and land play is worth nearly a card in hand.
+        return Math.Max(0, cards) * (exile.Expiry == ExilePlayExpiry.EndOfYourNextTurn
+            ? CreatureSacrificeActivationPolicy.PointsPerCard - 1 : CreatureSacrificeActivationPolicy.PointsPerCard / 2);
     }
 
     internal static bool Allows(GameContext game, IActivatedAbility ability)
     {
         if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.ExileTopForPlay exile } })
-            return game.Self.Zones.Library.Count > 0 && HasMainInWindow(game, game.Self, exile.Expiry);
+            return KeepsLibrary(game, exile) && HasMainInWindow(game, game.Self, exile.Expiry)
+                && (TreasureExileActivationPolicy.Judges(ability) || (exile.Expiry == ExilePlayExpiry.EndOfYourNextTurn
+                    ? IsTheMoment(game, ability) : TreasureExileActivationPolicy.CanUseThisTurn(ability, game)));
         if (ability is not ActivatedAbility
             {
                 Definition: ActivatedAbilityDef { Effect: EffectDef.LookAndTakeToHand look } frame,
@@ -60,9 +86,11 @@ internal static class TopSelection
         if (!ability.Costs.Any(cost => cost is ManaCostCost)
             || ActivationLegality.PreviewManaCost(ability, game.Self).CheapestTotal == 0) return true;
 
-        // CR 307.5, 513. An instant-speed look can wait until the end step before our untap.
-        return ability.IsSorcerySpeed
-            ? ReferenceEquals(game.ActivePlayer, game.Self) && game.CurrentPhase is { } phase && phase.IsMain() && game.Stack.IsEmpty
-            : game.CurrentPhase == StepStateType.End && CastJudge.NextTurnIsOurs(game);
+        return IsTheMoment(game, ability);
     }
+
+    // CR 307.5, 513. What is used next turn at instant speed can wait until the end step before our untap.
+    private static bool IsTheMoment(GameContext game, IActivatedAbility ability) => ability.IsSorcerySpeed
+        ? ReferenceEquals(game.ActivePlayer, game.Self) && game.CurrentPhase is { } phase && phase.IsMain() && game.Stack.IsEmpty
+        : game.CurrentPhase == StepStateType.End && CastJudge.NextTurnIsOurs(game);
 }
