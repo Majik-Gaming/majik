@@ -265,6 +265,7 @@ public sealed class ProliferateTests(ITestOutputHelper output)
     {
         EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate } => true,
         EffectDef.Sequence sequence => sequence.Steps.Any(UsesAction),
+        EffectDef.Modal modal => modal.Modes.Any(mode => UsesAction(mode.Effect)),
         _ => false,
     };
 

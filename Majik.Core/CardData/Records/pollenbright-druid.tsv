@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pollenbright Druid	hash	73737228b6aa58a9	
+Pollenbright Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Druid 1/1
+Pollenbright Druid	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Put a +1/+1 counter on target creature. • Proliferate.)	When this creature enters, choose one — • Put a +1/+1 counter on target creature. • Proliferate.

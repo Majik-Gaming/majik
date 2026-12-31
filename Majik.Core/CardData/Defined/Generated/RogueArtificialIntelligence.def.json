@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "RogueArtificialIntelligence", "name": "Rogue Artificial Intelligence",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 6,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {"text": "You gain 3 life.", "targets": [], "effect": {"$type": "GainLife", "amount": 3}},
+            {
+              "text": "Surveil 2.", "targets": [],
+              "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}
+            }
+          ]
+        }
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

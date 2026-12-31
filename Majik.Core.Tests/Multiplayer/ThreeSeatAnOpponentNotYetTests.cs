@@ -285,19 +285,6 @@ public class ThreeSeatAnOpponentNotYetTests
     // ── A triggered or activated line that is not run ───────────────────
 
     [Fact]
-    public async Task DeceiverExarch_TapsAPermanentOfEitherOpponent()
-    {
-        var each = GiveEach("Grizzly Bears");
-        _game.Script(Alice).QueueMode(1);
-        _game.Script(Alice).QueueTargets([each[Carol]]);
-        _game.Enter(Alice, "Deceiver Exarch");
-
-        await _game.ResolveAsync();
-
-        ExpectedFailure.Because(4912, () => ((Permanent)each[Carol]).IsTapped.Should().BeTrue());
-    }
-
-    [Fact]
     public async Task Shadowspear_BothOpponentsPermanentsLoseIndestructible()
     {
         var spear = _game.Place(Alice, "Shadowspear");

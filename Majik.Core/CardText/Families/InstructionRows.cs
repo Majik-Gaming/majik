@@ -8,7 +8,7 @@ namespace Majik.Core.CardText.Families;
 internal delegate bool InstructionCandidate(ReadOnlySpan<char> text);
 
 [Flags]
-internal enum InstructionHost : byte { Spell = 1, Trigger = 2, Activation = 4 }
+internal enum InstructionHost : byte { Spell = 1, Trigger = 2, Activation = 4, TriggerMode = 8 }
 
 /// <summary>An existing trigger row opted into other hosts. A suffix can route an instruction that begins with a card name.</summary>
 internal sealed record InstructionExposure(Type RecordType, InstructionHost Hosts, ImmutableArray<string> Prefixes,
