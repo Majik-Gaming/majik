@@ -18,6 +18,12 @@ internal sealed class TurnProhibitionRow : TriggerInstructionRow
 
     internal override string Id => "turn-prohibition";
     internal override bool HasTriggerRoute => false;
+    internal override InstructionExposure Exposure =>
+        new(typeof(EffectDef.TurnProhibition), InstructionHost.Spell, [DamagePrevention]);
+    internal override bool MatchesExposed(EffectDef effect) =>
+        effect is EffectDef.TurnProhibition { Action: ProhibitedAction.PreventDamage };
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
+        SliceInfo.Lower(phrase.Text) == DamagePrevention ? ReadWords(phrase, session) : null;
     internal override InstructionHost JoinedHosts => InstructionHost.Spell;
     internal override IReadOnlyList<string> JoinedWords { get; } = [AllLife, OpponentLife, DamagePrevention];
     internal override bool Records(EffectDef effect) => effect is EffectDef.TurnProhibition;

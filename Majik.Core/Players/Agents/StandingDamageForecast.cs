@@ -36,10 +36,10 @@ internal static class StandingDamageForecast
     }
 
     internal static int Arriving(ReplacementBus? bus, object recipient, int assigned, object source, bool combat = false,
-        DamageProposal? proposal = null) =>
+        DamageProposal? proposal = null, bool cantBePrevented = false) =>
         bus is null || assigned <= 0 || !bus.Has<DamageIntent>() && !Rules.Protection.IsProtectedFrom(recipient, source) ? assigned
         : combat && bus.CombatDecision is { } forecast ? forecast.Arrives(source, recipient, assigned, proposal?.Attacker, proposal?.Blocker)
-        : DamageFunnel.IntentFor(recipient, assigned, source, combat) is { } hit ? bus.DamageArriving(hit, proposal) : assigned;
+        : DamageFunnel.IntentFor(recipient, assigned, source, combat) is { } hit ? bus.DamageArriving(cantBePrevented ? hit with { CantBePrevented = true } : hit, proposal) : assigned;
 
     // CR 601.2c, 603.3d. Keep the announced pool legal while the bots compare the damage that reaches each candidate.
     // One target of several is compared like a single one: each request of a spell or ability asks for its own.
@@ -49,11 +49,12 @@ internal static class StandingDamageForecast
             || !Active(game.Self) || TargetEffect.FixedDamage(game, game.Self, request) is not { } assigned) return request;
         var bus = game.Self.Replacements!;
         var spell = request.SourceIsSpell != false;
+        var unstoppable = TargetEffect.OfRequest(game, game.Self, request).CantBePrevented;
         Dictionary<object, int>? changed = null;
         foreach (var target in request.LegalCandidates)
         {
             var amount = Arriving(bus, target, assigned, source,
-                proposal: spell ? new(SpellTarget: target) : null);
+                proposal: spell ? new(SpellTarget: target) : null, cantBePrevented: unstoppable);
             if (amount != assigned) (changed ??= new(ReferenceEqualityComparer.Instance))[target] = amount;
         }
         if (changed is null) return request;
@@ -95,7 +96,7 @@ internal static class StandingDamageForecast
     }
 
     /// <summary>Damage that reaches the recipient. A null attacker denotes a noncombat block-trigger packet.</summary>
-    internal delegate int CombatPreview(Permanent dealer, object recipient, int assigned, Permanent? attacker, Permanent? blocker);
+    internal delegate int CombatPreview(Permanent dealer, object recipient, int assigned, Permanent? attacker, Permanent? blocker, int strikeStep = 0);
 
     /// <summary>Reads one projected combat hit by hit. A shield that is used up covers the earlier hits, and one whose permanent
     /// has <paramref name="departed"/> covers no more (CR 611.3b, 615.7).</summary>
@@ -104,15 +105,15 @@ internal static class StandingDamageForecast
         if (player?.Replacements is not { } bus
             || !Active(player) && !(includeBlockTriggers && bus.Has<DamageIntent>())) return null;
         var forecast = bus.CombatDecision;
-        Func<DamageIntent, DamageProposal, DamageIntent?>? sequence = null;
-        return (dealer, recipient, assigned, attacker, blocker) =>
+        Func<DamageIntent, DamageProposal, int, DamageIntent?>? sequence = null;
+        return (dealer, recipient, assigned, attacker, blocker, strikeStep) =>
         {
             if (assigned <= 0) return assigned;
             if (attacker is not null && forecast is not null && !bus.HasDepartedDamageReplacement(departed))
                 return forecast.Arrives(dealer, recipient, assigned, attacker, blocker);
             if (DamageFunnel.IntentFor(recipient, assigned, dealer, combat: attacker is not null) is not { } hit) return assigned;
             sequence ??= bus.PreviewProposedDamageSequence(greatest: false, departed);
-            return sequence(hit, new DamageProposal(attacker, blocker)) is { } result && result.Target == hit.Target ? result.Amount : 0;
+            return sequence(hit, new DamageProposal(attacker, blocker), strikeStep) is { } result && result.Target == hit.Target ? result.Amount : 0;
         };
     }
 }

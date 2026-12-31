@@ -5,6 +5,7 @@ using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
@@ -133,7 +134,8 @@ public static class RequiredTargetsPolicy
                 || change is { } applied && !Touches(applied, permanent)
                     && !BotPolicies.OwnSourceSacrificeTargets.Removes(game, request, permanent, aimed)
                 || skipDoomed && SacrificeSituation.IsDoomed(permanent)) continue;
-            var value = SacrificeTradePolicy.GiveUpValue(permanent);
+            var value = change is { Destroys: true } && ShieldCounterValue.HasShield(permanent)
+                ? 1 : SacrificeTradePolicy.GiveUpValue(permanent);
             if (value <= bestValue) continue;
             best = permanent;
             bestValue = value;
@@ -181,7 +183,8 @@ public static class RequiredTargetsPolicy
             // CR 400.7: one that is leaving anyway loses nothing more, and a return to hand saves it.
             else if (theirs)
             {
-                var gain = RemovalValue(permanent, change.OffersControllerAFreeSpell);
+                var gain = change.Destroys && ShieldCounterValue.HasShield(permanent)
+                    ? 1 : RemovalValue(permanent, change.OffersControllerAFreeSpell);
                 if (change.OffersControllerAFreeSpell && gain <= 0) idle++;
                 else gains.Add(gain);
             }

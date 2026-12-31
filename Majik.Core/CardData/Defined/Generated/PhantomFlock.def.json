@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PhantomFlock", "name": "Phantom Flock",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Bird", "Soldier", "Spirit"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": 3},
+      {"$type": "CounterDamagePreventionDef", "requiresCounter": false, "perPoint": false,
+        "separateSentence": true, "recipient": "this creature"
+      }
+    ]
+  }]}
+}

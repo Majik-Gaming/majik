@@ -369,8 +369,8 @@ internal static class BlockCombatEval
                     if (forecastsDealt && damage > 0)
                     {
                         actual = projection?.Replace(source, recipient, damage) ?? (blockersByAttacker.Contains(source)
-                            ? standing!(source, recipient, damage, source, recipient)
-                            : standing!(source, recipient, damage, recipient, source));
+                            ? standing!(source, recipient, damage, source, recipient, first ? 1 : 2)
+                            : standing!(source, recipient, damage, recipient, source, first ? 1 : 2));
                         var loss = deathtouch && actual > 0 && !Has(recipient, "Indestructible")
                             ? Math.Max(actual, remaining[recipient]) : actual;
                         dealt[recipient] = dealt.GetValueOrDefault(recipient) + loss;
@@ -388,7 +388,7 @@ internal static class BlockCombatEval
                         var combatState = CombatStatus.Of(source);
                         var defender = combatState?.IsAttacking(source) == true ? combatState.DefenderOf(source) : defendingPlayer;
                         if (standing is not null && defender is not null)
-                            power = standing(source, defender, power, source, null);
+                            power = standing(source, defender, power, source, null, first ? 1 : 2);
                         if (power > 0 && defender is not null) recordDamage?.Invoke(source, defender, power);
                         if (first) earlyPlayerDamage?.Add(source.Controller, defender as Player, power, Has(source, "Lifelink"),
                             Has(source, "Infect"), toxic: CombatAbilities.GetToxic(source));

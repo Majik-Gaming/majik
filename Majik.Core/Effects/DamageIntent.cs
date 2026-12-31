@@ -15,7 +15,8 @@ internal interface IScopedDamageReplacement
 internal readonly record struct DamageReplacementScope(
     bool RequiresCreatureSource = false,
     bool RequiresCreatureRecipient = false,
-    Permanent? RequiresControllerOf = null);
+    Permanent? RequiresControllerOf = null,
+    bool RequiresPermanentRecipient = false);
 
 /// <summary>
 /// "Would deal damage" intent passed through <see cref="ReplacementBus"/>
@@ -91,7 +92,7 @@ public sealed record DamageIntent(
 
     /// <summary>CR 615.12 — "this damage can't be prevented", carried by the
     /// damage itself (as opposed to a turn-wide or static effect registered on
-    /// the bus). Prevention effects are skipped for it.</summary>
+    /// the bus). Prevention effects cannot reduce it (CR 615.12).</summary>
     public bool CantBePrevented { get; init; }
 
     /// <summary>#3991 — what the rules read from the source (lifelink,
@@ -126,6 +127,12 @@ public sealed record DamageIntent(
 
     internal int AvailablePrevention(IFiniteDamagePrevention shield) =>
         shield.RemainingPool - ((Group ?? Enclosing)?.ReservedPrevention(shield) ?? 0);
+
+    internal void AfterDamageRemoveCounters(CounterDamagePrevention effect, int count)
+    {
+        if (Group is null) effect.Remove(count);
+        else Group.RemoveCountersAfter(effect, count);
+    }
 
     internal bool IsReserved(object effect) => (Group ?? Enclosing)?.IsReserved(effect) == true;
 
@@ -294,6 +301,9 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         else (Current().Afterwards ??= []).Add(rest);
     }
 
+    internal void RemoveCountersAfter(CounterDamagePrevention effect, int count) =>
+        (Current().CounterRemovals ??= []).Add((effect, effect.Target.Ref, count));
+
     private Preparation Current()
     {
         if (_current is not null) return _current;
@@ -343,9 +353,22 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
     public void DealWhatFollows()
     {
         Run(_afterwards);
-        if (_preparations is { } preparations)
-            foreach (var entry in preparations)
-                if (Includes(entry.Hit)) Run(entry.Afterwards);
+        if (_preparations is not { } preparations) return;
+        Dictionary<(CounterDamagePrevention Effect, ObjectRef Exact), int>? removals = null;
+        foreach (var entry in preparations)
+            if (IsLive(entry) && entry.CounterRemovals is { } counters)
+                foreach (var (effect, exact, count) in counters)
+                {
+                    removals ??= [];
+                    var key = (effect, exact);
+                    removals[key] = effect.RemovePerPoint ? removals.GetValueOrDefault(key) + count : 1;
+                }
+
+        if (removals is not null)
+            foreach (var ((effect, exact), count) in removals)
+                if (effect.Target.IsPresentOnBattlefield && effect.Target.Ref == exact) effect.Remove(count);
+        foreach (var entry in preparations)
+            if (Includes(entry.Hit)) Run(entry.Afterwards);
     }
 
     private sealed class Preparation(int hit, int order, int readyCount)
@@ -359,6 +382,7 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         public (Player Player, int Amount)? Life { get; set; }
         public List<Action>? Instead { get; set; }
         public List<Action>? Afterwards { get; set; }
+        public List<(CounterDamagePrevention Effect, ObjectRef Exact, int Amount)>? CounterRemovals { get; set; }
         public bool CanAffectLaterHits => Prevention is not null || OneShots is not null || Life is not null;
     }
 

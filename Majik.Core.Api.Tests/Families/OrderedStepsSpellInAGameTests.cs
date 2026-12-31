@@ -320,7 +320,10 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
         if (Family.LinesOf(name)[0].Text.StartsWith("Players can't gain life this turn. Damage can't be prevented this turn.", StringComparison.Ordinal))
         {
-            foreach (var seats in new[] { 2, 4 }) await TurnProhibitionsInAGameTests.PlayDamageSpell(name, seats, bounce: false);
+            foreach (var seats in new[] { 2, 4 })
+                if (name == "Call In a Professional")
+                    await new DamageHInAGameTests().TheActualSpellGetsThroughWithoutSpendingFinitePrevention(name, seats, "2R", 3, true);
+                else await TurnProhibitionsInAGameTests.PlayDamageSpell(name, seats, bounce: false);
             return;
         }
         if (SelfDamageSpellAndDamageWatcherGames.Plays(printed) is { Success: true } selfDamage)

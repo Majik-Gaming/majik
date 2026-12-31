@@ -43,7 +43,8 @@ public enum TargetPolarity
 public readonly record struct TargetEffect(
     TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false, int Shrink = 0,
     EffectDef.ExileThenReturn? Returns = null, bool? LeavesTapped = null, bool Destroys = false,
-    bool Holds = false, EffectDef.CreateCreatureTokens? ExchangeToken = null, EffectDef? Borrowing = null)
+    bool Holds = false, EffectDef.CreateCreatureTokens? ExchangeToken = null, EffectDef? Borrowing = null,
+    bool CantBePrevented = false, bool AddsShield = false)
 {
     public static TargetEffect Unknown => default;
 
@@ -149,7 +150,8 @@ public readonly record struct TargetEffect(
     public static TargetEffect Of(EffectDef.RecipientChange change) =>
         new(change.Helps ? TargetPolarity.Beneficial : TargetPolarity.Harmful,
             Damage: change.Damage ?? 0, UnreadDamage: change.Damage is null, Shrink: change.Shrink,
-            LeavesTapped: change.LeavesTapped, Destroys: change.Destroys, Holds: change.Holds);
+            LeavesTapped: change.LeavesTapped, Destroys: change.Destroys, Holds: change.Holds,
+            CantBePrevented: change.CantBePrevented, AddsShield: change.AddsShield);
 
     /// <summary>What <paramref name="effect"/> does to the target in <paramref name="slot"/>: null
     /// when no instruction is known to touch it, Unknown when two disagree.</summary>
@@ -183,7 +185,8 @@ public readonly record struct TargetEffect(
                 if (result is { } previous && previous with { Destroys = next.Destroys } != next) return Unknown;
                 result = result is { Destroys: false } ? next with { Destroys = false } : next;
             }
-            return result;
+            return result is { Damage: > 0 } damage && sequence.Steps.Any(IsPreventionProhibition)
+                ? damage with { CantBePrevented = true } : result;
         }
         if (effect?.DescribeRecipientChange() is { } read)
             return (read.Who is Affected.Target { Slot: var index } && index == slot
@@ -196,6 +199,9 @@ public readonly record struct TargetEffect(
                 : null;
         return null;
     }
+
+    internal static bool IsPreventionProhibition(EffectDef effect) =>
+        effect is EffectDef.TurnProhibition { Action: ProhibitedAction.PreventDamage };
 
     /// <summary>The value of an exile that gives its target's controller a token, from the visible battlefield.</summary>
     public int? ExchangeWorth(object candidate, Player self)

@@ -13,7 +13,10 @@ namespace Majik.Core.Effects;
 
 /// <summary>One damage of a <see cref="DamageFunnel.DealTogetherAsync"/> call: what is dealt it, how much, and the
 /// source when it is not the resolving object's (CR 120.1).</summary>
-internal readonly record struct DamageToDeal(object Recipient, int Amount, object? Source = null, ObjectRef? SourceObject = null);
+internal readonly record struct DamageToDeal(object Recipient, int Amount, object? Source = null, ObjectRef? SourceObject = null)
+{
+    internal bool CantBePrevented { get; init; }
+}
 
 /// <summary>Optional validity of whole instructions that contribute hits to one damage event.</summary>
 internal sealed record DamageValidity(Func<int, bool> Includes, Action Freeze)
@@ -215,6 +218,7 @@ public static class DamageFunnel
         using var changeTogether = group is null ? Primitives.Fx.ChangeTogether(target) : null;
         source ??= DamageSourceScope.SourceOf(DamageSourceScope.Current);
         var info = rememberedSource ?? (source is null ? null : DamageSourceInfo.Of(source));
+        DamageGroup? judged = null;
         if (source is null)
         {
             ReportWithoutSource(target, amount);
@@ -228,8 +232,18 @@ public static class DamageFunnel
                 if (intent is not null)
                 {
                     if (bus.PreparingDamage is { } enclosing) intent = intent with { Enclosing = enclosing };
+                    if (bus.HasCounterDamagePrevention())
+                    {
+                        judged = new DamageGroup(null);
+                        judged.Begin(0, 0, 0, target);
+                        intent = intent with { Group = judged };
+                    }
                     var replaced = bus.Apply(intent);
-                    if (replaced is null || replaced.Amount <= 0) return default;
+                    if (replaced is null || replaced.Amount <= 0)
+                    {
+                        judged?.DealWhatFollows();
+                        return default;
+                    }
                     amount = replaced.Amount;
                     // A replacement may redirect the damage (CR 614.9, 616).
                     target = replaced.Target ?? target;
@@ -237,7 +251,9 @@ public static class DamageFunnel
             }
         }
 
-        return Commit(target, amount, source, combat, info, events, spell, firstStrike);
+        var dealt = Commit(target, amount, source, combat, info, events, spell, firstStrike);
+        judged?.DealWhatFollows();
+        return dealt;
     }
 
     /// <summary>
@@ -339,7 +355,7 @@ public static class DamageFunnel
             }
             if (namedObject.HasValue && info is null) continue;
             hits.Add(new Hit(i, recipient, plainCombat ? null : Cards.TrackedObject.Of(recipient as Permanent),
-                amount, info?.Source ?? source, info));
+                amount, info?.Source ?? source, info) { CantBePrevented = damage[i].CantBePrevented });
         }
 
         if (plainCombat)
@@ -429,7 +445,8 @@ public static class DamageFunnel
 
         // CR 614.9, 616. The replacement can redirect the damage or remove it.
         // Its effects on the game are staged while the players may be asked.
-        var replaced = await bus.ApplyAsync(intent with { Group = judged }, context).ConfigureAwait(false);
+        var replaced = await bus.ApplyAsync(intent with { Group = judged, CantBePrevented = hit.CantBePrevented }, context)
+            .ConfigureAwait(false);
         if (replaced is null || replaced.Amount <= 0) return null;
         var target = replaced.Target ?? hit.Recipient;
         return hit with
@@ -444,6 +461,7 @@ public static class DamageFunnel
     internal readonly record struct Hit(
         int Index, object Recipient, Cards.TrackedObject? Object, int Amount, object? Source, DamageSourceInfo? Info)
     {
+        internal bool CantBePrevented { get; init; }
         public bool CanStillBeDealt => Object?.IsGone != true && CanBeDealt(Recipient, Amount);
     }
 

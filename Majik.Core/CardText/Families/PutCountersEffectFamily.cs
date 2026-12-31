@@ -46,11 +46,12 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 
     /// <summary>The counter's printed name, or null for a kind a target is not given.</summary>
     internal static string? NameOf(CounterType counter) =>
-        CounterWords.Of(counter) is { Kind: CounterWordKind.Size or CounterWordKind.Keyword } row ? row.Word : null;
+        CounterWords.Of(counter) is { } row
+            && (row.Kind is CounterWordKind.Size or CounterWordKind.Keyword || counter == CounterType.Shield) ? row.Word : null;
 
     /// <summary>The counter a printed kind names, or null for a kind a target is not given.</summary>
     internal static CounterType? CounterOf(string text) =>
-        CounterWords.Of(text) is { Kind: CounterWordKind.Size or CounterWordKind.Keyword } row ? row.Counter : null;
+        CounterWords.Of(text) is { } row && NameOf(row.Counter) is not null ? row.Counter : null;
 
     /// <summary>Whether the counter is a keyword counter (CR 122.1b): the permanent has the keyword while it has one.</summary>
     internal static bool IsKeyword(CounterType counter) => CounterWords.Of(counter) is { Kind: CounterWordKind.Keyword };
@@ -60,7 +61,7 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
     // The counters the source itself is given by a named reference: +1/+1, -1/-1 and the markers.
     private static bool NamesSource(CounterType counter) =>
         counter == CounterType.PlusOnePlusOne || counter == CounterType.MinusOneMinusOne || counter == CounterType.Loyalty
-        || CounterWords.Of(counter) is { Kind: CounterWordKind.Marker };
+        || counter == CounterType.Shield || CounterWords.Of(counter) is { Kind: CounterWordKind.Marker };
 
     /// <summary>The article for one (<see cref="CounterWords.Article"/>), the word for two to five; null outside them.</summary>
     internal static string? Number(int count, string kind) =>

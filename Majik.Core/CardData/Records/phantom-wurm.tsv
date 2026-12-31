@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phantom Wurm	hash	d53ccf407095b958	
+Phantom Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Wurm Spirit 2/0
+Phantom Wurm	1	family:own-entry-counters(;;;;four;+1/+1;it;)	This creature enters with four +1/+1 counters on it.
+Phantom Wurm	2	family:counter-damage-prevention(If damage would be dealt to this creature%2C prevent that damage. Remove a +1/+1 counter from this creature.)	If damage would be dealt to this creature, prevent that damage. Remove a +1/+1 counter from this creature.

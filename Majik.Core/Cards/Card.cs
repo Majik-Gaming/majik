@@ -869,6 +869,8 @@ public partial class Card : ICard
             // CR 400.7, 611.3c. A committed entry records this incarnation before characteristic reads or observers.
             if (recordsBattlefieldEntry)
                 (Controller ?? Owner)?.Game?.Services.TurnState.RecordPermanentEnteredBattlefield(entering);
+            if (entering.ExistingPermanentState?.Counters.Count(Counters.CounterType.Shield) > 0)
+                Effects.ShieldCounter.Sync(entering, present: true);
             if (entersFlipped) entering.LiveState.IsFlipped = true;
             entering.ClearMarkedDamage();
             // Put there outside a zone-service move (a board built by

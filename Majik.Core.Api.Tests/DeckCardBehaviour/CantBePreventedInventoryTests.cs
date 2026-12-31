@@ -19,9 +19,15 @@ public sealed class CantBePreventedInventoryTests
     /// <summary>Cards that register the suppression.</summary>
     private static readonly HashSet<string> Wired = new(StringComparer.Ordinal)
     {
+        "Call In a Professional", // turn-wide and its own damage (DamageHInAGameTests)
+        "Flaring Pain",     // turn-wide and flashback (DamageHInAGameTests)
         "Skullcrack",        // this turn (CantBePreventedInAGameTests)
         "Wild Slash",        // this turn, with ferocious (CantBePreventedInAGameTests)
+        "Excruciator",      // this source (DamageHInAGameTests)
+        "Frenzied Baloth",  // all combat damage (DamageHInAGameTests)
         "Sunspine Lynx",     // static, while on the battlefield (CantBePreventedInAGameTests)
+        "Combust",          // the individual hit (DamageHInAGameTests)
+        "Pinpoint Avalanche", // the individual hit (DamageHInAGameTests)
         "Bonecrusher Giant", // Stomp: this turn
     };
 

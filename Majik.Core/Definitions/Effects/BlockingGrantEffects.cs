@@ -135,6 +135,7 @@ public abstract partial record EffectDef
     // CR 122.1a, 122.1b: a +1/+1 or -1/-1 counter, or a keyword counter for a keyword worth having.
     private static RecipientChange? CounterChange(Affected who, CounterType counter)
     {
+        if (counter == CounterType.Shield) return new(who, true, false, AddsShield: true);
         if (counter == CounterType.MinusOneMinusOne) return new(who, false, false);
         // CR 122.1d: a stun counter keeps the chosen permanent tapped.
         if (counter == CounterType.Stun && who is Affected.Target) return new(who, false, false);

@@ -42,7 +42,12 @@ public sealed class PermanentState
     // memoization cache whenever the bag changes.
     private void BelongsTo(Permanent? owner)
     {
-        Counters.InvalidateCharacteristics = kind => owner?.ActiveEffects?.CountersChanged(kind);
+        Counters.InvalidateCharacteristics = kind =>
+        {
+            owner?.ActiveEffects?.CountersChanged(kind);
+            if (owner is not null && (kind is null || kind == CounterType.Shield))
+                Effects.ShieldCounter.Sync(owner, Counters.Count(CounterType.Shield) > 0);
+        };
         // CR 613.7c — its counters are stamped by its game's authority.
         Counters.Stamps = () => Majik.Core.Game.TimestampAuthority.For(owner);
     }

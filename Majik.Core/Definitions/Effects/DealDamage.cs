@@ -30,12 +30,16 @@ public abstract partial record EffectDef
     /// </summary>
     public sealed record DealDamage : EffectDef
     {
+        /// <summary>CR 615.12. This instruction's damage cannot be prevented.</summary>
+        public bool CantBePrevented { get; init; }
+
         internal override int? JoinedTargetSlot => Dealer is null && Recipient is Affected.Target target ? target.Slot : null;
 
         internal override EffectDef? AtJoinedTarget(int slot) => !Amount.ReadsTargetSlot && Dealer is null && Recipient is Affected.Target target
             ? new DealDamage(target with { Slot = slot }, Amount)
             {
                 Players = Players, PrintedSource = PrintedSource, TrampleExcessToController = TrampleExcessToController,
+                CantBePrevented = CantBePrevented,
             } : null;
 
         internal override string? CastInstructionOnStack(IReadOnlyList<TargetSpec> targets) =>
@@ -143,7 +147,7 @@ public abstract partial record EffectDef
         // Damage to players is not a change to the group alone, so the bot is not told one that could look one-sided.
         public override RecipientChange? DescribeRecipientChange() => !TrampleExcessToController
             && Players == DamagedPlayers.None && Recipient is { } who
-            ? new(who, false, false, (Amount as QuantityDef.Fixed)?.Value)
+            ? new(who, false, false, (Amount as QuantityDef.Fixed)?.Value, CantBePrevented: CantBePrevented)
             : null;
 
         // CR 120.8: X = 0 deals no damage, whatever the recipient.
@@ -194,6 +198,7 @@ public abstract partial record EffectDef
             var members = new List<string>(2);
             if (Recipient is not null && Players != DamagedPlayers.None) members.Add($"Players = DamagedPlayers.{Players}");
             if (PrintedSource is { } self) members.Add($"PrintedSource = {writer.Self(self)}");
+            if (CantBePrevented) members.Add("CantBePrevented = true");
             var init = members.Count == 0 ? "" : $" {{ {string.Join(", ", members)} }}";
             return $"new EffectDef.DealDamage({who}, {amount}){init}";
         }
@@ -267,13 +272,13 @@ public abstract partial record EffectDef
                         if (toCreature < amount) damage.Add(new(controller, amount - toCreature, source, dealer.Object));
                     }
                     else
-                        damage.Add(new(recipient, amount, dealer.Card, dealer.Object));
+                        damage.Add(new(recipient, amount, dealer.Card, dealer.Object) { CantBePrevented = CantBePrevented });
                 }
             }
             // CR 109.5, 508.5: one named player, who is dealt nothing once they have left the game (CR 800.4a).
             if (Players is DamagedPlayers.You or DamagedPlayers.DefendingPlayer
                 && (Players == DamagedPlayers.You ? context.Controller : context.Resolution.DefendingPlayer) is { HasLost: false } named)
-                damage.Add(new(named, amount, dealer.Card, dealer.Object));
+                damage.Add(new(named, amount, dealer.Card, dealer.Object) { CantBePrevented = CantBePrevented });
             var excludedPlayer = context.Resolution.TriggeringPlayer;
             if (Players is DamagedPlayers.Each or DamagedPlayers.Opponents or DamagedPlayers.OpponentsExceptTriggeringPlayer
                 && (Players != DamagedPlayers.OpponentsExceptTriggeringPlayer || excludedPlayer is not null))
@@ -286,7 +291,7 @@ public abstract partial record EffectDef
                 {
                     if (Players == DamagedPlayers.OpponentsExceptTriggeringPlayer
                         && player.Id == excludedPlayer?.Id) continue;
-                    damage.Add(new(player, amount, dealer.Card, dealer.Object));
+                    damage.Add(new(player, amount, dealer.Card, dealer.Object) { CantBePrevented = CantBePrevented });
                 }
             }
         }
