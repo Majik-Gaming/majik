@@ -14,7 +14,8 @@ internal readonly record struct DamageSourceCharacteristics(
     ImmutableHashSet<CardSubtype> Subtypes,
     ImmutableHashSet<CardSupertype> Supertypes,
     ImmutableHashSet<ManaColor> Colors,
-    int ManaValue, bool Attacking = false, bool Blocked = false, bool Flying = false, bool Trample = false);
+    int ManaValue, bool Attacking = false, bool Blocked = false, bool Flying = false, bool Trample = false,
+    bool FirstStrike = false, bool Enchanted = false);
 
 /// <summary>
 /// #3991 — CR 120.1 / 609.7: the source of damage dealt while a spell or
