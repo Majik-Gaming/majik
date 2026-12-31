@@ -12,7 +12,7 @@ internal sealed class DungeonCompletedRow : WatchedTriggerEventRow<TriggerDef.Du
 
     internal override EffectDef? ReadSourceInstruction(string words) => ReturnFromGraveyardRow.ReadSource(words);
 
-    // CR 113.6b: an instruction that moves its source out of a specified zone functions there.
+    // CR 113.6m: an instruction that moves its source out of a specified zone functions there.
     internal override ZoneType ZoneFor(EffectDef effect) =>
         effect is EffectDef.ReturnFromGraveyard { Who: Affected.GraveyardSource, To: ReturnTo.Hand }
             ? ZoneType.Graveyard : ZoneType.Battlefield;
@@ -27,7 +27,7 @@ public sealed class DungeonCompletedTriggerFamily : INodeFamily<TriggerDef.Dunge
     public string Id => "trigger.dungeon-completed";
     public NodeKind Kind => NodeKind.Trigger;
     public Type NodeType => typeof(TriggerDef.DungeonCompleted);
-    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 309.7", "CR 603.2", "CR 113.6b");
+    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 309.7", "CR 603.2", "CR 113.6m");
     public TriggerDef.DungeonCompleted? Read(Phrase phrase, IGrammar grammar) => phrase.Text == Head ? new() : null;
     public string Render(TriggerDef.DungeonCompleted node, IRenderer renderer) => Head;
 }
