@@ -25,6 +25,24 @@ public abstract partial record EffectDef
         internal override EffectDef? AtJoinedTarget(int slot) =>
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
 
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth)
+        {
+            if (Who is Affected.TriggeringPlayer && Counter == CounterType.Poison && worth.NamedPlayer is { } player)
+            {
+                if (player.Replacements?.Prohibits(new PlayerCounterAddIntent(player, CounterType.Poison, Count)
+                    { PutBy = worth.Controller, ByEffect = true }) == true) return 0;
+                var value = player.PoisonCounters + Count >= Players.Player.LethalPoisonCounters ? SacrificeGain.Win : Count * 2;
+                return CardData.ContextOpponents.AreOpposed(worth.Actor, player) ? value : -value;
+            }
+            if (Who is Affected.ThisObject && Counter == CounterType.PlusOnePlusOne)
+                return worth.ForController(Count * CreatureSacrificeActivationPolicy.CounterBonus);
+            return Who is Affected.TriggeringPermanent && Counter == CounterType.PlusOnePlusOne
+                && worth.AttackerController is { } recipient
+                ? Count * CreatureSacrificeActivationPolicy.CounterBonus
+                    * (CardData.ContextOpponents.AreOpposed(worth.Actor, recipient) ? -1 : 1)
+                : 0;
+        }
+
         internal override int? ChangedTargetSlot => Who is Affected.Target target ? target.Slot : null;
 
         internal override Affected? PermanentForFollowingStep() => IsSupport ? null : Who;

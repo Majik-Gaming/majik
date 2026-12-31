@@ -592,6 +592,13 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         node is { EachPlayer: true, Count: QuantityDef.Fixed { Value: 1 or 2 }, Colors.Count: 1, Subtypes.Count: 1,
             Keywords: [], Abilities.Count: 0, ExtraTypes.Count: 0 } && IsOrdinary(node) && HasWritableCharacteristics(node);
 
+    internal static bool IsOptionalControllerBatch(EffectDef.CreateCreatureTokens token) =>
+        token is { Count: QuantityDef.Fixed { Value: 1 }, EachPlayer: false, ExtraTypes.Count: 0,
+            NumberedKeyword: null, Abilities.Count: 0, Keywords.Count: 0, Attachment: null }
+        && IsOrdinary(token) && CanWrite(token);
+
+    internal const string ControllerMayCreate = "its controller may create ";
+
     public string Render(EffectDef.CreateCreatureTokens node, IRenderer renderer)
     {
         var deathCount = IsDeathCount(node.Count);
@@ -633,7 +640,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         if (node.CannotBlock)
             ability = xCount && node.Count is not QuantityDef.X
                 ? $" {(keywords.Length == 0 ? "with" : "and")} \"{BlockingQuote}\"" : CannotBlock;
-        var create = node.OpponentWording switch
+        var create = node.MayByTriggeringController ? ControllerMayCreate : node.OpponentWording switch
         {
             OpponentTokenWording.BeforeCreation => ForEachOpponentPrefix + "create ",
             OpponentTokenWording.BeforeYouCreate => ForEachOpponentPrefix + "you create ",

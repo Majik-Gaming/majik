@@ -70,7 +70,8 @@ public sealed partial class AttackedPlayerRewardsInAGameTests
         && face.Abilities.OfType<EnchantCreatureFamily.EnchantCreatureDef>()
             .Any(enchant => enchant.Allowed is EnchantCreatureFamily.Host.Player or EnchantCreatureFamily.Host.Opponent)
         && face.Abilities.OfType<TriggeredAbilityDef>().Any(trigger => trigger.Effect is EffectDef.AttackedPlayerRewards
-            || trigger.When is TriggerDef.ObjectAttacks { Against: TriggerDef.AttackedSide.EnchantedPlayer });
+            || trigger.When is TriggerDef.ObjectAttacks { Against: TriggerDef.AttackedSide.EnchantedPlayer }
+                or TriggerDef.ObjectHitsAPlayer { Recipient: CombatHitRecipient.EnchantedPlayer });
 
     internal static async Task PlayEnchantLine(string card)
     {

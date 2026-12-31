@@ -77,7 +77,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [
         "Backup Agent", Beetle, Moogle, "Cold-Blooded Crew", "Dauntless Survivor", "Guardian Gladewalker", Bully,
         "Dueling Coach", "Duskshell Crawler", "Ironpaw Aspirant", "Ironshell Beetle", "Jeong Jeong's Deserters", "Satyr Grovedancer", "Supply-Line Cranes",
-        "Tenured Inkcaster", "Timberland Guide", "Vinelasher Adept", "Dominion Supervisor",
+        "SP//dr, Piloted by Peni", "Tenured Inkcaster", "Timberland Guide", "Vinelasher Adept", "Dominion Supervisor",
     ];
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
@@ -86,7 +86,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     internal static readonly string[] Refused =
     [
         "Caldaia Strongarm", "Drix Fatemaker",
-        "Duskwatch Hunter", "Kinsbaile Courier", "Obsessive Skinner", "Sage of the Fang", "SP//dr, Piloted by Peni",
+        "Duskwatch Hunter", "Kinsbaile Courier", "Obsessive Skinner", "Sage of the Fang",
         "Urdnan, Dromoka Warrior",
     ];
 
@@ -118,14 +118,14 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     private static readonly string[] ExpectedTriggers =
     [
         "Avenging Huntbonder", "Bile-Vial Boggart", "Goblin Assault Team", "Guul Draz Mucklord", "Haazda Vigilante", "Hunting Moa",
-        "Jet, Freedom Fighter", "Lawless Broker", "Picard, Steadfast Captain", "Reputable Merchant", "Seven-Tail Mentor", "Sparring Construct",
+        "Haliya, Ascendant Cadet", "Jet, Freedom Fighter", "Lawless Broker", "Picard, Steadfast Captain", "Reputable Merchant", "Seven-Tail Mentor", "Sparring Construct",
         "Spinal Centipede", "Spitting Dilophosaurus", "Steadfast Sentry", "Venerable Knight",
     ];
 
     // Each card has another printed line no family reads yet.
     private static readonly string[] RefusedTriggers =
     [
-        "Anafenza, the Foremost", "Bifur, Melodic Rider", "Casey Jones, Back Alley Brute", "Haliya, Ascendant Cadet",
+        "Anafenza, the Foremost", "Bifur, Melodic Rider", "Casey Jones, Back Alley Brute",
     ];
 
     private static readonly PutCountersOnTargetFamily Reader = new();

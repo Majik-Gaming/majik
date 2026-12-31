@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thorin, Company's Leader	hash	8bf45b909bb50bf6	
+Thorin, Company's Leader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Legendary Creature — Dwarf Warrior 4/5
+Thorin, Company's Leader	1	family:triggered(watched-event;Whenever a Dwarf you control deals combat damage to a player or battle^ create two Treasure tokens.)	Whenever a Dwarf you control deals combat damage to a player or battle, create two Treasure tokens.
+Thorin, Company's Leader	2	family:pump-activation(group;{10}: Creatures you control gain double strike until end of turn.)	{10}: Creatures you control gain double strike until end of turn.

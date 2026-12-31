@@ -13,6 +13,7 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
     private const string Both = "you and that player each draw that many cards";
     private const string ItsController = "its controller ";
     private const string CreatureController = "that creature's controller ";
+    private const string ControllerMayDraw = "its controller may draw ";
 
     internal override string Id => "players-draw";
     private static readonly OpponentDrawsSpellRow OpponentDraw = new();
@@ -32,7 +33,7 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.PlayersDraw { Who: not Drawers.TriggeringPlayer };
 
-    internal override bool Matches(EffectDef effect) => MatchesJoined(effect) || IsPaired(effect) || IsEventDraw(effect) || effect is EffectDef.PlayersDraw
+    internal override bool Matches(EffectDef effect) => IsOptionalControllerDraw(effect) || MatchesJoined(effect) || IsPaired(effect) || IsEventDraw(effect) || effect is EffectDef.PlayersDraw
     {
         Who: Drawers.Each each, Count: QuantityDef.Fixed { Value: var cards }, CountedByDrawer: false, Additional: false,
     } && (each.Group == DamagedPlayers.Each ? cards is 1 or 2 : cards == 1)
@@ -44,12 +45,19 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
         CountedByDrawer: false, Additional: false,
     } && QuantityDef.TriggeringEventAmount.IsCombatDamage(count);
 
-    internal override TriggerOffer Needs(EffectDef effect) =>
-        effect is EffectDef.PlayersDraw { Who: Drawers.ObjectController } ? TriggerOffer.ObjectController
+    private static bool IsOptionalControllerDraw(EffectDef effect) => effect is EffectDef.PlayersDraw
+    {
+        Who: Drawers.ObjectController { SaysThatCreature: false }, Count: QuantityDef.Fixed { Value: > 0 },
+        CountedByDrawer: false, Additional: false, MayDraw: true,
+    };
+
+    internal override TriggerOffer Needs(EffectDef effect) => IsOptionalControllerDraw(effect) ? TriggerOffer.BattlefieldCreature
+        : effect is EffectDef.PlayersDraw { Who: Drawers.ObjectController } ? TriggerOffer.ObjectController
             : IsEventDraw(effect) ? TriggerOffer.Player | effect.EventAmountNeeds : TriggerOffer.None;
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        effect is not EffectDef.PlayersDraw { Who: Drawers.ObjectController }
+        IsOptionalControllerDraw(effect) ? trigger is TriggerDef.ObjectHitsAPlayer
+        : effect is not EffectDef.PlayersDraw { Who: Drawers.ObjectController }
         || trigger is TriggerDef.ObjectLeaves { OneOrMore: false, OrSelf: false } leaves
             && TriggerDef.ObjectLeaves.OnlyType(leaves.What, Cards.Types.CardType.Creature);
 
@@ -63,6 +71,9 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         var text = phrase.Text;
+        if (text.StartsWith(ControllerMayDraw, StringComparison.Ordinal) && phrase.Referent == Referent.TriggeringPermanent
+            && DrawnCards.Read(text.AsSpan(ControllerMayDraw.Length)) is QuantityDef.Fixed { Value: > 0 } optionalCount)
+            return new EffectDef.PlayersDraw(new Drawers.ObjectController(), optionalCount, MayDraw: true);
         if (text == Both && QuantityDef.TriggeringEventAmount.DamageOf(phrase.EventAmount) is { } count
             && QuantityDef.TriggeringEventAmount.IsCombatDamage(count))
             return new EffectDef.PlayersDraw(new Drawers.YouAnd(new Drawers.TriggeringPlayer()), count);
@@ -92,6 +103,7 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
         var draw = (EffectDef.PlayersDraw)effect;
+        if (IsOptionalControllerDraw(draw)) return ControllerMayDraw + DrawnCards.Words(draw.Count);
         if (IsEventDraw(draw)) return Both;
         if (draw.Who is Drawers.Target) return OpponentDrawsSpellRow.Print(draw.Count);
         if (draw.Who is Drawers.YouAnd) return PairedDrawPhrase.Render(draw, slot: 0);

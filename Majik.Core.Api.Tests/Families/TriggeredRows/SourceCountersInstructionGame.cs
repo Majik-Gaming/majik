@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -40,21 +41,26 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
-        if (!words.StartsWith("put that many ", StringComparison.Ordinal)) return Watch(game, you, source, words);
+        var counted = words.StartsWith("put that many ", StringComparison.Ordinal);
+        var dealerCounters = at is WatchedCombatDamageEventGame && (words.EndsWith(" on it", StringComparison.Ordinal)
+            || words.EndsWith(" on that creature", StringComparison.Ordinal));
+        if (!counted && !dealerCounters) return Watch(game, you, source, words);
         var firings = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
             .OfType<Majik.Core.Abilities.TriggeredAbility>().Where(firing => firing.Source == source).ToArray();
+        var counter = CounterWords.Of(words.Split(' ')[counted ? 3 : 2])?.Counter ?? CounterType.PlusOnePlusOne;
         var changes = firings.Select(firing => (Who: firing.TriggeringObject?.Card is Permanent dealer
                 && head != DamageReceivedSelfEventGame.Head
                 && (words.EndsWith(" on it", StringComparison.Ordinal) || words.EndsWith(" on that creature", StringComparison.Ordinal))
-                ? dealer : source, Count: firing.TriggeringAmount ?? 0))
+                ? dealer : source, Count: counted ? firing.TriggeringAmount ?? 0 : Number(words)))
             .GroupBy(change => change.Who)
-            .Select(group => (Who: group.Key, Before: group.Key.Counters.Count(CounterType.PlusOnePlusOne),
+            .Select(group => (Who: group.Key, Before: group.Key.Counters.Count(counter),
                 Amount: group.Sum(change => change.Count))).ToArray();
         return times =>
         {
+            if (dealerCounters || at is WatchedCombatDamageEventGame) Assert.Equal(times, firings.Length);
             foreach (var (recipient, before, amount) in changes)
                 Assert.Equal(before + (times > 0 && recipient.IsPresentOnBattlefield ? amount * TokenAndCounterMultiplier(you) : 0),
-                    recipient.Counters.Count(CounterType.PlusOnePlusOne));
+                    recipient.Counters.Count(counter));
         };
     }
 

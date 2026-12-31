@@ -452,8 +452,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (ProductLine(printed) is { } product)
         {
             var fixture = product.Head is SelfBecomesTargetEventGame.Enchanted or SelfBecomesTargetEventGame.EnchantedSpell
+                || product.Head.StartsWith("Whenever enchanted creature deals ", StringComparison.Ordinal)
+                || product.Head == WatchedCombatDamageEventGame.EnchantedPlayer
                 ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
-                    .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+                    .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(
+                        product.Head == WatchedCombatDamageEventGame.EnchantedPlayer
+                            ? EnchantCreatureFamily.Host.Player : EnchantCreatureFamily.Host.Creature))
+                : product.Head.StartsWith("Whenever equipped creature deals ", StringComparison.Ordinal)
+                    ? CardDefinition.Artifact("Fixture Source", "").WithSubtype(CardSubtype.Equipment)
                 : printed.Self == "this land" ? CardDefinition.Land("Fixture Source")
                     : product.ControlCondition == YouControlConditionGame.ExactlyOneCreature
                         ? CardDefinition.Enchantment("Fixture Source", "")
@@ -574,12 +580,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private sealed record ProductReading(TriggerEventGame Event, TriggerInstructionGame Instruction,
         string Head, string Words, bool Tapped, bool Limited, string? ControlCondition, string? DamageCondition);
 
-    internal static async Task<bool?> AskedWithSelfDamage(CardEntity card, string line)
+    internal static async Task<bool?> AskedAfterDamage(CardEntity card, string line)
     {
-        if (!line.Contains(" is dealt damage, you may ", StringComparison.Ordinal)
+        if ((!line.Contains(" is dealt damage, you may ", StringComparison.Ordinal)
+               && !line.Contains(" deals ", StringComparison.Ordinal))
             || NamedCardFactory.DeclaredDefinitionOf(card.Name) is null
             || new TriggeredLineFamily().Read(card, line) is not { } reading
-            || ProductLine(reading) is not { Event: DamageReceivedSelfEventGame } product)
+            || ProductLine(reading) is not { Event: DamageReceivedSelfEventGame or WatchedCombatDamageEventGame
+                or AttachedCombatDamageEventGame or AttachedDamageEventGame } product)
             return null;
 
         using var game = Table.New(deck: ScenarioKit.Library);
@@ -587,7 +595,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var lines = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card.Name);
         if (lines.FirstOrDefault(item => item.Reading == reading) is not { } selected) return null;
         TriggeredLineProofTests.IsolatePrintedTrigger(game, selected, lines);
-        await PlayProductLine(game, table.You, table.Put(card.Name), product);
+        var source = CreatureAuraEnchantGame.PlaceSource(game, table, card.Name);
+        await PlayProductLine(game, table.You, source, product);
         return game.Script(table.You).YesNoAsked.Count > 0;
     }
 
@@ -640,9 +649,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             && !(frame.Effect.EventAmountNeeds != TriggerOffer.None
                 && (frame.When is TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf or TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
+            && on is not (WatchedCombatDamageRow or GroupCombatDamageRow or AttachedCombatDamageRow or AttachedDamageRow)
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
                 or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd })
             && !(frame.When is TriggerDef.AttacksSelf or TriggerDef.CombatDamageSelf && frame.Effect is EffectDef.ExileTopForPlay)
+            && !(frame.When is TriggerDef.CombatDamageSelf && words.TrimEnd('.') == DestroyTargetInstructionGame.DamagedPlayersArtifact)
             && words.TrimEnd('.') != JoinedInstructionGame.InitiativeAndTreasure
             && (frame.Effect switch
             {
@@ -985,6 +996,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     {
                         var host = (Permanent)game.Place(at.Foe, "Grizzly Bears");
                         var aura = AttachedCombatRestrictionInAGameTests.PlaceAura(game, at, card, host, textRoute: false);
+                        await PlayProductLine(game, at.You, aura, product);
+                    }
+                    else if (product.Head == WatchedCombatDamageEventGame.EnchantedPlayer)
+                    {
+                        var player = InstructionGame.Opponent(game, at.You);
+                        game.Script(at.Owner).QueueChoice(_ => [player]);
+                        var aura = (Permanent)await game.EnterAsync(at.Owner, card);
+                        Assert.Same(player, aura.Enchanted);
+                        if (at.Owner != at.You) aura.ChangeController(at.You);
                         await PlayProductLine(game, at.You, aura, product);
                     }
                     else if (EmbeddedCardRepository.Shared.GetByName(card)?.TypeLine?.Contains("Aura", StringComparison.Ordinal) == true)

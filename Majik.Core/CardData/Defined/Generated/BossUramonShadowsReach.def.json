@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "BossUramonShadowsReach", "name": "Boss Uramon, Shadow's Reach",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Rogue"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Shadow"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Ninja"},
+            {"$type": "HasCardSubtype", "subtype": "Rogue"}
+          ]},
+          "IsAttackingNow", "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Deathtouch"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourCreaturesHitAPlayer", "creatures": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Ninja"},
+          {"$type": "HasCardSubtype", "subtype": "Rogue"}
+        ]}},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Rat", "Rogue"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

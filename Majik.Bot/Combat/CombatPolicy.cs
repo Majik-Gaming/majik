@@ -93,7 +93,10 @@ public sealed class CombatPolicy
             || attackers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(attackers[0]);
         var departures = defender.Game?.Services.Triggers;
         var watched = departures?.HasWatchedDepartures == true;
-        foreach (var att in attackers.OrderByDescending(c => c.CombatDamagePower()))
+        var watches = CombatHitValue.CanMatter(defender);
+        var ordered = watches ? RankWatchedAttackers(defender, attackers, lifeAttackers)
+            : attackers.OrderByDescending(static a => a.CombatDamagePower());
+        foreach (var att in ordered)
         {
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
             var legal = avail.Where(candidate => BlockLegality.CanBlock(candidate, att, null)
@@ -116,6 +119,13 @@ public sealed class CombatPolicy
             if (blocker is null && watched)
                 blocker = legal.FirstOrDefault(candidate => KillsBlocker(att, candidate)
                     && DepartureWatchValue.WorthChumping(candidate, defender));
+            if (watches && blocker is null && !CombatAbilities.HasTrample(att) && (lifeAttackers?.Contains(att) ?? true))
+            {
+                var cost = CombatHitBlockValue.Unblocked(defender, att).Points;
+                if (cost > CreatureSacrificeActivationPolicy.PointsPerCard)
+                    blocker = legal.Where(b => cost > CreatureSacrificeActivationPolicy.PointsPerCard + PermanentWorth.Points(b))
+                        .MinBy(b => PermanentWorth.Points(b));
+            }
             if (blocker == null) continue;
             blockers.Add(new BlockerDeclaration(blocker, att));
             if (remaining is null || (remaining[blocker] = remaining.GetValueOrDefault(blocker, 1) - 1) == 0)
@@ -147,6 +157,11 @@ public sealed class CombatPolicy
         return new BlockPlan(SurvivalBlocks.Complete(
             defender, lifeAttackers ?? attackers, blockers, avail, memo: null, capacity: capacity));
     }
+
+    private static IOrderedEnumerable<Permanent> RankWatchedAttackers(Player defender, IReadOnlyList<Permanent> attackers,
+        IReadOnlyList<Permanent>? lifeAttackers) => attackers.OrderByDescending(attacker =>
+            attacker.CombatDamagePower() + ((lifeAttackers?.Contains(attacker) ?? true)
+                ? CombatHitBlockValue.Unblocked(defender, attacker).Points : 0));
 
     private static Permanent? ProfitableDeathTrade(Player defender, List<Permanent> available, Permanent attacker, double attackerPayoff,
         Dictionary<Permanent, int>? incoming)

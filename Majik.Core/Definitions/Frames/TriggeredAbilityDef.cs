@@ -360,41 +360,42 @@ public abstract partial record TriggerDef : IDefinitionData
                 var you = Triggers.You(ability, builtFor);
                 if (!ReferenceEquals(e.Controller, you) || !Triggers.IsDamagedSeat(To, you, e.Damaged)) return false;
                 var bearer = ability.Source as Permanent;
-                var scope = new Effects.LiveScope(bearer, you, bearer?.ActiveEffects ?? e.Creatures[0].ActiveEffects);
-                if (!e.Creatures.Any(creature => Effects.LiveDefinition.Matches(Creatures, scope, creature))) return false;
+                var subject = new WatchedSubject(Creatures, TriggerPlayer.You, Another: false, Host: null);
+                if (!e.Creatures.Any(creature => subject.MatchesFilter(creature, bearer, you, atDeclaration: false)))
+                    return false;
                 if (ability is TriggeredAbility firing) firing.SetTriggeringPlayer(e.Damaged);
                 return true;
             });
     }
 
-    /// <summary>"Whenever a [noun] you control deals combat damage to a player" or "whenever a creature deals
-    /// combat damage to you" (CR 510.2, 603.2c). Each hit supplies its creature and, where the words introduce one,
-    /// the damaged player to its firing (CR 109.5, 608.2c).</summary>
-    public sealed record ObjectHitsAPlayer(ObjectFilter What, TriggerPlayer To = TriggerPlayer.APlayer) : TriggerDef
+    /// <summary>One firing per matching creature that deals combat damage to the named player (CR 510.2, 603.2c).
+    /// The player it hit and the creature's controller are separate roles (CR 109.5, 608.2h).</summary>
+    public sealed record ObjectHitsAPlayer(ObjectFilter What, TriggerPlayer To = TriggerPlayer.APlayer,
+        TriggerPlayer? Whose = null, bool Another = false, CombatHitRecipient Recipient = CombatHitRecipient.Player,
+        bool IncludesSource = false) : TriggerDef
     {
         public TriggerPlayer To { get; } = To is TriggerPlayer.APlayer or TriggerPlayer.AnOpponent
             || To == TriggerPlayer.You && What is ObjectFilter.HasCardType { Type: CardType.Creature }
             ? To : throw new ArgumentOutOfRangeException(nameof(To));
 
-        internal override string Words => CardText.Families.ObjectHitsAPlayerTriggerFamily.Subject(What, To)
-            + CardText.Families.ObjectHitsAPlayerTriggerFamily.DamageTo(To);
+        internal WatchedSubject Subject => new(What, Whose
+            ?? (To == TriggerPlayer.You ? TriggerPlayer.APlayer : TriggerPlayer.You), Another, null);
 
+        internal override string Words => ObjectHitsAPlayerTriggerFamily.WordsOf(this);
         internal override Referent Referent => Referent.TriggeringPermanent;
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
             new EventTriggerCondition<CombatDamageDealtEvent>((hit, ability) =>
             {
-                if (hit.Amount <= 0 || hit.TargetPlayer is not { } damaged || ability is not TriggeredAbility firing)
+                if (hit.Amount <= 0 || ability is not TriggeredAbility firing || !hit.Source.IsEffectivelyCreature())
                     return false;
                 var you = Triggers.You(ability, builtFor);
-                if (!Triggers.IsDamagedSeat(To, you, damaged)
-                    || To != TriggerPlayer.You && !ReferenceEquals(hit.Source.Controller, you)
-                    || !hit.Source.IsEffectivelyCreature()) return false;
-                var bearer = ability.Source as Permanent;
-                var scope = new Effects.LiveScope(bearer, you, bearer?.ActiveEffects ?? hit.Source.ActiveEffects);
-                if (!Effects.LiveDefinition.Matches(What, scope, hit.Source)) return false;
+                var watcher = ability.Source as Permanent;
+                if (!Recipient.Matches(To, you, watcher, hit.TargetPlayer, hit.TargetCard as Permanent)
+                    || !(IncludesSource && ReferenceEquals(watcher, hit.Source) || Subject.Matches(hit.Source, watcher, you))) return false;
                 firing.SetTriggeringObject(hit.Source);
-                if (To != TriggerPlayer.You) firing.SetTriggeringPlayer(damaged);
+                if (To != TriggerPlayer.You && Recipient.NamesPlayer() && hit.TargetPlayer is { } damaged)
+                    firing.SetTriggeringPlayer(damaged);
                 firing.SetTriggeringAmount(hit.Amount);
                 return true;
             });

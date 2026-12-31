@@ -10,7 +10,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
     internal override InstructionHost JoinedHosts => InstructionHost.Activation;
     internal override IReadOnlyList<string> JoinedWords { get; } = ["create ", "you create "];
     internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.CreateCreatureTokens
-        { Count: QuantityDef.Fixed { Value: > 0 }, Attachment: null, Abilities: [] or [QuotedAbilityDef] };
+        { Count: QuantityDef.Fixed { Value: > 0 }, MayByTriggeringController: false, Attachment: null, Abilities: [] or [QuotedAbilityDef] };
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.CreateCreatureTokens { EachPlayer: false };
 
@@ -24,6 +24,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
                 or QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringEventAmount
             || TokenBatchCount.IsVariableCreation(tokens)
             || includeDeathCount && CreatureTokenEffectFamily.IsDeathCount(tokens.Count))
+        && (!tokens.MayByTriggeringController || CreatureTokenEffectFamily.IsOptionalControllerBatch(tokens))
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
     // Only JoinedRow can supply the preceding marker placement that this count follows.
@@ -32,14 +33,15 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
     internal override bool Joins(EffectDef effect) =>
-        effect is EffectDef.CreateCreatureTokens { Fate: null, TappedAndAttacking: false, Attachment: null } tokens
+        effect is EffectDef.CreateCreatureTokens { Fate: null, TappedAndAttacking: false, Attachment: null, MayByTriggeringController: false } tokens
         && !UsesDepartedSource(tokens)
         && (TokenBatchCount.IsVariableCreation(tokens) || base.Joins(effect));
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        effect is not EffectDef.CreateCreatureTokens tokens
-        || (tokens.Creator == TokenCreator.Implicit || trigger is TriggerDef.WatchedDamage)
-            && (!UsesDepartedSource(tokens) || trigger is TriggerDef.DiesSelf && condition is null);
+        effect is not EffectDef.CreateCreatureTokens tokens || (tokens.MayByTriggeringController
+            ? trigger is TriggerDef.ObjectHitsAPlayer
+            : (tokens.Creator == TokenCreator.Implicit || trigger is TriggerDef.WatchedDamage)
+                && (!UsesDepartedSource(tokens) || trigger is TriggerDef.DiesSelf && condition is null));
 
     private static bool UsesDepartedSource(EffectDef.CreateCreatureTokens tokens) =>
         tokens.Count is QuantityDef.SourcePower or QuantityDef.SourceCounters { XWording: true };
@@ -60,6 +62,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         | (effect is EffectDef.CreateCreatureTokens { Attachment: not null } ? TriggerOffer.SourcePermanent : TriggerOffer.None)
         | (effect is EffectDef.CreateCreatureTokens { Creator: TokenCreator.ItsController }
             ? TriggerOffer.ObjectController : TriggerOffer.None)
+        | (effect is EffectDef.CreateCreatureTokens { MayByTriggeringController: true } ? TriggerOffer.BattlefieldCreature : TriggerOffer.None)
         | effect.EventAmountNeeds
         | (effect.ReadsAnnouncedX ? TriggerOffer.AnnouncedX : TriggerOffer.None)
         | (effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.OpponentsAttackedThisTurn } ? TriggerOffer.ControllerAttacks : TriggerOffer.None);
@@ -69,6 +72,16 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         : Needs(effect);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
+        phrase.Referent == Referent.TriggeringPermanent
+            && phrase.Text.StartsWith(CreatureTokenEffectFamily.ControllerMayCreate, StringComparison.Ordinal)
+            ? session.Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, phrase with
+            {
+                Text = "create " + phrase.Text[CreatureTokenEffectFamily.ControllerMayCreate.Length..],
+            }) is { } token && CreatureTokenEffectFamily.IsOptionalControllerBatch(token)
+                ? token with { MayByTriggeringController = true } : null
+            : ReadBatch(phrase, session);
+
+    private static EffectDef? ReadBatch(Phrase phrase, Grammar.Session session) =>
         (TokenBatchCount.Starts(phrase.Text)
             || CreatureTokenEffectFamily.MayCountOpponents(phrase.Text)
             || CreatureTokenEffectFamily.MayCountAttackHistory(phrase.Text)

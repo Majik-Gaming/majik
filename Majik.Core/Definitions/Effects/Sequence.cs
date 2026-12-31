@@ -296,6 +296,13 @@ public abstract partial record EffectDef
         }
 
         internal override double OpenHitReward => Steps.Sum(step => step.OpenHitReward);
+
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth)
+        {
+            var value = 0;
+            foreach (var step in Steps) value += step.AttackInstructionValue(worth);
+            return value;
+        }
         internal override bool HasInstructionValue => SequenceWorth.Supports(this);
         internal override bool TakesHostAction(Players.Agents.AttachedHostActionWorth.Action action) =>
             Steps.Any(step => step.TakesHostAction(action));

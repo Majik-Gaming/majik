@@ -747,7 +747,7 @@ public sealed class TriggeredMayInventoryTests
             var optionalObservation = await BlockChangePrintedGame.Asked(card, line)
                 ?? await GainLifeInstructionGame.Asked(card, line)
                 ?? await EventCounterGames.Asked(card, line)
-                ?? await WatchedDeathInAGameTests.AskedWithSelfDamage(card, line)
+                ?? await WatchedDeathInAGameTests.AskedAfterDamage(card, line)
                 ?? await AttachSourceInstructionGame.Asked(card, line)
                 ?? await EquipmentTokenInstructionGame.Asked(card, line);
             if (optionalObservation is { } asked)

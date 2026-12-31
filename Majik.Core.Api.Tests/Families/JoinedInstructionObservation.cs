@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Tokens;
@@ -25,6 +26,9 @@ internal sealed partial class JoinedInstructionObservation
 
     [GeneratedRegex(@"^put (a|two|three) (.+?) counters? on (.+)$")]
     private static partial Regex Counters();
+
+    [GeneratedRegex(@"^if it has (\w+) or more (\w+) counters on it, draw (a|two) cards?$")]
+    private static partial Regex CounterThreshold();
 
     [GeneratedRegex(@"^(?:you )?create (a|two|three) (Treasure|Food|Clue) tokens?$")]
     private static partial Regex ResourceToken();
@@ -54,6 +58,10 @@ internal sealed partial class JoinedInstructionObservation
     internal bool SeatChangesOnly => _parts.All(part => part.Kind is "draw" or "gain" or "lose" or "damage" or "scry" or "surveil");
     internal bool SeatChangesWithPredefinedTokens => _parts.All(part => part.Kind is "gain" or "lose" or "damage"
         || part is { Kind: "token", Token: null });
+    internal bool WatchesOrderedHitSteps => _parts.All(part => part.Kind is "draw" or "counter" or "threshold-draw"
+        or "scry" or "token" or "destroy") && _parts.All(part => part.Kind == "threshold-draw" || part.Who is "" or "you" or "~" or "this creature" or "that creature");
+    internal bool DestroysDealer => _parts.Any(part => part is { Kind: "destroy", Who: "that creature" });
+    internal bool ChecksCounterThreshold => _parts.Any(part => part.Kind == "threshold-draw");
     internal bool CreatesTokens => _parts.Any(part => part.Kind == "token");
     private bool Populates => _parts.Any(part => part.Kind == "populate");
     internal IReadOnlyList<string> Looks => _parts.Where(part => part.Kind is "scry" or "surveil")
@@ -80,6 +88,9 @@ internal sealed partial class JoinedInstructionObservation
             return new("back", Amount(back.Groups[1].Value));
         if (Damage().Match(words) is { Success: true } damage)
             return new("damage", Amount(damage.Groups[1].Value), damage.Groups[2].Value);
+        if (CounterThreshold().Match(words) is { Success: true } threshold)
+            return new("threshold-draw", Amount(threshold.Groups[3].Value),
+                threshold.Groups[1].Value, threshold.Groups[2].Value);
         if (Counters().Match(words) is { Success: true } counter)
             return new("counter", Amount(counter.Groups[1].Value), counter.Groups[3].Value, counter.Groups[2].Value);
         if (ResourceToken().Match(words) is { Success: true } token)
@@ -93,12 +104,12 @@ internal sealed partial class JoinedInstructionObservation
         if ((words.StartsWith("exile target ", StringComparison.Ordinal) || words.StartsWith("exile up to one target ", StringComparison.Ordinal))
             && words.EndsWith(" card from a graveyard", StringComparison.Ordinal))
             return new("exile", 1, Detail: words.Contains("artifact card", StringComparison.Ordinal) ? "artifact" : "card");
-        return words is "destroy target land" or "destroy target creature" ? new("destroy", 1, words[8..]) : null;
+        return words is "destroy target land" or "destroy target creature" or "destroy that creature" ? new("destroy", 1, words[8..]) : null;
     }
 
     private static int Amount(string word) => word switch
     {
-        "a" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5,
+        "a" or "one" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5,
         _ => int.Parse(word, CultureInfo.InvariantCulture),
     };
 
@@ -140,10 +151,10 @@ internal sealed partial class JoinedInstructionObservation
     }
 
     internal Action<int> WatchFirings(TestGame game, Player you, Permanent source, object? target,
-        int tokenMultiplier = 1, int counterMultiplier = 1)
+        int tokenMultiplier = 1, int counterMultiplier = 1, IReadOnlyList<Permanent>? dealers = null)
     {
         var trace = new List<Trace>();
-        var tokens = new List<Permanent>();
+        var tokens = new List<(Permanent Token, bool EntersTapped)>();
         var populate = Populates ? TokenFactory.CreateOnBattlefield(
             new TokenFactory.TokenSpec(2, 2, [CardSubtype.Bear]), you, game.Services.Zones) : null;
         var populated = new List<(KeywordActionEvent Event, bool ExiledFirst)>();
@@ -180,13 +191,17 @@ internal sealed partial class JoinedInstructionObservation
         {
             if (move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true } token)
             {
-                tokens.Add(token);
+                // CR 614.12: an opposing Thalia makes creature tokens enter tapped.
+                var entersTapped = token.IsEffectivelyCreature() && game.Players.Any(seat => seat != you
+                    && seat.Zones.Battlefield.CardsView.Any(card => card.Name == "Thalia, Heretic Cathar"));
+                tokens.Add((token, entersTapped));
                 if (!Populates || token.Name != populate?.Name) trace.Add(new("token", token.Controller, 1));
             }
             if (move.FromZone == ZoneType.Hand && move.ToZone == ZoneType.Library)
                 trace.Add(new("back", move.Card.Owner, 1));
-            if (move.Card == target && move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Graveyard)
-                trace.Add(new("destroy", target, 1));
+            if ((move.Card == target || (move.Card is Permanent moved && dealers?.Contains(moved) == true))
+                && move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Graveyard)
+                trace.Add(new("destroy", move.Card, 1));
         });
 
         // Whole graveyards go: one card in each shows it (CR 404.2, 701.13a).
@@ -198,6 +213,8 @@ internal sealed partial class JoinedInstructionObservation
         // Snapshot the hand after paying the costs, before observing the resolution.
         var hand = you.Zones.Hand.Count;
         var expected = new List<Trace>();
+        var counterBefore = source.Counters.Count(CounterType.Quest);
+        var questAdded = 0;
         foreach (var part in _parts)
         {
             switch (part.Kind)
@@ -218,14 +235,21 @@ internal sealed partial class JoinedInstructionObservation
                 case "counter":
                     var recipient = part.Who.Contains("target ", StringComparison.Ordinal) ? target as Permanent : source;
                     if (recipient is { IsPresentOnBattlefield: true })
+                    {
                         expected.Add(new("counter", recipient, part.Count * counterMultiplier, part.Detail));
+                        if (part.Detail == "quest") questAdded = part.Count * counterMultiplier;
+                    }
+                    break;
+                case "threshold-draw":
+                    expected.Add(new("threshold-draw", you, part.Count, part.Who));
                     break;
                 case "bury":
                 case "bury-one":
                 case "exile":
                     break;
                 case "destroy":
-                    if (target is not null) expected.Add(new("destroy", target, 1));
+                    if (part.Who == "that creature") expected.Add(new("destroy", null, 1));
+                    else if (target is not null) expected.Add(new("destroy", target, 1));
                     break;
                 case "token":
                     for (var i = 0; i < part.Count * tokenMultiplier; i++) expected.Add(new("token", you, 1));
@@ -238,7 +262,14 @@ internal sealed partial class JoinedInstructionObservation
 
         return firings =>
         {
-            Assert.Equal(Enumerable.Range(0, firings).SelectMany(_ => expected), trace);
+            if (DestroysDealer) Assert.Equal(firings, dealers?.Count);
+            Assert.Equal(Enumerable.Range(0, firings).SelectMany(firing => expected.SelectMany(step => step switch
+            {
+                { Kind: "destroy", Who: null } => [step with { Who = dealers![firing] }],
+                { Kind: "threshold-draw" } => counterBefore + (firing + 1) * questAdded >= Amount(step.Detail)
+                    ? Enumerable.Repeat(new Trace("draw", you, 1), step.Amount) : [],
+                _ => (IEnumerable<Trace>)[step],
+            })), trace);
             Assert.All(buried, card => Assert.Equal(firings == 0 ? ZoneType.Graveyard : ZoneType.Exile, card.Zone));
             foreach (var (action, exiledFirst) in populated)
             {
@@ -252,9 +283,9 @@ internal sealed partial class JoinedInstructionObservation
             foreach (var part in Enumerable.Range(0, firings).SelectMany(_ => _parts).Where(part => part.Kind == "token"))
                 for (var i = 0; i < part.Count * tokenMultiplier; i++)
                 {
-                    var token = tokens[next++];
+                    var (token, entersTapped) = tokens[next++];
                     Assert.Same(you, token.Owner);
-                    if (part.Token is { } creature) creature.Check(token, "joined token instruction");
+                    if (part.Token is { } creature) creature.Check(token, "joined token instruction", entersTapped);
                     else Assert.Equal(part.Detail, token.Name);
                 }
         };

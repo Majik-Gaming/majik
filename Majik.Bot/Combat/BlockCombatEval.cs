@@ -108,7 +108,7 @@ internal static class BlockCombatEval
         IReadOnlyList<Permanent> attackers,
         int defenderLife,
         ArchetypeWeights weights,
-        IReadOnlySet<Permanent>? lifeAttackers = null)
+        IReadOnlySet<Permanent>? lifeAttackers = null, Player? defender = null)
     {
         if (candidates.Count == 0)
             return BlockPlan.None;
@@ -119,12 +119,13 @@ internal static class BlockCombatEval
             || candidates.Any(plan => plan.Blockers.Count > 1
                 && plan.Blockers.Select(d => d.Blocker).Distinct().Count() < plan.Blockers.Count);
         var statics = attackers.FirstOrDefault()?.Controller is { } active ? StaticCombatPolicy.For(active) : null;
+        var watched = defender is not null && CombatHitValue.CanMatter(defender) ? defender : null;
         var best = candidates[0];
-        var bestScore = ScorePlan(best, attackers, defenderLife, weights, damageSteps, lifeAttackers, statics);
+        var bestScore = ScorePlan(best, attackers, defenderLife, weights, damageSteps, lifeAttackers, statics, watched);
 
         for (int i = 1; i < candidates.Count; i++)
         {
-            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, damageSteps, lifeAttackers, statics);
+            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, damageSteps, lifeAttackers, statics, watched);
             if (score > bestScore)
             {
                 bestScore = score;
@@ -167,18 +168,25 @@ internal static class BlockCombatEval
         ArchetypeWeights weights,
         bool damageSteps,
         IReadOnlySet<Permanent>? lifeAttackers,
-        StaticCombatPolicy? statics)
+        StaticCombatPolicy? statics, Player? defender)
     {
         var watched = allAttackers.FirstOrDefault()?.Controller?.Game?.Services.Triggers.HasWatchedDamage == true;
+        var combat = statics?.After(allAttackers, plan);
         var (through, attackersLost, blockersLost) = damageSteps || statics is not null || watched
-            ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities, combat: statics?.After(allAttackers, plan))
+            ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities, combat: combat, defendingPlayer: defender)
             : ProjectSingleBlocks(plan, allAttackers, weights.Abilities);
         if (through >= defenderLife) return double.MinValue;
         var totalAttackPower = ((damageSteps || statics is not null || watched) && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
             .Sum(a => a.CombatDamagePower());
+        var (hitPoints, poison, own) = defender is null ? default
+            : CombatSearch.WatchedBlockCost(defender, allAttackers, plan, lifeAttackers, combat);
+        // Toxic and infect give their counters with the same hits (CR 702.90b, 702.164c).
+        if (defender is not null && poison > 0 && defender.PoisonCounters + poison + own >= Player.LethalPoisonCounters)
+            return double.MinValue;
         var threatScale = Math.Clamp((double)totalAttackPower / defenderLife, 0, 5);
         return weights.LifeDelta * (totalAttackPower - through) * threatScale
-             + weights.BoardPower * (attackersLost - blockersLost);
+             + weights.BoardPower * (attackersLost - blockersLost)
+             - hitPoints / (double)CreatureSacrificeActivationPolicy.PointsPerCard;
     }
 
     private static (int Through, double AttackersLost, double BlockersLost) ProjectSingleBlocks(
@@ -236,7 +244,7 @@ internal static class BlockCombatEval
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null,
         StaticCombatPolicy.Projection? combat = null, Player? defendingPlayer = null,
         Action<Permanent, object, int>? recordDamage = null,
-        Action<WatchedDamageValue.Cost>? recordWatchedCost = null)
+        Action<WatchedDamageValue.Cost>? recordWatchedCost = null, bool includeSpendable = false)
     {
         var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
         HashSet<Permanent>? departed = null;
@@ -245,8 +253,8 @@ internal static class BlockCombatEval
         var blockTriggers = plan.Blockers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(plan.Blockers[0].Attacker);
         // A caller that records each hit prices what arrives: a doubled hit counts there as well.
         var everyReplacement = blockTriggers || recordDamage is not null;
-        var standing = projection is null && (StandingDamageForecast.Active(active) || everyReplacement || watched)
-            ? StandingDamageForecast.Preview(active, card => card is Permanent p && departed?.Contains(p) == true, everyReplacement || watched, includeSpendable: watched) : null;
+        var standing = projection is null && (StandingDamageForecast.Active(active) || everyReplacement || watched || includeSpendable)
+            ? StandingDamageForecast.Preview(active, card => card is Permanent p && departed?.Contains(p) == true, everyReplacement || watched, includeSpendable: watched || includeSpendable) : null;
         var forecastsDealt = projection is not null || standing is not null;
         var attackersByBlocker = plan.Blockers.ToLookup(d => d.Blocker, d => d.Attacker);
         var blockers = attackersByBlocker.Select(g => g.Key).ToArray();

@@ -14,13 +14,21 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
     internal override string Id => "players-draw";
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        words == EventPair ? at.NoCombatDamageAmount(head) ?? at.NoNamedPlayer(head) : at is PlayerDrawsEventGame
+        words == Optional ? at is WatchedCombatDamageEventGame ? null : "CR 603.5: the chooser is the dealer's controller."
+        : words == EventPair ? at.NoCombatDamageAmount(head) ?? at.NoNamedPlayer(head) : at is PlayerDrawsEventGame
             ? PlayerDrawsEventGame.DrawAgain(head, drawsForOtherPlayers: true)
             : null;
 
     internal override IReadOnlyList<string> Words =>
         ["each player draws a card", "each player draws two cards", "each opponent draws a card",
-            "target opponent draws a card", Paired, EventPair];
+            "target opponent draws a card", Paired, EventPair, Optional];
+
+    internal const string Optional = "its controller may draw a card";
+
+    internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
+        words != Optional ? base.HeadsFor(at, words)
+        : at is WatchedCombatDamageEventGame
+            ? [WatchedCombatDamageEventGame.AnyCreature, WatchedCombatDamageEventGame.AnySliver] : [];
 
     private const string Paired = "you and target opponent each draw a card";
     private const string EventPair = "you and that player each draw that many cards";
@@ -30,6 +38,8 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         _heads[game] = head;
+        if (words == Optional)
+            for (var i = 0; i < 2; i++) game.Script(you).QueueYesNo(true);
         if (!HasTarget(words)) return;
         for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([Opponents(game, you)[0]]);
     }
@@ -62,7 +72,7 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
             }
             foreach (var (seat, hand) in before)
             {
-                var draws = eventPair ? seat == you || seat == eventPlayer : everyone || (target is null ? seat != you : seat == target || words == Paired && seat == you);
+                var draws = words == Optional ? seat == you : eventPair ? seat == you || seat == eventPlayer : everyone || (target is null ? seat != you : seat == target || words == Paired && seat == you);
                 var expected = hand + (draws ? (eventPair && times > 0 ? 1 : times) * (1 + more) * cards : 0);
                 var actual = seat.Zones.Hand.GetCards().Count();
                 if (expected != actual) Assert.Fail($"{source.Name}, {words}: expected {expected} cards in {seat.Name}'s hand, found {actual}.");
