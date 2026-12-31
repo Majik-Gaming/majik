@@ -20,7 +20,6 @@ internal sealed partial class FixedCreatureTokenDepartureCase : DepartureCase.Li
         if (!DepartureText.NamesSelf(face, source) || plural != match.Groups["plural"].Success)
             return null;
         if (match.Groups["event"].Value == "dies") return DepartureFirings.Dies;
-        // The Aura wording has its own proof; older creature leave triggers have their own departure cases.
-        return source == "this Aura" ? new(1, 1, 1) : null;
+        return new(1, 1, 1);
     }
 }

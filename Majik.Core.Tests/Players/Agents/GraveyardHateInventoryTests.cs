@@ -49,6 +49,7 @@ public sealed class GraveyardHateInventoryTests
         ["Relic of Progenitus"] = 2, // one card or every graveyard
         ["Remorseful Cleric"] = 1,
         ["Scavenger Grounds"] = 1,
+        ["Scrabbling Claws"] = 2, // a player chooses a card, or exile the targeted card and draw
         ["Selesnya Eulogist"] = 1,
         ["Sentinel Totem"] = 1,
         ["Sewerdreg"] = 1, // sacrificed from the battlefield

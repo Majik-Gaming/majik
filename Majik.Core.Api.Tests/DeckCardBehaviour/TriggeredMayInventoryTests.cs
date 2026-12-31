@@ -253,6 +253,20 @@ public sealed class TriggeredMayInventoryTests
             && line.IndexOf(optionalSearch, StringComparison.Ordinal) is >= 0 and var search
             && IsEntrySearchChoice(line[(search + optionalSearch.Length)..]))
             return Drive.Cast;
+        if (comma >= 0)
+        {
+            var eventText = line[..comma];
+            var instruction = line[(comma + 2)..];
+            if (eventText is "Whenever enchanted creature deals damage to an opponent"
+                or "Whenever enchanted creature deals combat damage to an opponent"
+                or "Whenever enchanted creature deals combat damage to a player"
+                && instruction is "you may draw a card."
+                    or "you may return target creature card from your graveyard to your hand.")
+                return Drive.EnchantedHit;
+            if (eventText == AttachedCombatDamageEventGame.Equipped
+                && instruction is "you may draw a card." or "you may draw a card. If you do, discard a card.")
+                return Drive.EquippedHit;
+        }
         const string enchantedChoice = "Whenever enchanted creature deals combat damage to a player, you may ";
         if (line.StartsWith(enchantedChoice, StringComparison.Ordinal)
             && QualifiedLibrarySearchObserver.Reads(line[enchantedChoice.Length..])) return Drive.EnchantedHit;
@@ -525,6 +539,9 @@ public sealed class TriggeredMayInventoryTests
                 t.BobAttacks.Add((flyer.InstanceId, () => t.Alice.Id));
                 break;
             case Drive.EnchantedHit:
+                ((Permanent)bears).ClearSummoningSickness();
+                if (oracle.Contains("return target creature card from your graveyard", StringComparison.Ordinal))
+                    t.PreferTargets.Add(t.In(t.Alice, ZoneType.Graveyard, "Grizzly Bears").InstanceId);
                 using (t.Facade.Game.EnterScope()) ((Permanent)card).AttachTo((Permanent)bears);
                 t.Attack.Add(bears.InstanceId);
                 break;

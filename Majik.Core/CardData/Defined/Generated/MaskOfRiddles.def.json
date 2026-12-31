@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MaskOfRiddles", "name": "Mask of Riddles",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{B}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Fear"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttachedCreatureHitsAPlayer", "attachment": "Equipped"},
+        "effect": {"$type": "Draw", "count": 1},
+        "optional": true
+      },
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

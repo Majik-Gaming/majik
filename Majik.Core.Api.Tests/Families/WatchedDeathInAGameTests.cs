@@ -1046,14 +1046,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     continue;
                 }
                 // CR 303.4f: a copied Aura needs a legal host before Put can create it.
+                var enchant = AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText);
                 if (TriggeredLineGames.NamesAHost(words.Trigger)
                     || words.Trigger is AttachedAttackEventGame.Enchanted or AttachedCombatDamageEventGame.Enchanted
                         or AttachedDamageEventGame.Enchanted or AttachedDamageEventGame.AnOpponent
                     || at.Variant == Variant.Copy && !words.EntersItself
-                    && AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText) is "creature" or "artifact or creature")
+                    && enchant is "creature" or "artifact or creature")
                     game.Place(at.You, "Grizzly Bears");
                 if (at.Variant == Variant.Copy && !words.EntersItself
-                    && AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText) == "artifact")
+                    && enchant == "artifact")
                     game.Place(at.You, "Prophetic Prism");
                 if (!IsDeparture(lines[i].Reading))
                 {
@@ -1080,9 +1081,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     }
                     else
                     {
+                        var triggerSource = words.EntersItself ? null
+                            : enchant == "creature an opponent controls" ? TriggeredLineProofTests.Entry(game, at, card)
+                            : at.Put(card);
                         await TriggeredLineGames.Play(game, at.You, at.Foe, words,
-                            words.EntersItself ? () => TriggeredLineProofTests.Entry(game, at, card) : null,
-                            words.EntersItself ? null : at.Put(card));
+                            words.EntersItself ? () => TriggeredLineProofTests.Entry(game, at, card) : null, triggerSource);
                         if (at.Variant == Variant.Plain && words is { Returns: true, Subject: "land you control",
                             Trigger: "At the beginning of your end step" })
                             await EndStepWithoutALand(card);

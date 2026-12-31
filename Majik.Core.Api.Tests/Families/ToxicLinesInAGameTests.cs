@@ -166,8 +166,7 @@ public sealed partial class ToxicLinesInAGameTests
     [InlineData(3)]
     public void CompleteCardsPassThePlayerDeckGate(int seats)
     {
-        // Blightbelly Rat's toxic is proved here; its dies trigger is not built (#5391).
-        var admitted = NamedCards.Select(a => a.Card).Where(card => card != "Blightbelly Rat").ToArray();
+        var admitted = NamedCards.Select(a => a.Card).ToArray();
         Family.PlayedCards().Should().Contain(admitted);
         var deck = admitted.Select(name => new DeckListEntry(name, 1))
             .Append(new DeckListEntry("Swamp", 60 - admitted.Length)).ToArray();

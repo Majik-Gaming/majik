@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wanderwine Hub	hash	e7d73adad226ac74	
+Wanderwine Hub	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Wanderwine Hub	1	family:reveal-or-enters-tapped(Merfolk)	As this land enters, you may reveal a Merfolk card from your hand. If you don't, this land enters tapped.
+Wanderwine Hub	2	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.

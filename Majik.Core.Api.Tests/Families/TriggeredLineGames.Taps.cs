@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
@@ -34,6 +35,9 @@ internal static partial class TriggeredLineGames
         }
         else if (words.EndsWith(" you control", StringComparison.Ordinal))
             words = words[..^" you control".Length];
+        else if (words == "enchanted creature"
+            && AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(source.Name)?.OracleText) == "creature an opponent controls")
+            controller = foe;
 
         var name = words switch
         {
