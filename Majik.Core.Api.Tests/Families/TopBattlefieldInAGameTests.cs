@@ -289,12 +289,16 @@ public sealed class TopBattlefieldInAGameTests
             ? new BotPlayerAgent(player, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 37))
             : new HeuristicBotAgent());
         var moves = game.Record<CardMovedEvent>();
+        var decisions = new DecisionLog();
+        decisions.Attach(game.Game);
 
         await game.ResolveAsync();
         company.Zone.Should().Be(ZoneType.Hand);
         await game.BeginStepAsync(StepStateType.End);
 
         company.Zone.Should().Be(ZoneType.Graveyard);
+        decisions.Entries.Select(entry => entry.Decision).OfType<ChooseSome<ICard>>().Single().Context.View!.Self
+            .Should().BeSameAs(player);
         moves.Where(move => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Battlefield)
             .Select(move => move.ArrivedCard.Name).Should().Equal("Centaur Courser", "Grizzly Bears");
     }

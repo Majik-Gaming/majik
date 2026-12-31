@@ -74,6 +74,7 @@ public abstract partial record EffectDef
             var handKind = HandKind;
             ICard? toHand = null;
             var battlefield = destination == LookDestination.Battlefield;
+            var gameView = battlefield ? resolution.Game?.AsSeenBy(controller) : resolution.Game;
             if (handSlot == TopHandSlot.BeforeEntry)
             {
                 toHand = await ChooseHand(optional: true).ConfigureAwait(false);
@@ -106,9 +107,9 @@ public abstract partial record EffectDef
             var own = controller == player;
             var takesAway = destination is LookDestination.Graveyard or LookDestination.Exile or LookDestination.Bottom;
             var view = takesAway || destination == LookDestination.Hand || own || battlefield
-                ? resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, [])
+                ? gameView?.ForLibraryDistribution(new LibraryDistributionPick(false, [])
                     { ToHandFromTop = !takesAway && !battlefield, TakesAway = takesAway, ToBattlefield = battlefield })
-                : resolution.Game;
+                : gameView;
             var label = PrintedPrompt ?? (kind is null ? Question(destination, own ? "your" : player.Name + "'s", max)
                 : publicPrefix ? $"Put {CardKindPhrase.Print(kind)} card into your hand"
                 : $"Reveal {CardKindPhrase.Print(kind)} card");
@@ -259,7 +260,7 @@ public abstract partial record EffectDef
                     handKind is null ? "Choose a card to put into your hand"
                         : $"Choose {CardKindPhrase.Print(handKind)} card to put into your hand")
                 {
-                    View = resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, []) { ToHandFromTop = true }),
+                    View = gameView?.ForLibraryDistribution(new LibraryDistributionPick(false, []) { ToHandFromTop = true }),
                     Intent = BotIntent.Tutor,
                 });
                 var offer = HandOffer();

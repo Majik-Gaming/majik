@@ -200,7 +200,7 @@ public sealed partial class CharacteristicsInAGameTests
             if (WrongMana(inset) is { } wrongInset)
                 await InsetNotCastable(printed, inset, wrongInset, "the right amount of unsuitable mana");
         }
-        if (printed.Supertypes.Contains("Legendary"))
+        if (printed.IsPermanent && printed.Supertypes.Contains("Legendary"))
             await LegendRuleLeavesOne(printed);
     }
 
