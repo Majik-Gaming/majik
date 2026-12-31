@@ -2,7 +2,7 @@ using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
-using Majik.Core.Events;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -33,7 +33,7 @@ public class StromkirkOccultistFactoryTests
     public async Task OnlyHittingAPlayerExilesTheTopOfTheLibrary(bool hitsPlayer, bool hasCard)
     {
         using var game = new TestGame();
-        var source = game.Place(game.Alice, "Stromkirk Occultist");
+        var source = (Permanent)game.Place(game.Alice, "Stromkirk Occultist");
         var top = hasCard ? game.Place(game.Alice, "Lightning Bolt", ZoneType.Library) : null;
         var hit = hitsPlayer ? new CombatDamageDealtEvent(source, game.Bob, 3)
             : new CombatDamageDealtEvent(source, game.Place(game.Bob, "Grizzly Bears"), 3);

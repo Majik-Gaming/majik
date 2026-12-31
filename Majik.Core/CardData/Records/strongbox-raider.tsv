@@ -1,0 +1,4 @@
+card	line	proved by	text
+Strongbox Raider	hash	546373cc064816ba	
+Strongbox Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Orc Pirate 5/2
+Strongbox Raider	1	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ exile the top two cards of your library. Choose one of them. Until the end of your next turn^ you may play that card.)	Raid — When this creature enters, if you attacked this turn, exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.

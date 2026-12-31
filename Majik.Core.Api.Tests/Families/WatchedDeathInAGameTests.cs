@@ -471,6 +471,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 controlCondition = condition;
             if (frame.When is TriggerDef.DamageDealtSelf && TriggeredIfWitness.Knows(condition))
                 damageCondition = condition;
+            if (frame.Effect is EffectDef.ExileTopForPlay &&
+                (frame.When is TriggerDef.YourStep { Step: StepStateType.PostCombatMain } && condition == OpponentLostLifeConditionGame.Text
+                    || on.Id == "self-entry" && condition == AttackedWithConditionGame.Attacked))
+                damageCondition = condition;
             if (controlCondition is not null || damageCondition is not null)
                 words = words[(comma + 2)..];
         }
@@ -493,6 +497,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
                 or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd })
+            && !(frame.When is TriggerDef.CombatDamageSelf && frame.Effect is EffectDef.ExileTopForPlay)
             && words.TrimEnd('.') != JoinedInstructionGame.InitiativeAndTreasure
             && (frame.Effect switch
             {
@@ -538,7 +543,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         bool sourceLeaves = false, Func<Permanent>? enter = null)
     {
         var (on, then, head, words, tapped, limited, controlCondition, damageCondition) = reading;
-        if (damageCondition is not null)
+        if (damageCondition is not null and not (OpponentLostLifeConditionGame.Text or AttackedWithConditionGame.Attacked))
             TriggeredIfWitness.Arrange(game, you, new TriggeredWords(head, "~", 0, 0, [], null, 0, []) { If = damageCondition }, source);
         if (on is EachPlayerStepEventGame)
             game.SetTurn(game.Players.Last(player => player != you));
@@ -582,16 +587,18 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             for (var pick = 0; pick < (on is WatchedCombatDamageEventGame ? 2 : 1); pick++)
                 game.Script(you).QueueYesNo(true);
         then.ArrangeFor(on, game, you, source, head, words);
-        Action<int> Watch()
+        Action<int> Watch() => Observe(allowDeparture: true);
+        Action<int> Observe(bool allowDeparture)
         {
-            var losesGraveyardCondition = sourceLeaves && on.SourceStartsIn == ZoneType.Graveyard;
+            var leaves = sourceLeaves && allowDeparture;
+            var losesGraveyardCondition = leaves && on.SourceStartsIn == ZoneType.Graveyard;
             if (losesGraveyardCondition)
                 game.Services.Zones.MoveCard(source, ZoneType.Graveyard, ZoneType.Exile);
-            else if (sourceLeaves && !tapped && on is not (WatchedEntryEventGame or WatchedDepartureEventGame)
+            else if (leaves && !tapped && on is not (WatchedEntryEventGame or WatchedDepartureEventGame)
                 && source.IsPresentOnBattlefield)
                 game.Leave(source, ZoneType.Exile);
             var check = then.WatchFor(on, game, you, source, head, words);
-            return losesGraveyardCondition || sourceLeaves && !tapped && then is SourcePumpInstructionGame
+            return losesGraveyardCondition || leaves && !tapped && then is SourcePumpInstructionGame
                 ? _ => check(0) : check;
         }
 
@@ -605,7 +612,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (!ReferenceEquals(source.Controller, you)) source.ChangeController(you);
             if (sourceBody) ObjectAmountWitness.SeparateBody(game, source);
         }
-        if (on is PlayerDiscardsEventGame && limited)
+        if (then is TimedTopPlayInstructionGame && on is SelfCombatDamageEventGame)
+            await TimedTopPlayInstructionGame.AfterCombatHits(game, you, source, () => Observe(allowDeparture: false), sourceLeaves);
+        else if (damageCondition == AttackedWithConditionGame.Attacked)
+            await TimedTopPlayInstructionGame.AfterAttacking(game, you, source, Watch, enter);
+        else if (damageCondition == OpponentLostLifeConditionGame.Text)
+            await YourStepEventGame.AtStep(game, you, StepStateType.PostCombatMain, Watch,
+                () => new OpponentLostLifeConditionGame().Set(game, you, damageCondition, met: true));
+        else if (on is PlayerDiscardsEventGame && limited)
             await PlayerDiscardsEventGame.Play(game, you, source, head, Watch, limited: true);
         else if (sourceLeaves && on is WatchedEntryEventGame entry)
             await entry.Cause(game, you, source, head, Watch, beforeResolution: () => game.Leave(source, ZoneType.Exile));

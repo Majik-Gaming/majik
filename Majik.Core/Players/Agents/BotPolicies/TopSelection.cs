@@ -33,6 +33,15 @@ internal static class TopSelection
         game.Self.Zones.Library.Count > (look.Reveals ? look.Count : 1)
             ? CreatureSacrificeActivationPolicy.PointsPerCard : 0;
 
+    internal static int Gain(GameContext game, EffectDef.ExileTopForPlay exile)
+    {
+        if (exile.Count is not QuantityDef.Fixed count
+            || game.CurrentPhase is not null && !HasMainInWindow(game, game.Self, exile.Expiry)) return 0;
+        var cards = Math.Min(exile.ChooseOne ? 1 : count.Value, game.Self.Zones.Library.Count);
+        // Use only the public count. A top card with a deadline is worth less than a card in hand.
+        return Math.Max(0, cards) * (CreatureSacrificeActivationPolicy.PointsPerCard / 2);
+    }
+
     internal static bool Allows(GameContext game, IActivatedAbility ability)
     {
         if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.ExileTopForPlay exile } })

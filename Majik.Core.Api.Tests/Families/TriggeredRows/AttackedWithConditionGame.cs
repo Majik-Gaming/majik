@@ -10,7 +10,8 @@ internal sealed class AttackedWithConditionGame : TriggerConditionGame
 {
     internal override string Id => "attacked-with";
 
-    internal override IReadOnlyList<string> Texts => ["you attacked this turn", "you attacked with three or more creatures this turn"];
+    internal const string Attacked = "you attacked this turn";
+    internal override IReadOnlyList<string> Texts => [Attacked, "you attacked with three or more creatures this turn"];
 
     // CR 508.1: an attack that was declared stays declared.
     internal override bool CanBecomeFalse => false;
@@ -19,7 +20,7 @@ internal sealed class AttackedWithConditionGame : TriggerConditionGame
     internal override void Set(TestGame game, Player you, string text, bool met)
     {
         var foe = game.Players.First(seat => seat != you);
-        var threshold = text == "you attacked this turn" ? 1 : 3;
+        var threshold = text == Attacked ? 1 : 3;
         var attacks = Enumerable.Range(0, met ? threshold : threshold - 1).Select(i =>
         {
             var creature = Put(game, you, Creature(1, $"Fixture Raider {i}"));

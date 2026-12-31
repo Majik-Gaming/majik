@@ -1,8 +1,6 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
-using Majik.Core.CardData;
 using Majik.Core.Cards;
-using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Effects;
@@ -85,59 +83,6 @@ public sealed class TimedTopPlayGame
         Assert.Same(land, play.Land);
         Assert.True(await game.ActAsync(you, play));
         Assert.Equal(ZoneType.Hand, hand.Zone);
-    }
-
-    internal static async Task PlayExileAndExtraLand(string name, string exile, int seats)
-    {
-        using var table = TestGame.AtLeastSeats(seats);
-        using var game = new TestGame();
-        var you = game.Alice;
-        var first = game.Place(you, "Mountain", ZoneType.Hand);
-        var extra = game.Place(you, "Forest", ZoneType.Library);
-        for (var i = 0; i < 4; i++) game.Place(you, "Memnite", ZoneType.Library);
-        Assert.True(await game.ActAsync(you, new PriorityAction.PlayLand(first)));
-        var check = new TimedTopPlayObserver(game, you, exile).Watch();
-        await ScenarioKit.Cast(game, you, name, "3RG");
-        await game.ResolveAsync();
-        check(1);
-        Assert.True(await game.ActAsync(you, new PriorityAction.PlayLand(extra)));
-        Assert.False(await game.ActAsync(you,
-            new PriorityAction.PlayLand(game.Place(you, "Forest", ZoneType.Hand))));
-    }
-
-    internal static async Task PlayJoinedSpell(string name, string first, string exile, int seats)
-    {
-        var returns = first.StartsWith("Return up to one target artifact or enchantment", StringComparison.Ordinal);
-        foreach (var loseTarget in new[] { false, true })
-        {
-            using var table = TestGame.AtLeastSeats(seats);
-            using var game = new TestGame();
-            var you = game.Alice;
-            LookAndTakeEffectGame.Stock(game, you, ["Forest", "Memnite"]);
-            var target = returns ? game.Place(you, "Memnite", ZoneType.Graveyard)
-                : game.Place(you, "Grizzly Bears", ZoneType.Battlefield);
-            var observed = false;
-            var returned = false;
-            game.Services.EventBus.Subscribe<CardMovedEvent>(m =>
-            {
-                if (m.FromZone == ZoneType.Graveyard && m.ToZone == ZoneType.Battlefield
-                    && m.ArrivedCard.InstanceId == target.InstanceId) returned = true;
-                if (m.FromZone != ZoneType.Library || m.ToZone != ZoneType.Exile) return;
-                observed = returns ? returned
-                    : target is Permanent creature && creature.GetEffectivePower() == 5 && creature.GetEffectiveToughness() == 3
-                        && CombatAbilities.HasKeyword(creature, "Haste");
-            });
-            var observer = new TimedTopPlayObserver(game, you, exile);
-            var check = observer.Watch();
-            game.AddMana(you, FaceCast.PoolMana(EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost));
-            Assert.True(await game.CastAsync(you, game.Place(you, name, ZoneType.Hand), target));
-            if (loseTarget)
-                await game.Services.Zones.MoveCardToAsync(target, ZoneType.Exile,
-                    new ResolutionContext(you, null, game.Context(you), []));
-            await game.ResolveAsync();
-            Assert.Equal(!loseTarget, observed);
-            check(loseTarget ? 0 : 1);
-        }
     }
 
     [Theory]

@@ -106,8 +106,11 @@ public sealed partial class SpellParagraphsInAGameTests
     public async Task EveryPrintedLineHasItsEffect_InPrintedOrder(string name, int seats)
     {
         var lines = Lines(name).Select(line => line.Text).ToList();
-        if (lines is [var timedExile, "You may play an additional land this turn."] && TimedTopPlayObserver.Reads(timedExile))
-            await TimedTopPlayGame.PlayExileAndExtraLand(name, timedExile, seats);
+        if (lines is [var timedExile, AdditionalLandPlaySpellInAGameTests.ExtraLand] && TimedTopPlayObserver.Reads(timedExile))
+        {
+            using var table = TestGame.AtLeastSeats(seats);
+            await AdditionalLandPlaySpellInAGameTests.PlayAfterExile(name, Row(name), timedExile);
+        }
         else if (lines is [var opening, var follow]
             && OrderedStepsSpellInAGameTests.ReadPermanentRiderSpell(opening + " " + follow)
                 is { Scry: not null } permanent)

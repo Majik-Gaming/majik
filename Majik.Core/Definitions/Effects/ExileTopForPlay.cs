@@ -35,6 +35,9 @@ public abstract partial record EffectDef
     public sealed record ExileTopForPlay(QuantityDef Count) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.CardAdvantage;
+        internal override bool HasInstructionValue => Count is QuantityDef.Fixed;
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            Players.Agents.BotPolicies.TopSelection.Gain(game, this);
 
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
 
@@ -114,6 +117,7 @@ public abstract partial record EffectDef
             if (ChooseOne && exiled.Count > 0)
             {
                 var decisions = resolution.DecisionsOf(controller);
+                if (decisions is not null && !decisions.IsSeated(controller)) return;
                 var options = exiled.Keys.ToArray();
                 var choice = decisions is null ? options[0]
                     : await decisions.Ask(Offer(options), resolution.Ct).ConfigureAwait(false);
@@ -136,6 +140,7 @@ public abstract partial record EffectDef
                         Shown = offered,
                         RebuildAfterDeparture = _ =>
                         {
+                            if (!controller.IsInGame || decisions?.IsSeated(controller) == false) return null;
                             var remaining = offered.Where(option => PermitPlay.CanGrant((Card)option, exiled[option], controller))
                                 .ToArray();
                             return remaining.Length > 0 ? Offer(remaining) : null;

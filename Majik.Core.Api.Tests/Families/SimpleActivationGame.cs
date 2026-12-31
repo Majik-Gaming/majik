@@ -103,6 +103,7 @@ internal sealed partial record PrintedActivation(
     /// <summary>The line's cards are drawn by each player, not by the controller alone.</summary>
     internal bool EachPlayerDraws { get; init; }
     internal int LifePaid { get; init; }
+    internal bool TimedTopPlay { get; init; }
 
     [GeneratedRegex(@"^Pay (?<n>[1-9][0-9]*) life$")]
     private static partial Regex LifePayment();
@@ -317,6 +318,7 @@ internal sealed partial record PrintedActivation(
             PredefinedBatch = predefined,
             Reduction = ReadReduction(effect),
             EachPlayerDraws = draws > 0 && instruction.StartsWith("Each player draws ", StringComparison.Ordinal),
+            TimedTopPlay = SimpleActivationGame.ReadsTopExileChoice(effect),
             SharedInstruction = shared,
             Interaction = interaction,
             Exiling = exiling,
@@ -648,6 +650,8 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Exiling is not null)
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef
                 { Effect: EffectDef.ExileFromGraveyards or EffectDef.ExileTargetThenByType } frame && Render(frame) == _line);
+        if (_printed.TimedTopPlay)
+            return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.ExileTopForPlay });
         if (_printed.Interaction is not null)
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame && Render(frame) == _line);
         if (_printed.SharedInstruction is { AddsABlock: false })

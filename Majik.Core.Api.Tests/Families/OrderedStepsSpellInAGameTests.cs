@@ -229,13 +229,6 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
-        if (printed.Split(". ", 2) is [var beforeExile, var exileWords] && TimedTopPlayObserver.Reads(exileWords)
-            && (beforeExile.StartsWith("Return up to one target artifact or enchantment", StringComparison.Ordinal)
-                || beforeExile == "Target creature gets +3/+1 and gains haste until end of turn"))
-        {
-            foreach (var seats in new[] { 2, 4 }) await TimedTopPlayGame.PlayJoinedSpell(name, beforeExile, exileWords, seats);
-            return;
-        }
         if (TopTakeObserver.Match(printed) is { Success: true, Index: 0 } look)
         {
             foreach (var seats in new[] { 2, 4 }) await TopTakeGame.PlayJoined(name, printed, look, seats);
