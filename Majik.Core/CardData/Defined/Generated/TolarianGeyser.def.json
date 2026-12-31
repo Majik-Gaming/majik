@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "TolarianGeyser", "name": "Tolarian Geyser",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{W}"}],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "kicked": {
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}},
+            {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence"}
+          ]}},
+          {"effect": {"$type": "GainLife", "amount": 3}, "join": "Sentence"}
+        ]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    }
+  }]}
+}

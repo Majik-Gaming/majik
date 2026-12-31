@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "DebtorsPulpit", "name": "Debtor's Pulpit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+          "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }]
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

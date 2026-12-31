@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "Probe", "name": "Probe",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{1}{B}"}],
+    "spell": {
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "Draw", "count": 3},
+        {"$type": "Discard", "count": 2}
+      ]},
+      "kicked": {
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Sequence", "steps": [
+            {"$type": "Draw", "count": 3},
+            {"$type": "Discard", "count": 2}
+          ]}},
+          {
+            "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2},
+            "join": "Sentence"
+          }
+        ]},
+        "targets": [{"description": "target player"}]
+      }
+    }
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Magma Sliver	hash	afcc98e640b8e529	
+Magma Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Sliver 3/3
+Magma Sliver	1	family:static-grant(All Slivers;;;{T}: Target Sliver creature gets +X/+0 until end of turn%2C where X is the number of Slivers on the battlefield.)	All Slivers have "{T}: Target Sliver creature gets +X/+0 until end of turn, where X is the number of Slivers on the battlefield."

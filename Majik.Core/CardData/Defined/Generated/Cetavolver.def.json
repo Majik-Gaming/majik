@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Cetavolver", "name": "Cetavolver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Volver"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{1}{R}"},
+      {"$type": "KickerDef", "manaText": "{G}"},
+      {"$type": "KickedEntryCountersDef", "count": 2, "grantedKeyword": "First strike",
+        "linkedCardName": "Cetavolver", "kickerIndex": 0
+      },
+      {"$type": "KickedEntryCountersDef", "count": 1, "grantedKeyword": "Trample",
+        "linkedCardName": "Cetavolver", "kickerIndex": 1
+      }
+    ]
+  }]}
+}

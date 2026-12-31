@@ -7,9 +7,7 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// CR 614.1c and 702.33e: "If [this creature or its name] was kicked, it enters with [a, two, ...] +1/+1 counter(s) on
-/// it[ and with flying, first strike, trample, haste or fear]." on a one-face creature with one mana kicker. The
-/// parameters are the count, then the keyword. Other keywords, a quoted ability, "for each time it was kicked" and
-/// other counters stay unread.
+/// it[ and with a keyword]." The entry checks the chosen kicker on the spell it comes from.
 /// </summary>
 public sealed partial class KickedEntryCountersFamily : WholeLineFamily, IAbilitySourceWriter
 {
@@ -18,7 +16,7 @@ public sealed partial class KickedEntryCountersFamily : WholeLineFamily, IAbilit
 
     private static readonly string[] Keywords = ["flying", "first strike", "trample", "haste", "fear"];
 
-    [GeneratedRegex(@"\AIf (?<self>.+?) was kicked, it enters with (?<count>a|two|three|four|five) \+1/\+1 (?<noun>counters?) on it(?: and with (?<keyword>[a-z ]+))?\.\z",
+    [GeneratedRegex(@"\AIf (?<self>.+?) was kicked(?: with its (?<price>(?:\{[^}]+\})+) kicker)?, it enters with (?<count>a|two|three|four|five) \+1/\+1 (?<noun>counters?) on it(?: and with (?<keyword>[a-z ]+))?\.\z",
         RegexOptions.CultureInvariant)]
     private static partial Regex Line();
 
@@ -33,10 +31,7 @@ public sealed partial class KickedEntryCountersFamily : WholeLineFamily, IAbilit
             || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")) return null;
         if (ReadLine(printed.RecordText, card) is not { } reading
             || reading.Self != ThisCreature && reading.Self != card.Name) return null;
-        var kickers = printed.Source!.Lines.Where(line => LineText.IsUnconditional(line)
-            && (line.RecordText.StartsWith("Kicker", StringComparison.Ordinal)
-                || line.RecordText.StartsWith("Multikicker", StringComparison.Ordinal))).Take(2).ToArray();
-        return kickers is [var kicker] && KickerKeywordFamily.Cost(kicker.RecordText) is not null ? reading : null;
+        return Condition(reading, card) is not null ? reading : null;
     }
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
@@ -46,19 +41,25 @@ public sealed partial class KickedEntryCountersFamily : WholeLineFamily, IAbilit
         var count = Array.IndexOf(Counts, match.Groups["count"].Value) + 1;
         var parameters = DefinitionLiterals.Number(count);
         if (match.Groups["keyword"] is { Success: true } keyword) parameters += ";" + keyword.Value;
-        var reading = new LineReading(Name, parameters, Self: match.Groups["self"].Value);
+        var reading = new LineReading(Name, parameters, Self: match.Groups["self"].Value,
+            Rest: match.Groups["price"] is { Success: true } price ? price.Value : null);
         return PrintLine(reading) == text ? reading : null;
     }
 
-    private static KickedEntryCountersDef? Frame(LineReading reading, string? cardName)
+    private static ConditionDef.SourceWasKicked? Condition(LineReading reading, CardEntity card) =>
+        new SourceWasKickedFamily().Read(new Phrase(reading.Rest is { } price
+            ? $"It was kicked with its {price} kicker" : "It was kicked", card), Grammar.Engine.Start(card));
+
+    private static KickedEntryCountersDef? Frame(LineReading reading, string? cardName, int? kickerIndex = null)
     {
-        if (reading.Family != FamilyName || reading.Rest is not null || cardName is null) return null;
+        if (reading.Family != FamilyName || cardName is null) return null;
         var fields = reading.Parameters.Split(';');
         if (fields.Length > 2 || !int.TryParse(fields[0], out var count) || count < 1 || count > Counts.Length
             || DefinitionLiterals.Number(count) != fields[0]) return null;
         var keyword = fields.Length == 2 ? fields[1] : null;
         return keyword is null || Keywords.Contains(keyword)
             ? new KickedEntryCountersDef(count, keyword is null ? null : SliceInfo.Sentence(keyword), cardName)
+                { KickerIndex = kickerIndex }
             : null;
     }
 
@@ -67,20 +68,22 @@ public sealed partial class KickedEntryCountersFamily : WholeLineFamily, IAbilit
         if (string.IsNullOrEmpty(reading.Self) || Frame(reading, reading.Self) is not { } frame) return null;
         var counters = frame.Count == 1 ? "counter" : "counters";
         var keyword = frame.GrantedKeyword is null ? "" : " and with " + SliceInfo.Lower(frame.GrantedKeyword);
-        return $"If {reading.Self} was kicked, it enters with {Counts[frame.Count - 1]} +1/+1 {counters} on it{keyword}.";
+        var linked = reading.Rest is { } price ? $" with its {price} kicker" : "";
+        return $"If {reading.Self} was kicked{linked}, it enters with {Counts[frame.Count - 1]} +1/+1 {counters} on it{keyword}.";
     }
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        Frame(reading, reading.Self == ThisCreature ? null : reading.Self) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
+        reading.Rest is null && Frame(reading, reading.Self == ThisCreature ? null : reading.Self) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
 
     public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading) =>
-        Frame(reading, card.Name) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
+        Condition(reading, card) is { } condition && Frame(reading, card.Name, condition.KickerIndex) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not KickedEntryCountersDef frame || frame.LinkedCardName != cardName) return null;
         var keyword = frame.GrantedKeyword is null ? "null" : DefinitionLiterals.Literal(frame.GrantedKeyword);
+        var link = frame.KickerIndex is { } index ? $" {{ KickerIndex = {index} }}" : "";
         return AbilitySourceCall.Needing(
-            $"WithAbility(new KickedEntryCountersDef({DefinitionLiterals.Number(frame.Count)}, {keyword}, CardName))");
+            $"WithAbility(new KickedEntryCountersDef({DefinitionLiterals.Number(frame.Count)}, {keyword}, CardName){link})");
     }
 }

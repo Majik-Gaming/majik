@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crypt Sliver	hash	b68c8b0588d080f4	
+Crypt Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Sliver 1/1
+Crypt Sliver	1	family:static-grant(All Slivers;;;{T}: Regenerate target Sliver.)	All Slivers have "{T}: Regenerate target Sliver."

@@ -150,7 +150,7 @@ public static class KeywordEnforcement
             Combat when KeywordMarkers.IsNumbered(family) => card.Abilities.OfType<KeywordAbility>()
                 .Any(k => k.Arg > 0 && string.Equals(k.Keyword, family, StringComparison.OrdinalIgnoreCase)),
             FlankingRule => card is Permanent bearer && Majik.Core.Combat.Flanking.InstancesOn(bearer) > 0,
-            KickerCostOffered => PrintedCastCosts.Kicker(card) is not null,
+            KickerCostOffered => PrintedCastCosts.Kicker(card) is not null || card is Card { PrintedKickers.IsEmpty: false },
             ReboundReplacement => Keywords.Rebound.Has(card),
             BinderTrigger => card.Abilities.OfType<TriggeredAbility>()
                 .Any(t => string.Equals(t.KeywordName, family, StringComparison.OrdinalIgnoreCase)),

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Power of Fire	hash	8f8f1e65796e5b4a	
+Power of Fire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Power of Fire	1	family:enchant-creature(creature)	Enchant creature
+Power of Fire	2	family:static-grant(Enchanted creature;;;{T}: This creature deals 1 damage to any target.)	Enchanted creature has "{T}: This creature deals 1 damage to any target."

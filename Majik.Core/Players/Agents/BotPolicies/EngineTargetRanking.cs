@@ -87,6 +87,9 @@ internal static class EngineTargetRanking
             var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request, attachment);
             if (untaps)
                 ordered = ordered.OrderByDescending(c => c is Permanent { IsTapped: true } own && ReferenceEquals(own.Controller, ctx.Self));
+            // CR 701.26a: a tap does nothing to a tapped permanent.
+            if (instruction is Definitions.EffectDef.Tap { Who: Definitions.Affected.Target })
+                ordered = ordered.OrderByDescending(c => c is Permanent aim && SingleTapActivation.Changes(ctx, aim));
             return TargetChoice.ForRanked(ctx, request, ordered)
                 ?? SeveralTargets(ordered, request, ctx) ?? ordered.Take(request.MinTargets).ToList();
         }

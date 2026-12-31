@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hard Cover	hash	28c8e73d0a557c2e	
+Hard Cover	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Hard Cover	1	family:enchant-creature(creature)	Enchant creature
+Hard Cover	2	family:static-grant(Enchanted creature;+0/+2;;{T}: Draw a card%2C then discard a card.)	Enchanted creature gets +0/+2 and has "{T}: Draw a card, then discard a card."

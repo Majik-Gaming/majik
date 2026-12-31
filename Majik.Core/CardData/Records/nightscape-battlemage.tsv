@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nightscape Battlemage	hash	34610204169c5a85	
+Nightscape Battlemage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Wizard 2/2
+Nightscape Battlemage	1	family:kicker-keyword(Kicker {2}{U} and/or {2}{R})	Kicker {2}{U} and/or {2}{R}
+Nightscape Battlemage	2	family:triggered(watched-event;When ~ enters^ if it was kicked with its {2}{U} kicker^ return up to two target nonblack creatures to their owners' hands.)	When this creature enters, if it was kicked with its {2}{U} kicker, return up to two target nonblack creatures to their owners' hands.
+Nightscape Battlemage	3	family:triggered(watched-event;When ~ enters^ if it was kicked with its {2}{R} kicker^ destroy target land.)	When this creature enters, if it was kicked with its {2}{R} kicker, destroy target land.

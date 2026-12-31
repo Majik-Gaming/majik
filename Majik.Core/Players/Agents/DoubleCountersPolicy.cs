@@ -5,7 +5,6 @@ using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
-using Majik.Core.Game.Offering;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -55,16 +54,6 @@ internal static class DoubleCountersPolicy
             if (effect is EffectDef.Sequence sequence) return sequence.Steps.Where(step => step is not EffectDef.DoubleCounters);
             return effect is null or EffectDef.DoubleCounters ? [] : [effect];
         }
-    }
-
-    internal static IReadOnlyList<IAdditionalCost>? PayableKicker(ICard card, IAlternativeCost? alternative, GameContext game)
-    {
-        if (PrintedCastCosts.Kicker(card) is null
-            || game.SpellDefinitions?.Invoke(card, game.Self) is not { Kicked: not null } printed
-            || WorthKicker(printed, card, game) != true) return null;
-        var option = CastOptions.Candidates(game.Self, game).FirstOrDefault(candidate =>
-            candidate.Card == card && candidate.Kind == CastOptions.KickedKind && Equals(candidate.Alternative, alternative));
-        return option is null ? null : new OfferDryRun(game, game.Self.Game?.Services.Effects).Offer(option)?.Additional;
     }
 
     private static bool? Evaluate(EffectDef.DoubleCounters effect, TargetChooser chooser, GameContext game, TargetSpec? spec,

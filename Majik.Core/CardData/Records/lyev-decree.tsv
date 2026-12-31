@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lyev Decree	hash	cc62a754fc938e35	
+Lyev Decree	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Lyev Decree	1	family:spell-instruction(keyword-action;detain up to two target creatures your opponents control)	Detain up to two target creatures your opponents control.

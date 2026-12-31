@@ -1,12 +1,14 @@
 using Majik.Core.Abilities;
 using Majik.Core.Game;
+using Majik.Core.Rules;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
 
 internal sealed class AffordableActivation() : ActivationCheck(70)
 {
     internal override bool Allows(GameContext game, Player self, IActivatedAbility ability)
-        => TapCostPolicy.HasCountedTap(ability) || GraveyardReturnPolicy.Judges(ability)
+        => !ActivatedAbilityRestrictions.IsActivatedAbilityRestricted(ability)
+            && (TapCostPolicy.HasCountedTap(ability) || GraveyardReturnPolicy.Judges(ability)
             || GraveyardDrawActivation.Judges(ability)
             || LifeGainRiderPolicy.JudgesProhibition(ability)
             || GroupDamageActivation.Judges(ability)
@@ -21,5 +23,5 @@ internal sealed class AffordableActivation() : ActivationCheck(70)
                 }
             ? new Game.Offering.OfferDryRun(game, self.Game?.Services.Effects).WhyNotActivate(ability) is null
                 && TapCostPolicy.WorthActivating(ability, game)
-            : ability.Costs.All(cost => cost.CanPay(self));
+            : ability.Costs.All(cost => cost.CanPay(self)));
 }

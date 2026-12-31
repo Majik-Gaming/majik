@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "HeroicCharge", "name": "Heroic Charge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{1}{R}"}],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "power": 2, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      },
+      "kicked": {"effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "power": 2, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+            }}},
+            "keywords": [{"name": "Trample"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "And"
+        }
+      ]}}
+    }
+  }]}
+}

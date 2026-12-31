@@ -28,7 +28,7 @@ internal static class StaticDeclarationGame
 
     internal static string TypeOf(string line) =>
         line.Contains("equipped creature", StringComparison.OrdinalIgnoreCase) ? "Artifact — Equipment"
-        : line.Contains("enchanted creature", StringComparison.OrdinalIgnoreCase) || line.StartsWith("As long as enchanted permanent ", StringComparison.Ordinal)
+        : PermanentBanGame.IsAuraBan(line) || line.Contains("enchanted creature", StringComparison.OrdinalIgnoreCase) || line.StartsWith("As long as enchanted permanent ", StringComparison.Ordinal)
             ? "Enchantment — Aura" : "Enchantment";
 
     internal static Permanent Build(TestGame game, Player player, string text, AbilityDef? frame)
@@ -70,6 +70,7 @@ internal static class StaticDeclarationGame
 
     internal static Task Verify(TestGame game, Permanent source, string text, bool omitLine)
     {
+        if (PermanentBanGame.IsAuraBan(text)) return PermanentBanGame.VerifyAura(game, source, text);
         var effects = game.Services.Effects;
         var you = source.Controller!;
         var foe = game.Players.First(player => player != you);

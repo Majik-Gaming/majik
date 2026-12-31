@@ -12,6 +12,7 @@ internal static class ActivationCostSource
     {
         if (cost is CostDef.RandomDiscard random) return $"new CostDef.RandomDiscard({DefinitionLiterals.Number(random.Count)})";
         if (cost is CostDef.Mana mana) return $"new CostDef.Mana({DefinitionLiterals.Literal(mana.Cost)})";
+        if (cost is CostDef.Energy energy) return energy.ResourcePrice()?.Source;
         if (cost is CostDef.Life life) return $"new CostDef.Life({DefinitionLiterals.Number(life.Amount)})";
         if (cost is CostDef.LifeForCommanderIdentity) return "new CostDef.LifeForCommanderIdentity()";
         if (cost is CostDef.LifeX) return "new CostDef.LifeX()";
@@ -73,6 +74,7 @@ internal static class ActivationCostSource
         if (self == CostDef.SacrificeSelf.ThisEnchantment) return "CostDef.SacrificeSelf.ThisEnchantment";
         if (self == CostDef.SacrificeSelf.ThisCreature) return "CostDef.SacrificeSelf.ThisCreature";
         if (self == CostDef.SacrificeSelf.ThisLand) return "CostDef.SacrificeSelf.ThisLand";
+        if (self == CostDef.SacrificeSelf.ThisPermanent) return "CostDef.SacrificeSelf.ThisPermanent";
         if (self == CostDef.SacrificeSelf.It) return "CostDef.SacrificeSelf.It";
         return self.PrintedReference is { } reference && cardName.StartsWith(reference, StringComparison.Ordinal)
             ? $"new CostDef.SacrificeSelf({DefinitionLiterals.SelfReference(reference, cardName)})"

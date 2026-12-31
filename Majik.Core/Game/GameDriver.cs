@@ -553,6 +553,9 @@ public sealed class GameDriver
                 continue;
             }
 
+            // CR 614.10a — no TurnStartedEvent and no beginning-of-turn expiration for a skipped turn.
+            if (_extraTurns.ConsumeSkip(active)) continue;
+
             turnNumber++;
             await _turnDriver.RunTurnAsync(active, turnNumber, ct);
         }

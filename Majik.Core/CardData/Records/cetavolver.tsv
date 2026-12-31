@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cetavolver	hash	3c847d8e214be9b5	
+Cetavolver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Volver 1/1
+Cetavolver	1	family:kicker-keyword(Kicker {1}{R} and/or {G})	Kicker {1}{R} and/or {G}
+Cetavolver	2	family:kicked-entry-counters(2;first strike)	If this creature was kicked with its {1}{R} kicker, it enters with two +1/+1 counters on it and with first strike.
+Cetavolver	3	family:kicked-entry-counters(1;trample)	If this creature was kicked with its {G} kicker, it enters with a +1/+1 counter on it and with trample.

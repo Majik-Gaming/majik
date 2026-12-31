@@ -39,6 +39,9 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
 
     internal bool RequiresAttachment { get; set; }
 
+    /// <summary>CR 602.2. A battlefield ability can explicitly let any player activate it.</summary>
+    internal bool AnyPlayerMayActivate { get; init; }
+
     public Guid Id { get; private set; }
 
     /// <summary>

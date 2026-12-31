@@ -1,0 +1,6 @@
+card	line	proved by	text
+The Odd Acorn Gang	hash	265df72986cdd08e	
+The Odd Acorn Gang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{G} Legendary Creature — Squirrel Warrior 5/5
+The Odd Acorn Gang	1	family:combat-keyword(reach;menace;trample)	Reach, menace, trample
+The Odd Acorn Gang	2	family:static-grant(Squirrels you control;;;{T}: Target Squirrel gets +2/+2 and gains trample until end of turn. Activate only as a sorcery.)	Squirrels you control have "{T}: Target Squirrel gets +2/+2 and gains trample until end of turn. Activate only as a sorcery."
+The Odd Acorn Gang	3	family:triggered(watched-event;Whenever one or more Squirrels you control deal combat damage to a player^ draw a card.)	Whenever one or more Squirrels you control deal combat damage to a player, draw a card.

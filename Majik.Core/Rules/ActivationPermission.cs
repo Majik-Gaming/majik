@@ -14,6 +14,17 @@ internal static class ActivationPermission
     internal static Player? DefaultActivator(ICard card) =>
         card.Zone is ZoneType.Battlefield or ZoneType.Stack ? card.Controller ?? card.Owner : card.Owner;
 
+    /// <summary>CR 602.2 — whether this card has an ability that may let a player who doesn't control it activate it.
+    /// Every prompt asks this of every other player's permanent, so it walks the list by index, without an enumerator;
+    /// <see cref="WhyNot(IActivatedAbility, Player)"/> decides about the player.</summary>
+    internal static bool MayInviteOthers(ICard source)
+    {
+        var abilities = source.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is ActivatedAbility { AnyPlayerMayActivate: true }) return true;
+        return false;
+    }
+
     internal static ValidationResult? WhyNot(IActivatedAbility ability, Player player)
     {
         if (ability.Source is not Card card)
@@ -33,7 +44,8 @@ internal static class ActivationPermission
             return ValidationResult.Invalid(message, new RuleViolation("113.6", "ability does not function in this zone"));
         }
 
-        if (!ReferenceEquals(DefaultActivator(card), player))
+        if (!ReferenceEquals(DefaultActivator(card), player)
+            && !(card.IsPresentOnBattlefield && ability is ActivatedAbility { AnyPlayerMayActivate: true }))
         {
             var message = card.Zone is ZoneType.Battlefield or ZoneType.Stack ? ControllerOnly(card)
                 : $"Only {card.Name}'s owner can activate its ability there (CR 602.2)";

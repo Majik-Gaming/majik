@@ -19,6 +19,8 @@ public abstract partial record CostDef
         /// <summary>"Sacrifice this land", named for the same reason (#6234).</summary>
         internal static SacrificeSelf ThisLand { get; } = new("this land");
 
+        internal static SacrificeSelf ThisPermanent { get; } = new("this permanent");
+
         /// <summary>The source named by the ability's event (CR 603.2).</summary>
         internal static SacrificeSelf It { get; } = new("it");
 

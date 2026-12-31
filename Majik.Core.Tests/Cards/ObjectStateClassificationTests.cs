@@ -51,7 +51,7 @@ public class ObjectStateClassificationTests
         "Card.TokenColorsOverride", "Card.AdventureSpec", "Card.SplitSpec", "Card._mdfcState", "Card.BackFaceOf",
         "Card._castTimingRestriction", "Card._restrictedCastZones", "Card.IsVanillaShell",
         "Card.SelfManagesEntersWithCounters", "Card.PaymentWish", "Card.PrintedEvoke", "Card.PrintedFlashback", "Card.PrintedHarmonize",
-        "Card.PrintedDiscardCast", "Card.PrintedKickerCost", "Card.PrintedSquad", "Card.UnreadSquadCost", "Card.PrintedOffspring", "Card.PrintedSpectacleCost", "Card.PrintedDiscardedThisTurnCost", "Card.PrintedSplice", "Card.PrintedAlternativeCost", "Card.UnreadAlternativeCost", "Card.PrintedSuspend", "Card.PrintedEscape", "Card.MiracleCost", "Card.PrintedGraveyardCastCost",
+        "Card.PrintedDiscardCast", "Card.PrintedKickers", "Card.PrintedSquad", "Card.UnreadSquadCost", "Card.PrintedOffspring", "Card.PrintedSpectacleCost", "Card.PrintedDiscardedThisTurnCost", "Card.PrintedSplice", "Card.PrintedAlternativeCost", "Card.UnreadAlternativeCost", "Card.PrintedSuspend", "Card.PrintedEscape", "Card.MiracleCost", "Card.PrintedGraveyardCastCost",
         // what the object is in every zone, until it ceases to exist (CR 707.12, 704.5e)
         "Card.IsCardCopy",
         "Card.Intensity", "Card.DefaultChosenColor", "Card._zone", "Card.ZoneChangeCount", "Card.Timestamp", "Card.ZoneChanged", "Card.HeldBy", "Card.RemovedFrom",
@@ -347,6 +347,7 @@ public class ObjectStateClassificationTests
                 : type == typeof(Guid) ? Guid.NewGuid()
                 : type == typeof(string) ? "Goblin"
                 : type == typeof(ManaColor) ? ManaColor.Red
+                : type == typeof(KickerChoices) ? new KickerChoices(1, 1)
                 : type == typeof(Timestamp) ? new Timestamp(7)
                 : type == typeof(CleanupLifetime) ? new CleanupLifetime(1)
                 : type == typeof((Timestamp, EntryAnchor)) ? (new Timestamp(7), EntryAnchor.Dragons)

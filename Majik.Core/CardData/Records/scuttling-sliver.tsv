@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scuttling Sliver	hash	1c7bda66c0663112	
+Scuttling Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Sliver Trilobite 2/2
+Scuttling Sliver	1	family:static-grant(Sliver creatures you control;;;{2}: Untap this creature.)	Sliver creatures you control have "{2}: Untap this creature."

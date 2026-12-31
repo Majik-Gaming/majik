@@ -21,6 +21,21 @@ internal static class CastCostRows
             ? Seq.Of(first, second) : default;
     }
 
+    // CR 118.1 and 601.2h: a compound price names its parts in order.
+    internal static Seq<CostDef> ReadPriceParts(string text)
+    {
+        var parts = new List<CostDef>();
+        foreach (var words in text.Split(", ", StringSplitOptions.None))
+        {
+            if (words.Length == 0) return default;
+            var part = ManaCostFamily.IsFixedCost(words) ? new CostDef.Mana(words)
+                : ReadPart(char.ToLowerInvariant(words[0]) + words[1..]);
+            if (part is null or CostDef.LifeX) return default;
+            parts.Add(part);
+        }
+        return new(parts);
+    }
+
     internal static CostDef? ReadPart(string part) => ReadSingle(part) ?? ReadChoice(part);
 
     private static CostDef? ReadChoice(string text)

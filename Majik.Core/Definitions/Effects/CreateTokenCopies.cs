@@ -34,6 +34,9 @@ public abstract partial record EffectDef
 
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
 
+        internal override EffectDef? WithFixedTokenCount(QuantityDef.Fixed count, Seq<Targeting.TargetSpec> targets) =>
+            TokenCopyPhrase.Accepts(new SpellDef(targets, this)) ? this with { Count = count } : null;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) => Count.SourceIn(writer) is { } count
             ? $"new EffectDef.CreateTokenCopies({Of.SourceIn(writer)}, {count}"
                 + $"{(Except is null ? "" : $", {Except.SourceIn(writer)}")})"
