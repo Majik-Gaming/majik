@@ -1184,7 +1184,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // alone", "attacks each combat if able") the engine's way.
         var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
         var paidReward = SacrificeAttackPolicy.Improve(declaring, new CombatPlan(attacks));
-        var safe = GroupRemovalPolicy.KeepHome(declaring, paidReward);
+        var safe = DepartureAttacks.KeepHome(ctx.Self, GroupRemovalPolicy.KeepHome(declaring, paidReward));
         // CR 508.1c–d: settle restrictions and requirements after the forecast prunes the plan.
         safe = watched?.KeepSafe(safe) ?? safe;
         var plan = AttackingTokenPolicy.Improve(declaring, CountedAttackPumpPolicy.Improve(declaring,

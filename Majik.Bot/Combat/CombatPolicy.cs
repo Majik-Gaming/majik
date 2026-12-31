@@ -51,9 +51,7 @@ public sealed class CombatPolicy
     {
         if (attackers.Count == 0 || eligible.Count == 0) return BlockPlan.None;
         var capacity = SurvivalBlocks.ExtraCapacity(attackers.Count, eligible, ctx.BlockDeclaration?.Effects);
-        var lifeAttackers = OpponentThreat.IsTable(ctx) || capacity is not null
-            ? attackers.Where(a => ctx.Combat?.DefenderOf(a) is not Permanent).ToList()
-            : null;
+        var lifeAttackers = attackers.Where(a => ctx.Combat?.DefenderOf(a) is not Permanent).ToList();
         var plan = GreedyBlocks(self, attackers, eligible, capacity, lifeAttackers);
         plan = ctx.BlockDeclaration is null
             ? LegalBlocks.Ensure(plan, attackers, eligible)
@@ -74,7 +72,6 @@ public sealed class CombatPolicy
         var incoming = capacity is null ? null : new Dictionary<Permanent, int>();
         var departures = defender.Game?.Services.Triggers;
         var watched = departures?.HasWatchedDepartures == true;
-        var through = 0;
         foreach (var att in attackers.OrderByDescending(c => c.CombatDamagePower()))
         {
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
@@ -97,11 +94,7 @@ public sealed class CombatPolicy
             if (blocker is null && watched)
                 blocker = legal.FirstOrDefault(candidate => KillsBlocker(att, candidate)
                     && DepartureWatchValue.WorthChumping(candidate, defender));
-            if (blocker == null)
-            {
-                through += OpponentThreat.AttackDamage(att);
-                continue;
-            }
+            if (blocker == null) continue;
             blockers.Add(new BlockerDeclaration(blocker, att));
             if (remaining is null || (remaining[blocker] = remaining.GetValueOrDefault(blocker, 1) - 1) == 0)
                 avail.Remove(blocker);
@@ -115,10 +108,9 @@ public sealed class CombatPolicy
             int PriorDamage(Permanent candidate) => incoming?.GetValueOrDefault(candidate) ?? 0;
         }
 
-        // Spend spare blocks to survive, including a duel in which only a chump takes the lethal hit.
-        if (lifeAttackers is null && through >= defender.LifeTotal) lifeAttackers = attackers;
-        return new BlockPlan(lifeAttackers is null ? blockers
-            : SurvivalBlocks.Complete(defender, lifeAttackers, blockers, avail, new BlockLegalityMemo(), capacity: capacity));
+        // A plan that survives stays as it is; one that doesn't spends the spare creatures as chump blocks.
+        return new BlockPlan(SurvivalBlocks.Complete(
+            defender, lifeAttackers ?? attackers, blockers, avail, new BlockLegalityMemo(), capacity: capacity));
     }
 
     private static Permanent? ProfitableDeathTrade(Player defender, List<Permanent> available, Permanent attacker, double attackerPayoff,

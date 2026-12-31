@@ -137,6 +137,57 @@ public sealed class WatchedDepartureControllerInAGameTests
         Assert.Empty(game.Alice.Zones.Hand.CardsView);
     }
 
+    // CR 108.3, 404.2: the graveyard is the owner's, whoever controlled the permanent.
+    [Fact]
+    public async Task ADeathNamesTheOwnersGraveyardOrTheLastController()
+    {
+        using var game = new TestGame(bob: new(), carol: new(), dave: new());
+        game.Place(game.Alice, "Liability");
+        game.Place(game.Alice, "Dingus Staff");
+        var bear = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(ControlEffects.Gain(bear, game.Carol!));
+        game.Leave(bear, ZoneType.Graveyard);
+        await game.ResolveAsync();
+        Assert.Equal([20, 19, 18, 20], game.Players.Select(player => player.LifeTotal));
+    }
+
+    // CR 603.10a: flying is asked of the creature as it was, not of the card in the graveyard.
+    [Fact]
+    public async Task ADeathLooksBackAtFlyingGivenOrTakenByAnAura()
+    {
+        foreach (var (name, aura, counters) in new[] { ("Grizzly Bears", "Flight", 1), ("Serra Angel", "Grounded", 0) })
+        {
+            using var game = new TestGame(bob: new());
+            var soulcatcher = (Permanent)game.Place(game.Alice, "Soulcatcher");
+            var creature = (Permanent)game.Place(game.Bob, name);
+            var attached = (Permanent)game.Place(game.Bob, aura);
+            using (game.Game.EnterScope()) attached.AttachTo(creature);
+            game.Leave(creature, ZoneType.Graveyard);
+            await game.ResolveAsync();
+            Assert.Equal(counters, soulcatcher.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne));
+        }
+    }
+
+    // CR 603.2: "only once each turn" is counted for each object by itself.
+    [Fact]
+    public async Task EachCopyCountsItsOwnOnceEachTurn()
+    {
+        using var game = new TestGame(bob: new());
+        for (var i = 0; i < 6; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
+        var first = (Permanent)game.Place(game.Alice, "Morbid Opportunist");
+        await Dies(1);
+        using (game.Game.EnterScope()) TokenFactory.CreateCopies(first, game.Alice, 1, game.Services.Zones);
+        await Dies(2);
+        await Dies(2);
+
+        async Task Dies(int drawn)
+        {
+            game.Leave((Permanent)game.Place(game.Bob, "Grizzly Bears"), ZoneType.Graveyard);
+            await game.ResolveAsync();
+            Assert.Equal(drawn, game.Alice.Zones.Hand.Count);
+        }
+    }
+
     // CR 903.9a: the commander dies, then its owner may move the graveyard object before False Demise resolves.
     [Theory]
     [InlineData(false)]
@@ -439,6 +490,96 @@ public sealed class WatchedDepartureControllerInAGameTests
         await game.ResolveAsync();
         Assert.Equal(1, game.Bob.Zones.Hand.Count);
         Assert.Same(other, Assert.Single(await Bot(game, desktop).ChooseTargetsAsync(game.Context(game.Alice), destroy)));
+    }
+
+    // CR 509.1a: an attack on a planeswalker takes no life, so no creature is thrown away to save any.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public async Task TheDesktopBotChumpsOnlyForItsOwnLife(int seats, bool atPlayer)
+    {
+        using var game = BotTable(seats);
+        game.Alice.LifeTotal = 5;
+        var walker = game.Place(game.Alice, "Jace Beleren");
+        var attacker = (Permanent)game.Place(game.Bob, "Craw Wurm");
+        var scout = AddBody(game, game.Alice, 1, 1);
+        game.SetTurn(game.Bob, StepStateType.DeclareBlockers);
+        LiveAttack.Declare(game.Bob, atPlayer ? game.Alice : walker, attacker);
+        var plan = await Bot(game, desktop: true).DeclareBlockersAsync(game.Context(game.Alice), [attacker], [scout]);
+        Assert.Equal(atPlayer ? 1 : 0, plan.Blockers.Count);
+    }
+
+    // At 5 life under Dingus Staff the 1/3 has to stop a 2/1 and the 0/2 has to chump the 3/4. Every other plan loses, and
+    // no single change to the first proposal reaches this one.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsFindTheAssignmentThatSurvives(int seats, bool desktop)
+    {
+        using var game = BotTable(seats);
+        game.Alice.LifeTotal = 5;
+        game.Place(game.Bob, "Dingus Staff");
+        Permanent[] attackers = [AddBody(game, game.Bob, 2, 1), AddBody(game, game.Bob, 3, 4), AddBody(game, game.Bob, 2, 1)];
+        Permanent[] blockers = [AddBody(game, game.Alice, 1, 3), AddBody(game, game.Alice, 0, 2)];
+        game.SetTurn(game.Bob, StepStateType.DeclareBlockers);
+        LiveAttack.Declare(game.Bob, game.Alice, attackers);
+        var plan = await Bot(game, desktop).DeclareBlockersAsync(game.Context(game.Alice), attackers, blockers);
+        Assert.Equal(2, plan.Blockers.Count);
+        Assert.Same(attackers[1], plan.Blockers.Single(block => block.Blocker == blockers[1]).Attacker);
+        Assert.NotSame(attackers[1], plan.Blockers.Single(block => block.Blocker == blockers[0]).Attacker);
+    }
+
+    // CR 704.5b
+    [Theory]
+    [InlineData(false, 0, false)]
+    [InlineData(false, 1, true)]
+    [InlineData(true, 0, false)]
+    [InlineData(true, 2, true)]
+    public async Task BothBotsTurnDownADrawFromAnEmptyLibrary(bool desktop, int library, bool draws)
+    {
+        using var game = BotTable(2);
+        for (var i = 0; i < library; i++) game.Place(game.Alice, "Craw Wurm", ZoneType.Library);
+        game.Place(game.Bob, "Fecundity");
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.SetAgent(game.Alice, Bot(game, desktop));
+        game.Leave(bear, ZoneType.Graveyard);
+        await game.ResolveAsync();
+        Assert.False(game.Alice.HasLost);
+        Assert.Equal(draws ? 1 : 0, game.Alice.Zones.Hand.Count);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsKeepHomeAttackersWhoseDeathsWouldLose(int seats, bool desktop)
+    {
+        foreach (var (life, watched, most) in new[] { (2, false, 2), (2, true, 0), (4, true, 1), (20, true, 2) })
+        {
+            using var game = BotTable(seats);
+            game.Alice.LifeTotal = life;
+            if (watched) game.Place(game.Bob, "Dingus Staff");
+            Permanent[] attackers = [AddBody(game, game.Alice, 3, 3), AddBody(game, game.Alice, 3, 3)];
+            foreach (var rival in game.Players.Skip(1))
+                for (var i = 0; i < 2; i++) AddBody(game, rival, 3, 3);
+            game.SetTurn(game.Alice, StepStateType.DeclareAttackers);
+            var plan = await Bot(game, desktop).DeclareAttackersAsync(game.Context(game.Alice), attackers);
+            Assert.InRange(plan.Attackers.Count, 0, most);
+        }
+
+        // The last opponent is dead before the trigger could resolve.
+        using var won = BotTable(2);
+        won.Alice.LifeTotal = 2;
+        won.Bob.LifeTotal = 3;
+        won.Place(won.Bob, "Dingus Staff");
+        Permanent[] all = [AddBody(won, won.Alice, 3, 3), AddBody(won, won.Alice, 3, 3)];
+        AddBody(won, won.Bob, 3, 3);
+        won.SetTurn(won.Alice, StepStateType.DeclareAttackers);
+        Assert.Equal(2, (await Bot(won, desktop).DeclareAttackersAsync(won.Context(won.Alice), all)).Attackers.Count);
     }
 
     private static IPlayerAgent Bot(TestGame game, bool desktop) => desktop
