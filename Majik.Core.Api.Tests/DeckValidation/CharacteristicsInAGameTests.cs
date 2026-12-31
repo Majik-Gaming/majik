@@ -804,7 +804,7 @@ public sealed partial class CharacteristicsInAGameTests
                 || RemovalTargetWords(printed.Name)?.Contains("attacking", StringComparison.Ordinal) == true
                 || text.StartsWith("Target attacking creature gets ", StringComparison.Ordinal));
 
-    private static bool NeedsBlocker(Printed printed) => NeedsOwnBlocker(printed) || RemovalTargetWords(printed.Name) == "target blocking creature"
+    private static bool NeedsBlocker(Printed printed) => NeedsOwnBlocker(printed) || RemovalTargetWords(printed.Name) is "target blocking creature" or "target blocked creature"
         || Repo.GetByName(printed.Name)?.OracleText?.StartsWith("Target blocking creature gets ", StringComparison.Ordinal) == true;
 
     private static bool NeedsOwnBlocker(Printed printed) =>
