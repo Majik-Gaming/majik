@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ViridianHarvest", "name": "Viridian Harvest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Artifact"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Artifact"},
+          "to": "PutIntoGraveyard",
+          "host": {"attachment": "Enchanted"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "GainLife", "amount": 6}
+      }
+    ]
+  }]}
+}

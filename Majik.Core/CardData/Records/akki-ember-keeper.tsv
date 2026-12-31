@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akki Ember-Keeper	hash	f5ebb409e1da422e	
+Akki Ember-Keeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment Creature — Goblin Warrior 2/1
+Akki Ember-Keeper	1	family:triggered(watched-event;Whenever a nontoken modified creature you control dies^ create a 1/1 colorless Spirit creature token.)	Whenever a nontoken modified creature you control dies, create a 1/1 colorless Spirit creature token.

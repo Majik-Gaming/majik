@@ -7,6 +7,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Api.Tests.Families.TriggeredEffects;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -284,9 +285,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+| with mana value [^,]+)?"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card(?: except the first one they draw in each of their draw steps)?|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
         + @"|" + EntersAndJoined
-        + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
-        + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
-        + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
+        + @"|" + TriggeredLineGames.DepartureHead
         + @"|Whenever (?:enchanted|equipped) creature (?:attacks|deals (?:combat )?damage to (?:a player|an opponent))"
         + @"|" + OtherPlayerCycles
         + @"|Whenever you cycle (?:a|another) card"
@@ -329,11 +328,22 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>The words of a canonical line: the source is "~".</summary>
     public static TriggeredWords Of(string line)
     {
+        var once = line.EndsWith(GraveyardReturnTriggerInAGameTests.Once, StringComparison.Ordinal);
+        if (once) line = line[..^GraveyardReturnTriggerInAGameTests.Once.Length];
+        var read = Read(line);
+        return once ? read with { OncePerTurn = true } : read;
+    }
+
+    public bool OncePerTurn { get; init; }
+
+    private static TriggeredWords Read(string line)
+    {
         var m = Line().Match(line);
         if (!m.Success) throw new NotSupportedException($"The games cannot play '{line}'.");
         var trigger = m.Groups["trigger"].Value;
         // The splitter keeps the space before reminder text it takes out before the full stop (#6046).
         var effect = m.Groups["effect"].Value.TrimEnd();
+        if (DepartureInstructionGame.Reading(trigger, effect) is { } departure) return departure;
         // CR 118.12: the game pays, and then plays what follows "If you do" as the line's instruction.
         if (Paid().Match(effect) is { Success: true } paid)
         {
@@ -805,7 +815,8 @@ internal static partial class TriggeredLineGames
 
     private static bool IsSource(string subject) => subject is "~" or "it";
 
-    private static bool IsHost(string subject) => subject is "enchanted creature" or "enchanted permanent" or "equipped creature";
+    private static bool IsHost(string subject) => subject is "enchanted creature" or "enchanted permanent"
+        or "enchanted artifact" or "equipped creature";
 
     // How many targets the subject has, and the words that pick them.
     private static (int Count, string Filter) TargetNoun(string subject)
@@ -1850,7 +1861,7 @@ internal static partial class TriggeredLineGames
                     && permanent.ExiledBy(permanent.Ref).OfType<Permanent>().Any(card => card.HasType(CardType.Creature));
                 var (landPower, landToughness) = returnedLands > 0 && permanent.Controller == you
                     ? LandBonusPerLand(permanent.Name) : default;
-                var (tokenPower, tokenToughness) = words.Token is not null
+                var (tokenPower, tokenToughness) = words.Token is not null || words.Made is not null
                     ? CountedSizeGame.NewTokenBonus(permanent,
                         after.Keys.Where(token => token.IsToken && !moment.States.ContainsKey(token))) : default;
                 now2.Should().Be(takesASize

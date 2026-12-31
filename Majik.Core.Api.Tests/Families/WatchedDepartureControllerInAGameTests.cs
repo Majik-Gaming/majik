@@ -1,9 +1,13 @@
+using Majik.Bot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Rules;
+using Majik.Core.Tokens;
 using Majik.Core.Services;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -42,11 +46,138 @@ public sealed class WatchedDepartureControllerInAGameTests
             Assert.Equal(life[player] - (player == controller && !exile ? 2 * artifacts : 0), player.LifeTotal);
     }
 
-    private static CardEntity CatalogueLine() => new()
+    [Theory]
+    [InlineData("Kaya's Ghostform", ZoneType.Exile, false, false, true)]
+    [InlineData("Kaya's Ghostform", ZoneType.Graveyard, false, true, false)]
+    [InlineData("Kaya's Ghostform", ZoneType.Exile, true, false, false)]
+    [InlineData("Kaya's Ghostform", ZoneType.Hand, false, false, false)]
+    [InlineData("False Demise", ZoneType.Graveyard, false, false, true)]
+    [InlineData("Fungal Fortitude", ZoneType.Graveyard, false, false, true)]
+    public async Task OnlyTheFirstArrivalOfTheHostCanReturn(string name, ZoneType destination, bool token, bool leavesAgain, bool returns)
     {
-        Name = "Magnetic Mine",
-        TypeLine = "Artifact",
-        ManaCost = "{4}",
-        OracleText = "Whenever another artifact is put into a graveyard from the battlefield, this artifact deals 2 damage to that artifact's controller.",
-    };
+        using var game = new TestGame(bob: new(), carol: new(), dave: new());
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var line = row.OracleText!.Split('\n').Last();
+        var frame = Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, row, out _);
+        Assert.NotNull(frame);
+        var template = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        Permanent victim = template;
+        if (token)
+        {
+            using var scope = game.Game.EnterScope();
+            victim = TokenFactory.CreateCopies(template, game.Bob, 1, game.Services.Zones).Single();
+        }
+        var untouched = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        var oldRef = victim.Ref;
+        var definition = CardDefinition.Artifact(name, "").WithAbility(frame);
+        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice));
+        using (game.Game.EnterScope())
+        {
+            source.AttachTo(victim);
+            if (name == "Kaya's Ghostform")
+                game.Services.Effects.Register(ControlEffects.Gain(victim, game.Alice));
+            game.Services.Zones.MoveCardsTo([new ZoneMove(victim, destination), new ZoneMove(source, ZoneType.Graveyard)]);
+        }
+
+        if (leavesAgain)
+        {
+            using var scope = game.Game.EnterScope();
+            game.Services.Zones.MoveCard(victim, ZoneType.Graveyard, ZoneType.Exile);
+            game.Services.Zones.MoveCard(victim, ZoneType.Exile, ZoneType.Graveyard);
+        }
+
+        await game.ResolveAsync();
+
+        var returned = game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards().OfType<Permanent>())
+            .SingleOrDefault(card => card.InstanceId == oldRef.CardId);
+        if (returns)
+        {
+            Assert.NotNull(returned);
+            Assert.NotEqual(oldRef, returned.Ref);
+            Assert.Same(name == "Fungal Fortitude" ? game.Bob : game.Alice, returned.Controller);
+            Assert.Equal(name == "Fungal Fortitude", returned.IsTapped);
+        }
+        else Assert.Null(returned);
+        Assert.Equal(ZoneType.Graveyard, untouched.Zone);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheStolenCreaturesLastControllerChoosesWhetherToDraw(bool accepts)
+    {
+        using var game = new TestGame(bob: new(), carol: new());
+        var row = EmbeddedCardRepository.Shared.GetByName("Fecundity")!;
+        var frame = Grammar.Engine.ReadLine<TriggeredAbilityDef>(row.OracleText!, row, out _);
+        Assert.NotNull(frame);
+        var definition = CardDefinition.Enchantment(row.Name, row.ManaCost!).WithAbility(frame);
+        game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice));
+        var bear = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        foreach (var player in game.Players) game.Place(player, "Forest", ZoneType.Library);
+        var answers = new List<(Majik.Core.Players.Player, bool)>();
+        game.Services.Decisions.Decided += entry =>
+        {
+            if (entry is { Decision: Majik.Core.Decisions.YesNo question, Answer: bool yes })
+                answers.Add((question.For, yes));
+        };
+        game.Script(game.Carol!).QueueYesNo(accepts);
+        using (game.Game.EnterScope())
+        {
+            game.Services.Effects.Register(ControlEffects.Gain(bear, game.Carol!));
+            game.Services.Zones.MoveCardsTo([new ZoneMove(bear, ZoneType.Graveyard)]);
+        }
+        await game.ResolveAsync();
+
+        Assert.Equal((game.Carol, accepts), Assert.Single(answers));
+        Assert.Equal(accepts ? 1 : 0, game.Carol!.Zones.Hand.CardsView.Count);
+        Assert.Empty(game.Bob.Zones.Hand.CardsView);
+        Assert.Empty(game.Alice.Zones.Hand.CardsView);
+    }
+
+    // CR 903.9a: the commander dies, then its owner may move the graveyard object before False Demise resolves.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACommanderCanLeaveTheGraveyardBeforeTheReturn(bool toCommand)
+    {
+        using var game = new TestGame(alice: new(Commanders: ["Sram, Senior Edificer"]),
+            bob: new(Commanders: ["Isamaru, Hound of Konda"]), format: GameFormat.Commander);
+        var commander = (Permanent)game.CommandersOf(game.Bob)[0];
+        game.Place(game.Bob, commander);
+        var aura = (Permanent)game.Place(game.Alice, "False Demise");
+        aura.AttachTo(commander);
+        game.Script(game.Bob).QueueYesNo(toCommand);
+        game.Leave(commander, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        Assert.Equal(toCommand ? ZoneType.Command : ZoneType.Battlefield, commander.Zone);
+        if (!toCommand) Assert.Same(game.Alice, commander.Controller);
+    }
+
+    [Theory]
+    [InlineData(2, false, "False Demise")]
+    [InlineData(2, true, "False Demise")]
+    [InlineData(4, false, "False Demise")]
+    [InlineData(4, true, "False Demise")]
+    [InlineData(4, false, "Fungal Fortitude")]
+    [InlineData(4, true, "Fungal Fortitude")]
+    public async Task BothBotsEnchantTheCreatureWhoseReturnHelpsThem(int seats, bool desktop, string name)
+    {
+        using var game = new TestGame(bob: new(), carol: seats == 4 ? new() : null,
+            dave: seats == 4 ? new() : null, seed: 83);
+        var enemy = (Permanent)game.Place(game.Players[^1], "Serra Angel");
+        if (seats == 4) game.Place(game.Carol!, "Grizzly Bears");
+        var ally = (Permanent)game.Place(game.Alice, "Craw Wurm");
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var built = DefinitionGenerator.Generate(row).Card!.Definition;
+        var aura = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(built, game.Alice), ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "2UB");
+        game.SetAgent(game.Alice, desktop ? new BotPlayerAgent(game.Alice, new BotConfig("Default",
+            RandomSeed: 83, Strategy: "heuristic")) : new HeuristicBotAgent());
+        await game.ResolveAsync();
+        Assert.Same(name == "False Demise" ? enemy : ally, aura.AttachedTo);
+    }
+
+    private static CardEntity CatalogueLine() => EmbeddedCardRepository.Shared.GetByName("Magnetic Mine")!;
 }

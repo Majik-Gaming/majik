@@ -1,0 +1,4 @@
+card	line	proved by	text
+Magnetic Mine	hash	ff8cc1fea19ed641	
+Magnetic Mine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Magnetic Mine	1	family:triggered(watched-event;Whenever another artifact is put into a graveyard from the battlefield^ ~ deals 2 damage to that artifact's controller.)	Whenever another artifact is put into a graveyard from the battlefield, this artifact deals 2 damage to that artifact's controller.

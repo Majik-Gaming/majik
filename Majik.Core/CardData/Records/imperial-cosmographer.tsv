@@ -1,0 +1,5 @@
+card	line	proved by	text
+Imperial Cosmographer	hash	933037db3ec2bbaf	
+Imperial Cosmographer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Kree Scientist 2/3
+Imperial Cosmographer	1	family:combat-keyword(vigilance)	Vigilance
+Imperial Cosmographer	2	family:triggered(watched-event;Whenever another creature you control leaves the battlefield without dying^ put two +1/+1 counters on ~.)	Whenever another creature you control leaves the battlefield without dying, put two +1/+1 counters on this creature.

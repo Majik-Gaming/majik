@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "AssaultIntercessor", "name": "Assault Intercessor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{B}", "types": ["Creature"], "subtypes": ["Astartes", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "AnOpponent",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies"
+        },
+        "effect": {"$type": "LoseLife", "who": "ThatPlayer", "amount": 2},
+        "word": "Chainsword"
+      }
+    ]
+  }]}
+}

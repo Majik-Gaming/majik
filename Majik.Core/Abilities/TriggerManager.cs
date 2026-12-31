@@ -83,7 +83,7 @@ public class TriggerManager
     // when _abilitiesDirty is set by any mutator of _abilities. The loops
     // capture this array BEFORE iterating, so a registration/unregistration
     // performed mid-loop marks the snapshot dirty for the NEXT event but does
-    // not affect the in-flight loop â€” exactly reproducing the old
+    // not affect the in-flight loop — exactly reproducing the old
     // `_abilities.ToList()` snapshot-per-call semantics with zero allocation
     // on the steady-state hot path (snapshot reused while membership is
     // stable).
@@ -98,7 +98,7 @@ public class TriggerManager
 
     /// <summary>
     /// Number of active Torpor Orb-like effects suppressing creature ETB triggers.
-    /// CR 603.3 â€” when &gt; 0, triggered abilities whose trigger event is a
+    /// CR 603.3 — when &gt; 0, triggered abilities whose trigger event is a
     /// creature entering the battlefield are not added to the pending queue.
     /// See <see cref="Effects.TorporOrbStaticEffect"/>.
     /// </summary>
@@ -134,7 +134,7 @@ public class TriggerManager
     private readonly List<(object Token, Func<ITriggeredAbility, bool> Suppressed)> _sourceSuppressions = new();
 
     /// <summary>
-    /// CR 305.7 / 113.10 â€” suppress the triggered abilities of every source
+    /// CR 305.7 / 113.10 — suppress the triggered abilities of every source
     /// <paramref name="suppressed"/> matches (a land that has lost the
     /// abilities from its rules text under Blood Moon). Checked when an
     /// ability would trigger. Remove with <see cref="RemoveSourceSuppression"/>.
@@ -180,7 +180,7 @@ public class TriggerManager
     internal IReadOnlyCollection<ITriggeredAbility> Registered => _abilities;
 
     /// <summary>
-    /// #5823 â€” the triggered abilities in force here are in force in
+    /// #5823 — the triggered abilities in force here are in force in
     /// <paramref name="copy"/>, the manager of a simulated copy of the game
     /// (CR 603.2, 603.6): the same registrations in the same order, each bound
     /// to the copy, with the source suppressions and the suppression count.
@@ -233,7 +233,7 @@ public class TriggerManager
             }
             var registered = (ITriggeredAbility)rebinder.Rebind(ability)!;
             copy.AddAbility(registered);
-            // #6048 â€” a firing a program restores is a shell of its own, linked to this registration, so
+            // #6048 — a firing a program restores is a shell of its own, linked to this registration, so
             // the registration is the ability ready to trigger, with nothing of a firing left on it.
             if (ability is TriggeredAbility original && registered is TriggeredAbility standing
                 && TriggerProgram.Select(original, TriggerSite.Waiting) == TriggerCarry.Build)
@@ -241,7 +241,7 @@ public class TriggerManager
         }
         copy.CopyIssues = delayedLog.Finish();
 
-        // CR 603.3 â€” a first firing the copy carries as the registered object itself is that object.
+        // CR 603.3 — a first firing the copy carries as the registered object itself is that object.
         // One that has triggered and is not carried that way leaves no stamp of its source on the
         // copy's ability for a later firing to take.
         foreach (var waiting in _pending)
@@ -252,7 +252,7 @@ public class TriggerManager
                 ((TriggeredAbility)rebinder.Rebind(firing)!).ForgetQueuedFirings();
     }
 
-    // CR 113.7a, 603.3 â€” a queued firing is independent of the grant that produced it.
+    // CR 113.7a, 603.3 — a queued firing is independent of the grant that produced it.
     private static bool CarriedAsRegistered(TriggeredAbility firing) =>
         TriggerProgram.Select(firing, TriggerSite.Waiting) == TriggerCarry.Rebind;
 
@@ -344,7 +344,7 @@ public class TriggerManager
         if (source._announcement is null && openBefore.IsEmpty) return;
         var issues = CopyIssues.ToBuilder();
         issues.AddRange(openBefore);
-        // CR 603.3b â€” one report per interrupted operation, even if the same object occurs twice.
+        // CR 603.3b — one report per interrupted operation, even if the same object occurs twice.
         for (var batch = source._announcement; batch is not null; batch = batch.Previous)
             if (batch.Next < batch.End)
                 issues.Add(new(TriggerOccurrenceLocation.Announcing, batch.Next - batch.Start,
@@ -352,7 +352,7 @@ public class TriggerManager
         CopyIssues = issues.ToImmutable();
     }
 
-    // CR 608.2 â€” a popped firing is outside the entries selected by the caller. A detached
+    // CR 608.2 — a popped firing is outside the entries selected by the caller. A detached
     // stack can also have an active resolver, even when there is no seated trigger manager.
     internal void ReportResolution(Majik.Core.Stack.Stack? stack)
     {
@@ -370,7 +370,7 @@ public class TriggerManager
         return _pending.Any(Matches) || _stack.GetAll().Any(Matches);
     }
 
-    /// <summary>CR 704.5t â€” whether an ability whose source is <paramref name="source"/> has
+    /// <summary>CR 704.5t — whether an ability whose source is <paramref name="source"/> has
     /// triggered and not yet left the stack: waiting, being put on the stack or on it.</summary>
     internal bool HasUnresolvedFrom(object source)
     {
@@ -383,7 +383,7 @@ public class TriggerManager
     /// was <paramref name="mark"/> and wait for the stack.</summary>
     internal IReadOnlyList<ITriggeredAbility> QueuedSince(int mark) => _pending.Skip(mark).ToList();
 
-    /// <summary>CR 734.1 â€” "No abilities trigger ... as a result of an undone
+    /// <summary>CR 734.1 — "No abilities trigger ... as a result of an undone
     /// action": these firings are not put on the stack.</summary>
     internal void Withdraw(IReadOnlyList<ITriggeredAbility> firings)
     {
@@ -399,7 +399,7 @@ public class TriggerManager
     }
 
     /// <summary>
-    /// CR 725.1a, 725.2a â€” the abilities that have triggered and wait cease to exist. Unlike
+    /// CR 725.1a, 725.2a — the abilities that have triggered and wait cease to exist. Unlike
     /// <see cref="Withdraw"/> nothing is undone: each did trigger, so a limited use stays used.
     /// Registered and delayed abilities stay.
     /// </summary>
@@ -416,7 +416,7 @@ public class TriggerManager
     }
 
     /// <summary>
-    /// CR 734.1 â€” the action returned undoes what has triggered, what is owed (CR 610.3) and
+    /// CR 734.1 — the action returned undoes what has triggered, what is owed (CR 610.3) and
     /// which delayed abilities have been used up since now. The cards are back already.
     /// </summary>
     internal Action<IEnumerable<ICard>> RememberForReversal()
@@ -530,7 +530,7 @@ public class TriggerManager
     /// <summary>
     /// Register a delayed triggered ability (Rule 603.7). Identical to
     /// <see cref="RegisterTriggeredAbility"/> but the manager will
-    /// auto-unregister the ability after it fires â€” UNLESS it is a
+    /// auto-unregister the ability after it fires — UNLESS it is a
     /// turn-scoped <see cref="RepeatingDelayedTriggeredAbility"/>
     /// (CR 603.7e), which stays registered across fires and is torn down at
     /// end-of-turn cleanup via
@@ -547,7 +547,7 @@ public class TriggerManager
     }
 
     /// <summary>
-    /// CR 603.7e / CR 514.2 â€” remove every turn-scoped repeating delayed
+    /// CR 603.7e / CR 514.2 — remove every turn-scoped repeating delayed
     /// triggered ability ("until end of turn, whenever X happens, do Y").
     /// Called from <see cref="Majik.Core.Game.TurnDriver"/>'s cleanup step so
     /// these abilities stop firing once the turn that created them ends. Firings
@@ -597,7 +597,7 @@ public class TriggerManager
     }
 
     /// <summary>
-    /// Queue a triggered ability that has just triggered. CR 400.7 â€” its
+    /// Queue a triggered ability that has just triggered. CR 400.7 — its
     /// source's current object is stamped first, so the ability can tell at
     /// resolution whether that object is still the one it triggered for.
     /// </summary>
@@ -615,7 +615,7 @@ public class TriggerManager
         if (ability.Condition is IRecordsTriggerFiring record) record.Queued(ability);
     }
 
-    // CR 603.2 â€” the waiting firings that used one of a turn's limited number,
+    // CR 603.2 — the waiting firings that used one of a turn's limited number,
     // with the ledger each was counted on: an undone one gives it back (CR 734.1).
     private readonly List<(ITriggeredAbility Firing, ObjectState Ledger, AbilityUseKey Key, int Turn)> _turnUses = new();
 
@@ -636,7 +636,7 @@ public class TriggerManager
     }
 
     /// <summary>
-    /// CR 800.4a / 800.4d â€” <paramref name="player"/> has left the game: a
+    /// CR 800.4a / 800.4d — <paramref name="player"/> has left the game: a
     /// triggered ability they would control is not put on the stack. The ones
     /// that have triggered and are waiting are dropped, and so are their
     /// delayed triggered abilities, which could only ever trigger for them.
@@ -743,7 +743,7 @@ public class TriggerManager
     }
 
     /// <summary>
-    /// CR 113.7a, 603.10a â€” <paramref name="ability"/> is no longer an ability of
+    /// CR 113.7a, 603.10a — <paramref name="ability"/> is no longer an ability of
     /// its source (a layer 6 grant has ended), so it triggers no more. Unlike
     /// <see cref="UnregisterTriggeredAbility"/> it keeps what has triggered
     /// already: that is on its way to the stack and does not depend on its source.
@@ -891,7 +891,7 @@ public class TriggerManager
     }
 
     /// <summary>
-    /// CR 601.2i, 603.2 â€” the keyword triggers an effect gave a spell as it was cast (<see cref="Rules.CastKeywordGrants"/>)
+    /// CR 601.2i, 603.2 — the keyword triggers an effect gave a spell as it was cast (<see cref="Rules.CastKeywordGrants"/>)
     /// trigger on the cast itself, as the spell's own do. They are no registration of any card: each is made for this
     /// cast, matched against it here, and is gone once it has triggered.
     /// </summary>
@@ -980,7 +980,7 @@ public class TriggerManager
             return;
         }
         var snapshot = AbilitiesSnapshot();
-        // CR 310.12b â€” a Siege's intrinsic ability comes with its subtype, not with a registration.
+        // CR 310.12b — a Siege's intrinsic ability comes with its subtype, not with a registration.
         if (gameEvent is CountersRemovedEvent removal && Services.SiegeDefeat.For(removal) is { } defeat)
             snapshot = [.. snapshot, defeat];
         if (gameEvent is AttackerBlockedByCreature blocked && Combat.Flanking.For(blocked) is { Length: > 0 } flanking)
@@ -1035,6 +1035,26 @@ public class TriggerManager
             }
             if (Match(ability, occurrence, before) is { } match) (occurrence.Matches ??= []).Add(match);
         }
+    }
+
+    // Use the same look-back subjects for a public estimate without consuming a trigger.
+    internal double WatchedDeparturePoints(Permanent leaving, Player controller)
+    {
+        if (_lookBack.Count == 0 || leaving.IsPhasedOut) return 0;
+        var destination = Players.Agents.ReturningCreaturePolicy.IsExiledInstead(leaving) ? ZoneType.Exile : ZoneType.Graveyard;
+        var points = 0.0;
+        foreach (var ability in _lookBackSnapshot ??= _lookBack.ToArray())
+        {
+            if (ability is not TriggeredAbility { Source: Permanent source, Definition:
+                { When: TriggerDef.ObjectLeaves departure, Effect: var effect, If: null, Optional: false } } trigger
+                || !departure.LeavesFor(destination) || !TriggeredAbility.ActiveInSourceZone(trigger, source)
+                || !trigger.IsActiveFace() || source.Controller is not { } watcher
+                || trigger.OnceEachTurnLine is not null && UsedUp(trigger, source.TurnLedger)
+                || !departure.NamesLeaving(leaving, source, leaving.Owner, controller, watcher,
+                    departure.Host is null || source.AttachedTo == leaving)) continue;
+            points += Players.Agents.DepartureWatchValue.Of(departure, effect, leaving, controller, watcher);
+        }
+        return points;
     }
 
     // CR 603.10a. Inspect the indexed listeners once per simultaneous event.
@@ -1128,14 +1148,15 @@ public class TriggerManager
     {
         var match = matches[index];
         if (match.Values.Object is not TriggeringObject.Departure
-            && match.Ability.Condition is not INamesCommittedArrival) return;
+            && (match.Ability is not DelayedTriggeredAbility or RepeatingDelayedTriggeredAbility
+                || match.Ability.Condition is not INamesCommittedArrival)) return;
         if (announcement.Result is not { } arrived || announcement.Moved.ArrivedCard is not Card card) return;
         var arrival = new TriggeringObject(card, arrived);
         var named = match.Values.Object is TriggeringObject.Departure departed ? departed with { Arrival = arrival } : arrival;
         matches[index] = match with { Values = match.Values with { Object = named } };
     }
 
-    // CR 603.3b â€” registered abilities whose trigger condition is another
+    // CR 603.3b — registered abilities whose trigger condition is another
     // ability triggering: while there are none, an ability triggering is
     // evaluated against nothing.
     internal bool HasManaAdded { get { AbilitiesSnapshot(); return _addedMana.Length != 0; } }
@@ -1220,7 +1241,7 @@ public class TriggerManager
             if (!ability.Condition.EventType.IsInstanceOfType(gameEvent)) continue;
             if (anotherTriggering is not null)
             {
-                // CR 603.3b â€” "another ability triggering": only an ability
+                // CR 603.3b — "another ability triggering": only an ability
                 // with such a condition, and never for its own triggering.
                 if (ability.Condition is not IAbilityTriggeredCondition) continue;
                 if (ReferenceEquals(anotherTriggering.Ability, ability)
@@ -1259,7 +1280,7 @@ public class TriggerManager
             trigger?.NameSourceObject(occurrence, before);
             var source = MatchSource(ability, before);
             if (!(trigger?.CanBePutOnStack(source, occurrence) ?? ability.CanBePutOnStack())) return null;
-            // CR 603.2 â€” "triggers only once each turn", of the object that is
+            // CR 603.2 — "triggers only once each turn", of the object that is
             // the source now: one that looks back at its own departure is
             // matched before the move and counted after it (CR 603.10a).
             ObjectState? ledger = null;
@@ -1283,7 +1304,7 @@ public class TriggerManager
         }
     }
 
-    // CR 603.3a, 603.4 â€” ask the condition for the source and controller of this match.
+    // CR 603.3a, 603.4 — ask the condition for the source and controller of this match.
     // Queue the same snapshot so both checks belong to that firing.
     private static TriggerSourceAtMove MatchSource(ITriggeredAbility ability, TriggerSourceAtMove? before = null)
     {
@@ -1321,7 +1342,7 @@ public class TriggerManager
     private void PublishOccurrence(TriggerMatch match, bool zoneMatch)
     {
         var ability = match.Ability;
-        // CR 603.2 â€” two events may both have matched before either was counted.
+        // CR 603.2 — two events may both have matched before either was counted.
         if (match.TurnLedger is { } counted && ability is TriggeredAbility { OnceEachTurnLine: not null } limited
             && UsedUp(limited, counted)) return;
         ITriggeredAbility firing = ability;
@@ -1359,13 +1380,13 @@ public class TriggerManager
         return registered;
     }
 
-    /// <summary>#4130 â€” the ability is pending, being announced or on the stack.</summary>
+    /// <summary>#4130 — the ability is pending, being announced or on the stack.</summary>
     private bool IsUnresolved(TriggeredAbility ability) =>
         ability.BeingAnnounced || _pending.Any(p => IsOrRestores(p, ability))
         || (_announcing.Count != 0 && _announcing.Any(p => IsOrRestores(p, ability)))
         || _stack.GetAll().Any(o => IsOrRestores(o, ability));
 
-    /// <summary>CR 603.8 â€” a firing of this state trigger for <paramref name="source"/> is pending, being
+    /// <summary>CR 603.8 — a firing of this state trigger for <paramref name="source"/> is pending, being
     /// announced or on the stack.</summary>
     private bool IsUnresolvedFor(TriggeredAbility ability, ObjectRef? source)
     {
@@ -1429,7 +1450,7 @@ public class TriggerManager
     }
 
     /// <summary>
-    /// CR 101.4 â€” the game's players in turn order: what the abilities waiting
+    /// CR 101.4 — the game's players in turn order: what the abilities waiting
     /// here are put on the stack by (<see cref="ApnapOrdering.Triggers"/>).
     /// The game that owns this manager sets it as it seats its players. Null
     /// (a manager built by hand, with no game): the active player first, then
@@ -1438,14 +1459,14 @@ public class TriggerManager
     public IReadOnlyList<Player>? TurnOrder { get; set; }
 
     /// <summary>
-    /// CR 603.3b â€” the abilities waiting here, grouped as they go on the stack:
+    /// CR 603.3b — the abilities waiting here, grouped as they go on the stack:
     /// each player's in APNAP order, and after all of those each player's
     /// abilities that triggered on another ability triggering, again in APNAP
     /// order. The one order both drains use.
     /// </summary>
     private IReadOnlyList<TriggerGroup> PendingInStackOrder(Player activePlayer, IReadOnlyList<Player>? turnOrder)
     {
-        // CR 800.4d â€” an ability a player who has left the game would control
+        // CR 800.4d — an ability a player who has left the game would control
         // is not put on the stack.
         _pending.RemoveAll(t => t.Controller is { HasLost: true });
         var order = TurnOrder ?? turnOrder;
@@ -1580,7 +1601,7 @@ public class TriggerManager
             return false;
         }
 
-        // CR 603.3b â€” each player in APNAP order, then the abilities that
+        // CR 603.3b — each player in APNAP order, then the abilities that
         // triggered on another ability triggering, each player in APNAP order
         // again. The seats are the context's when no game gave them.
         var groups = PendingInStackOrder(activePlayer, SeatsOf(ctx));
@@ -1688,7 +1709,7 @@ public class TriggerManager
                 if (group.Controller.HasLost) break;
                 if (game is { Players.Count: > 2 } && game.Players.Count(p => !p.HasLost) < 2) return true;
 
-                // CR 603.3d, 601.2c â€” on the stack, and its targets become
+                // CR 603.3d, 601.2c — on the stack, and its targets become
                 // targeted now (ward, "becomes the target of"). What that
                 // triggers waits for the next pass (CR 603.3b, 117.5).
                 if (ability is TriggeredAbility announced)
@@ -1749,7 +1770,7 @@ public class TriggerManager
         modal.TargetRequests.Count > 0 && modal.TargetRequests.All(r => r.ModeIndex.HasValue);
 
     /// <summary>
-    /// CR 700.2d / CR 603.3c â€” ask <paramref name="chooser"/> for the mode(s)
+    /// CR 700.2d / CR 603.3c — ask <paramref name="chooser"/> for the mode(s)
     /// of a modal trigger as it is put on the stack. The channel judges the
     /// choice (how many, which can be chosen). An agent that throws takes the
     /// first <see cref="ModeRequest.MinModes"/> modes that can be chosen.
@@ -1777,12 +1798,12 @@ public class TriggerManager
         }
         catch (Exception ex) when (ex is not (DecisionInterrupted or OperationCanceledException))
         {
-            // Agent hard-requires a non-null context or otherwise threw â€” fall
+            // Agent hard-requires a non-null context or otherwise threw — fall
             // through to the deterministic first-N default below (same posture
             // as the factory-time PickModeAsync fallback).
         }
 
-        // CR 700.2e â€” deterministic fallback: the first MinModes modes that
+        // CR 700.2e — deterministic fallback: the first MinModes modes that
         // can be chosen (the caller has checked enough of them can).
         return offered.Take(req.MinModes).ToArray();
     }
@@ -1815,7 +1836,7 @@ public class TriggerManager
     {
         if (e is TurnStartedEvent turn) _detachedTurn = turn.TurnNumber;
 
-        // CR 603.3b â€” an ability triggering is an event only for the abilities
+        // CR 603.3b — an ability triggering is an event only for the abilities
         // whose trigger condition is another ability triggering.
         if (e is TriggeredAbilityTriggeredEvent)
         {

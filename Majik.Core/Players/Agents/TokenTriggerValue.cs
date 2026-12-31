@@ -51,7 +51,7 @@ public static class TokenTriggerValue
                 : count * ((double)tokens.Power + tokens.Toughness + tokens.Keywords.Count) * (tokens.CannotBlock ? 0.75 : 1);
         }
         // CR 400.7. Even with both persist and undying, at most one returns this card.
-        return points + returnValue;
+        return points + returnValue + (you.Game?.Services.Triggers.WatchedDeparturePoints(source, you) ?? 0);
     }
 
     // Forecast only the public, deterministic token replacements. Never spend a replacement's one opportunity.

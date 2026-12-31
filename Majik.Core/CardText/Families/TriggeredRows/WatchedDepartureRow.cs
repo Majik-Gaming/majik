@@ -26,8 +26,7 @@ internal sealed class WatchedDepartureRow : TriggerEventRow
 
     internal override bool ReservesRecords => true;
 
-    internal override EffectDef? ReadSourceInstruction(string words) => words == "you gain life equal to that creature's toughness"
-        ? new EffectDef.GainLife(new QuantityDef.TriggeringCreatureToughness()) : null;
+    internal override EffectDef? ReadSourceInstruction(string words) => ReturnFromGraveyardRow.ReadArrival(words);
 
     // Returning a noncreature can fire this ability again (CR 603.2c, 603.10a). The product games play independent firings.
     internal override bool Repeats(TriggerDef trigger, EffectDef effect, IReadOnlyList<TargetSpec> targets) =>

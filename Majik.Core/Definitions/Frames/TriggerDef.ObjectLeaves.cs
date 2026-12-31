@@ -68,7 +68,9 @@ public abstract partial record TriggerDef
         internal override Referent ReferentInInstruction(string words) =>
             !OneOrMore && !OrSelf && OnlyType(What, CardType.Creature)
                 && (words.StartsWith(CardText.Families.LoseLifeEffectFamily.ItsController, StringComparison.Ordinal)
-                    || words.StartsWith(CardText.Families.LoseLifeEffectFamily.ThatCreaturesController, StringComparison.Ordinal))
+                    || words.StartsWith(CardText.Families.LoseLifeEffectFamily.ThatCreaturesController, StringComparison.Ordinal)
+                    || words is CardText.Families.GainLifeEffectFamily.CreatureToughness
+                        or CardText.Families.GainLifeEffectFamily.ItsToughness or CardText.Families.GainLifeEffectFamily.ItsPower)
                 ? Referent.TriggeringPermanent : base.ReferentInInstruction(words);
 
         internal override bool SupportsOnceEachTurn => To == DepartureEvent.Dies || OneOrMore && To == DepartureEvent.ReturnsToHand;
@@ -100,20 +102,9 @@ public abstract partial record TriggerDef
             if (!LeavesFor(move.ToZone)) return false;
             if (move.DepartedCard is not Permanent leaving) return false;
             var you = Triggers.You(ability, ability.Controller);
-            if (GraveyardOf is { } whose && !WhoseIsMet(whose, move.ArrivedCard.Owner, you)) return false;
-            // CR 603.10a: the source and its host are still joined, or the event remembers that they were.
-            if (Host is not null && (ability.Source is not Permanent attachment || !move.LeftWithAttached(attachment))) return false;
-            var isSource = ReferenceEquals(leaving, ability.Source);
-            if (!(OrSelf && isSource))
-            {
-                if (Another && isSource) return false;
-                if (!WhoseIsMet(Whose, move.LkiController, you)) return false;
-                var bearer = ability.Source as Permanent;
-                // Nothing has moved yet, so the settled characteristics of the battlefield are those each object had as it
-                // left (CR 603.10a).
-                if (!new WatchedSubject(What, Whose, Another, Host).MatchesFilter(leaving, bearer, you, atDeclaration: true))
-                    return false;
-            }
+            var bearer = ability.Source as Permanent;
+            if (!NamesLeaving(leaving, bearer, move.ArrivedCard.Owner, move.LkiController, you,
+                Host is null || bearer is not null && move.LeftWithAttached(bearer))) return false;
 
             if (!OneOrMore && ability is TriggeredAbility firing)
             {
@@ -123,6 +114,16 @@ public abstract partial record TriggerDef
                     ? move.ArrivedCard.Owner : move.LkiController);
             }
             return true;
+        }
+
+        // CR 603.10a. Ask the permanent's characteristics and attachments before anything in the batch moves.
+        internal bool NamesLeaving(Permanent leaving, Permanent? bearer, Player? owner, Player? controller, Player you, bool wasHost)
+        {
+            if (!wasHost || GraveyardOf is { } whose && !WhoseIsMet(whose, owner, you)) return false;
+            var isSource = ReferenceEquals(leaving, bearer);
+            return OrSelf && isSource || !(Another && isSource)
+                && WhoseIsMet(Whose, controller, you)
+                && new WatchedSubject(What, Whose, Another, Host).MatchesFilter(leaving, bearer, you, atDeclaration: true);
         }
 
         internal bool LeavesFor(ZoneType destination) => To switch

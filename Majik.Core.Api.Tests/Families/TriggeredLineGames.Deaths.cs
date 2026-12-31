@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Combat;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
@@ -19,8 +20,11 @@ namespace Majik.Core.Api.Tests.Families;
 /// 603.10a, 700.4). The words are asked of each permanent as it stands before it leaves.</summary>
 internal static partial class TriggeredLineGames
 {
-    [GeneratedRegex(@"^(?:When|Whenever) (?<many>one or more )?(?<subject>.+?) (?<verb>dies|die"
-        + @"|(?:is|are) put into a graveyard from the battlefield|leaves? the battlefield)$")]
+    internal const string DepartureHead = @"(?:When|Whenever) (?<many>one or more )?(?<subject>.+?) (?<verb>dies|die"
+        + @"|dies or is put into exile|(?:is|are) put into (?:a|your|an opponent's|a player's) graveyard(?: from the battlefield)?"
+        + @"|(?:is|are) exiled from the battlefield|leaves? the battlefield(?: without dying)?)";
+
+    [GeneratedRegex("^" + DepartureHead + "$")]
     private static partial Regex DepartureWords();
 
     [GeneratedRegex(@"\bwith toughness (?<n>\d+) or (?<way>greater|less)\b")]
@@ -33,7 +37,24 @@ internal static partial class TriggeredLineGames
         return (m.Groups["many"].Success, m.Groups["subject"].Value, m.Groups["verb"].Value);
     }
 
-    private static bool OnlyToTheGraveyard(string trigger) => !Departing(trigger).Verb.StartsWith("leave", StringComparison.Ordinal);
+    internal static bool IsWatchedDeparture(string trigger) => DepartureWords().Match(trigger) is { Success: true } match
+        && match.Groups["subject"].Value != "~";
+
+    internal static bool NamesDestination(string trigger, ZoneType zone)
+    {
+        var verb = Departing(trigger).Verb;
+        return verb switch
+        {
+            "dies or is put into exile" => zone is ZoneType.Graveyard or ZoneType.Exile,
+            "is exiled from the battlefield" or "are exiled from the battlefield" => zone == ZoneType.Exile,
+            _ when verb.EndsWith("without dying", StringComparison.Ordinal) => zone != ZoneType.Graveyard,
+            _ when verb.StartsWith("leave", StringComparison.Ordinal) => true,
+            _ => zone == ZoneType.Graveyard,
+        };
+    }
+
+    internal static ZoneType NamedDestination(string trigger) => NamesDestination(trigger, ZoneType.Graveyard)
+        ? ZoneType.Graveyard : ZoneType.Exile;
 
     internal static bool NamesAHost(string trigger) =>
         DepartureWords().Match(trigger) is { Success: true } m && IsHost(m.Groups["subject"].Value);
@@ -41,7 +62,9 @@ internal static partial class TriggeredLineGames
     /// <summary>Whether the printed words name this permanent's departure, asked while it is on the battlefield.</summary>
     internal static bool DiesNamed(string trigger, Permanent victim, Permanent source, Player you)
     {
-        var subject = Departing(trigger).Subject;
+        var (_, subject, verb) = Departing(trigger);
+        if (verb.Contains("your graveyard", StringComparison.Ordinal) && victim.Owner != you
+            || verb.Contains("an opponent's graveyard", StringComparison.Ordinal) && victim.Owner == you) return false;
         if (IsHost(subject)) return ReferenceEquals(source.AttachedTo, victim);
         if (subject.StartsWith("~ or ", StringComparison.Ordinal))
         {
@@ -65,6 +88,12 @@ internal static partial class TriggeredLineGames
         if (Take(@"\bartifact or enchantment\b")) ok &= victim.HasType(CardType.Artifact) || victim.HasType(CardType.Enchantment);
         if (Take(@"\bartifacts?\b(?! creature)")) ok &= victim.HasType(CardType.Artifact);
         if (Take(@"\benchantments?\b")) ok &= victim.HasType(CardType.Enchantment);
+        if (Take(@"\bmodified\b")) ok &= victim.Counters.All.Any(pair => pair.Value > 0)
+            || victim.Attachments.Any(a => a.HasSubtype(CardSubtype.Equipment) || a.Controller == victim.Controller);
+        if (Take(@"\bequipped\b")) ok &= victim.Attachments.Any(a => a.HasSubtype(CardSubtype.Equipment));
+        if (Take(@"\bwith shadow\b")) ok &= victim.HasEffectiveKeyword("Shadow");
+        if (Take(@"\bwith defender\b")) ok &= victim.HasEffectiveKeyword("Defender");
+        if (Take(@"\battacking\b")) ok &= victim.IsAttacking();
         if (Toughened().Match(subject) is { Success: true } bound)
         {
             var n = int.Parse(bound.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture);
@@ -111,6 +140,17 @@ internal static partial class TriggeredLineGames
                 }
             if (subject.Contains("artifact", StringComparison.Ordinal) || subject.Contains("permanent", StringComparison.Ordinal))
                 victims.Add((Permanent)game.Place(player, "Sol Ring"));
+            if (subject.Contains("artifact creature", StringComparison.Ordinal))
+                victims.AddRange(new[] { "Ornithopter", "Memnite" }.Select(name => (Permanent)game.Place(player, name)));
+            if (subject.Contains("with defender", StringComparison.Ordinal))
+                victims.Add((Permanent)game.Place(player, "Wall of Omens"));
+            if (subject.Contains("shadow", StringComparison.Ordinal) || subject.Contains("equipped", StringComparison.Ordinal))
+            {
+                using var scope = game.Game.EnterScope();
+                if (subject.Contains("shadow", StringComparison.Ordinal)) EffectDef.GrantKeywords.GrantTo(theirs[3], "Shadow");
+                if (subject.Contains("equipped", StringComparison.Ordinal))
+                    ((Permanent)game.Place(player, "Bonesplitter")).AttachTo(theirs[3]);
+            }
             if (subject.Contains("planeswalker", StringComparison.Ordinal))
             {
                 var walker = (Permanent)game.Place(player, "Chandra Nalaar");
@@ -149,16 +189,20 @@ internal static partial class TriggeredLineGames
             for (var i = 0; i < 10; i++) game.Place(player, Land, ZoneType.Library);
         var victims = Victims(game, words, you);
         return NamesAHost(words.Trigger)
-            ? PutDepartureHost(game, you, source)
+            ? PutDepartureHost(game, HostOwner(game, you, words), source, words.Trigger)
             : victims.First(victim => DiesNamed(words.Trigger, victim, source, you));
     }
 
-    private static Permanent PutDepartureHost(TestGame game, Player you, Permanent source)
+    private static Player HostOwner(TestGame game, Player you, TriggeredWords words) => words.Own is DepartureInstructionGame
+        ? game.Players.First(seat => seat != you) : you;
+
+    private static Permanent PutDepartureHost(TestGame game, Player you, Permanent source, string trigger)
     {
         // CR 704.5f: the host must survive the Aura's static reduction until the departure this game chooses.
-        var host = (Permanent)game.Place(you, StaticBonusLinesInAGameTests.Host);
+        var host = (Permanent)game.Place(you, Departing(trigger).Subject == "enchanted artifact"
+            ? "Sol Ring" : StaticBonusLinesInAGameTests.Host);
         source.AttachTo(host);
-        host.GetEffectiveToughness().Should().BePositive();
+        if (host.HasType(CardType.Creature)) host.GetEffectiveToughness().Should().BePositive();
         return host;
     }
 
@@ -194,14 +238,14 @@ internal static partial class TriggeredLineGames
         words.Own?.Arrange(game, you, words, () => source);
         // A line that takes life fires once for each of many departures: no seat may run out (CR 704.5a).
         if (words.Loses + words.Damage + words.YouLose > 0 || words.Dealt is not null
-            || words.Own is JoinedSeatChangesEffectGame
+            || words.Own is DepartureInstructionGame || words.Own is JoinedSeatChangesEffectGame
                 && JoinedInstructionObservation.Read(words.OwnWords!) is { ReducesLife: true })
             foreach (var player in game.Players) player.GainLife(200);
         var (many, _, _) = Departing(words.Trigger);
-        var graveyard = OnlyToTheGraveyard(words.Trigger);
+        var destinations = Elsewhere.Where(zone => NamesDestination(words.Trigger, zone)).ToArray();
         var fired = 0;
         if (NamesAHost(words.Trigger))
-            victims.Add(PutDepartureHost(game, you, source));
+            victims.Add(PutDepartureHost(game, HostOwner(game, you, words), source, words.Trigger));
         else if (!many)
             victims.Add(source);
 
@@ -222,26 +266,35 @@ internal static partial class TriggeredLineGames
                 foreach (var (counter, count) in witness.Counters.All) token.Counters.Add(counter, count);
                 DiesNamed(withoutNontoken, token, source, you).Should().BeTrue("the token matches the rest of the trigger");
             }
-            groups.Add(([new ZoneMove(token, ZoneType.Graveyard)], false));
+            groups.Add(([new ZoneMove(token, NamedDestination(words.Trigger))], false));
         }
-        // A token returned to a hand or a library ceases to exist there (CR 111.7), which the seats' cards would not show.
-        ZoneMove Move(Permanent victim, int i) =>
-            new(victim, graveyard ? ZoneType.Graveyard : Elsewhere[i % (victim.IsToken ? 2 : Elsewhere.Length)]);
+        // The hand/library snapshot precedes state-based actions. Send tokens to zones where they won't affect the hand.
+        var tokenDestinations = destinations.Where(zone => zone is not (ZoneType.Hand or ZoneType.Library)).ToArray();
+        ZoneMove Move(Permanent victim, int i)
+        {
+            var places = victim.IsToken ? tokenDestinations : destinations;
+            return new(victim, places[i % places.Length]);
+        }
         if (many)
         {
             var named = victims.Where(v => DiesNamed(words.Trigger, v, source, you)).ToList();
             named.Should().HaveCountGreaterThan(2, words.Trigger);
             var others = victims.Except(named).Select(Move).ToList();
             if (others.Count > 0) groups.Add((others, false));
+            if (Departing(words.Trigger).Verb.EndsWith("without dying", StringComparison.Ordinal))
+            {
+                groups.Add(([new ZoneMove(named[0], ZoneType.Graveyard)], false));
+                named.RemoveAt(0);
+            }
             groups.Add(([.. named.SkipLast(1).Select(Move)], true));
             groups.Add(([Move(named[^1], 0)], true));
             // The source last: "other" leaves it out, "one or more creatures" does not.
-            groups.Add(([Move(source, 0)], source.HasType(CardType.Creature) && DiesNamed(words.Trigger, source, source, you)));
+            groups.Add(([Move(source, 0)], DiesNamed(words.Trigger, source, source, you)));
         }
         else
         {
             // CR 700.4: exiled, it did not die and was put into no graveyard.
-            if (graveyard)
+            if (Elsewhere.Except(destinations).Select(zone => (ZoneType?)zone).FirstOrDefault() is { } wrong)
             {
                 var spared = victims.First(v => !ReferenceEquals(v, source) && !ReferenceEquals(source.AttachedTo, v)
                     && (NamesAHost(words.Trigger) || DiesNamed(words.Trigger, v, source, you)));
@@ -249,7 +302,7 @@ internal static partial class TriggeredLineGames
                 if (!NamesAHost(words.Trigger) && victims.Count(v => DiesNamed(words.Trigger, v, source, you)) == 1)
                     spared = Twin(game, spared);
                 else victims.Remove(spared);
-                groups.Add(([new ZoneMove(spared, ZoneType.Exile)], false));
+                groups.Add(([new ZoneMove(spared, wrong)], false));
             }
 
             groups.AddRange(victims.Select((victim, i) => (new List<ZoneMove> { Move(victim, i) }, false)));
@@ -263,7 +316,7 @@ internal static partial class TriggeredLineGames
         var targets = aimed ? Chosen(words, board, source, you) : null;
 
         bool ExpectsFiring(List<ZoneMove> moves, bool named) => many ? named
-            : (moves[0].To != ZoneType.Exile || !graveyard)
+            : NamesDestination(words.Trigger, moves[0].To)
                 && DiesNamed(words.Trigger, (Permanent)moves[0].Card, source, you);
 
         // Decline until the last eligible departure so the same watcher tests the full board. A returned source is a
@@ -277,13 +330,15 @@ internal static partial class TriggeredLineGames
             var (moves, named) = groups[i];
             var leaving = moves.Where(move => ((Permanent)move.Card).Zone == ZoneType.Battlefield).ToList();
             if (leaving.Count == 0) continue;
-            var expected = ExpectsFiring(leaving, named);
+            var expected = ExpectsFiring(leaving, named) && (!words.OncePerTurn || fired == 0);
             var decline = paidSelfReturn && i != lastPayment;
             var asked = payments.Count;
             var label = $"'{words.Trigger}': {string.Join(", ", leaving.Select(m => $"{((Permanent)m.Card).Name} to {m.To}"))}";
             if (aimed) Target(game, you, words, targets, () => source);
             if (expected && (paidSelfReturn || words.Optional)) script.QueueYesNo(!decline);
             if (words.Dealt is not null) AimDamage(game, you, words, () => source);
+            if (words.Own is DepartureInstructionGame departure)
+                departure.BeforeMove(game, you, words, leaving.Single(), expected, accepts: fired % 2 == 0);
             Depart(game, leaving);
             game.Services.Triggers.PendingCount.Should().Be(expected ? 1 : 0, label);
             // CR 704.5m: include the Aura's state-based departure in the snapshot before the trigger resolves.

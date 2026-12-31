@@ -31,7 +31,7 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
         && phrase.Text.Contains(" from your graveyard", StringComparison.Ordinal)
         && grammar.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, phrase) is { } back && MatchesJoined(back) ? back : null;
 
-    // Only a self-death supplies the graveyard arrival (CR 400.7e).
+    // The self-death and watched departure each supply their own arrival (CR 400.7e).
     // The artifact's older line family still owns its existing records.
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition)
     {
@@ -82,13 +82,11 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
         words == ReturnSource ? new EffectDef.ReturnFromGraveyard(new Affected.GraveyardSource(), new ReturnTo.Hand()) : null;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
-        ReadArrival(phrase.Text) ??
-        (
         phrase.AsStep && phrase.Text.StartsWith(May, StringComparison.Ordinal)
             && session.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, phrase with { Text = phrase.Text[May.Length..] }) is { } back
-            ? back with { MayReturn = true } : null);
+            ? back with { MayReturn = true } : null;
 
-    private static EffectDef? ReadArrival(string words)
+    internal static EffectDef? ReadArrival(string words)
     {
         if (words == "put that card on top of your library")
             return new EffectDef.ReturnFromGraveyard(new Affected.ArrivedAfterDeparture(), new ReturnTo.LibraryTop());

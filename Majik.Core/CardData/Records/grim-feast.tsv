@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grim Feast	hash	01cd06a9801ba2d6	
+Grim Feast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Enchantment
+Grim Feast	1	family:triggered(watched-event;At the beginning of your upkeep^ ~ deals 1 damage to you.)	At the beginning of your upkeep, this enchantment deals 1 damage to you.
+Grim Feast	2	family:triggered(watched-event;Whenever a creature is put into an opponent's graveyard from the battlefield^ you gain life equal to its toughness.)	Whenever a creature is put into an opponent's graveyard from the battlefield, you gain life equal to its toughness.

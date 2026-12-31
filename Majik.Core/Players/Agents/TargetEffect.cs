@@ -371,7 +371,8 @@ public readonly record struct TargetEffect(
         AuraCache.GetOrAdd((aura.Name, false), static (key, card) =>
         {
             if (AttackProtectionPolicy.AttachedRule(card) is not null) return TargetPolarity.Harmful;
-            if (card is Card { Definition.Faces: [var face, ..] } && OfStatics(face) is { } defined) return defined;
+            if (card is Card { Definition.Faces: [var face, ..] }
+                && (DepartureAuraTargets.Of(face) ?? OfStatics(face)) is { } defined) return defined;
             var oracle = Reminder.Replace(EmbeddedCardRepository.Shared.GetByName(key.Name)?.OracleText ?? "", "");
             var harm = false;
             foreach (var sentence in oracle.Split('\n').SelectMany(l => SentenceBreak.Split(l)).Where(s => EnchantedSentence.IsMatch(s)))

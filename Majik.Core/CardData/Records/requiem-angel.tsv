@@ -1,0 +1,5 @@
+card	line	proved by	text
+Requiem Angel	hash	9747bc620343d6e1	
+Requiem Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Angel 5/5
+Requiem Angel	1	family:combat-keyword(flying)	Flying
+Requiem Angel	2	family:triggered(watched-event;Whenever another non-Spirit creature you control dies^ create a 1/1 white Spirit creature token with flying.)	Whenever another non-Spirit creature you control dies, create a 1/1 white Spirit creature token with flying.

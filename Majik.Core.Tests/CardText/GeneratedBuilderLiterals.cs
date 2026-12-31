@@ -26,6 +26,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         FilterKeyword, KeywordSequence, KeywordFamilySequence, KeywordFamily, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
         CardMana, ManaCost, PrintedPrice, FixedManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
         HeldSubject, PrintedFilterName, ExileDurationSource, PrintedSpendWords, PrintedClause, HostReference, CounterPlacementSource,
+        DepartureController,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -201,6 +202,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.PrintedTokenName => IsPrintedTokenName(CardAt(literal), value),
             Rule.PrintedClause => CardAt(literal)?.OracleText?.Contains(value, StringComparison.Ordinal) == true,
             Rule.HostReference => IsHostReference(value),
+            Rule.DepartureController => IsDepartureController(CardAt(literal), value),
             Rule.VoteWord => IsPrintedVoteWord(CardAt(literal), value),
             // CR 106.6: the words the card prints after "Spend this mana only to", which the mana is shown with.
             Rule.PrintedSpendWords => CardAt(literal) is { } card
@@ -208,6 +210,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             _ => false,
         };
     }
+
+    internal static bool IsDepartureController(CardEntity? card, string value) => WatchedDepartureRow.ControllerReference(value)
+        && card?.OracleText?.Contains(value, StringComparison.Ordinal) == true;
 
     internal static bool IsHostReference(string value) => value == "equipped creature"
         || value.StartsWith("enchanted ", StringComparison.Ordinal) && PermanentNoun.Parse(value["enchanted ".Length..]) is not null;
@@ -339,6 +344,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             nameof(EffectDef.DoesNotUntapNextStep.Subject) when NamesType(owner.Type, typeof(EffectDef.DoesNotUntapNextStep)) =>
                 Rule.HeldSubject,
             nameof(ChapterDef.PrintedReference) when NamesType(owner.Type, typeof(ChapterDef)) => Rule.Source,
+            nameof(Affected.TriggeringPermanentController.PrintedReference) when NamesType(owner.Type,
+                typeof(Affected.TriggeringPermanentController)) => Rule.DepartureController,
             nameof(EffectDef.CreateCreatureTokens.Named) when NamesType(owner.Type, typeof(EffectDef.CreateCreatureTokens)) =>
                 Rule.PrintedTokenName,
             _ => Rule.Refuse,

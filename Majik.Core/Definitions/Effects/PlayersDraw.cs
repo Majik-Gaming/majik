@@ -70,9 +70,10 @@ public abstract partial record EffectDef
                 var player = players[i];
                 if (counts[i] <= 0 || player.HasLost) continue;
                 var resolution = context.Resolution;
-                if (MayDraw && !await resolution.Decisions.MayAsync(player, resolution.Game,
-                    $"Draw {counts[i]} {(counts[i] == 1 ? "card" : "cards")}?", Intent, context.SourceName, resolution.Ct)
-                    .ConfigureAwait(false)) continue;
+                if (MayDraw && (!Fx.MayChooseToDraw(player, counts[i])
+                    || !await resolution.Decisions.MayAsync(player, resolution.Game?.AsSeenBy(player),
+                        $"Draw {counts[i]} {(counts[i] == 1 ? "card" : "cards")}?", Intent, context.SourceName, resolution.Ct)
+                        .ConfigureAwait(false))) continue;
                 if (!player.HasLost) await Fx.DrawCardsAsync(player, counts[i], resolution).ConfigureAwait(false);
             }
         }

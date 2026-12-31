@@ -86,6 +86,8 @@ internal static class GeneratedDataReview
     private static bool Allows(CardEntity row, object owner, string member, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) => (owner, member) switch
     {
         (CardDefinition, nameof(CardDefinition.Name)) => text == row.Name,
+        (Affected.TriggeringPermanentController, nameof(Affected.TriggeringPermanentController.PrintedReference)) =>
+            IsDepartureController(row, text),
         // CR 702.74a, 702.137a — the whole of a keyword price is on the card's own line; spectacle has no words of its own to compare.
         (PrintedAlternativeCostSpec { Keyword: not null } price, "Words") =>
             PrintedLines.Of(row).Any(line => AlternativeCastPriceFamily.ReadPrice(line.Text) is { } printed && printed.Equals(price)),

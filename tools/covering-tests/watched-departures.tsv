@@ -1,0 +1,5 @@
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.WatchedDepartureControllerInAGameTests	-	Project 349027306: the committed arrival and last controller
+Majik.Core/Abilities/TriggeringObject.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	Project 349027306: restore the exact arrival in a fork
+Majik.Core/CardText/Families/TriggeredRows/ReturnFromGraveyardRow.cs	Majik.Core.Api.Tests	class	Families.WatchedDepartureControllerInAGameTests	-	Project 349027306: destination and controller from the printed instruction
+Majik.Core/Definitions/Frames/TriggerDef.ObjectLeaves.cs	Majik.Core.Api.Tests	class	Families.WatchedDepartureControllerInAGameTests	-	Project 349027306: ordered departure, exile replacement and commander choice
+Majik.Core/Players/Agents/DepartureAuraTargets.cs	Majik.Core.Api.Tests	class	Families.WatchedDepartureControllerInAGameTests	-	Project 349027306: both bots choose the intended attachment target

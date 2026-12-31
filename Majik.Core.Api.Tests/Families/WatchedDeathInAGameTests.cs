@@ -13,6 +13,7 @@ using Majik.Core.Simulation;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -41,8 +42,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         || !EmbeddedCardRepository.HasFactory(card.Name);
 
     // Another permanent's departure, or the host's: never "when this creature dies".
-    [GeneratedRegex(@"^(?:Whenever (?:.+ or )?(?:an?|another|one or more) .+?|When(?:ever)? (?:enchanted|equipped) creature)"
-        + @" (?:dies?|(?:is|are) put into a graveyard from the battlefield|leaves? the battlefield), ")]
+    [GeneratedRegex(@"^(?:Whenever (?:.+ or )?(?:an?|another|one or more) .+?|When(?:ever)? (?:enchanted|equipped) (?:creature|artifact|permanent))"
+        + @" (?:dies?|dies or is put into exile|(?:is|are) put into (?:a|your|an opponent's|a player's) graveyard(?: from the battlefield)?"
+        + @"|(?:is|are) exiled from the battlefield|leaves? the battlefield(?: without dying)?), ")]
     private static partial Regex Departure();
 
     [SlicedTheory]
@@ -55,6 +57,28 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         Assert.True(await runner.KillsLineRemoval(reading));
         foreach (var mutation in runner.Mutations(reading).Cast<LineReading>())
             Assert.True(await runner.Kills(reading, mutation), mutation.Parameters);
+    }
+
+    [Theory]
+    [InlineData("Whenever another creature you control leaves the battlefield without dying^ draw a card.",
+        "without dying", "")]
+    [InlineData("Whenever an artifact is put into an opponent's graveyard from the battlefield^ you may draw a card.",
+        "an opponent's graveyard", "your graveyard")]
+    [InlineData("Whenever a creature is exiled from the battlefield^ draw a card.", "is exiled from the battlefield", "dies")]
+    [InlineData("When enchanted creature dies^ return that card to the battlefield under your control.",
+        "your control", "its owner's control")]
+    [InlineData("When enchanted creature dies^ return that card to the battlefield tapped under its owner's control.",
+        "battlefield tapped", "battlefield")]
+    public async Task TheDepartureBoardRejectsAChangedEventOrArrival(string line, string from, string to)
+    {
+        var reading = new LineReading(TriggeredLineFamily.FamilyName, Partition + ";" + line);
+        var mutation = reading with { Parameters = reading.Parameters.Replace(from, to, StringComparison.Ordinal).Replace(" ^", "^", StringComparison.Ordinal) };
+        var changed = TriggeredLineFamily.Frame(mutation);
+        Assert.NotNull(changed);
+        Assert.NotEqual(TriggeredLineFamily.Frame(reading), changed);
+        await ProofRunner.For(new TriggeredLineProof()).Baseline(reading);
+        using var game = Table.New(deck: ScenarioKit.Library);
+        await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => new WatchedEventGame().Play(game, reading, changed));
     }
 
     [Fact]
@@ -165,14 +189,18 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 ? TriggerEventGame.Creature(game, you) : null;
             if (counterTarget is { } recipient) game.Script(you).OtherTargets = _ => [recipient];
             else if (words.Own is { Aims: true }) game.Script(you).OtherTargets = aim => [aim.LegalCandidates[0]];
-            DiesDrawProof.Kill(game, victim);
+            var to = TriggeredLineGames.NamedDestination(words.Trigger);
+            var observed = words.Own as DepartureInstructionGame;
+            observed?.BeforeMove(game, you, words, new ZoneMove(victim, to), fires: true);
+            game.Leave(victim, to);
             game.Services.Triggers.PendingCount.Should().Be(1, reading.Parameters);
             game.Leave(source, ZoneType.Exile);
             // Words about leaving the battlefield can name the source's own leaving, a second firing.
             var firings = game.Services.Triggers.PendingCount;
             if (words.Optional && firings > 1) game.Script(you).QueueYesNo(true);
             var (hand, life) = (you.Zones.Hand.GetCards().Count(), you.LifeTotal);
-            var before = aimedLoss is null && discard is null && mill is null && joined is null ? null : Snapshot.Of(game);
+            var before = aimedLoss is null && discard is null && mill is null && joined is null && observed is null
+                ? null : Snapshot.Of(game);
 
             await game.ResolveAsync();
 
@@ -183,11 +211,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 discard?.Check(game, you, words, [], before, after, firings);
                 mill?.Check(game, you, words, [], before, after, firings);
                 joined?.Check(game, you, words, [], before, after, firings);
+                observed?.Check(game, you, words, [], before, after, firings);
             }
             // A joined instruction's own check covers every seat's hand and life.
-            if (discard is null && joined is null)
+            if (discard is null && joined is null && observed is null)
                 you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws * firings, reading.Parameters);
-            if (joined is null) you.LifeTotal.Should().Be(life + (words.Gains - words.YouLose) * firings, reading.Parameters);
+            if (joined is null && observed is null) you.LifeTotal.Should().Be(life + (words.Gains - words.YouLose) * firings, reading.Parameters);
             if (counterTarget is not null && words.Counter is { } counter)
                 counterTarget.Counters.Count(counter).Should().Be(words.Counters * firings, reading.Parameters);
             source.Zone.Should().Be(ZoneType.Exile, reading.Parameters);
@@ -242,8 +271,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             victim.Zone.Should().Be(ZoneType.Exile, reading.Parameters);
             // CR 614.6: it still left the battlefield.
             game.Services.Triggers.PendingCount.Should().Be(
-                words.Trigger.Contains("the battlefield", StringComparison.Ordinal)
-                    && words.Trigger.Contains("leave", StringComparison.Ordinal) ? 1 : 0, reading.Parameters);
+                TriggeredLineGames.NamesDestination(words.Trigger, ZoneType.Exile) ? 1 : 0, reading.Parameters);
         }
     }
 
@@ -298,7 +326,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     // A departure is played here, against a board of its own. Every other event has its game in TriggeredLineGames.
     private static bool IsDeparture(LineReading reading) =>
         TriggeredLineFamily.Frame(reading)!.When is TriggerDef.ObjectLeaves
-            { To: not DepartureEvent.ReturnsToHand, GraveyardOf: null };
+            { To: not DepartureEvent.ReturnsToHand } departure
+            && (departure.GraveyardOf is null || departure.WatchFromBattlefield);
 
     private static bool IsReturningAura(LineReading reading) => reading.Self == "this Aura"
         && TriggeredLineProof.Line(reading) ==
@@ -872,6 +901,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 }
                 if (IsReturningAura(lines[i].Reading))
                 {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
                     var host = (Permanent)game.Place(at.You, "Grizzly Bears");
                     var aura = AttachedCombatRestrictionInAGameTests.PlaceAura(game, at, card, host, textRoute: false);
                     await GraveyardReturnTriggerInAGameTests.PlayAura(game, at.You, host, aura);

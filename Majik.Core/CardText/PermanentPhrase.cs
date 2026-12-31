@@ -206,6 +206,7 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
         ("creature", "planeswalker") => ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker),
         ("creature", "artifact") => ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Artifact),
         ("artifact", "creature") => ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature),
+        ("artifact", "enchantment") => ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Enchantment),
         _ => null,
     };
 

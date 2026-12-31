@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sengir Connoisseur	hash	b5c57d23127457bb	
+Sengir Connoisseur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Vampire 3/3
+Sengir Connoisseur	1	family:combat-keyword(flying)	Flying
+Sengir Connoisseur	2	family:triggered(watched-event;Whenever one or more other creatures die^ put a +1/+1 counter on ~. This ability triggers only once each turn.)	Whenever one or more other creatures die, put a +1/+1 counter on this creature. This ability triggers only once each turn.

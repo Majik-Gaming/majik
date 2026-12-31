@@ -1,0 +1,4 @@
+card	line	proved by	text
+Liability	hash	2433ec971e275e0f	
+Liability	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment
+Liability	1	family:triggered(watched-event;Whenever a nontoken permanent is put into a player's graveyard from the battlefield^ that player loses 1 life.)	Whenever a nontoken permanent is put into a player's graveyard from the battlefield, that player loses 1 life.

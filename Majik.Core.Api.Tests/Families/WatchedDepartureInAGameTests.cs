@@ -91,6 +91,11 @@ public sealed class WatchedDepartureInAGameTests
     [InlineData("When enchanted creature dies, draw a card.")]
     [InlineData("Whenever equipped creature dies, draw two cards.")]
     [InlineData("Whenever enchanted creature leaves the battlefield, you gain 3 life.")]
+    [InlineData("Whenever a creature is put into your graveyard from the battlefield, draw a card.")]
+    [InlineData("Whenever a creature is put into an opponent's graveyard from the battlefield, draw a card.")]
+    [InlineData("Whenever a creature you control leaves the battlefield without dying, draw a card.")]
+    [InlineData("Whenever one or more attacking creatures you control die, draw a card.")]
+    [InlineData("Whenever a modified creature you control leaves the battlefield, draw a card.")]
     public void TheLineIsReadAndPrintedBack(string line)
     {
         var card = new CardEntity { Name = "Fixture Watcher", TypeLine = "Creature", OracleText = line };
@@ -101,16 +106,11 @@ public sealed class WatchedDepartureInAGameTests
 
     // CR 603.2: a word the records do not carry refuses the whole line.
     [Theory]
-    [InlineData("Whenever a creature is put into your graveyard from the battlefield, draw a card.")]
-    [InlineData("Whenever a creature is put into an opponent's graveyard from the battlefield, draw a card.")]
     [InlineData("Whenever an artifact enters or is put into a graveyard from the battlefield, draw a card.")]
     [InlineData("Whenever a creature is put into a graveyard, draw a card.")]
-    [InlineData("Whenever a creature you control leaves the battlefield without dying, draw a card.")]
     [InlineData("Whenever a creature you control enters or leaves the battlefield, draw a card.")]
     [InlineData("Whenever one or more creatures die during your turn, draw a card.")]
-    [InlineData("Whenever one or more attacking creatures you control die, draw a card.")]
     [InlineData("Whenever one or more creatures your opponents control die, draw a card.")]
-    [InlineData("Whenever a modified creature you control leaves the battlefield, draw a card.")]
     [InlineData("When a creature you control dies, draw a card.")]
     [InlineData("When one or more enchanted creatures die, draw a card.")]
     [InlineData("When enchanted land dies, draw a card.")]
@@ -175,6 +175,22 @@ public sealed class WatchedDepartureInAGameTests
         Waiting(game).Should().Be(1);
         await game.ResolveAsync();
         game.Alice.LifeTotal.Should().Be(21);
+    }
+
+    [Fact]
+    public async Task AStolenCreatureDiesUnderYourControlButGoesToItsOwnersGraveyard()
+    {
+        using var game = Seats(4);
+        Watcher(game, game.Alice, "Whenever a creature you control dies, you gain 1 life.");
+        Watcher(game, game.Alice, "Whenever a creature is put into your graveyard from the battlefield, you gain 2 life.");
+        Watcher(game, game.Alice, "Whenever a creature is put into an opponent's graveyard from the battlefield, you gain 4 life.");
+        var stolen = Put(game, game.Bob);
+        Steal(game, stolen, game.Alice);
+        Move(game, ZoneType.Graveyard, stolen);
+        await game.ResolveAsync();
+
+        game.Alice.LifeTotal.Should().Be(25);
+        game.Bob.Zones.Graveyard.GetCards().Should().Contain(stolen);
     }
 
     // CR 603.10a: characteristics as last existed. An animated land dies as a creature; a land that was never one does not.

@@ -29,7 +29,7 @@ internal static class ReturningCreaturePolicy
     }
 
     // CR 614.6, 700.4. A creature that a public effect would exile instead of putting it into a graveyard does not die.
-    private static bool IsExiledInstead(Permanent creature)
+    internal static bool IsExiledInstead(Permanent creature)
     {
         if (creature.Owner?.Replacements is not { } replacements || !replacements.Has<ZoneMoveIntent>()) return false;
         var death = new ZoneMoveIntent(creature, ZoneType.Battlefield, ZoneType.Graveyard);

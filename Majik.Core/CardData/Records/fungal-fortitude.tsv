@@ -1,0 +1,7 @@
+card	line	proved by	text
+Fungal Fortitude	hash	55b1e95f51c1dd49	
+Fungal Fortitude	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Fungal Fortitude	1	family:flash(this)	Flash
+Fungal Fortitude	2	family:enchant-creature(creature)	Enchant creature
+Fungal Fortitude	3	family:static-bonus(enchanted +2/+0)	Enchanted creature gets +2/+0.
+Fungal Fortitude	4	family:triggered(watched-event;When enchanted creature dies^ return it to the battlefield tapped under its owner's control.)	When enchanted creature dies, return it to the battlefield tapped under its owner's control.
