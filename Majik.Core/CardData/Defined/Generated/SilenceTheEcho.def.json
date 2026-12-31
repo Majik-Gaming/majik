@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "SilenceTheEcho", "name": "Silence the Echo",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+      {"$type": "Sacrifice",
+        "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]},
+        "count": 1, "noun": "a creature or planeswalker"
+      },
+      {"$type": "Mana", "cost": "{3}"}
+    ]}]}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sadistic Skymarcher	hash	91680b09567ef64b	
+Sadistic Skymarcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Soldier 2/2
+Sadistic Skymarcher	1	family:printed-sacrifice-cost(reveal a Vampire card from your hand or pay {1})	As an additional cost to cast this spell, reveal a Vampire card from your hand or pay {1}.
+Sadistic Skymarcher	2	family:combat-keyword(flying;lifelink)	Flying, lifelink

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wild Unraveling	hash	fca3dcd93bb799f8	
+Wild Unraveling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Instant
+Wild Unraveling	1	family:printed-sacrifice-cost(blight 2 or pay {1})	As an additional cost to cast this spell, blight 2 or pay {1}.
+Wild Unraveling	2	family:spell-instruction(counter;counter target spell)	Counter target spell.

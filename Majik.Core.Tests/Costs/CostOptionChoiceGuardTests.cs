@@ -32,13 +32,7 @@ public sealed class CostOptionChoiceGuardTests
                         && (OptionName.IsMatch(t.Name) || t == typeof(OneOfAdditionalCost)))
             .ToList();
 
-        types.Select(t => t.Name).Should().Contain(new[]
-        {
-            nameof(SacrificeCreatureOrDiscardCardAdditionalCost), nameof(SacrificeAnArtifactOrDiscardCardAdditionalCost),
-            nameof(SacrificeCreatureOrPayManaAdditionalCost), nameof(DiscardACardOrPayLifeAdditionalCost),
-            nameof(DiscardACardOrPayManaAdditionalCost), nameof(RevealCardOrPayManaAdditionalCost),
-            nameof(OneOfAdditionalCost),
-        }, "the scan finds the known 'or' costs");
+        types.Should().Contain(typeof(OneOfAdditionalCost));
         types.Where(t => !typeof(IChooseCostOption).IsAssignableFrom(t)).Select(t => t.Name)
             .Should().BeEmpty("an 'or' cost asks which option is paid (CR 601.2b)");
     }
@@ -58,14 +52,14 @@ public sealed class CostOptionChoiceGuardTests
     public void SacrificeOrPayMana_ManaChosen_AddsTheMana_AndSacrificesNothing()
     {
         var alice = Alice();
-        var cost = new SacrificeCreatureOrPayManaAdditionalCost(ManaCost.Parse("{3}{B}"));
+        var cost = (OneOfAdditionalCost)AdditionalCostSentence.Parse("sacrifice a creature or pay {3}{B}", null)!.Single();
         cost.CostOptions.Select(o => o.IsMana).Should().Equal(false, true);
         cost.CanPayOption(alice, null, 0).Should().BeTrue();
 
         cost.ManaAddedToTotal(alice, null).Should().BeNull("unasked, a creature is sacrificed (the old order)");
         cost.ChooseOption(1);
         cost.ManaAddedToTotal(alice, null).Should().Be(ManaCost.Parse("{3}{B}"));
-        ((ISacrificeChoiceCost)cost).EligiblePermanents(alice).Should().BeEmpty("no creature is asked for");
+        cost.ChosenCost.Should().BeNull("no creature is asked for");
         cost.Pay(alice).Should().BeTrue();
         cost.PaidMana.Should().BeTrue();
         alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Grizzly Bears");
@@ -75,11 +69,11 @@ public sealed class CostOptionChoiceGuardTests
     public void DiscardOrPayLife_LifeChosen_KeepsTheHand()
     {
         var alice = Alice();
-        var cost = new DiscardACardOrPayLifeAdditionalCost();
+        var cost = (OneOfAdditionalCost)AdditionalCostSentence.Parse("discard a card or pay 3 life", null)!.Single();
         cost.ChooseOption(1);
-        cost.EligibleDiscards(alice).Should().BeEmpty();
+        cost.ChosenCost.Should().BeOfType<PayLifeAdditionalCost>();
         cost.Pay(alice).Should().BeTrue();
-        cost.PaidLife.Should().BeTrue();
+        cost.Paid.Should().BeSameAs(cost.ChosenCost);
         alice.LifeTotal.Should().Be(17);
         alice.Zones.Hand.GetCards().Should().ContainSingle();
     }
