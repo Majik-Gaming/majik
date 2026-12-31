@@ -842,6 +842,7 @@ jobs:
       guards-api-families-audit: ${{ steps.guards.outputs.guards-api-families-audit }}
       guards-api-families-products: ${{ steps.guards.outputs.guards-api-families-products }}
       guards-api-families-trigger-lines: ${{ steps.guards.outputs.guards-api-families-trigger-lines }}
+      guards-api-families-instruction-proofs: ${{ steps.guards.outputs.guards-api-families-instruction-proofs }}
       guards-api-families-draw-and-spell-proofs: ${{ steps.guards.outputs.guards-api-families-draw-and-spell-proofs }}
       guards-api-families-other: ${{ steps.guards.outputs.guards-api-families-other }}
       guards-api-rest: ${{ steps.guards.outputs.guards-api-rest }}
@@ -887,6 +888,10 @@ jobs:
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard deck-whole-cards,whole-card-games
+          # Mutation lane 1 and kicked spell proofs accounted for 28–32% of
+          # summed audit test time in green queue runs 53036450415, 53037879385
+          # and 53039187016 (2026-12-31 ET). The remaining audit leg is
+          # estimated at 6m24s–9m32s including build, down from 8m03s–12m37s.
           - leg: guards-api-families-audit
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
@@ -898,10 +903,20 @@ jobs:
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard families-products
+          # Watched death and targeted damage took 61–62% of summed trigger
+          # proof time in those three runs (2026-12-31 ET). Including the
+          # build, this leg is estimated at 6m54s–9m35s.
           - leg: guards-api-families-trigger-lines
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard families-trigger-lines
+          # Instruction rows and triggered lines took the other 38–39%.
+          # With the two audit classes and the build, the three runs on
+          # 2026-12-31 ET estimate 7m03s–9m12s for this leg.
+          - leg: guards-api-families-instruction-proofs
+            limit: 20
+            build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+            guards: --project Majik.Core.Api.Tests --shard families-instruction-proofs
           # The draw and spell proofs and reader guards took 46–50% of summed
           # test time in green queue runs 52884207973, 52886070571 and 52894065216
           # (2026-12-30 ET). The old leg took 9m44s–14m10s including the build.
@@ -1205,7 +1220,7 @@ jobs:
           echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
           all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
           [ "$WINDOWS" != true ] || all_passed "$WINDOWS_RESULTS" 2
-          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 5 && all_passed "$API_RESULTS" 5 && all_passed "$BOT_SERVER_RESULTS" 16
+          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 5 && all_passed "$API_RESULTS" 5 && all_passed "$BOT_SERVER_RESULTS" 17
 
       - uses: actions/checkout@v7
         if: failure() || cancelled()

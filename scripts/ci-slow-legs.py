@@ -7,7 +7,8 @@
       time against its limit (from .github/workflows/ci.yml) and prints a
       Markdown table. It also reads the last 20 completed pull request runs, which
       take longer: a leg over 70% on 3 or more branches is over too, whether it
-      passed or was cut at its limit. The report exits 1 when a leg is over 70%.
+      passed or was cut at its limit. Both samples exclude runs older than three
+      days. The report exits 1 when a leg is over 70%.
       --dry-run prints the same report and exits 0 even when a leg is over budget.
   ci-slow-legs.py --self-test
       the limits read from ci.yml, the table and report outcomes on canned data.
@@ -37,6 +38,7 @@ from unittest.mock import patch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 THRESHOLD = 0.70
+REPORT_MAX_AGE = datetime.timedelta(days=3)
 # Pull request runs (#6058): one branch may make a leg slow by its own change, so it takes several.
 PR_RUNS = 20
 PR_BRANCHES = 3
@@ -318,20 +320,28 @@ def usage_table(repo, hours, until, read, every=False):
     return "\n".join(lines)
 
 
-def report(repo, runs_wanted, dry_run):
+def report_sample(repo, event, status, wanted, cutoff):
+    path = f"repos/{repo}/actions/workflows/ci.yml/runs?event={event}&status={status}&per_page={wanted}"
+    return [run for run in read_actions(path)["workflow_runs"] if parse(run["created_at"]) >= cutoff][:wanted]
+
+
+def report(repo, runs_wanted, dry_run, now=None):
+    cutoff = (now or datetime.datetime.now(datetime.timezone.utc)) - REPORT_MAX_AGE
     limits = leg_limits((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
-    listing = read_actions(f"repos/{repo}/actions/workflows/ci.yml/runs?event=merge_group&status=success&per_page={runs_wanted}")
     runs = []
-    for run in listing["workflow_runs"][:runs_wanted]:
+    for run in report_sample(repo, "merge_group", "success", runs_wanted, cutoff):
         runs.append((run["id"], read_actions(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]))
-    listing = read_actions(f"repos/{repo}/actions/workflows/ci.yml/runs?event=pull_request&status=completed&per_page={PR_RUNS}")
     pulls = []
-    for run in listing["workflow_runs"][:PR_RUNS]:
+    for run in report_sample(repo, "pull_request", "completed", PR_RUNS, cutoff):
         pulls.append((run["id"], run["head_branch"],
                       # Every attempt: a rerun must not hide the leg that was cut before it.
                       read_actions(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100&filter=all")["jobs"]))
+    for count, wanted, kind in ((len(runs), runs_wanted, "green merge queue"),
+                                (len(pulls), PR_RUNS, "completed pull request")):
+        if count < wanted:
+            print(f"Found {count} of {wanted} requested {kind} runs in the last three days.")
     if not runs and not pulls:
-        print("No CI run to read.")
+        print("Legs over 70% of their limit: not measured.")
         return 0
     markdown, over = table(slowest(runs, limits), repo, len(runs))
     slow = slow_on_branches(pulls, limits)
@@ -493,30 +503,45 @@ def self_test():
     pulls_listing = f"repos/o/r/actions/workflows/ci.yml/runs?event=pull_request&status=completed&per_page={PR_RUNS}"
     listing = "repos/o/r/actions/workflows/ci.yml/runs?event=merge_group&status=success&per_page=1"
     jobs = "repos/o/r/actions/runs/7/jobs?per_page=100"
+    now = parse("2026-12-31T20:00:00Z")
+    boundary = "2026-12-28T20:00:00Z"
+    old_queue = {"id": 6, "created_at": "2026-12-28T19:59:59Z"}
+    old_pull = {"id": 5, "head_branch": "old", "created_at": old_queue["created_at"]}
     # (queue minutes or None, branches with a slow pull request run, preview, exit)
     for duration, branches, dry_run, expected_exit in ((limit, 0, False, 1), (limit, 0, True, 0), (0, 0, False, 0),
                                                        (None, 0, False, 0), (0, PR_BRANCHES, False, 1),
                                                        (None, PR_BRANCHES, True, 0), (0, PR_BRANCHES - 1, False, 0)):
-        responses = [{"workflow_runs": [{"id": 7}]} if duration is not None else {"workflow_runs": []}]
+        queue_runs = [old_queue]
+        if duration is not None:
+            queue_runs.append({"id": 7, "created_at": boundary})
+        responses = [{"workflow_runs": queue_runs}]
         expected_paths = [listing]
         if duration is not None:
             responses.append({"jobs": [job("build-test", duration, 0)]})
             expected_paths.append(jobs)
-        responses.append({"workflow_runs": [{"id": 8 + n, "head_branch": f"b{n}"} for n in range(branches)]})
+        responses.append({"workflow_runs": [old_pull] + [
+            {"id": 8 + n, "head_branch": f"b{n}", "created_at": boundary} for n in range(branches)]})
         expected_paths.append(pulls_listing)
         for n in range(branches):
             responses.append({"jobs": [job("build-test", limit, 0, "failure")]})
             expected_paths.append(f"repos/o/r/actions/runs/{8 + n}/jobs?per_page=100&filter=all")
         results = [subprocess.CompletedProcess([], 0, json.dumps(response), "") for response in responses]
         with patch.object(subprocess, "run", side_effect=results) as mock_run, patch("builtins.print") as mock_print:
-            actual_exit = report("o/r", 1, dry_run)
+            actual_exit = report("o/r", 1, dry_run, now=now)
         commands = [call.args[0] for call in mock_run.call_args_list]
         if commands != [["gh", "api", "--method", "GET", path] for path in expected_paths]:
             errors.append(f"unexpected GitHub operations: {commands}")
         if actual_exit != expected_exit:
             errors.append(f"duration {duration}, branches {branches}, preview {dry_run}: exit {actual_exit}, wanted {expected_exit}")
-        if duration is not None and "https://github.com/o/r/actions/runs/7" not in mock_print.call_args_list[0].args[0]:
+        output = "\n".join(call.args[0] for call in mock_print.call_args_list if call.args)
+        if duration is not None and "https://github.com/o/r/actions/runs/7" not in output:
             errors.append("the summary is missing the measured run link")
+        if f"Found {branches} of {PR_RUNS} requested completed pull request runs" not in output:
+            errors.append("the report did not say how many pull request runs were too few")
+        if duration is None and "Found 0 of 1 requested green merge queue runs" not in output:
+            errors.append("the report did not say the merge queue sample was empty")
+        if output.endswith("not measured.") != (duration is None and branches == 0):
+            errors.append("the report must say 'not measured' exactly when both samples are empty")
     print("\n".join(errors) if errors else "ci-slow-legs: limits, table and read-only reports ok")
     return 1 if errors else 0
 

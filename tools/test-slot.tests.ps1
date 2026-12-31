@@ -80,6 +80,74 @@ function Assert([bool] $Condition, [string] $What) {
     else { Write-Host "  FAIL  $What"; $script:failures++ }
 }
 
+# Bound the entire child invocation, including PowerShell startup and slot wait.
+# A wrapper's -Timeout only bounds the command after it acquires a slot.
+function Invoke-CaseProcess {
+    [CmdletBinding()]
+    param([string] $Case, [string] $Program, [string[]] $Arguments,
+        [int] $Seconds = 60, [switch] $IncludeError, [switch] $SeparateStreams,
+        [switch] $InheritStreams)
+
+    $start = [Diagnostics.ProcessStartInfo]::new($Program)
+    $start.WorkingDirectory = (Get-Location).ProviderPath
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = -not $InheritStreams
+    $start.RedirectStandardOutput = $start.RedirectStandardError = -not $InheritStreams
+    foreach ($argument in $Arguments) { $start.ArgumentList.Add($argument) }
+
+    foreach ($attempt in 1..2) {
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+        $process = [Diagnostics.Process]::Start($start)
+        try {
+            if (-not $InheritStreams) {
+                $stdout = $process.StandardOutput.ReadToEndAsync()
+                $stderr = $process.StandardError.ReadToEndAsync()
+            }
+            $finished = $process.WaitForExit($Seconds * 1000)
+            if ($finished -and -not $InheritStreams) {
+                $remaining = [Math]::Max(0, $Seconds * 1000 - [int]$watch.ElapsedMilliseconds)
+                $finished = [Threading.Tasks.Task]::WaitAll(@($stdout, $stderr), $remaining)
+            }
+            if ($finished) {
+                $global:LASTEXITCODE = $process.ExitCode
+                if ($InheritStreams) { return @{ Id = $process.Id; ExitCode = $process.ExitCode } }
+                if ($SeparateStreams) {
+                    return @{ ExitCode = $process.ExitCode; Out = $stdout.Result; Err = $stderr.Result }
+                }
+                $output = $stdout.Result
+                if ($IncludeError) { $output += $stderr.Result }
+                $lines = [IO.StringReader]::new($output)
+                while ($null -ne ($line = $lines.ReadLine())) { $line }
+                $lines.Dispose()
+                return
+            }
+            if (-not $process.HasExited) {
+                try { $process.Kill($true) } catch [InvalidOperationException] {
+                    if (-not $process.HasExited) { throw }
+                }
+                if (-not $process.WaitForExit(10000)) { throw "${Case}: could not stop process $($process.Id)" }
+            }
+        } finally {
+            $process.Dispose()
+        }
+        if ($attempt -eq 1) { Write-Host "${Case}: attempt 1 timed out after ${Seconds}s; starting attempt 2" }
+    }
+    throw "${Case}: attempt 2 timed out after ${Seconds}s"
+}
+
+# These calls exercise the script from a PowerShell session. A child session
+# keeps that behavior while giving the suite a process it can stop.
+function Invoke-CaseWrapper {
+    param([string] $Case, [string] $Script, [string[]] $Arguments,
+        [int] $Seconds = 60, [switch] $IncludeError)
+
+    $literals = @($Script) + $Arguments | ForEach-Object { "'" + $_.Replace("'", "''") + "'" }
+    $command = '& ' + ($literals -join ' ') + '; exit $LASTEXITCODE'
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+    Invoke-CaseProcess $Case $shell @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded) `
+        -Seconds $Seconds -IncludeError:$IncludeError
+}
+
 function Wait-Until([scriptblock] $Condition, [int] $Seconds = 30) {
     $end = (Get-Date).AddSeconds($Seconds)
     while ((Get-Date) -lt $end) {
@@ -176,6 +244,44 @@ function Lock-Slot([int] $Number, [hashtable] $Record) {
 
 try {
 if (-not $CompilerOnly -and $Part -ne '2') {   # part 1: CI leg windows-slots-1
+    Write-Host 'A stalled case is stopped and retried once'
+    $stallScript = Join-Path $work 'stall.ps1'
+    Set-Content $stallScript @'
+param([string] $Record, [int] $Stalls)
+$attempt = @(Get-Content -LiteralPath $Record -ErrorAction SilentlyContinue).Count + 1
+if ($attempt -le $Stalls) {
+    $child = Start-Process (Get-Process -Id $PID).Path -PassThru -WindowStyle Hidden -ArgumentList `
+        '-NoProfile -Command Start-Sleep -Seconds 90'
+    Add-Content -LiteralPath $Record "$PID,$($child.Id)"
+    Start-Sleep -Seconds 90
+} else {
+    Add-Content -LiteralPath $Record "$PID,0"
+}
+'@
+    foreach ($stalls in 1..2) {
+        $caseName = "stand-in that stalls $stalls time(s)"
+        $record = Join-Path $work "stall-$stalls.txt"
+        $retryInformation = $null
+        $failure = $null
+        try {
+            Invoke-CaseProcess $caseName $shell @('-NoProfile', '-File', $stallScript, $record, $stalls) `
+                -Seconds 5 -InformationVariable retryInformation | Out-Null
+        } catch {
+            $failure = "$_"
+        }
+        $runs = @(Get-Content -LiteralPath $record -ErrorAction SilentlyContinue)
+        Assert ($runs.Count -eq 2) "$caseName starts exactly twice"
+        Assert ("$retryInformation" -like "*${caseName}: attempt 1 timed out after 5s; starting attempt 2*") `
+            "$caseName logs the second attempt"
+        if ($stalls -eq 1) {
+            Assert (-not $failure -and $LASTEXITCODE -eq 0) "$caseName succeeds on retry"
+        } else {
+            Assert ($failure -eq "${caseName}: attempt 2 timed out after 5s") "$caseName fails by case name"
+        }
+        $ids = @(($runs -split ',') | Where-Object { $_ -and $_ -ne '0' } | ForEach-Object { [int]$_ })
+        Assert (Wait-Until { -not ($ids | Where-Object { Test-Alive $_ }) } 5) "$caseName stops the stalled process and its child"
+    }
+
     $env:MAJIK_TEST_SLOTS = '2'   # the cases below are written for two slots, whatever the default
     Write-Host 'Three runs, two slots'
     $a = Start-Holder 'a'
@@ -264,7 +370,8 @@ if (-not $CompilerOnly -and $Part -ne '2') {   # part 1: CI leg windows-slots-1
     # Windows PowerShell 5.1 makes redirected native stderr an error; expected from here on.
     $ErrorActionPreference = 'Continue'
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- no-such-command-4541 2>$null
+    Invoke-CaseProcess 'a nonexistent command' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', 'no-such-command-4541')
     Assert ($LASTEXITCODE -eq 127 -and $watch.Elapsed.TotalSeconds -lt 20) 'fails at once with 127, without waiting for a slot'
     Release 'e'
     Assert (Wait-Until { Test-Running 'f' } 15) 'the second run takes the one slot after the first'
@@ -273,31 +380,48 @@ if (-not $CompilerOnly -and $Part -ne '2') {   # part 1: CI leg windows-slots-1
     $env:MAJIK_TEST_SLOTS = $null
 
     Write-Host 'Pass-through, started with -File'
-    $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Slots 1 -- $shell -NoProfile -ExecutionPolicy Bypass -File $emitScript @given 2>$null
+    $out = Invoke-CaseProcess 'pass-through from -File' $shell `
+        (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '-Slots', 1, '--', $shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $emitScript) + @($given))
     $code = $LASTEXITCODE
     Assert ($code -eq 7) "exit code passes through (got $code)"
     Assert (($out -join "`n") -ceq $expected) "arguments and stdout pass through unchanged: $($out -join ' ')"
     # The raw streams, without this shell's redirection in between.
-    $streams = Start-Process $shell -PassThru -NoNewWindow -Wait `
-        -RedirectStandardOutput (Join-Path $work 'streams.out') -RedirectStandardError (Join-Path $work 'streams.err') `
-        -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$wrapper`"", '--',
-            "`"$shell`"", '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$emitScript`"", 'x')
-    Assert ((Get-Content (Join-Path $work 'streams.out') -Raw).Trim() -ceq 'arg<x>') 'stdout is the command''s alone'
-    Assert ((Get-Content (Join-Path $work 'streams.err') -Raw).Trim() -ceq 'to-stderr') 'stderr is the command''s alone'
+    $streams = Invoke-CaseProcess 'native stdout and stderr pass through separately' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--',
+            $shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $emitScript, 'x') -SeparateStreams
+    Assert ($streams.Out.Trim() -ceq 'arg<x>') 'stdout is the command''s alone'
+    Assert ($streams.Err.Trim() -ceq 'to-stderr') 'stderr is the command''s alone'
 
     Write-Host 'Pass-through, called from a PowerShell session'
-    $out = & $wrapper -- $shell -NoProfile -ExecutionPolicy Bypass -File $emitScript -p:Foo=bar -v:q -c Release --filter 'A~b|C=d' 'with space' -- -s 2>$null
+    $sessionScript = Join-Path $work 'pass-through.ps1'
+    Set-Content $sessionScript @'
+param($Shell, $EmitScript, $SlotReleased)
+& $env:SLOT_TEST_WRAPPER -- $Shell -NoProfile -ExecutionPolicy Bypass -File $EmitScript -p:Foo=bar -v:q -c Release --filter 'A~b|C=d' 'with space' -- -s
+$code = $LASTEXITCODE
+if (-not $env:MAJIK_TEST_SLOT_HELD) { Set-Content -LiteralPath $SlotReleased x }
+exit $code
+'@
+    $slotReleased = Join-Path $work 'session-released'
+    # The wrapper distinguishes a -File invocation from a session call by its
+    # process arguments. Its path must stay out of the child's command line.
+    $env:SLOT_TEST_WRAPPER = $wrapper
+    try {
+        $out = Invoke-CaseProcess 'pass-through from a PowerShell session' $shell `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $sessionScript, $shell, $emitScript, $slotReleased)
+    } finally {
+        $env:SLOT_TEST_WRAPPER = $null
+    }
     $code = $LASTEXITCODE
     Assert ($code -eq 7) "exit code passes through (got $code)"
     Assert (($out -join "`n") -ceq $expected) "arguments and stdout pass through unchanged: $($out -join ' ')"
-    Assert (-not $env:MAJIK_TEST_SLOT_HELD) 'the session is left as it was'
+    Assert (Test-Path -LiteralPath $slotReleased) 'the session is left as it was'
     Assert (@(Get-ChildItem $env:MAJIK_TEST_SLOT_DIR | Where-Object Length -gt 0).Count -le 1) `
         'a released slot is left empty (only the killed holder''s record may remain)'
 
     Write-Host 'A .ps1 command'
     $paramScript = Join-Path $work 'param.ps1'
     Set-Content $paramScript 'param($Filter) "filter=$Filter"; exit 5'
-    $out = & $wrapper -- $paramScript -Filter abc
+    $out = Invoke-CaseWrapper 'PowerShell script parameter binding' $wrapper @('--', $paramScript, '-Filter', 'abc')
     Assert ($LASTEXITCODE -eq 5 -and $out -eq 'filter=abc') 'its parameters bind by name and its exit code passes through'
 
     Write-Host 'Wrapper inside wrapper, one slot'
@@ -318,10 +442,8 @@ param($Dir)
 $child = Start-Process (Get-Process -Id $PID).Path -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile -Command Start-Sleep 90'
 Set-Content (Join-Path $Dir 'unrelated.pid') $child.Id
 '@
-    $parent = Start-Process $shell -PassThru -NoNewWindow -ArgumentList @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$spawnScript`"", "`"$work`"")
-    $null = $parent.Handle
-    $parent.WaitForExit()
+    $parent = Invoke-CaseProcess 'spawn an unrelated process for a reused slot record' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $spawnScript, $work) -InheritStreams
     $unrelated = Get-Process -Id ([int](Get-Content (Join-Path $work 'unrelated.pid')))
     $started.Add($unrelated)
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'leftover'
@@ -339,10 +461,8 @@ Set-Content (Join-Path $Dir 'unrelated.pid') $child.Id
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'no-job'
     [void][IO.Directory]::CreateDirectory($env:MAJIK_TEST_SLOT_DIR)
     $since = [DateTime]::UtcNow.Ticks
-    $parent = Start-Process $shell -PassThru -NoNewWindow -ArgumentList @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$spawnScript`"", "`"$work`"")
-    $null = $parent.Handle
-    $parent.WaitForExit()
+    $parent = Invoke-CaseProcess 'spawn the orphan for a slot record without a job' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $spawnScript, $work) -InheritStreams
     $orphan = Get-Process -Id (Get-Id 'unrelated.pid')
     $started.Add($orphan)
     Set-Content (Join-Path $env:MAJIK_TEST_SLOT_DIR 'slot-1.lock') (@{
@@ -388,8 +508,8 @@ Start-Sleep -Seconds 1
         return $process
     }
     function Send-CtrlC($Process) {
-        Start-Process $shell -Wait -WindowStyle Hidden -ArgumentList @(
-            '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$interruptScript`"", $Process.Id)
+        $null = Invoke-CaseProcess 'send Ctrl+C to a slot fixture' $shell `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $interruptScript, $Process.Id) -InheritStreams
     }
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'ctrlc'
     $i = Start-InConsole 'i' $treeScript
@@ -443,12 +563,15 @@ Start-Sleep -Seconds 1
 
     Write-Host 'A bad limit'
     foreach ($bad in '0', '5x', '1441', '') {
-        & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Timeout $bad -- cmd /c exit 0 2>$null
+        Invoke-CaseProcess 'a bad timeout' $shell `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '-Timeout', $bad, '--', 'cmd', '/c', 'exit', 0)
         Assert ($LASTEXITCODE -eq 2) "-Timeout '$bad' fails with 2 (got $LASTEXITCODE)"
     }
-    & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Timeout:24h -- cmd /c exit 0 2>$null
+    Invoke-CaseProcess 'a 24-hour timeout' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '-Timeout:24h', '--', 'cmd', '/c', 'exit', 0)
     Assert ($LASTEXITCODE -eq 0) "-Timeout:24h is accepted (got $LASTEXITCODE)"
-    $null = & $wrapper -Timeout 8s -- $shell -NoProfile -Command 'Start-Sleep 60' 2>&1
+    $null = Invoke-CaseWrapper 'timeout from a PowerShell session' $wrapper `
+        @('-Timeout', '8s', '--', $shell, '-NoProfile', '-Command', 'Start-Sleep 60') -IncludeError
     Assert ($LASTEXITCODE -eq 124) "called from a PowerShell session, a run over its limit exits 124 (got $LASTEXITCODE)"
 
     Write-Host 'A limit with nobody reading stderr'
@@ -498,7 +621,8 @@ Start-Sleep -Seconds 1
     Write-Host 'Hang evidence for "dotnet test"'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'blame'
     function Get-Given([string[]] $Arguments, [string[]] $Options = @()) {
-        (& $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $stubDotnet @Arguments 2>$null) -join "`n"
+        (Invoke-CaseProcess 'empty filter argument binding' $shell `
+            (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper) + @($Options) + @('--', $stubDotnet) + @($Arguments))) -join "`n"
     }
     $blame = '--blame-hang --blame-hang-timeout {0}s --blame-hang-dump-type mini'
     $emptySetting = 'RunConfiguration.TreatNoTestsAsError=true'
@@ -541,36 +665,39 @@ exit 0
     foreach ($entry in @('test', 'vstest')) {
         $inputArgs = if ($entry -eq 'test') { @('P.csproj', '--no-build', '--filter', $emptyFilter) }
         else { @('P.dll', "--TestCaseFilter:$emptyFilter") }
-        $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $emptyStub $entry @inputArgs
+        $got = Invoke-CaseProcess 'empty-test fixture' $shell `
+            (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', $emptyStub, $entry) + @($inputArgs))
         Assert ($LASTEXITCODE -eq 1 -and "$got".Contains($emptyFilter) -and $got[-2] -eq 'arg<-->' -and
             $got[-1] -eq "arg<$emptySetting>") "the $entry call sets the empty-selection default (exit ${LASTEXITCODE}): $got"
-        $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $emptyStub $entry @inputArgs `
-            -- A.B=1 RunConfiguration.TreatNoTestsAsError=false C.D=2
+        $got = Invoke-CaseProcess 'empty-test fixture with run settings' $shell `
+            (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', $emptyStub, $entry) + @($inputArgs) + @('--', 'A.B=1', 'RunConfiguration.TreatNoTestsAsError=false', 'C.D=2'))
         Assert ($LASTEXITCODE -eq 0 -and ($got[-4..-1] -join ' ') -eq
             'arg<--> arg<A.B=1> arg<RunConfiguration.TreatNoTestsAsError=false> arg<C.D=2>') "$entry preserves explicit settings"
-        $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $emptyStub $entry $inputArgs[0] --list-tests
+        $got = Invoke-CaseProcess 'empty-test fixture listing' $shell `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', $emptyStub, $entry, $inputArgs[0], '--list-tests')
         Assert ($LASTEXITCODE -eq 0 -and $got -notcontains "arg<$emptySetting>") "$entry leaves discovery alone"
     }
     $emptySolution = Join-Path $emptyDir 'Probe.sln'
     Set-Content $emptySolution 'fixture'
     foreach ($case in @(@($emptyFilter, 1), @('FullyQualifiedName~OneMatch', 0), @('FullyQualifiedName~FailedRun', 7))) {
-        $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $emptyStub test $emptySolution `
-            --no-build '-m:1' --filter $case[0] 2>&1
+        $got = Invoke-CaseProcess 'multi-project no-test handling' $shell `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', $emptyStub, 'test', $emptySolution, '--no-build', '-m:1', '--filter', $case[0]) -IncludeError
         Assert ($LASTEXITCODE -eq $case[1] -and $got -notcontains "arg<$emptySetting>" -and
             ($case[1] -ne 1 -or "$got".Contains("no tests ran in the solution for filter '$emptyFilter'"))) `
             "solution filter $($case[0]) exits $($case[1]): $LASTEXITCODE"
     }
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Timeout 60s -- $emptyStub test $emptySolution `
-        --no-build '-m:1' --filter 'FullyQualifiedName~Linger'
+    $got = Invoke-CaseProcess 'a lingering solution child' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '-Timeout', '60s', '--', $emptyStub, 'test', $emptySolution, '--no-build', '-m:1', '--filter', 'FullyQualifiedName~Linger') -Seconds 90
     Assert ($LASTEXITCODE -eq 0 -and $watch.Elapsed.TotalSeconds -lt 45) `
         "a solution run does not wait for what it left behind: exit $LASTEXITCODE after $([int]$watch.Elapsed.TotalSeconds) s"
     $odd = 'a b "c" d\'
-    $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $emptyStub test $emptySolution `
-        '-m:1' --filter 'FullyQualifiedName~OneMatch' --logger $odd
+    $got = Invoke-CaseProcess 'a solution logger named like a switch' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', $emptyStub, 'test', $emptySolution, '-m:1', '--filter', 'FullyQualifiedName~OneMatch', '--logger', $odd)
     Assert ($LASTEXITCODE -eq 0 -and $got -ccontains "arg<$odd>") "a solution run keeps each argument as typed: $got"
     if (Test-Path $gitBash) {
-        $got = & $gitBash $bashWrapper -- ($emptyStub.Replace('\', '/')) test P.csproj --no-build --filter "$emptyFilter"
+        $got = Invoke-CaseProcess 'empty-test handling through Git Bash' $gitBash `
+            @($bashWrapper, '--', ($emptyStub.Replace('\', '/')), 'test', 'P.csproj', '--no-build', '--filter', "$emptyFilter")
         Assert ($LASTEXITCODE -eq 1 -and "$got".Contains($emptyFilter) -and $got[-1] -eq "arg<$emptySetting>") `
             'Git Bash passes the filter and the default through the Windows front end'
     }
@@ -593,7 +720,8 @@ exit 0
     Set-Content -LiteralPath $mixedFilter, (Join-Path $mixedDir 'local.csproj') 'fixture'
     function Assert-CapacityRejected([string] $Description, [string[]] $Arguments, [string[]] $Options = @(),
         [string] $Diagnostic = 'requires -m:1') {
-        $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $stubDotnet @Arguments 2>&1
+        $out = Invoke-CaseProcess 'slot arguments' $shell `
+            (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper) + @($Options) + @('--', $stubDotnet) + @($Arguments)) -IncludeError
         $code = $LASTEXITCODE
         $rejected = $code -eq 2 -and ($out -join "`n") -match $Diagnostic
         Assert ($rejected -and -not (Test-Path $env:MAJIK_TEST_SLOT_DIR)) "$($Description): rejected before opening a slot (exit $code)"
@@ -685,7 +813,8 @@ exit 0
     } finally {
         Pop-Location
     }
-    $null = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Slots 4 -- cmd /c exit 0 2>&1
+    $null = Invoke-CaseProcess 'a light slot ceiling' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--light', '-Slots', 4, '--', 'cmd', '/c', 'exit', 0) -IncludeError
     Assert ($LASTEXITCODE -eq 0) 'a light override remains independent of the normal ceiling of 2'
     $env:MAJIK_TEST_SLOTS = $null
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
@@ -736,8 +865,8 @@ while (-not (Test-Path (Join-Path $Dir 'between.release'))) { Start-Sleep -Milli
             @('a light call inside a light run', @('--light'), '--light', 'light-1.lock'))) {
         $env:MAJIK_TEST_SLOT_DIR = Join-Path $work "in-$($case[3])"
         $outer = @($case[1])
-        $null = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @outer -Slots 1 -Timeout 20s -- `
-            $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper $case[2] -Slots 1 -- cmd /c exit 3 2>$null
+        $null = Invoke-CaseProcess 'nested light slot' $shell `
+            (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper) + @($outer) + @('-Slots', 1, '-Timeout', '20s', '--', $shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, $case[2], '-Slots', 1, '--', 'cmd', '/c', 'exit', 3))
         $code = $LASTEXITCODE
         $files = @(Get-ChildItem $env:MAJIK_TEST_SLOT_DIR).Name -join ' '
         Assert ($code -eq 3 -and $files -ceq $case[3]) "$($case[0]) uses that slot: exit $code, $files"
@@ -769,7 +898,8 @@ while (-not (Test-Path (Join-Path $Dir 'between.release'))) { Start-Sleep -Milli
     function Invoke-InDirectory([string] $Directory, [string[]] $Arguments, [string[]] $Options = @()) {
         Push-Location -LiteralPath $Directory
         try {
-            $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $stubDotnet @Arguments 2>&1
+            $out = Invoke-CaseProcess 'suite selection and full-run reason' $shell `
+                (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper) + @($Options) + @('--', $stubDotnet) + @($Arguments)) -IncludeError
             return @{ Code = $LASTEXITCODE; Said = ($out -join "`n") }
         } finally { Pop-Location }
     }
@@ -827,12 +957,13 @@ while (-not (Test-Path (Join-Path $Dir 'between.release'))) { Start-Sleep -Milli
             $run.Said -match '(?m)^test .*Majik\.Core\.Tests\.csproj') "$($options[0]) with a reason runs and says it: exit $($run.Code), $($run.Said)"
     }
     Push-Location -LiteralPath $coreDir
-    try { $out = & $wrapper --full 'from a session' -- $stubDotnet test 2>&1; $code = $LASTEXITCODE } finally { Pop-Location }
+    try { $out = Invoke-CaseWrapper 'full run from a PowerShell session' $wrapper @('--full', 'from a session', '--', $stubDotnet, 'test') -IncludeError; $code = $LASTEXITCODE } finally { Pop-Location }
     Assert ($code -eq 0) "and --full works from a PowerShell session: exit $code, $out"
-    $out = & $wrapper --full -- $stubDotnet test $core 2>&1
+    $out = Invoke-CaseWrapper 'missing reason from a PowerShell session' $wrapper @('--full', '--', $stubDotnet, 'test', $core) -IncludeError
     Assert ($LASTEXITCODE -eq 2 -and "$out" -match 'needs a reason') "a session that gives no reason is refused: exit $LASTEXITCODE, $out"
     $session = "& '$wrapper' --full r -- '$stubDotnet' test '$core' *> `$null; exit `$LASTEXITCODE"
-    & powershell -NoProfile -ExecutionPolicy Bypass -Command $session
+    Invoke-CaseProcess 'Windows PowerShell runs a full run with its output redirected' 'powershell' `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', $session)
     Assert ($LASTEXITCODE -eq 0) "Windows PowerShell runs a full run with its output redirected: exit $LASTEXITCODE"
 
     Write-Host 'Known filtered cases across checkouts'
@@ -879,7 +1010,8 @@ if ($method -in 'failed', 'aborted') { exit 1 }
 exit 0
 '@
     function Invoke-CountFixture([string] $Filter, [string[]] $Options = @(), [string] $Project = $core, [string[]] $Extra = @()) {
-        $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $countStub test $Project --no-build @Extra --filter $Filter 2>&1
+        $out = Invoke-CaseProcess "known filtered cases: $Filter" $shell `
+            (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper) + @($Options) + @('--', $countStub, 'test', $Project, '--no-build') + @($Extra) + @('--filter', $Filter)) -IncludeError
         @{ Code = $LASTEXITCODE; Said = $out -join "`n" }
     }
     $ci = $env:CI
@@ -945,7 +1077,8 @@ exit 0
         $lingering = Join-Path (New-Item -ItemType Directory (Join-Path $work 'count-lingering')).FullName 'dotnet.cmd'
         Set-Content -LiteralPath $lingering "@echo off`r`necho ran`r`nstart /b ping -n 90 127.0.0.1"
         $clock = [Diagnostics.Stopwatch]::StartNew()
-        $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $lingering test $core --no-build --filter narrow 2>&1
+        $out = Invoke-CaseProcess 'a lingering filtered-test child' $shell `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', $lingering, 'test', $core, '--no-build', '--filter', 'narrow') -IncludeError
         Assert ($LASTEXITCODE -eq 0 -and "$out" -match '\bran\b' -and $clock.Elapsed.TotalSeconds -lt 45) "a counted run does not wait for a process left on its output: $([int]$clock.Elapsed.TotalSeconds) s"
         $env:SLOT_COUNT_ROWS = '5'
         $null = Invoke-CountFixture edge @('--full', 'observe the rebuilt method')
@@ -999,7 +1132,8 @@ shift
 '@)
         $env:SLOT_GUARD_STUB = $countStub.Replace('\', '/')
         $env:SLOT_GUARD_PROJECT = $core.Replace('\', '/')
-        $run = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $gitBash $guardScript --guards-held $shell -NoProfile -File $wrapper 2>&1
+        $run = Invoke-CaseProcess 'a guard sweep inside a slot' $shell `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', $gitBash, $guardScript, '--guards-held', $shell, '-NoProfile', '-File', $wrapper) -IncludeError
         Assert ($LASTEXITCODE -eq 0 -and "$run" -eq 'ran Category=Guard') 'a named local guard runs in the held slot'
         Assert ((Invoke-CountFixture guardProbe).Code -eq 2) 'the guard slot owner teaches the count after releasing the slot'
     } finally {
@@ -1065,15 +1199,17 @@ if (-not $CompilerOnly -and $Part -ne '1') {   # part 2: CI leg windows-slots-2
             @('dotnet', 'msbuild', '/t:Build;VSTest'), @('vstest.console.exe', 'P.dll'), @('testhost', 'P.dll'),
             @('bash', '-c', 'cd x && dotnet test P'), @('cmd', '/c', 'dotnet', 'test'), @('env', 'dotnet', 'vstest'),
             @('pwsh', '-Command', 'dotnet test'))) {
-        $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -- @refused 2>&1
+        $said = Invoke-CaseProcess 'light refuses a testhost command' $shell `
+            (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--light', '--') + @($refused)) -IncludeError
         Assert ($LASTEXITCODE -eq 2 -and "$said" -match 'start no testhost') "$($refused -join ' '): exit $LASTEXITCODE"
     }
     Assert (-not (Test-Path $env:MAJIK_TEST_SLOT_DIR)) 'no slot is taken for any of them'
     foreach ($allowed in @(@('build', 'P'), @('run', '--project', 'scripts/codemod', '--', '--self-test'), @('tool', 'test-report'))) {
-        $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -- $stubDotnet @allowed 2>$null
+        $got = Invoke-CaseProcess 'light accepts a command that starts no testhost' $shell `
+            (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--light', '--', $stubDotnet) + @($allowed))
         Assert ($LASTEXITCODE -eq 0 -and $got -ceq ($allowed -join ' ')) "dotnet $($allowed -join ' ') is allowed, with no hang options: $got"
     }
-    $null = & $wrapper --light -- cmd /c exit 0 2>&1
+    $null = Invoke-CaseWrapper 'light runs from a PowerShell session' $wrapper @('--light', '--', 'cmd', '/c', 'exit', 0) -IncludeError
     Assert ($LASTEXITCODE -eq 0) 'and --light works from a PowerShell session'
 
     Write-Host 'A light run that starts a testhost after all'
@@ -1087,14 +1223,16 @@ $child = Start-Process $Fake -ArgumentList '-n', $Seconds, '127.0.0.1' -PassThru
 $child.WaitForExit()
 '@
     $run = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $sneaky, $fake)
-    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Slots 1 -Timeout 60s -- $shell @run 30 2>&1
+    $said = Invoke-CaseProcess 'light rejects an accidental testhost' $shell `
+        (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--light', '-Slots', 1, '-Timeout', '60s', '--', $shell) + @($run) + @(30)) -IncludeError -Seconds 90
     $code = $LASTEXITCODE
     Assert ($code -eq 2 -and "$said" -match 'a testhost started in a --light run') "it is stopped with 2: exit $code, $said"
     Assert (-not (Test-StandIn)) 'and its testhost is gone'
-    $null = & $wrapper --light -Slots 1 -Timeout 20s -- cmd /c exit 0 2>&1
+    $null = Invoke-CaseWrapper 'light can take a slot after stopping a testhost' $wrapper `
+        @('--light', '-Slots', 1, '-Timeout', '20s', '--', 'cmd', '/c', 'exit', 0) -IncludeError
     Assert ($LASTEXITCODE -eq 0) 'the light slot is free again'
-    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 60s -- `
-        $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Slots 1 -- $shell @run 4 2>&1
+    $said = Invoke-CaseProcess 'light detects a testhost in a nested wrapper' $shell `
+        (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--light', '-Timeout', '60s', '--', $shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '-Slots', 1, '--', $shell) + @($run) + @(4)) -IncludeError -Seconds 90
     Assert ($LASTEXITCODE -eq 0) "one started through a normal slot inside a light run is left alone: exit $LASTEXITCODE $said"
     $legacyDir = Join-Path $work 'older wrapper'
     [void][IO.Directory]::CreateDirectory($legacyDir)
@@ -1102,8 +1240,8 @@ $child.WaitForExit()
     # The older wrappers use the same record and hold an unnamed job.
     $legacySource = (Get-Content -LiteralPath $wrapper -Raw) -replace '(?m)^\s*\$jobName = if .*$', '        $jobName = $null'
     Set-Content -LiteralPath $legacy -Value $legacySource -Encoding ascii
-    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 60s -- `
-        $shell -NoProfile -ExecutionPolicy Bypass -File $legacy -Slots 1 -- $shell @run 4 2>&1
+    $said = Invoke-CaseProcess 'light detects a testhost in a legacy wrapper' $shell `
+        (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--light', '-Timeout', '60s', '--', $shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $legacy, '-Slots', 1, '--', $shell) + @($run) + @(4)) -IncludeError -Seconds 90
     Assert ($LASTEXITCODE -eq 0) "an older wrapper's nested normal slot is honored: exit $LASTEXITCODE $said"
 
     # Use an independently launched normal job whose stand-in host stays alive
@@ -1142,7 +1280,8 @@ using System.Threading;
 
 Thread.Sleep(int.Parse(args[0]));
 '@
-    $built = & $wrapper -- dotnet build $managedProject --nologo 2>&1
+    $built = Invoke-CaseWrapper 'build the managed host stand-in' $wrapper `
+        @('--', 'dotnet', 'build', $managedProject, '--nologo') -IncludeError -Seconds 120
     if ($LASTEXITCODE -ne 0) { throw "Could not build the managed stand-in: $built" }
     $managedOutput = Join-Path $managedDir 'bin/Debug/net10.0'
     # Only the inner wrapper recognizes this name, so the suite's own light
@@ -1155,20 +1294,22 @@ param($Output, $Entry, $Milliseconds, $Other)
 & dotnet exec --runtimeconfig (Join-Path $Output 'SlotProbe.runtimeconfig.json') $Entry $Milliseconds $Other
 exit $LASTEXITCODE
 '@
-    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 20s -- `
-        $managedScript $managedOutput $managedHost 10000 x 2>&1
+    $said = Invoke-CaseProcess 'light detects a managed testhost' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--light', '-Timeout', '20s', '--', $managedScript, $managedOutput, $managedHost, 10000, 'x') -IncludeError
     Assert ($LASTEXITCODE -eq 2 -and "$said" -match 'a testhost started in a --light run') `
         "a stand-in hosted by dotnet.exe is stopped: $said"
-    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 20s -- `
-        $managedScript $managedOutput (Join-Path $managedOutput 'SlotProbe.dll') 2500 $managedHost 2>&1
+    $said = Invoke-CaseProcess 'light accepts a managed program' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--light', '-Timeout', '20s', '--', $managedScript, $managedOutput, (Join-Path $managedOutput 'SlotProbe.dll'), 2500, $managedHost) -IncludeError
     Assert ($LASTEXITCODE -eq 0) "a managed program with the stand-in as an argument is left alone: $said"
-    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 30s -- `
-        $shell -NoProfile -File $wrapper -- $managedScript $managedOutput $managedHost 2500 x 2>&1
+    $said = Invoke-CaseProcess 'light detects a nested managed testhost' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--light', '-Timeout', '30s', '--', $shell, '-NoProfile', '-File', $wrapper, '--', $managedScript, $managedOutput, $managedHost, 2500, 'x') -IncludeError
     Assert ($LASTEXITCODE -eq 0) "a managed host in a nested normal slot is left alone: $said"
 
-    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Slots 1 -Timeout 60s -- $shell @run 3 2>&1
+    $said = Invoke-CaseProcess 'a test slot allows a testhost' $shell `
+        (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '-Slots', 1, '-Timeout', '60s', '--', $shell) + @($run) + @(3)) -IncludeError -Seconds 90
     Assert ($LASTEXITCODE -eq 0) "and so is one in a normal run: exit $LASTEXITCODE $said"
-    $null = & $wrapper --light -Timeout 5s -- $shell -NoProfile -Command 'Start-Sleep 60' 2>&1
+    $null = Invoke-CaseWrapper 'light records a run stopped at its limit' $wrapper `
+        @('--light', '-Timeout', '5s', '--', $shell, '-NoProfile', '-Command', 'Start-Sleep 60') -IncludeError
     Assert ($LASTEXITCODE -eq 124) "a light run has a time limit too: exit $LASTEXITCODE"
 
     Write-Host 'The first words of a command, with no paths'
@@ -1302,7 +1443,8 @@ exit $LASTEXITCODE
             ',"category":"' + [regex]::Escape($Category) + '","filter":' + $Filter + ',"exit":' + $Code + '\}$'
     }
     $env:MAJIK_TEST_SLOT_LOG_DIR = $null
-    & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- cmd /c exit 0
+    Invoke-CaseProcess 'write a private slot record' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', 'cmd', '/c', 'exit', 0)
     Assert (@(Get-Lines (Join-Path $work 'times-times')).Count -eq 1) 'a private slot folder keeps its record beside it'
     Assert (-not (Test-Path (Join-Path $env:MAJIK_TEST_SLOT_DIR 'times.jsonl'))) 'and not among the slots'
 
@@ -1320,7 +1462,8 @@ exit $LASTEXITCODE
         foreach ($case in $cases) {
             $before = @(Get-Lines $log).Count
             $command = $case[3]
-            & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- @command
+            Invoke-CaseProcess "$engine writes a $($case[0]) slot record" $engine `
+                (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--') + @($command))
             $code = $LASTEXITCODE
             $lines = @(Get-Lines $log)
             Assert ($code -eq $case[2] -and $lines.Count -eq $before + 1 -and $lines[-1] -match (Get-Shape $case[0] $case[1] $case[2])) `
@@ -1329,9 +1472,11 @@ exit $LASTEXITCODE
         $env:MAJIK_FOCUS_PROJECT = 'Majik.Core.Tests'
         $env:MAJIK_FOCUS_KEY = '0123456789abcdef'
         try {
-            & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $testStub build Majik.Core.Tests
+            Invoke-CaseProcess "$engine records a focused build" $engine `
+                @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', $testStub, 'build', 'Majik.Core.Tests')
             Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'focused-build' 'false' 0)) "${engine}: a focused build"
-            & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $testStub test Majik.Core.Tests --filter A
+            Invoke-CaseProcess "$engine records a focused test" $engine `
+                @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', $testStub, 'test', 'Majik.Core.Tests', '--filter', 'A')
             Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'focused-test' 'true' 0)) "${engine}: a focused test"
         } finally {
             Remove-Item Env:MAJIK_FOCUS_PROJECT, Env:MAJIK_FOCUS_KEY
@@ -1339,10 +1484,10 @@ exit $LASTEXITCODE
         $suiteFolder = Join-Path $work 'Majik.Core.Api.Tests'
         [void][IO.Directory]::CreateDirectory($suiteFolder)
         Push-Location $suiteFolder
-        try { & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $testStub test --filter A } finally { Pop-Location }
+        try { Invoke-CaseProcess "$engine infers the suite from the current directory" $engine @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', $testStub, 'test', '--filter', 'A') } finally { Pop-Location }
         Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'Core.Api.Tests' 'true' 0)) "${engine}: without a target, the current directory names the suite"
         Push-Location $suiteFolder
-        try { & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $testStub test . --filter A } finally { Pop-Location }
+        try { Invoke-CaseProcess "$engine infers the suite from a dot target" $engine @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', $testStub, 'test', '.', '--filter', 'A') } finally { Pop-Location }
         Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'Core.Api.Tests' 'true' 0)) "${engine}: '.' is the current directory"
         $solutionFolder = Join-Path $work 'solutionroot'
         [void][IO.Directory]::CreateDirectory($solutionFolder)
@@ -1350,19 +1495,23 @@ exit $LASTEXITCODE
         Push-Location $solutionFolder
         # As an array: written out, PowerShell would pass "-m:1" as two arguments.
         $command = @($testStub, 'test', '-m:1', '--filter', 'A')
-        try { & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- @command } finally { Pop-Location }
+        try { Invoke-CaseProcess "$engine infers the solution" $engine (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--') + @($command)) } finally { Pop-Location }
         Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'solution' 'true' 0)) "${engine}: a directory that holds a solution runs the solution"
-        & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -- cmd /c exit 0
+        Invoke-CaseProcess "$engine records a light run" $engine `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--light', '--', 'cmd', '/c', 'exit', 0)
         Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'light' 'false' 0)) "${engine}: a light run"
         $before = @(Get-Lines $log).Count
-        & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- cmd /c exit 0
+        Invoke-CaseProcess "$engine records a nested wrapper once" $engine `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', $engine, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', 'cmd', '/c', 'exit', 0)
         Assert (@(Get-Lines $log).Count -eq $before + 1) "${engine}: a wrapper inside a wrapper records once"
-        & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -Timeout 5s -- $engine -NoProfile -Command 'Start-Sleep 60' 2>$null
+        Invoke-CaseProcess "$engine records a timeout" $engine `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '-Timeout', '5s', '--', $engine, '-NoProfile', '-Command', 'Start-Sleep 60')
         $code = $LASTEXITCODE
         $last = @(Get-Lines $log)[-1]
         Assert ($code -eq 124 -and $last -match (Get-Shape 'other' 'false' 124) -and ($last | ConvertFrom-Json).runMs -ge 4000) `
             "${engine}: a run stopped at its limit is recorded as 124: $last"
-        $said = & $engine -NoProfile -ExecutionPolicy Bypass -File $summary -Path $log 2>&1
+        $said = Invoke-CaseProcess "$engine reads recorded run times" $engine `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $summary, '-Path', $log) -IncludeError
         Assert ($LASTEXITCODE -eq 0 -and ($said -join "`n") -match '(?m)^Bot\.Tests\s+1\s') "${engine}: the summary reads what was written"
     }
 
@@ -1404,12 +1553,10 @@ exit $LASTEXITCODE
     function Assert-Unchanged([string] $Folder, [string] $What) {
         $env:MAJIK_TEST_SLOT_LOG_DIR = $Folder
         $watch = [Diagnostics.Stopwatch]::StartNew()
-        $run = Start-Process $shell -PassThru -NoNewWindow -Wait `
-            -RedirectStandardOutput (Join-Path $work 'broken.out') -RedirectStandardError (Join-Path $work 'broken.err') `
-            -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$wrapper`"", '--',
-                "`"$shell`"", '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$emitScript`"", 'x')
-        $out = "$(Get-Content (Join-Path $work 'broken.out') -Raw)".Trim()
-        $err = "$(Get-Content (Join-Path $work 'broken.err') -Raw)".Trim()
+        $run = Invoke-CaseProcess $What $shell @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--',
+            $shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $emitScript, 'x') -SeparateStreams
+        $out = $run.Out.Trim()
+        $err = $run.Err.Trim()
         # Generous: it covers two starts of PowerShell on a loaded machine.
         Assert ($run.ExitCode -eq 7 -and $out -ceq 'arg<x>' -and $err -ceq 'to-stderr' -and $watch.Elapsed.TotalSeconds -lt 90) `
             "${What}: exit $($run.ExitCode), out '$out', err '$err', $([int]$watch.Elapsed.TotalSeconds) s"
@@ -1429,13 +1576,15 @@ exit $LASTEXITCODE
     Set-ItemProperty (Join-Path $broken 'times.jsonl') IsReadOnly $false
     $held = [IO.File]::Open((Join-Path $broken 'times.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
     try {
-        & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Timeout 5s -- $shell -NoProfile -Command 'Start-Sleep 60' 2>$null
+        Invoke-CaseProcess 'a timeout with a locked record' $shell `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '-Timeout', '5s', '--', $shell, '-NoProfile', '-Command', 'Start-Sleep 60')
         Assert ($LASTEXITCODE -eq 124) "a limit still ends a run with 124: $LASTEXITCODE"
     } finally { $held.Dispose() }
     Assert (@(Get-Lines $broken).Count -eq 0) 'and none of those left a line'
     # What a full disk leaves: half a line.
     [IO.File]::WriteAllText((Join-Path $broken 'times.jsonl'), '{"start":"20')
-    & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- cmd /c exit 0
+    Invoke-CaseProcess 'append a record after a partial line' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', 'cmd', '/c', 'exit', 0)
     $lines = @(Get-Lines $broken)
     Assert ($lines.Count -eq 2 -and $lines[1] -match (Get-Shape 'other' 'false' 0)) 'the next record starts on a line of its own'
 
@@ -1446,7 +1595,8 @@ exit $LASTEXITCODE
     $older = Join-Path $log 'times.1.jsonl'
     foreach ($round in 'first', 'second') {
         [IO.File]::WriteAllText($current, "$round`n" + ('x' * (2MB - 20)) + "`n")
-        & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- cmd /c exit 0
+        Invoke-CaseProcess "rotate the timing record ($round)" $shell `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', 'cmd', '/c', 'exit', 0)
         Assert (@(Get-Lines $log).Count -eq 1 -and (Get-Content $older -TotalCount 1) -eq $round) "a full file becomes the older one ($round)"
     }
     Assert (@(Get-ChildItem $log).Count -eq 3 -and (Get-ChildItem $log | Measure-Object Length -Sum).Sum -le 4MB) `
@@ -1470,19 +1620,22 @@ exit $LASTEXITCODE
         (Get-Record '2026-12-22T00:00:00.000Z' 999000 1000 'Bot.Tests' 0))
     foreach ($engine in 'pwsh', 'powershell') {
         if (-not (Get-Command $engine -ErrorAction SilentlyContinue)) { continue }
-        $said = @(& $engine -NoProfile -ExecutionPolicy Bypass -File $summary -Path $sums -From 2026-12-21 -To 2026-12-21) -join "`n"
+        $said = @(Invoke-CaseProcess "$engine summarizes a date range" $engine `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $summary, '-Path', $sums, '-From', '2026-12-21', '-To', '2026-12-21')) -join "`n"
         $row = '\s+3\s+1\s+3\s+2\s+1\s+60\s+20\.0\s+30\.0\s+120\s+30\.0\s+90\.0(\n|$)'
         Assert ($said -match "Core\.Tests$row" -and $said -match "all tests$row" -and $said -match 'focused-build') "${engine}: counts and times of the day: $said"
         Assert ($said -notmatch 'Bot\.Tests' -and $said -match 'skipped 1 unreadable' -and $said -match 'Waiting was 33%') `
             "${engine}: other days left out, a bad line counted, the share of waiting"
-        $said = @(& $engine -NoProfile -ExecutionPolicy Bypass -File $summary -Path $sums -From 2026-12-01 -To 2026-12-01) -join "`n"
+        $said = @(Invoke-CaseProcess "$engine reports an empty date range" $engine `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $summary, '-Path', $sums, '-From', '2026-12-01', '-To', '2026-12-01')) -join "`n"
         Assert ($said -match 'no runs recorded' -and $said -match 'only goes back to 2026-12-20') "${engine}: an empty range says so: $said"
-        $null = & $engine -NoProfile -ExecutionPolicy Bypass -File $summary -Path $sums -From 21/12/2026 2>&1
+        $null = Invoke-CaseProcess "$engine refuses a bad date" $engine `
+            @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $summary, '-Path', $sums, '-From', '21/12/2026') -IncludeError
         Assert ($LASTEXITCODE -eq 2) "${engine}: a bad date is refused"
     }
     if (Test-Path $gitBash) {
         $env:MAJIK_TEST_SLOT_LOG_DIR = $log = Join-Path $work 'log-bash'
-        & $gitBash $bashWrapper -- cmd //c exit 4
+        Invoke-CaseProcess 'Git Bash writes a timing record' $gitBash @($bashWrapper, '--', 'cmd', '//c', 'exit', 4)
         Assert ($LASTEXITCODE -eq 4 -and @(Get-Lines $log)[-1] -match (Get-Shape 'other' 'false' 4)) "through test-slot.sh: $(@(Get-Lines $log)[-1])"
     }
     $env:MAJIK_TEST_SLOT_LOG_DIR = $null
@@ -1497,31 +1650,34 @@ exit $LASTEXITCODE
         $env:OSTYPE = 'linux-gnu'
         $env:GITHUB_ACTIONS = 'true'
         try {
-            $out = & $gitBash $bashWrapper --light -Timeout 5m -Slots:2 -- printf '<%s>' 'a b' '--' 2>&1
+            $out = Invoke-CaseProcess 'Linux CI runs a light command directly' $gitBash `
+                @($bashWrapper, '--light', '-Timeout', '5m', '-Slots:2', '--', 'printf', '<%s>', 'a b', '--') -IncludeError
             $code = $LASTEXITCODE
             Assert ($code -eq 0 -and "$out" -ceq '<a b><-->' -and -not (Test-Path $env:MAJIK_TEST_SLOT_DIR)) `
                 "a --light command runs directly there: exit $code, $out"
             foreach ($command in @(@('dotnet', 'test'), @('dotnet', 'vstest'), @('bash', '-c', 'dotnet test'))) {
-                $line = & $gitBash $bashWrapper --light -- @command 2>&1
+                $line = Invoke-CaseProcess 'Linux CI refuses a testhost in a light slot' $gitBash `
+                    (@($bashWrapper, '--light', '--') + @($command)) -IncludeError
                 Assert ($LASTEXITCODE -eq 2 -and "$line" -match 'start no testhost') "Linux CI refuses $($command -join ' ')"
             }
         } finally {
             $env:OSTYPE = $os
             $env:GITHUB_ACTIONS = $ci
         }
-        $null = & $gitBash $bashWrapper --light --guards 2>&1
+        $null = Invoke-CaseProcess 'Git Bash refuses light guards' $gitBash @($bashWrapper, '--light', '--guards') -IncludeError
         Assert ($LASTEXITCODE -eq 2) "--guards cannot be --light (got $LASTEXITCODE)"
         $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
 
         $bashScript = Join-Path $work 'emit marker.sh'
         [IO.File]::WriteAllText($bashScript, 'printf "shell-marker<%s>\n" "$1"' + "`nexit 3`n")
-        $out = & $wrapper -Timeout 20s -- $bashScript 'with space' 2>$null
+        $out = Invoke-CaseWrapper 'run a shell script directly' $wrapper @('-Timeout', '20s', '--', $bashScript, 'with space')
         $code = $LASTEXITCODE
         Assert ($code -eq 3 -and ($out -join "`n") -ceq 'shell-marker<with space>') "direct .sh command runs and exits 3 (got $code)"
 
         Push-Location $work
         try {
-            $out = & $gitBash $bashWrapper -Timeout 20s -- './emit marker.sh' 'with space' 2>$null
+            $out = Invoke-CaseProcess 'Git Bash runs a relative shell script' $gitBash `
+                @($bashWrapper, '-Timeout', '20s', '--', './emit marker.sh', 'with space')
             $code = $LASTEXITCODE
             Assert ($code -eq 3 -and ($out -join "`n") -ceq 'shell-marker<with space>') `
                 "Git Bash wrapper runs a relative .sh command and returns 3 (got $code)"
@@ -1544,7 +1700,7 @@ exit $LASTEXITCODE
                 (($hostile | ForEach-Object { "'" + $_.Replace("'", "''") + "'" }) -join ' ') + "`nexit `$LASTEXITCODE")
             $env:SLOT_TEST_WRAPPER = $wrapper
             $env:SLOT_TEST_SCRIPT = $argsScript
-            $out = & $name -NoProfile -ExecutionPolicy Bypass -File $call 2>$null
+            $out = Invoke-CaseProcess "$name passes shell script arguments" $name @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $call)
             $code = $LASTEXITCODE
             $want = -join ($hostile | ForEach-Object { "<$_>" })
             Assert ($code -eq 0 -and "$out" -ceq $want) "a .sh gets its arguments unchanged under $name (exit $code, $out)"
@@ -1553,10 +1709,10 @@ exit $LASTEXITCODE
 
         $killed = Join-Path $work 'killed.sh'
         [IO.File]::WriteAllText($killed, 'kill -9 $$' + "`n")
-        & $wrapper -Timeout 20s -- $killed 2>$null
+        Invoke-CaseWrapper 'a killed shell script' $wrapper @('-Timeout', '20s', '--', $killed)
         $code = $LASTEXITCODE
         Assert ($code -eq 137) "a .sh that is killed exits 137 (got $code)"
-        & $gitBash $bashWrapper -Timeout 20s -- ($killed.Replace('\', '/')) 2>$null
+        Invoke-CaseProcess 'a killed script through Git Bash' $gitBash @($bashWrapper, '-Timeout', '20s', '--', ($killed.Replace('\', '/')))
         $code = $LASTEXITCODE
         Assert ($code -eq 137) "and through test-slot.sh (got $code)"
 
@@ -1572,26 +1728,30 @@ exit $LASTEXITCODE
         Stop-Process -Id (Get-Id 'y.caller') -Force
         Assert (Wait-Until { -not (Test-Alive $grandchild) } 15) 'killing the calling shell ends the grandchild'
 
-        $out = & $gitBash $bashWrapper -Slots 1 -- $shell -NoProfile -ExecutionPolicy Bypass -File $emitScript @given 2>$null
+        $out = Invoke-CaseProcess 'Git Bash passes arguments and stdout through' $gitBash `
+            (@($bashWrapper, '-Slots', 1, '--', $shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $emitScript) + @($given))
         $code = $LASTEXITCODE
         Assert ($code -eq 7) "exit code passes through (got $code)"
         Assert (($out -join "`n") -ceq $expected) "arguments and stdout pass through unchanged: $($out -join ' ')"
 
-        $null = & $gitBash $bashWrapper -Slots 1 -Timeout 5s -- $shell -NoProfile -Command 'Start-Sleep 60' 2>$null
+        $null = Invoke-CaseProcess 'Git Bash propagates a run timeout' $gitBash `
+            @($bashWrapper, '-Slots', 1, '-Timeout', '5s', '--', $shell, '-NoProfile', '-Command', 'Start-Sleep 60')
         Assert ($LASTEXITCODE -eq 124) "a run over its limit exits 124 (got $LASTEXITCODE)"
 
         # The reason for a full run passes through this wrapper too, as one argument.
         $echoStub = Join-Path $work 'echo\dotnet.cmd'
-        $out = & $gitBash $bashWrapper --full 'a reason with spaces' -- $echoStub.Replace('\', '/') test Majik.Core.Tests.csproj 2>&1
+        $out = Invoke-CaseProcess 'Git Bash passes a full-run reason' $gitBash `
+            @($bashWrapper, '--full', 'a reason with spaces', '--', $echoStub.Replace('\', '/'), 'test', 'Majik.Core.Tests.csproj') -IncludeError
         Assert ($LASTEXITCODE -eq 0 -and "$out" -match 'reason: a reason with spaces') "--full through test-slot.sh: exit $LASTEXITCODE, $out"
-        $out = & $gitBash $bashWrapper -- $echoStub.Replace('\', '/') test Majik.Core.Tests.csproj 2>&1
+        $out = Invoke-CaseProcess 'Git Bash refuses a full run without a reason' $gitBash `
+            @($bashWrapper, '--', $echoStub.Replace('\', '/'), 'test', 'Majik.Core.Tests.csproj') -IncludeError
         Assert ($LASTEXITCODE -eq 2) "and without it test-slot.sh refuses the whole suite: exit $LASTEXITCODE, $out"
 
         # The real merge self-test, once: --guards on a Windows PC runs it, and it
         # reads paths and line ends. The sweeps below use a stand-in for it.
         Push-Location (Join-Path $PSScriptRoot '..')
         try {
-            $out = & python -E scripts\merge-rows.py --self-test 2>&1
+            $out = Invoke-CaseProcess 'merge-rows self-test' 'python' @('-E', 'scripts\merge-rows.py', '--self-test') -IncludeError -Seconds 90
             Assert ($LASTEXITCODE -eq 0) "the merge self-test passes on Windows: exit $LASTEXITCODE, $out"
         } finally { Pop-Location }
 
@@ -1635,7 +1795,8 @@ sys.exit(23 if Path("self-test-fails").exists() else 0)
             foreach ($case in @(@(0, 0, $projects), @(1, 1, $projects), @(130, 130, 1))) {
                 $env:STUB_EXIT = $case[0]
                 Remove-Item $calls -ErrorAction SilentlyContinue
-                $null = & $gitBash $guardWrapper --guards --no-build 2>&1
+                $null = Invoke-CaseProcess 'run guards with a passing self-test' $gitBash `
+                    @($guardWrapper, '--guards', '--no-build') -IncludeError -Seconds 120
                 $code = $LASTEXITCODE
                 $trace = @(Get-Content $calls -ErrorAction SilentlyContinue)
                 $ran = @($trace -ne 'self-test').Count
@@ -1648,7 +1809,8 @@ sys.exit(23 if Path("self-test-fails").exists() else 0)
             $failure = Join-Path $guardRoot 'self-test-fails'
             Set-Content $failure x
             Remove-Item $calls
-            $null = & $gitBash $guardWrapper --guards --no-build 2>&1
+            $null = Invoke-CaseProcess 'a failing self-test stops the guard sweep' $gitBash `
+                @($guardWrapper, '--guards', '--no-build') -IncludeError
             $code = $LASTEXITCODE
             Assert ($code -eq 23 -and (Get-Content $calls -Raw) -match '\Aself-test\r?\n\z') `
                 '--guards propagates self-test failure before running any project'
@@ -1669,7 +1831,8 @@ sys.exit(23 if Path("self-test-fails").exists() else 0)
             foreach ($case in @(@(@(), 3600), @(@('-Timeout', '5m'), 300), @(@('-Timeout:2h'), 7200))) {
                 Remove-Item $holders -ErrorAction SilentlyContinue
                 $options = @($case[0])
-                $null = & $gitBash $guardWrapper @options --guards --no-build 2>&1
+                $null = Invoke-CaseProcess 'guard sweep slot limit' $gitBash `
+                    (@($guardWrapper) + @($options) + @('--guards', '--no-build')) -IncludeError -Seconds 120
                 $code = $LASTEXITCODE
                 $record = Get-Content $holders -ErrorAction SilentlyContinue | Where-Object { $_ } | Select-Object -First 1
                 $limit = if ($record) { ($record | ConvertFrom-Json).limit }
@@ -1678,12 +1841,14 @@ sys.exit(23 if Path("self-test-fails").exists() else 0)
             # A project that hangs: the sweep stops, and the slot is free again.
             Set-Content (Join-Path $stub 'dotnet.cmd') "@echo %2>>`"$calls`"", '@ping -n 60 127.0.0.1 >nul'
             Remove-Item $calls -ErrorAction SilentlyContinue
-            $out = & $gitBash $guardWrapper -Slots 1 -Timeout 8s --guards --no-build 2>&1
+            $out = Invoke-CaseProcess 'a stalled guard project' $gitBash `
+                @($guardWrapper, '-Slots', 1, '-Timeout', '8s', '--guards', '--no-build') -IncludeError
             $code = $LASTEXITCODE
             $ran = @(Get-Content $calls -ErrorAction SilentlyContinue | Where-Object { $_ -ne 'self-test' }).Count
             Assert ($code -eq 124 -and $ran -eq 1) "--guards over its limit: exit $code after $ran project"
             Assert (($out -join "`n") -match 'time limit of 8 s exceeded') 'and says so'
-            $null = & $gitBash $bashWrapper -Slots 1 -Timeout 20s -- cmd //c exit 0 2>&1
+            $null = Invoke-CaseProcess 'a timed-out guard sweep frees its slot' $gitBash `
+                @($bashWrapper, '-Slots', 1, '-Timeout', '20s', '--', 'cmd', '//c', 'exit', 0) -IncludeError
             Assert ($LASTEXITCODE -eq 0) 'and leaves the slot free'
         } finally {
             $env:PATH = $path
@@ -1781,7 +1946,8 @@ param($Verb, $Stub, $Hold, $Dir)
 
     # "-t:Test" makes a build a test run.
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'build-target'
-    $null = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $stubDotnet build /t:Test 2>&1
+    $null = Invoke-CaseProcess 'a build with a test target' $shell `
+        @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $wrapper, '--', $stubDotnet, 'build', '/t:Test') -IncludeError
     Assert ((Test-Path (Join-Path $env:MAJIK_TEST_SLOT_DIR 'slot-1.lock')) -and
         -not (Test-Path (Join-Path $env:MAJIK_TEST_SLOT_DIR 'build-1.lock'))) 'a build with a test target takes a test slot'
 
@@ -1796,7 +1962,8 @@ param($Verb, $Stub, $Hold, $Dir)
             foreach ($case in @(@('true', $os, 'in GitHub Actions'), @($null, 'linux-gnu', 'off Windows'))) {
                 $env:GITHUB_ACTIONS = $case[0]
                 $env:OSTYPE = $case[1]
-                $out = & $gitBash $bashWrapper -Timeout 5m -- $fake.Replace('\', '/') build x 2>&1
+                $out = Invoke-CaseProcess 'a direct Git Bash build' $gitBash `
+                    @($bashWrapper, '-Timeout', '5m', '--', $fake.Replace('\', '/'), 'build', 'x') -IncludeError
                 Assert ($LASTEXITCODE -eq 0 -and "$out" -ceq 'ran build x' -and -not (Test-Path $env:MAJIK_TEST_SLOT_DIR)) `
                     "a build runs directly $($case[2]): exit $LASTEXITCODE, $out"
             }
@@ -1804,7 +1971,8 @@ param($Verb, $Stub, $Hold, $Dir)
             $env:OSTYPE = $os
             # PowerShell launches the Windows build. Use the native stand-in
             # here so Windows does not open its chooser for the shell script.
-            $out = & $gitBash $bashWrapper -- $stubDotnet.Replace('\', '/') build x 2>&1
+            $out = Invoke-CaseProcess 'a local Git Bash build slot' $gitBash `
+                @($bashWrapper, '--', $stubDotnet.Replace('\', '/'), 'build', 'x') -IncludeError
             Assert ($LASTEXITCODE -eq 0 -and "$out" -ceq 'build x' -and
                 (Test-Path (Join-Path $env:MAJIK_TEST_SLOT_DIR 'build-1.lock'))) 'and in a build slot here'
         } finally {
@@ -1863,30 +2031,31 @@ function Get-BoundedCompilerArguments([string] $Dotnet, [string[]] $Arguments) {
     $actions = $env:GITHUB_ACTIONS
     $env:CI = $env:GITHUB_ACTIONS = $null
     try {
-        $null = & $fixtureWrapper -- dotnet build --help 2>&1
+        $null = Invoke-CaseWrapper 'PowerShell configures a local build' $fixtureWrapper @('--', 'dotnet', 'build', '--help') -IncludeError
         Assert ($LASTEXITCODE -eq 0 -and (Get-Content $configured) -eq 'build') 'PowerShell configures a local build'
         Remove-Item -LiteralPath $configured -ErrorAction SilentlyContinue
-        $null = & $gitBash $fixtureBash -- dotnet build --help 2>&1
+        $null = Invoke-CaseProcess 'Git Bash configures a local build' $gitBash @($fixtureBash, '--', 'dotnet', 'build', '--help') -IncludeError
         Assert ($LASTEXITCODE -eq 0 -and (Get-Content $configured) -eq 'build') 'Git Bash configures a local build'
         Remove-Item -LiteralPath $configured -ErrorAction SilentlyContinue
-        $null = & $fixtureWrapper -- $shell -NoProfile -File $fixtureWrapper -- dotnet build --help 2>&1
+        $null = Invoke-CaseWrapper 'a build in a normal slot is configured' $fixtureWrapper `
+            @('--', $shell, '-NoProfile', '-File', $fixtureWrapper, '--', 'dotnet', 'build', '--help') -IncludeError
         Assert ($LASTEXITCODE -eq 0 -and (Get-Content $configured) -eq 'build') 'a build in a normal slot gets the same configuration'
         Remove-Item -LiteralPath $configured -ErrorAction SilentlyContinue
 
-        $null = & $fixtureWrapper -- dotnet run --help 2>&1
+        $null = Invoke-CaseWrapper 'a game run skips compiler configuration' $fixtureWrapper @('--', 'dotnet', 'run', '--help') -IncludeError
         Assert ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $configured)) 'a game run skips the compiler configuration'
-        $null = & $fixtureWrapper -- dotnet test --help 2>&1
+        $null = Invoke-CaseWrapper 'a test run skips compiler configuration' $fixtureWrapper @('--', 'dotnet', 'test', '--help') -IncludeError
         Assert ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $configured)) 'a test run skips the compiler configuration'
         Set-Content (Join-Path $fixture 'fail') x
-        $said = & $fixtureWrapper -- dotnet build --help 2>&1
+        $said = Invoke-CaseWrapper 'a compiler configuration failure' $fixtureWrapper @('--', 'dotnet', 'build', '--help') -IncludeError
         $warnings = @($said | Where-Object { $_ -match 'could not configure the compiler heap limit' })
         Assert ($LASTEXITCODE -eq 0 -and $warnings.Count -eq 1) 'a toolset setup failure warns once and runs the original command'
         Remove-Item -LiteralPath (Join-Path $fixture 'fail')
 
         $env:GITHUB_ACTIONS = 'true'
-        $null = & $fixtureWrapper -- dotnet build --help 2>&1
+        $null = Invoke-CaseWrapper 'PowerShell leaves CI builds alone' $fixtureWrapper @('--', 'dotnet', 'build', '--help') -IncludeError
         Assert ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $configured)) 'the PowerShell entry point leaves GitHub Actions builds alone'
-        $null = & $gitBash $fixtureBash -- dotnet build --help 2>&1
+        $null = Invoke-CaseProcess 'Git Bash leaves CI builds alone' $gitBash @($fixtureBash, '--', 'dotnet', 'build', '--help') -IncludeError
         Assert ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $configured)) 'the Git Bash entry point leaves GitHub Actions builds alone'
     } finally {
         $env:CI = $ci
@@ -1905,7 +2074,7 @@ function Get-BoundedCompilerArguments([string] $Dotnet, [string[]] $Arguments) {
             'mutant1', 'mutant2', 'between') + @(1..5 | ForEach-Object { "l$_"; "s$_" }) +
             @(1..3 | ForEach-Object { "normal$_"; "light$_"; "bs$_" }) + @(1..8 | ForEach-Object { "b$_" }) +
             'bw', 'bx', 'by', 'nested', 'again', 'tested', 'ta', 'tc' + @(1..8 | ForEach-Object { "tm$_" })) { Release $name }
-    foreach ($file in Get-ChildItem $work -Include *.grandchild, *.server -Recurse) {
+    foreach ($file in Get-ChildItem $work -Include *.grandchild, *.server -Recurse -File) {
         $left = Get-Process -Id ([int](Get-Content $file)) -ErrorAction SilentlyContinue
         # Started after the file was written: the id was reused, not ours.
         if ($left -and $left.ProcessName -match 'pwsh|powershell' -and $left.StartTime -le $file.LastWriteTime) {
