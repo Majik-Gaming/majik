@@ -69,7 +69,7 @@ internal static class ClientTargetRanking
                         : StaticBearerPolicy.ScoreOfRemoving((Permanent)c) + Math.Clamp(removed * 0.01, -25, 25));
                 }
                 if (combatWard) return (candidate: c, score: TargetEffect.CombatWardValue(c, self));
-                if (watchedLand) return (candidate: c, score: (double)StateChangeTargets.LandAuraScore(c, self));
+                if (watchedLand) return (candidate: c, score: StateChangeTargets.LandAuraScore(c, self, weights.Value));
                 var aimed = effect;
                 if (request.PreviewedDamage is { } forecast)
                 {

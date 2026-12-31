@@ -23,6 +23,8 @@ public abstract partial record TriggerDef
         internal override Referent Referent => PrintedReference is not null ? Referent.Source : Referent.TriggeringPermanent;
         internal override string Words => BecomesTappedTriggerFamily.Subject(this) + BecomesTappedTriggerFamily.Verb;
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => new TapWatch(this);
+        internal override Players.Agents.CombatForecastRule? CombatForecast =>
+            Attached is null ? null : Players.Agents.TappedHostValue.Instance;
 
         internal bool NamesControllerAs(string words) => Attached switch
         {

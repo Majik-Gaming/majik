@@ -542,6 +542,12 @@ public class Permanent : Card
 
     internal IReadOnlyList<Permanent> RetainedAttachments => State.RetainedAttachments;
 
+    // Read for each source of each payment a bot tries out, so without a list of its own.
+    internal int AttachmentSlots => ExistingPermanentState?.AttachmentList.Count ?? 0;
+
+    internal Permanent? AttachmentIn(int slot) =>
+        State.AttachmentList[slot].Current is Permanent { IsPhasedOut: false } attached ? attached : null;
+
     /// <summary>Attach this permanent to another. Idempotent if already
     /// attached to the target; throws if asked to attach to itself.</summary>
     public void AttachTo(Permanent target)

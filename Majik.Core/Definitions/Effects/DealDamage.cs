@@ -52,6 +52,9 @@ public abstract partial record EffectDef
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
 
+        internal override int LifeTakenFromTappedHostsController =>
+            Recipient is Affected.TriggeringPermanentController && Amount is QuantityDef.Fixed { Value: var dealt } ? dealt : 0;
+
         internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this) || GroupDamageWorth.ShapeOf(this) is not null;
 
         internal override int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,

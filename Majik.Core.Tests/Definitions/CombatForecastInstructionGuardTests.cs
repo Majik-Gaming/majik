@@ -30,6 +30,7 @@ public sealed class CombatForecastInstructionGuardTests
         [typeof(EffectDef.LookAndTakeToHand)] = Later,
         [typeof(EffectDef.SearchForLands)] = Later,
         [typeof(EffectDef.KeywordAction)] = Later,
+        [typeof(EffectDef.Destroy)] = "TappedHostValue counts it: the Aura's host is destroyed before combat damage.",
         [typeof(EffectDef.Exile)] = "It removes a creature that its own Aura already keeps out of combat.",
     };
 

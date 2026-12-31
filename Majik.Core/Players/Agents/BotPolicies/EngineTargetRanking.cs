@@ -88,7 +88,10 @@ internal static class EngineTargetRanking
                     .Where((c, i) => i < request.MinTargets || c.Value > 0).Select(c => c.Card).ToList();
             var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request, attachment);
             if (watchedLand)
-                ordered = ordered.OrderByDescending(c => StateChangeTargets.LandAuraScore(c, ctx.Self));
+            {
+                var weights = OpponentThreat.Weights(ctx, ctx.Self);
+                ordered = ordered.OrderByDescending(c => StateChangeTargets.LandAuraScore(c, ctx.Self, weights));
+            }
             if (untaps)
                 ordered = ordered.OrderByDescending(c => c is Permanent { IsTapped: true } own && ReferenceEquals(own.Controller, ctx.Self));
             // CR 701.26a: a tap does nothing to a tapped permanent.

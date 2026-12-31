@@ -723,7 +723,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // cost is affordable when one of its plain resolutions is.
         foreach (var plain in cost.HybridResolutions())
         {
-            if (TryPickPlainManaSources(self, plain, spend) is { } picked) return picked;
+            if (TryPickPlainManaSources(self, plain, spend) is { } picked && !StateChangeTargets.TapsCostTheLastLife(self, picked)) return picked;
         }
         return null;
     }
@@ -744,6 +744,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(p => !p.IsTapped || p.IsToken)
             .Where(p => HasActivatableManaAbility(p, spend))
             .ToList();
+        // CR 603.2e. What an Aura makes its host's tap cost, a land without one pays for nothing.
+        if (pool.Exists(static p => StateChangeTargets.TapHarm(p) > 0)) pool = [.. pool.OrderBy(StateChangeTargets.TapHarm)];
 
         // One activation may supply several pips, but it still spends the source once (CR 106.1, 605.3a).
         // Ask the payment search when one source can make more than one mana, or mana is already floating. The
