@@ -3,7 +3,6 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
-using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Mana;
@@ -222,33 +221,13 @@ public static class ModeJudge
             if (candidates.Length < spec.Min) return new(option, Never);
             pools.Add(candidates);
         }
-        var worth = AbilityWorth(view, self, effect, pools)
-            ?? effect.ModeWorth(new View(view, self, mode.Targets, pools, trackRemoved: false, forecastX: chooser.X ?? 0));
+        var worth = effect.ModeWorth(new View(view, self, mode.Targets, pools, trackRemoved: false, forecastX: chooser.X ?? 0));
         if (worth == Unread && effect is EffectDef.Instructions joined && SequenceWorth.Supports(joined)
             && pools.Count <= 1)
             worth = pools.Count == 0 ? SequenceWorth.Of(joined, view, card, null)
                 : pools[0].Select(target => SequenceWorth.Of(joined, view, card, target)).DefaultIfEmpty(0).Max();
         return new(option, worth + life * 0.05, draws, Math.Min(0, life));
     }
-
-    // An instruction whose worth depends on the ability's own source, or on public state its record can't describe.
-    private static double? AbilityWorth(GameContext view, Player self, EffectDef effect, List<IReadOnlyList<object>> pools) => effect switch
-    {
-        EffectDef.PutCounters { Who: Affected.ThisObject } put when put.Counter == CounterType.PlusOnePlusOne => 0.4 * put.Count,
-        EffectDef.LibraryLook { Count: QuantityDef.Fixed looked } => Unread + 0.05 * looked.Value,
-        EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate } => ProliferatePolicy.Worth(view, givesUp: null),
-        EffectDef.LoseLife { Who: LifeLosers.EachOpponent, Amount: QuantityDef.Fixed lost } =>
-            0.2 * LifeLossWorth.ForOpponents(view, lost.Value),
-        EffectDef.ExileThenReturn { Who: Affected.Target target } blink =>
-            pools[target.Slot].OfType<Permanent>().Select(permanent => ReturnWorth(view, self, blink, permanent)).DefaultIfEmpty(0).Max(),
-        _ => null,
-    };
-
-    // CR 111.7, 400.7: a token never comes back, and a card comes back without its counters. Only a new entry is a gain.
-    private static double ReturnWorth(GameContext view, Player self, EffectDef.ExileThenReturn blink, Permanent permanent) =>
-        !ReferenceEquals(permanent.Controller ?? permanent.Owner, self) ? BoardWorth(permanent)
-            : blink.ComesBackUnder(permanent, self) && EntryReturnPolicy.HasEntryWorthRepeating(permanent, self, view.AllPlayers) ? 1
-            : -BoardWorth(permanent);
 
     private static (IReadOnlyList<int> Modes, double Worth)? SelectScores(
         List<Score> remaining, Player self, int min, int max, bool keepLastCard = false)
@@ -429,6 +408,20 @@ public static class ModeJudge
                 || !GraveyardHateActivationPolicy.UsableFromGraveyard(card) && !endangered.Contains(card) ? 0
                     : CardData.ContextOpponents.AreOpposed(self, owner) ? 1 : -1;
         }
+
+        internal double Proliferation => ProliferatePolicy.Worth(ctx, givesUp: null);
+
+        internal double OpponentsLose(int life) => 0.2 * LifeLossWorth.ForOpponents(ctx, life);
+
+        /// <summary>The best of the slot. A token never comes back, and a card comes back without its counters, so only a new
+        /// entry is a gain; one an opponent controls is taken from them (CR 111.7, 400.7).</summary>
+        internal double Returned(EffectDef.ExileThenReturn blink, Affected.Target target) =>
+            (uint)target.Slot >= (uint)pools.Count ? Unread
+                : pools[target.Slot].OfType<Permanent>().Select(permanent =>
+                    !ReferenceEquals(permanent.Controller ?? permanent.Owner, self) ? BoardWorth(permanent)
+                    : blink.ComesBackUnder(permanent, self)
+                        && EntryReturnPolicy.HasEntryWorthRepeating(permanent, self, ctx.AllPlayers) ? 1
+                    : -BoardWorth(permanent)).DefaultIfEmpty(0).Max();
 
         internal double GroupTap(EffectDef.Tap tap) =>
             Math.Min(2, GroupTapPolicy.Worth(ctx, tap, sorcery, slot => (uint)slot < pools.Count ? pools[slot] : []));
