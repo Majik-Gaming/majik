@@ -92,6 +92,8 @@ internal static class TopSelection
             return request.Candidates.Contains(land ? "land" : "creature")
                 ? [land ? "land" : "creature"] : null;
         }
+        if (game?.LibraryDistribution?.ToBattlefield == true && request.Kind == ChoiceKind.PickN)
+            return BattlefieldTopSelection.Choose(game.Self, request);
         if (game?.LibraryDistribution?.ToHandFromTop != true || request.Kind != ChoiceKind.PickN
             || request.Candidates is not { } eligible) return null;
 
@@ -134,6 +136,8 @@ internal static class TopSelection
         var probe = new LibraryTakeProbe(player, source, X: 1, game, []);
         var kept = look.CardsKept(probe, player);
         if (kept == 0 || player.Zones.Library.Count <= look.CardsTakenFromLibrary(probe, player)) return 0;
+        if (look.Destination == EffectDef.LookDestination.Battlefield)
+            return BattlefieldTopSelection.Forecast(look, player, kept);
         var fullGain = kept * CreatureSacrificeActivationPolicy.PointsPerCard;
         if (look.Take == EffectDef.TopTake.Numbered || !look.RestrictsKinds) return fullGain;
         // Estimate from the public size of the prefix. Its actual cards are still hidden.
@@ -216,7 +220,10 @@ internal static class TopSelection
             : Gain(game, (EffectDef.LookAssignments)frame.Effect, source);
         if (gain == 0) return false;
         var x = ActivationX(game, lookAbility);
-        if (x is not null && (x == 0 || !IsTheMoment(game, ability))) return false;
+        if (x == 0) return false;
+        if (frame.Effect is EffectDef.LookAssignments { Destination: EffectDef.LookDestination.Battlefield } entry)
+            return ability.IsSorcerySpeed ? IsTheMoment(game, ability) : BattlefieldTopSelection.IsTheMoment(game, entry);
+        if (x is not null && !IsTheMoment(game, ability)) return false;
 
         // CR 704.5b. One more card a turn is not worth the last turns of the game.
         if (frame.Effect is EffectDef.LookAssignments repeated && !frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.DiscardSelf)

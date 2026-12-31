@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ViviensArkbow", "name": "Vivien's Arkbow",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{X}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "LookAssignments", "count": "X", "keep": 1, "remainder": "RandomBottom",
+        "destination": "Battlefield", "fromAmong": true,
+        "kind": {"$type": "Type", "value": "Creature"},
+        "manaValueUsesX": true, "separateRemainder": true, "take": "Optional", "upTo": true
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GenesisUltimatum", "name": "Genesis Ultimatum",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{G}{U}{U}{U}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LookAssignments", "count": 5, "keep": null, "remainder": "ToHand",
+        "destination": "Battlefield", "fromAmong": true, "kind": "PermanentCard", "take": "Any"
+      }},
+      {"effect": {"$type": "ExileThisSpell", "printedReference": "Genesis Ultimatum"}, "join": "Sentence"}
+    ]}}
+  }]}
+}

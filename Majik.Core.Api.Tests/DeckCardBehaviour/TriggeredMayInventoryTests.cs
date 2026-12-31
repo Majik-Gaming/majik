@@ -226,14 +226,15 @@ public sealed class TriggeredMayInventoryTests
         if (line.EndsWith(", " + RevealTopCastInstructionGame.Counted + ".", StringComparison.Ordinal)) return Drive.Cast;
         if (line.EndsWith(", " + RevealTopCastInstructionGame.Odd + ".", StringComparison.Ordinal)) return Drive.RevealOddOnAttack;
         // Self names become bare "this" here. Exercise the printed event before observing the library choice.
-        var look = line.IndexOf(", look at the top ", StringComparison.Ordinal);
+        var look = line.IndexOf(", look at ", StringComparison.Ordinal);
         if (look >= 0 && (TopTakeObserver.Reads(line[(look + 2)..])
             || LookAssignmentsObserver.LibraryWitness(line[(look + 2)..]) is not null))
         {
             var head = line[..look];
-            if (head is "When this enters" or "Whenever this enters or attacks") return Drive.Cast;
+            if (head is "When this enters" or "When this creature enters" or "Whenever this enters or attacks") return Drive.Cast;
             if (head == "When this dies") return Drive.Dies;
-            if (head is "Whenever this attacks" or "Whenever you attack") return Drive.Battlefield;
+            if (head is "Whenever this attacks" or "Whenever you attack" or YouAttackEventGame.Birds
+                or "At the beginning of combat on your turn") return Drive.Battlefield;
             if (head == "Whenever this deals combat damage to a player") return Drive.SelfHit;
             if (head == "Whenever an artifact you control enters") return Drive.EquipmentEnters;
             if (head == "Constellation — Whenever an enchantment you control enters") return Drive.EnchantmentEnters;

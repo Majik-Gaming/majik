@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Costs;
+using Majik.Core.Combat;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
@@ -17,9 +18,9 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    public enum LookDestination { Hand, Graveyard, Top, Bottom, ExileForPlay, Exile }
+    public enum LookDestination { Hand, Graveyard, Top, Bottom, ExileForPlay, Exile, Battlefield }
 
-    public enum LookRemainder { Stay, ChosenBottom, RandomBottom, Exile, ToGraveyard, ChosenTop }
+    public enum LookRemainder { Stay, ChosenBottom, RandomBottom, Exile, ToGraveyard, ChosenTop, ToHand }
 
     // Stored effects project into the same selection, independently of their persisted spelling.
     internal readonly record struct LibrarySelection(int Count, CostSpellFilter? Kind, bool RevealPrefix, LookRemainder Rest,
@@ -31,6 +32,12 @@ public abstract partial record EffectDef
         internal Seq<CostSpellFilter> Slots { get; init; }
         internal int? MaximumPower { get; init; }
         internal int? MaximumManaValue { get; init; }
+        internal BattlefieldEntry Entry { get; init; }
+        internal int? MinimumPower { get; init; }
+        internal int? TotalManaValue { get; init; }
+        internal bool RemainderIncludesFailedEntries { get; init; }
+        internal TopHandSlot HandSlot { get; init; }
+        internal CostSpellFilter? HandKind { get; init; }
         internal bool RevealChosen { get; init; }
         internal string? PrintedPrompt { get; init; }
         internal bool SkipEmptyChoice { get; init; }
@@ -69,27 +76,46 @@ public abstract partial record EffectDef
             var shown = prefix.Where(IsOriginal).ToArray();
             if (shown.Length == 0 || !StillPlaying()) return LibrarySelectionResult.Empty;
             if (SingleCard) HiddenZoneReveals.RememberLibraryOrder(shown, controller);
+            var handSlot = HandSlot;
+            var handKind = HandKind;
+            ICard? toHand = null;
+            var battlefield = destination == LookDestination.Battlefield;
+            var gameView = battlefield ? resolution.Game?.AsSeenBy(controller) : resolution.Game;
+            if (handSlot == TopHandSlot.BeforeEntry)
+            {
+                toHand = await ChooseHand(optional: true).ConfigureAwait(false);
+                await MoveHand().ConfigureAwait(false);
+                toHand = null;
+                if (!StillPlaying()) return LibrarySelectionResult.Empty;
+                shown = shown.Where(IsOriginal).ToArray();
+            }
+
             var power = MaximumPower;
+            var minimumPower = MinimumPower;
+            var totalManaValue = TotalManaValue;
             var manaValue = MaximumManaValue;
             var slotKinds = Slots;
             var slots = slotKinds.Count == 0 ? null : new TopLibrarySlots(shown, slotKinds.Count,
                 (slot, card) => CardKindPhrase.Matches(slotKinds[slot], card));
             var eligible = slots is not null ? shown.Where(slots.Includes).ToArray()
-                : kind is null && power is null && manaValue is null ? shown : shown.Where(Matches).ToArray();
+                : kind is null && power is null && manaValue is null && !battlefield ? shown : shown.Where(Matches).ToArray();
             var takeAll = TakeAll;
             var skipEmptyChoice = SkipEmptyChoice || SingleCard;
-            var revealsChosen = !publicPrefix && (RevealChosen || kind is not null);
+            var revealsChosen = !publicPrefix && !battlefield && (RevealChosen || kind is not null);
 
             // The power is what the card's own abilities make it in the library, and X in its mana cost is zero (CR 208.2a, 202.3e).
             bool Matches(ICard card) => (kind is null || CardKindPhrase.Matches(kind, card))
-                && (power is null || TargetCandidateService.PowerAndToughness(card) is { Power: var p } && p <= power)
-                && (manaValue is null || SpellManaValue.Of(card) <= manaValue);
+                && (power is null && minimumPower is null || TargetCandidateService.PowerAndToughness(card) is { Power: var p }
+                    && (power is null || p <= power) && (minimumPower is null || p >= minimumPower))
+                && (manaValue is null || SpellManaValue.Of(card) <= manaValue)
+                && (totalManaValue is null || SpellManaValue.Of(card) <= totalManaValue)
+                && (!battlefield || IsOriginal(card) && ZoneService.CanOfferBattlefieldEntry(card, controller));
             var own = controller == player;
             var takesAway = destination is LookDestination.Graveyard or LookDestination.Exile or LookDestination.Bottom;
-            var view = takesAway || destination == LookDestination.Hand || own
-                ? resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, [])
-                    { ToHandFromTop = !takesAway, TakesAway = takesAway })
-                : resolution.Game;
+            var view = takesAway || destination == LookDestination.Hand || own || battlefield
+                ? gameView?.ForLibraryDistribution(new LibraryDistributionPick(false, [])
+                    { ToHandFromTop = !takesAway && !battlefield, TakesAway = takesAway, ToBattlefield = battlefield, FromTop = battlefield })
+                : gameView;
             var label = PrintedPrompt ?? (SingleCard ? "Reveal it and put it into your hand?"
                 : kind is null ? Question(destination, own ? "your" : player.Name + "'s", max)
                 : publicPrefix ? $"Put {CardKindPhrase.Print(kind)} card into your hand"
@@ -98,9 +124,13 @@ public abstract partial record EffectDef
                 publicPrefix ? DecisionReason.FromRevealed : DecisionReason.LookedAt, label)
             {
                 View = view,
-                Intent = !publicPrefix && destination is LookDestination.Hand or LookDestination.Top ? BotIntent.Tutor : BotIntent.None,
+                Intent = battlefield ? BotIntent.CheatIntoPlay
+                    : !publicPrefix && destination is LookDestination.Hand or LookDestination.Top ? BotIntent.Tutor : BotIntent.None,
             });
 
+            var entry = Entry;
+            var includeFailed = RemainderIncludesFailedEntries;
+            var budget = totalManaValue is { } limit ? new LibraryManaBudget(limit) : null;
             IReadOnlyList<ICard> picked;
             if (takeAll) picked = eligible;
             else if (skipEmptyChoice && eligible.Length == 0) picked = [];
@@ -115,11 +145,19 @@ public abstract partial record EffectDef
 
             resolution.Ct.ThrowIfCancellationRequested();
             if (!StillPlaying()) return LibrarySelectionResult.Empty;
-            var chosen = new HashSet<ICard>(picked.Where(IsOriginal), ReferenceEqualityComparer.Instance);
+            var chosen = new HashSet<ICard>(picked.Where(card => IsOriginal(card) && (!battlefield || Matches(card))),
+                ReferenceEqualityComparer.Instance);
+            if (budget is not null && !budget.Check(chosen).IsLegal) chosen.Clear();
             foreach (var card in eligible)
             {
                 if (chosen.Count >= min) break;
-                if (IsOriginal(card)) chosen.Add(card);
+                if (IsOriginal(card) && (!battlefield || Matches(card))) chosen.Add(card);
+            }
+
+            if (handSlot == TopHandSlot.WithEntry)
+            {
+                toHand = await ChooseHand(optional: true, excluded: chosen).ConfigureAwait(false);
+                if (!StillPlaying()) return LibrarySelectionResult.Empty;
             }
 
             if (revealsChosen)
@@ -128,7 +166,7 @@ public abstract partial record EffectDef
             if (!StillPlaying()) return LibrarySelectionResult.Empty;
 
             // The complement is fixed by the choice, even when the chosen card's move is replaced (CR 614.6).
-            var rest = shown.Where(card => !chosen.Contains(card) && IsOriginal(card)).ToArray();
+            var rest = Remaining();
             IReadOnlyList<ICard> bottom = [];
             if (disposition == LookRemainder.ChosenBottom && !orderAfterTake)
                 bottom = await LibraryBottom.ChooseOrderAsync(resolution, controller, rest, showing).ConfigureAwait(false);
@@ -143,6 +181,7 @@ public abstract partial record EffectDef
 
             var chosenZone = destination switch
             {
+                LookDestination.Battlefield => ZoneType.Battlefield,
                 LookDestination.Hand => ZoneType.Hand,
                 LookDestination.Graveyard => ZoneType.Graveyard,
                 LookDestination.Exile => ZoneType.Exile,
@@ -152,14 +191,15 @@ public abstract partial record EffectDef
             foreach (var card in shown)
             {
                 if (!IsOriginal(card)) continue;
-                if (chosen.Contains(card))
+                if (ReferenceEquals(card, toHand)) moves.Add(Move(card, ZoneType.Hand));
+                else if (chosen.Contains(card))
                 {
                     if (chosenZone != ZoneType.Library)
-                        moves.Add(new ZoneMove(card, chosenZone) { ExpectedObject = originals[card] });
+                        moves.Add(battlefield
+                            ? new ZoneMove(card, chosenZone, controller, entry != BattlefieldEntry.Untapped) { ExpectedObject = originals[card] }
+                            : Move(card, chosenZone));
                 }
-                else if (disposition is LookRemainder.ToGraveyard or LookRemainder.Exile)
-                    moves.Add(new ZoneMove(card, disposition == LookRemainder.Exile ? ZoneType.Exile : ZoneType.Graveyard)
-                        { ExpectedObject = originals[card] });
+                else if (!orderAfterTake || !battlefield) AddRemainder(moves, card);
             }
 
             IReadOnlyList<CommittedZoneMove> moved = [];
@@ -169,15 +209,19 @@ public abstract partial record EffectDef
                     && (rememberOrder || chosenZone == ZoneType.Library || disposition is LookRemainder.ChosenTop
                         or LookRemainder.ChosenBottom or LookRemainder.RandomBottom)
                     ? ArrangeLibrary : null;
-                if (reportMoves)
-                    moved = await zones.MoveCardsReportingAsync(moves, resolution, arrange).ConfigureAwait(false);
+                if (entry == BattlefieldEntry.Attacking && moves is [{ Card: Permanent entrant }])
+                    await EntersAttacking.PutAsync(resolution, entrant, ZoneType.Library, controller).ConfigureAwait(false);
+                else if (reportMoves)
+                    moved = await zones.MoveCardsReportingAsync(moves, resolution, arrange,
+                        stillAllowed: battlefield ? card => !controller.HasLost : null).ConfigureAwait(false);
                 else
                     await zones.MoveCardsToAsync(moves, resolution, arrange).ConfigureAwait(false);
             }
             else
             {
                 ArrangeLibrary();
-                ZoneService.MoveNonbattlefieldCards(moves);
+                if (battlefield) await ZoneService.MoveCardsOfAsync(player, moves, resolution).ConfigureAwait(false);
+                else ZoneService.MoveNonbattlefieldCards(moves);
                 if (reportMoves)
                     moved = moves.Where(move => move.Card.Zone == move.To && move.ExpectedObject.HasValue)
                         .Select(move => new CommittedZoneMove(move.ExpectedObject!.Value, ZoneType.Library, move.To, (move.Card as Card)?.Ref))
@@ -189,10 +233,22 @@ public abstract partial record EffectDef
 
             if (StillPlaying() && orderAfterTake)
             {
+                if (handSlot == TopHandSlot.IfNoEntry && !moved.Any(move => move.To == ZoneType.Battlefield))
+                {
+                    toHand = await ChooseHand(optional: false).ConfigureAwait(false);
+                    await MoveHand().ConfigureAwait(false);
+                }
+                if (battlefield) rest = Remaining(includeFailed || handSlot == TopHandSlot.IfNoEntry);
                 if (disposition == LookRemainder.ChosenBottom)
                     await LibraryBottom.PutInChosenOrderAsync(resolution, player, rest, showing).ConfigureAwait(false);
                 else if (disposition == LookRemainder.RandomBottom)
                     LibraryBottom.PutInRandomOrder(player, rest, showing);
+                else if (battlefield && StillPlaying())
+                {
+                    var remainingMoves = new List<ZoneMove>();
+                    foreach (var card in rest) AddRemainder(remainingMoves, card);
+                    await ZoneService.MoveCardsOfAsync(player, remainingMoves, resolution).ConfigureAwait(false);
+                }
             }
 
             return new LibrarySelectionResult([.. chosen.Select(card => originals[card]).OfType<ObjectRef>()],
@@ -225,6 +281,51 @@ public abstract partial record EffectDef
                 else ScryAction.Arrange(player, [], [card]);
             }
 
+            ICard[] Remaining(bool includeChosen = false) => shown.Where(card => IsOriginal(card)
+                && !ReferenceEquals(card, toHand) && (includeChosen || !chosen.Contains(card))).ToArray();
+
+            ZoneMove Move(ICard card, ZoneType to) => new(card, to) { ExpectedObject = originals[card] };
+
+            void AddRemainder(List<ZoneMove> plan, ICard card)
+            {
+                if (disposition is LookRemainder.ToGraveyard or LookRemainder.Exile or LookRemainder.ToHand)
+                    plan.Add(Move(card, disposition == LookRemainder.ToGraveyard ? ZoneType.Graveyard
+                        : disposition == LookRemainder.ToHand ? ZoneType.Hand : ZoneType.Exile));
+            }
+
+            async ValueTask<ICard?> ChooseHand(bool optional, HashSet<ICard>? excluded = null)
+            {
+                if (!StillPlaying()) return null;
+                var handContext = resolution.ForObject(new DecisionContext(
+                    publicPrefix ? DecisionReason.FromRevealed : DecisionReason.LookedAt,
+                    handKind is null ? "Choose a card to put into your hand"
+                        : $"Choose {CardKindPhrase.Print(handKind)} card to put into your hand")
+                {
+                    View = gameView?.ForLibraryDistribution(new LibraryDistributionPick(false, []) { ToHandFromTop = true }),
+                    Intent = BotIntent.Tutor,
+                });
+                var offer = HandOffer();
+                if (offer.Options.Count == 0 || offer.Options.Count == 1 && !optional || decisions is null)
+                    return optional ? null : offer.Options.FirstOrDefault();
+                var answer = await decisions.Ask(offer, resolution.Ct).ConfigureAwait(false);
+                return StillPlaying() && answer is not null && IsOriginal(answer) ? answer : null;
+
+                ChooseOne<ICard> HandOffer()
+                {
+                    var available = shown.Where(card => IsOriginal(card) && excluded?.Contains(card) != true).ToArray();
+                    return new(controller, handContext, available.Where(card => handKind is null
+                        || CardKindPhrase.Matches(handKind, card)).ToArray(), Optional: optional)
+                    {
+                        Shown = available,
+                        RebuildAfterDeparture = _ => StillPlaying() ? HandOffer() : null,
+                    };
+                }
+            }
+
+            ValueTask MoveHand() => toHand is not null && IsOriginal(toHand) && StillPlaying()
+                ? ZoneService.MoveCardsOfAsync(player, [Move(toHand, ZoneType.Hand)], resolution)
+                : ValueTask.CompletedTask;
+
             void ArrangeLibrary()
             {
                 if (!StillPlaying() || orderAfterTake) return;
@@ -250,7 +351,7 @@ public abstract partial record EffectDef
                 {
                     Shown = cards,
                     RebuildAfterDeparture = _ => StillPlaying()
-                        ? OfferOne(shown.Where(IsOriginal).ToArray(), eligible.Where(IsOriginal).ToArray()) : null,
+                        ? OfferOne(shown.Where(IsOriginal).ToArray(), eligible.Where(card => IsOriginal(card) && (!battlefield || Matches(card))).ToArray()) : null,
                 };
 
             // CR 609.3. The decision clamps the printed bounds to the surviving eligible objects.
@@ -259,8 +360,10 @@ public abstract partial record EffectDef
                 {
                     Shown = cards,
                     LibrarySlots = slots,
+                    LibraryManaBudget = budget,
                     RebuildAfterDeparture = _ => StillPlaying()
-                        ? OfferSome(shown.Where(IsOriginal).ToArray(), eligible.Where(IsOriginal).ToArray()) : null,
+                        ? OfferSome(shown.Where(IsOriginal).ToArray(),
+                            eligible.Where(card => IsOriginal(card) && (!battlefield || Matches(card))).ToArray()) : null,
                 };
 
             bool StillPlaying() => player.IsInGame && controller.IsInGame && (decisions is null || decisions.IsSeated(controller));

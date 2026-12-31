@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -36,13 +37,20 @@ internal sealed partial class LookAssignmentsEffectGame : TriggeredEffectGame
     {
         var text = words.OwnWords!;
         LookAssignmentsObserver.Stock(game, you, text);
-        var hits = text.Contains("that many", StringComparison.Ordinal) ? game.Record<CombatDamageDealtEvent>() : null;
+        var countsBirds = words.Trigger.Contains("Birds you control attack", StringComparison.Ordinal);
+        var hits = !countsBirds && text.Contains("that many", StringComparison.Ordinal) ? game.Record<CombatDamageDealtEvent>() : null;
+        var birds = 0;
+        if (countsBirds)
+            game.Services.EventBus.Subscribe<AttackersDeclaredEvent>(attack =>
+                birds = attack.Combat.AttackingPlayer == you ? attack.DeclaredObjects.Count(declared =>
+                    declared.Card is Permanent card && CurrentCharacteristics.HasSubtype(card, CardSubtype.Bird)) : 0);
         game.Services.EventBus.Subscribe<StackObjectAddedEvent>(entry =>
         {
             if (entry.StackObject is not TriggeredAbility ability || ability.Controller != you
                 || source() is { } permanent && !ReferenceEquals(permanent, ability.Source)) return;
             var damage = hits?.LastOrDefault(hit => hit.TargetIsPlayer && ReferenceEquals(hit.Source, ability.Source))?.Amount;
-            var observer = new LookAssignmentsObserver(game, you, text, count: damage);
+            var observer = new LookAssignmentsObserver(game, you, text, x: ability.Firing.CastX ?? 0,
+                count: countsBirds ? birds : damage);
             _observations.AddOrUpdate(game, observer);
             observer.Queue();
         });

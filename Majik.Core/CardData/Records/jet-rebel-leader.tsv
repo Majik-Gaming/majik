@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jet, Rebel Leader	hash	cf4b6b19db963633	
+Jet, Rebel Leader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Rebel Ally 3/4
+Jet, Rebel Leader	1	family:triggered(watched-event;Whenever ~ attacks^ look at the top five cards of your library. You may put a creature card with mana value 3 or less from among them onto the battlefield tapped and attacking. Put the rest on the bottom of your library in a random order.)	Whenever Jet attacks, look at the top five cards of your library. You may put a creature card with mana value 3 or less from among them onto the battlefield tapped and attacking. Put the rest on the bottom of your library in a random order.

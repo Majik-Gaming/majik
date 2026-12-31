@@ -561,6 +561,8 @@ public static class BaselineAnswers
             return BotPolicies.TopSelection.PickTimedExile(ctx.Self, eligible, timed);
         if (ctx?.LibraryDistribution?.ToHandFromTop == true)
             return BotPolicies.TopSelection.Pick(ctx.Self, eligible);
+        if (agent.Kind == SeatKind.Bot && BotPolicies.BattlefieldTopSelection.TryPickOne(ctx, eligible, optional, out var entrant))
+            return entrant;
 
         // PLAN 01 (Slice C) shim — declarative PickOne over the ELIGIBLE
         // subset. Default ChooseAsync returns the first eligible card

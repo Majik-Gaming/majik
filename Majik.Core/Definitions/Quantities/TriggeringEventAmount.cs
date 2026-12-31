@@ -9,7 +9,7 @@ public abstract partial record QuantityDef
     /// Each instruction binds to the kind of event that supplied its number.</summary>
     internal sealed record TriggeringEventAmount(TriggerAmountKind Kind) : QuantityDef
     {
-        public TriggerAmountKind Kind { get; } = CanRead(Kind) ? Kind
+        public TriggerAmountKind Kind { get; } = Kind == TriggerAmountKind.Attackers || CanRead(Kind) ? Kind
             : throw new ArgumentOutOfRangeException(nameof(Kind));
 
         internal static bool CanRead(TriggerAmountKind kind) => kind is TriggerAmountKind.Discard or TriggerAmountKind.LifeGain
@@ -31,6 +31,7 @@ public abstract partial record QuantityDef
         internal override TriggerOffer EventAmountOffer => Kind switch
         {
             TriggerAmountKind.Discard => TriggerOffer.DiscardAmount,
+            TriggerAmountKind.Attackers => TriggerOffer.AttackersAmount,
             TriggerAmountKind.LifeGain => TriggerOffer.LifeGainAmount,
             TriggerAmountKind.DamageReceived => TriggerOffer.DamageReceivedAmount,
             TriggerAmountKind.CombatDamageReceived => TriggerOffer.CombatDamageReceivedAmount,
