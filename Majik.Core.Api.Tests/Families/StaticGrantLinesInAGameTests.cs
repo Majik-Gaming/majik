@@ -139,6 +139,7 @@ public sealed partial class StaticGrantLinesInAGameTests
 
             if (quote == goadOnEntry)
             {
+                await game.EnterAsync(table.You, "Metallic Sliver");
                 await game.ResolveAsync();
                 Assert.True(game.Game.IsGoadedBy(table.You, goadTargets[0]));
                 Assert.False(game.Game.IsGoadedBy(table.You, goadTargets[1]));

@@ -23,6 +23,7 @@ Illuminated Wings	Next release slice. Every line has a reader since "Sacrifice t
 Inferno Fist	Next release slice. Every line has a reader since "Sacrifice this Aura" is read as a price. Its whole-card games at two and four seats remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=363999567.
 Into the Time Vortex	The live resolver returns no spell body for this sorcery with cascade and rebound. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
 Ith, High Arcanist	Play the untap and both directions of prevention alongside vigilance and suspend at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360724849.
+J. Jonah Jameson	The combat trigger still needs a game that declares two creatures with menace and a decoy attacker, checks the Treasures, and distinguishes its goad on the second spell from the first spell (CR 508.3, 603.2). See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360862866.
 Kor Haven	Play both land abilities and verify that prevention still applies after the target untaps. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360724849.
 Leap of Faith	Play the flying grant and prevention in printed order at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360724849.
 Lithomancer's Focus	Play the power and toughness change with prevention from colorless sources at two and four seats. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360724849.

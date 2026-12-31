@@ -36,14 +36,18 @@ public static class GoadTargetPolicy
     public static IReadOnlyList<object>? Pick(GameContext context, Player self, TargetRequest request)
     {
         if (self.Game is null) return null;
-        var (printed, slot) = request.Effect is { } effect ? (effect, request.RequirementIndex)
+        var (printed, slot) = request.Effect is { } effect ? (effect, request.InstructionSlot ?? request.RequirementIndex)
             : TargetEffect.PlayerInstruction(context, request);
         if (printed?.GoadsTarget(slot) != true) return null;
-        var ranked = request.LegalCandidates.OfType<Permanent>()
-            .Select(creature => (Creature: creature, Value: Value(context, self, creature)))
-            .OrderByDescending(choice => choice.Value).ToArray();
+        var ranked = request.LegalCandidates.Select(candidate => (Candidate: candidate, Value: candidate switch
+        {
+            Permanent creature => Value(context, self, creature),
+            Player player => player.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(card => card.IsEffectivelyCreature()).Sum(card => Value(context, self, card)),
+            _ => 0,
+        })).OrderByDescending(choice => choice.Value).ToArray();
         var wanted = ranked.Count(choice => choice.Value > 0);
         return ranked.Take(Math.Clamp(wanted, request.MinTargets, request.MaxTargets))
-            .Select(choice => (object)choice.Creature).ToArray();
+            .Select(choice => choice.Candidate).ToArray();
     }
 }

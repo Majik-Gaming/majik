@@ -60,7 +60,7 @@ internal static partial class ActivationCostGame
     private static Permanent SuspectedFodder(TestGame game, Player you)
     {
         var suspect = (Permanent)game.Place(you, "Grizzly Bears");
-        SuspectAction.Apply(suspect);
+        SuspectAction.Apply(suspect, suspect.Ref);
         return suspect;
     }
 

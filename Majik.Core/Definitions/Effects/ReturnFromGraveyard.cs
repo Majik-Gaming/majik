@@ -156,6 +156,6 @@ public abstract partial record EffectDef
         var finished = await zones.MoveCardsReportingAsync(moves, context.Resolution).ConfigureAwait(false);
         if (finished is [{ To: ZoneType.Battlefield, Result: { } entrant }]
             && moves is [{ Card: Permanent permanent }] && permanent.Ref == entrant)
-            SuspectAction.Apply(permanent);
+            SuspectAction.Apply(permanent, permanent.Ref);
     }
 }

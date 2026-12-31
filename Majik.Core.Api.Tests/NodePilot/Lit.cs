@@ -20,6 +20,7 @@ public sealed record Traits
     public IReadOnlySet<CardSubtype> Subtypes { get; init; } = new HashSet<CardSubtype>();
     public IReadOnlySet<CardSupertype> Supertypes { get; init; } = new HashSet<CardSupertype>();
     public bool Token { get; init; }
+    public bool Suspected { get; init; }
     public bool Mine { get; init; } = true;
     public bool IsSource { get; init; }
     public bool Attacking { get; init; }
@@ -266,6 +267,13 @@ public abstract record Lit
         public override Traits Violate(Traits t) => t with { Keyword = null };
     }
 
+    public sealed record IsSuspected : Lit
+    {
+        public override bool Eval(Traits t) => t.Suspected;
+        public override Traits Satisfy(Traits t) => t with { Suspected = true };
+        public override Traits Violate(Traits t) => t with { Suspected = false };
+    }
+
     public sealed record IsTapped : Lit
     {
         public override bool Eval(Traits t) => t.Tapped;
@@ -408,6 +416,7 @@ public sealed record Dnf(IReadOnlyList<IReadOnlyList<Signed>> Alternatives)
         ObjectFilter.IsAttackingNow => new Lit.IsAttacking(),
         ObjectFilter.WithKeyword k => new Lit.HasKeyword(k.Keyword),
         ObjectFilter.IsTappedNow => new Lit.IsTapped(),
+        ObjectFilter.IsSuspected => new Lit.IsSuspected(),
         ObjectFilter.WithCounters c => new Lit.HasCounter(c.Kind is not { } kind ? null
             : kind == Majik.Core.Counters.CounterType.PlusOnePlusOne ? "+1/+1"
             : kind == Majik.Core.Counters.CounterType.MinusOneMinusOne ? "-1/-1"
@@ -560,6 +569,7 @@ public static partial class TargetWords
         if (word == "blocking") return new Signed(new Lit.IsBlocking(), true);
         if (word == "nonattacking") return new Signed(new Lit.IsAttacking(), false);
         if (word == "nonblocking") return new Signed(new Lit.IsBlocking(), false);
+        if (word == "suspected") return new Signed(new Lit.IsSuspected(), true);
         if (word == "tapped") return new Signed(new Lit.IsTapped(), true);
         if (word == "untapped") return new Signed(new Lit.IsTapped(), false);
         if (word == "commander") return new Signed(new Lit.IsCommander(), true);

@@ -606,7 +606,7 @@ public sealed class FilteredObjectCostProbeTests
         var bound = cost.Bind(new CostContext(source, payer));
         bound.CanPay(payer).Should().BeFalse();
 
-        SuspectAction.Apply((Permanent)source);
+        SuspectAction.Apply((Permanent)source, ((Permanent)source).Ref);
         bound.CanPay(payer).Should().BeTrue();
     }
 

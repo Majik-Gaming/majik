@@ -163,7 +163,7 @@ public sealed class NoFullPassInsideAPassGuardTests
         var filters = new HashSet<Type>();
         foreach (var (_, filter) in FilterCases()) Walk(filter);
         filters.Should().Contain(Kinds(typeof(ObjectFilter))
-            .Where(t => !t.IsAbstract && t != typeof(ObjectFilter.IsSuspected)), "a new kind of filter needs a case");
+            .Where(t => !t.IsAbstract), "a new kind of filter needs a case");
 
         QuantityCases().Select(c => c.Quantity.GetType()).Concat([typeof(Quantity.CustomQuantity)])
             .Should().Contain(Kinds(typeof(Quantity)), "a new kind of quantity needs a case");

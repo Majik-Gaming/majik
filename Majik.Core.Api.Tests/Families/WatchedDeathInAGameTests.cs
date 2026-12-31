@@ -57,6 +57,26 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             Assert.True(await runner.Kills(reading, mutation), mutation.Parameters);
     }
 
+    [Theory]
+    [InlineData("suspect enchanted creature")]
+    [InlineData(UpToGoadInstructionGame.PlayerGroup)]
+    [InlineData("tap up to one target creature and goad it")]
+    [InlineData("put a +1/+1 counter on target creature and goad it")]
+    [InlineData("goad target creature an opponent controls")]
+    [InlineData("investigate for each goaded creature you control")]
+    public async Task DesignationReadingsDistinguishTheirOwnEvents(string instruction)
+    {
+        var readings = PoolReadings().Where(reading =>
+            reading.Parameters.Contains("^ " + instruction, StringComparison.Ordinal)).ToArray();
+        Assert.NotEmpty(readings);
+        foreach (var reading in readings)
+        {
+            await EveryReadingTriggersOnTheDeathsItsWordsName(reading);
+            using var game = Table.New(deck: ScenarioKit.Library);
+            await PlayEntryOrAttackWithReplacements(game, reading);
+        }
+    }
+
     [Fact]
     public Task CaughtInTheBrightsReadsItsVehicleAttack() =>
         EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
@@ -370,7 +390,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         }
         if (ProductLine(printed) is { } product)
         {
-            var fixture = product.Head is SelfBecomesTargetEventGame.Enchanted or SelfBecomesTargetEventGame.EnchantedSpell
+            var auraEntry = product.Event is SelfEntryEventGame && product.Event.HostedHeads.Contains(product.Head);
+            var fixture = auraEntry || product.Head is SelfBecomesTargetEventGame.Enchanted or SelfBecomesTargetEventGame.EnchantedSpell
                 ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
                 : printed.Self == "this land" ? CardDefinition.Land("Fixture Source")
@@ -578,7 +599,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             TriggerDef.DamageReceivedSelf or TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf =>
                 "Whenever this creature " + frame.When.Words,
             TriggerDef.AttacksOrBlocksSelf { SaysWhen: false } => "Whenever this creature attacks or blocks",
-            _ => line[..at].Replace("~", "this creature", StringComparison.Ordinal),
+            _ => line[..at].Replace("~", reading.Self == "this Aura" ? "this Aura" : "this creature", StringComparison.Ordinal),
         };
         if (frame.Word is { } word && head.StartsWith(word + " — ", StringComparison.Ordinal))
             head = head[(word.Length + " — ".Length)..];
@@ -660,13 +681,16 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         Action<int> Observe(bool allowDeparture)
         {
             var leaves = sourceLeaves && allowDeparture;
+            // CR 608.2h: when the Aura leaves, the firing still knows its last host.
+            var lastHost = leaves && words == "suspect enchanted creature"
+                ? then.WatchFor(on, game, you, source, head, words) : null;
             var losesGraveyardCondition = leaves && on.SourceStartsIn == ZoneType.Graveyard;
             if (losesGraveyardCondition)
                 game.Services.Zones.MoveCard(source, ZoneType.Graveyard, ZoneType.Exile);
             else if (leaves && !tapped && on is not (WatchedEntryEventGame or WatchedDepartureEventGame)
                 && source.IsPresentOnBattlefield)
                 game.Leave(source, ZoneType.Exile);
-            var check = then.WatchFor(on, game, you, source, head, words);
+            var check = lastHost ?? then.WatchFor(on, game, you, source, head, words);
             return losesGraveyardCondition || leaves && !tapped && then is SourcePumpInstructionGame
                 ? _ => check(0) : check;
         }

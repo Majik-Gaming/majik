@@ -9,17 +9,18 @@ using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
 
 namespace Majik.Core.Definitions;
 
 internal abstract partial record KeywordActionKind
 {
     internal sealed record Goad(GoadBlockTiming Block = GoadBlockTiming.None,
-        GoadCount Count = GoadCount.None, Affected.ThisObject? CounterRecipient = null) : KeywordActionKind;
+        Affected.ThisObject? CounterRecipient = null) : KeywordActionKind;
+    internal sealed record InvestigateAndClearGoad : KeywordActionKind;
 }
 
-internal enum GoadBlockTiming { None, BlockThenGoad, UntilYourNextTurn, Unblockable, GoadThenBlock }
-internal enum GoadCount { None, Creatures, Power }
+internal enum GoadBlockTiming { None, BlockThenGoad, UntilYourNextTurn, Unblockable }
 
 /// <summary>CR 701.15, 608.2b. Goad the selected creatures for the controller of this resolution.</summary>
 internal sealed class GoadKeywordCase : KeywordActionCase<KeywordActionKind.Goad>
@@ -29,12 +30,6 @@ internal sealed class GoadKeywordCase : KeywordActionCase<KeywordActionKind.Goad
     private const string GroupBlock = ". Until your next turn, those creatures can't block";
     private const string UntilNextTurn = "Until your next turn, ";
     private const string Unblockable = " can't be blocked. Goad that creature";
-    private const string PerOpponent = "for each opponent, goad ";
-    private const string EachCreature = "up to one target creature";
-    private const string PerOpponentWords = PerOpponent + EachCreature;
-    private const string PerOpponentPower = " that opponent controls. Put X +1/+1 counters on ";
-    private const string TotalPower = ", where X is the total power of creatures goaded this way";
-    private const string PerOpponentBlock = " that player controls. Those creatures can't block this turn";
     private const string Enchanted = "each creature your opponents control that's enchanted by an Aura you control";
     private const string PutOn = ". Put a +1/+1 counter on ";
     private const string ForEachGoaded = " for each creature goaded this way";
@@ -51,7 +46,7 @@ internal sealed class GoadKeywordCase : KeywordActionCase<KeywordActionKind.Goad
     internal override string JoinedPrefix => Word;
     internal override string Suffix => "Goad them";
     internal override string CountedSuffix => "Goad it";
-    internal override IReadOnlyList<string> OtherReadEnds => [Unblockable, TotalPower, PerOpponentBlock];
+    internal override IReadOnlyList<string> OtherReadEnds { get; } = [Unblockable];
     internal override string OptionalQuestion => "goad the creature";
 
     internal override EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session)
@@ -62,19 +57,6 @@ internal sealed class GoadKeywordCase : KeywordActionCase<KeywordActionKind.Goad
         {
             var target = TargetWords(text[UntilNextTurn.Length..^Unblockable.Length], phrase, session);
             return target is not null ? new(new KeywordActionKind.Goad(GoadBlockTiming.Unblockable), target) : null;
-        }
-        if (text.StartsWith(PerOpponentWords, StringComparison.OrdinalIgnoreCase))
-        {
-            var tail = text[PerOpponentWords.Length..];
-            var power = tail.StartsWith(PerOpponentPower, StringComparison.Ordinal)
-                && tail.EndsWith(TotalPower, StringComparison.Ordinal)
-                && SelfReference.IsWholeReference(tail[PerOpponentPower.Length..^TotalPower.Length], phrase.Card);
-            if (!power && tail != PerOpponentBlock) return null;
-            var spec = session.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = EachCreature })!;
-            var source = power ? new Affected.ThisObject(tail[PerOpponentPower.Length..^TotalPower.Length]) : null;
-            var action = power ? new KeywordActionKind.Goad(Count: GoadCount.Power, CounterRecipient: source)
-                : new KeywordActionKind.Goad(GoadBlockTiming.GoadThenBlock);
-            return new(action, new Affected.Target(session.DeclareTarget(spec.ForEachOpponent()), Distributive: true));
         }
         if (text.IndexOf(BlockClause, StringComparison.Ordinal) is > 0 and var split)
         {
@@ -92,7 +74,7 @@ internal sealed class GoadKeywordCase : KeywordActionCase<KeywordActionKind.Goad
         {
             var source = words[(Enchanted.Length + PutOn.Length)..^ForEachGoaded.Length];
             return SelfReference.IsWholeReference(source, phrase.Card)
-                ? new(new KeywordActionKind.Goad(Count: GoadCount.Creatures, CounterRecipient: new(source)), EnchantedOpponents)
+                ? new(new KeywordActionKind.Goad(CounterRecipient: new(source)), EnchantedOpponents)
                 : null;
         }
         return TargetWords(words, phrase, session) is { } chosen ? For(chosen) : null;
@@ -110,18 +92,15 @@ internal sealed class GoadKeywordCase : KeywordActionCase<KeywordActionKind.Goad
 
     internal override bool Matches(EffectDef.KeywordAction effect) => effect.Amount is null && (effect.Action, effect.Subject) switch
     {
-        (KeywordActionKind.Goad { Count: GoadCount.Creatures, CounterRecipient: not null, Block: GoadBlockTiming.None },
+        (KeywordActionKind.Goad { CounterRecipient: not null, Block: GoadBlockTiming.None },
             Affected.Each group) => group == EnchantedOpponents,
-        (KeywordActionKind.Goad { Count: GoadCount.Power, CounterRecipient: not null, Block: GoadBlockTiming.None }
-            or KeywordActionKind.Goad { Block: GoadBlockTiming.GoadThenBlock, Count: GoadCount.None, CounterRecipient: null },
-            Affected.Target { JoinedSource: null, Distributive: true, NoEach: false }) => true,
-        (KeywordActionKind.Goad { Block: GoadBlockTiming.Unblockable, Count: GoadCount.None, CounterRecipient: null },
+        (KeywordActionKind.Goad { Block: GoadBlockTiming.Unblockable, CounterRecipient: null },
             Affected.Target { JoinedSource: null, Distributive: false, NoEach: false }) => true,
-        (KeywordActionKind.Goad { Block: GoadBlockTiming.UntilYourNextTurn, Count: GoadCount.None, CounterRecipient: null }, Affected.Each group)
+        (KeywordActionKind.Goad { Block: GoadBlockTiming.UntilYourNextTurn, CounterRecipient: null }, Affected.Each group)
             => AffectedGroupFamily.PrintSweepGroup(group) == "all creatures your opponents control",
-        (KeywordActionKind.Goad { Block: GoadBlockTiming.BlockThenGoad, Count: GoadCount.None, CounterRecipient: null }, Affected.Target target)
+        (KeywordActionKind.Goad { Block: GoadBlockTiming.BlockThenGoad, CounterRecipient: null }, Affected.Target target)
             => target.JoinedSource is null && target.Distributive == target.NoEach,
-        (KeywordActionKind.Goad { Block: GoadBlockTiming.None, Count: GoadCount.None, CounterRecipient: null },
+        (KeywordActionKind.Goad { Block: GoadBlockTiming.None, CounterRecipient: null },
             Affected.ThisObject or Affected.Target { JoinedSource: null, Distributive: false, NoEach: false }) => true,
         _ => false,
     };
@@ -131,17 +110,13 @@ internal sealed class GoadKeywordCase : KeywordActionCase<KeywordActionKind.Goad
 
     internal override bool TakesTarget(Affected.Target subject, TargetSpec target) => subject.Distributive
         ? target is { Min: 0, Max: 3, EachOpponent: false, Description: "up to three target creatures" }
-            || target is { Min: 0, Max: 1, EachOpponent: true, Description: EachCreature }
         : base.TakesTarget(subject, target);
 
     internal override string Render(EffectDef.KeywordAction effect, IRenderer renderer) =>
         (KeywordActionKind.Goad)effect.Action switch
         {
-            { Count: GoadCount.Creatures, CounterRecipient: { } source } =>
+            { CounterRecipient: { } source } =>
                 Word + Enchanted + PutOn + SubjectWords(source, renderer) + ForEachGoaded,
-            { Count: GoadCount.Power, CounterRecipient: { } source } =>
-                PerOpponentWords + PerOpponentPower + SubjectWords(source, renderer) + TotalPower,
-            { Block: GoadBlockTiming.GoadThenBlock } => PerOpponentWords + PerOpponentBlock,
             { Block: GoadBlockTiming.Unblockable } => UntilNextTurn + SubjectWords(effect.Subject, renderer) + Unblockable,
             { Block: GoadBlockTiming.UntilYourNextTurn } => Word + AffectedGroupFamily.PrintSweepGroup((Affected.Each)effect.Subject!) + GroupBlock,
             { Block: GoadBlockTiming.BlockThenGoad } => SubjectWords(effect.Subject, renderer) + BlockClause
@@ -154,8 +129,8 @@ internal sealed class GoadKeywordCase : KeywordActionCase<KeywordActionKind.Goad
     internal override string Source(KeywordActionKind action, DefinitionSourceWriter writer) =>
         action switch
         {
-            KeywordActionKind.Goad { Count: not GoadCount.None and var count, CounterRecipient: { } source } =>
-                $"new KeywordActionKind.Goad(Count: GoadCount.{count}, CounterRecipient: {source.SourceIn(writer)})",
+            KeywordActionKind.Goad { CounterRecipient: { } source } =>
+                $"new KeywordActionKind.Goad(CounterRecipient: {source.SourceIn(writer)})",
             KeywordActionKind.Goad { Block: not GoadBlockTiming.None and var block } =>
                 $"new KeywordActionKind.Goad(GoadBlockTiming.{block})",
             _ => base.Source(action, writer),
@@ -181,19 +156,35 @@ internal sealed class GoadKeywordCase : KeywordActionCase<KeywordActionKind.Goad
         if (action.Block == GoadBlockTiming.Unblockable) Ban(DurationDef.UntilYourNextTurn, CannotBeBlocked);
         var goaded = new GoadEffect(DurationDef.UntilYourNextTurn).Apply(context.Resolution, recipients);
         if (action.Block == GoadBlockTiming.UntilYourNextTurn) Ban(DurationDef.UntilYourNextTurn, CannotBlock);
-        if (action.Block == GoadBlockTiming.GoadThenBlock) Ban(DurationDef.UntilEndOfTurn, CannotBlock);
 
-        var count = action.Count switch
-        {
-            GoadCount.Creatures => goaded.Count,
-            GoadCount.Power => Math.Max(0, goaded.Sum(creature => creature.GetEffectivePower())),
-            _ => 0,
-        };
-        return count > 0 && action.CounterRecipient is { } source
-            ? new EffectDef.PutCounters(source, CounterType.PlusOnePlusOne, count).Resolve(context)
+        return goaded.Count > 0 && action.CounterRecipient is { } source
+            ? new EffectDef.PutCounters(source, CounterType.PlusOnePlusOne, goaded.Count).Resolve(context)
             : ValueTask.CompletedTask;
 
         void Ban(DurationDef duration, Seq<RuleChange> changes) => new EffectDef.PermanentBan(effect.Subject, changes, duration)
             .Apply(recipients.OfType<Permanent>(), context.Controller);
+    }
+}
+
+/// <summary>CR 608.2c, 701.15c. Count creatures before investigating, then clear resolved goads.</summary>
+internal sealed class InvestigateAndClearGoadCase : KeywordActionCase<KeywordActionKind.InvestigateAndClearGoad>
+{
+    internal const string Printed = "investigate for each goaded creature you control. Then each creature you control is no longer goaded";
+    private static readonly Affected.Each Group = new(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl));
+    internal override string Id => "investigate-and-clear-goad";
+    internal override string Prefix => "investigate for each goaded ";
+    internal override InstructionHost Hosts => InstructionHost.Trigger;
+    internal override EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session) =>
+        phrase.Text == Printed ? new(new KeywordActionKind.InvestigateAndClearGoad(), Group) : null;
+    internal override bool Matches(EffectDef.KeywordAction effect) => effect.Amount is null && effect.Subject == Group;
+    internal override string Render(EffectDef.KeywordAction effect, IRenderer renderer) => Printed;
+
+    internal override async ValueTask Resolve(EffectDef.KeywordAction effect, EffectContext context)
+    {
+        var count = Group.Resolve(context).OfType<Permanent>().Count(creature => Majik.Core.Game.Game.GoadersOf(creature) != 0);
+        if (count != 0)
+            await new EffectDef.CreatePredefinedTokens(QuantityDef.Of(count), PredefinedToken.Clue, Investigate: true)
+                .Resolve(context).ConfigureAwait(false);
+        GoadEffect.RemoveResolved(context.Resolution, Group.Resolve(context));
     }
 }

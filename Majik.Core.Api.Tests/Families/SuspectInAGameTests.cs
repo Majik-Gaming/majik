@@ -5,6 +5,10 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
+using Majik.Core.Keywords;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -40,5 +44,37 @@ public sealed class SuspectInAGameTests
         game.Services.Effects.Unregister(laterLoss);
         Assert.True(source.HasEffectiveKeyword("Menace"));
         Assert.True(CombatAbilities.HasCantBlock(source));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void ADesignationSurvivesControlChangesAndPhasingUntilTheObjectLeaves(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var creature = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        Assert.True(SuspectAction.Apply(creature, creature.Ref));
+        Assert.False(SuspectAction.Apply(creature, creature.Ref));
+
+        game.Services.Effects.Register(ControlEffects.Gain(creature, game.Bob));
+        Assert.Same(game.Bob, creature.Controller);
+        PhaseGroups.Apply([creature], []);
+        PhaseGroups.Apply([], [creature]);
+        Assert.True(creature.IsSuspected);
+        Assert.True(CombatAbilities.HasMenace(creature));
+        Assert.True(CombatAbilities.HasCantBlock(creature));
+
+        var copy = Assert.Single(TokenFactory.CreateCopies(creature, game.Alice, zones: game.Services.Zones));
+        Assert.False(copy.IsSuspected);
+        Assert.False(CombatAbilities.HasMenace(copy));
+
+        var oldObject = creature.Ref;
+        game.Leave(creature, ZoneType.Exile);
+        game.Services.Zones.MoveCard(creature, ZoneType.Exile, ZoneType.Battlefield, game.Alice);
+        Assert.False(SuspectAction.Apply(creature, oldObject));
+        Assert.False(creature.IsSuspected);
+        Assert.False(CombatAbilities.HasMenace(creature));
+        Assert.False(CombatAbilities.HasCantBlock(creature));
     }
 }

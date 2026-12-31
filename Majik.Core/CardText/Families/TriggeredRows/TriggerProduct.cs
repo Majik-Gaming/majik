@@ -582,7 +582,8 @@ internal static class TriggerProduct
             return InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Trigger, InstructionOffers(frame.When));
         }
 
-        var exposed = legacy ?? InstructionRows.Of(frame.Effect, frame.Targets,
+        if (legacy is not null) return legacy;
+        var exposed = InstructionRows.Of(frame.Effect, frame.Targets,
             InstructionHost.Trigger, InstructionOffers(frame.When));
         return frame.Optional && exposed?.MayBeOptional(frame.Effect) != true ? null : exposed;
     }

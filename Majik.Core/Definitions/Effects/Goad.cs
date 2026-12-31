@@ -14,7 +14,8 @@ public abstract partial record EffectDef
         // Both printed orders bind the same non-target source and one mandatory target (CR 115.1, 611.2b).
         internal bool SourceFirst { get; init; }
 
-        internal override bool GoadsTarget(int slot) => Who is Affected.Target target && target.Slot == slot;
+        internal override bool GoadsTarget(int slot) => Who is Affected.Target target && target.Slot == slot
+            || Who is Affected.ControlledByTarget group && group.Slot == slot;
 
         internal bool IsConditionalPair => this is
         {

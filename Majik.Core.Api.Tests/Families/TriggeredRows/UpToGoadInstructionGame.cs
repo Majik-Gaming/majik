@@ -41,21 +41,26 @@ internal sealed class UpToGoadInstructionGame : TriggerInstructionGame
         };
     }
 
-    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) => times =>
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var targets = Opponents(game, you)[0].Zones.Battlefield.CardsView.OfType<Permanent>()
-            .Where(creature => creature.Name == TargetName).ToArray();
-        if (words == PlayerGroup)
+        var before = game.Script(you).TargetRequestsSeen.Count;
+        return times =>
         {
-            Assert.Equal(2, targets.Length);
-            Assert.All(targets, target => Assert.Equal(times > 0, game.Game.IsGoadedBy(you, target)));
-            var yours = Assert.Single(you.Zones.Battlefield.CardsView.OfType<Permanent>(), creature => creature.Name == TargetName);
-            Assert.False(game.Game.IsGoadedBy(you, yours));
-            return;
-        }
-        Assert.Equal(3, targets.Length);
-        var maximum = Number(words);
-        Assert.All(targets.Take(maximum), target => Assert.Equal(times > 0, game.Game.IsGoadedBy(you, target)));
-        Assert.All(targets.Skip(maximum), target => Assert.False(game.Game.IsGoadedBy(you, target)));
-    };
+            var targets = Opponents(game, you)[0].Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(creature => creature.Name == TargetName).ToArray();
+            if (words == PlayerGroup)
+            {
+                Assert.Equal(times, game.Script(you).TargetRequestsSeen.Count - before);
+                Assert.Equal(2, targets.Length);
+                Assert.All(targets, target => Assert.Equal(times > 0, game.Game.IsGoadedBy(you, target)));
+                var yours = Assert.Single(you.Zones.Battlefield.CardsView.OfType<Permanent>(), creature => creature.Name == TargetName);
+                Assert.False(game.Game.IsGoadedBy(you, yours));
+                return;
+            }
+            Assert.Equal(3, targets.Length);
+            var maximum = Number(words);
+            Assert.All(targets.Take(maximum), target => Assert.Equal(times > 0, game.Game.IsGoadedBy(you, target)));
+            Assert.All(targets.Skip(maximum), target => Assert.False(game.Game.IsGoadedBy(you, target)));
+        };
+    }
 }

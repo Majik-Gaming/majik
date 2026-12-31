@@ -12,9 +12,9 @@ internal static class SuspectAction
     private static readonly ContinuousEffectDef Grant = ContinuousEffectDef.Of(Selector.Source,
         new LayerPart.Abilities(AbilityChange.AddKeywords("Menace", CombatAbilities.CantBlock)));
 
-    internal static bool Apply(Permanent permanent)
+    internal static bool Apply(Permanent permanent, ObjectRef subject)
     {
-        if (permanent is not { IsPresentOnBattlefield: true, IsSuspected: false }
+        if (permanent.Ref != subject || permanent is not { IsPresentOnBattlefield: true, IsSuspected: false }
             || !permanent.IsEffectivelyCreature() || permanent.ActiveEffects is not { } effects) return false;
         permanent.LiveState.IsSuspected = true;
         effects.Register(new DefinedEffect(Grant, Layer.Abilities, permanent));

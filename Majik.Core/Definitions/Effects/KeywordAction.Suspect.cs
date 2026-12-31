@@ -57,7 +57,7 @@ internal sealed class SuspectKeywordCase : KeywordActionCase<KeywordActionKind.S
     internal override ValueTask Resolve(EffectDef.KeywordAction effect, EffectContext context)
     {
         foreach (var item in effect.Subject!.Resolve(context))
-            if (item is Permanent permanent) SuspectAction.Apply(permanent);
+            if (item is Permanent permanent) SuspectAction.Apply(permanent, permanent.Ref);
         return ValueTask.CompletedTask;
     }
 }
@@ -116,7 +116,7 @@ internal sealed class SuspectOrCounterKeywordCase : KeywordActionCase<KeywordAct
         if (Self.Resolve(context) is not [Permanent permanent]) return ValueTask.CompletedTask;
         if (permanent.IsSuspected)
             return new EffectDef.PutCounters(Self, CounterType.PlusOnePlusOne, effect.Amount!.Printed!.Value).Resolve(context);
-        SuspectAction.Apply(permanent);
+        SuspectAction.Apply(permanent, permanent.Ref);
         return ValueTask.CompletedTask;
     }
 }

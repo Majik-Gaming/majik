@@ -70,8 +70,11 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string SuspectAndToken = "suspect it. Create a 2/2 white and blue Detective creature token";
     private const string LifeAndSuspect = "you gain 3 life and suspect up to one target creature an opponent controls";
     private const string TapAndGoad = "tap target creature an opponent controls. Goad it";
+    private const string TapAndGoadOptional = "tap up to one target creature and goad it";
     private readonly PerGame<Permanent> _designated = new();
-    internal static bool Designation(string words) => words is SuspectAndToken or LifeAndSuspect or TapAndGoad;
+    private const string CounterAndGoad = "put a +1/+1 counter on target creature and goad it";
+
+    internal static bool Designation(string words) => words is SuspectAndToken or LifeAndSuspect or TapAndGoad or TapAndGoadOptional or CounterAndGoad;
     private const string TapAndStun = "tap up to one target artifact or creature. Put a stun counter on it";
     private readonly TurnChangeGroupInstructionGame _group = new();
     private readonly PhaseOutInstructionGame _phasing = new();
@@ -128,7 +131,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        if (words is LifeAndSuspect or TapAndGoad)
+        if (words is LifeAndSuspect or TapAndGoad or TapAndGoadOptional or CounterAndGoad)
         {
             var foe = Opponents(game, you)[^1];
             var target = TriggerEventGame.Creature(game, foe);
@@ -136,9 +139,9 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             _designated[game] = target;
             game.Script(you).OtherTargets = request =>
             {
-                Assert.Equal((words == LifeAndSuspect ? 0 : 1, 1), (request.MinTargets, request.MaxTargets));
+                Assert.Equal((words is LifeAndSuspect or TapAndGoadOptional ? 0 : 1, 1), (request.MinTargets, request.MaxTargets));
                 Assert.Contains(target, request.LegalCandidates);
-                Assert.DoesNotContain(yours, request.LegalCandidates);
+                Assert.Equal(words is TapAndGoadOptional or CounterAndGoad, request.LegalCandidates.Contains(yours));
                 return [target];
             };
             return;
@@ -221,20 +224,23 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     {
         if (words == SuspectAndToken)
         {
-            var detective = TriggeredCreatureToken.Read(words[(words.IndexOf(". ", StringComparison.Ordinal) + 2)..])!;
+            var detective = TriggeredCreatureToken.Read("c" + words[(words.IndexOf(". ", StringComparison.Ordinal) + 3)..])!;
             var before = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
             var multiplier = TokenAndCounterMultiplier(you);
             return times =>
             {
-                Assert.Equal(times > 0, source.IsSuspected);
+                Assert.Equal(times > 0 && source.IsPresentOnBattlefield, source.IsSuspected);
                 detective.Compare(you, DeathTokenBatchEffectGame.Tokens(game).Where(created => !before.Contains(created)),
                     times * multiplier);
             };
         }
-        if (words is LifeAndSuspect or TapAndGoad)
+        if (words is LifeAndSuspect or TapAndGoad or TapAndGoadOptional or CounterAndGoad)
         {
             var target = _designated[game];
             var life = you.LifeTotal;
+            var initialCounters = target.Counters.Count(CounterType.PlusOnePlusOne);
+            var priorChoices = game.Script(you).TargetRequestsSeen.Count;
+            var multiplier = TokenAndCounterMultiplier(target.Controller!);
             return times =>
             {
                 if (words == LifeAndSuspect)
@@ -244,7 +250,12 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
                 }
                 else
                 {
-                    Assert.Equal(times > 0, target.IsTapped);
+                    if (words is TapAndGoad or TapAndGoadOptional)
+                    {
+                        Assert.Equal(times, game.Script(you).TargetRequestsSeen.Count - priorChoices);
+                        Assert.Equal(times > 0, target.IsTapped);
+                    }
+                    else Assert.Equal(initialCounters + times * multiplier, target.Counters.Count(CounterType.PlusOnePlusOne));
                     Assert.Equal(times > 0, game.Game.IsGoadedBy(you, target));
                 }
             };

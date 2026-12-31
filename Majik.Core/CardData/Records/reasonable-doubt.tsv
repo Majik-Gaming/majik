@@ -1,5 +1,5 @@
 card	line	proved by	text
 Reasonable Doubt	hash	42df5ff2aefbafb9	
-Reasonable Doubt	0	-	{1}{U} Instant
-Reasonable Doubt	1	-	Counter target spell unless its controller pays {2}.
-Reasonable Doubt	2	-	Suspect up to one target creature.
+Reasonable Doubt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Reasonable Doubt	1	family:spell-instruction(counter;counter target spell unless its controller pays {2})	Counter target spell unless its controller pays {2}.
+Reasonable Doubt	2	family:spell-instruction(keyword-action;suspect up to one target creature)	Suspect up to one target creature.

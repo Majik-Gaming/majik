@@ -11,6 +11,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class KeywordActionGame : TriggerInstructionGame
 {
     private readonly PerGame<Permanent[]> _chosen = new();
+    private readonly GoadGroupInstructionWitness _groupGoad = new();
 
     internal override string Id => "keyword-action";
     internal override IReadOnlyList<string> Words { get; } = [.. FixedKeywordGame.All.SelectMany(game => game.TriggerWords)];
@@ -44,18 +45,26 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
     {
         if (Designation(words))
         {
+            if (GoadGroupInstructionWitness.Reads(words))
+            {
+                _groupGoad.Arrange(game, you, words);
+                return;
+            }
             var foe = Opponents(game, you)[^1];
             var who = words.EndsWith("you control", StringComparison.Ordinal) ? you : foe;
             if (words.Contains("target creature", StringComparison.Ordinal))
             {
                 var cap = words.StartsWith("up to three ", StringComparison.Ordinal) ? 3 : 1;
                 var targets = Enumerable.Range(0, cap + 1).Select(_ => TriggerEventGame.Creature(game, who)).ToArray();
+                var otherDefender = words.EndsWith("defending player controls", StringComparison.Ordinal)
+                    ? TriggerEventGame.Creature(game, Opponents(game, you).FirstOrDefault(player => player != foe) ?? you) : null;
                 _chosen[game] = targets;
                 game.Script(you).OtherTargets = request =>
                 {
                     Assert.Equal(cap, request.MaxTargets);
                     Assert.Equal(words.Contains("up to ", StringComparison.Ordinal) ? 0 : 1, request.MinTargets);
                     Assert.All(targets, target => Assert.Contains(target, request.LegalCandidates));
+                    if (otherDefender is not null) Assert.DoesNotContain(otherDefender, request.LegalCandidates);
                     if (words.Contains("other target", StringComparison.Ordinal)) Assert.DoesNotContain(source, request.LegalCandidates);
                     return targets.Take(cap).Cast<object>().ToArray();
                 };
@@ -63,7 +72,7 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
             else if (words == "all suspected creatures are no longer suspected")
             {
                 _chosen[game] = [TriggerEventGame.Creature(game, you), TriggerEventGame.Creature(game, foe)];
-                foreach (var creature in _chosen[game]) SuspectAction.Apply(creature);
+                foreach (var creature in _chosen[game]) SuspectAction.Apply(creature, creature.Ref);
             }
             return;
         }
@@ -81,6 +90,7 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
     {
         if (Designation(words))
         {
+            if (GoadGroupInstructionWitness.Reads(words)) return _groupGoad.Watch(game, you, source, words);
             if (words == "all suspected creatures are no longer suspected")
                 return times => Assert.All(_chosen[game], target =>
                 {
@@ -123,6 +133,7 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
     }
 
     internal static bool Designation(string words) => FixedKeywordWords.Read(words)?.Game is SuspectKeywordGame or GoadKeywordGame
+        || GoadGroupInstructionWitness.Reads(words)
         || words is "all suspected creatures are no longer suspected"
         || words.EndsWith("can't block this turn. Goad it", StringComparison.Ordinal);
 

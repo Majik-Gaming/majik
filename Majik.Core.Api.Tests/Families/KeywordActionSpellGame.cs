@@ -150,8 +150,7 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
     internal override async Task CounteredThenCastAgain(string name, Variant variant)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        if (CounterParagraph(row) is not { } counter
-            || PrintedLines.Of(row).Any(line => line.Text.StartsWith("Suspect ", StringComparison.Ordinal)))
+        if (CounterParagraph(row) is not { } counter)
         {
             await base.CounteredThenCastAgain(name, variant);
             return;
@@ -161,10 +160,14 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
         var card = game.Place(you, name, ZoneType.Hand);
+        var suspect = PrintedLines.Of(row).Any(line => line.Text.StartsWith("Suspect ", StringComparison.Ordinal));
+        var creature = suspect ? (Permanent)Put(game, foe, "Hill Giant") : null;
         var words = PrintedLines.Of(row).Select(line => FixedKeywordWords.Read(line.Text.TrimEnd('.')))
-            .OfType<FixedKeywordWords>().Single();
-        words.Arrange(game, you);
-        var actions = Observe(game, words, subject: null);
+            .OfType<FixedKeywordWords>().SingleOrDefault();
+        words?.Arrange(game, you);
+        Func<IEnumerable<string>> actions = creature is not null
+            ? () => creature.IsSuspected ? ["suspected"] : []
+            : Observe(game, words!, subject: null);
         await Cast();
         await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);
         await game.ResolveAsync();
@@ -173,13 +176,13 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(card, ZoneType.Graveyard, ZoneType.Hand, you);
         await Cast();
         await game.ResolveAsync();
-        Assert.Equal(Expected(words, you), Assert.Single(actions()));
+        Assert.Equal(suspect ? "suspected" : Expected(words!, you), Assert.Single(actions()));
 
         async Task Cast()
         {
             var target = CounterSpellGame.Offer(game, you, foe, counter.Text)!;
             game.AddMana(you, KeywordLines.Mana(row.ManaCost));
-            Assert.True(await game.CastAsync(you, card, target));
+            Assert.True(await game.CastAsync(you, card, creature is null ? [target] : [target, creature]));
         }
     }
 }

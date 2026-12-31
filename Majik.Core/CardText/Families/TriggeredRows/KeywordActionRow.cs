@@ -144,7 +144,7 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.KeywordAction { Subject: Affected.Target subject } action
             ? (Several(targets, ZoneType.Battlefield) || targets is [{ Filter: DefendingPlayerPermanentSelector }])
-                && targets[0] is { CountIsX: false, MaximumQuantity: null } target
+                && targets[0] is { CountIsX: false, MaximumQuantity: null, EachOpponent: false } target
                 && KeywordActionCase.Of(action.Action).TakesTarget(subject, target)
             : targets.Count == 0;
 

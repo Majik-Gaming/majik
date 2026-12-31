@@ -474,7 +474,8 @@ public readonly record struct TargetEffect(
                 foreach (var change in rule.Changes)
                     if (OfRule(change) is { } does) said = said is TargetPolarity.Harmful ? said : does;
             }
-            else if (ability is StaticDamagePreventionDef { Which.From.Kind: DamageEndpointKind.Attached })
+            else if (ability is RuleEffects.GoadDesignation { Definition.Affects: AttachedToSelector }
+                or StaticDamagePreventionDef { Which.From.Kind: DamageEndpointKind.Attached })
                 said = TargetPolarity.Harmful;
         }
         return said;
