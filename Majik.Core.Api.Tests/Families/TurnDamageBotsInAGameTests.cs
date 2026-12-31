@@ -11,11 +11,13 @@ using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Majik.Core.Api.Tests.WholeCards;
 using Xunit;
 using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("what both bots protect, whom they name and what they pay for it")]
 public sealed class TurnDamageBotsInAGameTests(ITestOutputHelper output)
 {
     private sealed record Table(TestGame Game, Player You, Player Foe, IPlayerAgent Bot);

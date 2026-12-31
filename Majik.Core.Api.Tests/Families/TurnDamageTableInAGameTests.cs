@@ -5,6 +5,7 @@ using Majik.Core.Effects;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Majik.Core.Api.Tests.WholeCards;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -12,6 +13,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>What each card stops and what it lets through, written down by hand from its printed words. The family's board
 /// reckons with the matcher itself, so a mistake in the matcher shows only here (CR 611.2c, 615.1).</summary>
 [Trait("Category", "Guard")]
+[OwnCardRows("which hits each card stops and which it lets through, written by hand from the printed words")]
 public sealed class TurnDamageTableInAGameTests
 {
     // Dave attacks Alice with a red Hill Giant (blocked by the Vanguard), a blue flier and a green trampler (both unblocked).

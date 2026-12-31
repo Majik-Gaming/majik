@@ -13,11 +13,13 @@ using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Majik.Core.Api.Tests.WholeCards;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Whose damage a shield for the rest of the turn stops when the board changes after it resolved.</summary>
+[OwnCardRows("whose damage is stopped after the board has changed")]
 public sealed class TurnDamageRulesInAGameTests
 {
     private static Permanent Put(TestGame game, Player player, string name)
@@ -431,6 +433,53 @@ public sealed class TurnDamageRulesInAGameTests
         await game.ResolveAsync();
         Assert.Equal(0, DamageFunnel.Deal(game.Alice, 1, first, combat: true));
         Assert.Equal(1, DamageFunnel.Deal(game.Alice, 1, first));
+    }
+
+    // CR 509.1h: a creature stays blocked when its blocker has left; one that isn't attacking was never blocked.
+    [Fact]
+    public async Task SmiteDestroysOnlyABlockedCreature()
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        var foe = game.Players[^1];
+        var (blocked, unblocked, home) = (Put(game, foe, "Hill Giant"), Put(game, foe, "Rumbling Baloth"), Put(game, foe, "Grizzly Bears"));
+        var wall = Put(game, game.Alice, "Wall of Stone");
+        game.SetTurn(foe, StepStateType.DeclareBlockers);
+        LiveAttack.Declare(foe, game.Alice, blocked, unblocked);
+        LiveAttack.Block(wall, blocked);
+        game.Leave(wall, ZoneType.Graveyard);
+        var spell = game.Place(game.Alice, "Smite", ZoneType.Hand);
+        game.AddMana(game.Alice, "W");
+        foreach (var illegal in new[] { unblocked, home })
+            Assert.False(await game.CastAsync(game.Alice, spell, illegal));
+        Assert.True(await game.CastAsync(game.Alice, spell, blocked));
+        await game.ResolveAsync();
+        Assert.Equal((ZoneType.Graveyard, ZoneType.Battlefield, ZoneType.Battlefield), (blocked.Zone, unblocked.Zone, home.Zone));
+    }
+
+    [Fact]
+    public async Task KitsuneHealerCoversALegendaryCreatureForTheWholeTurn()
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(4);
+        var foe = game.Players[^1];
+        var healer = Put(game, game.Alice, "Kitsune Healer");
+        var (legend, bears, giant) = (Put(game, game.Bob, "Isamaru, Hound of Konda"), Put(game, game.Bob, "Grizzly Bears"), Put(game, foe, "Hill Giant"));
+        Assert.False(await game.ActivateAsync(game.Alice, Shield(healer), bears));
+        Assert.True(await game.ActivateAsync(game.Alice, Shield(healer), legend));
+        await game.ResolveAsync();
+        using (game.Game.EnterScope())
+        {
+            Assert.Equal(0, DamageFunnel.Deal(legend, 1, giant, combat: true));
+            Assert.Equal(0, DamageFunnel.Deal(legend, 1, giant));
+            Assert.Equal(1, DamageFunnel.Deal(giant, 1, legend));
+        }
+
+        healer.Untap();
+        var next = Assert.Single(healer.Abilities.OfType<ActivatedAbility>(), ability => !ReferenceEquals(ability, Shield(healer)));
+        Assert.True(await game.ActivateAsync(game.Alice, next, bears));
+        await game.ResolveAsync();
+        using var scope = game.Game.EnterScope();
+        Assert.Equal(0, DamageFunnel.Deal(bears, 1, giant));
+        Assert.Equal(1, DamageFunnel.Deal(bears, 1, giant));
     }
 
     /// <summary>The words of Encircling Fissure, the one card that names its group by a targeted opponent.</summary>
