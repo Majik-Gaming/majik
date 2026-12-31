@@ -35,7 +35,7 @@ internal sealed partial class JoinedBoardLine
     [GeneratedRegex(@"^amass (?<kind>[a-z]+) (?<count>\d+)$", RegexOptions.IgnoreCase)]
     private static partial Regex Amass();
 
-    [GeneratedRegex(@"^(?<who>target player) draws (?<count>one|two|three|four|\d+) cards?$|^(?:you )?(?<verb>draw|discard|scry|surveil|gain) (?<count>a|one|two|three|four|\d+)(?: cards?| life)?$|^(?<who>each opponent) loses (?<count>\d+) life$")]
+    [GeneratedRegex(@"^(?<who>target player) draws (?<count>a|one|two|three|four|\d+) cards?$|^(?:you )?(?<verb>draw|discard|scry|surveil|gain) (?<count>a|one|two|three|four|\d+)(?: cards?| life)?$|^(?<who>each opponent) loses (?<count>\d+) life$")]
     private static partial Regex SeatVerb();
 
     [GeneratedRegex(@"^(?:up to (?<count>one|two|three) )?(?:another |other )?target(?: |$)|^any target$")]
@@ -206,6 +206,7 @@ internal sealed partial class JoinedBoardLine
                 if (step.Who.Contains("target land", StringComparison.Ordinal)) return game.Place(side, "Forest");
                 if (step.Who.Contains("target artifact", StringComparison.Ordinal)) return game.Place(side, "Ornithopter");
                 if (step.Who.Contains("target Zombie", StringComparison.Ordinal)) return Creature(game, side, CardSubtype.Zombie);
+                if (step.Who == "target creature with power 2 or less") return game.Place(side, "Grizzly Bears");
                 var creature = Creature(game, side);
                 if (step.Who.EndsWith(" that's attacking alone", StringComparison.Ordinal))
                 {

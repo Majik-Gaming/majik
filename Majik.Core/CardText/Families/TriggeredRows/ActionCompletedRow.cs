@@ -1,6 +1,4 @@
 using Majik.Core.Definitions;
-using Majik.Core.Effects;
-using Majik.Core.Keywords;
 
 namespace Majik.Core.CardText.Families;
 
@@ -19,22 +17,8 @@ internal sealed class ActionCompletedRow : WatchedTriggerEventRow<TriggerDef.Act
     protected override string SourceIn(TriggerDef.ActionCompleted trigger, DefinitionSourceWriter writer) =>
         $"new TriggerDef.ActionCompleted(WatchedAction.{trigger.Action})";
 
-    internal override bool Repeats(TriggerDef trigger, EffectDef effect) => Repeats((TriggerDef.ActionCompleted)trigger, effect);
-
-    private static bool Repeats(TriggerDef.ActionCompleted trigger, EffectDef effect) => effect switch
-    {
-        EffectDef.LibraryLook look => trigger.Watches(look.Operation == LibraryOperation.Scry
-            ? KeywordActionFamilies.Scry : KeywordActionFamilies.Surveil),
-        EffectDef.ExploreTriggeringPermanent => trigger.Watches(KeywordActionFamilies.Explore),
-        EffectDef.KeywordAction { Action: KeywordActionKind.Connive } => trigger.Watches(KeywordActionFamilies.Connive),
-        EffectDef.Sequence sequence => sequence.Steps.Any(step => Repeats(trigger, step)),
-        EffectDef.Conditional conditional => Repeats(trigger, conditional.Then),
-        EffectDef.WhereX counted => Repeats(trigger, counted.Then),
-        EffectDef.InsteadIf choice => Repeats(trigger, choice.Usually) || Repeats(trigger, choice.Instead),
-        EffectDef.MayPay paid => paid.Then is { } then && Repeats(trigger, then)
-            || paid.Otherwise is { } otherwise && Repeats(trigger, otherwise),
-        _ => false,
-    };
+    internal override bool Repeats(TriggerDef trigger, EffectDef effect) =>
+        effect.CausesWatchedAction((TriggerDef.ActionCompleted)trigger);
 }
 
 public sealed class ActionCompletedTriggerFamily : INodeFamily<TriggerDef.ActionCompleted>

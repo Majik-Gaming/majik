@@ -468,7 +468,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null }
-                or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
+                or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep
+                or TriggerDef.ActionCompleted)
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
                 or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd })
             && (frame.Effect switch
@@ -491,6 +492,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (frame.If is not null && controlCondition is null) return null;
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         }
+        if (frame.When is TriggerDef.ActionCompleted)
+            words = words.Replace("~", "this creature", StringComparison.Ordinal);
         if (frame.If is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard })
         {
             const string condition = "if " + OwnerGraveyardDepartureEventGame.Condition;

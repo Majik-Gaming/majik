@@ -16,6 +16,9 @@ public abstract partial record EffectDef
     /// done in full before the next (CR 608.2c).</summary>
     public record Sequence : EffectDef
     {
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            Steps.Any(step => step.CausesWatchedAction(trigger));
+
         internal override bool ExilesGraveyardTarget(int slot) => Steps.Any(step => step.ExilesGraveyardTarget(slot));
 
         // A sequence of its own, not the instructions of a spell: its first change is what a later "it" is.

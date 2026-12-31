@@ -10,14 +10,19 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class ActionCompletedEventGame : TriggerEventGame
 {
-    private const string Surveil = "Whenever you surveil";
-    private const string ScryOrSurveil = "Whenever you scry or surveil";
-    private const string Explore = "Whenever a creature you control explores";
-    private const string Connive = "Whenever a creature you control connives";
+    internal const string Surveil = "Whenever you surveil";
+    internal const string ScryOrSurveil = "Whenever you scry or surveil";
+    internal const string Explore = "Whenever a creature you control explores";
+    internal const string Connive = "Whenever a creature you control connives";
 
     internal override string Id => "action-completed";
     internal override IReadOnlyList<string> Heads => [Surveil, ScryOrSurveil, Explore, Connive];
     internal override int Halves => 2;
+    private readonly PerGame<Permanent> _subjects = new();
+
+    internal static bool NamesCreature(string head) => head is Explore or Connive;
+
+    internal Permanent Subject(TestGame game) => _subjects[game];
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words)
     {
@@ -37,6 +42,17 @@ internal sealed class ActionCompletedEventGame : TriggerEventGame
 
     internal override async Task CauseHalf(int half, TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
+        var pending = game.Services.Triggers.PendingCount;
+        if (Publish(game, you, head, half) is { } subject) _subjects[game] = subject;
+        var firing = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Triggers.QueuedSince(pending), it => it.Source == source));
+        Assert.Same(you, firing.Controller);
+        var happened = watch();
+        await game.ResolveAsync();
+        happened(1);
+    }
+
+    internal static Permanent? Publish(TestGame game, Player you, string head, int half = 0)
+    {
         var action = head switch
         {
             ScryOrSurveil when half == 0 => KeywordActionFamilies.Scry,
@@ -45,23 +61,18 @@ internal sealed class ActionCompletedEventGame : TriggerEventGame
             _ => KeywordActionFamilies.Surveil,
         };
         var opponent = InstructionGame.Opponent(game, you);
-        var subject = Creature(game, you);
-        var opposingCreature = Creature(game, opponent);
-        var creatureAction = head is Explore or Connive;
-        var pending = game.Services.Triggers.PendingCount;
+        var subject = NamesCreature(head) ? Creature(game, you) : null;
+        var opposingCreature = subject is null ? null : Creature(game, opponent);
         using (game.Game.EnterScope())
         {
             var bus = game.Services.EventBus;
-            bus.Publish(new KeywordActionEvent(action, opponent, 1, opposingCreature, opposingCreature.Ref));
-            bus.Publish(new KeywordActionEvent(KeywordActionFamilies.Mill, you, 1, subject, subject.Ref));
-            bus.Publish(creatureAction ? new KeywordActionEvent(action, you, 1, subject, subject.Ref)
-                : new KeywordActionEvent(action, you, 1, []));
+            bus.Publish(Completed(action, opponent, opposingCreature));
+            bus.Publish(Completed(KeywordActionFamilies.Mill, you, subject));
+            bus.Publish(Completed(action, you, subject));
         }
+        return subject;
 
-        var firing = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Triggers.QueuedSince(pending), it => it.Source == source));
-        Assert.Same(you, firing.Controller);
-        var happened = watch();
-        await game.ResolveAsync();
-        happened(1);
+        static KeywordActionEvent Completed(string action, Player actor, Permanent? permanent) =>
+            permanent is null ? new(action, actor, 1, []) : new(action, actor, 1, permanent, permanent.Ref);
     }
 }

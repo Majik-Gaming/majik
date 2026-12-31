@@ -12,6 +12,9 @@ public abstract partial record EffectDef
     /// has had priority. It never decides whether the ability triggers or resolves: that is the frame's own "if" (CR 603.4).</summary>
     internal sealed record Conditional(ConditionDef Condition, EffectDef Then) : EffectDef
     {
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            Then.CausesWatchedAction(trigger);
+
         internal override BotIntent Intent => Then.Intent;
         internal override bool ExilesGraveyardTarget(int slot) => Then.ExilesGraveyardTarget(slot);
         internal override string? SelfWords => Then.SelfWords;

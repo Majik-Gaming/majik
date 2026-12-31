@@ -135,7 +135,9 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
         effect is EffectDef.KeywordAction { Subject: Affected.Target } action
             ? One(targets, ZoneType.Battlefield) && targets[0] is
                 { Max: 1, CountIsX: false, MaximumQuantity: null, EachOpponent: false,
-                    Description: var description } && KeywordActionCase.Of(action.Action).TakesTarget(description)
+                    Min: var min, Description: var description }
+                && min == (description.StartsWith("up to one ", StringComparison.Ordinal) ? 0 : 1)
+                && KeywordActionCase.Of(action.Action).TakesTarget(description)
             : targets.Count == 0;
 
     internal override int? TargetSlot(EffectDef effect) => effect is EffectDef.KeywordAction { Subject: Affected.Target target }

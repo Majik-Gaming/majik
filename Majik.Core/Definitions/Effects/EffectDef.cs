@@ -20,6 +20,9 @@ public abstract partial record EffectDef : IDefinitionData
     // CR 601.2h. A spell instruction can care how its mana was paid.
     internal virtual Payments.PaymentPreference? PaymentWish => null;
 
+    /// <summary>Whether the instruction can perform the same action that caused the ability to trigger (CR 603.2).</summary>
+    internal virtual bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) => false;
+
     private protected EffectDef() { }
 
     /// <summary>"Gets +p/+t until end of turn."</summary>

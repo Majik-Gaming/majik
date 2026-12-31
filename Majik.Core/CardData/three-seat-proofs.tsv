@@ -577,6 +577,7 @@ Lossarnach Captain	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThird
 Lotleth Giant	1	target opponent	ThreeSeatCountedDamageTests.EnteringCanDamageTheThirdSeat	Undergrowth — When this creature enters, it deals 1 damage to target opponent for each creature card in your graveyard.
 Loyal Subordinate	2	each opponent	ReleasedBatch3ThreeSeatTests.TheSubordinateDrainsBothOpponentsWithItsCommanderOut	Lieutenant — At the beginning of combat on your turn, if you control your commander, each opponent loses 3 life.
 Lunar Convocation	1	each opponent	ThreeSeatEachOpponentTests.LunarConvocation_AtYourEndStep_IfYouGainedLife_EachOpponentLosesOne	At the beginning of your end step, if you gained life this turn, each opponent loses 1 life.
+Lurking Chupacabra	1	an opponent	ThreeSeatTriggerConditionTests.LurkingChupacabraShrinksOnlyTheChosenOpponentsCreatureAfterExplore	Whenever a creature you control explores, target creature an opponent controls gets -2/-2 until end of turn.
 Lurking Green Dragon	2	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsPermanent_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls a creature with flying.
 Lush Oasis	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
 Luxury Suite	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.

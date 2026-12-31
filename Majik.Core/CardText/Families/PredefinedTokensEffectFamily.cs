@@ -73,13 +73,16 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
     {
         if (node.Creator is { } target && (!node.HasTargetPlayerCreator || renderer.Target(target.Slot) != TargetSpec.Player()))
             throw new InvalidOperationException($"{Id} requires a matching target player for {node}.");
-        if (node.Investigate) return node.Count switch
-        {
-            QuantityDef.Fixed { Value: 1 } => Investigate,
-            QuantityDef.Fixed { Value: 2 } => "investigate twice",
-            QuantityDef.Fixed { Value: 3 } => "investigate three times",
-            _ => throw new InvalidOperationException($"{Id} does not write {node}."),
-        };
+        if (node.Investigate && node.Count is QuantityDef.Fixed { Value: var investigations })
+            return investigations switch
+            {
+                1 => Investigate,
+                2 => "investigate twice",
+                3 => "investigate three times",
+                _ => throw new InvalidOperationException($"{Id} does not write {node}."),
+            };
+
+        if (node.Investigate) throw new InvalidOperationException($"{Id} does not write {node}.");
 
         var singular = node.Count is QuantityDef.Fixed { Value: 1 };
         string number;

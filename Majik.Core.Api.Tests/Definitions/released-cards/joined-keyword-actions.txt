@@ -1,3 +1,4 @@
+# Resolve keyword actions alongside other instructions and trigger abilities that watch them.
 Atomize
 Bleeding Edge
 Confirm Suspicions

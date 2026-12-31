@@ -12,6 +12,9 @@ public abstract partial record EffectDef
     /// <summary>One occurrence of a keyword action (CR 701). The host supplies the controller and the subject's binding.</summary>
     internal sealed record KeywordAction(KeywordActionKind Action, Affected? Subject = null, QuantityDef? Amount = null) : EffectDef
     {
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            trigger.Watches(KeywordActionCase.Of(Action).Id);
+
         internal override string? SelfWords => Subject?.SelfWords;
         internal override int? JoinedTargetSlot => (Subject as Affected.Target)?.Slot;
         internal override EffectDef? AtJoinedTarget(int slot) => Subject is Affected.Target target && Amount?.ReadsTargetSlot != true

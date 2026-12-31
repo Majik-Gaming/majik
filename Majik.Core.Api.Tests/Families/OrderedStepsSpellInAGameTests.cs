@@ -63,7 +63,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Search",
             "Funeral Rites", "Fungal Infection", "Furious Bellow", "Geist Snatch", "Get the Point", "Gild",
             "Glittering Wish", "Golden Wish",             "Giant's Ire", "Glimmerburst", "Grand Crescendo", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
-            "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Hornswoggle", "Hour of Defeat", "Imperial Oath", "Imperial Seal",
+            "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Honor the God-Pharaoh", "Hornswoggle", "Hour of Defeat", "Imperial Oath", "Imperial Seal",
             "Improvised Weaponry", "Infernal Contract", "Infernal Grasp", "Inordinate Rage", "Integrity // Intervention", "Introduction to Prophecy",
             "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through", "Kindled Heroism",
             "Kiss of Death", "Last Kiss", "Launch Mishap", "Lessons from Life", "Lich's Caress",
@@ -81,7 +81,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Spectral Reserves", "Spoils of Adventure", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain", "Strength of Arms",
             "Storm Strike", "Stymied Hopes", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage", "Surge of Thoughtweft", "Swell of Growth",
             "Syphon Essence", "Syphon Fuel", "Taken by Nightmares", "Tamiyo's Epiphany", "Take Up the Shield", "Tamiyo's Safekeeping", "Taste of Blood", "Tel-Jilad Justice",
-            "Temporal Machinations", "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "Thoughtweft Gambit", "Time Wipe",
+            "Temporal Machinations", "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "They Went This Way", "Thoughtweft Gambit", "Time Wipe",
             "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall", "United Front",
             "Unsubtle Mockery", "Unwind", "Vampire's Kiss", "Vampiric Feast", "Vampiric Touch", "Vampiric Tutor",
             "Vanquish the Foul", "Venom's Hunger", "Vicious Hunger", "Violet Pall", "Visions of Villainy", "Void Helix", "Voyage Home",
@@ -147,7 +147,10 @@ public sealed partial class OrderedStepsSpellInAGameTests
         scene.Check();
     }
 
-    private static async Task SearchThenInvestigate(string name, int seats)
+    private const string SearchInvestigate =
+        "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Investigate.";
+
+    private static async Task SearchThenInvestigate(string name, int seats, SpellDef? parsed = null)
     {
         using var game = NewGame(seats);
         var you = game.Alice;
@@ -165,7 +168,14 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 sequence.Add(land is Permanent { IsTapped: true, Zone: ZoneType.Battlefield } ? "investigate" : "early");
         });
 
-        await ScenarioKit.Cast(game, you, name, SpellLines.Mana(EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost));
+        if (parsed is null)
+            await ScenarioKit.Cast(game, you, name, SpellLines.Mana(EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost));
+        else
+        {
+            var fixture = game.Place(you, DefinitionBuild.Build(
+                CardDefinition.Sorcery("Search fixture", "{0}").WithSpell(parsed).Build(), you), ZoneType.Hand);
+            Assert.True(await game.CastAsync(you, fixture));
+        }
         await game.ResolveAsync();
 
         Assert.Equal(new[] { "shuffle", "investigate" }, sequence);
@@ -327,7 +337,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             return;
         }
 
-        if (printed == "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Investigate.")
+        if (printed == SearchInvestigate)
         {
             foreach (var seats in new[] { 2, 4 }) await SearchThenInvestigate(name, seats);
             return;
@@ -435,6 +445,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 if (BoundedSearchInAGameTests.SearchesThenShufflesItselfIn(printed.Text))
                 {
                     await BoundedSearchInAGameTests.PlaySearchThenShuffleItselfIn(row.Name, seats);
+                    continue;
+                }
+                if (printed.Text == SearchInvestigate)
+                {
+                    var parsed = Assert.IsType<SpellDef>(Family.DefineSpell(Family.Read(row, printed)!));
+                    await SearchThenInvestigate(row.Name, seats, parsed);
                     continue;
                 }
                 if (AnnouncedTokenBatchesInAGameTests.PlaysJoined(row.Name))

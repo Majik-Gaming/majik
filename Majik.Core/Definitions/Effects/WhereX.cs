@@ -26,6 +26,9 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;
 
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            Then.CausesWatchedAction(trigger);
+
         internal override bool NamesTriggeringCast => Then.NamesTriggeringCast;
 
         internal override bool ContainsModalChoice => Then.ContainsModalChoice;

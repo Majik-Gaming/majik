@@ -1,3 +1,4 @@
+using Majik.Bot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
@@ -244,6 +245,65 @@ public sealed class JoinedKeywordActionGames
         Assert.Equal(shortLibrary ? 1 : 2, Assert.Single(handAtProliferation));
         Assert.Equal(2, foe.PoisonCounters);
         Assert.Equal(shortLibrary, you.HasLost);
+    }
+
+    [Theory]
+    [InlineData("Courage in Crisis", 17, true)]
+    [InlineData("Drown in Ichor", 41, false)]
+    public async Task EitherBotFinishesAFourSeatGameAfterProliferating(string name, int seed, bool client)
+    {
+        var deck = new TestSeat(Deck: Enumerable.Repeat("Forest", 16).ToArray());
+        using var game = new TestGame(deck, deck, deck, seed, dave: deck, playersGame: true);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        for (var i = 0; i < game.Players.Count; i++)
+        {
+            var player = game.Players[i];
+            game.SetAgent(player, (i % 2 == 0) == client
+                ? BotSeat.Create(player, "Default", seed + i, "heuristic")
+                : new HeuristicBotAgent());
+        }
+
+        game.Place(you, "Grizzly Bears");
+        game.Place(foe, "Grizzly Bears");
+        foreach (var land in new[] { "Forest", "Forest", "Forest", "Swamp", "Swamp" }) game.Place(you, land);
+        foe.AddPoisonCounters(1);
+        var spell = game.Place(you, name, ZoneType.Hand);
+        var casts = game.Record<SpellCastEvent>();
+        var reversals = game.Record<CastReversedEvent>();
+        var actions = game.Record<KeywordActionEvent>();
+
+        var result = await game.PlayOnAsync(you, turn: 1, lastTurn: 75).WaitAsync(HangGuard.Bound);
+
+        Assert.Equal(4, result.Standing.Rows.Count);
+        Assert.NotNull(result.Winner);
+        Assert.Contains(casts, cast => ReferenceEquals(cast.Spell.Card, spell));
+        Assert.Empty(reversals);
+        var action = Assert.Single(actions, evt => evt.Action == KeywordActionFamilies.Proliferate);
+        Assert.Same(you, action.Player);
+        Assert.Equal(2, foe.PoisonCounters);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 12)]
+    [InlineData(true, 12)]
+    public async Task EitherBotAccountsForNotionRainsDamageBeforeCasting(bool client, int life)
+    {
+        using var game = new TestGame(seed: 113, carol: new(), dave: new());
+        var you = game.Alice;
+        IPlayerAgent bot = client ? BotSeat.Create(you, "Default", 113, "heuristic") : new HeuristicBotAgent();
+        for (var i = 0; i < 8; i++) game.Place(you, "Forest", ZoneType.Library);
+        var spell = game.Place(you, "Notion Rain", ZoneType.Hand);
+        you.LifeTotal = life;
+        game.SetTurn(you);
+        game.AddMana(you, "1UB");
+
+        var action = await bot.ChoosePriorityActionAsync(game.Context(you));
+
+        if (life == 2) Assert.IsType<PriorityAction.PassAction>(action);
+        else Assert.Same(spell, Assert.IsType<PriorityAction.CastSpell>(action).Card);
     }
 
     private static ICard InHand(TestGame game, string name) =>

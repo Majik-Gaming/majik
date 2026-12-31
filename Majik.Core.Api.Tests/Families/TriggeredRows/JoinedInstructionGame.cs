@@ -90,6 +90,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string Counter = "put a +1/+1 counter on this creature";
     private const string Unblockable = Counter + ". It can't be blocked this turn";
     private const string LifeGain = Counter + " and you gain 1 life";
+    private const string CounterThenLife = Counter + " and you gain ";
+    internal const string CounterThenDraw = Counter + " and draw a card";
     private const string SourcePowerDamage = Counter + ", then it deals damage equal to its power to target opponent";
 
     internal const string LifeThenReturn = "you gain 3 life " + AttachedHitLifeReturnEffectGame.Return;
@@ -202,6 +204,19 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             };
         }
 
+        if (words == CounterThenDraw)
+        {
+            var before = source.Counters.Count(Core.Counters.CounterType.PlusOnePlusOne);
+            var adds = source.IsPresentOnBattlefield ? TokenAndCounterMultiplier(you) : 0;
+            var countersWhenDrawn = new List<int>();
+            game.Services.EventBus.Subscribe<CardDrawnEvent>(draw =>
+            {
+                if (draw.Player == you) countersWhenDrawn.Add(source.Counters.Count(Core.Counters.CounterType.PlusOnePlusOne));
+            });
+            return times => Assert.Equal(Enumerable.Range(1, times).Select(firing => before + firing * adds),
+                countersWhenDrawn);
+        }
+
         if (words == TapAndCrown)
         {
             var tapped = TapHostInstructionGame.Tapped(game, source);
@@ -244,14 +259,22 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             };
         }
 
-        if (words is Unblockable or LifeGain)
+        var lifeAfterCounter = words.StartsWith(CounterThenLife, StringComparison.Ordinal)
+            && words.EndsWith(" life", StringComparison.Ordinal)
+            && words.Length > CounterThenLife.Length + " life".Length
+            && int.TryParse(words.AsSpan(CounterThenLife.Length, words.Length - CounterThenLife.Length - " life".Length),
+                System.Globalization.CultureInfo.InvariantCulture, out var gained) ? gained : 0;
+        if (words == Unblockable || lifeAfterCounter > 0)
         {
-            var gain = Life(game, seat => words == LifeGain && seat == you ? 1 : 0);
+            var gain = Life(game, seat => seat == you ? lifeAfterCounter : 0);
+            var before = source.Counters.Count(Core.Counters.CounterType.PlusOnePlusOne);
+            var adds = source.IsPresentOnBattlefield ? TokenAndCounterMultiplier(you) : 0;
             return times =>
             {
                 gain(times);
-                Assert.Equal(times, source.Counters.Count(Core.Counters.CounterType.PlusOnePlusOne));
-                Assert.Equal(words == Unblockable, game.Services.Effects.HasRestriction(source, Core.Effects.CombatRestriction.CannotBeBlocked));
+                Assert.Equal(before + times * adds, source.Counters.Count(Core.Counters.CounterType.PlusOnePlusOne));
+                Assert.Equal(words == Unblockable && adds > 0 && times > 0,
+                    game.Services.Effects.HasRestriction(source, Core.Effects.CombatRestriction.CannotBeBlocked));
             };
         }
         if (Steps.TryGetValue(words, out var change))

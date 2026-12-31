@@ -12,6 +12,9 @@ public abstract partial record EffectDef
     /// (CR 603.4), no replacement effect (CR 614) and no choice made as the ability is announced.</summary>
     internal sealed record InsteadIf(ConditionDef If, EffectDef Usually, EffectDef Instead) : EffectDef
     {
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            Usually.CausesWatchedAction(trigger) || Instead.CausesWatchedAction(trigger);
+
         internal override BotIntent Intent => Usually.Intent | Instead.Intent;
         internal override bool ExilesGraveyardTarget(int slot) =>
             Usually.ExilesGraveyardTarget(slot) || Instead.ExilesGraveyardTarget(slot);

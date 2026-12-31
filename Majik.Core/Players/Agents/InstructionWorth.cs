@@ -25,9 +25,9 @@ public static class InstructionWorth
 
     /// <summary>Whether a joined library look and self-damage would spend more than its caster gains (CR 704.5a).</summary>
     public static bool HoldsLibraryLookWithSelfDamage(EffectDef? effect, ICard source, GameContext game) =>
-        effect is EffectDef.Instructions joined
-        && joined.Steps.FirstOrDefault() is EffectDef.LibraryLook
-        && joined.Steps.LastOrDefault() is EffectDef.DealDamage { Players: DamagedPlayers.You }
+        effect is EffectDef.Instructions { Steps.Count: >= 2 } joined
+        && joined.Steps[0] is EffectDef.LibraryLook
+        && joined.Steps[^1] is EffectDef.DealDamage { Players: DamagedPlayers.You }
         && SequenceWorth.Supports(joined)
         && SequenceWorth.Of(joined, game, source, null) <= 0;
 
