@@ -1,8 +1,6 @@
 using Majik.Core.CardText;
 using Majik.Core.Abilities;
 using Majik.Core.CardText.Families;
-using Majik.Core.Keywords;
-using Majik.Core.Services;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
@@ -46,7 +44,12 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.LibraryReorder;
 
-        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => "look at the top of the library";
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => Owner switch
+        {
+            Drawers.Each => "look at the top of each player's library",
+            Drawers.Target => "look at the top of that player's library",
+            _ => "look at the top of your library",
+        };
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
@@ -81,7 +84,7 @@ public abstract partial record EffectDef
         {
             if (Placement != TopCardPlacement.Leave)
             {
-                await PlaceCards(context, viewer, owner, count).ConfigureAwait(false);
+                _ = await Selection(count).Resolve(context, owner, reportMoves: false).ConfigureAwait(false);
                 return;
             }
             var resolution = context.Resolution;
@@ -120,78 +123,24 @@ public abstract partial record EffectDef
             bool StillPlaying() => viewer.IsInGame && owner.IsInGame && decisions.IsSeated(viewer);
         }
 
-        // The chosen object and the printed complement are distinct even if a replacement changes its move (CR 614.6).
-        private async ValueTask PlaceCards(EffectContext context, Player viewer, Player owner, int count)
+        // The stored placement names retain their printed wording. The same destination
+        // and remainder values drive every pick, regardless of how the line names them.
+        private LibrarySelection Selection(int count)
         {
-            var rc = context.Resolution;
-            var decisions = rc.DecisionsOf(viewer);
-            using var showing = LookAtLibraryTop(context, count, out var seen, owner);
-            if (showing is null) return;
-            var held = HeldChoiceCards.Capture(seen);
-            LookAt.Publish(ResolvingGame.EventBus(rc, null), viewer, owner, ZoneType.Library, seen, context.SourceName);
-            bool Present() => viewer.IsInGame && owner.IsInGame && (decisions is null || decisions.IsSeated(viewer));
-            bool Current() => Present() && held.MatchesPrefix(owner.Zones.Library.CardsView);
-
-            var may = Placement is TopCardPlacement.MayToBottom or TopCardPlacement.MayToGraveyard
-                or TopCardPlacement.MayToOwnersGraveyard or TopCardPlacement.KeepOneThenGraveyard or TopCardPlacement.KeepOneThenRandomBottom;
-            var keep = Placement is TopCardPlacement.KeepOneThenGraveyard or TopCardPlacement.KeepOneThenRandomBottom;
-            var destination = Placement switch
+            var (destination, rest, min) = Placement switch
             {
-                TopCardPlacement.Exile => ZoneType.Exile,
-                TopCardPlacement.ToHandThenOrder => ZoneType.Hand,
-                _ => ZoneType.Graveyard,
+                TopCardPlacement.MayToGraveyard or TopCardPlacement.MayToOwnersGraveyard =>
+                    (LookDestination.Graveyard, LookRemainder.Stay, 0),
+                TopCardPlacement.ToGraveyard => (LookDestination.Graveyard, LookRemainder.Stay, 1),
+                TopCardPlacement.Exile => (LookDestination.Exile, LookRemainder.Stay, 1),
+                TopCardPlacement.KeepOneThenGraveyard => (LookDestination.Top, LookRemainder.ToGraveyard, 0),
+                TopCardPlacement.ToGraveyardThenOrder => (LookDestination.Graveyard, LookRemainder.ChosenTop, 1),
+                TopCardPlacement.ToHandThenOrder => (LookDestination.Hand, LookRemainder.ChosenTop, 1),
+                TopCardPlacement.MayToBottom => (LookDestination.Bottom, LookRemainder.Stay, 0),
+                TopCardPlacement.KeepOneThenRandomBottom => (LookDestination.Top, LookRemainder.RandomBottom, 0),
+                _ => throw new ArgumentOutOfRangeException(nameof(Placement)),
             };
-            var prompt = keep ? "Choose a card to keep on top" : Placement == TopCardPlacement.MayToBottom
-                ? "Put the card on the bottom of the library" : $"Choose a card to put into {destination.ToString().ToLowerInvariant()}";
-            if (!Current()) return;
-            var pick = decisions is null || !may && seen.Length == 1 ? seen[0]
-                : await decisions.Ask(new ChooseOne<ICard>(viewer, rc.ForObject(new DecisionContext(DecisionReason.LookedAt, prompt)
-                {
-                    View = rc.Game,
-                    Intent = keep || destination == ZoneType.Hand ? BotIntent.Tutor : BotIntent.None,
-                }), seen, Optional: may)
-                {
-                    Shown = seen,
-                    RebuildAfterDeparture = original => Current() ? original : null,
-                }, rc.Ct).ConfigureAwait(false);
-            rc.Ct.ThrowIfCancellationRequested();
-            if (!Current()) return;
-            var rest = seen.Where(card => !ReferenceEquals(card, pick)).ToArray();
-            if (Placement == TopCardPlacement.MayToBottom)
-            {
-                if (pick is not null) LibraryBottom.PutInRandomOrder(owner, [pick], showing);
-                return;
-            }
-            var moves = keep
-                ? Placement == TopCardPlacement.KeepOneThenGraveyard ? rest.Select(card => new ZoneMove(card, ZoneType.Graveyard) { ExpectedObject = (card as Card)?.Ref }).ToArray() : []
-                : pick is null ? [] : [new ZoneMove(pick, destination) { ExpectedObject = (pick as Card)?.Ref }];
-            var ordersRest = Placement is TopCardPlacement.ToGraveyardThenOrder or TopCardPlacement.ToHandThenOrder;
-            var order = ordersRest
-                ? await rc.Decisions.ChooseLookedOrderAsync(viewer, rc.Game, rest, "Put the rest on top of the library in any order",
-                    Current, rc.Ct, rc).ConfigureAwait(false)
-                : [];
-            if (!Current()) return;
-            if (ZoneServiceRegistry.Get(owner) is { } zones)
-                await zones.MoveCardsToAsync(moves, rc, Arrange).ConfigureAwait(false);
-            else
-            {
-                Arrange();
-                ZoneService.MoveNonbattlefieldCards(moves);
-            }
-
-            void Arrange()
-            {
-                if (!Present()) return;
-                if (ordersRest)
-                {
-                    var ordered = order.Where(showing.Shows).ToArray();
-                    ScryAction.Arrange(owner, ordered, []);
-                    HiddenZoneReveals.RememberLibraryOrder(ordered, viewer);
-                }
-                else if (keep && pick is not null && showing.Shows(pick)) ScryAction.Arrange(owner, [pick], []);
-                if (Placement == TopCardPlacement.KeepOneThenRandomBottom)
-                    LibraryBottom.PutInRandomOrder(owner, rest, showing);
-            }
+            return new LibrarySelection(count, null, false, rest, min) { Destination = destination, RememberOrder = true };
         }
     }
 }

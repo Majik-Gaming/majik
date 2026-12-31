@@ -128,6 +128,51 @@ public sealed class TopOrderPrivacyTests
         Assert.All(target.Zones.Library.CardsView, card => Assert.False(HiddenZoneReveals.KnowsLibraryOrder(card, game.Alice)));
     }
 
+    [Fact]
+    public async Task ADeclinedEyeSpyStillLetsOnlyTheCasterKnowTheTopCard()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var top = game.Place(game.Bob, "Forest", ZoneType.Library);
+        game.Place(game.Bob, "Island", ZoneType.Library);
+        game.Script(game.Alice).QueueLibraryPick(options =>
+        {
+            Assert.Same(top, Assert.Single(options));
+            return null;
+        });
+
+        await ScenarioKit.Cast(game, game.Alice, "Eye Spy", "U", game.Bob);
+        await game.ResolveAsync();
+
+        Assert.Same(top, game.Bob.Zones.Library.CardsView[0]);
+        Assert.Equal(new[] { "Forest", "(hidden)" }, LibrarySnapshot(game, game.Bob, game.Alice));
+        Assert.All(LibrarySnapshot(game, game.Bob, game.Bob), name => Assert.Equal("(hidden)", name));
+        Assert.All(LibrarySnapshot(game, game.Bob, game.Carol), name => Assert.Equal("(hidden)", name));
+    }
+
+    [Fact]
+    public async Task ASecondPrivateOrderOnlyForgetsTheCardsItReorders()
+    {
+        using var game = new TestGame(new(Deck: ["Forest", "Island", "Mountain", "Plains", "Swamp", "Wastes"]),
+            carol: new(), dave: new());
+        var owner = game.Alice;
+        game.Script(owner).QueueChoice(options => options.Reverse().ToArray());
+        await ScenarioKit.Cast(game, owner, "Index", "U");
+        await game.ResolveAsync();
+        Assert.Equal(new[] { "Swamp", "Plains", "Mountain", "Island", "Forest", "(hidden)" }, LibrarySnapshot(game, owner, owner));
+
+        game.Script(game.Carol).QueueChoice(options => options.Reverse().ToArray());
+        game.Script(game.Carol).QueueYesNo(false);
+        await ScenarioKit.Cast(game, game.Carol, "Natural Selection", "G", owner);
+        await game.ResolveAsync();
+
+        Assert.Equal(new[] { "(hidden)", "(hidden)", "(hidden)", "Island", "Forest", "(hidden)" }, LibrarySnapshot(game, owner, owner));
+        Assert.Equal(new[] { "Mountain", "Plains", "Swamp", "(hidden)", "(hidden)", "(hidden)" }, LibrarySnapshot(game, owner, game.Carol));
+        Assert.All(LibrarySnapshot(game, owner, game.Bob), name => Assert.Equal("(hidden)", name));
+    }
+
+    private static string[] LibrarySnapshot(TestGame game, Majik.Core.Players.Player owner, Majik.Core.Players.Player viewer) =>
+        StateSnapshotter.Snapshot(Guid.Empty, 1, null, game.Alice, game.Players, game.Services.Stack, viewer)
+            .Players.Single(seat => seat.Id == owner.Id).Library.Cards.Select(card => card.Name).ToArray();
 
     [Theory]
     [InlineData(false, false)]

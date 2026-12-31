@@ -19,6 +19,8 @@ internal sealed partial class TopOrderObserver(TestGame game, Player viewer, str
     internal static bool Reads(string words) => Opening().IsMatch(words)
         && !words.Contains(" from among them", StringComparison.OrdinalIgnoreCase)
         && !words.Contains("Exile the rest", StringComparison.Ordinal)
+        && (!LookAssignmentsObserver.Reads(words)
+            || words.Contains("and the rest on top of your library in any order", StringComparison.Ordinal))
         && !words.Contains("the bottom of your library, and exile", StringComparison.Ordinal);
 
     private static bool Targets(string words) => Opening().Match(words).Groups["who"].Value.StartsWith("target ", StringComparison.Ordinal);
@@ -98,19 +100,22 @@ internal sealed partial class TopOrderObserver(TestGame game, Player viewer, str
     {
         var answered = _answers;
         var looked = _looks.Count;
+        var available = Owner.Zones.Library.Count;
         return times =>
         {
             var looks = _looks.Skip(looked).Where(e => e.Viewers?.Contains(viewer) == true).ToArray();
-            if (!Orders && !Picks)
+            Assert.All(looks, look =>
             {
-                Assert.Equal(Count() * times, looks.Length);
-                Assert.All(looks, look =>
-                {
-                    Assert.Same(Owner, look.Player);
-                    Assert.Equal(new[] { viewer }, look.Viewers);
-                });
+                Assert.Same(Owner, look.Player);
+                Assert.Equal(new[] { viewer }, look.Viewers);
+            });
+            if (times <= 1 || !Picks)
+                Assert.Equal(Math.Min(available, Count()) * times, looks.Length);
+            else
+                Assert.InRange(looks.Length, times, Count() * times);
+
+            if (!Orders && !Picks)
                 return;
-            }
 
             if (times == 0)
             {
@@ -119,18 +124,21 @@ internal sealed partial class TopOrderObserver(TestGame game, Player viewer, str
             }
             if (Orders && _order is { } order)
                 Assert.Equal(order.Skip(Draws ? 1 : 0), Owner.Zones.Library.CardsView.Take(order.Count - (Draws ? 1 : 0)));
-            if (Picks && _picked is { } picked)
+            if (!Picks) return;
+
+            var seen = looks.TakeLast(Count()).Select(look => look.Card).ToArray();
+            var picked = _picked;
+            var graveyardReplaced = game.Players.Any(seat => seat.Zones.Battlefield.CardsView.Any(card => card.Name == "Rest in Peace"));
+            var graveyard = graveyardReplaced ? ZoneType.Exile : ZoneType.Graveyard;
+            if (picked is not null)
             {
+                Assert.Contains(picked, seen);
                 if (Keeps) Assert.Same(picked, Owner.Zones.Library.CardsView[0]);
                 else if (Bottoms) Assert.Same(picked, Owner.Zones.Library.CardsView[^1]);
-                else
-                {
-                    var graveyardReplaced = game.Players.Any(seat => seat.Zones.Battlefield.CardsView.Any(card => card.Name == "Rest in Peace"));
-                    Assert.Equal(Exiles || !Takes && graveyardReplaced ? ZoneType.Exile
-                        : Takes ? ZoneType.Hand : ZoneType.Graveyard, picked.Zone);
-                }
+                else Assert.Equal(Exiles ? ZoneType.Exile : Takes ? ZoneType.Hand : graveyard, picked.Zone);
             }
-            Assert.True(_answers > answered || Picks && Count() == 1);
+            foreach (var other in seen.Where(card => card != picked))
+                Assert.Equal(MovesRest && !Bottoms ? graveyard : ZoneType.Library, other.Zone);
         };
     }
 }

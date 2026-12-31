@@ -1581,7 +1581,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         }
         if (frame.Effect is Definitions.EffectDef.ReorderLibraryTop { Owner: null, Placement: Definitions.EffectDef.TopCardPlacement.Leave } look
             && Players.Agents.BotPolicies.TopSelection.Gain(controller, controller, look) == 0)
-            return offered with { Intent = BotIntent.BenefitsOpponent };
+            return offered with { Intent = BotIntent.NoBenefit };
         if (frame.Effect is Definitions.EffectDef.Mill mill)
             return Players.Agents.MillWorth.Offer(mill, new Definitions.EffectContext(context, Source as ICard), offered);
         if (frame.Effect is Definitions.EffectDef.GainLife gain && Source is ICard gainSource)

@@ -20,9 +20,9 @@ internal static class TopSelection
         _ => OutsideCardPolicy.Best(self, eligible),
     };
 
-    internal static IReadOnlyList<object>? OrderTop(Player self, ChoiceRequest request)
+    internal static IReadOnlyList<object>? OrderTop(Player? self, ChoiceRequest request)
     {
-        if (request is not { Kind: ChoiceKind.Order, Candidates.Count: > 1 }
+        if (self is null || request is not { Kind: ChoiceKind.Order, Candidates.Count: > 1 }
             || !request.Intent.HasAny(BotIntent.LibraryReorder)
             || request.Candidates[0] is not ICard { Zone: Zones.ZoneType.Library, Owner: { } owner }
             || !request.Candidates.All(item => item is ICard { Zone: Zones.ZoneType.Library } card && card.Owner == owner))
@@ -48,9 +48,9 @@ internal static class TopSelection
         return good != (self == owner);
     }
 
-    private static bool NeedsLand(Player self, Player owner) =>
-        owner.Zones.Battlefield.CardsView.Count(card => CurrentCharacteristics.HasType(card, CardType.Land)) < 3
-        && (self != owner || !self.Zones.Hand.CardsView.Any(card => CurrentCharacteristics.HasType(card, CardType.Land)));
+    private static bool NeedsLand(Player self, Player controller) =>
+        controller.Zones.Battlefield.CardsView.Count(card => CurrentCharacteristics.HasType(card, CardType.Land)) < 3
+        && (self != controller || !self.Zones.Hand.CardsView.Any(card => CurrentCharacteristics.HasType(card, CardType.Land)));
 
     internal static int Gain(Player viewer, Player owner, EffectDef.ReorderLibraryTop look)
     {
@@ -108,9 +108,9 @@ internal static class TopSelection
     {
         if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.ReorderLibraryTop order } } activation)
         {
-            var gain = order.Owner is Drawers.Target ? InstructionWorth.OfActivation(activation, game)?.Value ?? 0
+            var orderGain = order.Owner is Drawers.Target ? InstructionWorth.OfActivation(activation, game)?.Value ?? 0
                 : Gain(game.Self, game.Self, order);
-            if (gain == 0) return false;
+            if (orderGain == 0) return false;
             return !ability.Costs.Any(cost => cost is ManaCostCost)
                 || ActivationLegality.PreviewManaCost(ability, game.Self).CheapestTotal == 0
                 || game.CurrentPhase == StepStateType.End && CastJudge.NextTurnIsOurs(game);

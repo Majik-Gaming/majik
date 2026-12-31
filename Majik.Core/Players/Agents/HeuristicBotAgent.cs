@@ -1602,7 +1602,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return Task.FromResult(recipient);
         if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return Task.FromResult(mana);
         if (OutsideCardPolicy.Choose(req) is { } outside) return Task.FromResult(outside);
-        if (TopSelection.OrderTop(ctx.Self, req) is { } order) return Task.FromResult(order);
+        if (TopSelection.OrderTop(ctx?.Self, req) is { } order) return Task.FromResult(order);
         // CR 603.12 / 701.21 — the policy shared with the client's bot.
         if (SacrificeTradePolicy.TryChoose(ctx, req, out var policyAnswer))
             return Task.FromResult(policyAnswer);
@@ -1616,7 +1616,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (ProtectionChoicePolicy.TryChoose(ctx, req, out var protectionAnswer))
             return Task.FromResult(protectionAnswer);
         // CR 508.7 — where an attack is moved to: the policy shared by both bots.
-        if (AttackingTokenPolicy.ChooseDefender(ctx, req) is { } entryDefender)
+        if (ctx is not null && AttackingTokenPolicy.ChooseDefender(ctx, req) is { } entryDefender)
             return Task.FromResult(entryDefender);
         if (AttackReselectionPolicy.TryChoose(ctx, req, out var reselected))
             return Task.FromResult(reselected);
@@ -1701,7 +1701,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             return Task.FromResult(true);
         }
         // Hard decline on pure-downside intents.
-        if (intent.HasAny(BotIntent.LoseLife | BotIntent.DiscardCost | BotIntent.BenefitsOpponent))
+        if (intent.HasAny(BotIntent.LoseLife | BotIntent.DiscardCost | BotIntent.BenefitsOpponent | BotIntent.NoBenefit))
         {
             return Task.FromResult(false);
         }
