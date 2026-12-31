@@ -60,39 +60,126 @@ public sealed partial class TargetPriceReleaseGames
     [InlineData("{R}{W}", true)]
     [InlineData("{R/W}", false)]
     [InlineData("{R/P}", false)]
+    [InlineData("{G/W}", false)]
+    [InlineData("{2/G}", false)]
+    [InlineData("{C}", false)]
+    [InlineData("{S}", false)]
     public void TargetPricesAcceptOnlyThePrintedPlainPips(string price, bool supported)
     {
         Assert.Equal(supported, OwnSpellCostFamily.One($"Strive — This spell costs {price} more to cast for each target beyond the first.") is not null);
         Assert.Equal(supported, CostModifierFamily.ReadBattlefieldPrice($"Spells you cast that target a creature cost {price} less to cast.") is not null);
     }
 
+    /// <summary>Two taxes and up to 100 other creatures: each distinct total is worked out once for the offer and once for
+    /// all the questions of the prompt, however many candidates each slot has.</summary>
     [Theory]
-    [InlineData(0, 1, 0)]
-    [InlineData(1, 1, 1)]
-    [InlineData(100, 1, 2)]
-    [InlineData(0, 2, 0)]
-    [InlineData(1, 2, 1)]
-    [InlineData(100, 2, 2)]
-    public void ATargetTaxQuotesEachPossiblePriceOnce(int candidates, int slots, int expected)
+    [InlineData(0, 1)]
+    [InlineData(1, 1)]
+    [InlineData(100, 1)]
+    [InlineData(1, 2)]
+    [InlineData(100, 2)]
+    public void EachPossiblePriceIsWorkedOutOnce(int others, int slots)
     {
         using var game = Table.New();
         var spell = game.Place(game.Alice, "Murder", ZoneType.Hand);
-        var taxable = game.Place(game.Bob, "Boreal Elemental");
-        var pool = Enumerable.Range(0, candidates).Select(i => i == 0 ? taxable : game.Place(game.Bob, "Grizzly Bears")).Cast<object>().ToArray();
+        Card[] pool = [game.Place(game.Bob, "Boreal Elemental"), game.Place(game.Bob, "Sphinx of New Prahv"),
+            .. Enumerable.Range(0, others).Select(_ => game.Place(game.Bob, "Grizzly Bears"))];
         var request = new TargetRequest("target creature", 1, 1, pool) { Filter = Selector.Objects(pool) };
         var requests = Enumerable.Repeat<TargetRequest?>(request, slots).ToArray();
         var proposal = new CastProposal { Caster = game.Alice, Card = spell, Definition = SpellDefinition.Of() };
-        TargetPricedCost.For(spell, game.Alice, game.Context(), out var single);
-        var test = TargetPricedCost.ForIndependentSlots(single, requests);
-        Assert.NotNull(test);
-        var calls = 0;
-        var quotes = TargetPricedCost.Trials(proposal, game.Context(), requests, [], () =>
+        var quotes = 0;
+        var prices = TargetPricedCost.For(proposal, game.Context(), requests, () =>
         {
-            calls++;
+            quotes++;
             return TotalCost.OfMana(ManaCost.Zero, ManaSpendContext.None);
-        }, test).ToArray();
-        Assert.Equal(expected, quotes.Length);
-        Assert.Equal(expected, calls);
+        }, _ => true);
+
+        Assert.Equal(pool.Length, prices!.Offered([], request, pool).Count);
+        if (slots == 2) Assert.Equal(pool.Length, prices.Offered([[pool[0]]], request, pool).Count);
+
+        // Untaxed, one tax, the other, and with two slots both.
+        Assert.Equal((others > 0 ? 3 : 2) + (slots == 2 ? 1 : 0), quotes);
+    }
+
+    /// <summary>CR 601.2c, 601.2f. A cast is offered when some legal choice can be paid, also when each slot has to pass over
+    /// its first candidate: the Mount for the discount, the creature without the tax.</summary>
+    [Fact]
+    public async Task TheOfferFindsTheOnlyPayableTargetsOfTwoSlots()
+    {
+        using var game = Table.New(atLeast: 4);
+        game.Place(game.Alice, "Grizzly Bears");
+        var mount = game.Place(game.Alice, "Fortune, Loyal Steed");
+        game.Place(game.Bob, "Boreal Elemental");
+        var giant = game.Place(game.Bob, "Hill Giant");
+        await Pay(game, game.Alice, game.Place(game.Alice, "Run Over", ZoneType.Hand), "G", mount, giant);
+    }
+
+    [Fact]
+    public async Task TwoTargetsOfOneSlotCanPassOverATaxedCreature()
+    {
+        using var game = Table.New(atLeast: 4);
+        var taxed = game.Place(game.Bob, "Boreal Elemental");
+        object[] others = [game.Place(game.Bob, "Hill Giant"), game.Place(game.Carol, "Grizzly Bears")];
+        var spell = game.Place(game.Alice, "Sick and Tired", ZoneType.Hand);
+        await Fund(game, game.Alice, spell, "2B", () =>
+        {
+            game.Script(game.Alice).QueueTargetChoice(request =>
+            {
+                Assert.DoesNotContain(taxed, request.LegalCandidates);
+                return others;
+            });
+            return game.CastAsync(game.Alice, spell);
+        });
+    }
+
+    /// <summary>A target that costs too much alone is offered beside one that brings the discount.</summary>
+    [Fact]
+    public async Task ATargetIsOfferedBesideOneThatLowersTheTotal()
+    {
+        using var game = Table.New(atLeast: 4);
+        var mine = game.Place(game.Alice, "Grizzly Bears");
+        var other = game.Place(game.Bob, "Hill Giant");
+        var spell = game.Place(game.Alice, "This Town Ain't Big Enough", ZoneType.Hand);
+        await Fund(game, game.Alice, spell, "1U", () =>
+        {
+            game.Script(game.Alice).QueueTargetChoice(request =>
+            {
+                Assert.Contains(other, request.LegalCandidates);
+                return [other, mine];
+            });
+            return game.CastAsync(game.Alice, spell);
+        }, shortCheck: false);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Hand, other.Zone);
+    }
+
+    /// <summary>With a tax on one of them the prompt still names the most targets that can be paid, and both bots stay within
+    /// their mana instead of losing the cast to an answer that can't be paid.</summary>
+    [Theory]
+    [InlineData(true, "RR", 2)]
+    [InlineData(false, "RR", 2)]
+    [InlineData(true, "RRR", 3)]
+    [InlineData(false, "RRR", 3)]
+    public async Task ABotAimsAsManyTargetsAsItCanPayBesideATax(bool client, string mana, int most)
+    {
+        using var game = Table.New(atLeast: 4);
+        game.Place(game.Bob, "Boreal Elemental");
+        for (var i = 0; i < 4; i++) game.Place(game.Bob, "Hill Giant");
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Craw Wurm");
+        var spell = game.Place(game.Alice, "Blinding Flare", ZoneType.Hand);
+        game.AddMana(game.Alice, mana);
+        game.Script(game.Alice).QueueTargetChoice(request =>
+        {
+            Assert.Equal(most, request.MaxTargets);
+            throw new CastCancelledException();
+        });
+        await Assert.ThrowsAsync<CastCancelledException>(() => game.CastAsync(game.Alice, spell));
+
+        game.SetAgent(game.Alice, client
+            ? new Majik.Bot.BotPlayerAgent(game.Alice, new Majik.Bot.BotConfig("Default", RandomSeed: 3, PrioritySearchEnabled: false))
+            : new HeuristicBotAgent());
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        Assert.NotEmpty(Assert.Single(game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>()).ChosenTargets);
     }
 
     [Fact]

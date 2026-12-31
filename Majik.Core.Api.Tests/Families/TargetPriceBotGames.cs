@@ -41,6 +41,30 @@ public sealed class TargetPriceBotGames
         Assert.Single(game.Players, player => !player.HasLost);
     }
 
+    /// <summary>CR 601.2c, 601.2f: each bot begins a spell only when some target can be paid for: neither one whose only target is
+    /// taxed past its mana, nor does it pass over one that is cheap enough for the target it has.</summary>
+    [Theory]
+    [InlineData(true, "Hill Giant", false, "4W", true)]
+    [InlineData(false, "Hill Giant", false, "4W", true)]
+    [InlineData(true, "Hill Giant", true, "2W", true)]
+    [InlineData(false, "Hill Giant", true, "2W", true)]
+    [InlineData(true, "Hill Giant", false, "2W", false)]
+    [InlineData(false, "Hill Giant", false, "2W", false)]
+    [InlineData(true, "Boreal Elemental", false, "4W", false)]
+    [InlineData(false, "Boreal Elemental", false, "4W", false)]
+    public async Task ABotBeginsOnlyWhatItsTargetsLetItPay(bool client, string target, bool tapped, string mana, bool casts)
+    {
+        using var game = NodePilot.Table.New(atLeast: 2);
+        var creature = (Permanent)game.Place(game.Bob, target);
+        if (tapped) creature.Tap();
+        var spell = game.Place(game.Alice, "Ride's End", ZoneType.Hand);
+        game.AddMana(game.Alice, mana);
+
+        var action = await Bot(game.Alice, client, 5).ChoosePriorityActionAsync(game.Context(game.Alice));
+
+        Assert.Equal(casts, action is PriorityAction.CastSpell cast && ReferenceEquals(cast.Card, spell));
+    }
+
     private static IPlayerAgent Bot(Player player, bool client, int seed) => client
         ? new BotPlayerAgent(player, new BotConfig("Default", RandomSeed: seed, PrioritySearchEnabled: false))
         : new HeuristicBotAgent();

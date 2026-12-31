@@ -22,6 +22,8 @@ A printed battlefield cost adjustment is a `CostModifierDef`. Each occurrence ma
 
 A target-based cost modifier reads the target slots chosen at CR 601.2c. A matching-target price applies once per modifier. A per-target price counts distinct objects and players across the slots (CR 115.3). The spell keeps its printed mana cost. Additional target mana is part of the locked total even when an alternative cost waives the printed cost (CR 118.9d, 601.2f).
 
+The offer, each target question and the check of its answer ask one `TargetPricedCost`, so a spell is offered exactly when some legal choice of targets can be paid, and a question shows only targets that belong to one. Targets that meet the same conditions are interchangeable: one of each kind is tried in each slot, and each distinct total is worked out once.
+
 A spell that costs less per opponent attacked reads the caster's turn history as its cost is determined (CR 508.6, 601.2f, 800.4i). Attacking one player in several combats earns one reduction, and that player still counts after leaving the game. An attack on a planeswalker or battle contributes zero.
 
 For Monstrous Onslaught, the caster's greatest effective creature power caps the optional target request. `DamageDivisionSpec` reads the amount again when the caster announces the division, before mana abilities and payment (CR 107.1b, 601.2c–d). Resolution uses the assigned shares together, skipping illegal targets. Copies and redirects retain the shares in their original target positions (CR 115.7f, 120.4, 608.2b, 707.10).

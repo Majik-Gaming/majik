@@ -87,7 +87,11 @@ public record TargetRequest(
     /// <summary>The targets of this slot must come from one owner's graveyard (CR 601.2c, 115.7).</summary>
     public bool SameGraveyard { get; private init; }
 
+    /// <summary>The total of the cast with each candidate, where it depends on the targets (CR 601.2f).</summary>
     internal IReadOnlyDictionary<object, int>? CandidateMana { get; init; }
+
+    /// <summary>As many of some picks, the best first, as the total can be paid for; null where it doesn't depend on them.</summary>
+    internal Func<IReadOnlyList<object>, IReadOnlyList<object>>? WithinPrice { get; init; }
 
     /// <summary>The printed description asks what entered this turn, also after <see cref="WithCandidates"/> replaced the filter.</summary>
     internal bool ReadsEntryHistory => EntryPool || Filter is Majik.Core.Targeting.ZoneSelector { Filter.ReadsEntryHistory: true };

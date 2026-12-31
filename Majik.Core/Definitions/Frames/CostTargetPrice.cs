@@ -13,22 +13,25 @@ public sealed record CostTargetPrice(TargetSpec? Predicate = null, int? Beyond =
     internal int Multiplier(ICard spell, ICard source, Player you)
     {
         if (spell is not Card { PendingCastTargets: { } slots }) return 0;
-        if (Beyond is { } free)
-        {
-            if (slots.Count == 1) return Math.Max(0, slots[0].Count - free);
-            HashSet<object> distinct = new(ReferenceEqualityComparer.Instance);
-            HashSet<Guid>? entries = null;
-            foreach (var slot in slots)
-                foreach (var target in slot)
-                    if (target is StackEntry entry) (entries ??= []).Add(entry.EntryId);
-                    else distinct.Add(target);
-            return Math.Max(0, distinct.Count + (entries?.Count ?? 0) - free);
-        }
+        if (Beyond is { } free) return Math.Max(0, Different(slots) - free);
 
         foreach (var slot in slots)
             foreach (var target in slot)
                 if (Matches(target, source, you)) return 1;
         return 0;
+    }
+
+    /// <summary>How many objects and players <paramref name="slots"/> name, each once (CR 115.3).</summary>
+    internal static int Different(IReadOnlyList<IReadOnlyList<object>> slots)
+    {
+        if (slots.Count == 1) return slots[0].Count;
+        HashSet<object> distinct = new(ReferenceEqualityComparer.Instance);
+        HashSet<Guid>? entries = null;
+        foreach (var slot in slots)
+            foreach (var target in slot)
+                if (target is StackEntry entry) (entries ??= []).Add(entry.EntryId);
+                else distinct.Add(target);
+        return distinct.Count + (entries?.Count ?? 0);
     }
 
     internal bool Matches(object target, ICard source, Player you)

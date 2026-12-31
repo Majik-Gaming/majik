@@ -143,7 +143,9 @@ internal static class EngineTargetRanking
         // toughness for power is neither a help nor a harm and is left to the ranking.
         var turn = CardText.Families.TurnChangeRows.Of(effect);
         if (turn is { Power: > 0, Toughness: < 0 }) return null;
-        var change = RequiredTargetsPolicy.ChangeTo(effect, request.RequirementIndex);
+        var change = RequiredTargetsPolicy.ChangeTo(effect, request.RequirementIndex)
+            ?? (effect is Definitions.EffectDef.RestrictCombat { Who: Definitions.Affected.Target named } combat
+                && named.Slot == request.RequirementIndex ? combat.DescribePaymentBenefit() : null);
         if ((turn is null ? change?.Helps : turn.Toughness >= 0 && turn.Power >= 0) is not { } helps) return null;
         var ranked = ordered.ToList();
         var wanted = ranked.Where(c => c is Permanent p && (helps

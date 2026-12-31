@@ -66,10 +66,6 @@ public class CostReductionAbility : IAbility
 
     public string Description { get; }
 
-    /// <summary>CR 601.2f — the reduction depends on the spell's chosen
-    /// targets, so its total is priced per target.</summary>
-    public bool ReadsTargets { get; init; }
-
     public CostReductionAbility(int perInstance, Func<ICard, bool> predicate, string description)
     {
         if (perInstance <= 0) throw new ArgumentOutOfRangeException(nameof(perInstance));
@@ -731,8 +727,7 @@ public static class CostReduction
                     {
                         case CostModifierAbility { Definition.Lifetime: ModifierLifetime.Battlefield } modifier when modifier.Definition.Applies(
                             new(card, caster, permanent, activePlayer, modifier.CopyEffect, x), ref spellColors):
-                            if (modifier.Definition.Targets is null || permanent.IsPresentOnBattlefield)
-                                Adjust(modifier.Definition, permanent);
+                            Adjust(modifier.Definition, permanent);
                             break;
                         case SpellCostReductionAbility red when ReferenceEquals(player, caster) && red.Predicate(card):
                             totalReduction += Math.Max(0, red.Reduction(card, caster));

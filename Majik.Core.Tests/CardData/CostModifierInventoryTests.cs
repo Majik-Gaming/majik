@@ -111,14 +111,8 @@ public sealed class CostModifierInventoryTests
                 var operation = price.Groups[2].Value == "more" ? CostOperation.Increase : CostOperation.Reduce;
                 var pips = new CostPips(mana.White, mana.Blue, mana.Black, mana.Red, mana.Green);
                 var match = registered.FindIndex(rule => rule.Operation == operation && rule.Generic == mana.Generic && rule.Pips == pips);
-                if (match >= 0)
-                {
-                    registered.RemoveAt(match);
-                    continue;
-                }
-                Assert.True(operation == CostOperation.Reduce && pips == default
-                    && abilities.OfType<CostReductionAbility>().Any(ability => ability.ReadsTargets),
-                    $"{row.Name}: {price.Value} must have a target-dependent cost adjustment (CR 601.2f).");
+                Assert.True(match >= 0, $"{row.Name}: {price.Value} must have a target-dependent cost adjustment (CR 601.2f).");
+                registered.RemoveAt(match);
             }
         }
     }

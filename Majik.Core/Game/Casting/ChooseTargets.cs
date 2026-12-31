@@ -32,12 +32,12 @@ internal sealed class ChooseTargets : ICastStage
             count = requests.Count(request => request is { MaxTargets: > 0 });
             if (division is not null) division = division with { TargetSlotIndex = seats.PositionOf(division.TargetSlotIndex) };
         }
-        var (payable, pricing, byCount) = PayableTargets(proposal, context, requests);
+        var (prices, pricing) = PayableTargets(proposal, context, requests);
         var earlier = divide ? proposal.Targets.ToArray() : null;
         var announced = await TargetCollection.AnnounceAsync(requests, proposal.Card, context.Game,
             context.Agent, proposal.Caster, ct, action: "cast", progress: progress,
-            payableSet: payable, x: proposal.X ?? 0,
-            requirementTotal: count, division: division, pricing: pricing, priceByCount: byCount,
+            prices: prices, x: proposal.X ?? 0,
+            requirementTotal: count, division: division, pricing: pricing,
             prior: divide ? proposal.Targets : null, announceDivision: divide, ceilings: proposal.TargetCeilings).ConfigureAwait(false);
         if (inProgress is not null) inProgress.Targets = announced.Targets.ToArray();
         if (proposal.Card is Card concrete && announced.Targets.Count > 0)
@@ -78,43 +78,16 @@ internal sealed class ChooseTargets : ICastStage
         return new(proposal, $"Cannot cast {card.Name}: there are not enough legal targets (CR 601.2c).");
     }
 
-    private static (TargetCollection.QuoteTargets? Check, ManaAvailability? Pricing, bool ByCount) PayableTargets(
+    /// <summary>For a total that depends on the targets (<see cref="TargetPricedCost"/>): only choices that can be paid are
+    /// offered.</summary>
+    private static (TargetPricedCost? Prices, ManaAvailability? Pricing) PayableTargets(
         CastProposal proposal, CastStageContext context, IReadOnlyList<TargetRequest?> requests)
     {
-        if (requests.Count == 0 || proposal.Payment is null || proposal.Card is not Card card) return default;
-        var kind = TargetPricedCost.For(card, proposal.Caster, context.Game, out var single);
-        if (kind == TargetPricedCost.Kind.None) return default;
+        if (proposal.Payment is null) return default;
         var mana = new ManaAvailability(proposal.Payment.Context);
         var dry = new CastDryContext(context.Game, mana, Face: null);
-        var independent = TargetPricedCost.ForIndependentSlots(single, requests);
-        Dictionary<(int Slots, bool Matched), int?>? cached = independent is null ? null : [];
-        var departures = proposal.Caster.Game?.DepartureCount;
-        return (CanComplete, mana, kind == TargetPricedCost.Kind.CountIncrease && requests.Count == 1);
-
-        int? CanComplete(IReadOnlyList<IReadOnlyList<object>> slots)
-        {
-            if (cached is null || proposal.Caster.Game?.DepartureCount != departures) return Price(slots, null);
-            var key = (slots.Count, slots.SelectMany(slot => slot).Any(independent!.Value.Matches));
-            if (!cached.TryGetValue(key, out var price)) cached.Add(key, price = Price(slots, independent));
-            return price;
-        }
-
-        int? Price(IReadOnlyList<IReadOnlyList<object>> slots, TargetPricedCost.PriceTest? gate)
-        {
-            TotalCost Read() => DetermineTotalCost.TotalOf(proposal, context.Game, face: null);
-            if (slots.Count == requests.Count)
-            {
-                var exact = TargetPricedCost.Quote(card, slots, Read);
-                return ActivateManaAbilities.CanPay(proposal, dry, exact) ? exact.Mana.CheapestTotal : null;
-            }
-            int? cheapest = null;
-            foreach (var total in TargetPricedCost.Trials(proposal, context.Game, requests, slots, Read, gate))
-            {
-                var price = total.Mana.CheapestTotal;
-                if ((cheapest is null || price < cheapest) && ActivateManaAbilities.CanPay(proposal, dry, total))
-                    cheapest = price;
-            }
-            return cheapest;
-        }
+        return TargetPricedCost.For(proposal, context.Game, requests,
+            () => DetermineTotalCost.TotalOf(proposal, context.Game, face: null),
+            total => ActivateManaAbilities.CanPay(proposal, dry, total)) is { } prices ? (prices, mana) : default;
     }
 }
