@@ -41,7 +41,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     /// restriction holds while the condition is false ("unless"), and whether the condition may be about the defending
     /// player.</summary>
     private sealed record Form(string Name, string Words, CombatRestriction[] Restrictions, bool Unless = false,
-        bool Defending = false);
+        bool Defending = false, bool AttackOnly = false);
 
     /// <summary>A printed condition read for a form. <paramref name="Defender"/> is one about the defending player, read with
     /// that player as "you".</summary>
@@ -50,16 +50,22 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     private static readonly Form[] Conditional =
     [
         new("attack-block-unless", " can't attack or block unless ", AttackAndBlock, Unless: true),
-        new("attack-unless", " can't attack unless ", Attack, Unless: true, Defending: true),
-        new("attack-if", " can't attack if ", Attack, Defending: true),
+        new("attack-unless", " can't attack unless ", Attack, Unless: true, Defending: true, AttackOnly: true),
+        new("attack-if", " can't attack if ", Attack, Defending: true, AttackOnly: true),
         new("block-unless", " can't block unless ", Block, Unless: true),
         new("block-if", " can't block if ", Block),
-        new("unblockable-while", " can't be blocked as long as ", Unblockable),
-        new("unblockable-if", " can't be blocked if ", Unblockable),
+        new("unblockable-while", " can't be blocked as long as ", Unblockable, Defending: true),
+        new("unblockable-if", " can't be blocked if ", Unblockable, Defending: true),
+        new("unblockable-unless", " can't be blocked unless ", Unblockable, Unless: true, Defending: true),
+        new("attack-block-if", " can't attack or block if ", AttackAndBlock),
     ];
 
     private const string Bare = "attack-block";
     private const string BareWords = " can't attack or block.";
+
+    private const string Pair = "pair;";
+    private const string PairWords = " can't be blocked by ";
+    private const string While = " as long as ";
 
     private const string Defender = "defending player ";
 
@@ -110,12 +116,22 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         if (bare.EndsWith(BareWords, StringComparison.Ordinal))
             return !attackOnly && Own(bare[..^BareWords.Length], card) is { } alone
                 ? new(FamilyName, Bare, Self: prefix + alone) : null;
+        var by = bare.IndexOf(PairWords, StringComparison.Ordinal);
+        if (!attackOnly && by > 0 && Own(bare[..by], card) is { } paired)
+        {
+            var at = bare.IndexOf(While, by + PairWords.Length, StringComparison.Ordinal);
+            if (at > 0)
+            {
+                var parameters = bare[(by + PairWords.Length)..at] + ";" + bare[(at + While.Length)..^1];
+                if (PairFilter(parameters, card) is not null) return new(FamilyName, Pair + parameters, Self: prefix + paired);
+            }
+        }
         foreach (var form in Conditional)
         {
             var at = bare.IndexOf(form.Words, StringComparison.Ordinal);
-            if (at <= 0 || (attackOnly && !form.Defending) || Own(bare[..at], card) is not { } self) continue;
+            if (at <= 0 || (attackOnly && !form.AttackOnly) || Own(bare[..at], card) is not { } self) continue;
             var condition = bare[(at + form.Words.Length)..^1];
-            return ReadCondition(condition, card, form.Defending) is null
+            return ReadRuleCondition(condition, card, form) is null
                 ? null : new(FamilyName, $"{form.Name};{condition}", Self: prefix + self);
         }
         return null;
@@ -124,14 +140,14 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     /// <summary>A condition about the defending player is read as the same question addressed to that player.</summary>
     internal static PrintedCondition? ReadCondition(string words, CardEntity? card, bool defendingForm) =>
         ReadAnyCondition(words, card, defendingForm) is { } read
-        && LiveDefinition.Supports(read.Condition.AsFilter(), inAttackRule: true) ? read : null;
+        && LiveDefinition.SupportsStatic(read.Condition.AsFilter()) ? read : null;
 
     // A condition only the live game reads (the hands, the turn's damage) is no rule's: a static restriction is built on a filter the layer
     // engine's view can ask, so a line that words one this way stays unread.
     private static PrintedCondition? ReadAnyCondition(string words, CardEntity? card, bool defendingForm)
     {
         if (!words.StartsWith(Defender, StringComparison.Ordinal))
-            return ConditionPhrases.Condition(words, card) is { } own ? new PrintedCondition(own, Defender: false) : null;
+            return StaticClause.ReadCondition(words, card) is { } own ? new PrintedCondition(own, Defender: false) : null;
         if (!defendingForm) return null;
         var rest = words[Defender.Length..];
         var mine = rest.StartsWith("controls ", StringComparison.Ordinal) ? $"you control {rest["controls ".Length..]}"
@@ -139,7 +155,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
             : rest.StartsWith("has ", StringComparison.Ordinal) && rest.EndsWith(" in their graveyard", StringComparison.Ordinal)
                 ? $"you have {rest[4..^"their graveyard".Length]}your graveyard"
             : null;
-        return mine is not null && ConditionPhrases.Condition(mine, card) is { } theirs ? new PrintedCondition(theirs, Defender: true) : null;
+        return mine is not null && StaticClause.ReadCondition(mine, card) is { } theirs ? new PrintedCondition(theirs, Defender: true) : null;
     }
 
     private static string? Own(string subject, CardEntity card) => Normalised(subject, card) == OwnName ? subject : null;
@@ -149,13 +165,39 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     {
         if (reading.Family != FamilyName) return null;
         if (reading.Parameters == Bare) return RuleEffects.StaticCombatRestrictions(Selector.Source, AttackAndBlock);
+        if (reading.Parameters.StartsWith(Pair, StringComparison.Ordinal))
+            return PairFilter(reading.Parameters[Pair.Length..], card) is { } pair
+                ? RuleEffects.CantBeBlockedBy(Selector.Source, pair) : null;
         if (Split(reading.Parameters) is not var (form, words)
-            || ReadCondition(words, card, form.Defending) is not { } condition) return null;
-        var when = condition.Condition.AsFilter();
-        if (!condition.Defender)
-            return RuleEffects.StaticCombatRestrictions(Selector.SourceMatching(form.Unless ? !when : when), form.Restrictions);
-        var theirs = ObjectFilter.For(PlayerRef.DefendingPlayer, when);
-        return RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any, form.Unless ? !theirs : theirs);
+            || ReadRuleCondition(words, card, form) is not var (when, relative)) return null;
+        if (form.Unless) when = !when;
+        if (!relative)
+            return RuleEffects.StaticCombatRestrictions(Selector.SourceMatching(when), form.Restrictions);
+        if (form.AttackOnly) return RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any, when);
+        var side = form.Restrictions == Block ? BlockSide.Blocker : BlockSide.Attacker;
+        return side == BlockSide.Blocker ? RuleEffects.CantBlockCreatures(Selector.Source, when)
+            : RuleEffects.CantBeBlockedBy(Selector.Source, when);
+    }
+
+    private static (ObjectFilter Filter, bool Relative)? ReadRuleCondition(string words, CardEntity? card, Form form)
+    {
+        if (ReadCondition(words, card, form.Defending) is { Condition: var condition, Defender: var relative })
+        {
+            var filter = condition.AsFilter();
+            return (relative ? ObjectFilter.For(PlayerRef.DefendingPlayer, filter) : filter, relative);
+        }
+        if (form.Restrictions.Length == 1 && StaticClause.ReadCombatPlayer(words, card, form.AttackOnly) is { } opponent
+            && (form.AttackOnly || form.Restrictions == Unblockable || opponent is ObjectFilter.ControlsMoreThanCombatOpponent))
+            return (opponent, true);
+        return StaticClause.ReadDeclarationCondition(words, card) is { } own ? (own, false) : null;
+    }
+
+    private static ObjectFilter? PairFilter(string parameters, CardEntity? card)
+    {
+        var at = parameters.IndexOf(';');
+        return at > 0 && BlockingPairFamily.DeclarationGroup(parameters[..at]) is { } blockers
+            && StaticClause.ReadCombatPlayer(parameters[(at + 1)..], card, forAttack: false) is { } when
+            ? blockers & when : null;
     }
 
     private static (Form Form, string Condition)? Split(string parameters)
@@ -170,7 +212,12 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     {
         if (reading.Self is not { Length: > 0 } self || self == OwnName) return null;
         if (reading.Parameters == Bare) return $"{self}{BareWords}";
-        if (Split(reading.Parameters) is not var (form, words) || ReadCondition(words, null, form.Defending) is null) return null;
+        if (reading.Parameters.StartsWith(Pair, StringComparison.Ordinal))
+        {
+            var parameters = reading.Parameters[Pair.Length..];
+            return PairFilter(parameters, null) is null ? null : self + PairWords + parameters.Replace(";", While) + ".";
+        }
+        if (Split(reading.Parameters) is not var (form, words) || ReadRuleCondition(words, null, form) is null) return null;
         var line = $"{self}{form.Words}{words}.";
         return reading.Rest is { } face ? $"{face}: {line}" : line;
     }
@@ -188,7 +235,8 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
 
     /// <summary>The frame of the reading, when the definition writer can spell its selector.</summary>
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        Frame(reading) is { } frame && Write(frame, new DefinitionSourceWriter(OwnName)) is not null
+        Frame(reading) is { } frame
+        && (frame is RuleEffects.BlockPairRule || Write(frame, new DefinitionSourceWriter(OwnName)) is not null)
             ? new Seq<AbilityDef>([frame]) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
@@ -206,7 +254,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         var selector = affects switch
         {
             { Filter: ObjectFilter.AnyObject } => "Selector.Source",
-            { Filter: { } filter } when WriteFilter(filter, writer) is { } written => $"Selector.SourceMatching({written})",
+            { Filter: { } filter } when (WriteFilter(filter, writer) ?? writer.Filter(filter)) is { } written => $"Selector.SourceMatching({written})",
             _ => null,
         };
         if (selector is null) return null;
@@ -222,7 +270,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         if (rule.Definition is not { Affects: SourceSelector { Filter: ObjectFilter.AnyObject },
                 Parts: [LayerPart.Rule { Change: RuleChange.ForbidsAttack { Attacked: AttackedKinds.Any } forbids }] }
             || !RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any, forbids.When).Equals(rule)
-            || WriteFilter(forbids.When, writer) is not { } when) return null;
+            || (WriteFilter(forbids.When, writer) ?? writer.Filter(forbids.When)) is not { } when) return null;
         return AbilitySourceCall.Needing($"WithAbility(RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any,\n            {when}))",
             ["Majik.Core.Cards.Types", "Majik.Core.Effects", "Majik.Core.Layers", "Majik.Core.Players", "Majik.Core.Targeting",
                 "Majik.Core.ValueObjects", .. writer.Namespaces]);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Neurok Spy	hash	1c35ef86062932d4	
+Neurok Spy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Rogue 2/2
+Neurok Spy	1	family:conditional-combat-restriction(unblockable-while;defending player controls an artifact)	This creature can't be blocked as long as defending player controls an artifact.

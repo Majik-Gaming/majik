@@ -1,0 +1,6 @@
+card	line	proved by	text
+Uncontrollable Anger	hash	f1b970451f6f0a8f	
+Uncontrollable Anger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Enchantment — Aura
+Uncontrollable Anger	1	family:flash(this)	Flash
+Uncontrollable Anger	2	family:enchant-creature(creature)	Enchant creature
+Uncontrollable Anger	3	family:static-combat-restriction(declaration Enchanted creature gets +2/+2 and attacks each combat if able.)	Enchanted creature gets +2/+2 and attacks each combat if able.

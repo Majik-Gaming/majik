@@ -1,0 +1,7 @@
+card	line	proved by	text
+Vantress Gargoyle	hash	a633ae6eaaf37dc5	
+Vantress Gargoyle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact Creature — Gargoyle 5/4
+Vantress Gargoyle	1	family:combat-keyword(flying)	Flying
+Vantress Gargoyle	2	family:conditional-combat-restriction(attack-unless;defending player has seven or more cards in their graveyard)	This creature can't attack unless defending player has seven or more cards in their graveyard.
+Vantress Gargoyle	3	family:conditional-combat-restriction(block-unless;you have four or more cards in hand)	This creature can't block unless you have four or more cards in hand.
+Vantress Gargoyle	4	family:simple-activation(each-player-mills;{T}: Each player mills a card.)	{T}: Each player mills a card.

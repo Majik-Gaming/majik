@@ -1,0 +1,5 @@
+card	line	proved by	text
+Infiltrator's Magemark	hash	665cb1c57859e1f6	
+Infiltrator's Magemark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Infiltrator's Magemark	1	family:enchant-creature(creature)	Enchant creature
+Infiltrator's Magemark	2	family:static-combat-restriction(declaration Creatures you control that are enchanted get +1/+1 and can't be blocked except by creatures with defender.)	Creatures you control that are enchanted get +1/+1 and can't be blocked except by creatures with defender.

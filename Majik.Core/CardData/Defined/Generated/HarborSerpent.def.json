@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "HarborSerpent", "name": "Harbor Serpent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Serpent"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Islandwalk"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {
+          "$type": "DeclarationBattlefieldCount",
+          "matching": {"$type": "HasCardSubtype", "subtype": "Island"},
+          "minimum": 5
+        }}},
+        "changes": ["CantAttack"]
+      }
+    ]
+  }]}
+}

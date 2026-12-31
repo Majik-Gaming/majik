@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ChiefWargsCompany", "name": "Chief Warg's Company",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{G}", "types": ["Creature"], "subtypes": ["Wolf"], "power": 5, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "YouControlSeveral",
+          "count": 2,
+          "matching": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Wolf"},
+            "NotTheSource"
+          ]}
+        }}},
+        "changes": ["CantAttack"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Green"], "subtypes": ["Wolf"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

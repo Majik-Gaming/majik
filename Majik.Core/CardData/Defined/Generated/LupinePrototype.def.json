@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LupinePrototype", "name": "Lupine Prototype",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Wolf", "Construct"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "Not", "a": {
+        "$type": "PlayerCount",
+        "condition": {"who": "EachPlayer", "measure": "Hand", "comparison": "ACard", "count": 1}
+      }}}},
+      "changes": ["CantAttack", "CantBlock"]
+    }]
+  }]}
+}

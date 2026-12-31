@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SilburlindSnapper", "name": "Silburlind Snapper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Turtle"], "power": 6, "toughness": 6
+    },
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "TurnCountAtLeast",
+        "count": {"fact": "NoncreatureSpellsCast"},
+        "minimum": 1
+      }}},
+      "changes": ["CantAttack"]
+    }]
+  }]}
+}

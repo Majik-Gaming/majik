@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lupine Prototype	hash	bccec565f1225362	
+Lupine Prototype	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Wolf Construct 5/5
+Lupine Prototype	1	family:conditional-combat-restriction(attack-block-unless;a player has no cards in hand)	This creature can't attack or block unless a player has no cards in hand.

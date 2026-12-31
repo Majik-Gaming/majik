@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tormentor's Trident	hash	de9aa3e6a1a2b364	
+Tormentor's Trident	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Tormentor's Trident	1	family:static-combat-restriction(declaration Equipped creature gets +3/+0 and attacks each combat if able.)	Equipped creature gets +3/+0 and attacks each combat if able.
+Tormentor's Trident	2	family:equip({3})	Equip {3}
