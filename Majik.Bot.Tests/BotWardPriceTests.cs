@@ -123,12 +123,32 @@ public sealed class BotWardPriceTests
         var loyalty = game.Place(game.Alice, "Legion Loyalty", ZoneType.Hand);
         game.Place(game.Alice, "Silvercoat Lion", ZoneType.Hand);
 
+        StandingGrantPolicy.Holds(game.Context(game.Alice), loyalty).Should().BeTrue();
         (await Casts(game, client, loyalty)).Should().BeFalse();
         game.Place(game.Alice, "Grizzly Bears");
         if (client)
             (await Casts(game, client, loyalty)).Should().BeTrue();
         else
             StandingGrantPolicy.Holds(game.Context(game.Alice), loyalty).Should().BeFalse();
+    }
+
+    // CR 702.116a: both bots take open attacks and accept the copies for the other opponents.
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task TheBotAttacksWithTheMyriadItWasGiven(bool client, int seats)
+    {
+        using var game = Table(swamps: 0, seats);
+        var attacker = (Permanent)game.Place(game.Alice, "Siege Mastodon");
+        attacker.ClearSummoningSickness();
+        game.Place(game.Alice, "Legion Loyalty");
+        Seat(game, client);
+        var life = game.Players.Skip(1).ToDictionary(player => player, player => player.LifeTotal);
+        await game.RunTurnAsync(game.Alice);
+        foreach (var (opponent, start) in life) opponent.LifeTotal.Should().Be(start - 3);
+        game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Should().NotContain(permanent => permanent.IsToken);
     }
 
     [Theory]
