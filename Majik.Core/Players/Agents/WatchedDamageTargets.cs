@@ -11,19 +11,21 @@ internal static class WatchedDamageTargets
     // With no attacker of our own, use the biggest opposing attacker to recover the life it would take.
     internal static Permanent? DefensiveLifeHost(ICard aura, Player you, TargetRequest request)
     {
-        if (aura is not Card { Definition.Faces: [var face, ..] }
-            || face.Abilities is not [
-                CardText.Families.EnchantCreatureFamily.EnchantCreatureDef,
-                TriggeredAbilityDef { If: null, Optional: false,
-                    When: TriggerDef.WatchedDamage { By.Host: not null, To.Kind: DamageSubjectKind.Any, Receiving: false },
-                    Effect: EffectDef.GainLife { Who: null or Drawers.You } }]) return null;
+        if (!IsDefensiveLifeAura(aura)) return null;
         var creatures = request.LegalCandidates.OfType<Permanent>();
         if (creatures.Any(host => host.Controller == you && IsAttacker(host))) return null;
         return creatures.Where(host => ContextOpponents.AreOpposed(you, host.Controller) && IsAttacker(host))
             .MaxBy(host => host.CombatDamagePower());
-
-        static bool IsAttacker(Permanent host) => host.CombatDamagePower() > 0 && BlockLegality.CanAttack(host, out _);
     }
+
+    internal static bool IsDefensiveLifeAura(ICard aura) => aura is Card { Definition.Faces: [var face, ..] }
+        && face.Abilities is [
+            CardText.Families.EnchantCreatureFamily.EnchantCreatureDef,
+            TriggeredAbilityDef { If: null, Optional: false,
+                When: TriggerDef.WatchedDamage { By.Host: not null, To.Kind: DamageSubjectKind.Any, Receiving: false },
+                Effect: EffectDef.GainLife { Who: null or Drawers.You } }];
+
+    internal static bool IsAttacker(Permanent host) => host.CombatDamagePower() > 0 && BlockLegality.CanAttack(host, out _);
 
     internal static bool HarmsHost(ICard card)
     {

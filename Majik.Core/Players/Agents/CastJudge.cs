@@ -483,12 +483,14 @@ public static partial class CastJudge
             if (request.MinTargets <= 0 || request.Spec.Description.Contains("you control", StringComparison.OrdinalIgnoreCase)) continue;
             var harmful = Harms(effect, slot) ?? Read(card, request, slot, slots);
             if (attachment is null && (harmful is null || harmOnly && harmful == false)) continue;
+            var gainsFromEnemyAttackers = harmful == false && WatchedDamageTargets.IsDefensiveLifeAura(card);
             var chooser = new TargetChooser(self, card, SourceIsSpell: true);
             var asked = request.Spec.Filter == CreaturePhrase ? request.Spec with { Filter = Creatures } : request.Spec;
             if (!TargetEvaluator.AnyCandidate(
                     request.Spec, pool?.Invoke(asked, chooser) ?? TargetEvaluator.Pool(asked, game, chooser), chooser,
                     candidate => attachment is not null ? attachment.Score(candidate) > 0
-                        : IsOf(candidate, self) is not { } own || own != harmful)) return true;
+                        : IsOf(candidate, self) is not { } own || own != harmful
+                            || gainsFromEnemyAttackers && candidate is Permanent host && WatchedDamageTargets.IsAttacker(host))) return true;
         }
         // CR 601.2c: nor fill a number of targets it must have with its own for less than the others lose.
         return HarmsOnlyItsOwnGroup(effect, game) || !RequiredTargetsPolicy.WorthCasting(effect, requests, card, self, game);
@@ -644,7 +646,7 @@ public static partial class CastJudge
             && player.Zones.Battlefield.CardsView.OfType<Permanent>().Any(permanent => each.Includes(permanent, self)));
     }
 
-    // ── which way (CR 601.2b) ────────────────────────────────────────────────
+    // â”€â”€ which way (CR 601.2b) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     /// <summary>Whether <paramref name="card"/>, which <paramref name="effect"/> lets its holder cast, has a way the bot would
     /// take: an adventure, a half of a split card, a back face (CR 709.3, 712.3, 716.3).</summary>

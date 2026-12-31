@@ -384,8 +384,9 @@ public sealed class WatchedDamageCardsInAGameTests
         var enemy = game.Players[^1];
         var threat = (Permanent)game.Place(enemy, "Colossal Dreadmaw");
         var smaller = (Permanent)game.Place(enemy, "Grizzly Bears");
-        var own = (Permanent)game.Place(game.Alice, ownAttacker ? "Hill Giant" : "Wall of Omens");
-        foreach (var creature in new[] { threat, smaller, own }) creature.ClearSummoningSickness();
+        threat.ClearSummoningSickness();
+        smaller.ClearSummoningSickness();
+        if (ownAttacker) ((Permanent)game.Place(game.Alice, "Hill Giant")).ClearSummoningSickness();
 
         var card = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
         Assert.NotNull(card.Definition);
