@@ -61,7 +61,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Equip {2}</b> — activated ability (CR 702.6). Cost is <c>{2}</c>.
 ///   v1 picker is deterministic: the first creature on the controller's
 ///   battlefield. Same shape as
-///   <see cref="ColossusHammerFactory"/> / <see cref="SkullclampFactory"/>.
+///   <c>Colossus Hammer</c> / <see cref="SkullclampFactory"/>.
 ///
 /// ## Lifecycle
 ///

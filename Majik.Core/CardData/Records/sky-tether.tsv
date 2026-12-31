@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sky Tether	hash	da6cba47cdee9cc3	
+Sky Tether	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Sky Tether	1	family:enchant-creature(creature)	Enchant creature
+Sky Tether	2	family:attached-layer-transformation(Enchanted creature has defender and loses flying.)	Enchanted creature has defender and loses flying.

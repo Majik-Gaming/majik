@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AngelicArmaments", "name": "Angelic Armaments",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Angel"],
+            "supertypes": []
+          }},
+          {"$type": "Color", "change": {"$type": "AddColors", "colors": ["White"]}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Flying"
+          }]}},
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{4}"}
+    ]
+  }]}
+}

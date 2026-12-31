@@ -768,8 +768,16 @@ public sealed partial class CharacteristicsInAGameTests
             counted = [.. counted, "Glorious Anthem"];
         // One that counts its caster's hand needs a card there.
         string[] held = printed.Name is "Soramaro, First to Dream" or "Psychosis Crawler" or "Tishana, Voice of Thunder" or "Masumaro, First to Live" ? ["Grizzly Bears"] : [];
-        var t = LiveTable.Create(new Seat(Hand: held, Battlefield: [printed.Name, printed.Name, .. counted],
+        // CR 704.5m. Give the Auras bearers with different names so the legend rule can choose between the Auras.
+        string[] bearers = printed.Subtypes.Contains("Aura", StringComparer.Ordinal) ? ["Grizzly Bears", "Craw Wurm"] : [];
+        var t = LiveTable.Create(new Seat(Hand: held, Battlefield: [printed.Name, printed.Name, .. counted, .. bearers],
             Graveyard: GraveyardForCountedSize(printed.Name)), new Seat());
+        if (bearers.Length != 0)
+        {
+            var auras = t.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.Name == printed.Name);
+            foreach (var (aura, bearer) in auras.Zip(bearers))
+                aura.AttachTo((Permanent)t.In(t.Alice, ZoneType.Battlefield, bearer));
+        }
         AnswerRequiredAttacks(t);
         // "Up to two target creatures" on the one that dies would exile the one that stays: choose none (CR 115.6).
         t.TargetAnswer = p => p.TargetsView?.MinTargets == 0 ? new ChooseTargetsCommand(Array.Empty<Guid>()) : null;

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "Ichthyomorphosis", "name": "Ichthyomorphosis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Type", "change": {"$type": "RemoveTypes", "types": [], "supertypes": [],
+            "allCreatureTypes": true
+          }},
+          {"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Fish"],
+            "supertypes": []
+          }},
+          {"$type": "Color", "change": {"$type": "SetColors", "colors": ["Blue"]}},
+          {"$type": "Abilities", "change": "RemoveAllAbilities"},
+          {"$type": "PtSet", "formula": {"power": 0, "toughness": 1}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

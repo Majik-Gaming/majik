@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "AlmostPerfect", "name": "Almost Perfect",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Indestructible"
+          }]}},
+          {"$type": "PtSet", "formula": {"power": 9, "toughness": 10}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

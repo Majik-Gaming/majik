@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 ///   CR 613 Layer 7c). The effect reads the source's
 ///   <see cref="Permanent.AttachedTo"/> dynamically, so re-equipping the
 ///   Sword transfers the boost without re-registration — same pattern as
-///   <see cref="ColossusHammerFactory"/> / <see cref="UmezawasJitteFactory"/>.
+///   <c>Colossus Hammer</c> / <see cref="UmezawasJitteFactory"/>.
 /// - <b>Static "has protection from black and from green"</b> — two layer 6
 ///   grants (<see cref="Majik.Core.Effects.AbilityEffects.AttachedHas"/>), one
 ///   per colour. <see cref="Majik.Core.Rules.Protection.HasProtectionFromColor"/>
@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Equip {2}</b> — activated ability (CR 702.6a / 702.6d). Cost is
 ///   <c>{2}</c>. v1 picker: deterministic first creature on the
 ///   controller's battlefield. Same shape as
-///   <see cref="ColossusHammerFactory"/> / <see cref="UmezawasJitteFactory"/>.
+///   <c>Colossus Hammer</c> / <see cref="UmezawasJitteFactory"/>.
 ///
 /// ## Lifecycle
 ///
