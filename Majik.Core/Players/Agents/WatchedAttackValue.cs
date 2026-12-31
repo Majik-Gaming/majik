@@ -24,6 +24,8 @@ internal sealed class WatchedAttackValue : CombatForecastRule
             || trigger.Definition is not { When: TriggerDef.ObjectAttacks when } frame
             || !when.Matches(attacker, attacked, source, controller, ref matches)) return;
         var defends = CreatureAttacksEvent.DefendingPlayerOf(attacked);
+        var namedPlayer = when.Against == TriggerDef.AttackedSide.Opponent ? defends : null;
+        var instructionWorth = new AttackInstructionWorth(actor, controller, attacker.Controller, defends, namedPlayer);
         Add(frame.Effect, ref tally);
 
         void Add(EffectDef effect, ref CombatForecastTally value)
@@ -33,24 +35,7 @@ internal sealed class WatchedAttackValue : CombatForecastRule
                 foreach (var step in sequence.Steps) Add(step, ref value);
                 return;
             }
-            switch (effect)
-            {
-                case EffectDef.Draw { Count: QuantityDef.Fixed { Value: > 0 } draw }:
-                    value.InstructionValue += ControllerValue(SequenceWorth.DrawValue(controller, draw.Value));
-                    return;
-                case EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: > 0 } count, Creator: null } tokens:
-                    value.InstructionValue += ControllerValue(PredefinedTokensWorth.Of(tokens.Token, count.Value,
-                        controller.Zones.Library.Count, givesUp: null));
-                    return;
-                case EffectDef.GainLife { Amount: QuantityDef.Fixed { Value: > 0 } gain } life
-                    when Recipient(life.Who) is { } recipient:
-                    value.InstructionValue += LifeGainRiderPolicy.Worth(actor, recipient, gain.Value);
-                    return;
-                case EffectDef.Mill { Count: QuantityDef.Fixed { Value: > 0 } count } mill
-                    when Recipient(mill.Who) is { } recipient:
-                    value.InstructionValue += MillWorth.For(actor, recipient, count.Value);
-                    return;
-            }
+            value.InstructionValue += effect.AttackInstructionValue(instructionWorth);
             if (effect is EffectDef.LoseLife { Amount: QuantityDef.Fixed { Value: > 0 } loss } lose)
             {
                 if (Names(actor, lose.Who) && actor.Replacements?.Prohibits(new LifeLossIntent(actor, loss.Value)) != true)
@@ -61,7 +46,6 @@ internal sealed class WatchedAttackValue : CombatForecastRule
                 return;
             }
             if (effect is not EffectDef.DealDamage { Amount: QuantityDef.Fixed { Value: > 0 } amount } damage) return;
-            var namedPlayer = when.Against == TriggerDef.AttackedSide.Opponent ? defends : null;
             var dealer = damage.Dealer is { } dealerSelector
                 ? dealerSelector.CombatForecastObject(attacker, attacked, namedPlayer) as Permanent
                 : source;
@@ -90,17 +74,6 @@ internal sealed class WatchedAttackValue : CombatForecastRule
                 else if (seat == defends) value.DefenderPressure += dealt.Amount;
             }
         }
-
-        int ControllerValue(int worth) => ContextOpponents.AreOpposed(actor, controller) ? -worth : worth;
-
-        Player? Recipient(Drawers? who) => who switch
-        {
-            null or Drawers.You => controller,
-            Drawers.ObjectController => attacker.Controller,
-            Drawers.DefendingPlayer => defends,
-            Drawers.TriggeringPlayer when when.Against == TriggerDef.AttackedSide.Opponent => defends,
-            _ => null,
-        };
 
         bool Names(Player player, LifeLosers who) => who switch
         {

@@ -63,6 +63,8 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Value of this instruction from one hit that its source survives (CR 603.2c).</summary>
     internal virtual double SurvivingSourceDamageReward(Players.Player controller) => 0;
 
+    internal virtual int AttackInstructionValue(in Players.Agents.AttackInstructionWorth worth) => 0;
+
     internal virtual void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) { }
 
     /// <summary>The public value of this instruction's nondraw results, measured against one card for

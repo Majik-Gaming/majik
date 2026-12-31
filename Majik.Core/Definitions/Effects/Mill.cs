@@ -34,6 +34,10 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => BotIntent.Mill;
         internal override bool HasInstructionValue => Count is QuantityDef.Fixed;
 
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
+            Count is QuantityDef.Fixed { Value: > 0 } count && worth.Recipient(Who) is { } recipient
+                ? MillWorth.For(worth.Actor, recipient, count.Value) : 0;
+
         internal override int? InstructionTargetValue(GameContext game, object candidate) =>
             Who is Drawers.Target && Count is QuantityDef.Fixed count && candidate is Player player
                 ? MillWorth.For(game.Self, player, count.Value) : null;
