@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Blight", "name": "Blight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped",
+          "what": {"$type": "HasCardType", "type": "Land"},
+          "attached": "enchanted land", "saysWhen": true
+        },
+        "effect": {"$type": "Destroy", "who": {"$type": "TriggeringPermanent", "printedReference": "it"}}
+      }
+    ]
+  }]}
+}

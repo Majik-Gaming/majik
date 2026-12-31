@@ -1,0 +1,5 @@
+Majik.Core/Definitions/Frames/TriggerDef.BecomesTapped.cs	Majik.Core.Api.Tests	class	Families.WatchedTapHostInAGameTests	-	CR 603.2e: a real tap and its original host
+Majik.Core/Players/Agents/StateChangeTargets.cs	Majik.Core.Api.Tests	class	Families.WatchedTapHostInAGameTests	-	Both bots choose the opposing land that produces more mana
+Majik.Core/Players/Agents/StateChangeTargets.cs	Majik.Core.Api.Tests	class	Families.CursedHostBotsInAGameTests	-	Both bots aim a tap penalty and spare their own cursed permanents
+Majik.Core/Players/Agents/TappedHostValue.cs	Majik.Core.Api.Tests	class	Families.CursedHostBotsInAGameTests	-	CR 508.1f: an attack taps the host, and both bots count what that does
+Majik.Core/Abilities/ManaAbilityCost.cs	Majik.Core.Api.Tests	class	Families.CursedHostBotsInAGameTests	-	Paying with a cursed land costs its controller life or the land

@@ -31,7 +31,8 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         : effect is EffectDef.PutCountedCounters counted
             ? (counted.Who is Affected.TriggeringPermanent ? TriggerOffer.BattlefieldCreature : Changes(counted.Who))
                 | counted.EventAmountNeeds
-        : effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent } ? TriggerOffer.None
+        : effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent } put
+            ? put.Counter == CounterType.MinusZeroMinusTwo ? TriggerOffer.BattlefieldCreature : TriggerOffer.None
         : Changes((effect as EffectDef.PutCounters)?.Who);
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.PutCounters
@@ -43,6 +44,8 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
                 || put.Who is Affected.TriggeringPermanent && CounterWords.Of(put.Counter) is { Kind: CounterWordKind.Marker })
         || effect is EffectDef.PutCounters { Who: Affected.TriggeringPlayer { Wording: EventPlayerWording.DamageSourceController },
             Count: 1 } poison && poison.Counter == CounterType.Poison
+        || effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent { PrintedReference: null }, Count: > 0 } watched
+            && watched.Counter == CounterType.MinusZeroMinusTwo
         || IsMarkerPlacement(effect)
         || effect is EffectDef.PutCountedCounters { Who: Affected.TriggeringPermanent, Count: QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringEventAmount }
         || effect is EffectDef.PutCountedCounters
@@ -55,6 +58,8 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         IsMarkerPlacement(effect) ? trigger is TriggerDef.WatchedDamage or TriggerDef.EachUpkeep
             || TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.WatchedSubject)
             || condition is ConditionDef.EntrantComparedWithSource
+        : effect is EffectDef.PutCounters placement && placement.Counter == CounterType.MinusZeroMinusTwo
+            ? trigger is TriggerDef.BecomesTapped { Attached: "enchanted creature" }
         : effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent, Counter: var kind }
             ? trigger is TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
                 || kind == CounterType.PlusOnePlusOne && trigger is TriggerDef.WatchedDamage { Referent: Referent.TriggeringPermanent }

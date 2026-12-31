@@ -397,8 +397,7 @@ public readonly record struct TargetEffect(
             if (AttackProtectionPolicy.AttachedRule(card) is not null || WatchedDamageTargets.HarmsHost(card)) return TargetPolarity.Harmful;
             if (card is Card { Definition.Faces: [var face, ..] })
             {
-                if ((DepartureAuraTargets.Of(face) ?? OfStatics(face) ?? OfHostActivations(face)
-                        ?? BlockWatchTargets.Of(face) ?? OfUpkeepHostTriggers(face)) is { } defined) return defined;
+                if ((DepartureAuraTargets.Of(face) ?? StateChangeTargets.AuraPolarity(face) ?? OfStatics(face) ?? OfHostActivations(face) ?? BlockWatchTargets.Of(face)) is { } defined) return defined;
                 if (face.Abilities.Any(ability => ability is TriggeredAbilityDef
                     { When: TriggerDef.AttachedCreatureHitsAPlayer { Attachment: Attachment.Enchanted } }))
                     return TargetPolarity.Beneficial;
@@ -413,22 +412,6 @@ public readonly record struct TargetEffect(
             }
             return harm ? TargetPolarity.Harmful : TargetPolarity.Beneficial;
         }, aura);
-
-    private static TargetPolarity? OfUpkeepHostTriggers(FaceDef face)
-    {
-        foreach (var ability in face.Abilities)
-        {
-            if (ability is TriggeredAbilityDef
-                { When: TriggerDef.EachUpkeep, Effect: EffectDef.Tap { Who: Affected.AttachedHost } })
-                return TargetPolarity.Harmful;
-            if (ability is TriggeredAbilityDef
-                { When: TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep },
-                    Effect: EffectDef.PutCounters { Who: Affected.AttachedHost } put }
-                && put.Counter == CounterType.PlusOnePlusOne)
-                return TargetPolarity.Beneficial;
-        }
-        return null;
-    }
 
     internal static bool IsCombatWardCast(GameContext game, TargetRequest request) =>
         request.SourceIsSpell != false && game.Stack.LatestCastBy(game.Self)?.Card is Card

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SpiritShackle", "name": "Spirit Shackle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "attached": "enchanted creature"
+        },
+        "effect": {"$type": "PutCounters", "who": "TriggeringPermanent",
+          "counter": {"name": "-0/-2"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

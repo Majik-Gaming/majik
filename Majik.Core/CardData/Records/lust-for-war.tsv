@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lust for War	hash	3869e7d7c1c652e8	
+Lust for War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Lust for War	1	family:enchant-creature(creature)	Enchant creature
+Lust for War	2	family:triggered(watched-event;Whenever enchanted creature becomes tapped^ ~ deals 3 damage to that creature's controller.)	Whenever enchanted creature becomes tapped, this Aura deals 3 damage to that creature's controller.
+Lust for War	3	family:static-combat-restriction(Enchanted creature;each combat if able)	Enchanted creature attacks each combat if able.
