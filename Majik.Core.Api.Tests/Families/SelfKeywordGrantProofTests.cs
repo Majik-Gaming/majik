@@ -164,10 +164,6 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
         "Savage Knuckleblade",
     ];
 
-    // The family claims Boros Reckoner's line too, but its characteristics and damage trigger are not proved in a game yet:
-    // the record keeps the card refused until they are (it was refused before this change).
-    private const string ReckonerStillOpen = "Boros Reckoner";
-
     public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableSortedDictionary<string, string>.Empty
         .WithComparers(StringComparer.Ordinal)
         .Add(TransformCard, "#5486 The back-face activation reads, while the transform layout has no generated definition.")
@@ -187,7 +183,7 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
         // The release lists are independent of the reader and its claims. A released card in the
         // printed inventory must be both claimed here and playable, even if a later family completed it.
         var unlocked = Unlocked.Union(names.Intersect(ReleasedCardsAtFourSeatsInAGameTests.Names)).ToArray();
-        Family.Claims().Select(claim => claim.Item1.Card).Distinct().Should().BeEquivalentTo(unlocked.Append(ReckonerStillOpen));
+        Family.Claims().Select(claim => claim.Item1.Card).Distinct().Should().BeEquivalentTo(unlocked);
         var refused = CardPlayability.RefusedIn(names, EmbeddedCardRepository.Shared, seats);
         foreach (var card in refused) output.WriteLine($"{seats} seats: {card.Name}: {card.Reason}");
         refused.Select(result => result.Name).Should().BeEquivalentTo(names.Except(unlocked));

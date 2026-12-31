@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aarakocra Sneak	hash	9e0e4b5187bd2e6f	
+Aarakocra Sneak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird Rogue 1/4
+Aarakocra Sneak	1	family:combat-keyword(flying)	Flying
+Aarakocra Sneak	2	family:triggered(watched-event;When ~ enters^ you take the initiative.)	When this creature enters, you take the initiative.

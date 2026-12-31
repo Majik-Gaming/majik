@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "MordantDragon", "name": "Mordant Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": "TriggeringCombatDamage",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{
+          "description": "target creature that player controls",
+          "filter": {"$type": "TriggeringPlayerPermanentSelector", "type": "Creature"}
+        }],
+        "optional": true
+      }
+    ]
+  }]}
+}

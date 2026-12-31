@@ -4,4 +4,4 @@ Questing Beast	0	-	{2}{G}{G} Legendary Creature — Beast 4/4
 Questing Beast	1	family:combat-keyword(vigilance;deathtouch;haste)	Vigilance, deathtouch, haste
 Questing Beast	2	family:blocking-pair(by;creatures with power 2 or less)	Questing Beast can't be blocked by creatures with power 2 or less.
 Questing Beast	3	-	Combat damage that would be dealt by creatures you control can't be prevented.
-Questing Beast	4	-	Whenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls.
+Questing Beast	4	family:triggered(watched-event;Whenever ~ deals combat damage to an opponent^ it deals that much damage to target planeswalker that player controls.)	Whenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Midnight Pathlighter	hash	e521963d51d7c768	
+Midnight Pathlighter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Creature — Human Wizard 2/3
+Midnight Pathlighter	1	family:static-combat-restriction(Creatures you control;be blocked except by legendary creatures)	Creatures you control can't be blocked except by legendary creatures.
+Midnight Pathlighter	2	family:triggered(watched-event;Whenever one or more creatures you control deal combat damage to a player^ venture into the dungeon.)	Whenever one or more creatures you control deal combat damage to a player, venture into the dungeon.

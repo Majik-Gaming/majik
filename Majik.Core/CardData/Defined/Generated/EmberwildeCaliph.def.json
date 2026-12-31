@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "EmberwildeCaliph", "name": "Emberwilde Caliph",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{R}", "types": ["Creature"], "subtypes": ["Djinn"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "AttacksEachCombat"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageDealtSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LoseLife", "who": "You",
+          "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"}
+        }
+      }
+    ]
+  }]}
+}

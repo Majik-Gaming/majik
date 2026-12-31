@@ -320,7 +320,7 @@ public sealed class DamageAndUpkeepTriggersInAGameTests
     }
 
     [Theory]
-    [InlineData("Whenever this creature is dealt damage, draw that many cards.")]
+    [InlineData("Whenever this creature is dealt damage, draw twice that many cards.")]
     [InlineData("Whenever this creature attacks or blocks, this creature deals 1 damage to defending player.")]
     [InlineData("Whenever this creature attacks or blocks, put a -1/-1 counter on it.")]
     [InlineData("At the beginning of each upkeep, you gain 3 life and then enchant a card in your hand.")]

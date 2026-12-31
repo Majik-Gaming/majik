@@ -76,7 +76,9 @@ public abstract partial record EffectDef
                 : Who is Affected.YourGraveyardCards && To is ReturnTo.Battlefield
                     ? "return cards from your graveyard to the battlefield"
                     : Who is Affected.YourGraveyardCards && To is ReturnTo.Hand
-                        ? "return cards from your graveyard to your hand" : null;
+                        ? "return cards from your graveyard to your hand"
+                        : Who is Affected.GraveyardSource && To is ReturnTo.Hand
+                            ? "return this card from your graveyard to your hand" : null;
 
         internal override ValueTask Resolve(EffectContext context)
         {

@@ -1114,11 +1114,17 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             }
         }
 
+        // CR 510.3a: the last opponent loses before any damage trigger can resolve.
+        var winsBeforeDamageTriggers = reach && DamageEventCombatRisk.CanMatter(ctx.Self)
+            && DamageEventCombatRisk.WinsThroughBlocks(ctx.Self, defender, eligibleAttackers
+                .Where(attacker => !holdBack.Contains(attacker) && AimOf(attacker) == defender), defenderCreatures);
+        List<Permanent> sent = [];
         var attacks = new List<AttackerDeclaration>();
         HashSet<ICard>? reservedReturns = null;
         foreach (var atk in eligibleAttackers)
         {
             if (holdBack.Contains(atk)) continue;
+            if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
 
             // Suicidal-attack guard: if every defender creature can
             // profitably kill the attacker (and attacker doesn't trade or
@@ -1130,6 +1136,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     IsSuicidalAttack(atk, defenderCreatures) && !BriefTokenPolicy.LeavesThisTurn(atk), ref reservedReturns)) continue;
 
             attacks.Add(new AttackerDeclaration(atk, AimOf(atk)));
+            sent.Add(atk);
         }
 
         // Swing animated manlands. They cost no card to lose (a tapped land), so attack with
@@ -1261,7 +1268,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
             // CR 509.1b — only creatures that may legally block this attacker
             // (flying and reach, protection, "can't be blocked" effects, …).
-            var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, null)).ToList();
+            var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, null)
+                && !DamageEventCombatRisk.BlockLoses(ctx.Self, b, atk)).ToList();
             var projected = DamageReceivedWorth.CanMatter(ctx.Self)
                 ? able.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, atk))
                 : null;

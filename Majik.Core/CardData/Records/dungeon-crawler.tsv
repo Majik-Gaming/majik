@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dungeon Crawler	hash	227d4bcadc982e58	
+Dungeon Crawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie 2/1
+Dungeon Crawler	1	family:enters-tapped(this)	This creature enters tapped.
+Dungeon Crawler	2	DungeonRulesInAGameTests.CrawlerCanReturnOnlyFromItsOwnersGraveyardOnTheirCompletion, family:triggered(watched-event;Whenever you complete a dungeon^ you may return this card from your graveyard to your hand.)	Whenever you complete a dungeon, you may return this card from your graveyard to your hand.

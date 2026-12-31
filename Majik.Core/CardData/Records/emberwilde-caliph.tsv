@@ -1,0 +1,6 @@
+card	line	proved by	text
+Emberwilde Caliph	hash	0481e5a485422739	
+Emberwilde Caliph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Creature — Djinn 4/4
+Emberwilde Caliph	1	family:combat-keyword(flying;trample)	Flying, trample
+Emberwilde Caliph	2	family:attack-each-combat(this)	This creature attacks each combat if able.
+Emberwilde Caliph	3	family:triggered(watched-event;Whenever ~ deals damage^ you lose that much life.)	Whenever this creature deals damage, you lose that much life.

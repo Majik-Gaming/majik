@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
+using Majik.Core.Dungeons;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
@@ -43,6 +44,8 @@ internal static class EngineTargetRanking
         // CR 701.26b: an untap helps whoever controls its target, and does nothing to a permanent that is untapped.
         var untaps = TargetEffect.OfSlot(instruction, slot) is { Polarity: TargetPolarity.Beneficial, LeavesTapped: false };
         preferSelf |= untaps;
+        if (request is DungeonTargetRequest)
+            preferSelf = TargetEffect.OfRequest(ctx, ctx.Self, request).Polarity == TargetPolarity.Beneficial;
 
         // CR 303.4a: an Aura helps or harms what it will enchant, read as both bots read it.
         if (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self))?.Card is { } aura

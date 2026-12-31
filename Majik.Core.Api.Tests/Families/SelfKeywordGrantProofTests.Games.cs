@@ -44,7 +44,7 @@ public sealed partial class SelfKeywordGrantProofTests
     public async Task CounteringThePaidGrantLeavesReckonerWithoutFirstStrike()
     {
         using var game = Table.New();
-        var source = Table.Of(game).Put(ReckonerStillOpen);
+        var source = Table.Of(game).Put("Boros Reckoner");
         await Activate(game, game.Alice, source, Reading(source.Name, "First strike"));
         await ScenarioKit.Cast(game, game.Bob, "Tale's End", "1U", game.Services.Stack.Top!);
         await game.ResolveAsync();

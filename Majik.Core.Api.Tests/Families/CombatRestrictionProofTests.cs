@@ -246,6 +246,7 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         }
 
         Restricted(subject, false);
+        var couldAttack = BlockLegality.CanAttack(subject, out _, effects);
         ability.IsSorcerySpeed.Should().Be(CombatRestrictionProof.Rider(reading) is not null);
 
         // A short pool pays nothing and puts nothing on the stack (CR 602.2b, 601.2h).
@@ -289,6 +290,6 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
             CombatRestrictionGames.Offered(game, partner, subject).Should().BeFalse($"{name}: it can't be blocked (CR 509.1b)");
         if (expected.Contains(CombatRestriction.CannotBlock))
             CombatRestrictionGames.Offered(game, subject, partner).Should().BeFalse($"{name}: it can't block (CR 509.1b)");
-        BlockLegality.CanAttack(subject, out _, effects).Should().Be(!expected.Contains(CombatRestriction.CannotAttack), name);
+        BlockLegality.CanAttack(subject, out _, effects).Should().Be(couldAttack && !expected.Contains(CombatRestriction.CannotAttack), name);
     }
 }

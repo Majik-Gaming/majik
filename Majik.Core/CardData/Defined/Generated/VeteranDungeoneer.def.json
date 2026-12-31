@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "VeteranDungeoneer", "name": "Veteran Dungeoneer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Venture"}
+    }]
+  }]}
+}

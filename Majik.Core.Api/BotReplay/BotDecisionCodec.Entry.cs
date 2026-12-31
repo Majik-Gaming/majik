@@ -6,7 +6,7 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Api.BotReplay;
 
-/// <summary>Ordered prompt and answer for an entry, stored in the server's private bot log.</summary>
+/// <summary>Ordered prompt and answer for an entry or for a dungeon's question, stored in the server's private bot log.</summary>
 public sealed record EntryPayload(IReadOnlyList<RefTag> Prompt, IReadOnlyList<RefTag> Answer) : BotDecisionPayload;
 
 public static partial class BotDecisionCodec
@@ -14,11 +14,14 @@ public static partial class BotDecisionCodec
     internal static IReadOnlyList<RefTag> EntryPrompt(Decision decision)
     {
         var context = decision.Context;
-        var entrant = context.Entering ?? throw new InvalidOperationException("Entry decision has no entrant.");
+        // A dungeon's question has no entrant: its options name the rooms (CR 701.49a–b).
+        var subject = context.Entering is { } entrant ? EntryRef(entrant)
+            : context is DungeonDecisionContext ? EncodeRef("")
+            : throw new InvalidOperationException("Entry decision has no entrant.");
         var reason = EncodeRef((int)context.Reason);
         RefTag[] origin =
         [
-            reason, EncodeRef(decision.For), EntryRef(entrant),
+            reason, EncodeRef(decision.For), subject,
             EncodeRef(context.SourceName ?? ""), EncodeRef(context.Prompt),
         ];
         return [..origin, ..(decision switch

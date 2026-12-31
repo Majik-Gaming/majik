@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "MorkrutBanshee", "name": "Morkrut Banshee",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": -4, "toughness": -4, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "if": {"$type": "CountAtLeast",
+        "count": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+        "minimum": 1
+      },
+      "word": "Morbid"
+    }]
+  }]}
+}
