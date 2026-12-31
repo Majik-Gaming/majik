@@ -71,16 +71,19 @@ internal static class StandingGrantPolicy
 
         // CR 903.8. The command zone and commander tax are public. One more land drop is a short wait.
         var dryRun = new OfferDryRun(game, live.Services.Effects);
-        var nearMana = dryRun.Mana.Potential + 1;
+        var mana = dryRun.Mana.Potential;
         if (you.Zones.Command.CardsView.Any(card => commanders.Of(card)?.Owner == you.Id
             && CurrentCharacteristics.HasType(card, CardType.Creature)
-            && ManaCost.Parse(card.ManaCost ?? "").CheapestTotal + commanders.TaxOn(card, you) <= nearMana))
+            && Total(card) + commanders.TaxOn(card, you) <= mana + 1))
             return false;
 
-        // Lands and other Backgrounds don't compete for this turn's mana.
+        // Lands and other Backgrounds don't compete for this turn's mana, nor does a spell that leaves enough of it.
         return you.Zones.Hand.CardsView.Any(card => card != source && !CurrentCharacteristics.HasType(card, CardType.Land)
             && !CurrentCharacteristics.HasSubtype(card, CardSubtype.Background)
+            && Total(card) + Total(source) > mana
             && dryRun.WhyNotCast(card, alternative: null, additional: null) is null);
+
+        static int Total(ICard card) => ManaCost.Parse(card.ManaCost ?? "").CheapestTotal;
     }
 
     private static bool HarmsOwnBoardMore(GameContext game, Permanent source, ZoneSelector selector, int harm)

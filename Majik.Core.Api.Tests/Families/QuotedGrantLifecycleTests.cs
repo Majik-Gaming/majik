@@ -11,6 +11,7 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
+using Majik.Core.Rules;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -92,10 +93,12 @@ public sealed class QuotedGrantLifecycleTests(ITestOutputHelper output)
         var commander = (Permanent)game.Place(you, Assert.Single(game.CommandersOf(you)));
         var first = (Permanent)game.Place(you, "Agent of the Iron Throne");
         var second = Majik.Core.Tokens.TokenFactory.CreateCopies(first, you, 1, game.Services.Zones).Single();
-        var proxy = Majik.Core.Tokens.TokenFactory.CreateCopies(commander, game.Bob, 1, game.Services.Zones).Single();
+        // CR 903.3. The designation belongs to the card. A copy its own player owns isn't a commander.
+        var proxy = Majik.Core.Tokens.TokenFactory.CreateCopies(commander, you, 1, game.Services.Zones).Single();
 
         Assert.Equal(2, commander.Abilities.OfType<ITriggeredAbility>().Count());
         Assert.Empty(proxy.Abilities.OfType<ITriggeredAbility>());
+        game.Leave(proxy, ZoneType.Exile);
         using (game.Game.EnterScope()) PhaseGroups.Apply([first], []);
         Assert.Single(commander.Abilities.OfType<ITriggeredAbility>());
         using (game.Game.EnterScope()) PhaseGroups.Apply([], [first]);
@@ -227,6 +230,83 @@ public sealed class QuotedGrantLifecycleTests(ITestOutputHelper output)
 
         Assert.True(recipient.IsPresentOnBattlefield);
         Assert.Equal(0, game.Alice.ManaPool.Total);
+    }
+
+    /// <summary>CR 603.10a, 109.5. One spell destroys everything; each commander counts what its own controller lost.</summary>
+    [Fact]
+    public async Task ABoardWipeCountsForEachCommandersController()
+    {
+        var other = new TestSeat(Commanders: ["Isamaru, Hound of Konda"]);
+        using var game = new TestGame(new(Commanders: ["Yoshimaru, Ever Faithful", "Rograkh, Son of Rohgahh"]), other, other,
+            dave: other, format: GameFormat.Commander);
+        var (owner, thief, caster) = (game.Alice, game.Bob, game.Carol);
+        var commanders = game.CommandersOf(owner);
+        game.Place(owner, commanders[0]);
+        ((Permanent)game.Place(owner, commanders[1])).ChangeController(thief);
+        foreach (var name in new[] { "Agent of the Iron Throne", "Sol Ring", "Hill Giant", "Glorious Anthem", "Darksteel Ingot" })
+            game.Place(owner, name);
+        game.Place(thief, "Sol Ring");
+        game.Place(caster, "Hill Giant");
+        foreach (var player in game.Players) game.Script(player).OtherOptionalAnswer = () => false;
+        game.SetTurn(caster, turn: 2);
+        var wipe = game.Place(caster, "Planar Cleansing", ZoneType.Hand);
+        game.AddMana(caster, "3WWW");
+
+        Assert.True(await game.CastAsync(caster, wipe));
+        await game.ResolveAsync();
+
+        // The owner lost a commander, an artifact and a creature, the thief a commander and an artifact.
+        Assert.Equal(new[] { 38, 37, 35, 35 }, game.Players.Select(player => player.LifeTotal));
+    }
+
+    /// <summary>CR 301.7, 702.122a. A Vehicle commander is a commander creature only while it is crewed.</summary>
+    [Fact]
+    public async Task AVehicleCommanderHasTheAbilityOnlyWhileItIsACreature()
+    {
+        using var game = new TestGame(new(Commanders: ["Shorikai, Genesis Engine"]), new(Commanders: ["Isamaru, Hound of Konda"]),
+            format: GameFormat.Commander);
+        var vehicle = (Permanent)game.Place(game.Alice, Assert.Single(game.CommandersOf(game.Alice)));
+        game.Place(game.Alice, "Agent of the Iron Throne");
+        game.Place(game.Alice, "Craw Wurm");
+        game.Place(game.Alice, "Craw Wurm");
+        Assert.Empty(vehicle.Abilities.OfType<ITriggeredAbility>());
+
+        var crew = Assert.Single(vehicle.Abilities.OfType<ActivatedAbility>(),
+            ability => ability.Label?.StartsWith("Crew ", StringComparison.Ordinal) == true);
+        Assert.True(await game.ActivateAsync(game.Alice, crew));
+        await game.ResolveAsync();
+
+        Assert.Single(vehicle.Abilities.OfType<ITriggeredAbility>());
+    }
+
+    /// <summary>CR 400.7, 701.21a. Neither an artifact that left nor one that changed its controller is sacrificed.</summary>
+    [Fact]
+    public async Task AnUpkeepTaxTakesOnlyWhatItsControllerStillHas()
+    {
+        using var seats = Table.SeatAtLeast(4);
+        using var game = Table.New();
+        var you = game.Alice;
+        game.Place(game.Bob, "Energy Flux");
+        var ring = game.Place(you, "Sol Ring");
+        var left = game.Place(you, "Ornithopter");
+        var taken = (Permanent)game.Place(you, "Bottle Gnomes");
+        var script = game.Script(you);
+        script.QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            using (game.Game.EnterScope()) game.Services.Zones.MoveCard(left, ZoneType.Battlefield, ZoneType.Exile, you);
+            taken.ChangeController(game.Players[3]);
+            return PriorityAction.Pass;
+        });
+        script.OtherDeclarativeYesNoAnswer = question => question.Contains(ring.Name, StringComparison.Ordinal);
+        // The ring is tapped for its own price.
+        script.QueueManaFrom(ring);
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal(ZoneType.Battlefield, ring.Zone);
+        Assert.Equal(ZoneType.Exile, left.Zone);
+        Assert.Equal(ZoneType.Battlefield, taken.Zone);
+        Assert.Single(script.PaymentsAsked);
     }
 
     [Fact]

@@ -39,6 +39,25 @@ public sealed class QuotedGrantBotTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task BotsCastABackgroundBesideASpellThatLeavesEnoughMana(bool client)
+    {
+        var far = new TestSeat(Deck: Enumerable.Repeat("Plains", 12).ToArray(), Commanders: ["Elesh Norn, Grand Cenobite"]);
+        using var game = new TestGame(far, far, far, dave: far, format: GameFormat.Commander);
+        var you = game.Alice;
+        SetBot(game, client);
+        for (var i = 0; i < 4; i++) game.Place(you, "Plains");
+        var background = game.Place(you, "Flaming Fist", ZoneType.Hand);
+        var creature = game.Place(you, "Silvercoat Lion", ZoneType.Hand);
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(ZoneType.Battlefield, creature.Zone);
+        Assert.Equal(ZoneType.Battlefield, background.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task BotsHoldPlagueSliverIfItWouldHurtTheirOwnSlivers(bool client)
     {
         var seat = new TestSeat(Deck: Enumerable.Repeat("Swamp", 12).ToArray());
