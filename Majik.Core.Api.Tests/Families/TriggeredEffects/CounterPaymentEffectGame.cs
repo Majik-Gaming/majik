@@ -65,9 +65,7 @@ internal sealed partial class CounterPaymentEffectGame : TriggeredEffectGame
             prompt.Contains("white Spirit", StringComparison.Ordinal) ? true
             : prompt.Contains("blight ", StringComparison.OrdinalIgnoreCase) || prompt.Contains("endure", StringComparison.OrdinalIgnoreCase)
                 ? reading.Groups["condition"].Value == "do" : other?.Invoke(prompt);
-        var optional = script.OtherOptionalAnswer;
-        script.OtherOptionalAnswer = prompt =>
-            prompt.Contains("white Spirit", StringComparison.Ordinal) ? true : optional?.Invoke(prompt);
+        if (FixedKeywordWords.Read(reward)?.Game is EndureKeywordGame) script.OtherOptionalAnswer = () => true;
         _events.AddOrUpdate(game, game.Record<KeywordActionEvent>());
     }
 

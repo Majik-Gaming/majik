@@ -51,10 +51,7 @@ internal sealed class CounterActionStepsEffectGame : TriggeredEffectGame
             game.Place(you, "Hill Giant");
             for (var i = 0; i < 4; i++) game.Place(you, "Forest", ZoneType.Library);
         }
-        var script = game.Script(you);
-        var fallback = script.OtherOptionalAnswer;
-        script.OtherOptionalAnswer = prompt =>
-            prompt.Contains("white Spirit", StringComparison.Ordinal) ? true : fallback?.Invoke(prompt);
+        if (words.OwnWords is Counters or Lose) game.Script(you).OtherOptionalAnswer = () => true;
         _scenes.AddOrUpdate(game, new(game.Record<KeywordActionEvent>(), you));
     }
 

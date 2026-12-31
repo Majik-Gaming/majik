@@ -28,7 +28,7 @@ internal sealed partial class EndureKeywordGame : FixedKeywordGame
     internal override bool UsesSubjectsController => true;
 
     internal override void Arrange(TestGame game, Player you, int count) =>
-        game.Script(you).OtherOptionalAnswer = question => question.Contains("white Spirit", StringComparison.Ordinal) ? true : null;
+        game.Script(you).OtherOptionalAnswer = () => true;
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         at is WatchedEntryEventGame or WatchedEntersOrDiesEventGame ? WatchedEntryEventGame.TokenEntersAgain(head) : null;

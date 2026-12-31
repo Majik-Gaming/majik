@@ -1,4 +1,5 @@
 using Majik.Bot;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -241,6 +242,75 @@ public sealed class CounterActionGames
         Assert.Equal(0, expensive.Counters.Count(CounterType.MinusOneMinusOne));
         Assert.Equal(2, game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
             .Count(card => card.IsToken && card.HasSubtype(CardSubtype.Goblin)));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SupportAndBorrowUseSeparateTargetSlotsInPrintedOrder(int seats)
+    {
+        const string name = "Press into Service";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = PrintedGame(name);
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        var yours = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var borrowed = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var ignored = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        borrowed.Tap();
+        var countersPlacedBeforeBorrowing = false;
+        game.Services.EventBus.Subscribe<CounterAddedEvent>(placed =>
+        {
+            if (placed.Target == borrowed && placed.CounterType == CounterType.PlusOnePlusOne
+                && borrowed.Controller == game.Bob)
+                countersPlacedBeforeBorrowing = true;
+        });
+        game.AddMana(game.Alice, "4R");
+        game.Script(game.Alice).QueueTargets([yours, borrowed]);
+        game.Script(game.Alice).QueueTargets([borrowed]);
+
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(spell, [])));
+        await game.ResolveAsync();
+
+        Assert.True(countersPlacedBeforeBorrowing);
+        Assert.Equal(1, yours.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(1, borrowed.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(0, ignored.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Same(game.Alice, borrowed.Controller);
+        Assert.False(borrowed.IsTapped);
+        Assert.True(borrowed.HasEffectiveKeyword("Haste"));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ActivatedBlightIsPaidBeforeDamageAndCanKillTheChosenCreature(int seats)
+    {
+        const string name = "Sting-Slinger";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = PrintedGame(name);
+        var source = (Permanent)game.Place(game.Alice, name);
+        source.ClearSummoningSickness();
+        var victim = (Permanent)game.Place(game.Alice, "Llanowar Elves");
+        var outside = (Permanent)game.Place(game.Bob, "Llanowar Elves");
+        var ability = Assert.Single(source.Abilities.OfType<IActivatedAbility>());
+        var opponents = game.Players.Where(player => player != game.Alice).ToArray();
+        var life = opponents.Select(player => player.LifeTotal).ToArray();
+        game.AddMana(game.Alice, "1R");
+        game.Script(game.Alice).QueueChoice(candidates =>
+        {
+            Assert.Contains(victim, candidates);
+            Assert.DoesNotContain(outside, candidates);
+            return [victim];
+        });
+
+        Assert.True(await game.ActivateAsync(game.Alice, ability));
+        Assert.True(source.IsTapped);
+        Assert.Equal(life, opponents.Select(player => player.LifeTotal));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, victim.Zone);
+        Assert.Equal(0, outside.Counters.Count(CounterType.MinusOneMinusOne));
+        Assert.Equal(life.Select(total => total - 2), opponents.Select(player => player.LifeTotal));
     }
 
     private static TestGame PrintedGame(string name)

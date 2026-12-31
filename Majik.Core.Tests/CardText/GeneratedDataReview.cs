@@ -168,7 +168,10 @@ internal static class GeneratedDataReview
             PrintedLines.Of(row).Any(line => line.Text.Contains(text, StringComparison.Ordinal)),
         (TriggerDef.BecomesTapped, nameof(TriggerDef.BecomesTapped.Attached)) => IsHostReference(text),
         (CostDef.PutCounters { Recipient: CounterRecipient.ControlledCreature } put, "PrintedReference") =>
-            AdditionalCostSentence.Find(row.OracleText) is { } clause && CastCostRows.ReadRequired(clause).Contains(put),
+            AdditionalCostSentence.Find(row.OracleText) is { } clause && CastCostRows.ReadRequired(clause).Contains(put)
+            || put.Blights && put.RequiredCastWords() is { } price && PrintedLines.Of(row).Any(line =>
+                line.Text.Contains(price + ".", StringComparison.OrdinalIgnoreCase)
+                || line.Text.Contains(price + ":", StringComparison.OrdinalIgnoreCase)),
         (TriggerDef or Affected.ThisObject or CopiedObject.ThisObject or ConditionDef.SelfHasFewerCounters
             or QuantityDef.SourcePower or QuantityDef.SourceToughness or QuantityDef.SourceCounters
             or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters
