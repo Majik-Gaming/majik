@@ -55,7 +55,33 @@ internal static class StandingGrantPolicy
                 }
             }
         }
-        return false;
+        return WantsRecipientsFirst(game, source, face);
+    }
+
+    // CR 611.3a. A noncreature that only grants abilities to a group can wait while we build that group.
+    private static bool WantsRecipientsFirst(GameContext game, Permanent source, FaceDef face)
+    {
+        if (face.Spell is not null || face.Printed.Types.Contains(CardType.Creature) || face.Abilities.Count == 0
+            || !face.Abilities.All(ability => ability is AbilityDef.Static
+            {
+                Effect.Affects: ZoneSelector { Zone: ZoneType.Battlefield },
+                Effect.Parts: [LayerPart.Abilities { Change: AbilityChange.AddAbilities grants }],
+            } && grants.Added.All(ability => ability is AbilityDef.Keyword or ProtectionGrantDef))
+            || game.Self.Game is not { } live) return false;
+
+        var scope = new LiveScope(source, game.Self, live.Services.Effects);
+        foreach (var ability in face.Abilities.OfType<AbilityDef.Static>())
+            foreach (var player in game.AllPlayers)
+                foreach (var card in BattlefieldGroupGatherer.ControlledBy(player))
+                    if (card is Permanent { IsPresentOnBattlefield: true } recipient
+                        && LiveDefinition.Picks(ability.Effect.Affects, scope, recipient)) return false;
+
+        var dryRun = new OfferDryRun(game, live.Services.Effects);
+        var budget = dryRun.Mana.Potential;
+        var price = ManaCost.Parse(source.ManaCost ?? "").CheapestTotal;
+        return game.Self.Zones.Hand.CardsView.Any(card => CurrentCharacteristics.HasType(card, CardType.Creature)
+            && ManaCost.Parse(card.ManaCost ?? "").CheapestTotal + price > budget
+            && dryRun.WhyNotCast(card, alternative: null, additional: null) is null);
     }
 
     private static bool HoldsBackground(GameContext game, Permanent source, ZoneSelector selector)

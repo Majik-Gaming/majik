@@ -19,6 +19,9 @@ internal static class KeywordGrants
 
         /// <summary>It acts only as blocks are declared (CR 509.1b, 702.25a), so a grant after that does nothing.</summary>
         BeforeBlocks = 32,
+
+        /// <summary>A static line can grant this keyword with its rules behavior in layer 6.</summary>
+        Static = 64,
     }
 
     private static readonly FrozenDictionary<string, Use> ByName = new Dictionary<string, Use>(StringComparer.Ordinal)
@@ -26,9 +29,10 @@ internal static class KeywordGrants
         ["Deathtouch"] = Plain | Self | Turn | Helpful | CombatTrick,
         ["Defender"] = Plain,
         ["Double strike"] = Plain | Self | Turn | Helpful | CombatTrick,
+        ["Exalted"] = Static | Helpful,
         ["Fear"] = Plain | Self | Turn | Helpful | BeforeBlocks,
         ["First strike"] = Plain | Self | Turn | Helpful | CombatTrick,
-        ["Flanking"] = Plain | Self | Turn | Helpful | BeforeBlocks,
+        ["Flanking"] = Plain | Self | Turn | Helpful | BeforeBlocks | Static,
         ["Flying"] = Plain | Self | Turn | Helpful | CombatTrick | BeforeBlocks,
         ["Forestwalk"] = Plain | Helpful,
         ["Haste"] = Plain | Self | Turn | Helpful | CombatTrick,
@@ -40,12 +44,15 @@ internal static class KeywordGrants
         ["Islandwalk"] = Plain | Self | Helpful,
         ["Landwalk"] = Helpful,
         ["Lifelink"] = Plain | Self | Turn | Helpful | CombatTrick,
-        ["Melee"] = Plain | Helpful,
+        ["Melee"] = Plain | Helpful | Static,
         ["Menace"] = Plain | Self | Turn | Helpful | CombatTrick | BeforeBlocks,
         ["Mountainwalk"] = Plain | Self | Helpful,
+        ["Myriad"] = Static | Helpful,
+        ["Persist"] = Static | Helpful,
         ["Plainswalk"] = Plain | Helpful,
         ["Protection"] = Helpful,
         ["Protection from red"] = Self | Helpful,
+        ["Prowess"] = Static | Helpful,
         ["Rampage"] = Helpful,
         ["Reach"] = Plain | Self | Turn | Helpful | CombatTrick,
         ["Shadow"] = Plain | Self | Turn | Helpful | BeforeBlocks,
