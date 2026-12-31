@@ -1,0 +1,5 @@
+card	line	proved by	text
+Withstand	hash	ade6333027c1002b	
+Withstand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Withstand	1	family:spell-instruction(prevent-damage;prevent the next 3 damage that would be dealt to any target this turn)	Prevent the next 3 damage that would be dealt to any target this turn.
+Withstand	2	family:draw-cards(1)	Draw a card.

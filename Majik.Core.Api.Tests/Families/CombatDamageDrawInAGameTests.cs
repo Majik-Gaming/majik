@@ -31,7 +31,7 @@ public sealed partial class CombatDamageDrawInAGameTests
         using var game = NewGame();
         var source = (Permanent)game.Place(game.Alice, Fear);
         game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(source, 2, 0));
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(1));
         var draws = game.Record<CardDrawnEvent>();
 
         await Attack(game, source, game.Bob);
@@ -49,7 +49,7 @@ public sealed partial class CombatDamageDrawInAGameTests
         using var game = NewGame(4);
         var source = (Permanent)game.Place(game.Alice, Fear);
         game.Services.Effects.Register(AbilityEffects.GrantUntilEndOfTurn(source, "Double strike"));
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(1));
         var firings = game.Record<TriggeredAbilityTriggeredEvent>();
         var drawn = game.Record<CardDrawnEvent>();
         var defender = game.Players[3];

@@ -146,7 +146,7 @@ public sealed class CombatDamagePriorityTests
         Attack(game, Creature(game, game.Alice, "Striker", 2, 2, "Double strike"));
         var rider = 0;
         var whole = new PreventNextDamageFromChosenSourceShield(game.Bob, (amount, _) => rider += amount);
-        var partial = new PreventNextNDamageToAnyTargetShield(1);
+        var partial = new UnboundFinitePrevention(1);
         if (competingShield) game.Services.Replacements.Register<DamageIntent>(partial);
         game.Services.Replacements.Register<DamageIntent>(whole);
         if (competingShield) game.Script(game.Bob).QueueReplacementOrder(partialFirst ? 1 : 0);

@@ -130,11 +130,11 @@ public sealed record DamageIntent(
     internal int PreventionAmount(IFiniteDamagePrevention shield) => Math.Min(Amount, AvailablePrevention(shield));
 
     internal DamageIntent? ReduceByPrevention(int amount) =>
-        amount == Amount ? null : this with { Amount = Amount - amount };
+        amount == 0 ? this : amount == Amount ? null : this with { Amount = Amount - amount };
 
-    internal DamageIntent? ApplyPrevention(IFiniteDamagePrevention shield)
+    internal DamageIntent? ApplyPrevention(IFiniteDamagePrevention shield, int? share = null)
     {
-        var amount = PreventionAmount(shield);
+        var amount = share ?? PreventionAmount(shield);
         // CR 701.14b, 615.7. A pair canceled while a later replacement is being
         // chosen deals no damage. Only a hit whose instruction commits spends prevention.
         if (Group is { HasValidity: true } group) group.ReservePrevention(shield, amount);
@@ -155,7 +155,7 @@ public sealed record DamageIntent(
 /// CR 120.4b — one event of simultaneous damage while its replacement and prevention effects are applied, before any
 /// of it is dealt (<see cref="DamageFunnel.DealTogetherAsync"/>): what waits for the damage to be dealt.
 /// </summary>
-internal sealed class DamageGroup(DamageValidity? validity) : IDisposable
+internal class DamageGroup(DamageValidity? validity) : IDisposable
 {
     private ReplacementBus? _bus;
     private DamageGroup? _outer;
@@ -168,6 +168,10 @@ internal sealed class DamageGroup(DamageValidity? validity) : IDisposable
     private HashSet<int>? _abandoned;
     private int _hit;
     private int _order;
+
+    protected int Order => _order;
+    protected virtual void ResetPreventionOrder() { }
+    internal virtual (int Minimum, DamageIntent Later) PreventionShare(DamageIntent hit, FiniteDamageShield shield, int maximum) => (maximum, hit);
     private int _readyCount;
 
     internal bool HasValidity => validity is not null;
@@ -223,6 +227,7 @@ internal sealed class DamageGroup(DamageValidity? validity) : IDisposable
             if (!entry.Destination.IsPresent) (_abandoned ??= []).Add(entry.Hit);
         _preparations!.RemoveAll(entry => entry.Order >= invalid.Order);
         _current = null;
+        ResetPreventionOrder();
         return (invalid.Order, invalid.ReadyCount);
     }
 

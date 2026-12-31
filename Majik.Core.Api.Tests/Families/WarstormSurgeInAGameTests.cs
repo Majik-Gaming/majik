@@ -239,7 +239,7 @@ public sealed class WarstormSurgeInAGameTests
         game.Place(game.Alice, Surge);
         var entrant = (Permanent)game.Enter(game.Alice, "Rumbling Baloth");
         game.Services.Effects.Register(AbilityEffects.Grant(entrant, "Lifelink"));
-        var shield = new PreventNextNDamageToAnyTargetShield(1);
+        var shield = new UnboundFinitePrevention(1);
         game.Services.Replacements.Register(shield);
         game.Script(game.Alice).QueueTargets([game.Bob]);
         var damage = game.Record<DamageDealtEvent>();

@@ -105,6 +105,9 @@ public sealed partial class ReplacementBus
 
     internal bool Has<TIntent>() where TIntent : class => _effects.Exists(e => e is IReplacementEffect<TIntent>);
 
+    internal bool HasFiniteDamageShield() =>
+        _effects.Exists(static effect => effect is IReplacementEffect<DamageIntent> damage && FiniteShield(damage) is { RemainingPool: > 0 });
+
     /// <summary>Whether an effect replaces <paramref name="intent"/> as the game stands (CR 614.1). Allocates
     /// nothing when none does.</summary>
     internal bool AppliesTo<TIntent>(TIntent intent) where TIntent : class => ApplicableNow(intent, []) is not null;

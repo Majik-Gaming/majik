@@ -1,0 +1,56 @@
+# Damage shields that follow the player or permanent they protect.
+Abuna Acolyte
+Abuna's Chant
+Alabaster Wall
+Amulet of Kroog
+Anoint
+Argivian Blacksmith
+Aven Redeemer
+Bandage
+Battlefield Medic
+Benevolent Ancestor
+Caregiver
+Clergy en-Vec
+Combat Medic
+Conservator
+D'Avenant Healer
+Decorated Griffin
+Esper Battlemage
+Femeref Healer
+Field Surgeon
+Goblin Legionnaire
+Hallowed Healer
+Healing Leaves
+Healing Salve
+Hold at Bay
+Hypochondria
+Ivory Charm
+Jhessian Balmgiver
+Kei Takahashi
+Kithkin Healer
+Kitsune Palliator
+Loxodon Anchorite
+Master Apothecary
+Master Healer
+Mending Hands
+Militant Monk
+Necra Disciple
+Noble Vestige
+Oasis
+Ordruun Commando
+Orim, Samite Healer
+Raka Disciple
+Recuperate
+Reinforced Bulwark
+Revered Elder
+Samite Archer
+Samite Healer
+Sanctum Custodian
+Serra Paladin
+Shield of the Ages
+Shieldmate's Blessing
+Split-Tail Miko
+Squee's Toy
+Treefolk Healer
+Troubled Healer
+Withstand

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Caregiver	hash	627b554993b4950b	
+Caregiver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 1/1
+Caregiver	1	family:simple-activation(prevent-damage;{W}%2C Sacrifice a creature: Prevent the next 1 damage that would be dealt to any target this turn.)	{W}, Sacrifice a creature: Prevent the next 1 damage that would be dealt to any target this turn.

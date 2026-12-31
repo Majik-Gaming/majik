@@ -355,10 +355,14 @@ public static class DamageFunnel
                 static () => { });
         }
 
-        var judged = new DamageGroup(validity);
+        var bus = replacements ?? BusFor(context.Controller);
         var ready = new List<Hit>(hits.Count);
         var ordered = InApnapOrder(hits, context);
-        using (judged.EnterPreparation(replacements ?? BusFor(context.Controller)))
+        DamageGroup judged = bus?.HasFiniteDamageShield() == true
+            ? new DamageGroupWithFiniteShields(validity ?? DamageValidity.ForResolution(context) ?? new(static _ => true, static () => { }),
+                ordered, bus, combat)
+            : new DamageGroup(validity);
+        using (judged.EnterPreparation(bus))
         {
             for (var order = 0; order < ordered.Count;)
             {
@@ -429,7 +433,7 @@ public static class DamageFunnel
     }
 
     /// <summary>One damage of a group: its place in the caller's list, and what was read of it.</summary>
-    private readonly record struct Hit(
+    internal readonly record struct Hit(
         int Index, object Recipient, Cards.TrackedObject? Object, int Amount, object? Source, DamageSourceInfo? Info)
     {
         public bool CanStillBeDealt => Object?.IsGone != true && CanBeDealt(Recipient, Amount);

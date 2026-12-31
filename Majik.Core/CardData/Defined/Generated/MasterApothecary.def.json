@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "MasterApothecary", "name": "Master Apothecary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "Cleric", "count": 1}],
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 2},
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

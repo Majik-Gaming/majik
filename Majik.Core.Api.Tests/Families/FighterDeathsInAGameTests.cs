@@ -72,7 +72,7 @@ public sealed class FighterDeathsInAGameTests
         if (path == "prevented")
         {
             game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(theirs, 2, 0));
-            game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(mine, 2));
+            game.Services.Replacements.Register(new FiniteDamageShield(mine, 2));
         }
         var source = await Announce(game, mine, theirs, accepts: path != "decline");
         if (path == "invalid") game.Leave(mine, ZoneType.Exile);

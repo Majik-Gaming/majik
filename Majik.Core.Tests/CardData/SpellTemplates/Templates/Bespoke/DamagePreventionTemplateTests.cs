@@ -22,61 +22,6 @@ public class DamagePreventionTemplateTests
             caster ?? _game.Alice, _ => _, Effects: null, Stack: null,
             Replacements: bus);
 
-    // -------- Family A: Prevent the next N to any target --------
-
-    [Theory]
-    [InlineData("Prevent the next 3 damage that would be dealt to any target this turn.")]
-    [InlineData("Prevent the next 4 damage that would be dealt to any target this turn.")]
-    [InlineData("Prevent the next 7 damage that would be dealt to any target this turn.")]
-    public void PreventNextN_BindsForFamilyTexts(string oracle)
-    {
-        new PreventNextNDamageToAnyTargetTemplate().TryBind(Ctx(oracle, _game.Services.Replacements))
-            .Should().NotBeNull();
-    }
-
-    [Fact]
-    public void PreventNextN_GatesOnReplacementsBus()
-    {
-        new PreventNextNDamageToAnyTargetTemplate().TryBind(Ctx(
-            "Prevent the next 3 damage that would be dealt to any target this turn.",
-            bus: null))
-            .Should().BeNull();
-    }
-
-    [Fact]
-    public void PreventNextN_DoesNotBindWhenTargetIsACreatureOnly()
-    {
-        // "target creature" not "any target" — out of family.
-        new PreventNextNDamageToAnyTargetTemplate().TryBind(Ctx(
-            "Prevent the next 3 damage that would be dealt to target creature this turn.",
-            _game.Services.Replacements))
-            .Should().BeNull();
-    }
-
-    [Fact]
-    public void PreventNextN_Rehydrate_RegistersShieldWithCorrectPool()
-    {
-        var bus = _game.Services.Replacements;
-        var spell = new PreventNextNDamageToAnyTargetTemplate().TryBind(Ctx(
-            "Prevent the next 4 damage that would be dealt to any target this turn.",
-            bus));
-        spell.Should().NotBeNull();
-
-        foreach (var fx in spell!.EffectFactory(new ChosenSpellParams(
-            ModeIndex: null, X: null, Targets: Array.Empty<IReadOnlyList<object>>(),
-            Mana: PaymentPlan.Empty)))
-        {
-            fx.Execute();
-        }
-
-        // Resolve: a 5-damage intent gets 4 absorbed, 1 passes through.
-        var attacker = new Creature("a", "", 5, 5);
-        var defender = _game.Bob;
-        var result = bus.Apply(new DamageIntent(attacker, 5, TargetPlayer: defender) { IsCombatDamage = true });
-        result.Should().NotBeNull();
-        result!.Amount.Should().Be(1);
-    }
-
     // -------- Family B: Prevent all damage to you and permanents/creatures you control --------
 
     [Theory]

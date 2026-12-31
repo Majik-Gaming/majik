@@ -35,7 +35,7 @@ internal sealed partial class SimpleActivationGame
     }
 
     internal void PreventFightDamage() =>
-        _game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(_firstFighter!, 2));
+        _game.Services.Replacements.Register(new FiniteDamageShield(_firstFighter!, 2));
 
     private void CheckFighters(bool prevented = false)
     {

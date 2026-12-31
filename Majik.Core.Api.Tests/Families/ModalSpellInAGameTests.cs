@@ -219,6 +219,9 @@ public sealed class ModalSpellInAGameTests
                         : card.Name)
                     .Order(StringComparer.Ordinal)));
         }
+        if (game.Services.Replacements.HasFiniteDamageShield())
+            lines.Add("Damage shields: " + string.Join(", ", DamageShieldWords.Stock(game).Select(pick =>
+                $"{DamageShieldWords.Prevented(game, pick, combat: false)}/{DamageShieldWords.Prevented(game, pick, combat: true)}")));
         return string.Join("\n", lines);
     }
 

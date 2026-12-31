@@ -89,6 +89,7 @@ internal sealed partial class PrintedModeOutcome
     private readonly Dictionary<Player, int> _life = [];
     private readonly Dictionary<Player, int> _library = [];
     private readonly List<string> _words = [];
+    private readonly List<Action<int>> _damageShields = [];
     private readonly List<(Card Card, ObjectRef Original)> _blinked = [];
     private readonly string _card;
     private readonly Dictionary<Player, int> _discards = [];
@@ -275,6 +276,11 @@ internal sealed partial class PrintedModeOutcome
             var amount = countedDamage.Groups["count"].Value == "the number of creatures you control"
                 ? creatures.Count : Math.Max(0, creatures.Select(PowerOf).DefaultIfEmpty(0).Max());
             Hurt(Pick(countedDamage.Groups["what"].Value, picks, offered, ref slot)!, amount);
+        }
+        else if (DamageShieldWords.Read(words) is { } shield)
+        {
+            var chosen = shield.HasTarget ? picks[slot++] : null;
+            _damageShields.Add(shield.Watch(_game, You, source: null, chosen));
         }
         else if (InstructionGame.Read(words) is { Regenerates: false } instruction)
         {
@@ -682,6 +688,7 @@ internal sealed partial class PrintedModeOutcome
         foreach (var (card, original) in _blinked)
             card.Ref.Should().NotBe(original, $"{context}: the exiled permanent is a new object");
         CheckDiscards(spell, context);
+        foreach (var observe in _damageShields) observe(1);
         CheckLibraryInstructions(context);
 
         // CR 704.5d: a token that left the battlefield is nowhere.

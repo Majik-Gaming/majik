@@ -95,7 +95,7 @@ public sealed class DealDamageResolutionTests
         using var game = new TestGame();
         game.Place(game.Alice, "Furnace of Rath");
         var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");
-        var shield = new PreventNextNDamageToCreatureShield(wall, 1);
+        var shield = new FiniteDamageShield(wall, 1);
         game.Services.Replacements.Register(shield);
         var spell = game.Place(game.Alice, Bolt(game.Alice), ZoneType.Hand);
         game.AddMana(game.Alice, "{R}");

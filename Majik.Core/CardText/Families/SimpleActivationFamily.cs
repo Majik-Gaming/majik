@@ -104,7 +104,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         if (frame.Costs.Any(ActivationCostRows.Life.Accepts))
             return frame.Costs is [CostDef.Life] or [CostDef.Mana, CostDef.Life]
                 && (SimpleInstructionRows.Of(frame)?.Partition is SimpleInstructionRows.Draw or SimpleInstructionRows.ReturnSelf
-                    || Exposed(frame) is UntapSourceRow);
+                    || Exposed(frame) is UntapSourceRow or PreventDamageRow);
 
         if (SimpleInstructionRows.Of(frame) is not { } row) return Exposed(frame) is not null;
         var sweepsByX = frame.Effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;

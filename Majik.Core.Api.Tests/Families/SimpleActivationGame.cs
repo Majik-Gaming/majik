@@ -501,7 +501,8 @@ internal sealed partial class SimpleActivationGame
                 damage.Count.Arrange(_game);
                 damage.ArrangeGroup(_game, _you);
             }
-            _instructionTarget = instruction.CountedDamage is { Aims: true } shot
+            _instructionTarget = instruction.DamageShield is { } shield ? shield.Arrange(_game, _you)
+                : instruction.CountedDamage is { Aims: true } shot
                 ? shot.Target(_game, _you, InstructionGame.Opponent(_game, _you))
                 : instruction.LibraryMove is { } libraryMove
                 ? libraryMove.HasTarget ? libraryMove.Target(_game, _you, InstructionGame.Opponent(_game, _you), 0) : null

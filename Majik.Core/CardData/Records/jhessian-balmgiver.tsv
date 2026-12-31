@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jhessian Balmgiver	hash	a71e4e9bfef5a071	
+Jhessian Balmgiver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Creature — Human Cleric 1/1
+Jhessian Balmgiver	1	family:simple-activation(prevent-damage;{T}: Prevent the next 1 damage that would be dealt to any target this turn.)	{T}: Prevent the next 1 damage that would be dealt to any target this turn.
+Jhessian Balmgiver	2	family:combat-restriction-this-turn(activated;{T};target creature;can't be blocked)	{T}: Target creature can't be blocked this turn.
