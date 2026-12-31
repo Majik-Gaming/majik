@@ -35,6 +35,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         // Untapping is replaced by a stun counter (CR 122.1d); nothing replaces tapping.
         Exclusions = [new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming tapped", SimpleInstructionRows.TapTarget),
             new(Scenario.Replacement, PhaseOutEffectFamily.NoReplacement, SimpleInstructionRows.PhaseOut),
+            new(Scenario.Replacement, "CR 614.1, 701.3: no replacement effect replaces attaching.", AttachSourceRow.Partition),
             new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming a copy", SimpleInstructionRows.BecomeCopy),
             new(Scenario.Replacement, "CR 614.1: no rule or counter replaces a restriction on an untap step",
                 SimpleInstructionRows.HoldTarget),
@@ -104,7 +105,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         if (frame.Costs.Any(ActivationCostRows.Life.Accepts))
             return frame.Costs is [CostDef.Life] or [CostDef.Mana, CostDef.Life]
                 && (SimpleInstructionRows.Of(frame)?.Partition is SimpleInstructionRows.Draw or SimpleInstructionRows.ReturnSelf
-                    || Exposed(frame) is UntapSourceRow);
+                    || Exposed(frame) is UntapSourceRow or AttachSourceRow);
 
         if (SimpleInstructionRows.Of(frame) is not { } row) return Exposed(frame) is not null;
         var sweepsByX = frame.Effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;

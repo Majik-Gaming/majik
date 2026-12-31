@@ -829,7 +829,10 @@ internal static partial class TriggeredLineGames
             pool = [.. pool, .. yours ? first : second];
         }
         var picked = pool.Where(p => p.Zone == ZoneType.Battlefield && Picks(filter, p, source, you, pool.ToArray(), defender))
-            .OrderBy(p => p.GetEffectiveToughness() + words.Toughness <= 0).Take(count).ToArray();
+            .OrderBy(p => p.GetEffectiveToughness() + words.Toughness <= 0)
+            // The first eligible creature can already have both the printed keyword and its mutation.
+            .ThenBy(p => TriggeredWords.ExcludesEnchantedCreature(subject) && Watched(words).Any(k => CombatAbilities.HasKeyword(p, k)))
+            .Take(count).ToArray();
         // "Up to seven" and "one or two" take what there is.
         if (Regex.IsMatch(subject, @"^(one or two|up to \w+|each of up to \w+) ")) picked.Should().NotBeEmpty($"the board holds what '{subject}' can name");
         else picked.Should().HaveCount(count, $"the board holds what '{subject}' can name");
@@ -1111,6 +1114,18 @@ internal static partial class TriggeredLineGames
             var before = Look(game, words, source, you, chosen, [], board);
             await game.ResolveAsync();
             Compare(game, you, words, before, Capture(game, words), firings);
+            if (excludesHost && !words.WhileSource && chosen is not null && (words.Power > 0 || words.Toughness > 0 || words.Keywords.Count > 0))
+            {
+                // CR 514.2: the boost and keyword grant must both end in cleanup.
+                game.Services.Effects.ExpireEndOfTurn();
+                foreach (var target in chosen.Where(p => p.IsPresentOnBattlefield))
+                {
+                    var restored = Read(game, target, words);
+                    var original = before.States[target];
+                    (restored.Power, restored.Toughness, restored.Keywords).Should()
+                        .Be((original.Power, original.Toughness, original.Keywords));
+                }
+            }
             // A source that has left is there to attack no more.
             if (sourceLeaves) return;
         }

@@ -1,6 +1,4 @@
 using Majik.Core.Abilities;
-using Majik.Core.Api.Tests.WholeCards;
-using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -13,14 +11,11 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "Guard")]
-[PlaysFamily(ActivatedAttachSourceFamily.FamilyName)]
 public sealed class ActivatedAttachSourceInAGameTests
 {
-    private static readonly ActivatedAttachSourceFamily Family = new();
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name));
-    public static TheoryData<string> Cards() => Family.Cards();
+    private static readonly SimpleActivationFamily Family = new();
+    public static TheoryData<string> Cards() => [.. Family.All()
+        .Where(line => Family.PartitionOf(line.Reading) == AttachSourceRow.Partition).Select(line => line.Card).Distinct()];
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
@@ -37,7 +32,7 @@ public sealed class ActivatedAttachSourceInAGameTests
         source.AttachTo(old);
         game.SetTurn(game.Bob);
 
-        foreach (var line in Family.LinesOf(name))
+        foreach (var line in Family.LinesOf(name).Where(line => Family.PartitionOf(line.Reading) == AttachSourceRow.Partition))
         {
             var frame = Assert.IsType<ActivatedAbilityDef>(Assert.Single(Family.Define(line.Reading)!.Value));
             var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>(), a => a.Definition == frame);

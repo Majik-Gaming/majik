@@ -20,10 +20,12 @@ internal sealed class AttachSourceRow : TriggerInstructionRow
         (". You may ", Affected.TokenAttachWording.Optional),
     ];
 
-    internal override string Id => "attach-source";
+    internal const string Partition = "attach-source";
+
+    internal override string Id => Partition;
 
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.AttachSource),
-        InstructionHost.Trigger, [Attach], RequiredText: To);
+        InstructionHost.Trigger | InstructionHost.Activation, [Attach], RequiredText: To);
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.AttachSource;
 

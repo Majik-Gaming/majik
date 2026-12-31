@@ -2,5 +2,5 @@ card	line	proved by	text
 Horned Helm	hash	0fbf42bc45165199	
 Horned Helm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
 Horned Helm	1	family:static-bonus(equipped +1/+1 trample)	Equipped creature gets +1/+1 and has trample.
-Horned Helm	2	family:activated-attach-source(target;{G}{G}: Attach this Equipment to target creature you control.)	{G}{G}: Attach this Equipment to target creature you control.
+Horned Helm	2	family:simple-activation(attach-source;{G}{G}: Attach this Equipment to target creature you control.)	{G}{G}: Attach this Equipment to target creature you control.
 Horned Helm	3	family:equip({1})	Equip {1}
