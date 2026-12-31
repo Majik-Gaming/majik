@@ -67,6 +67,12 @@ public sealed partial class CostModifierFamily
 
         var mana = match.Groups["mana"].Value;
         var suffix = match.Groups["count"].Value;
+        CostTargetPrice? targets = null;
+        if (suffix == " for each target")
+        {
+            targets = new(Beyond: 0);
+            suffix = "";
+        }
         QuantityDef? quantity = null;
         if (mana == "{X}")
         {
@@ -81,17 +87,27 @@ public sealed partial class CostModifierFamily
         if (mana.Length == 0 || char.IsAsciiDigit(mana[1])
             && !int.TryParse(mana.AsSpan(1, mana.IndexOf('}', StringComparison.Ordinal) - 1), out _)) return null;
         var price = ManaCost.Parse(mana);
-        if (price.TotalValue == 0 || price.ToBraceString() != mana) return null;
+        if (price.TotalValue == 0) return null;
 
         var reduce = match.Groups["direction"].Value == "less";
         if (coloredOnly && (!reduce || price.Generic != 0)) return null;
 
         var subject = match.Groups["subject"].Value;
+        const string aiming = " that target ";
+        var targetAt = subject.IndexOf(aiming, StringComparison.Ordinal);
+        var subjectLength = subject.Length;
+        if (targetAt >= 0)
+        {
+            if (targets is not null
+                || (targets = CostTargetWords.Read(subject[(targetAt + aiming.Length)..], card)) is null) return null;
+            subject = subject[..targetAt];
+        }
+        if (targets is null && price.ToBraceString() != mana) return null;
         var plural = BattlefieldSubject().Match(subject);
         var ordinal = BattlefieldOrdinal().Match(subject);
         if (!plural.Success && !ordinal.Success) return null;
         // Require the printed verb and the number of its subject to agree.
-        if (match.Value.AsSpan(subject.Length).StartsWith(" costs ", StringComparison.Ordinal) != ordinal.Success) return null;
+        if (match.Value.AsSpan(subjectLength).StartsWith(" costs ", StringComparison.Ordinal) != ordinal.Success) return null;
 
         var kind = (plural.Success ? plural : ordinal).Groups["kind"].Value;
         var filter = kind.Length == 0 ? null : ReadBattlefieldKind(kind);
@@ -141,6 +157,7 @@ public sealed partial class CostModifierFamily
         return new CostModifierDef(ModifierLifetime.Battlefield, who, CostCondition.Always,
             reduce ? CostOperation.Reduce : CostOperation.Increase, price.Generic, filter, history)
         {
+            Targets = targets,
             ColoredOnly = coloredOnly,
             Pips = new(price.White, price.Blue, price.Black, price.Red, price.Green),
             Quantity = quantity,
@@ -176,7 +193,16 @@ public sealed class BattlefieldSpellPriceFamily : WholeLineFamily, IAbilitySourc
     };
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        CostModifierFamily.ReadBattlefieldPrice(text, card) is not null ? new(Name, text.Replace(',', '^')) : null;
+        ReadPrice(text, card);
+
+    private LineReading? ReadPrice(string text, CardEntity? card)
+    {
+        if (card is not null && text.Contains(" that target ", StringComparison.Ordinal))
+            text = Normalised(text, card);
+        return CostModifierFamily.ReadBattlefieldPrice(text, card) is not null
+            ? new(Name, text.Replace(',', '^'), text.Contains('~') ? card?.Name : null)
+            : null;
+    }
 
     protected override string? PrintLine(LineReading reading) => Frame(reading, null) is not null
         ? reading.Parameters.Replace('^', ',') : null;
@@ -189,7 +215,7 @@ public sealed class BattlefieldSpellPriceFamily : WholeLineFamily, IAbilitySourc
         Frame(reading, card) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
 
     private static CostModifierDef? Frame(LineReading reading, CardEntity? card) =>
-        reading is { Family: FamilyName, Self: null, Rest: null }
+        reading is { Family: FamilyName, Rest: null }
             ? CostModifierFamily.ReadBattlefieldPrice(reading.Parameters.Replace('^', ','), card) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
@@ -219,6 +245,11 @@ public sealed class BattlefieldSpellPriceFamily : WholeLineFamily, IAbilitySourc
         if (amount is null) return null;
 
         var members = new List<string>();
+        if (cost.Targets is { } target)
+        {
+            if (CostTargetWords.Source(target, writer) is not { } read) return null;
+            members.Add($"Targets = {read}");
+        }
         if (cost.Pips is var pips && pips != default)
             members.Add(FormattableString.Invariant($"Pips = new CostPips({pips.White}, {pips.Blue}, {pips.Black}, {pips.Red}, {pips.Green})"));
         if (cost.ColoredOnly) members.Add("ColoredOnly = true");

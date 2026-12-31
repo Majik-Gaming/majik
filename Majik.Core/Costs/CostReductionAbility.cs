@@ -618,7 +618,7 @@ public static class CostReduction
         }
 
         // CR 601.2f. Repeated occurrences stack but read identical amounts once per quote.
-        void Adjust(CostModifierDef definition)
+        void Adjust(CostModifierDef definition, ICard? source = null)
         {
             int value;
             if (definition.Amount is not { } amount)
@@ -636,6 +636,8 @@ public static class CostReduction
                 if (!otherAmounts.TryGetValue(amount, out value))
                     otherAmounts.Add(amount, value = amount.Read(card, caster, allPlayers));
             }
+            if (definition.Targets is { } aims)
+                value *= aims.Multiplier(card, source ?? card, source?.Controller ?? caster);
             var pips = definition.Pips;
             if (definition.Operation == CostOperation.Increase)
             {
@@ -729,7 +731,8 @@ public static class CostReduction
                     {
                         case CostModifierAbility { Definition.Lifetime: ModifierLifetime.Battlefield } modifier when modifier.Definition.Applies(
                             new(card, caster, permanent, activePlayer, modifier.CopyEffect, x), ref spellColors):
-                            Adjust(modifier.Definition);
+                            if (modifier.Definition.Targets is null || permanent.IsPresentOnBattlefield)
+                                Adjust(modifier.Definition, permanent);
                             break;
                         case SpellCostReductionAbility red when ReferenceEquals(player, caster) && red.Predicate(card):
                             totalReduction += Math.Max(0, red.Reduction(card, caster));

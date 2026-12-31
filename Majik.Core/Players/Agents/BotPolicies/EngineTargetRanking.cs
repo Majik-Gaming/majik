@@ -209,6 +209,7 @@ internal static class EngineTargetRanking
             if (request is not null && TurnChangePolicy.ServesNow(request, c, ctx, observed)) return score + 1000;
             return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;
         })
+        .ThenBy(c => TargetPriceChoice.ManaFor(request, c))
         // Lands and tokens have mana value 0 (CR 202.3a), so both sides' score alike: a removal takes an opponent's.
         .ThenByDescending(c => !preferSelf && intent.HasAny(BotIntent.Removal) && !ReferenceEquals(self, c switch
         {

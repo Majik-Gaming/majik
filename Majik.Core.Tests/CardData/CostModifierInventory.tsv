@@ -9,7 +9,7 @@ Acolyte of Bahamut	reduction	no	-
 Advanced Reconstruction	reduction	no	-
 Aerial Formation	increase	no	-
 Ajani's Presence	increase	no	-
-Ajani's Response	reduction	no	-
+Ajani's Response	reduction	yes	yes
 Alabaster Leech	increase	yes	yes
 Alisaie Leveilleur	reduction	no	-
 Allies at Last	reduction	no	-
@@ -44,7 +44,7 @@ Aven Interrupter	increase	no	-
 Avenge	reduction	no	-
 Ballad of the Black Flag	reduction	no	-
 Ballyrush Banneret	reduction	yes	yes
-Banish from Edoras	reduction	no	-
+Banish from Edoras	reduction	yes	yes
 Banish to Another Universe	reduction	no	-
 Banquet Guests	reduction	no	-
 Baral, Chief of Compliance	reduction	yes	yes
@@ -59,14 +59,14 @@ Bitter Downfall	reduction	no	-
 Bladegraft Aspirant	reduction	no	-
 Blasphemous Act	reduction	yes	yes
 Blaster Hulk	reduction	no	-
-Blinding Flare	increase	no	-
+Blinding Flare	increase	yes	yes
 Blinkmoth Infusion	reduction	yes	yes
 Blood Funnel	reduction	no	-
 Blood for the Blood God!	reduction	no	-
 Bolt Bend	reduction	no	-
 Bone Picker	reduction	yes	yes
 Bontu's Monument	reduction	yes	yes
-Boreal Elemental	increase	no	-
+Boreal Elemental	increase	yes	yes
 Borg Cube	reduction	no	-
 Bosk Banneret	reduction	yes	yes
 Bouncer's Beatdown	reduction	no	-
@@ -236,7 +236,7 @@ Gran-Gran	reduction	yes	yes
 Grand Arbiter Augustin IV	increase,reduction	yes	yes
 Gravebreaker Lamia	reduction	no	-
 Grim Reaper's Sprint	reduction	no	-
-Grounded for Life	reduction	no	-
+Grounded for Life	reduction	yes	yes
 Grow Extra Arms	reduction	no	-
 Guidance Failure	reduction	no	-
 Gust of Wind	reduction	no	-
@@ -325,7 +325,7 @@ Longshot, Rebel Bowman	reduction	yes	yes
 Lookout's Dispersal	reduction	yes	yes
 Lullmage's Domination	reduction	no	-
 Lumbering Megasloth	reduction	no	-
-Luminous Rebuke	reduction	no	-
+Luminous Rebuke	reduction	yes	yes
 Lyse Hext	reduction	yes	yes
 Macabre Reconstruction	reduction	no	-
 Machine Over Matter	reduction	yes	yes
@@ -390,7 +390,7 @@ Ore-Scale Guardian	reduction	yes	yes
 Orysa, Tide Choreographer	reduction	no	-
 Oskar, Rubbish Reclaimer	reduction	no	-
 Otepec Huntmaster	reduction	yes	yes
-Out of Air	reduction	no	-
+Out of Air	reduction	yes	yes
 Out of the Way	reduction	no	-
 Overwhelming Remorse	reduction	yes	yes
 Own the Day	reduction	yes	yes
@@ -416,7 +416,7 @@ Primeval Protector	reduction	no	-
 Punishing Punch	reduction	no	-
 Purple Worm	reduction	yes	yes
 Pursued Whale	increase	no	-
-Quicksand Whirlpool	reduction	no	-
+Quicksand Whirlpool	reduction	yes	yes
 Quicksilver Behemoth	reduction	no	-
 Qumulox	reduction	yes	yes
 Racers' Scoreboard	reduction	no	-
@@ -470,7 +470,7 @@ Seal of the Guildpact	reduction	no	-
 Search Party Captain	reduction	yes	yes
 Seeds of Renewal	reduction	yes	yes
 Seize the Secrets	reduction	no	-
-Seized from Slumber	reduction	no	-
+Seized from Slumber	reduction	yes	yes
 Semblance Anvil	reduction	no	-
 Sentry Bot	reduction	no	-
 Serpent of the Pass	reduction	no	-

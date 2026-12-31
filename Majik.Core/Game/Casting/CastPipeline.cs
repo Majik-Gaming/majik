@@ -97,6 +97,7 @@ internal static class CastPipeline
             // Pushed (the Spell is in GetAll now) or abandoned: either way the
             // in-progress entry is gone.
             context.Stack.EndCast(card);
+            if (card is Card { PendingCastTargets: not null } abandoned) abandoned.ClearPendingCastTargets();
         }
         return proposal.Spell!;
     }

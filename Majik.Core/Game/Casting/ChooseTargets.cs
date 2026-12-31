@@ -1,3 +1,4 @@
+using Majik.Core.Players.Agents;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game.Proposals;
@@ -23,7 +24,6 @@ internal sealed class ChooseTargets : ICastStage
             inProgress is null ? null : slots => inProgress.Targets = slots;
         var (requests, count) = ModalTargetLayout.ChosenRequirements(
             proposal.Definition.Modes.Count, proposal.Definition.TargetRequests, proposal.Modes);
-        var (payable, pricing) = PayableTargets(proposal, context);
         var seats = proposal.TargetSeats ?? TargetSeatLayout.Bind(requests, context.Game, proposal.Caster);
         var division = proposal.Definition.DamageDivision;
         if (seats is not null)
@@ -32,11 +32,12 @@ internal sealed class ChooseTargets : ICastStage
             count = requests.Count(request => request is { MaxTargets: > 0 });
             if (division is not null) division = division with { TargetSlotIndex = seats.PositionOf(division.TargetSlotIndex) };
         }
+        var (payable, pricing, byCount) = PayableTargets(proposal, context, requests);
         var earlier = divide ? proposal.Targets.ToArray() : null;
         var announced = await TargetCollection.AnnounceAsync(requests, proposal.Card, context.Game,
             context.Agent, proposal.Caster, ct, action: "cast", progress: progress,
-            payable: payable, x: proposal.X ?? 0,
-            requirementTotal: count, division: division, pricing: pricing,
+            payableSet: payable, x: proposal.X ?? 0,
+            requirementTotal: count, division: division, pricing: pricing, priceByCount: byCount,
             prior: divide ? proposal.Targets : null, announceDivision: divide, ceilings: proposal.TargetCeilings).ConfigureAwait(false);
         if (inProgress is not null) inProgress.Targets = announced.Targets.ToArray();
         if (proposal.Card is Card concrete && announced.Targets.Count > 0)
@@ -77,20 +78,32 @@ internal sealed class ChooseTargets : ICastStage
         return new(proposal, $"Cannot cast {card.Name}: there are not enough legal targets (CR 601.2c).");
     }
 
-    /// <summary>For a total that depends on the target
-    /// (<see cref="TargetPricedCost"/>): a cast with priority offers the
-    /// targets whose total can be paid.</summary>
-    private static (Func<object, bool>? Check, ManaAvailability? Pricing) PayableTargets(
-        CastProposal proposal, CastStageContext context)
+    private static (TargetCollection.QuoteTargets? Check, ManaAvailability? Pricing, bool ByCount) PayableTargets(
+        CastProposal proposal, CastStageContext context, IReadOnlyList<TargetRequest?> requests)
     {
-        if (!proposal.WithPriority || proposal.Card is not Card card
-            || !TargetPricedCost.Applies(card, proposal.Definition)
-            || proposal.Definition.TargetRequests[0].MaxTargets != 1) return default;
-        var mana = new ManaAvailability(proposal.Payment!.Context);
-        var spend = CastSpend.For(card, proposal.Caster, proposal.Alternative, proposal.Additional, chosenX: proposal.X);
-        return (target => TargetPricedCost.With(card, [target], () => mana.CanPayOrAnnounceManually(
-            CostReduction.TotalCost(card, proposal.Caster, context.Game.AllPlayers, proposal.Alternative,
-                proposal.Additional, xValue: proposal.X, activePlayer: context.Game.ActivePlayer),
-            spend)), mana);
+        if (requests.Count == 0 || proposal.Payment is null || proposal.Card is not Card card) return default;
+        var kind = TargetPricedCost.For(card, proposal.Caster, context.Game);
+        if (kind == TargetPricedCost.Kind.None) return default;
+        var mana = new ManaAvailability(proposal.Payment.Context);
+        var dry = new CastDryContext(context.Game, mana, Face: null);
+        return (CanComplete, mana, kind == TargetPricedCost.Kind.CountIncrease && requests.Count == 1);
+
+        int? CanComplete(IReadOnlyList<IReadOnlyList<object>> slots)
+        {
+            TotalCost Read() => DetermineTotalCost.TotalOf(proposal, context.Game, face: null);
+            if (slots.Count == requests.Count)
+            {
+                var exact = TargetPricedCost.Quote(card, slots, Read);
+                return ActivateManaAbilities.CanPay(proposal, dry, exact) ? exact.Mana.CheapestTotal : null;
+            }
+            int? cheapest = null;
+            foreach (var total in TargetPricedCost.Trials(proposal, context.Game, requests, slots, Read))
+            {
+                var price = total.Mana.CheapestTotal;
+                if ((cheapest is null || price < cheapest) && ActivateManaAbilities.CanPay(proposal, dry, total))
+                    cheapest = price;
+            }
+            return cheapest;
+        }
     }
 }

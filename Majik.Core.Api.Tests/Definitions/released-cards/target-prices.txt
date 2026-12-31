@@ -1,0 +1,10 @@
+# Spells that cost more or less depending on their targets.
+Ajani's Response
+Banish from Edoras
+Blinding Flare
+Boreal Elemental
+Grounded for Life
+Luminous Rebuke
+Out of Air
+Quicksand Whirlpool
+Seized from Slumber

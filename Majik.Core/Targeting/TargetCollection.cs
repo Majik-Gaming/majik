@@ -146,12 +146,15 @@ public static class TargetCollection
         int x = 0, ObjectRef? incarnation = null, Player? thatPlayer = null, int? requirementTotal = null,
         DamageDivisionSpec? division = null, ManaAvailability? pricing = null,
         IReadOnlyList<IReadOnlyList<object>>? prior = null, bool announceDivision = true, int? triggeringSpellManaValue = null,
-        Player? defendingPlayer = null, TargetCeilings? ceilings = null, TriggeredAbility? firing = null) =>
+        Player? defendingPlayer = null, TargetCeilings? ceilings = null, TriggeredAbility? firing = null,
+        QuoteTargets? payableSet = null, bool priceByCount = false) =>
         CollectCoreAsync(requests, card, view, agent is null ? null : AgentDecisions.Of(agent),
             agent?.WantsSynthesizedTargetCandidates == true, action is not null, ct, progress,
             source, action ?? "trigger", chooser, legalCounts: null, 0, requirementTotal, thatPlayer,
             payable, x, incarnation, announcement: true, division, pricing, prior, announceDivision, triggeringSpellManaValue,
-            defendingPlayer, ceilings, firing);
+            defendingPlayer, ceilings, firing, payableSet, priceByCount);
+
+    internal delegate int? QuoteTargets(IReadOnlyList<IReadOnlyList<object>> slots);
 
     internal readonly record struct Announcement(
         List<IReadOnlyList<object>> Targets, IReadOnlyList<DamageAllocation>? Division, bool Possible, TargetCeilings? Ceilings = null);
@@ -183,7 +186,8 @@ public static class TargetCollection
         int? triggeringSpellManaValue = null,
         Majik.Core.Players.Player? defendingPlayer = null,
         TargetCeilings? ceilings = null,
-        TriggeredAbility? firing = null)
+        TriggeredAbility? firing = null,
+        QuoteTargets? payableSet = null, bool priceByCount = false)
     {
         var count = requests?.Count ?? 0;
         var collected = prior as List<IReadOnlyList<object>>
@@ -359,6 +363,23 @@ public static class TargetCollection
             if (req.Effect is Definitions.EffectDef.Fight { MayFight: true } && fightPartners is { Count: 0 })
                 live = [];
 
+            int? Price(IReadOnlyList<object> picks) => payableSet!([.. collected, picks]);
+            bool AffordableSet(IReadOnlyList<object> picks) => Price(picks).HasValue;
+            Dictionary<object, int>? prices = null;
+            if (priceByCount && req.MaxTargets > 1 && live.Count > 0)
+            {
+                var maximum = AffordableCount(live, Math.Min(req.MaxTargets, live.Count), AffordableSet);
+                req = req with { MaxTargets = maximum };
+                if (maximum == 0) live = [];
+            }
+            else if (payableSet is not null && req.MaxTargets == 1)
+            {
+                prices = new(ReferenceEqualityComparer.Instance);
+                foreach (var candidate in live)
+                    if (Price([candidate]) is { } price) prices[candidate] = price;
+                live = [.. prices.Keys];
+            }
+
             var poolUnknown = live.Count == 0 && ownPoolEmpty
                 && TargetCandidateService.Classify(req.Description) == TargetCategory.None;
             var legalCount = poolUnknown ? -1 : req.MinTargets > 1
@@ -387,6 +408,7 @@ public static class TargetCollection
                 RequirementIndex = promptIndex,
                 RequirementCount = requirementTotal ?? count,
                 EstimatedDamage = TargetEffect.JoinedSourceDamage(req.Effect, who),
+                CandidateMana = prices,
             };
             if (requests.Count == 2 && req.Effect is Definitions.EffectDef.Instructions)
                 promptReq = promptReq with
@@ -420,6 +442,7 @@ public static class TargetCollection
                 RefreshCorrection = correctionSlot == index,
                 AnnouncedSlot = index,
                 MayBackOut = throwOnInsufficient,
+                CanPay = payableSet is null ? null : AffordableSet,
                 Terms = new TargetTerms(spec, who)
                 {
                     PoolUnknown = poolUnknown,
@@ -481,6 +504,18 @@ public static class TargetCollection
             if (requirementTotal is null || req.MaxTargets > 0) promptIndex++;
             onSlotChosen?.Invoke(collected.ToArray());
         }
+    }
+
+    private static int AffordableCount(IReadOnlyList<object> live, int max, Func<IReadOnlyList<object>, bool> payable)
+    {
+        var low = 0;
+        while (low < max)
+        {
+            var middle = low + (max - low + 1) / 2;
+            if (payable(live.Take(middle).ToArray())) low = middle;
+            else max = middle - 1;
+        }
+        return low;
     }
 
     private static IReadOnlyList<object> CandidatesForSeat(TargetSpec spec, Guid seat, GameContext ctx, TargetChooser who,

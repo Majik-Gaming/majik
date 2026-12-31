@@ -96,7 +96,7 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
     internal static bool Selects(CardEntity card) => CanPlay(card.Name)
         && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 
-    private static bool CanPlay(string name) => Witnesses.ContainsKey(name) || name == "Patrician Geist";
+    private static bool CanPlay(string name) => Witnesses.ContainsKey(name) || name is "Patrician Geist" or "Boreal Elemental";
 
     public static TheoryData<string, int> Cards()
     {
@@ -118,6 +118,11 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
 
     private static async Task Play(string name, int seats)
     {
+        if (name == "Boreal Elemental")
+        {
+            await new TargetSpellPriceInAGameTests().BorealElementalTaxesSpellsAimedAtIt(seats);
+            return;
+        }
         if (name == "Patrician Geist")
         {
             await PlayGraveyardDiscount(seats);

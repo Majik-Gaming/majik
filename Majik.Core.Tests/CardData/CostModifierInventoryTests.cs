@@ -7,6 +7,8 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.ValueObjects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -83,6 +85,41 @@ public sealed class CostModifierInventoryTests
             "an implemented card that changes what a spell costs must give one of the cost abilities the single calculation reads (CR 601.2f, issue 3779)");
         KnownUnregistered.Except(unregistered).Should().BeEmpty(
             "KnownUnregistered is shrink-only: remove a card once it is registered");
+    }
+
+    [Fact]
+    public void EveryPlayableTargetPriceHasItsOwnAdjustment()
+    {
+        using var game = new TestGame();
+        foreach (var row in Repo.Search(null, false, 100000).Where(row => row.OracleText?.Contains("target", StringComparison.Ordinal) == true))
+        {
+            var prices = row.OracleText!.Split('\n')
+                .Where(line => line.Contains("if it targets ", StringComparison.Ordinal)
+                    || line.Contains("for each target", StringComparison.Ordinal)
+                    || line.Contains("spells that target ", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains(" cast that target ", StringComparison.Ordinal))
+                .Select(line => Change.Match(line)).Where(match => match.Success).ToArray();
+            if (prices.Length == 0 || !Repo.HasRules(row.Name)) continue;
+            var card = (Card)game.Game.CreateCard(game.Alice, row.Name);
+            var abilities = card.AbilitiesOfEveryFace;
+            var registered = abilities.OfType<CostModifierAbility>().Select(ability => ability.Definition)
+                .Where(definition => definition.Targets is not null).ToList();
+            foreach (var price in prices)
+            {
+                var mana = ManaCost.Parse(price.Groups[1].Value);
+                var operation = price.Groups[2].Value == "more" ? CostOperation.Increase : CostOperation.Reduce;
+                var pips = new CostPips(mana.White, mana.Blue, mana.Black, mana.Red, mana.Green);
+                var match = registered.FindIndex(rule => rule.Operation == operation && rule.Generic == mana.Generic && rule.Pips == pips);
+                if (match >= 0)
+                {
+                    registered.RemoveAt(match);
+                    continue;
+                }
+                Assert.True(operation == CostOperation.Reduce && pips == default
+                    && abilities.OfType<CostReductionAbility>().Any(ability => ability.ReadsTargets),
+                    $"{row.Name}: {price.Value} must have a target-dependent cost adjustment (CR 601.2f).");
+            }
+        }
     }
 
     /// <summary>

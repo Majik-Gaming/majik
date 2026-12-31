@@ -82,6 +82,22 @@ public sealed partial class OwnSpellCostFamily : WholeLineFamily, IAbilitySource
             remaining = remaining[..split];
         }
 
+        CostTargetPrice? targets = null;
+        const string targetCondition = "it targets ";
+        if (conditionWords?.StartsWith(targetCondition, StringComparison.Ordinal) == true)
+        {
+            targets = CostTargetWords.Read(conditionWords[targetCondition.Length..], card);
+            if (targets is not { Predicate: not null }) return null;
+            conditionWords = null;
+        }
+        if (remaining == " for each target beyond the first")
+        {
+            if (targets is not null) return null;
+            targets = new(Beyond: 1, Strive: match.Groups["label"].Value == "Strive — ");
+            remaining = "";
+        }
+        else if (match.Groups["label"].Value == "Strive — ") return null;
+
         ConditionDef? condition = before == OwnTurn ? new ConditionDef.YourTurn() : null;
         if (conditionWords is not null)
         {
@@ -108,10 +124,11 @@ public sealed partial class OwnSpellCostFamily : WholeLineFamily, IAbilitySource
         if (mana.Length == 0 || char.IsAsciiDigit(mana[1])
             && !int.TryParse(mana.AsSpan(1, mana.IndexOf('}', StringComparison.Ordinal) - 1), out _)) return null;
         var symbols = ManaCost.Parse(mana);
-        if (symbols.TotalValue == 0 || symbols.ToBraceString() != mana) return null;
+        if (symbols.TotalValue == 0 || targets is null && symbols.ToBraceString() != mana) return null;
         return new(ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always,
             match.Groups["direction"].Value == "less" ? CostOperation.Reduce : CostOperation.Increase, symbols.Generic)
         {
+            Targets = targets,
             Pips = new(symbols.White, symbols.Blue, symbols.Black, symbols.Red, symbols.Green),
             Quantity = quantity,
             Requirement = condition,
@@ -151,6 +168,14 @@ public sealed partial class OwnSpellCostFamily : WholeLineFamily, IAbilitySource
             var condition = Grammar.Engine.Start().Render(NodeKind.Condition, need);
             line += $" if {char.ToLowerInvariant(condition[0])}{condition[1..]}";
         }
+        if (cost.Targets is { } targets)
+        {
+            if (targets.Beyond is 1)
+                line = (targets.Strive ? "Strive — " : "") + line + " for each target beyond the first";
+            else if (targets.Predicate is not null)
+                line += CostTargetWords.Condition(targets);
+            else return null;
+        }
         return line + ".";
 
         void Pips(int n, string word)
@@ -168,6 +193,11 @@ public sealed partial class OwnSpellCostFamily : WholeLineFamily, IAbilitySource
         if ((quantity is null && cost.Quantity is not null) || (condition is null && cost.Requirement is not null)) return null;
 
         var members = new List<string>();
+        if (cost.Targets is { } target)
+        {
+            if (CostTargetWords.Source(target, writer) is not { } read) return null;
+            members.Add($"Targets = {read}");
+        }
         if (cost.Pips is var pips && pips != default)
             members.Add(FormattableString.Invariant($"Pips = new CostPips({pips.White}, {pips.Blue}, {pips.Black}, {pips.Red}, {pips.Green})"));
         if (quantity is not null) members.Add($"Quantity = {quantity}");
