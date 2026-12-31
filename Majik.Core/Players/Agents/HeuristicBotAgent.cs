@@ -116,6 +116,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Its own combat is for the changes that end in cleanup, which wait for it (TurnChangePolicy).
         if (!sorceryWindow && !instantWindow && !groupTapWindow)
         {
+            if (ctx.CurrentPhase is StepStateType.Upkeep or StepStateType.Draw or StepStateType.DeclareAttackers or StepStateType.DeclareBlockers
+                && SharedActivation.IsOnBattlefield(ctx)
+                && ProposeActivation(ctx, PickActivatedAbility(ctx, sharedOnly: true)) is { } shared)
+                return Task.FromResult<PriorityAction>(shared);
+            if (ProposeActivation(ctx, SkipTurnWorth.LethalInCombat(ctx)) is { } lethal)
+                return Task.FromResult<PriorityAction>(lethal);
             if (PermanentBanWorth.HasCombatWindow(ctx)
                 && ProposeActivation(ctx, PickActivatedAbility(ctx, banOnly: true)) is { } use)
                 return Task.FromResult<PriorityAction>(use);
@@ -602,7 +608,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return null;
     }
 
-    private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapOnly = false, bool banOnly = false)
+    private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapOnly = false, bool banOnly = false, bool sharedOnly = false)
     {
         var self = ctx.Self;
         var abilities = self.Zones.Battlefield.GetCards()
@@ -613,6 +619,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (!groupTapOnly && !banOnly
             && ActivationCheck.AdditionalCandidates(CoreBotPolicies.ActivationCheckList.Engine, self) is { } additional)
             abilities = abilities.Concat(additional);
+        if (sharedOnly) abilities = abilities.Where(static ability => ability is ActivatedAbility { AnyPlayerMayActivate: true });
         if (banOnly) abilities = abilities.Where(PermanentBanWorth.BansThisTurn);
         if (groupTapOnly)
             abilities = abilities.Where(static a => PermanentBanWorth.BansThisTurn(a)

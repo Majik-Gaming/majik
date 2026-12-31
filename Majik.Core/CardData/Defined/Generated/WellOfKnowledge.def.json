@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "WellOfKnowledge", "name": "Well of Knowledge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "Draw", "count": 1},
+      "timing": {"window": "YourDrawStep", "limit": "None", "anyPlayerMayActivate": true}
+    }]
+  }]}
+}

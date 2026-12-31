@@ -1,0 +1,4 @@
+card	line	proved by	text
+Well of Knowledge	hash	6de5d2fe3c9f32cf	
+Well of Knowledge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Well of Knowledge	1	family:simple-activation(draw;{2}: Draw a card. Any player may activate this ability but only during their draw step.)	{2}: Draw a card. Any player may activate this ability but only during their draw step.

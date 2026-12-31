@@ -21,11 +21,13 @@ public sealed class ExtraTurnQueue
     public int Pending => _pending.Count;
 
     /// <summary>CR 614.10a. Replace the next scheduled turn of this player before it starts.</summary>
-    internal void SkipNextTurn(Player player)
+    internal void SkipNextTurn(Player player, int count = 1)
     {
         var skipped = _skippedTurns ??= [];
-        skipped[player.Id] = checked(skipped.GetValueOrDefault(player.Id) + 1);
+        skipped[player.Id] = checked(skipped.GetValueOrDefault(player.Id) + count);
     }
+
+    internal int SkipsScheduledFor(Player player) => _skippedTurns?.GetValueOrDefault(player.Id) ?? 0;
 
     internal bool ConsumeSkip(Player player)
     {

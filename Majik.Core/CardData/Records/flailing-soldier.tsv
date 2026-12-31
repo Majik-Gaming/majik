@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flailing Soldier	hash	b34489cd2973f84d	
+Flailing Soldier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Human Soldier 2/2
+Flailing Soldier	1	family:simple-activation(turn-change;{1}: This creature gets +1/+1 until end of turn. Any player may activate this ability.)	{1}: This creature gets +1/+1 until end of turn. Any player may activate this ability.
+Flailing Soldier	2	family:simple-activation(turn-change;{1}: This creature gets -1/-1 until end of turn. Any player may activate this ability.)	{1}: This creature gets -1/-1 until end of turn. Any player may activate this ability.

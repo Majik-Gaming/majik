@@ -414,6 +414,14 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await TopOrderJoinedSpells.Play(name, printed, seats);
             return;
         }
+        if (printed.Split(". ", StringSplitOptions.None) is [var draw, var skip]
+            && SkipTurnsEffectGame.Count(skip) is > 0 and var skips
+            && draw == "Draw four cards")
+        {
+            foreach (var seats in new[] { 2, 4 })
+                await SkippedTurnsInAGameTests.PlayDrawAndSkip(name, seats, 4, skips);
+            return;
+        }
         if (JoinedBoardLine.ReadSpell(printed, name) is { } joined)
         {
             foreach (var seats in new[] { 2, 4 }) await PlayJoinedBoard(name, joined, seats);
