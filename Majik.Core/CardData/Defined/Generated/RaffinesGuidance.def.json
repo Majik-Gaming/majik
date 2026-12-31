@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RaffinesGuidance", "name": "Raffine's Guidance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "CastWayDef", "costs": [{"$type": "Mana", "cost": "{2}{W}"}], "from": "Graveyard"}
+    ]
+  }]}
+}

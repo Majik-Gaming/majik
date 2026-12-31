@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ScourgeOfNelToth", "name": "Scourge of Nel Toth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Dragon"], "power": 6,
+      "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CastWayDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{B}{B}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Creature"},
+            "count": 2, "noun": "two creatures"
+          }
+        ],
+        "from": "Graveyard"
+      }
+    ]
+  }]}
+}

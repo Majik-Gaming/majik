@@ -183,6 +183,7 @@ Centaur Peacemaker	1	each player	ThreeSeatLifeRecipientTests.EntryChangesEachPla
 Cerebral Confiscation	1	target opponent	ThreeSeatTargetOpponentTests.AModalDiscardAffectsOnlyTheChosenOpponent	Choose one — • Target opponent discards two cards. • Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.
 Chained Throatseeker	2	defending player	ThreeSeatAttackRestrictionTests.APoisonedThirdSeat_IsTheOnlyOneAttacked	This creature can't attack unless defending player is poisoned.
 Chains of Custody	2	an opponent	ReleasedPermanentThreeSeatTests.TheAuraCanExileTheThirdSeatsPermanent	When this Aura enters, exile target nonland permanent an opponent controls until this Aura leaves the battlefield.
+Chainweb Aracnir	2	an opponent	GraveyardPriceThreeSeatTests.EscapedAracnirCanDamageEitherOpponentsFlyer	When this creature enters, it deals damage equal to its power to target creature with flying an opponent controls.
 Chandra's Ignition	1	each opponent	ThreeSeatEachOpponentTests.ChandrasIgnition_TheTargetCreatureDamagesBothOpponents	Target creature you control deals damage equal to its power to each other creature and each opponent.
 Chandra's Pyreling	1	an opponent	WatchedDamageThreeSeatTests.NoncombatDamageToTheThirdSeatPumpsTheWatcher	Whenever a source you control deals noncombat damage to an opponent, this creature gets +1/+0 and gains double strike until end of turn.
 Chandra's Spitfire	2	an opponent	WatchedDamageThreeSeatTests.NoncombatDamageToTheThirdSeatPumpsTheWatcher	Whenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.
@@ -903,6 +904,7 @@ Roiling Vortex	1	each player	ThreeSeatEachPlayerTests.AtEachPlayersUpkeep_ThatPl
 Roiling Vortex	3	an opponent	ThreeSeatAnOpponentControlsTests.RoilingVortex_NeitherOpponentGainsLife	{R}: Your opponents can't gain life this turn.
 Roiling Waters	1	an opponent	ThreeSeatJoinedTargetGames.TheReturnRequestCanChooseCreaturesFromBothOpponents	Return up to two target creatures your opponents control to their owners' hands. Target player draws two cards.
 Rolling Earthquake	1	each player	ThreeSeatEachPlayerTests.HorsemanshipDamageReachesEverySeatAndThePrintedCreatures	Rolling Earthquake deals X damage to each creature without horsemanship and each player.
+Rona, Sheoldred's Faithful	1	each opponent	GraveyardPriceThreeSeatTests.RonaDrainsBothOpponentsAfterComingBack	Whenever you cast an instant or sorcery spell, each opponent loses 1 life.
 Ronom Serpent	1	defending player	ThreeSeatAttackRestrictionTests.AThirdSeatsLandPermitsTheAttackWhileYourLandKeepsTheCreature	This creature can't attack unless defending player controls a snow land.
 Rotting Rats	1	each player	ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, each player discards a card.
 Rousing of Souls	1	each player	TopCardThreeSeatTests.ParleyMakesTokensBeforeAllThreePlayersDraw	Parley — Each player reveals the top card of their library. For each nonland card revealed this way, you create a 1/1 white Spirit creature token with flying. Then each player draws a card.

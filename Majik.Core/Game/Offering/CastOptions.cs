@@ -482,7 +482,7 @@ internal static class CastOptions
                 + (price is GraveyardCastAlternativeCost { AdditionalCost: { } added }
                     ? $" and {added().Description}" : "")
                 + (price is GraveyardCastAlternativeCost { PaysPrintedCost: true }
-                    && card is Card { PrintedGraveyardCastCost: { } printed } ? $" and {printed}" : "")),
+                    && card is Card { PrintedGraveyardCastCost: { Length: > 0 } printed } ? $" and {printed}" : "")),
             _ => (FromExileKind, $"Cast {name} from exile for {Braces(mana)}"),
         };
         var id = own ? permitted.Id : $"{permitted.Id}-{way.Id}";

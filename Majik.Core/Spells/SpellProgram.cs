@@ -43,14 +43,18 @@ internal sealed record SpellProgram(
         var additional = ImmutableArray<PaidChoice>.Empty;
         if (proposal.Additional.Count > 0)
         {
-            var paid = ImmutableArray.CreateBuilder<PaidChoice>(proposal.Additional.Count);
             var printed = proposal.Definition.AdditionalCostsOrEmpty;
+            var graveyardParts = proposal.Permission?.PrintedWay?.AdditionalCount ?? 0;
+            var paid = ImmutableArray.CreateBuilder<PaidChoice>(proposal.Additional.Count - graveyardParts);
             var optionalParts = 0;
             var nextOptionalPart = 0;
             var optionalWidth = 0;
             KickerDef? kickerParts = null;
             for (var index = 0; index < proposal.Additional.Count; index++)
             {
+                // CR 707.10: graveyard permission payments have already moved the paid objects.
+                // The spell keeps those receipts and the permission adds no resolution instruction.
+                if (index >= printed.Count && index < printed.Count + graveyardParts) continue;
                 var cost = proposal.Additional[index];
                 if (optionalParts > 0)
                 {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Loathsome Chimera	hash	8f7f84afd4840545	
+Loathsome Chimera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Chimera 4/1
+Loathsome Chimera	1	family:escape-keyword({4}{G};3)	Escape—{4}{G}, Exile three other cards from your graveyard.
+Loathsome Chimera	2	family:escaped-entry-counters(a +1/+1 counter)	This creature escapes with a +1/+1 counter on it.

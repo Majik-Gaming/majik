@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "UnderworldCharger", "name": "Underworld Charger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Nightmare", "Horse"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "CantBlock"},
+      {"$type": "EscapeDef", "cost": "{4}{B}", "others": 3},
+      {"$type": "EscapedEntryCountersDef", "kind": {"name": "+1/+1"}, "count": 2}
+    ]
+  }]}
+}

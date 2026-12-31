@@ -921,7 +921,7 @@ public sealed partial class CharacteristicsInAGameTests
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
         var costs = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities
-            .OfType<CastWayDef>().SelectMany(way => way.Costs).ToArray() ?? [];
+            .OfType<CastWayDef>().Where(way => way.From is null).SelectMany(way => way.Costs).ToArray() ?? [];
         var material = costs.Select(RequiredCastPaymentFixture.MaterialFor)
             .OfType<RequiredCastPaymentFixture.Material>().ToArray();
         IEnumerable<string> ForPrice(ZoneType zone) => material.Where(item => item.Origin == zone)
