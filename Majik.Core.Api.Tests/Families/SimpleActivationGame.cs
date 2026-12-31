@@ -1094,7 +1094,7 @@ internal sealed partial class SimpleActivationGame
                     + (yours && _commander is not null && _printed.CommanderDestination == ZoneType.Hand && !redirected ? 1 : 0)
                     + (yours && _search is { GoesToHand: true } search ? search.Count : 0)
                     + (yours ? _topTake?.KeptCount ?? 0 : 0)
-                    + (yours ? _assignments?.KeptCount ?? 0 : 0)
+                    + (yours ? _assignments?.CardsToHand ?? 0 : 0)
                     - (yours && _held is not null ? 1 : 0);
             var discarded = _printed.SharedInstruction?.Discarding is { } discard
                 && discard.Names(seat, _you, _instructionTarget as Player) ? Math.Min(afterOtherEffects, discard.Count) : 0;

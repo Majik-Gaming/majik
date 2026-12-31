@@ -137,7 +137,8 @@ internal sealed partial class TopBattlefieldObserver
         _rest = _prefix.Except(_entries).Where(card => card != _toHand).ToArray();
     }
 
-    internal int KeptCount => _entries.Length;
+    internal int CardsToHand => (_toHand is null ? 0 : 1)
+        + (_words.EndsWith("the rest into your hand", StringComparison.Ordinal) ? _rest.Length : 0);
 
     private static bool Qualifies(ICard card, Match pick, int x)
     {

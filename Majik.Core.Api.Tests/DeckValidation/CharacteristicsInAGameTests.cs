@@ -931,6 +931,9 @@ public sealed partial class CharacteristicsInAGameTests
             ? new[] { "Memnite" }
             : text.StartsWith("Two target creatures you control ", StringComparison.Ordinal) ? ["Memnite", "Memnite"] : [];
         var devotion = DevotionPermanents(text);
+        // CR 205.4e: the price check for a legendary sorcery needs a legendary creature or planeswalker.
+        string[] requiredLegend = printed.Types.Contains("Sorcery") && printed.Supertypes.Contains("Legendary")
+            ? ["Isamaru, Hound of Konda"] : [];
         // A spell that destroys or exiles "target enchantment" has one to aim at (#5374).
         var enchantment = text.Contains("target enchantment", StringComparison.Ordinal) ? new[] { "Glorious Anthem" } : [];
         // A spell that destroys "target blue permanent" has one to aim at (#4374).
@@ -992,7 +995,7 @@ public sealed partial class CharacteristicsInAGameTests
         var t = LiveTable.Create(
             // The table finds a split card by its first half's name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held, .. recentTarget],
-                Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
+                Battlefield: [.. lands, .. fodder, .. devotion, .. requiredLegend, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
                 Graveyard: [.. counted, .. own, .. ForPrice(ZoneType.Graveyard)]),
             new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. multicolored, .. nonartifact, .. plains, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
         // CR 704.5f. A creature with a life-total penalty needs to enter while the caster's life is low enough.

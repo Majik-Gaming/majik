@@ -119,7 +119,7 @@ internal sealed partial class LookAssignmentsObserver
         _remainder = _prefix.Except(_kept).ToArray();
     }
 
-    internal int KeptCount => _entry?.KeptCount ?? _kept.Length;
+    internal int CardsToHand => _entry?.CardsToHand ?? _kept.Length;
 
     internal void Queue()
     {
