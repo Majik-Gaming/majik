@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -66,7 +67,8 @@ public sealed class WatchedDepartureThreeSeatTests
 
         foreach (var bear in bears) game.Leave(bear, ZoneType.Graveyard);
         await game.ResolveAsync();
-        var treasures = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(card => card.Name == "Treasure").ToArray();
+        var treasures = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Where(card => card.IsToken && card.HasSubtype(CardSubtype.Treasure)).ToArray();
         Assert.Equal(2, treasures.Length);
         Assert.All(treasures, treasure => Assert.True(treasure.IsTapped));
     }
