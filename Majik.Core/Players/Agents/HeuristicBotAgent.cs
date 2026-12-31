@@ -1338,7 +1338,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
             bool Survives(Permanent blocker) => (projected is null
                 ? CanSurvive(blocker, atk, atkFirstStrike) : projected[blocker].HasValue)
-                && !WatchedDamageValue.DestroysAfterDamage(atk, blocker, StandingDamageForecast.Combat(atk, blocker, blocker, atk.CombatDamagePower()));
+                && !WatchedDamageValue.DestroysAfterDamage(atk, blocker, CombatHit(atk, blocker, blocker, atk.CombatDamagePower()));
 
             // 1. Deathtouch blocker (any toughness ≥ 1) profitably kills any
             //    attacker, except when first-strike would kill the blocker
@@ -1486,7 +1486,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var toughness = BlockKeywordForecast.BlockerToughness(blocker, attacker);
         if (toughness <= 0) return false;
         if (Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)) return true;
-        var attackDamage = StandingDamageForecast.Combat(attacker, blocker, blocker, attacker.CombatDamagePower());
+        var attackDamage = CombatHit(attacker, blocker, blocker, attacker.CombatDamagePower());
         var deathtouch = attackDamage > 0 && CombatAbilities.HasDeathtouch(attacker);
         var atkLethal = deathtouch || attackDamage >= toughness;
         if (attackerFirstStrike
@@ -1515,7 +1515,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (atkFirstStrike && !blockerFirstStrike)
         {
             // Attacker damages blocker first; if lethal, blocker never deals damage.
-            var hit = StandingDamageForecast.Combat(attacker, blocker, blocker, attacker.CombatDamagePower());
+            var hit = CombatHit(attacker, blocker, blocker, attacker.CombatDamagePower());
             var atkDealsLethal = attackerDeathtouch && hit > 0 || hit >= BlockKeywordForecast.BlockerToughness(blocker, attacker);
             if (atkDealsLethal && !CombatAbilities.HasIndestructible(blocker)
                 || WatchedDamageValue.DestroysAfterDamage(attacker, blocker, hit)) return false;
@@ -1528,7 +1528,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     private static int BlockHit(Permanent blocker, Permanent attacker) =>
-        StandingDamageForecast.Combat(attacker, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker));
+        CombatHit(attacker, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker));
+
+    private static int CombatHit(Permanent attacker, Permanent blocker, Permanent recipient, int amount) =>
+        StandingDamageForecast.Combat(attacker, blocker, recipient, amount,
+            includeSpendable: attacker.Controller?.Game?.Services.Triggers.HasWatchedDamage == true);
 
     /// <summary>Picks the smallest set of blockers whose combined damage kills
     /// the attacker. Returns null when no legal gang exists.</summary>

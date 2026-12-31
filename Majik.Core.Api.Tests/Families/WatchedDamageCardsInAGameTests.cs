@@ -380,8 +380,12 @@ public sealed class WatchedDamageCardsInAGameTests
         if (!standing) game.Services.Replacements.Register(shield);
         game.Place(game.Bob, "Death Pits of Rath");
 
-        Assert.Equal(0, StandingDamageForecast.Combat(dealer, recipient, recipient, 1));
+        Assert.Equal(0, StandingDamageForecast.Combat(dealer, recipient, recipient, 1, includeSpendable: true));
         Assert.False(WatchedDamageValue.DestroysDamaged(dealer, recipient, 1));
+        var sequence = StandingDamageForecast.Preview(game.Alice, _ => false, includeSpendable: true);
+        Assert.NotNull(sequence);
+        Assert.Equal(0, sequence(dealer, recipient, 1, dealer, recipient));
+        Assert.Equal(standing ? 0 : 1, sequence(dealer, recipient, 1, dealer, recipient));
         Assert.Equal(1, shield.RemainingPool);
         Assert.Equal(0, DamageFunnel.Deal(recipient, 1, dealer, combat: true));
         Assert.Empty(game.Services.Triggers.WaitingOrDelayed);

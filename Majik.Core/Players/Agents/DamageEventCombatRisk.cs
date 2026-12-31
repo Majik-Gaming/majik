@@ -22,7 +22,7 @@ internal static class DamageEventCombatRisk
         var ordered = attackers.OrderByDescending(attacker => attacker.CombatDamagePower()).ToList();
         var blocks = blockers.Sum(blocker => blocker.ActiveEffects is not { } layers ? 1
             : (int)Math.Min(ordered.Count, layers.BlockingCapacity(blocker) ?? ordered.Count));
-        var preview = StandingDamageForecast.Preview(you, _ => false);
+        var preview = StandingDamageForecast.Preview(you, _ => false, includeSpendable: true);
         var open = 0;
         var stopped = 0;
         foreach (var attacker in ordered)

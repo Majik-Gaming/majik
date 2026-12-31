@@ -247,8 +247,9 @@ internal static class BlockCombatEval
         var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
         HashSet<Permanent>? departed = null;
         var active = attackers.FirstOrDefault()?.Controller;
-        var standing = projection is null && StandingDamageForecast.Active(active)
-            ? StandingDamageForecast.Preview(active, card => card is Permanent p && departed?.Contains(p) == true) : null;
+        var watched = active?.Game?.Services.Triggers.HasWatchedDamage == true;
+        var standing = projection is null ? StandingDamageForecast.Preview(active,
+            card => card is Permanent p && departed?.Contains(p) == true, includeSpendable: watched) : null;
         var forecastsDealt = projection is not null || standing is not null;
         var attackersByBlocker = plan.Blockers.ToLookup(d => d.Blocker, d => d.Attacker);
         var blockers = attackersByBlocker.Select(g => g.Key).ToArray();
@@ -261,7 +262,6 @@ internal static class BlockCombatEval
                 remaining[creature] = (int)Math.Clamp((long)remaining[creature] + change, int.MinValue, int.MaxValue);
         var through = 0;
         var initialCombat = combat;
-        var watched = attackers.FirstOrDefault()?.Controller?.Game?.Services.Triggers.HasWatchedDamage == true;
         HashSet<Permanent>? destroyedByTrigger = null;
         StaticPlayerPolicy.DamageFacts? earlyPlayerDamage = null;
         HashSet<Permanent>? firstStrikers = null;

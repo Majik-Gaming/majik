@@ -488,7 +488,8 @@ internal static class CombatSearch
     {
         var ordered = attackers.OrderByDescending(c => boosted?[c].Damage ?? c.CombatDamagePower()).ToList();
         var avail = new List<Permanent>(oppBlockers);
-        var standing = StandingDamageForecast.Active(defender);
+        var watched = defender.Game?.Services.Triggers.HasWatchedDamage == true;
+        var standing = StandingDamageForecast.Active(defender, includeSpendable: watched);
         List<BlockerDeclaration>? projectedBlocks = standing || memo.Combat is not null ? [] : null;
 
         int oppLifeLost = 0;
@@ -533,8 +534,10 @@ internal static class CombatSearch
             if (damage >= blocker.GetEffectiveToughness() || WatchedDamageValue.DestroysDamaged(att, blocker, damage))
                 oppPowerKilled += PermanentWorth.CombatLoss(blocker, abilities);
 
-            int Incoming(Permanent b) => standing ? StandingDamageForecast.Combat(att, b, b, damage) : damage;
-            int Outgoing(Permanent b) => StandingDamageForecast.Combat(att, b, att, b.CombatDamagePower());
+            int Incoming(Permanent b) => standing
+                ? StandingDamageForecast.Combat(att, b, b, damage, includeSpendable: watched) : damage;
+            int Outgoing(Permanent b) =>
+                StandingDamageForecast.Combat(att, b, att, b.CombatDamagePower(), includeSpendable: watched);
         }
         return projectedBlocks is not null
             ? ProjectConditionalDamage(attackers, projectedBlocks, abilities, boosted, memo.Combat, defender)
@@ -571,7 +574,8 @@ internal static class CombatSearch
             IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted,
             StaticCombatPolicy.Projection? combat, Player defender)
     {
-        if (combat is not null || StandingDamageForecast.Active(defender))
+        if (combat is not null || StandingDamageForecast.Active(defender,
+                includeSpendable: defender.Game?.Services.Triggers.HasWatchedDamage == true))
         {
             var blocks = new List<BlockerDeclaration>();
             for (var i = 0; i < assignment.Length; i++)

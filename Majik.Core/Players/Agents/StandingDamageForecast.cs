@@ -8,7 +8,9 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Uses the game's damage replacement preview to score proposed combat (CR 510, 615, 616).</summary>
 internal static class StandingDamageForecast
 {
-    internal static bool Active(Player? seat) => seat?.Replacements?.HasStandingDamagePrevention() == true;
+    internal static bool Active(Player? seat, bool includeSpendable = false) =>
+        seat?.Replacements is { } bus
+        && (bus.HasStandingDamagePrevention() || includeSpendable && bus.HasSpendableDamageReplacement());
 
     // A synchronous bot decision compares hypothetical attacks and blocks on one unchanged live board (CR 508–509).
     // Each decision has its own memo and replacements with a spendable shield always forecast as a sequence.
@@ -77,11 +79,13 @@ internal static class StandingDamageForecast
         && !game.Players.Any(seat => !seat.HasLost && game.AreOpponents(you.Id, seat.Id)
             && Combat(creature, null, seat, Math.Max(1, creature.CombatDamagePower())) > 0);
 
-    internal static int Combat(Permanent attacker, Permanent? blocker, object recipient, int assigned)
+    internal static int Combat(Permanent attacker, Permanent? blocker, object recipient, int assigned,
+        bool includeSpendable = false)
     {
         var dealer = ReferenceEquals(recipient, attacker) && blocker is not null ? blocker : attacker;
-        if (assigned <= 0 || !Active(attacker.Controller)) return assigned;
-        var bus = attacker.Controller!.Replacements!;
+        if (assigned <= 0 || attacker.Controller?.Replacements is not { } bus
+            || !Active(attacker.Controller, includeSpendable)
+                && (!includeSpendable || !Rules.Protection.IsProtectedFrom(recipient, dealer))) return assigned;
         return bus.CombatDecision is { } forecast ? forecast.Arrives(dealer, recipient, assigned, attacker, blocker)
             : Arriving(bus, recipient, assigned, dealer, combat: true, new DamageProposal(attacker, blocker));
     }
@@ -91,9 +95,9 @@ internal static class StandingDamageForecast
 
     /// <summary>Reads one projected combat hit by hit. A shield that is used up covers the earlier hits, and one whose permanent
     /// has <paramref name="departed"/> covers no more (CR 611.3b, 615.7).</summary>
-    internal static CombatPreview? Preview(Player? player, Func<ICard, bool> departed)
+    internal static CombatPreview? Preview(Player? player, Func<ICard, bool> departed, bool includeSpendable = false)
     {
-        if (!Active(player)) return null;
+        if (!Active(player, includeSpendable)) return null;
         var bus = player!.Replacements!;
         var forecast = bus.CombatDecision;
         Func<DamageIntent, DamageProposal, DamageIntent?>? sequence = null;
