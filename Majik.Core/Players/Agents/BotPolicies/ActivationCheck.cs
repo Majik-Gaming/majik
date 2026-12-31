@@ -9,6 +9,17 @@ internal abstract class ActivationCheck(int engine, int client = 0) : DecisionPo
 {
     internal abstract bool Allows(GameContext game, Player self, IActivatedAbility ability);
 
+    /// <summary>Adds activations the ordinary battlefield scan would miss.</summary>
+    internal virtual void AddCandidates(Player self, ref List<IActivatedAbility>? candidates) { }
+
+    internal static List<IActivatedAbility>? AdditionalCandidates(ImmutableArray<ActivationCheck> rules, Player self)
+    {
+        List<IActivatedAbility>? candidates = null;
+        for (var i = 0; i < rules.Length; i++)
+            rules[i].AddCandidates(self, ref candidates);
+        return candidates;
+    }
+
     internal static bool AllAllow(ImmutableArray<ActivationCheck> rules, GameContext game, Player self,
         IActivatedAbility ability)
     {

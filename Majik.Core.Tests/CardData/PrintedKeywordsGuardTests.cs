@@ -247,6 +247,9 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
     private static bool Missing(ICard card, PrintedKeyword k)
     {
         var markers = card.Abilities.OfType<KeywordAbility>();
+        // CR 702.178a. The printed ability is the static grant itself.
+        if (k.Name == SpeedRules.MaxSpeed)
+            return !card.Abilities.Any(a => KeywordAbility.NameOf(a) == SpeedRules.MaxSpeed);
         // CR 702.155: read ahead is its own ability, which the lore entry reads, not a keyword marker.
         if (k.Name == "Read ahead") return !card.Abilities.OfType<Majik.Core.CardData.Sagas.ReadAhead>().Any();
         if (k.Name.StartsWith("Protection from ", StringComparison.OrdinalIgnoreCase)

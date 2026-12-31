@@ -380,8 +380,8 @@ public static class TokenFactory
         var copied = snapshot.Spec;
         var values = copied.Values;
         var numbered = copied.KeywordValues.Where(k => !BloodthirstReplacement.IsKeyword(k.Keyword)).ToArray();
-        var bloodthirst = values.Abilities.Select(a => a.Def).OfType<AbilityDef.Keyword>()
-            .Where(k => BloodthirstReplacement.IsKeyword(k.Name)).ToArray();
+        var markers = values.Abilities.Select(a => a.Def).OfType<AbilityDef.Keyword>().ToArray();
+        var bloodthirst = markers.Where(k => BloodthirstReplacement.IsKeyword(k.Name)).ToArray();
         var makeAbilities = snapshot.CreateAbilities;
         var seen = numbered.Select(k => k.Keyword).ToHashSet(StringComparer.OrdinalIgnoreCase);
         seen.Add(BloodthirstReplacement.Keyword);
@@ -390,7 +390,7 @@ public static class TokenFactory
             Power: values.Power ?? 0,
             Toughness: values.Toughness ?? 0,
             Subtypes: values.Subtypes.ToArray(),
-            Keywords: values.Keywords.Where(k =>
+            Keywords: markers.Select(k => k.Name).Where(k =>
                 string.Equals(k, Keywords.ProwessFactory.Keyword, StringComparison.OrdinalIgnoreCase) || seen.Add(k)).ToArray(),
             Colors: values.Colors.ToArray(),
             DefinedPowerToughness: copied.DefinedPowerToughness,

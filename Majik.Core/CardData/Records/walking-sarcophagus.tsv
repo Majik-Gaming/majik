@@ -1,0 +1,5 @@
+card	line	proved by	text
+Walking Sarcophagus	hash	18bfabc9bb74f55f	
+Walking Sarcophagus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Zombie Cat 2/1
+Walking Sarcophagus	1	family:start-your-engines(start)	Start your engines!
+Walking Sarcophagus	2	family:max-speed(This%20creature%20gets%20%2B1%2F%2B2.)	Max speed — This creature gets +1/+2.

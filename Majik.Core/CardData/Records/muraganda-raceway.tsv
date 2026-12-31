@@ -1,0 +1,6 @@
+card	line	proved by	text
+Muraganda Raceway	hash	393513cadfde89f7	
+Muraganda Raceway	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Muraganda Raceway	1	family:start-your-engines(start)	Start your engines!
+Muraganda Raceway	2	family:tap-for-mana(C)	{T}: Add {C}.
+Muraganda Raceway	3	family:max-speed(%7BT%7D%3A%20Add%20%7BC%7D%7BC%7D.)	Max speed — {T}: Add {C}{C}.

@@ -54,7 +54,8 @@ public static class SpeedRules
 
     internal static string? GrantedText(string? printed) => Condition.GrantedText(printed);
 
-    internal static bool IsMaxSpeedGrant(Effects.ConditionalSelfGrant grant) => grant.UsesCondition(HasMaxSpeed);
+    internal static bool IsMaxSpeedGrant(Effects.ConditionalSelfGrant grant) =>
+        KeywordAbility.NameOf(grant) == MaxSpeed;
 
     private static bool HasMaxSpeed(ICard card) =>
         (card.Zone is Zones.ZoneType.Battlefield or Zones.ZoneType.Stack ? card.Controller : card.Owner)
@@ -68,8 +69,8 @@ public static class SpeedRules
         if (speed == before) return;
         player.Speed = speed;
         if (player.Game is not { } game) return;
-        game.Services.Effects.BumpGeneration();
-        if (before == 4 || speed == 4) game.Services.Effects.SyncAbilityGrants();
+        if (before == 4 || speed == 4) game.Services.Effects.BumpGeneration();
+        else game.Services.Effects.Invalidate();
         if (before == 0) RegisterTrigger(player, game.Services);
     }
 
@@ -109,11 +110,11 @@ public static class SpeedRules
     private static bool MatchesLifeLoss(LifeChangedEvent change, ITriggeredAbility ability)
     {
         var player = ability.Controller;
-        if (change.NewLife >= change.PreviousLife || player.HasLost
-            || player.Speed is < 1 or >= 4 || player.Game is not { } game)
-            return false;
-        return ReferenceEquals(game.Services.Effects.ActivePlayer, player)
-            && player.LastSpeedTriggerTurn != game.TurnNumber
-            && ContextOpponents.Of(game.Players, player).Contains(change.Player);
+        return change.NewLife < change.PreviousLife && CanAdvanceThisTurn(player)
+            && ContextOpponents.Of(player.Game!.Players, player).Contains(change.Player);
     }
+
+    internal static bool CanAdvanceThisTurn(Player player) =>
+        player is { Speed: > 0 and < 4, HasLost: false, Game: { } game }
+        && game.Services.Effects.ActivePlayer == player && player.LastSpeedTriggerTurn != game.TurnNumber;
 }
