@@ -15,6 +15,10 @@ internal sealed class WatchedAttackValue : CombatForecastRule
 {
     internal static WatchedAttackValue Instance { get; } = new();
 
+    /// <summary>The instructions that happen one after another (CR 608.2c), each weighed by itself; null for a single one.</summary>
+    internal static Seq<EffectDef>? StepsOf(EffectDef effect) => effect is EffectDef.Instructions
+        || effect.GetType() == typeof(EffectDef.Sequence) ? ((EffectDef.Sequence)effect).Steps : null;
+
     internal override bool IncludesOptional(EffectDef effect) => effect is EffectDef.Draw;
 
     internal override void Project(Permanent attacker, object attacked, TriggeredAbility trigger, Player actor,
@@ -30,9 +34,9 @@ internal sealed class WatchedAttackValue : CombatForecastRule
 
         void Add(EffectDef effect, ref CombatForecastTally value)
         {
-            if (effect is EffectDef.Sequence sequence && sequence.GetType() == typeof(EffectDef.Sequence))
+            if (StepsOf(effect) is { } steps)
             {
-                foreach (var step in sequence.Steps) Add(step, ref value);
+                foreach (var step in steps) Add(step, ref value);
                 return;
             }
             value.InstructionValue += effect.AttackInstructionValue(instructionWorth);

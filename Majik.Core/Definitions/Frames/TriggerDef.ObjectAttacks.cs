@@ -62,8 +62,10 @@ public abstract partial record TriggerDef
                 var bearer = ability.Source as Permanent;
                 var you = Triggers.You(ability, builtFor);
                 if (!Matches(attack, bearer, you)) return false;
-                if (ability is TriggeredAbility firing)
-                    firing.SetWatchedEvent(attack.Snapshot, Against == AttackedSide.Opponent);
+                if (ability is not TriggeredAbility firing) return true;
+                firing.SetTriggeringObject(attack.Subject);
+                // "That player" is the one it attacked, also after a reselection (CR 508.7a).
+                firing.SetTriggeringPlayer(Against == AttackedSide.Opponent ? attack.DefendingPlayer : null);
                 return true;
             });
     }

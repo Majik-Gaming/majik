@@ -38,9 +38,6 @@ In joined instructions, “it” in a later step refers to the single object an 
 
 Surrak and Goreclaw uses the filtered entry frame to name the exact nontoken creature that entered. The counter placement and temporary haste resolve in printed order on that incarnation. The haste instruction still applies if counter placement is prevented (CR 400.7, 603.6a, 608.2c, 609.3). Its static keyword grant uses the live creature group with the source excluded (CR 109.5, 611.3a, 613.1f).
 
-Declared-attacker triggers record each matching attacker and its assigned defender as the attack is declared (CR 508.3a, 508.5, 508.7a). An Equipment or Aura watches the creature it was attached to at that declaration. Moving the attachment does not change the recorded creature. If the attacker leaves and returns, effects that need the original permanent skip the new object (CR 400.7). Instructions that ask for the attacker's controller use its controller at resolution or last known information (CR 608.2h). Both bots use the same characteristic checks to forecast eligible attackers' bonuses and the cards an opponent can draw from an attack.
-
-
 
 The proof records and admission lists are embedded in `Majik.DefinitionPack.dll`.
 `Majik.Core.dll` contains the pool and the legacy JSON cards. The pack project also embeds

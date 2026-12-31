@@ -68,12 +68,12 @@ public sealed record TriggeringAttack(Player? DefendingPlayer, object Attacked, 
     /// <summary>This attack as it is now: an ability of or about an attacking creature reads the player, planeswalker
     /// or battle it attacks as it asks (CR 508.5), which a reselection changes (CR 508.7a). "Attacked" the declared
     /// one stays in the event and the turn's record.</summary>
-    internal TriggeringAttack Now(Combat.CombatState? combat, bool keepDeclaredPlayer)
+    internal TriggeringAttack Now(Combat.CombatState? combat)
     {
         if (Attacker is not { } attacker || combat?.ChangedTargetOf(attacker) is not { } now) return this;
         return this with
         {
-            DefendingPlayer = keepDeclaredPlayer ? DefendingPlayer : now.DefendingPlayer,
+            DefendingPlayer = now.DefendingPlayer,
             Attacked = now.Attacked ?? Attacked,
             AttackedObject = (now.Attacked as Cards.Permanent)?.Ref,
             DefenderGone = now.Attacked is null,
@@ -109,7 +109,6 @@ internal readonly record struct TriggerFiring(
     Player? PreviousMonarch = null, Spells.ISpell? CastSpell = null, IReadOnlyList<TriggeringObject>? Objects = null,
     bool TreasureManaSpent = false, ushort CastTypes = 0, int EncodedCastManaSpent = 0)
 {
-    internal WatchedEventSnapshot? WatchedEvent { get; init; }
     internal Players.Agents.BotChoiceCircle? ChoiceCircle { get; init; }
     // The complement of the total leaves 0 for no capture and fits the padding after TreasureManaSpent.
     internal int? CastManaSpent => EncodedCastManaSpent == 0 ? null : ~EncodedCastManaSpent;

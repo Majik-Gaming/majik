@@ -17,12 +17,14 @@ internal static partial class WatchedCreatureFixtures
 {
     internal sealed record Creature(int Power = 2, int Toughness = 3, string Mana = "",
         CardSubtype? Type = null, string? Keyword = null, CounterType? Counter = null,
-        Attachment? Attachment = null, bool Token = false, bool Commander = false, bool Legendary = false)
+        Attachment? Attachment = null, bool Token = false, bool Commander = false, bool Legendary = false,
+        bool Artifact = false)
     {
         internal Permanent Place(TestGame game, Player owner, TriggeredAbilityDef? frame = null)
         {
             var name = Legendary || Commander ? $"Fixture Witness {owner.Zones.Battlefield.CardsView.Count}" : "Fixture Witness";
             var body = CardDefinition.Creature(name, Mana, Power, Toughness);
+            if (Artifact) body.WithType(CardType.Artifact);
             if (Type is { } type) body.WithSubtype(type);
             if (Legendary || Commander) body.WithSupertype(CardSupertype.Legendary);
             if (Keyword is { } keyword)
@@ -67,7 +69,12 @@ internal static partial class WatchedCreatureFixtures
         new("with haste", new(Keyword: "Haste"), new()),
         new("with menace", new(Keyword: "Menace"), new()),
         new("with toxic", new(Keyword: "Toxic"), new()),
+        new("with reach", new(Keyword: "Reach"), new()),
         new("with trample", new(Keyword: "Trample"), new()),
+        new("nontoken creature", new(), new(Token: true)),
+        new("non-Human creature", new(), new(Type: CardSubtype.Human)),
+        new("artifact creature", new(Artifact: true), new()),
+        new("modified creature", new(Counter: CounterType.Charge), new()),
         new("equipped creature", new(Attachment: Majik.Core.Definitions.Attachment.Equipped), new()),
         new("enchanted creature", new(Attachment: Majik.Core.Definitions.Attachment.Enchanted), new()),
         new("that's enchanted or equipped", new(Attachment: Majik.Core.Definitions.Attachment.Equipped), new()),
@@ -122,6 +129,7 @@ internal static partial class WatchedCreatureFixtures
         Attachment = fit.Attachment ?? body.Attachment,
         Toughness = fit.Toughness == 3 ? body.Toughness : fit.Toughness,
         Commander = fit.Commander || body.Commander,
+        Artifact = fit.Artifact || body.Artifact,
     };
 
     private static Creature Replace(Creature body, Neighbours row) => body with
@@ -133,5 +141,8 @@ internal static partial class WatchedCreatureFixtures
         Toughness = row.Fits.Toughness == row.Misses.Toughness ? body.Toughness : row.Misses.Toughness,
         Commander = row.Fits.Commander == row.Misses.Commander ? body.Commander : row.Misses.Commander,
         Legendary = row.Misses.Legendary,
+        Type = row.Fits.Type == row.Misses.Type ? body.Type : row.Misses.Type,
+        Token = row.Fits.Token == row.Misses.Token ? body.Token : row.Misses.Token,
+        Artifact = row.Fits.Artifact == row.Misses.Artifact ? body.Artifact : row.Misses.Artifact,
     };
 }

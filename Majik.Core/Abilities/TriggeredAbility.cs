@@ -623,13 +623,6 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     public void SetTriggeringObject(Cards.Card card, ObjectRef named) =>
         SetTriggeringObject(new TriggeringObject(card, named));
 
-    internal void SetWatchedEvent(WatchedEventSnapshot watched, bool namesOtherSide) =>
-        Firing = Firing with
-        {
-            Object = watched.Subject, WatchedEvent = watched, Amount = watched.Amount,
-            Player = namesOtherSide ? watched.OtherSide : null,
-        };
-
     internal void SetTriggeringObject(TriggeringObject named) => Firing = Firing with { Object = named };
 
     /// <summary>
@@ -671,8 +664,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// ("whenever a creature attacks"), stamped by <see cref="IsTriggered"/>
     /// for every such ability; null for any other event. Read at resolution off
     /// <see cref="ResolutionContext.TriggeringAttack"/>.</summary>
-    public TriggeringAttack? TriggeringAttack => Firing.Attack?.Now(Combat.CombatStatus.Of(Controller),
-        keepDeclaredPlayer: Firing.WatchedEvent is DeclaredAttackSnapshot);
+    public TriggeringAttack? TriggeringAttack => Firing.Attack?.Now(Combat.CombatStatus.Of(Controller));
 
     /// <summary>
     /// CR 508.5, 802.2a — "defending player" for this firing: that of the attack
@@ -1328,8 +1320,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             TreasureManaSpent = e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell paid }
                 && ReadsTreasureManaSpent && paid.ManaSpent.Treasure > 0,
             TargetingEntry = chosen?.TargetingEntry,
-            Attack = e is Domain.DomainEvents.CreatureAttacksEvent attack
-                ? Firing.WatchedEvent?.DeclaredAttack ?? TriggeringAttack.Of(attack) : null,
+            Attack = (e as Domain.DomainEvents.CreatureAttacksEvent)?.Attack,
         };
         // CR 603.2, 800.4i. The trigger has named its player. The attacked player is part of the attack (CR 508.1b).
         // Keep that player's last battlefield if they leave.
@@ -1418,7 +1409,6 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 TriggeringPlayer = TriggeringPlayer,
                 Granter = (Program as Simulation.TriggerProgram.FrameProgram)?.Granter,
                 PreviousMonarch = Firing.PreviousMonarch,
-                WatchedEvent = Firing.WatchedEvent,
                 TriggeringObject = TriggeringObject,
                 TriggeringObjects = TriggeringObjects,
                 TriggeringAmount = TriggeringAmount,

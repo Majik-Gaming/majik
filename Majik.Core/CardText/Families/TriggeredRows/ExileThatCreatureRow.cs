@@ -19,7 +19,7 @@ internal sealed class ExileThatCreatureRow : TriggerInstructionRow
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         effect is EffectDef.Exile { Who: Affected.AttachedHost }
-            ? TriggerOffer.Source | TriggerOffer.Attack | TriggerOffer.Object : TriggerOffer.BattlefieldCreature;
+            ? TriggerOffer.Source | TriggerOffer.WatchedSubject : TriggerOffer.BattlefieldCreature;
 
     internal override bool Joins(EffectDef effect) => false;
 }

@@ -255,7 +255,6 @@ internal struct TriggerBinder(
         mapped = firing with
         {
             Player = player, PreviousMonarch = previousMonarch, Object = named, Objects = together, Attack = attack,
-            WatchedEvent = firing.WatchedEvent?.Rebind(named!, Seat, attack),
             TargetingEntry = null, CastSpell = null,
         };
         return true;

@@ -114,6 +114,11 @@ internal enum TriggerOffer : long
     /// <summary>The individual subject has a current or last known controller (CR 608.2h).</summary>
     ObjectController = 1L << 41,
 
+    /// <summary>The games of this event play what a watcher does about the one creature it names: fixed damage to it or by it,
+    /// a counter on the watcher, exile of the watcher's own host (CR 400.7, 603.2, 608.2h). A new event whose games do so
+    /// hands this, and no instruction row changes.</summary>
+    WatchedSubject = 1L << 42,
+
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,

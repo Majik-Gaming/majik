@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
@@ -14,6 +16,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -23,7 +26,7 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 [OwnCardRows("Individual attacks at two and four seats separate printed qualifications from all possible defenders.")]
 [Trait("Category", "Guard")]
-public sealed class WatchedAttackCohortInAGameTests
+public sealed partial class WatchedAttackCohortInAGameTests
 {
     [Theory]
     [InlineData("Barbed Foliage")]
@@ -407,6 +410,29 @@ public sealed class WatchedAttackCohortInAGameTests
             Assert.Equal(before + 1, you.Zones.Hand.CardsView.Count);
         }
     }
+
+    // A word without a neighbour that just misses would let a wrong reading of it pass every game above.
+    [Fact]
+    public async Task EveryAttackerTheReaderAcceptsIsPlayedBesideANeighbourThatMisses()
+    {
+        var heads = AbilityCatalog.Pool().SelectMany(PrintedLines.Of).Select(line => AttackHead().Match(line.RecordText).Value)
+            .Where(head => head.Length > 0).Distinct().Order(StringComparer.Ordinal)
+            .Where(head => TriggerProductGame.TryFrame(head, "you gain 1 life")?.When is TriggerDef.ObjectAttacks { Host: null } when
+                && when.What != ObjectFilter.Is(CardType.Creature)).ToArray();
+        Assert.NotEmpty(heads);
+        // The first card with this one also needs a board on which a creature entered in the turn of the attack.
+        const string enteredThisTurn = "Whenever a creature you control that entered this turn attacks";
+        Assert.Equal([enteredThisTurn], heads.Where(head => WatchedCreatureFixtures.For(head).All(witness => witness.Fits)));
+        foreach (var head in heads.Where(head => head != enteredThisTurn))
+        {
+            using var game = Seats(4);
+            var source = new WatchedCreatureFixtures.Creature().Place(game, game.Alice, TriggerProductGame.Frame(head, "you gain 1 life"));
+            await WatchedAttackPrintedGame.Play(game, source, $"{head}, you gain 1 life.");
+        }
+    }
+
+    [GeneratedRegex(@"\bWhen(?:ever)? (?:a|an|another) [^,.]*? attacks\b[^,.]*", RegexOptions.CultureInvariant)]
+    private static partial Regex AttackHead();
 
     internal static TestGame Seats(int seats)
     {

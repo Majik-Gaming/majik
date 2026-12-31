@@ -1,3 +1,5 @@
 Majik.Core/Domain/DomainEvents/CreatureAttacksEvent.cs	Majik.Core.Api.Tests	class	Families.ObjectAttackInAGameTests	-	CR 508.3a: watch each declaration and forecast its public costs
 Majik.Core/Players/Agents/WatchedCombatForecast.cs	Majik.Core.Api.Tests	class	Families.ObjectAttackInAGameTests	-	Both bots weigh declarative attack watchers
 Majik.Core/Definitions/Frames/TriggerDef.ObjectAttacks.cs	Majik.Core.Api.Tests	class	Families.ObjectAttackInAGameTests	-	Attacker identity, assigned defender and resolving controller
+Majik.Core/Definitions/Frames/TriggerDef.ObjectAttacks.cs	Majik.Core.Api.Tests	class	Families.WatchedAttackResponsesInAGameTests	-	CR 508.5, 508.7a: a reselected attack, a new object and a stolen attacker before the watcher resolves
+Majik.Core/Players/Agents/WatchedAttackValue.cs	Majik.Core.Tests	class	Definitions.CombatForecastInstructionGuardTests	-	Every watcher instruction the bots count as nothing is named

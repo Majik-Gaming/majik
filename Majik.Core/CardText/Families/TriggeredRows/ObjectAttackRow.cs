@@ -34,5 +34,6 @@ internal sealed class ObjectAttackRow : TriggerEventRow
     }
 
     internal const TriggerOffer AttackerOffers = TriggerOffer.Object | TriggerOffer.BattlefieldCreature | TriggerOffer.DamageDealer
-        | TriggerOffer.WatchedEntryOrAttack | TriggerOffer.Attack | TriggerOffer.DefendingPlayer | TriggerOffer.ObjectController;
+        | TriggerOffer.WatchedEntryOrAttack | TriggerOffer.WatchedSubject | TriggerOffer.Attack
+        | TriggerOffer.DefendingPlayer | TriggerOffer.ObjectController;
 }

@@ -85,7 +85,7 @@ public sealed class ObjectAttackInAGameTests
     [Validates("Campaign of Vengeance", 1)]
     [Validates("Gleam of Battle", 1)]
     [Validates("Righteous Cause", 1)]
-    public async Task CounterKeepsItsObjectAndDrainKeepsItsDefendingSeat(int seats)
+    public async Task CounterKeepsItsObjectAndDrainFollowsTheAttackersDefender(int seats)
     {
         using var game = Seats(seats);
         var you = game.Alice;
@@ -109,8 +109,9 @@ public sealed class ObjectAttackInAGameTests
         Assert.Equal(1, first.Counters.Count(CounterType.PlusOnePlusOne));
         Assert.Equal(0, second.Counters.Count(CounterType.PlusOnePlusOne));
         Assert.Equal(life[0] + 2, you.LifeTotal);
-        Assert.Equal(life[1] + (seats == 4 ? 1 : 0), game.Bob.LifeTotal);
-        if (seats == 4) Assert.Equal(life[^1] - 1, secondDefender.LifeTotal);
+        // CR 508.5: the first creature attacks the other player now; the second attacked them as it left combat.
+        Assert.Equal(life[1] + (seats == 4 ? 2 : 0), game.Bob.LifeTotal);
+        if (seats == 4) Assert.Equal(life[^1] - 2, secondDefender.LifeTotal);
     }
 
     [Theory]
@@ -214,14 +215,18 @@ public sealed class ObjectAttackInAGameTests
     }
 
     [Theory]
-    [InlineData(2, false)]
-    [InlineData(2, true)]
-    [InlineData(4, false)]
-    [InlineData(4, true)]
-    public async Task BothBotsLeaveTheLethalAttackersAtHome(int seats, bool client)
+    [InlineData(2, false, "Blood Reckoning")]
+    [InlineData(2, true, "Blood Reckoning")]
+    [InlineData(4, false, "Blood Reckoning")]
+    [InlineData(4, true, "Blood Reckoning")]
+    [InlineData(2, false, "Revenge of Ravens")]
+    [InlineData(2, true, "Revenge of Ravens")]
+    [InlineData(4, false, "Revenge of Ravens")]
+    [InlineData(4, true, "Revenge of Ravens")]
+    public async Task BothBotsLeaveTheLethalAttackersAtHome(int seats, bool client, string watcher)
     {
         using var game = Seats(seats, life: 3);
-        foreach (var foe in game.Players.Skip(1)) game.Place(foe, "Blood Reckoning");
+        foreach (var foe in game.Players.Skip(1)) game.Place(foe, watcher);
         for (var index = 0; index < 4; index++) Bear(game, game.Alice);
         var bot = client ? (IPlayerAgent)new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 1123))
             : new HeuristicBotAgent();

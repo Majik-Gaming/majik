@@ -25,11 +25,13 @@ public class CreatureAttacksEvent : GameEvent, IAttackOrBlockDeclaration
     /// </summary>
     public Permanent Attacker { get; }
     public object DefendingPlayerOrPlaneswalker { get; }
-    private DeclaredAttackSnapshot? _snapshot;
+    private TriggeringObject? _subject;
+    private TriggeringAttack? _attack;
     private WatchedSubjectMatches _matches;
 
-    internal DeclaredAttackSnapshot Snapshot => _snapshot ??=
-        new(new TriggeringObject(Attacker, Attacker.Ref), Attacker.Controller, TriggeringAttack.Of(this));
+    /// <summary>The attacking object and its attack, shared by every ability that triggers on this declaration (CR 400.7, 603.2).</summary>
+    internal TriggeringObject Subject => _subject ??= new(Attacker, Attacker.Ref);
+    internal TriggeringAttack Attack => _attack ??= TriggeringAttack.Of(this);
 
     internal bool MatchesSubject(WatchedSubject subject, Permanent? source, Player you) =>
         _matches.For(subject, Attacker, source, you, atDeclaration: true);

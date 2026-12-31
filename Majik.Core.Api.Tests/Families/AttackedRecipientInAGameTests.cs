@@ -67,7 +67,7 @@ public sealed class AttackedRecipientInAGameTests
     [Theory]
     [InlineData("When this creature enters", Damage)]
     [InlineData("Whenever this creature becomes blocked", Damage)]
-    [InlineData("Whenever a creature attacks", "this creature deals 1 damage to the player or planeswalker it's attacking")]
+    [InlineData("Whenever another creature enters", "this creature deals 1 damage to the player or planeswalker it's attacking")]
     [InlineData(Head, Damage + " this turn")]
     [InlineData(Head, "it deals 1 damage to any target and deals 1 damage to the player or planeswalker it's attacking")]
     [InlineData(Head, "it deals 1 damage to the player, planeswalker, or battle it's attacking")]

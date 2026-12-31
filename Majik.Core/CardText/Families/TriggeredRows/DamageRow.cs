@@ -77,11 +77,10 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         if (damage.PrintedSource is "he" or "she") needs |= TriggerOffer.It;
         if (damage.Recipient is Affected.TriggeringPlayer or Affected.Each { Filter: TriggeringPlayerPermanentSelector }
             || damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer) needs |= TriggerOffer.Player;
-        // The fixed-damage games play a declared attacker as recipient or dealer (CR 508.3a, 608.2h).
         if (damage.Recipient is Affected.TriggeringPermanent)
-            needs |= TriggerOffer.BattlefieldCreature | TriggerOffer.Attack;
+            needs |= TriggerOffer.BattlefieldCreature | TriggerOffer.WatchedSubject;
         if (damage is { Dealer: Affected.TriggeringPermanent, Amount: QuantityDef.Fixed })
-            needs |= TriggerOffer.Attack;
+            needs |= TriggerOffer.WatchedSubject;
         if (damage.Recipient is Affected.AttackedByIt) needs |= TriggerOffer.Attack;
         if (damage.Players == DamagedPlayers.DefendingPlayer) needs |= TriggerOffer.DefendingPlayer;
         if (effect is EffectDef.DealDamage && damage.Amount == QuantityDef.AnnouncedX) needs |= TriggerOffer.AnnouncedX;
@@ -146,8 +145,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             || TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.CombatDamageAmount)
                 == (damage.Amount is QuantityDef.TriggeringCombatDamage))
         && (effect is not EffectDef.DealDamage { Recipient: Affected.AttackedByIt { SaysThatCreature: false } }
-            || TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.Attack)
-                && (trigger.Referent == Referent.Source || trigger is TriggerDef.ObjectAttacks { Whose: TriggerPlayer.You }))
+            || trigger.Referent == Referent.Source || TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.WatchedSubject))
         && (effect is not EffectDef.DealDamage { Amount: QuantityDef.SourcePower or QuantityDef.SourceToughness }
             || trigger is not (TriggerDef.SelfCast or TriggerDef.SelfCycles));
 

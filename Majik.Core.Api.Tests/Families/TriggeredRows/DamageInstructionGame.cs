@@ -103,9 +103,8 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
                 : "CR 503.1a, 603.2: this pronoun is bound to each player beginning their upkeep.";
         if (words.EndsWith("defending player", StringComparison.Ordinal) && at is not (SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame))
             return "CR 508.5: the instruction needs a defending player.";
-        return words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && at is not (SelfAttackEventGame or FirstAttackEventGame)
-            && !(at is ObjectAttackEventGame && head == ObjectAttackEventGame.Yours)
-            ? "CR 508.7a: the instruction needs the source's own attack." : null;
+        return words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && at is not (SelfAttackEventGame or FirstAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame)
+            ? "CR 508.7a: the instruction needs one attacking creature." : null;
     }
 
     internal override IReadOnlyList<string> Words => [.. Wordings.Keys, Group, EachOtherOpponent];
@@ -228,7 +227,8 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         string head, string words) => Watch(game, you, source, words,
             readsCurrentSource: !NamesAnotherDealer(at, head) && source.IsPresentOnBattlefield,
             named: at is ObjectAttackEventGame && head != ObjectAttackEventGame.Yours
-                && words.EndsWith("defending player", StringComparison.Ordinal) ? you : null);
+                && (words.EndsWith("defending player", StringComparison.Ordinal) || words.EndsWith("it's attacking", StringComparison.Ordinal))
+                ? you : null);
 
     private Action<int> Watch(TestGame game, Player you, Permanent source, string words, bool readsCurrentSource,
         Player? named = null)

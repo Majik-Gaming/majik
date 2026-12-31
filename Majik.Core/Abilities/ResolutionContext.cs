@@ -165,8 +165,6 @@ public record ResolutionContext(
     /// <see cref="TriggeredAbility.TriggeringObject"/>; else null.</summary>
     public TriggeringObject? TriggeringObject { get; init; }
 
-    internal WatchedEventSnapshot? WatchedEvent { get; init; }
-
     // The event-time controller decided the match; the instruction asks who controls that object now (CR 608.2h).
     internal Player? TriggeringObjectController => TriggeringObject is { } subject && Controller.Game is { } game
         ? subject.BattlefieldControllerIn(game) : null;
