@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "PhloxUnorthodoxDoctor", "name": "Phlox, Unorthodox Doctor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{W}", "types": ["Creature"], "subtypes": ["Denobulan", "Doctor"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithCounters", "kind": null}
+        ]}},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

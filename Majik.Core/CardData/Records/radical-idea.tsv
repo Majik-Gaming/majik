@@ -1,0 +1,5 @@
+card	line	proved by	text
+Radical Idea	hash	f9acabb85bffbeb4	
+Radical Idea	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Radical Idea	1	family:draw-cards(1)	Draw a card.
+Radical Idea	2	family:priced-graveyard-cast(Jump-start)	Jump-start

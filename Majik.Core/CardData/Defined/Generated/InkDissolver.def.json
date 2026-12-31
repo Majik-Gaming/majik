@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "InkDissolver", "name": "Ink Dissolver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "RevealTopIf", "filter": "AnyObject",
+        "then": {"$type": "Mill", "who": {"$type": "Each", "group": "Opponents"}, "count": 3},
+        "lookFirst": true, "mayLook": true, "sharesCreatureType": true
+      },
+      "word": "Kinship"
+    }]
+  }]}
+}

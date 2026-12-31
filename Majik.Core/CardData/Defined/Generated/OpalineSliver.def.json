@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "OpalineSliver", "name": "Opaline Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Sliver"}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+        "$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this permanent",
+          "spellOnly": true
+        },
+        "effect": {"$type": "Draw", "count": 1},
+        "optional": true
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

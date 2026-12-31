@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "StormTheFestival", "name": "Storm the Festival",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{7}{G}{G}{G}"}]}],
+    "spell": {"effect": {"$type": "LookAssignments", "count": 5, "keep": 2, "remainder": "RandomBottom",
+      "destination": "Battlefield", "fromAmong": true, "kind": "PermanentCard", "maximumManaValue": 5,
+      "separateRemainder": true, "take": "Capped", "upTo": true
+    }}
+  }]}
+}

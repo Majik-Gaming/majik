@@ -1,0 +1,6 @@
+card	line	proved by	text
+Flailing Manticore	hash	761c7fa9dbfda208	
+Flailing Manticore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Manticore 3/3
+Flailing Manticore	1	family:combat-keyword(flying;first strike)	Flying, first strike
+Flailing Manticore	2	family:simple-activation(turn-change;{1}: This creature gets +1/+1 until end of turn. Any player may activate this ability.)	{1}: This creature gets +1/+1 until end of turn. Any player may activate this ability.
+Flailing Manticore	3	family:simple-activation(turn-change;{1}: This creature gets -1/-1 until end of turn. Any player may activate this ability.)	{1}: This creature gets -1/-1 until end of turn. Any player may activate this ability.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Palisade Giant	hash	bf486fe23015adde	
+Palisade Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Giant Soldier 2/7
+Palisade Giant	1	family:static-damage-redirection(All damage that would be dealt to you and other permanents you control is dealt to ~ instead.)	All damage that would be dealt to you and other permanents you control is dealt to this creature instead.

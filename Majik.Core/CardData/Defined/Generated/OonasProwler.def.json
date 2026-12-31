@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "OonasProwler", "name": "Oona's Prowler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Faerie", "Rogue"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Discard", "count": 1}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": -2,
+          "toughness": {"$type": "Negated", "inner": 0},
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "timing": {"window": "AnyTime", "limit": "None", "anyPlayerMayActivate": true}
+      }
+    ]
+  }]}
+}

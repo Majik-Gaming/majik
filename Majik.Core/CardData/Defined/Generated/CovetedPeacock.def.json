@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "CovetedPeacock", "name": "Coveted Peacock",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Bird"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Goad", "subject": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature defending player controls",
+          "filter": {"$type": "DefendingPlayerPermanentSelector", "type": "Creature"}
+        }],
+        "optional": true
+      }
+    ]
+  }]}
+}

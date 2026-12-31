@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Squallmonger", "name": "Squallmonger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Monger"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "flying"}
+          ]}},
+          "distributive": true
+        },
+        "players": "Each", "printedSource": "this creature"
+      },
+      "timing": {"window": "AnyTime", "limit": "None", "anyPlayerMayActivate": true}
+    }]
+  }]}
+}

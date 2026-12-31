@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "EaterOfDays", "name": "Eater of Days",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Leviathan"], "power": 9,
+      "toughness": 8
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SkipTurns", "count": 2}
+      }
+    ]
+  }]}
+}

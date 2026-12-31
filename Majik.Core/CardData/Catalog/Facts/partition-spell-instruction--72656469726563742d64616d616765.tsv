@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	redirect-damage	Baseline	passed	InstructionRowProofTests.DamageRedirection_Baseline	-
+spell-instruction	redirect-damage	ControlChange	passed	InstructionRowProofTests.DamageRedirection_ControlChange	-
+spell-instruction	redirect-damage	LastKnownInformation	passed	InstructionRowProofTests.DamageRedirection_Countered	-
+spell-instruction	redirect-damage	ThreeSeats	passed	InstructionRowProofTests.DamageRedirection_Multiplayer	-
+spell-instruction	redirect-damage	Replacement	passed	InstructionRowProofTests.DamageRedirection_RestInPeace	-
+spell-instruction	redirect-damage	Copy	passed	InstructionRowProofTests.DamageRedirection_Copy	-

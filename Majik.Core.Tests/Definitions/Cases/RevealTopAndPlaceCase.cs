@@ -11,6 +11,11 @@ internal sealed class RevealTopAndPlaceCase : RecordCase<EffectDef.RevealTopAndP
     internal override IEnumerable<object> Different() =>
     [
         Of(ZoneType.Hand, ZoneType.Hand),
+        new EffectDef.RevealTopAndPlace(new Drawers.You(), new CostSpellFilter.Any(), ZoneType.Hand)
+        {
+            Then = new EffectDef.LoseLife(LifeLosers.You, new QuantityDef.RevealedTopMaxManaValue()),
+            ManaValueWording = EffectDef.TopManaValueWording.ThatCards,
+        },
         Of(ZoneType.Battlefield, ZoneType.Graveyard),
         Of(ZoneType.Battlefield, null),
         Of(ZoneType.Battlefield, ZoneType.Hand) with { MayPut = true },

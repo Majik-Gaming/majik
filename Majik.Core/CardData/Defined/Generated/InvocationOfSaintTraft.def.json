@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "InvocationOfSaintTraft", "name": "Invocation of Saint Traft",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "TriggeredAbilityDef",
+          "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+            "colors": ["White"], "subtypes": ["Angel"], "keywords": ["Flying"], "attackWording": "AfterToken",
+            "fate": {"action": "Exile", "timing": "EndOfCombat", "reference": "ThatToken"},
+            "tappedAndAttacking": true
+          }
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

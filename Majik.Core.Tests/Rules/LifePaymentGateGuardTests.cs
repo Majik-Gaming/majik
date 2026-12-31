@@ -67,6 +67,7 @@ public sealed class LifePaymentGateGuardTests
         "Players/Agents/OpponentThreat.cs",                        // bot evaluation: lethal damage
         "Players/Agents/StateChangeTargets.cs",                    // bot evaluation: what an Aura takes when its host is tapped
         "Players/Agents/SacrificeGain.cs",                         // bot evaluation: what a sacrifice kills
+        "Players/Agents/SkipTurnWorth.cs",                         // bot evaluation: lethal combat damage
         "Players/Player.cs",                                       // life bookkeeping
         "Primitives/Fx.cs",                                        // lives exchanged by the two players
         "Rules/LifePayment.cs",                                    // the rule itself

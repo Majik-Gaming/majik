@@ -1,0 +1,4 @@
+card	line	proved by	text
+Essence Sliver	hash	5bb28ef30c6e4d36	
+Essence Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Sliver 3/3
+Essence Sliver	1	family:triggered(watched-event;Whenever a Sliver deals damage^ its controller gains that much life.)	Whenever a Sliver deals damage, its controller gains that much life.

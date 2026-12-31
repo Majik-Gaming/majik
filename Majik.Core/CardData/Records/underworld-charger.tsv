@@ -1,0 +1,6 @@
+card	line	proved by	text
+Underworld Charger	hash	abbd15e9eb85705a	
+Underworld Charger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Nightmare Horse 3/3
+Underworld Charger	1	family:blocking-restriction(cant-block)	This creature can't block.
+Underworld Charger	2	family:escape-keyword({4}{B};3)	Escape—{4}{B}, Exile three other cards from your graveyard.
+Underworld Charger	3	family:escaped-entry-counters(two +1/+1 counters)	This creature escapes with two +1/+1 counters on it.

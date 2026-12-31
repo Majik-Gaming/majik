@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spirit Loop	hash	8d5f587633da943c	
+Spirit Loop	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Spirit Loop	1	family:enchant-creature(creature you control)	Enchant creature you control
+Spirit Loop	2	family:triggered(watched-event;Whenever enchanted creature deals damage^ you gain that much life.)	Whenever enchanted creature deals damage, you gain that much life.
+Spirit Loop	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.

@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "FleetingFlight", "name": "Fleeting Flight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }},
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Flying"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence", "subject": "It"
+        },
+        {
+          "effect": {"$type": "PreventAllDamageThisTurn",
+            "damage": {"from": {"kind": "Any"}, "to": {"kind": "Target"}, "kind": "Combat"},
+            "wording": {"order": "PassiveTurnLast", "to": "It"}
+          },
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -63,7 +63,8 @@ public sealed partial class StaticGrantLinesInAGameTests
         var printed = PrintedLines.Of(card);
         // Line 0, "Flash" or nothing, "Enchant creature" and the grant.
         return printed.Count >= 3 && (printed.Count == 3 || printed.Count == 4 && printed[1] is { Face: null, Text: "Flash" })
-            && printed[^2] is { Face: null } enchant && new EnchantCreatureFamily().Read(card, enchant) is not null
+            && printed[^2] is { Face: null } enchant
+            && new EnchantCreatureFamily().Read(card, enchant) is { Parameters: "creature" }
             && printed[^1] is { Face: null } grant && Family.Read(card, grant) is { } reading
             && StaticGrantFamily.PartitionOf(reading) is StaticGrantFamily.AttachedTrigger or StaticGrantFamily.AttachedActivation;
     }
@@ -108,6 +109,11 @@ public sealed partial class StaticGrantLinesInAGameTests
         foreach (var line in Family.LinesOf(name))
         {
             var parts = StaticGrantFamily.Parse(line.Parameters)!;
+            if (QuotedLiveGrantGames.Plays(parts))
+            {
+                await QuotedLiveGrantGames.PlayCard(name, variant, parts);
+                continue;
+            }
             if (StaticGrantFamily.PartitionOf(line.Reading) == StaticGrantFamily.InstructionActivation)
             {
                 await GrantedInstructionGames.PlayCard(name, variant, parts);
@@ -125,6 +131,11 @@ public sealed partial class StaticGrantLinesInAGameTests
             for (var i = 0; i < 4; i++) game.Place(table.You, "Forest", ZoneType.Library);
             var mine = GroupBearer(game, table.You, parts.Subject);
             var theirs = GroupBearer(game, table.Foe, parts.Subject);
+            const string goadOnEntry = "When this creature enters, goad target creature an opponent controls.";
+            var goadTargets = quote == goadOnEntry
+                ? new[] { TriggerEventGame.Creature(game, table.Foe), TriggerEventGame.Creature(game, table.Foe) } : [];
+            if (quote == goadOnEntry)
+                foreach (var target in goadTargets) game.Script(table.You).QueueTargets([target]);
             var card = table.Arrive(name);
             game.CheckStateBasedActions();
 
@@ -132,7 +143,20 @@ public sealed partial class StaticGrantLinesInAGameTests
             theirs.Abilities.OfType<ITriggeredAbility>().Should().HaveCount(yoursOnly ? 0 : 1,
                 $"{name}: another player's permanent has the trigger only when the group is not yours alone");
 
-            if (IsAttackFight(quote)) await AttacksAndFights(game, table.You, table.Foe, mine, card, name);
+            if (quote == goadOnEntry)
+            {
+                await game.EnterAsync(table.You, "Metallic Sliver");
+                await game.ResolveAsync();
+                Assert.True(game.Game.IsGoadedBy(table.You, goadTargets[0]));
+                Assert.False(game.Game.IsGoadedBy(table.You, goadTargets[1]));
+                await game.EnterAsync(table.Foe, "Metallic Sliver");
+                await game.ResolveAsync();
+                Assert.False(game.Game.IsGoadedBy(table.You, goadTargets[1]));
+                await game.EnterAsync(table.You, "Metallic Sliver");
+                await game.ResolveAsync();
+                Assert.True(game.Game.IsGoadedBy(table.You, goadTargets[1]));
+            }
+            else if (IsAttackFight(quote)) await AttacksAndFights(game, table.You, table.Foe, mine, card, name);
             else if (IsSelfTap(quote))
                 (await Fire(game, table, mine, quote)).Should().Be(Expected(parts), $"{name}: the quoted trigger does what is printed");
             else if (IsEntryExile(quote)) await EntersAndExiles(game, table.You, table.Foe, mine, card, name, parts.Subject);

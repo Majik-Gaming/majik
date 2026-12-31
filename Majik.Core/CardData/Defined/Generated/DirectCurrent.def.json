@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DirectCurrent", "name": "Direct Current",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "from": "Graveyard", "exileOnExit": true, "castKeyword": "Jump-start"
+    }],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

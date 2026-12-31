@@ -73,7 +73,8 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
         var family = InstructionSpellInAGameTests.Family;
-        var reading = family.LinesOf(name).Single(line => InstructionSpellFamily.PartitionOf(line.Reading) == Row).Reading;
+        var lines = family.LinesOf(name);
+        var reading = lines.Single(line => InstructionSpellFamily.PartitionOf(line.Reading) == Row).Reading;
         var words = reading.Parameters["counter;".Length..];
         var board = Arrange(game, [you], foe, words);
         game.SetTurn(you);
@@ -86,7 +87,16 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         game.Script(you).QueueX(X);
         var mana = face.Half is null ? SpellLines.Mana(face.ManaCost) : FaceCast.PoolMana(face.ManaCost);
         game.AddMana(you, mana.Replace("X", new string('C', X), StringComparison.Ordinal));
-        (await face.CastAsync(game, you, spell, [.. board.Chosen])).Should().BeTrue($"{face.Name} is cast");
+        // CR 608.2b: decline optional targets in other paragraphs so the counter's target is the only one chosen.
+        var script = game.Script(you);
+        foreach (var line in lines.Where(line => line.Reading.Rest == reading.Rest))
+        {
+            if (line.Reading == reading) board.QueueTargets(script);
+            else if (family.DefineSpell(line.Reading) is { } paragraph)
+                foreach (var target in paragraph.Targets.Where(target => target.Min == 0))
+                    script.QueueTargets([]);
+        }
+        (await face.CastAsync(game, you, spell)).Should().BeTrue($"{face.Name} is cast");
         if (board.Chosen[0] is Majik.Core.Stack.StackEntry)
             await ScenarioKit.Cast(game, foe, "Stifle", "U", board.Chosen[0]);
         else

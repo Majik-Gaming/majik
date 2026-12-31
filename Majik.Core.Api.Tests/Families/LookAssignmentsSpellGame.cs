@@ -36,6 +36,8 @@ internal sealed partial class LookAssignmentsSpellGame : BoardSpellGame
         LookAssignmentsObserver.Stock(game, you, printed);
         var lifeAfter = LifeAfterLook().Match(printed);
         var look = lifeAfter.Success ? printed[..lifeAfter.Index] : printed.TrimEnd('.');
+        var selfExile = look.EndsWith($". Exile {name}", StringComparison.Ordinal);
+        if (selfExile) look = look[..look.LastIndexOf(". Exile ", StringComparison.Ordinal)];
         var damageFirst = DamageBeforeLook().Match(look);
         if (damageFirst.Success) look = look[damageFirst.Length..];
         var observer = new LookAssignmentsObserver(game, you, look);
@@ -56,6 +58,7 @@ internal sealed partial class LookAssignmentsSpellGame : BoardSpellGame
             await ScenarioKit.Cast(game, you, name, mana, damageFirst.Success ? [game.Bob] : []);
         await game.ResolveAsync();
         observer.Check();
+        if (selfExile) Assert.Contains(you.Zones.Exile.CardsView, card => card.Name == name);
         if (damageFirst.Success)
         {
             var damage = int.Parse(damageFirst.Groups["damage"].Value, CultureInfo.InvariantCulture);

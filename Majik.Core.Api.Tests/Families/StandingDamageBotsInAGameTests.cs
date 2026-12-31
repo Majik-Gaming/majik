@@ -79,14 +79,24 @@ public sealed class StandingDamageBotsInAGameTests
     }
 
     [Theory]
-    [InlineData(false, 2)]
-    [InlineData(true, 2)]
-    [InlineData(false, 4)]
-    [InlineData(true, 4)]
-    public async Task APlayerNoDamageReachesIsNotAttacked(bool shipped, int seats)
+    [InlineData(false, 2, false)]
+    [InlineData(true, 2, false)]
+    [InlineData(false, 4, false)]
+    [InlineData(true, 4, false)]
+    [InlineData(false, 2, true)]
+    [InlineData(true, 2, true)]
+    [InlineData(false, 4, true)]
+    [InlineData(true, 4, true)]
+    public async Task APlayerNoDamageReachesIsNotAttacked(bool shipped, int seats, bool redirect)
     {
         using var game = Table(seats);
-        game.Place(game.Bob, "Spirit of Resistance");
+        if (redirect)
+        {
+            var host = Put(game, game.Bob, "Darksteel Myr");
+            host.Tap();
+            Put(game, game.Bob, "Pariah").AttachTo(host);
+        }
+        else game.Place(game.Bob, "Spirit of Resistance");
         foreach (var name in new[] { "Savannah Lions", "Fugitive Wizard", "Typhoid Rats", "Raging Goblin", "Grizzly Bears" })
             Put(game, game.Bob, name).Tap();
         // Three points of life look like a kill to a sum that doesn't ask what arrives.
@@ -146,6 +156,18 @@ public sealed class StandingDamageBotsInAGameTests
         await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 5);
 
         Assert.InRange(searches, 1, 4_000);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotKeepsItsManaWhenNoSpellIsDealingDamage(bool shipped)
+    {
+        using var game = Table(4);
+        var aegis = Put(game, game.Alice, "Aegis of Honor");
+        var activations = game.Record<AbilityActivatedEvent>();
+        await PlayAsync(game, shipped, "Plains");
+        Assert.DoesNotContain(activations, e => ReferenceEquals(e.Ability.Source, aegis));
     }
 
     private static async Task PlayAsync(TestGame game, bool shipped, params string[] lands)

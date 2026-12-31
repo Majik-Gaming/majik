@@ -6,7 +6,11 @@ namespace Majik.Core.CardText.Families;
 internal sealed class DestroyThatCreatureRow : TriggerInstructionRow
 {
     internal const string Words = "destroy that creature";
-    private const string DestroyIt = "destroy it";
+
+    private const string It = "destroy it";
+    private const string NoRegeneration = ". It can't be regenerated";
+
+    private const string ItWithoutRegeneration = It + NoRegeneration;
 
     internal override string Id => "destroy-that-creature";
 
@@ -14,29 +18,28 @@ internal sealed class DestroyThatCreatureRow : TriggerInstructionRow
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.Destroy
     {
-        Who: Affected.TriggeringPermanent { PrintedReference: "that creature" or "it" },
+        Who: Affected.TriggeringPermanent { PrintedReference: "that creature" },
         CantBeRegenerated: false,
         OnlyWithManaValue: null,
-    };
+    } or EffectDef.Destroy { Who: Affected.TriggeringPermanent { PrintedReference: "it" }, OnlyWithManaValue: null };
 
-    internal override TriggerOffer Needs(EffectDef effect) =>
-        effect is EffectDef.Destroy { Who: Affected.TriggeringPermanent { PrintedReference: "it" } }
-            ? TriggerOffer.Object : TriggerOffer.CombatDealer;
+    internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.Destroy
+        { Who: Affected.TriggeringPermanent { PrintedReference: "it" } }
+        ? TriggerOffer.Object : TriggerOffer.CombatDealer;
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         effect is not EffectDef.Destroy { Who: Affected.TriggeringPermanent { PrintedReference: "it" } }
-        || trigger is TriggerDef.BecomesTapped { Attached: not null };
+        || trigger is TriggerDef.WatchedDamage { NamedPermanent: not null } or TriggerDef.BecomesTapped { Attached: not null };
 
     internal override bool Joins(EffectDef effect) => true;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
-        phrase.Referent == Referent.TriggeringPermanent ? phrase.Text switch
-        {
-            Words => new EffectDef.Destroy(new Affected.TriggeringPermanent("that creature")),
-            DestroyIt => new EffectDef.Destroy(new Affected.TriggeringPermanent("it")),
-            _ => null,
-        } : null;
+        phrase is { Text: Words, Referent: Referent.TriggeringPermanent }
+            ? new EffectDef.Destroy(new Affected.TriggeringPermanent("that creature"))
+            : phrase is { Referent: Referent.TriggeringPermanent, Text: It or ItWithoutRegeneration }
+                ? new EffectDef.Destroy(new Affected.TriggeringPermanent("it")) { CantBeRegenerated = phrase.Text != It } : null;
 
-    internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        effect is EffectDef.Destroy { Who: Affected.TriggeringPermanent { PrintedReference: "it" } } ? DestroyIt : Words;
+    internal override string? Render(EffectDef effect, IRenderer renderer) => effect is EffectDef.Destroy
+        { Who: Affected.TriggeringPermanent { PrintedReference: "it" } } destroy
+        ? It + (destroy.CantBeRegenerated ? NoRegeneration : "") : Words;
 }

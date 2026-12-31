@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rushing River	hash	835927fe63515daa	
+Rushing River	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Rushing River	1	family:kicker-keyword(Kicker—Sacrifice a land.)	Kicker—Sacrifice a land.
+Rushing River	2	family:spell-instruction(kicked;return target nonland permanent to its owner's hand. If this spell was kicked%2C return another target nonland permanent to its owner's hand)	Return target nonland permanent to its owner's hand. If this spell was kicked, return another target nonland permanent to its owner's hand.

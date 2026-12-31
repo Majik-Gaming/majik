@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reflect Damage	hash	6e6ab50d6d206086	
+Reflect Damage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Instant
+Reflect Damage	1	family:spell-instruction(redirect-damage;the next time a source of your choice would deal damage this turn%2C that damage is dealt to that source's controller instead)	The next time a source of your choice would deal damage this turn, that damage is dealt to that source's controller instead.

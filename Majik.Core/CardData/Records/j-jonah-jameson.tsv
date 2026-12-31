@@ -1,0 +1,5 @@
+card	line	proved by	text
+J. Jonah Jameson	hash	9383714b96800556	
+J. Jonah Jameson	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Human Citizen 2/2
+J. Jonah Jameson	1	family:triggered(watched-event;When ~ enters^ suspect up to one target creature.)	When J. Jonah Jameson enters, suspect up to one target creature.
+J. Jonah Jameson	2	family:triggered(watched-event;Whenever a creature you control with menace attacks^ create a Treasure token.)	Whenever a creature you control with menace attacks, create a Treasure token.

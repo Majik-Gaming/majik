@@ -154,9 +154,16 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         return filter;
     }
 
+    // CR 108.3, 903.3. Ownership and commander designation are independent of control and copiable values.
+    internal const string OwnedCommanderWords = "Commander creatures you own";
+    private static readonly ObjectFilter OwnedCommanderCreatures = Creature & new ObjectFilter.IsCommander() & ObjectFilter.OwnedByYou;
+
+    internal static bool IsOwnedCommanderGroup(ObjectFilter filter) => filter == OwnedCommanderCreatures;
+
     /// <summary>CR 611.3a. A declaration keeps the group as a live selector. Bare plurals need no "all" here.</summary>
     internal static ZoneSelector? ReadDeclarationGroup(string text, bool modifiers = false)
     {
+        if (text == OwnedCommanderWords) return (ZoneSelector)Selector.Permanents(OwnedCommanderCreatures);
         var words = text.Split(' ');
         if (!IsTypeWord(words[0].TrimEnd(','))) words[0] = SliceInfo.Lower(words[0]);
         var phrase = new Phrase(text, null);
@@ -177,6 +184,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
 
     internal static string? PrintDeclarationGroup(ObjectFilter filter, bool modifiers = false)
     {
+        if (filter == OwnedCommanderCreatures) return OwnedCommanderWords;
         try
         {
             return filter is ObjectFilter.Or { A: ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.HasColor },

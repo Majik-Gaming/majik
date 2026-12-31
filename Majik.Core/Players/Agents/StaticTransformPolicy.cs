@@ -34,7 +34,8 @@ internal sealed class StaticTransformPolicy(Permanent source, Player you, Contin
         var board = capture.Board;
         if (!current.TryGet(bearer.Ref, out var actual)) return false;
         var index = board.IndexOf(source.Ref);
-        var present = board.Find(source.Ref);
+        // An Aura still in the graveyard is on the board too, with none of its bonuses: judge it as it will be.
+        var present = board.Find(source.Ref) is { IsPresentOnBattlefield: true } onBattlefield ? onBattlefield : null;
         var projected = (present ?? new BoardObject(source.Ref, (source.Owner ?? you).Ref, ZoneType.Battlefield,
             printed.ToCharacteristics() with { Controller = you.Ref }, TimestampAuthority.ProspectiveEntry)) with
         {

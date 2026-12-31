@@ -135,7 +135,6 @@ CuratorOfMysteriesFactory
 CuriousCadaverFactory
 CursecatcherFactory
 DalkovanEncampmentFactory
-DarkConfidantFactory
 DarkslickShoresFactory
 DarksteelForgeFactory
 DarksteelReactorFactory
@@ -401,7 +400,6 @@ MuckDrubbFactory
 MurasaSproutlingFactory
 MurmuringMysticFactory
 MutableExplorerFactory
-MuxusGoblinGrandeeFactory
 MyrBattlesphereFactory
 MysticSanctuaryFactory
 NaduWingedWisdomFactory

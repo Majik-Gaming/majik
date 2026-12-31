@@ -1,0 +1,5 @@
+card	line	proved by	text
+Haliya, Ascendant Cadet	hash	9eb09e695c430b54	
+Haliya, Ascendant Cadet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W}{W} Legendary Creature — Human Soldier 3/3
+Haliya, Ascendant Cadet	1	family:put-counters-on-target(enters-or-attacks;+1/+1;1;target creature you control)	Whenever Haliya enters or attacks, put a +1/+1 counter on target creature you control.
+Haliya, Ascendant Cadet	2	family:triggered(watched-event;Whenever one or more creatures you control with +1/+1 counters on them deal combat damage to a player^ draw a card.)	Whenever one or more creatures you control with +1/+1 counters on them deal combat damage to a player, draw a card.

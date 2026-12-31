@@ -1,0 +1,5 @@
+card	line	proved by	text
+Locutus of Borg	hash	d32c11a4f7e15232	
+Locutus of Borg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U}{B} Legendary Artifact Creature — Borg 3/3
+Locutus of Borg	1	family:combat-keyword(lifelink)	Lifelink
+Locutus of Borg	2	family:static-grant(Artifact creatures you control;;;Whenever this creature deals combat damage to a player%2C create a 1/1 colorless Borg artifact creature token.)	Artifact creatures you control have "Whenever this creature deals combat damage to a player, create a 1/1 colorless Borg artifact creature token."

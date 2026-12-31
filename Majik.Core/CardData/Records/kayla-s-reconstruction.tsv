@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kayla's Reconstruction	hash	0a33d900dc175f57	
+Kayla's Reconstruction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{W}{W}{W} Sorcery
+Kayla's Reconstruction	1	family:spell-instruction(look-assignments;look at the top seven cards of your library. Put up to X artifact and/or creature cards with mana value 3 or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order)	Look at the top seven cards of your library. Put up to X artifact and/or creature cards with mana value 3 or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.

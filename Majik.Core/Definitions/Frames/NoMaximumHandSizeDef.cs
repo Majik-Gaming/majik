@@ -8,6 +8,8 @@ namespace Majik.Core.Definitions;
 /// that lost all its abilities (CR 613.1f) gives nothing. <see cref="MaximumHandSize.For"/> is the one reader.</summary>
 public sealed record NoMaximumHandSizeDef : FrameDef
 {
+    internal NoMaximumHandSizeAbility Bind(Permanent bearer) => new(bearer);
+
     internal override void Materialize(FrameBuildContext context) =>
-        context.Add(new NoMaximumHandSizeAbility((Permanent)context.Card));
+        context.Add(Bind((Permanent)context.Card));
 }

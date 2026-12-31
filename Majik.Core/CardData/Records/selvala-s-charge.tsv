@@ -1,0 +1,4 @@
+card	line	proved by	text
+Selvala's Charge	hash	f93e7953204d0035	
+Selvala's Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Sorcery
+Selvala's Charge	1	family:spell-instruction(parley;parley — Each player reveals the top card of their library. For each nonland card revealed this way%2C you create a 3/3 green Elephant creature token. Then each player draws a card)	Parley — Each player reveals the top card of their library. For each nonland card revealed this way, you create a 3/3 green Elephant creature token. Then each player draws a card.

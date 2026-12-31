@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RepeatOffender", "name": "Repeat Offender",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Assassin"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{B}"}],
+      "effect": {"$type": "KeywordAction", "action": "SuspectOrCounter",
+        "subject": {"$type": "ThisObject", "printedReference": "this creature"},
+        "amount": 1
+      }
+    }]
+  }]}
+}

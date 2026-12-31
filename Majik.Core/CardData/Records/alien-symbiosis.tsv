@@ -1,0 +1,6 @@
+card	line	proved by	text
+Alien Symbiosis	hash	fc3bdddb93a301f0	
+Alien Symbiosis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Alien Symbiosis	1	family:enchant-creature(creature)	Enchant creature
+Alien Symbiosis	2	family:attached-layer-transformation(Enchanted creature gets +1/+1%2C has menace%2C and is a Symbiote in addition to its other types.)	Enchanted creature gets +1/+1, has menace, and is a Symbiote in addition to its other types.
+Alien Symbiosis	3	family:priced-graveyard-cast(You may cast this card from your graveyard by discarding a card in addition to paying its other costs.)	You may cast this card from your graveyard by discarding a card in addition to paying its other costs.

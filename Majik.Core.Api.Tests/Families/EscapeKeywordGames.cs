@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -46,7 +47,7 @@ public sealed class EscapeKeywordGames
         var printed = PrintedCastCostParser.Escape(row.OracleText!.Split('\n')
             .Single(line => line.StartsWith("Escape—", StringComparison.Ordinal)));
         var (cost, others) = (printed!.ManaCost, printed.ExileCount);
-        game.Place(you, "Island", ZoneType.Library);
+        for (var i = 0; i < 3; i++) game.Place(you, "Island", ZoneType.Library);
         game.Place(foe, "Grizzly Bears", ZoneType.Graveyard);
         var card = (Card)game.Place(you, name, ZoneType.Graveyard);
         // An Aura needs something to enchant to be cast at all (CR 601.2c, 303.4a).
@@ -60,6 +61,8 @@ public sealed class EscapeKeywordGames
         KeywordLines.Offer(game, you).CastOptions.Should().Contain(o => o.CardInstanceId == card.InstanceId);
 
         var script = game.Script(you);
+        if (card.Definition?.Faces[0].Abilities.Any(frame => frame is EscapedEntryCountersDef { OrKind: not null }) == true)
+            script.QueueYesNo(false);
         async Task Escape()
         {
             game.SetAgent(you, new OthersTargetsAgent(script, you));

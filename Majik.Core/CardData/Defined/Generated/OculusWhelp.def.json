@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "OculusWhelp", "name": "Oculus Whelp",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Phyrexian", "Dragon"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne",
+          "matching": "IsTransformed"
+        }},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "TriggeredAbilityDef",
+          "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+          "effect": {"$type": "Draw", "count": 1}
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flaming Fist	hash	edc8e0b0e001f03f	
+Flaming Fist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Enchantment — Background
+Flaming Fist	1	family:static-grant(Commander creatures you own;;;Whenever this creature attacks%2C it gains double strike until end of turn.)	Commander creatures you own have "Whenever this creature attacks, it gains double strike until end of turn."

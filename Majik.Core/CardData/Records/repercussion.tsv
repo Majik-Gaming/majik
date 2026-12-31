@@ -1,0 +1,4 @@
+card	line	proved by	text
+Repercussion	hash	a77080564ea3954f	
+Repercussion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Enchantment
+Repercussion	1	WatchedDamageCardsInAGameTests.ACreatureHasOneReceiptOfTheDamageActuallyDealt, family:triggered(watched-event;Whenever a creature is dealt damage^ ~ deals that much damage to that creature's controller.)	Whenever a creature is dealt damage, this enchantment deals that much damage to that creature's controller.

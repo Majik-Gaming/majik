@@ -26,7 +26,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 internal static partial class TargetedDamageActivationGame
 {
-    [GeneratedRegex(@"^(?<costs>[^:]+): (?<source>[^:]+?) deals (?:(?<amount>\d+|X) damage|damage equal to (?<object>its power|its toughness|the sacrificed creature\x27s power|the sacrificed artifact\x27s mana value)) to (?<words>[^.]+)\.(?<timing> Activate only [^.]+\.)?$")]
+    [GeneratedRegex(@"^(?<costs>[^:]+): (?<source>[^:]+?) deals (?:(?<amount>\d+|X) damage|damage equal to (?<object>its power|its toughness|the sacrificed creature\x27s power|the sacrificed artifact\x27s mana value)) to (?<words>[^.]+)\.(?<timing>(?: Activate only [^.]+|" + SharedActivationTiming.Rider + @"[^.]*)\.)?$")]
     private static partial Regex Line();
 
     /// <summary>A battle of the board (CR 310), named by "any target" only.</summary>
@@ -119,6 +119,11 @@ internal static partial class TargetedDamageActivationGame
     internal static async Task PlayLine(TestGame game, Player you, Permanent source, string line, Twist twist = Twist.None)
     {
         var printed = Printed.Of(line);
+        if (line.Contains(SharedActivationTiming.Rider, StringComparison.Ordinal))
+        {
+            var (observed, expected) = SharedActivationTiming.Observe(game, you, Ability(source, line), line);
+            observed.Should().Be(expected, line);
+        }
         // The stock permanents also fire an optional source untap. Its own line game plays that choice.
         game.Services.Triggers.AddAbilitySuppression(new object(), ability => ability is TriggeredAbility
             { Source: var bearer, Program: TriggerProgram.FrameProgram { Frame: { Optional: true, Effect: EffectDef.Untap { Who: Affected.ThisObject } } } }
@@ -315,7 +320,7 @@ internal static partial class TargetedDamageActivationGame
             using var game = Table.New(variant, TargetedRemovalSpellGame.Deck);
             var table = Table.Of(game);
             ControlStateEventGame.SustainForOtherLines(game, name);
-            var source = variant == Variant.Copy ? Copy(table, name) : table.Put(name);
+            var source = variant == Variant.Copy ? Copy(game, table, name) : CreatureAuraEnchantGame.PlaceSource(game, table, name);
             await PlayLine(game, table.You, source, line, twist);
         }
     }
@@ -323,9 +328,11 @@ internal static partial class TargetedDamageActivationGame
     internal static IEnumerable<string> Lines(string name) =>
         FamilyRegistry.LineFamily(TargetedDamageActivationFamily.FamilyName).LinesOf(name).Select(l => l.Text).Distinct();
 
-    private static Permanent Copy(Table table, string name)
+    private static Permanent Copy(TestGame game, Table table, string name)
     {
-        var copy = table.TakeNow(table.Stage(name));
+        var staged = table.Stage(name);
+        if (staged.HasSubtype(CardSubtype.Aura)) game.Place(table.You, "Grizzly Bears");
+        var copy = table.TakeNow(staged);
         copy.ClearSummoningSickness();
         if (copy.IsTapped) copy.Untap();
         return copy;

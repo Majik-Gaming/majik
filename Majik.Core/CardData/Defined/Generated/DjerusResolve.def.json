@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "DjerusResolve", "name": "Djeru's Resolve",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "PreventAllDamageThisTurn",
+            "damage": {"from": {"kind": "Any"}, "to": {"kind": "Target"}},
+            "wording": {"order": "PassiveTurnLast", "to": "It"}
+          },
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

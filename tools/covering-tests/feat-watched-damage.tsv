@@ -1,0 +1,7 @@
+Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Tests	class	Effects.WatchedDamageTests	-	CR 120.4, 120.9: damage packets, source identity and allocation baselines
+Majik.Core/Definitions/Frames/TriggerDef.WatchedDamage.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	CR 603.2, 603.3: a watched firing keeps its amount and named object across a fork
+Majik.Core/CardText/Families/TriggeredRows/WatchedDamageRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	CR 603.2c: the watched event composes with typed trigger instructions
+Majik.Core/CardText/Families/Triggers/WatchedDamageTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.WatchedDamageCardsInAGameTests	-	CR 120.4, 603.2c: play the printed damage watchers at several seat counts
+Majik.Core/Targeting/Selector.cs	Majik.Core.Api.Tests	class	Families.WatchedDamageCardsInAGameTests	-	CR 115.4, 608.2b: the excluded damage target type is checked again on resolution
+Majik.Core/Players/Agents/WatchedDamageTargets.cs	Majik.Core.Api.Tests	class	Families.WatchedDamageCardsInAGameTests	-	CR 119.9, 303.4: both bots cast attached triggers on eligible hosts
+Majik.Core/Players/Agents/WatchedDamageValue.cs	Majik.Core.Api.Tests	class	Families.WatchedDamageCardsInAGameTests	-	CR 120.4b: only damage that gets through is forecast to destroy a creature

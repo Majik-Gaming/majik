@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aura Flux	hash	d733ebb730fa42d6	
+Aura Flux	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Aura Flux	1	family:static-grant(Other enchantments;;;At the beginning of your upkeep%2C sacrifice this enchantment unless you pay {2}.)	Other enchantments have "At the beginning of your upkeep, sacrifice this enchantment unless you pay {2}."

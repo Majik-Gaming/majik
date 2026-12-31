@@ -1,0 +1,5 @@
+card	line	proved by	text
+Call the Skybreaker	hash	796b151edc03b082	
+Call the Skybreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U/R}{U/R} Sorcery
+Call the Skybreaker	1	family:fixed-creature-token-spell(Create a 5/5 blue and red Elemental creature token with flying.)	Create a 5/5 blue and red Elemental creature token with flying.
+Call the Skybreaker	2	family:priced-graveyard-cast(Retrace)	Retrace

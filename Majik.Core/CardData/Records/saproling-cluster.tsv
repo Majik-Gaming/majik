@@ -1,0 +1,4 @@
+card	line	proved by	text
+Saproling Cluster	hash	e8e2d65228c210a7	
+Saproling Cluster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Saproling Cluster	1	family:simple-activation(creature-token;{1}%2C Discard a card: Create a 1/1 green Saproling creature token. Any player may activate this ability.)	{1}, Discard a card: Create a 1/1 green Saproling creature token. Any player may activate this ability.

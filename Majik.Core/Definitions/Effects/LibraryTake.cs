@@ -32,6 +32,8 @@ public sealed record LibraryTakeProbe(Player Controller, ICard Source, int X, Ga
 
     internal int ExpectedHandExiles { get; init; }
 
+    internal int? RevealedManaValue { get; init; }
+
     // Every slot names the same players: an instruction here reads only players from a slot.
     private const int Slots = 4;
 

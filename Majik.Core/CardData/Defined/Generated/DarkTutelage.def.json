@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "DarkTutelage", "name": "Dark Tutelage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "RevealTopAndPlace", "who": "You", "what": "Any", "matched": "Hand",
+        "then": {"$type": "LoseLife", "who": "You", "amount": "RevealedTopMaxManaValue"}
+      }
+    }]
+  }]}
+}

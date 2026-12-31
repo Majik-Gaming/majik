@@ -54,7 +54,7 @@ public abstract record PriorityAction
         internal string? PermissionOfferId { get; init; }
     }
 
-    /// <summary>Activate an ability of a permanent the player controls.</summary>
+    /// <summary>Activate an ability the player has permission to use.</summary>
     public sealed record ActivateAbility(IActivatedAbility Ability, IReadOnlyList<object> Targets, bool HoldPriority = false) : PriorityAction;
 
     /// <summary>

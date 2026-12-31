@@ -1,0 +1,6 @@
+card	line	proved by	text
+Incriminating Impetus	hash	c9d663031594d63f	
+Incriminating Impetus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B/R} Enchantment — Aura
+Incriminating Impetus	1	family:enchant-creature(creature)	Enchant creature
+Incriminating Impetus	2	family:triggered(watched-event;When ~ enters^ suspect enchanted creature.)	When this Aura enters, suspect enchanted creature.
+Incriminating Impetus	3	family:static-goad(Enchanted creature;+2/+2)	Enchanted creature gets +2/+2 and is goaded.

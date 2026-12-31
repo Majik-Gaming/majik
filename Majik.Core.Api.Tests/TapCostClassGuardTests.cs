@@ -126,7 +126,7 @@ public sealed class TapCostClassGuardTests
     /// and one on which it is one permanent short. Null where the source pays the
     /// whole cost itself, so no board is short.</summary>
     private sealed record TapCard(string Name, string[] Payable, string[]? Short, ZoneType Zone = ZoneType.Battlefield,
-        bool CreatureDied = false, string? PrintedLine = null, bool ArtifactTarget = false);
+        bool CreatureDied = false, string? PrintedLine = null, bool ArtifactTarget = false, bool SpellTarget = false);
 
     // CR 602.2b, 601.2h. Read the tap/untap lines independently of the built costs. A matching
     // source can pay once, unless "another" excludes it or the tap symbol already uses it.
@@ -136,7 +136,7 @@ public sealed class TapCostClassGuardTests
         foreach (var line in (card.OracleText ?? "").Split('\n'))
         {
             var match = Regex.Match(line,
-                @"^(?:\{(?<mana>\d+)\}, )?(?<self>\{T\}, )?Tap (?<amount>an|another|two|three|four|five) untapped (?<kind>artifact|white creature|creature|Human|Octopus|Soldier|Spirit|Wizard)s? you control: (?:Tap|Untap|Destroy|Exile) target (?<target>[^.]+)");
+                @"^(?:\{(?<mana>\d+)\}, )?(?<self>\{T\}, )?Tap (?<amount>an|another|two|three|four|five) untapped (?<kind>artifact|white creature|creature|Cleric|Human|Octopus|Soldier|Spirit|Wizard)s? you control: (?:(?:Tap|Untap|Destroy|Exile) target (?<target>[^.]+)|Prevent all damage target (?<dealer>creature|spell) would deal this turn\.)");
             if (!match.Success) continue;
             var amount = match.Groups["amount"].Value;
             var kind = match.Groups["kind"].Value;
@@ -147,7 +147,9 @@ public sealed class TapCostClassGuardTests
             var mana = match.Groups["mana"].Success ? int.Parse(match.Groups["mana"].Value) : 0;
             string[] Board(int count) => [.. Enumerable.Repeat(payer, count), .. Enumerable.Repeat("Wastes", mana)];
             yield return new(card.Name, Board(needed), needed == 0 ? null : Board(needed - 1),
-                ArtifactTarget: match.Groups["target"].Value == "artifact or enchantment");
+                PrintedLine: match.Groups["dealer"].Success ? TapLineText(line) : null,
+                ArtifactTarget: match.Groups["target"].Value == "artifact or enchantment",
+                SpellTarget: match.Groups["dealer"].Value == "spell");
         }
     }
 
@@ -302,7 +304,7 @@ public sealed class TapCostClassGuardTests
         {
             foreach (var (board, expected) in Boards(card))
             {
-                var t = Table(card.Name, board, card.Zone, card.ArtifactTarget);
+                var t = Table(card.Name, board, card.Zone, card.ArtifactTarget, card.SpellTarget);
                 var source = (Permanent)t.In(t.Alice, card.Zone, card.Name);
                 if (source.HasSubtype(CardSubtype.Aura))
                     using (t.Facade.Game.EnterScope())
@@ -318,12 +320,27 @@ public sealed class TapCostClassGuardTests
                                     ZoneType.Battlefield, ZoneType.Graveyard);
                     });
                 bool? offered = null;
-                await t.RunAsync(InMain(t, p =>
+                GameCommand? Observe(PromptDto p)
                 {
                     offered = p.LegalActions!.ActivatableAbilities.Any(a =>
                         a.PermanentInstanceId == source.InstanceId && ids.Contains(a.AbilityId));
                     return null;
-                }));
+                }
+                if (card.SpellTarget)
+                {
+                    var spell = t.In(t.Alice, ZoneType.Hand, "Shock");
+                    var cast = false;
+                    await t.RunAsync(p =>
+                    {
+                        if (!t.AliceTurn || !t.IsMain || offered.HasValue) return null;
+                        if (t.StackCount > 0) return Observe(p);
+                        if (cast) return null;
+                        cast = true;
+                        return LiveTable.Cast(spell);
+                    });
+                    failures.AddRange(t.Problems);
+                }
+                else await t.RunAsync(InMain(t, Observe));
                 if (offered != expected)
                     failures.Add($"{card.Name}: offered={offered} with [{string.Join(", ", board)}]");
             }
@@ -400,7 +417,9 @@ public sealed class TapCostClassGuardTests
         if (card.Short is { } unpayable) yield return (unpayable, false);
     }
 
-    private static LiveTable Table(string card, string[] board, ZoneType zone = ZoneType.Battlefield, bool artifactTarget = false) =>
+    private static LiveTable Table(string card, string[] board, ZoneType zone = ZoneType.Battlefield, bool artifactTarget = false,
+        bool spellTarget = false) =>
         LiveTable.Create(zone == ZoneType.Graveyard ? new Seat(Battlefield: board, Graveyard: [card])
+            : spellTarget ? new Seat(Hand: ["Shock"], Battlefield: [card, "Mountain", .. board])
             : new Seat(Battlefield: [card, .. board]), new Seat(Battlefield: artifactTarget ? ["Grizzly Bears", "Mind Stone"] : ["Grizzly Bears"]));
 }

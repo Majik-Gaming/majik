@@ -1,0 +1,5 @@
+Majik.Bot/Combat/BlockCombatEval.cs	Majik.Core.Api.Tests	class	Families.StandingDamageBotsInAGameTests	-	CR 510.1 and 614.9: forecast assigned combat damage at its new recipient
+Majik.Core/CardText/Families/DamageRedirectWords.cs	Majik.Core.Api.Tests	class	Families.DamageFInAGameTests	-	CR 614.9: whole damage spells and permanents move damage to the named recipient
+Majik.Core/CardText/Families/StaticDamageRedirectionFamily.cs	Majik.Core.Api.Tests	class	Families.StandingRedirectionLinesInAGameTests	-	CR 611.3b: standing effects follow the current controller and attached host
+Majik.Core/Definitions/Effects/RedirectDamage.cs	Majik.Core.Tests	class	Multiplayer.DamageRedirectionThreeSeatTests	-	CR 102.2: either opponent's combat damage can move to the third seat's creature
+Majik.Core/Effects/DamageRedirection.cs	Majik.Core.Api.Tests	class	Families.DamageFInAGameTests	-	CR 614.5 and 616.1: one choice and one next-time effect for simultaneous damage

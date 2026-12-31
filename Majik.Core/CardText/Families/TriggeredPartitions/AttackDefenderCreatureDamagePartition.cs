@@ -19,7 +19,8 @@ internal sealed class AttackDefenderCreatureDamagePartition : TriggeredLineParti
     internal override bool Owns(TriggeredAbilityDef frame) => frame.When is not TriggerDef.ObjectAttacks
         && frame.Targets is [var target]
         && target == TargetSpec.CreatureDefendingPlayerControls
-        && frame.Effect is not (EffectDef.Instructions or EffectDef.Exile { UntilSourceLeaves: not null });
+        && frame.Effect is not (EffectDef.Instructions or EffectDef.Exile { UntilSourceLeaves: not null }
+            or EffectDef.KeywordAction { Action: KeywordActionKind.Goad });
 
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {

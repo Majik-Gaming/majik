@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "KjeldoranRoyalGuard", "name": "Kjeldoran Royal Guard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "RedirectDamage",
+        "damage": {
+          "from": {
+            "kind": "Filtered",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "IsUnblockedNow"
+            ]}
+          },
+          "to": {"kind": "You"},
+          "kind": "Combat"
+        },
+        "destination": {"kind": "Self"},
+        "nextEvent": false,
+        "wording": {"order": "PassiveTurnLast"}
+      }
+    }]
+  }]}
+}

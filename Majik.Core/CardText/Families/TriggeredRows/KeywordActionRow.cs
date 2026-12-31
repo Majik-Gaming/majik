@@ -29,13 +29,14 @@ internal abstract class KeywordActionCase : ITriggeredPartition
     internal virtual string? Suffix => null;
     internal virtual string? NumberedSuffix => null;
     internal virtual string? CountedSuffix => null;
+    internal virtual IReadOnlyList<string> OtherReadEnds => [];
     internal virtual bool DrawsForController(EffectDef.KeywordAction effect) => false;
     internal virtual int CardsDrawn(EffectDef.KeywordAction effect, LibraryTakeProbe probe) => 0;
     internal abstract EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session);
     internal abstract bool Matches(EffectDef.KeywordAction effect);
     internal virtual bool TakesTarget(string description) => false;
     internal virtual bool TakesTarget(Affected.Target subject, TargetSpec target) =>
-        target is { Max: 1, Min: var min, Description: var description }
+        target is { Max: 1, Min: var min, EachOpponent: false, Description: var description }
         && min == (description.StartsWith("up to one ", StringComparison.Ordinal) ? 0 : 1) && TakesTarget(description);
     internal abstract string Render(EffectDef.KeywordAction effect, IRenderer renderer);
     internal abstract ValueTask Resolve(EffectDef.KeywordAction effect, EffectContext context);
@@ -89,7 +90,7 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
         [.. KeywordActionCase.All.Select(c => c.Prefix).OfType<string>().Distinct(StringComparer.Ordinal)])
     {
         AdditionalSuffixes = [.. KeywordActionCase.All.SelectMany(c => new[] { c.Suffix, c.CountedSuffix })
-            .OfType<string>().Distinct(StringComparer.Ordinal)],
+            .OfType<string>().Concat(KeywordActionCase.All.SelectMany(c => c.OtherReadEnds)).Distinct(StringComparer.Ordinal)],
         NumberedSuffixes = [.. KeywordActionCase.All.Select(c => c.NumberedSuffix).OfType<string>().Distinct(StringComparer.Ordinal)],
     };
 
@@ -142,8 +143,8 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.KeywordAction { Subject: Affected.Target subject } action
-            ? Several(targets, ZoneType.Battlefield) && targets[0] is
-                { CountIsX: false, MaximumQuantity: null, EachOpponent: false } target
+            ? (Several(targets, ZoneType.Battlefield) || targets is [{ Filter: DefendingPlayerPermanentSelector }])
+                && targets[0] is { CountIsX: false, MaximumQuantity: null, EachOpponent: false } target
                 && KeywordActionCase.Of(action.Action).TakesTarget(subject, target)
             : targets.Count == 0;
 
@@ -159,7 +160,8 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
         {
             if (!InstructionRows.Starts(phrase.Text, action.Prefix)
                 && !InstructionRows.Ends(phrase.Text, action.Suffix, action.NumberedSuffix)
-                && !InstructionRows.Ends(phrase.Text, action.CountedSuffix, null)) continue;
+                && !InstructionRows.Ends(phrase.Text, action.CountedSuffix, null)
+                && !HasAdditionalEnding(phrase.Text, action.OtherReadEnds)) continue;
             var trial = Grammar.Engine.Start(phrase.Card);
             if (start > 0) trial.UseTargets(session.Targets);
             if (action.Read(phrase, trial) is not { } read || !action.Matches(read)) continue;
@@ -170,6 +172,13 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
         if (targets is not null)
             for (var i = start; i < targets.Count; i++) session.DeclareTarget(targets[i]);
         return found;
+    }
+
+    private static bool HasAdditionalEnding(string text, IReadOnlyList<string> ends)
+    {
+        foreach (var end in ends)
+            if (text.EndsWith(end, StringComparison.Ordinal)) return true;
+        return false;
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) => effect is EffectDef.KeywordAction action

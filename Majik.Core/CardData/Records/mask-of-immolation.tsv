@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mask of Immolation	hash	58db6d8360ccba8e	
+Mask of Immolation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Equipment
+Mask of Immolation	1	family:triggered(watched-event;When ~ enters^ create a 1/1 red Elemental creature token^ then attach ~ to it.)	When this Equipment enters, create a 1/1 red Elemental creature token, then attach this Equipment to it.
+Mask of Immolation	2	family:static-grant(Equipped creature;;;Sacrifice this creature: It deals 1 damage to any target.)	Equipped creature has "Sacrifice this creature: It deals 1 damage to any target."
+Mask of Immolation	3	family:equip({2})	Equip {2}

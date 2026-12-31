@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nested Ghoul	hash	9c2a368b8f9629b8	
+Nested Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Phyrexian Zombie Warrior 4/2
+Nested Ghoul	1	WatchedDamageCardsInAGameTests.NestedGhoulMakesOneTokenPerLethalDamageSource, family:triggered(watched-event;Whenever a source deals damage to ~^ create a 2/2 black Phyrexian Zombie creature token.)	Whenever a source deals damage to this creature, create a 2/2 black Phyrexian Zombie creature token.

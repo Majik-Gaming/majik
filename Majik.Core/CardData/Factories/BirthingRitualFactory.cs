@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Resolution</b> body:
 ///   1. Peek the top seven of the controller's library — short library
 ///      is fine (CR 701.21 "top N" never throws; matches
-///      <see cref="CollectedCompanyFactory"/>'s peek shape).
+///      <c>Collected Company</c>'s peek shape).
 ///   2. Prompt the controller's agent (via
 ///      <see cref="IPlayerAgent.ChooseFromBattlefieldAsync"/> with
 ///      <see cref="BotIntent.CheatIntoPlay"/>) to optionally pick one of
@@ -62,12 +62,12 @@ namespace Majik.Core.CardData.Factories;
 ///      <see cref="ZoneService.MoveCard"/> when a service is registered
 ///      (so ETB triggers fire — CR 603.6a); raw zone fallback otherwise.
 ///      Same routing as <see cref="ChordOfCallingFactory"/> /
-///      <see cref="CollectedCompanyFactory"/>.
+///      <c>Collected Company</c>.
 ///   6. Bottom the remaining peeked cards (everything not put onto the
 ///      battlefield) in random order. Random order sourced from
 ///      <see cref="GameRandomRegistry.ForOrder"/> — deterministic when tests
 ///      seed it; same posture as
-///      <see cref="CollectedCompanyFactory"/>.
+///      <c>Collected Company</c>.
 ///
 /// ## Ordering of the two "may" clauses (CR 603.6)
 /// The printed text is "Then you may sacrifice a creature. If you do,
@@ -93,7 +93,7 @@ namespace Majik.Core.CardData.Factories;
 ///   per-card tuning.
 /// - <b>Reveal events</b>: the peek does not publish a per-card reveal
 ///   event. Same gap as the rest of the look-at-top-N family
-///   (<see cref="CollectedCompanyFactory"/> / <c>Ancient Stirrings</c>).
+///   (<c>Collected Company</c> / <c>Ancient Stirrings</c>).
 /// </summary>
 [CardName("Birthing Ritual")]
 public static class BirthingRitualFactory
@@ -189,7 +189,7 @@ public static class BirthingRitualFactory
     /// "may sacrifice" + "may put" decisions. When null, asks through the
     /// resolution's decisions (<c>ResolutionContext.Decisions</c>); when nobody
     /// answers either, declines both decisions (deterministic conservative
-    /// fallback — same posture as <see cref="CollectedCompanyFactory"/>
+    /// fallback — same posture as <c>Collected Company</c>
     /// for the agentless test path).</param>
     public static async ValueTask ResolveAsync(
         Player controller,
@@ -276,7 +276,7 @@ public static class BirthingRitualFactory
             else
             {
                 // Raw-zone fallback — same shape as
-                // CollectedCompanyFactory's agentless path. ETB triggers
+                // Collected Company's agentless path. ETB triggers
                 // won't fire because no event publishes.
                 library.RemoveCard(putPick);
                 controller.Zones.Battlefield.AddCard(putPick);
@@ -288,7 +288,7 @@ public static class BirthingRitualFactory
         // 6. Bottom the remaining peeked cards (everything not put onto
         //    the battlefield) in random order. Per-game RNG; tests seed
         //    it if they need a deterministic order. Same posture as
-        //    CollectedCompanyFactory's bottom-in-random step.
+        //    Collected Company's bottom-in-random step.
         var remainder = peeked.Where(c => !ReferenceEquals(c, putPick)).ToList();
         if (remainder.Count > 0)
         {

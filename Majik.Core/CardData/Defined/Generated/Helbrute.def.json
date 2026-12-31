@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Helbrute", "name": "Helbrute",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{R}", "types": ["Creature", "Artifact"], "subtypes": ["Astartes", "Dreadnought"],
+      "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "CastWayDef",
+        "costs": [{"$type": "ExileGraveyardCards", "count": 1, "type": "Creature", "other": true}],
+        "from": "Graveyard"
+      }
+    ]
+  }]}
+}

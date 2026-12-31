@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloodboil Sorcerer	hash	f6cfeef67b454b0b	
+Bloodboil Sorcerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Shaman Sorcerer 3/3
+Bloodboil Sorcerer	1	family:triggered(watched-event;When ~ enters^ you take the initiative.)	When this creature enters, you take the initiative.
+Bloodboil Sorcerer	2	family:simple-activation(keyword-action;Crown of Madness — {1}{R}%2C Sacrifice an artifact or creature: Goad target creature.)	Crown of Madness — {1}{R}, Sacrifice an artifact or creature: Goad target creature.

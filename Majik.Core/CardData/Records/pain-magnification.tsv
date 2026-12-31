@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pain Magnification	hash	03dc192d733ec2e2	
+Pain Magnification	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Enchantment
+Pain Magnification	1	family:triggered(watched-event;Whenever an opponent is dealt 3 or more damage by a single source^ that player discards a card.)	Whenever an opponent is dealt 3 or more damage by a single source, that player discards a card.

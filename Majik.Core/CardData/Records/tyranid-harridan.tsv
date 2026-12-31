@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tyranid Harridan	hash	6ede25478aec3460	
+Tyranid Harridan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{U} Creature — Tyranid 4/4
+Tyranid Harridan	1	family:printed-mana-ward(Flying%2C ward {4})	Flying, ward {4}
+Tyranid Harridan	2	family:triggered(watched-event;Shrieking Gargoyles — Whenever ~ or another Tyranid you control deals combat damage to a player^ create a 1/1 blue Tyranid Gargoyle creature token with flying.)	Shrieking Gargoyles — Whenever this creature or another Tyranid you control deals combat damage to a player, create a 1/1 blue Tyranid Gargoyle creature token with flying.

@@ -157,6 +157,7 @@ public static class SpellCopier
             Kicks = spell.Kicks,
             SquadPaid = spell.SquadPaid,
             GiftRecipient = spell.GiftRecipient,
+            WasCastForEscape = spell.WasCastForEscape,
             // CR 202.3b — a copy of a spell cast transformed has no mana cost: mana value 0,
             // while the spell itself counts its front face's.
             CopiedManaValueBasis = retained?.ManaValueBasis ?? ManaValueBasisOfCopy(spell),

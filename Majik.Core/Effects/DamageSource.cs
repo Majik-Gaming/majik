@@ -121,7 +121,7 @@ public sealed record DamageSourceInfo(
     {
         if (resolving is Spells.ISpell spell && ReferenceEquals(spell.Card, source)) return spell.Controller;
         if (departed is not null) return departed.Controller ?? (source as Card)?.Owner;
-        return (source as ICard)?.Controller ?? (source as ICard)?.Owner ?? source as Player;
+        return (source as ICard)?.Controller ?? (source as ICard)?.Owner ?? (source as Emblem)?.Controller ?? source as Player;
     }
 
     private static ObjectSnapshot? Departed(object? source, object? resolving) =>

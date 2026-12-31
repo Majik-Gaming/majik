@@ -108,6 +108,7 @@ public sealed record ActivatedAbilityDef : FrameDef
             ExilesGraveyardCards = ExilesFromGraveyards(effect),
             ActivatedFrom = ActivatedFrom,
             OnceEachTurn = Timing.OnceEachTurn,
+            AnyPlayerMayActivate = Timing.AnyPlayerMayActivate,
             Label = printedLine ?? FlavorWord,
             KeywordName = Boast ? Keywords.BoastAbility.Keyword : null,
         };
