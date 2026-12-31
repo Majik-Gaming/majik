@@ -30,6 +30,7 @@ public sealed class TopTakeGame
         await CheckMutants(new SimpleActivationProof(), new SimpleActivationFamily(), "Memorial to Unity");
         await CheckMutants(new InstructionSpellProof(), new InstructionSpellFamily(), "Peer Through Depths");
         await CheckMutants(new TriggeredLineProof(), new TriggeredLineFamily(), "Glint-Nest Crane");
+        await CheckMutants(new TriggeredLineProof(), new TriggeredLineFamily(), "Astor, Bearer of Blades");
 
         static async Task CheckMutants<T>(WholeLineProof<T> proof, T family, string name) where T : WholeLineFamily, new()
         {

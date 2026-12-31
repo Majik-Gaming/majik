@@ -92,7 +92,8 @@ internal sealed partial class TopTakeObserver
         if (count < 10) yield return Replace(match.Groups["count"], Spelled(count + 1));
         if (count > 2) yield return Replace(match.Groups["count"], Spelled(count - 1));
         var kind = match.Groups["kind"];
-        var otherKind = kind.Value is "artifact" or "legendary artifact" or "Equipment" or "Vehicle" or "colorless"
+        var otherKind = Kinds(match).All(word => word is "artifact" or "legendary artifact" or "colorless"
+            or "Equipment" or "Spacecraft" or "Vehicle")
             ? "instant" : "artifact";
         var article = line[(kind.Index - 3)..kind.Index] == "an " ? 3 : 2;
         yield return line[..(kind.Index - article)] + "an " + otherKind + line[(kind.Index + kind.Length)..];
@@ -140,6 +141,7 @@ internal sealed partial class TopTakeObserver
         var names = Witnesses(words).Take(count - 1).ToArray();
         Assert.NotEmpty(names);
         var miss = kinds.Contains("legendary Turtle") ? "Horned Turtle"
+            : kinds.Contains("historic") || kinds.Contains("Bat") ? "Grizzly Bears"
             : kinds.Any(kind => kind is "instant" or "sorcery" or "red" or "black") && !kinds.Contains("land") ? "Wastes"
             : "Opt";
         if (kinds.Contains("permanent") || kinds.Contains("blue")) miss = "Shock";
