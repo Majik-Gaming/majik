@@ -102,7 +102,7 @@ internal static class SurvivalBlocks
     private static OpponentThreat.Harm WatchedPoison(Player player, IReadOnlyList<Permanent> attackers,
         IReadOnlyList<BlockerDeclaration> blocks, IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted)
     {
-        if (!CombatHitValue.CanMatter(player)) return default;
+        if (!CombatHitBlockValue.CanPoison(player)) return default;
         var cost = CombatSearch.WatchedBlockCost(player, attackers, new BlockPlan(blocks), boosted: boosted);
         return new(0, cost.Poison);
     }
@@ -113,7 +113,7 @@ internal static class SurvivalBlocks
         var harm = new OpponentThreat.Harm();
         var through = new Dictionary<Permanent, int>();
         // Each first-strike or regular hit applies its own toxic counters (CR 702.164c).
-        var watched = CombatHitValue.CanMatter(player);
+        var watched = CombatHitBlockValue.CanPoison(player);
         BlockCombatEval.ProjectDamage(plan, attackers, recordThrough: (attacker, damage) =>
         {
             harm += OpponentThreat.HarmOf(attacker, damage);

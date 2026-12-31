@@ -1470,13 +1470,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .MinBy(CombatLoss);
 
     private static Dictionary<Permanent, CombatHitBlockValue.Cost> WatchedHits(GameContext ctx, List<Permanent> attackers) =>
-        attackers.ToDictionary(attacker => attacker, attacker => ctx.Combat?.DefenderOf(attacker) is Permanent
-            ? default : CombatHitBlockValue.Unblocked(ctx.Self, attacker));
+        CombatHitBlockValue.Unblocked(ctx.Self, attackers.FindAll(attacker => ctx.Combat?.DefenderOf(attacker) is not Permanent));
 
     private static List<Permanent> RankWatchedAttackers(List<Permanent> attackers,
         Dictionary<Permanent, CombatHitBlockValue.Cost> hits) => attackers
-            .OrderByDescending(attacker => hits[attacker].Poison)
-            .ThenByDescending(attacker => ThreatScore(attacker) + hits[attacker].Points)
+            .OrderByDescending(attacker => hits.GetValueOrDefault(attacker).Poison)
+            .ThenByDescending(attacker => ThreatScore(attacker) + hits.GetValueOrDefault(attacker).Points)
             .ThenByDescending(Cmc).ToList();
 
     // ----- combat-block helpers -----

@@ -22,19 +22,54 @@ internal static class CombatHitBlockValue
             if (CombatHitValue.MatchingFrame(trigger, attacker, defender) is not { } frame
                 || trigger.Source is not Permanent { Controller: { } controller } source) continue;
             var hits = frame.OnceEachTurn ? 1 : strikes;
-            var counters = frame.Effect.CountersPlaced();
-            if (counters is { Who: Definitions.Affected.TriggeringPlayer } && counters.Counter == CounterType.Poison)
+            if (PoisonOf(frame) is > 0 and var given)
             {
-                if (defender.Replacements?.Prohibits(new PlayerCounterAddIntent(defender, CounterType.Poison, counters.Count)
-                    { PutBy = controller, ByEffect = true }) != true) poison += counters.Count * hits;
+                if (defender.Replacements?.Prohibits(new PlayerCounterAddIntent(defender, CounterType.Poison, given)
+                    { PutBy = controller, ByEffect = true }) != true) poison += given * hits;
             }
             else points -= CombatHitValue.Value(frame, defender, controller, attacker, defender, source) * hits;
         }
         return new(points, poison);
     }
 
+    private static int PoisonOf(Definitions.TriggeredAbilityDef frame) =>
+        frame.Effect.CountersPlaced() is { Who: Definitions.Affected.TriggeringPlayer } counters
+            && counters.Counter == CounterType.Poison ? counters.Count : 0;
+
+    /// <summary>An ability in the game gives poison counters to the player who is hit. Without one, a forecast of lethal
+    /// poison needs no second projection of the combat.</summary>
+    internal static bool CanPoison(Player defender)
+    {
+        if (defender.Game?.Services.Triggers.CombatForecastTriggers is not { } triggers) return false;
+        for (var i = 0; i < triggers.Count; i++)
+            if (triggers[i].Definition is { } frame && CombatHitValue.Watches(frame) && PoisonOf(frame) > 0) return true;
+        return false;
+    }
+
     internal static Cost Unblocked(Player defender, Permanent attacker) =>
-        AttackRewardPolicy.CanDealCombatDamage(attacker, defender)
-            ? For(defender, attacker, attacker.CombatDamagePower(), CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1)
-            : default;
+        AttackRewardPolicy.CanDealCombatDamage(attacker, defender) ? Connecting(defender, attacker) : default;
+
+    private static Cost Connecting(Player defender, Permanent attacker) =>
+        For(defender, attacker, attacker.CombatDamagePower(), CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1);
+
+    /// <summary>What each attacker costs unblocked. The counters of infect and toxic arrive with the damage and add to those
+    /// of the abilities that watch it (CR 702.90b, 702.164c, 704.5c). A shield that is used up covers the earlier hits only
+    /// (CR 615.7).</summary>
+    internal static Dictionary<Permanent, Cost> Unblocked(Player defender, IReadOnlyList<Permanent> attackers)
+    {
+        var shielded = StandingDamageForecast.Preview(defender, static _ => false, includeFiniteShields: true);
+        var costs = new Dictionary<Permanent, Cost>();
+        foreach (var attacker in attackers)
+        {
+            var arrives = shielded is null ? AttackRewardPolicy.CanDealCombatDamage(attacker, defender)
+                : shielded(attacker, defender, attacker.CombatDamagePower(), attacker, null) > 0;
+            if (!arrives) continue;
+            var watched = Connecting(defender, attacker);
+            costs[attacker] = watched with
+            {
+                Poison = watched.Poison + OpponentThreat.HarmOf(attacker, OpponentThreat.AttackDamage(attacker)).Poison,
+            };
+        }
+        return costs;
+    }
 }

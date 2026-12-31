@@ -129,6 +129,7 @@ internal static class TableAttacks
         {
             // Finishing one opponent at the table leaves damage triggers to resolve (CR 510.3a).
             if (forecastsTriggers && DamageEventCombatRisk.KeepsAttackerHome(self, attacker, attack, blockers)) continue;
+            if (AttackRewardPolicy.OnOpenHit(attacker, defender) <= -SacrificeGain.Win / 2) continue;
             if (watched is not null)
             {
                 var value = watched.ForAttack(attacker, defender);

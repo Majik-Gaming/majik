@@ -18,7 +18,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class WatchedCombatHitsInAGameTests
+public sealed partial class WatchedCombatHitsInAGameTests
 {
     private const string EdricLine =
         "Whenever a creature deals combat damage to one of your opponents, its controller may draw a card.";

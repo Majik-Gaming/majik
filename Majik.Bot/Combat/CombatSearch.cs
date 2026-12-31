@@ -158,28 +158,32 @@ internal static class CombatSearch
             usedDeep = true;
         }
 
-        triggerReward = groupedHits is null ? 0 : groupedHits.Score(best.Attackers.Select(attack => attack.Attacker).ToArray());
-        if (openHitRewards is not null || watched is not null)
-            foreach (var attack in best.Attackers)
-                triggerReward += (openHitRewards?.GetValueOrDefault(attack.Attacker) ?? 0)
-                    + (watched?.ForAttack(attack.Attacker, opp).DefenderPressure ?? 0);
+        triggerReward = 0;
+        if (groupedHits is not null || openHitRewards is not null || watched is not null)
+        {
+            var sent = best.Attackers.Select(attack => attack.Attacker).ToArray();
+            triggerReward = (groupedHits?.Score(sent) ?? 0) + OpenHitReward(openHitRewards, sent, opp, oppBlockers)
+                + (watched is null ? 0 : sent.Sum(attacker => watched.ForAttack(attacker, opp).DefenderPressure));
+        }
         EmitDecision(self, opp, best, bestScore, scored, oppBlockers, usedDeep, sink);
         return (best, bestScore);
     }
 
-    internal static (int Points, int Poison) WatchedBlockCost(Player defender, IReadOnlyList<Permanent> attackers,
+    internal static (int Points, int Poison, int OwnPoison) WatchedBlockCost(Player defender, IReadOnlyList<Permanent> attackers,
         BlockPlan blocks, IReadOnlySet<Permanent>? lifeAttackers = null, StaticCombatPolicy.Projection? combat = null,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
     {
         var points = 0;
         var poison = 0;
+        var own = 0;
         BlockCombatEval.ProjectDamage(blocks, attackers, lifeAttackers, (attacker, damage) =>
         {
             var cost = CombatHitBlockValue.For(defender, attacker, damage);
             points += cost.Points;
             poison += cost.Poison;
+            own += OpponentThreat.HarmOf(attacker, damage).Poison;
         }, boosted: boosted, combat: combat, defendingPlayer: defender, includeFiniteShields: true);
-        return (points, poison);
+        return (points, poison, own);
     }
 
     private static List<Permanent> TopRewardingAttackers(List<Permanent> usable,
@@ -221,6 +225,7 @@ internal static class CombatSearch
                 if (loss > 0 && loss >= life) return double.MinValue;
                 var worth = score(attackers, blockers) + (grouped?.Score(attackers) ?? 0) + pressure - loss + instructionValue;
                 if (pressure > 0 && pressure >= defender.LifeTotal) worth += 100;
+                worth += OpenHitReward(openHits, attackers, defender, blockers);
                 var canAdvanceSpeed = speedHits is { Count: > 0 };
                 reserved?.Clear();
                 if (returns is not null && committed is not null)
@@ -233,13 +238,29 @@ internal static class CombatSearch
                         worth += Majik.Core.Players.Agents.BotPolicies.SpeedChoices.AdvanceValue;
                         canAdvanceSpeed = false;
                     }
-                    worth += openHits?.GetValueOrDefault(attacker) ?? 0;
                     if (returns?.TryGetValue(attacker, out var offers) == true)
                         worth += GraveyardReturnPolicy.ReserveBest(offers, ref reserved) * returnWeight;
                 }
                 return worth;
             };
         }
+    }
+
+    // CR 510.3a: a trigger that would lose the game never resolves when the damage beats the last opponent.
+    private static double OpenHitReward(Dictionary<Permanent, double>? openHits, IReadOnlyList<Permanent> attackers,
+        Player defender, IReadOnlyList<Permanent> blockers)
+    {
+        if (openHits is null) return 0;
+        var worth = 0d;
+        bool? wins = null;
+        foreach (var attacker in attackers)
+        {
+            var reward = openHits.GetValueOrDefault(attacker);
+            if (reward <= -SacrificeGain.Win / 2 && attacker.Controller is { } self
+                && (wins ??= DamageEventCombatRisk.WinsThroughBlocks(self, defender, attackers, blockers))) continue;
+            worth += reward;
+        }
+        return worth;
     }
 
     /// <summary>CR 506.5 — it can't attack alone.</summary>

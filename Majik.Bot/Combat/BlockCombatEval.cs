@@ -176,9 +176,10 @@ internal static class BlockCombatEval
         if (through >= defenderLife) return double.MinValue;
         var totalAttackPower = ((damageSteps || statics is not null) && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
             .Sum(a => a.CombatDamagePower());
-        var (hitPoints, poison) = defender is null ? default
+        var (hitPoints, poison, own) = defender is null ? default
             : CombatSearch.WatchedBlockCost(defender, allAttackers, plan, lifeAttackers, combat);
-        if (defender is not null && poison > 0 && defender.PoisonCounters + poison >= Player.LethalPoisonCounters)
+        // Toxic and infect give their counters with the same hits (CR 702.90b, 702.164c).
+        if (defender is not null && poison > 0 && defender.PoisonCounters + poison + own >= Player.LethalPoisonCounters)
             return double.MinValue;
         var threatScale = Math.Clamp((double)totalAttackPower / defenderLife, 0, 5);
         return weights.LifeDelta * (totalAttackPower - through) * threatScale

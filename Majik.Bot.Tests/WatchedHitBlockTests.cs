@@ -1,0 +1,31 @@
+using Majik.Bot.Combat;
+using Majik.Bot.Evaluation;
+using Majik.Core.Cards;
+using Majik.Core.Players.Agents;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Bot.Tests;
+
+/// <summary>What a block saves when an ability watches the hit (CR 510.2, 603.2, 704.5c).</summary>
+public sealed class WatchedHitBlockTests
+{
+    // Toxic 2 gives its counters with the damage, and the ability gives another (CR 702.164c).
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(6, false)]
+    [InlineData(7, true)]
+    public void ThePlanThatDiesToToxicAndTheAbilityTogetherIsNotPicked(int poison, bool blocks)
+    {
+        using var game = new TestGame();
+        var attacker = (Permanent)game.Place(game.Alice, "Necrogen Rotpriest");
+        var blocker = (Permanent)game.Place(game.Bob, "Birds of Paradise");
+        game.Bob.AddPoisonCounters(poison);
+        BlockPlan[] plans = [BlockPlan.None, new([new(blocker, attacker)])];
+        var weights = ArchetypeWeights.Default with { LifeDelta = 0 };
+
+        var best = BlockCombatEval.PickBest(plans, [attacker], game.Bob.LifeTotal, weights, defender: game.Bob);
+
+        Assert.Equal(blocks, best.Blockers.Count > 0);
+    }
+}

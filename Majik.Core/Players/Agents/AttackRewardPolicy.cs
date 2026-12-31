@@ -122,6 +122,8 @@ public static class AttackRewardPolicy
                 pressure += CombatHitDamagePolicy.Pressure(damageEffect, attacker, controller, defender, attacker.CombatDamagePower());
         }
 
+        // The defender chooses whether to block, so a blocker doesn't make a hit that loses the game safe (CR 509.1a).
+        if (watched <= -SacrificeGain.Win / 2 && CanDealCombatDamage(attacker, defender)) return watched;
         if ((counters == 0 && linkedReturn == 0 && pressure == 0 && watched == 0) || !CanHitPlayerUnblocked(attacker, defender)) return 0;
         damageWorth = pressure;
         return damageWorth + linkedReturn + watched
