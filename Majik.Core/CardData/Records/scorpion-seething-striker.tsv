@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scorpion, Seething Striker	hash	385bb7ed4239fffe	
+Scorpion, Seething Striker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Legendary Creature — Scorpion Human Villain 3/3
+Scorpion, Seething Striker	1	family:combat-keyword(deathtouch)	Deathtouch
+Scorpion, Seething Striker	2	family:triggered(watched-event;At the beginning of your end step^ if a creature died this turn^ target creature you control connives.)	At the beginning of your end step, if a creature died this turn, target creature you control connives.

@@ -131,7 +131,7 @@ public abstract partial record EffectDef
         public override int HandOfTargetAfter(int cards) =>
             Steps.Aggregate(cards, static (hand, step) => step.HandOfTargetAfter(hand));
 
-        internal override bool DealsDamageTo(Func<Affected, bool> includes) => Steps.Any(step => step.DealsDamageTo(includes));
+        internal override bool IncludesDamage(Func<DealDamage, bool> includes) => Steps.Any(step => step.IncludesDamage(includes));
 
         public override bool TakesLife() => Steps.Any(step => step.TakesLife());
 

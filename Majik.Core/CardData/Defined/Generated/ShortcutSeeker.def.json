@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ShortcutSeeker", "name": "Shortcut Seeker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Venture"}
+    }]
+  }]}
+}

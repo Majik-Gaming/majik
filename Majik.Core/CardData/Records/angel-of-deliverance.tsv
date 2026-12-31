@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angel of Deliverance	hash	64cad69ead49864c	
+Angel of Deliverance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W}{W} Creature — Angel 6/6
+Angel of Deliverance	1	family:combat-keyword(flying)	Flying
+Angel of Deliverance	2	family:triggered(watched-event;Delirium — Whenever ~ deals damage^ if there are four or more card types among cards in your graveyard^ exile target creature an opponent controls.)	Delirium — Whenever this creature deals damage, if there are four or more card types among cards in your graveyard, exile target creature an opponent controls.

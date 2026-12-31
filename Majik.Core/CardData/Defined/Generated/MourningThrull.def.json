@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MourningThrull", "name": "Mourning Thrull",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W/B}", "types": ["Creature"], "subtypes": ["Thrull"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageDealtSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"}}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "SunhomeEnforcer", "name": "Sunhome Enforcer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}", "types": ["Creature"], "subtypes": ["Giant", "Soldier"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageDealtSelf", "printedReference": "this creature", "combatOnly": true},
+        "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringEventAmount",
+          "kind": "CombatDamageDealt"
+        }}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

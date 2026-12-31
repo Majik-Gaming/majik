@@ -188,6 +188,10 @@ public sealed partial class CombatKeywordLinesInAGameTests
         internal static void AnswerOtherLines(TestGame game, Permanent subject)
         {
             OtherLines.SilenceOwnEvents(game);
+            if (subject.Definition?.Faces[0].Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
+                    frame.Effect is EffectDef.KeywordAction { Action: KeywordActionKind.Venture or KeywordActionKind.TakeInitiative }) == true)
+                DungeonGameBoard.Arrange(game);
+
             foreach (var seat in game.Players) game.Script(seat).OtherOptionalAnswer = () => false;
             foreach (var player in game.Players)
                 game.Script(player).OtherTargets = request =>

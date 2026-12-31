@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thorough Investigation	hash	7251446b9d209202	
+Thorough Investigation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Thorough Investigation	1	family:triggered(watched-event;Whenever you attack^ investigate.)	Whenever you attack, investigate.
+Thorough Investigation	2	family:triggered(watched-event;Whenever you sacrifice a Clue^ venture into the dungeon.)	Whenever you sacrifice a Clue, venture into the dungeon.

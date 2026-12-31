@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kjeldoran Gargoyle	hash	8e1db203cedfbaf6	
+Kjeldoran Gargoyle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Gargoyle 3/3
+Kjeldoran Gargoyle	1	family:combat-keyword(flying;first strike)	Flying, first strike
+Kjeldoran Gargoyle	2	family:triggered(watched-event;Whenever ~ deals damage^ you gain that much life.)	Whenever this creature deals damage, you gain that much life.

@@ -52,7 +52,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     internal static bool Matches(TriggeredAbilityDef frame) =>
         frame is { RequiredAnchor: null }
         && !KickedEntryTokenFamily.Owns(frame)
-        && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.FunctionsIn
+        && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.ZoneFor(frame.Effect)
         && (on.FunctionsIn != Zones.ZoneType.Graveyard || frame.When is not TriggerDef.ObjectLeaves
             || frame.If is ConditionDef.SourceInZone { Zone: Zones.ZoneType.Graveyard })
         && (frame.If is null || TriggerProduct.Asks(on, frame.When, frame.If))
@@ -76,12 +76,13 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         var words = optional ? effect[MayWords.Length..] : effect;
         var optionalGain = optional && words.StartsWith("gain ", StringComparison.Ordinal);
         var body = TriggerProduct.EffectWords(words, phrase.Card, trigger, condition);
+        var on = TriggerProduct.EventOf(trigger);
         var read = own ?? (optionalGain ? GainLifeEffectFamily.ReadFixed(words, session, optional: true) : null)
+            ?? on?.ReadSourceInstruction(words)
             ?? TriggerProduct.ReadOwnWords(body, session)
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(words, phrase.Card, body.Referent))
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(SliceInfo.Sentence(words), phrase.Card, body.Referent))
             ?? TriggerProduct.ReadExposed(body, session, trigger);
-        var on = TriggerProduct.EventOf(trigger);
         if (condition is ConditionDef.NoManaSpentOnTriggeringSpell && trigger is not TriggerDef.SpellCast) return null;
         // A syntax reader can recognize an instruction the event does not supply. Reject it before
         // constructing a frame, whose constructor checks the instruction's event operands.
@@ -95,7 +96,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             Word = word,
             If = condition,
             Optional = optional,
-            FunctionsIn = on?.FunctionsIn ?? Zones.ZoneType.Battlefield,
+            FunctionsIn = on?.ZoneFor(read) ?? Zones.ZoneType.Battlefield,
         };
         return Matches(frame) || MarkerCounterRow.AcceptsInstantOrSorcery(frame) ? (frame, targets) : null;
     }

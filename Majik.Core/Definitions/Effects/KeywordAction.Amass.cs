@@ -18,6 +18,8 @@ internal sealed class AmassKeywordCase : KeywordActionCase<KeywordActionKind.Ama
     internal override string Id => KeywordActionFamilies.Amass;
     internal override string Prefix => "amass ";
     internal override InstructionHost Hosts => InstructionHost.Spell | InstructionHost.Trigger;
+    // CR 608.2c, 701.47a. A triggered instruction can amass after another step.
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
 
     internal override EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session) =>
         KeywordActionEffects.TryReadAmass(phrase.Text, out var subtype, out var count)

@@ -617,6 +617,12 @@ public sealed class TriggeredMayInventoryTests
                 var result = await CounterThenCastInventoryGame.Play(name, bounceSource: false);
                 return (name, line, verdict: result.Asked ? "asks" : "not-asked", drive: Drive.Cast, problems: "");
             }
+            if (DungeonRulesInAGameTests.IsGraveyardCompletion(line))
+            {
+                using var game = new TestGame();
+                await DungeonRulesInAGameTests.PlayGraveyardReturn(game, game.Alice, name, accepts: true);
+                return (name, line, verdict: "asks", drive: Drive.Battlefield, problems: "");
+            }
             var card = repo.GetByName(name)!;
             var optionalObservation = await GainLifeInstructionGame.Asked(card, line)
                 ?? await EventCounterGames.Asked(card, line)

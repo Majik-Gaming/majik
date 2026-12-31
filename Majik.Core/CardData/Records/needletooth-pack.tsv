@@ -1,0 +1,4 @@
+card	line	proved by	text
+Needletooth Pack	hash	605c266368489dac	
+Needletooth Pack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Dinosaur 4/5
+Needletooth Pack	1	family:triggered(watched-event;Morbid — At the beginning of your end step^ if a creature died this turn^ put two +1/+1 counters on target creature you control.)	Morbid — At the beginning of your end step, if a creature died this turn, put two +1/+1 counters on target creature you control.

@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "AngelOfDeliverance", "name": "Angel of Deliverance",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageDealtSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}}
+        }],
+        "if": {"$type": "GraveyardCount",
+          "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 4
+        },
+        "word": "Delirium"
+      }
+    ]
+  }]}
+}

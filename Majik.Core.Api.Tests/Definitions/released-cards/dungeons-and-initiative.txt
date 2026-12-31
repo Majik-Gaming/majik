@@ -1,0 +1,36 @@
+# Cards that venture, take the initiative, or check what happened this turn.
+Aarakocra Sneak
+Avenging Hunter
+Bar the Gate
+Cackling Prowler
+Clattering Skeletons
+Cloister Gargoyle
+Delver's Torch
+Displacer Beast
+Dungeon Crawler
+Dungeon Descent
+Dungeon Map
+Fates' Reversal
+Feywild Caretaker
+Fifty Feet of Rope
+Find the Path
+Fly
+Gloom Stalker
+Goliath Paladin
+Midnight Pathlighter
+Nadaar, Selfless Paladin
+Passageway Seer
+Planar Ally
+Ranger's Hawk
+Secret Door
+Shortcut Seeker
+Stirring Bard
+Thorough Investigation
+Triumphant Adventurer
+Underdark Explorer
+Veteran Dungeoneer
+Wandering Troubadour
+Yuan-Ti Fang-Blade
+Yuan-Ti Malison
+Zalto, Fire Giant Duke
+Zombie Ogre

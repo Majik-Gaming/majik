@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kami of the Honored Dead	hash	9184c20b93f60ce5	
+Kami of the Honored Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W} Creature — Spirit 3/5
+Kami of the Honored Dead	1	family:combat-keyword(flying)	Flying
+Kami of the Honored Dead	2	family:triggered(watched-event;Whenever ~ is dealt damage^ you gain that much life.)	Whenever this creature is dealt damage, you gain that much life.
+Kami of the Honored Dead	3	family:soulshift(6)	Soulshift 6

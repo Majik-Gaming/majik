@@ -1,0 +1,6 @@
+card	line	proved by	text
+Delver's Torch	hash	a142e08b19fb8f1d	
+Delver's Torch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Equipment
+Delver's Torch	1	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Delver's Torch	2	family:triggered(watched-event;Whenever equipped creature attacks^ venture into the dungeon.)	Whenever equipped creature attacks, venture into the dungeon.
+Delver's Torch	3	family:equip({3})	Equip {3}

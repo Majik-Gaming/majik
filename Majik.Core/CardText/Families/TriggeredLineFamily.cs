@@ -202,7 +202,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
 
     internal static bool IsDamageReceivedDraw(TriggeredAbilityDef frame) => frame is
     {
-        When: TriggerDef.DamageReceivedSelf { PrintedReference: "this creature" },
+        When: TriggerDef.DamageReceivedSelf { PrintedReference: "this creature", CombatOnly: false },
         Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } },
         Optional: false, If: null, Word: null or "Enrage", Targets.Count: 0,
     };

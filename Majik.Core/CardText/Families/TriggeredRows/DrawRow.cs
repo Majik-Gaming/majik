@@ -29,6 +29,8 @@ internal sealed class DrawRow : TriggerInstructionRow
     {
         { Text: EventWords, EventAmount: TriggerAmountKind.CombatDamage } => new EffectDef.Draw(new QuantityDef.TriggeringCombatDamage()),
         { Text: EventWords, EventAmount: TriggerAmountKind.CastTargetCount } => new EffectDef.Draw(new QuantityDef.TriggeringCastTargetCount()),
+        { Text: EventWords, EventAmount: var kind } when QuantityDef.TriggeringEventAmount.IsDamage(kind) =>
+            new EffectDef.Draw(new QuantityDef.TriggeringEventAmount(kind)),
         _ => phrase.Text.StartsWith("you draw ", StringComparison.Ordinal)
             && session.Read<EffectDef.Draw>(NodeKind.Effect, phrase with { Text = phrase.Text[You.Length..] })
                 is { Count: QuantityDef.Fixed { Value: 1 or 2 or 3 } } draw ? draw with { NamesYou = true } : null,
@@ -38,5 +40,6 @@ internal sealed class DrawRow : TriggerInstructionRow
         : effect is EffectDef.Draw { NamesYou: true } draw ? renderer.Render(NodeKind.Effect, draw) : null;
 
     private static bool ReadsEventAmount(EffectDef effect) =>
-        effect is EffectDef.Draw { Count: QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringCastTargetCount };
+        effect is EffectDef.Draw { Count: QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringCastTargetCount
+            or QuantityDef.TriggeringEventAmount };
 }

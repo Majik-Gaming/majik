@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Combo interaction (Sanguine Bond)
 /// Exquisite Blood + Sanguine Bond is the canonical infinite drain combo.
-/// See <see cref="SanguineBondFactory"/> for full flow. Loop terminates via
+/// See Sanguine Bond for full flow. Loop terminates via
 /// SBAs once the opponent's life total hits 0 (CR 704.5a — player with 0
 /// life loses; subsequent <see cref="Player.LoseLife"/> calls throw on a
 /// lost player, which unwinds the trigger chain).

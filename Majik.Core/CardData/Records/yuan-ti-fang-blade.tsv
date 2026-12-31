@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yuan-Ti Fang-Blade	hash	5b73aa4e7f1b7fd1	
+Yuan-Ti Fang-Blade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Snake Rogue 2/2
+Yuan-Ti Fang-Blade	1	family:combat-keyword(deathtouch)	Deathtouch
+Yuan-Ti Fang-Blade	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ venture into the dungeon.)	Whenever this creature deals combat damage to a player, venture into the dungeon.

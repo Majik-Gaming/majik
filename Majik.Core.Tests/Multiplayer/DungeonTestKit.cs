@@ -135,7 +135,9 @@ internal static class DungeonTestKit
         table.Services.Decisions.Decided += entry =>
         {
             if (entry.Decision is ChooseOption { Context.Reason: DecisionReason.Venture } choice)
-                asked.Add([.. choice.Options]);
+                asked.Add(choice.Context.Prompt.StartsWith("Choose a dungeon", StringComparison.Ordinal)
+                    ? [.. choice.Options.Select(option => option.Split(" — ", 2, StringSplitOptions.None)[0])]
+                    : [.. choice.Options]);
         };
         return asked;
     }

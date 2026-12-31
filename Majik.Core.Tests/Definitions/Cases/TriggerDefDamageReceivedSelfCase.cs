@@ -6,5 +6,6 @@ internal sealed class TriggerDefDamageReceivedSelfCase : RecordCase<TriggerDef.D
 {
     protected override TriggerDef.DamageReceivedSelf Make() => new();
 
-    internal override IEnumerable<object> Different() => [new TriggerDef.DamageReceivedSelf("this creature")];
+    internal override IEnumerable<object> Different() =>
+        [new TriggerDef.DamageReceivedSelf("this creature"), new TriggerDef.DamageReceivedSelf(CombatOnly: true)];
 }

@@ -15,6 +15,9 @@ internal sealed class PopulateKeywordCase : KeywordActionCase<KeywordActionKind.
     internal override string Id => KeywordActionFamilies.Populate;
     internal override string Prefix => "populate";
     internal override InstructionHost Hosts => InstructionHost.Spell | InstructionHost.Activation | InstructionHost.Trigger;
+    // CR 608.2c, 701.36a: it may follow another instruction without adding a target.
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
+    internal override string JoinedPrefix => Prefix;
 
     internal override EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session) =>
         phrase.Text.Equals(Prefix, StringComparison.OrdinalIgnoreCase) ? new(new KeywordActionKind.Populate()) : null;

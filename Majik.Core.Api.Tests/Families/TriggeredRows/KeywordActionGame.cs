@@ -9,7 +9,8 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
     internal override string Id => "keyword-action";
     internal override IReadOnlyList<string> Words { get; } = [.. FixedKeywordGame.All.SelectMany(game => game.TriggerWords)];
 
-    internal override bool IsControllerOnlyInstruction(string words) => words == "proliferate"
+    internal override bool IsControllerOnlyInstruction(string words) =>
+        words is "proliferate" or "venture into the dungeon" or "you take the initiative"
         || FixedKeywordWords.Read(words)?.Game is BolsterKeywordGame or BlightKeywordGame;
 
     internal override string? ExcludedByEvent(TriggerEventGame at, string head, string words) =>

@@ -10,7 +10,7 @@ internal sealed class AttachedCombatDamageRow : TriggerEventRow
 
     // The graveyard target filter keeps the attachment as its source even after it leaves (CR 113.7a, 608.2b).
     internal static TriggerOffer AttachedOffers =>
-        TriggerOffer.Source | TriggerOffer.Player | TriggerOffer.CombatDamageAmount | TriggerOffer.NewToken;
+        TriggerOffer.Source | TriggerOffer.Player | TriggerOffer.CombatDamageAmount | TriggerOffer.NewToken | TriggerOffer.DamageDealer;
 
     internal override TriggerOffer Offers(TriggerDef trigger) => AttachedOffers;
 

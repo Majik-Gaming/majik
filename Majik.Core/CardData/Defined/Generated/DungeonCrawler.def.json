@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DungeonCrawler", "name": "Dungeon Crawler",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 1},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef", "when": "DungeonCompleted",
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+        "functionsIn": "Graveyard", "optional": true
+      }
+    ]
+  }]}
+}

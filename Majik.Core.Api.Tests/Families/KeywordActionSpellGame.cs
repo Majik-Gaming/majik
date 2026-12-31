@@ -29,14 +29,35 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
             action.Arrange(game, seat);
             if (target is not null) game.Place(seat, "Forest", ZoneType.Library);
         }
-        var events = game.Record<KeywordActionEvent>();
-        string Expected(Player seat) => $"{action.Game.Id}:{seat.Id}:{action.Count}";
-        return new(() => string.Join(",", events.Where(e => e.Action == action.Game.Id)
-                .Select(e => target is null || e.Subject == target.Ref ? $"{e.Action}:{e.Player.Id}:{e.Amount}" : "wrong subject").Order()),
-            string.Join(",", casters.Where(seat => target is null || seat == target.Controller).Select(Expected).Order()))
+        var seen = Observe(game, action, target);
+        return new(() => string.Join(",", seen().Order()),
+            string.Join(",", casters.Where(seat => target is null || seat == target.Controller)
+                .Select(seat => Expected(action, seat)).Order()))
         {
             Chosen = target is null ? [] : [target],
         };
+    }
+
+    private static string Expected(FixedKeywordWords action, Player seat) =>
+        $"{action.Game.Id}:{seat.Id}:{action.Count}";
+
+    private static Func<IEnumerable<string>> Observe(TestGame game, FixedKeywordWords action, Permanent? subject)
+    {
+        if (action.Game is VentureKeywordGame)
+        {
+            var moves = game.Record<VentureMarkerMovedEvent>();
+            var takes = game.Record<InitiativeTakenEvent>();
+            return () => moves.Select(move => $"{action.Game.Id}:{move.Player.Id}:1")
+                .Concat(takes.Select(take => $"unexpected initiative:{take.Taker.Id}"));
+        }
+        if (action.Game is InitiativeKeywordGame)
+        {
+            var takes = game.Record<InitiativeTakenEvent>();
+            return () => takes.Select(take => $"{action.Game.Id}:{take.Taker.Id}:1");
+        }
+        var events = game.Record<KeywordActionEvent>();
+        return () => events.Where(e => e.Action == action.Game.Id)
+            .Select(e => subject is null || e.Subject == subject.Ref ? $"{e.Action}:{e.Player.Id}:{e.Amount}" : "wrong subject");
     }
 
     // When the copy removes the shared target, only the copy resolves (CR 608.2b, 707.10c).
@@ -79,20 +100,19 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
         var card = game.Place(you, name, ZoneType.Hand);
-        var actions = game.Record<KeywordActionEvent>();
+        var words = PrintedLines.Of(row).Select(line => FixedKeywordWords.Read(line.Text.TrimEnd('.')))
+            .OfType<FixedKeywordWords>().Single();
+        words.Arrange(game, you);
+        var actions = Observe(game, words, subject: null);
         await Cast();
         await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);
         await game.ResolveAsync();
-        Assert.Empty(actions);
+        Assert.Empty(actions());
 
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(card, ZoneType.Graveyard, ZoneType.Hand, you);
         await Cast();
         await game.ResolveAsync();
-        var words = PrintedLines.Of(row).Select(line => FixedKeywordWords.Read(line.Text.TrimEnd('.')))
-            .OfType<FixedKeywordWords>().Single();
-        var resolved = Assert.Single(actions, e => e.Action == words.Game.Id);
-        Assert.Same(you, resolved.Player);
-        Assert.Equal(words.Count, resolved.Amount);
+        Assert.Equal(Expected(words, you), Assert.Single(actions()));
 
         async Task Cast()
         {

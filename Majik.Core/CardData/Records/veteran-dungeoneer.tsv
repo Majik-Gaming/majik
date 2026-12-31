@@ -1,0 +1,4 @@
+card	line	proved by	text
+Veteran Dungeoneer	hash	a7a5757d2d463d38	
+Veteran Dungeoneer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Warrior 3/4
+Veteran Dungeoneer	1	family:triggered(watched-event;When ~ enters^ venture into the dungeon.)	When this creature enters, venture into the dungeon.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Doubtless One	hash	9d85e19d52aa4fdb	
+Doubtless One	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Cleric Avatar */*
+Doubtless One	1	family:counted-size(each the number of Clerics on the battlefield)	Doubtless One's power and toughness are each equal to the number of Clerics on the battlefield.
+Doubtless One	2	family:triggered(watched-event;Whenever ~ deals damage^ you gain that much life.)	Whenever this creature deals damage, you gain that much life.
