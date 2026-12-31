@@ -26,9 +26,9 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;
 
-        internal override bool NamesTriggeringCast => Then.NamesTriggeringCast;
+        internal override IEnumerable<EffectDef> InnerEffects => [Then];
 
-        internal override bool ContainsModalChoice => Then.ContainsModalChoice;
+        internal override bool NamesTriggeringCast => Then.NamesTriggeringCast;
 
         internal override IEnumerable<LinkDef> Links => Then.Links;
 

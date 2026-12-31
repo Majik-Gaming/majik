@@ -183,6 +183,8 @@ public abstract partial record EffectDef
             return $"Seq.Of({string.Join(", ", sources)})";
         }
 
+        internal override IEnumerable<EffectDef> InnerEffects => Modes.Select(static mode => mode.Effect);
+
         internal override bool ContainsModalChoice => true;
 
         // Before the modes are chosen: some mode would change something (CR 700.2). One that can't say counts as yes.

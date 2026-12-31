@@ -12,6 +12,8 @@ public abstract partial record EffectDef
     /// (CR 603.4), no replacement effect (CR 614) and no choice made as the ability is announced.</summary>
     internal sealed record InsteadIf(ConditionDef If, EffectDef Usually, EffectDef Instead) : EffectDef
     {
+        internal override IEnumerable<EffectDef> InnerEffects => [Usually, Instead];
+
         internal override BotIntent Intent => Usually.Intent | Instead.Intent;
         internal override bool ExilesGraveyardTarget(int slot) =>
             Usually.ExilesGraveyardTarget(slot) || Instead.ExilesGraveyardTarget(slot);
@@ -33,8 +35,6 @@ public abstract partial record EffectDef
         internal override bool NamesTriggeringCast => Usually.NamesTriggeringCast || Instead.NamesTriggeringCast;
 
         internal override TriggerOffer EventAmountNeeds => Usually.EventAmountNeeds | Instead.EventAmountNeeds;
-
-        internal override bool ContainsModalChoice => Usually.ContainsModalChoice || Instead.ContainsModalChoice;
 
         internal override IEnumerable<LinkDef> Links => Usually.Links.Concat(Instead.Links);
 

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dwarven Shortsword	hash	9f1f5acbafe0de12	
+Dwarven Shortsword	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Artifact — Equipment
+Dwarven Shortsword	1	family:triggered(watched-event;When ~ enters^ create a 2/2 red Dwarf creature token^ then attach ~ to it.)	When this Equipment enters, create a 2/2 red Dwarf creature token, then attach this Equipment to it.
+Dwarven Shortsword	2	family:equipped-creature-gets(+1/+2)	Equipped creature gets +1/+2.
+Dwarven Shortsword	3	family:equip({2})	Equip {2}

@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.CardData;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -21,61 +22,6 @@ public class DamagePreventionTemplateTests
         => new(new CardEntity { Name = "X", OracleText = text },
             caster ?? _game.Alice, _ => _, Effects: null, Stack: null,
             Replacements: bus);
-
-    // -------- Family A: Prevent the next N to any target --------
-
-    [Theory]
-    [InlineData("Prevent the next 3 damage that would be dealt to any target this turn.")]
-    [InlineData("Prevent the next 4 damage that would be dealt to any target this turn.")]
-    [InlineData("Prevent the next 7 damage that would be dealt to any target this turn.")]
-    public void PreventNextN_BindsForFamilyTexts(string oracle)
-    {
-        new PreventNextNDamageToAnyTargetTemplate().TryBind(Ctx(oracle, _game.Services.Replacements))
-            .Should().NotBeNull();
-    }
-
-    [Fact]
-    public void PreventNextN_GatesOnReplacementsBus()
-    {
-        new PreventNextNDamageToAnyTargetTemplate().TryBind(Ctx(
-            "Prevent the next 3 damage that would be dealt to any target this turn.",
-            bus: null))
-            .Should().BeNull();
-    }
-
-    [Fact]
-    public void PreventNextN_DoesNotBindWhenTargetIsACreatureOnly()
-    {
-        // "target creature" not "any target" — out of family.
-        new PreventNextNDamageToAnyTargetTemplate().TryBind(Ctx(
-            "Prevent the next 3 damage that would be dealt to target creature this turn.",
-            _game.Services.Replacements))
-            .Should().BeNull();
-    }
-
-    [Fact]
-    public void PreventNextN_Rehydrate_RegistersShieldWithCorrectPool()
-    {
-        var bus = _game.Services.Replacements;
-        var spell = new PreventNextNDamageToAnyTargetTemplate().TryBind(Ctx(
-            "Prevent the next 4 damage that would be dealt to any target this turn.",
-            bus));
-        spell.Should().NotBeNull();
-
-        foreach (var fx in spell!.EffectFactory(new ChosenSpellParams(
-            ModeIndex: null, X: null, Targets: Array.Empty<IReadOnlyList<object>>(),
-            Mana: PaymentPlan.Empty)))
-        {
-            fx.Execute();
-        }
-
-        // Resolve: a 5-damage intent gets 4 absorbed, 1 passes through.
-        var attacker = new Creature("a", "", 5, 5);
-        var defender = _game.Bob;
-        var result = bus.Apply(new DamageIntent(attacker, 5, TargetPlayer: defender) { IsCombatDamage = true });
-        result.Should().NotBeNull();
-        result!.Amount.Should().Be(1);
-    }
 
     // -------- Family B: Prevent all damage to you and permanents/creatures you control --------
 
@@ -197,9 +143,6 @@ public class DamagePreventionTemplateTests
     // -------- End-to-end: real cards bind via OracleSpellBinder.Registry --------
 
     [Theory]
-    [InlineData("Hold at Bay", "Prevent the next 7 damage that would be dealt to any target this turn.")]
-    [InlineData("Mending Hands", "Prevent the next 4 damage that would be dealt to any target this turn.")]
-    [InlineData("Shieldmate's Blessing", "Prevent the next 3 damage that would be dealt to any target this turn.")]
     [InlineData("Endure", "Prevent all damage that would be dealt to you and permanents you control this turn.")]
     [InlineData("Safe Passage", "Prevent all damage that would be dealt to you and creatures you control this turn.")]
     [InlineData("Commencement of Festivities", "Prevent all combat damage that would be dealt to players this turn.")]
@@ -214,5 +157,19 @@ public class DamagePreventionTemplateTests
             entity, caster, _ => _, effects: null, stack: null, replacements: bus);
 
         spell.Should().NotBeNull($"{cardName} should bind via the registry");
+    }
+
+    [Theory]
+    [InlineData("Hold at Bay", 7)]
+    [InlineData("Mending Hands", 4)]
+    [InlineData("Shieldmate's Blessing", 3)]
+    public void GeneratedDefinition_BindsFinitePreventionToItsTarget(string cardName, int amount)
+    {
+        var card = _game.Place(_game.Alice, cardName, Majik.Core.Zones.ZoneType.Hand);
+        var spell = card.Definition?.Faces.Single().Spell;
+        var shield = Assert.IsType<EffectDef.PreventDamage>(spell?.Effect);
+
+        Assert.Equal(new Affected.Target(0), shield.Recipient);
+        Assert.Equal(QuantityDef.Of(amount), shield.Amount);
     }
 }

@@ -13,6 +13,7 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         words.StartsWith("this creature", StringComparison.Ordinal) ? at.CannotChangeSource
         : words.StartsWith("that creature", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame)
+            && !(at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head))
             ? "CR 603.2, 608.2h: 'that creature' needs a single creature from the event." : null;
 
     internal override IReadOnlyList<string> Words =>
@@ -34,8 +35,13 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
     }
 
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
-        string head, string words) => at is SelfMeetsCreatureInCombatEventGame && words.StartsWith("that creature", StringComparison.Ordinal)
-        ? Watch(game, you, source, words, SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source))
+        string head, string words) => words.StartsWith("that creature", StringComparison.Ordinal)
+        ? Watch(game, you, source, words, at switch
+        {
+            SelfMeetsCreatureInCombatEventGame => SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source),
+            ActionCompletedEventGame completed => completed.Subject(game),
+            _ => null,
+        })
         : Watch(game, you, source, words);
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
@@ -51,10 +57,12 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
         {
             if (words.StartsWith("this creature", StringComparison.Ordinal))
             {
-                change(times);
+                // CR 400.7, 608.2h: a source that left can't receive the change or restriction.
+                var applied = times > 0 && source.IsPresentOnBattlefield;
+                change(applied ? times : 0);
                 var evades = words.Contains("be blocked", StringComparison.Ordinal);
-                Assert.Equal(evades, effects.HasRestriction(source, CombatRestriction.CannotBeBlocked));
-                Assert.Equal(!evades, effects.HasRestriction(source, CombatRestriction.CannotBlock));
+                Assert.Equal(applied && evades, effects.HasRestriction(source, CombatRestriction.CannotBeBlocked));
+                Assert.Equal(applied && !evades, effects.HasRestriction(source, CombatRestriction.CannotBlock));
                 return;
             }
             var blocked = Board().Where(p => effects.HasRestriction(p, CombatRestriction.CannotBlock)).ToArray();

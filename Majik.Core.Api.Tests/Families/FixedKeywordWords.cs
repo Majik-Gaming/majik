@@ -10,7 +10,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The action expected from the printed words, independent of the engine's reader.</summary>
-internal sealed record FixedKeywordWords(FixedKeywordGame Game, int Count, string? Target, bool CountDeaths = false)
+internal sealed record FixedKeywordWords(FixedKeywordGame Game, int Count, string? Target, bool CountDeaths = false, int Repetitions = 1)
 {
     internal static FixedKeywordWords? Read(string words) => FixedKeywordGame.All
         .Where(game => game.Printed.IsMatch(words)).Select(game => game.Read(words)).SingleOrDefault();
@@ -37,6 +37,7 @@ internal abstract class FixedKeywordGame : ITriggeredPartition
     internal virtual string? ImplicitTarget => null;
     internal virtual bool NamesSubject => false;
     internal virtual bool UsesSubjectsController => false;
+    internal virtual int RepetitionsIn(string words) => 1;
 
     internal FixedKeywordWords Read(string words)
     {
@@ -45,7 +46,8 @@ internal abstract class FixedKeywordGame : ITriggeredPartition
         var count = match.Groups["count"].Success
             ? int.Parse(match.Groups["count"].ValueSpan, CultureInfo.InvariantCulture) : deaths ? 2 : 1;
         var subject = match.Groups["subject"].Value;
-        return new(this, count, subject.StartsWith("target ", StringComparison.OrdinalIgnoreCase) ? subject[7..] : ImplicitTarget, deaths);
+        return new(this, count, subject.StartsWith("target ", StringComparison.OrdinalIgnoreCase) ? subject[7..] : ImplicitTarget,
+            deaths, RepetitionsIn(words));
     }
 
     internal virtual void Arrange(TestGame game, Player you, int count) { }
@@ -62,7 +64,7 @@ internal abstract class FixedKeywordGame : ITriggeredPartition
         return times =>
         {
             var completed = seen.Where(e => e.Action == Id).ToArray();
-            Assert.Equal(Firings(times, source, identity), completed.Length);
+            Assert.Equal(words.Repetitions * Firings(times, source, identity), completed.Length);
             foreach (var action in completed)
             {
                 Assert.Same(you, action.Player);

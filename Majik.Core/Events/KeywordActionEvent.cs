@@ -30,7 +30,7 @@ public sealed class KeywordActionEvent : GameEvent
     public int Amount { get; }
 
     /// <summary>The objects acted on: the cards looked at or milled, the two
-    /// creatures that fought, the Clue created, the permanents chosen.</summary>
+    /// creatures that fought, the tokens created by investigating, the permanents chosen.</summary>
     public IReadOnlyList<ICard> Objects { get; }
 
     /// <summary>CR 400.7, 701.44c, 701.50b. The object that explored, connived or adapted, even

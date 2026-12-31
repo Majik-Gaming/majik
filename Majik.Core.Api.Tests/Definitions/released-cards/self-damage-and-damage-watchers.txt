@@ -1,0 +1,7 @@
+# Take damage for removal, and answer the damage dealt to these creatures.
+Aftershock
+Ashes to Ashes
+Sarkhan's Rage
+Truefire Captain
+Wall of Essence
+Wall of Souls

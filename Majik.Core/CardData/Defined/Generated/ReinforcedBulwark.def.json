@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ReinforcedBulwark", "name": "Reinforced Bulwark",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Wall"], "power": 0, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "PreventDamage", "recipient": null, "amount": 1, "players": "You"}
+      }
+    ]
+  }]}
+}

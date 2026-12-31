@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "ThoughtboundPhantasm", "name": "Thoughtbound Phantasm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2},
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ActionCompleted", "action": "Surveil"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "WithCounters",
+          "kind": {"name": "+1/+1"},
+          "atLeast": 3
+        }},
+        "changes": ["AttacksAsThoughNoDefender"]
+      }
+    ]
+  }]}
+}

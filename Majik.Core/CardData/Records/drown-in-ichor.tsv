@@ -1,0 +1,4 @@
+card	line	proved by	text
+Drown in Ichor	hash	4518cc83738a8562	
+Drown in Ichor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Drown in Ichor	1	family:ordered-steps-spell(target creature gets -4/-4 until end of turn. Proliferate)	Target creature gets -4/-4 until end of turn. Proliferate.

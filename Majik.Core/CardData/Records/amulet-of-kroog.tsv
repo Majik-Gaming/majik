@@ -1,0 +1,4 @@
+card	line	proved by	text
+Amulet of Kroog	hash	cde9f0e89efaf688	
+Amulet of Kroog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Amulet of Kroog	1	family:simple-activation(prevent-damage;{2}%2C {T}: Prevent the next 1 damage that would be dealt to any target this turn.)	{2}, {T}: Prevent the next 1 damage that would be dealt to any target this turn.

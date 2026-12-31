@@ -177,7 +177,7 @@ public sealed partial class LeylineTyrantInAGameTests
         var source = tyrant.Ref;
         game.Services.Effects.Register(ControlEffects.Gain(tyrant, game.Bob));
         game.Services.Effects.Register(AbilityEffects.AnimatedKeyword(tyrant, "Lifelink", untilEndOfTurn: true));
-        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(target, 1));
+        game.Services.Replacements.Register(new FiniteDamageShield(target, 1));
         game.AddMana(game.Bob, "RRR");
         game.Script(game.Bob).QueueYesNo(true);
         game.Script(game.Bob).QueueX(3);

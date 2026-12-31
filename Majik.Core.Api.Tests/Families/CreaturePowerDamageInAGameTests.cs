@@ -320,7 +320,7 @@ public sealed partial class CreaturePowerDamageInAGameTests
         var dealer = Body(game, game.Alice, "Giant Spider", 3, 7);
         game.Services.Effects.Register(AbilityEffects.Grant(dealer, "Lifelink"));
         var recipient = (Permanent)game.Place(game.Bob, "Wall of Stone");
-        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(recipient, 2));
+        game.Services.Replacements.Register(new FiniteDamageShield(recipient, 2));
         game.Script(game.Bob).QueueReplacementOrder(order);
         var hits = game.Record<DamageDealtEvent>();
         await Cast(game, game.Alice, dealer, recipient);

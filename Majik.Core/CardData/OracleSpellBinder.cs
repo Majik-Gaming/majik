@@ -203,7 +203,6 @@ public static class OracleSpellBinder
             new SpellTemplates.Templates.Bespoke.TormentedThoughtsTemplate(),
             new SpellTemplates.Templates.Bespoke.HatredTemplate(),
             new SpellTemplates.Templates.Bespoke.RedirectTemplate(),
-            new SpellTemplates.Templates.Bespoke.PreventNextNDamageToAnyTargetTemplate(),
             new SpellTemplates.Templates.Bespoke.PreventAllDamageToYouAndPermanentsTemplate(),
             new SpellTemplates.Templates.Bespoke.PreventAllCombatDamageToPlayersTemplate(),
             _strive,

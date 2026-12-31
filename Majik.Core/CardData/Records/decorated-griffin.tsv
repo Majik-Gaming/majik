@@ -1,0 +1,5 @@
+card	line	proved by	text
+Decorated Griffin	hash	efd4e454b8e61254	
+Decorated Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Griffin 2/3
+Decorated Griffin	1	family:combat-keyword(flying)	Flying
+Decorated Griffin	2	family:simple-activation(prevent-damage;{1}{W}: Prevent the next 1 combat damage that would be dealt to you this turn.)	{1}{W}: Prevent the next 1 combat damage that would be dealt to you this turn.

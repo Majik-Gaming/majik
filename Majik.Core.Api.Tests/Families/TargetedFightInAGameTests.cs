@@ -182,7 +182,7 @@ public sealed class TargetedFightInAGameTests
         var mine = Put(game, game.Alice, "Craw Wurm");
         var theirs = Put(game, game.Bob, "Craw Wurm");
         using (game.Game.EnterScope())
-            game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(mine, 20));
+            game.Services.Replacements.Register(new FiniteDamageShield(mine, 20));
 
         await ScenarioKit.Cast(game, game.Alice, "Pounce", "1G", mine, theirs);
         await game.ResolveAsync();

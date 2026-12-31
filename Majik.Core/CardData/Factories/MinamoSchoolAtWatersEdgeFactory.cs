@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Production / test parity
 /// This is a thin wrapper around the JSON definition — the same posture as the
-/// structural twin <see cref="EiganjoCastleFactory"/> (another Kamigawa
+/// structural twin Eiganjo Castle (another Kamigawa
 /// legendary land: mana ability + a <c>{cost}, {T}: do-thing-to-target</c>
 /// activated ability). The dispatcher / test path
 /// (<see cref="NamedCardFactory.Create"/>) routes here. Adding this factory

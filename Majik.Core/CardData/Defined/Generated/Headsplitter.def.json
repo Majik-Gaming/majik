@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "Headsplitter", "name": "Headsplitter",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Equipment"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Assassin"], "keywords": ["Menace"],
+          "attachment": {
+            "printedSource": "this Equipment",
+            "bearer": {"$type": "CreatedToken", "wording": "Then"}
+          }
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

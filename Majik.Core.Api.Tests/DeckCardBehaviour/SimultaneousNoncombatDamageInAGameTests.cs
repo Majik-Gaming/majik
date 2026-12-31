@@ -322,7 +322,7 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
         var mine = Wall(game, game.Alice);
         var shielded = Wall(game, game.Bob);
         var redirected = Wall(game, game.Carol);
-        var shield = new PreventNextNDamageToCreatureShield(shielded, 1);
+        var shield = new FiniteDamageShield(shielded, 1);
         game.Services.Replacements.Register(shield);
         game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
             (intent, _) => ReferenceEquals(intent.TargetCreature, redirected),
@@ -428,7 +428,7 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
         var hawk = game.Place(game.Alice, "Healer's Hawk");
         var nighthawk = game.Place(game.Alice, "Vampire Nighthawk");
         var wall = Wall(game, game.Bob);
-        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(wall, 5));
+        game.Services.Replacements.Register(new FiniteDamageShield(wall, 5));
         game.Place(game.Alice, "Furnace of Rath");
         game.SetAgent(game.Bob, new Ordering(_ => Task.FromResult(0)));
         var gains = game.Record<LifeChangedEvent>();
@@ -458,7 +458,7 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
         game.Place(game.Alice, "Furnace of Rath");
         var walls = new[] { Wall(game, game.Alice), Wall(game, game.Bob), Wall(game, game.Carol) };
         foreach (var wall in walls.Skip(1))
-            game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(wall, 1));
+            game.Services.Replacements.Register(new FiniteDamageShield(wall, 1));
         var hits = game.Record<DamageDealtEvent>();
         var asked = new List<Player>();
         await CastAsync(game, game.Alice, "Pyroclasm", "{1}{R}");
@@ -490,7 +490,7 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
         var mine = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Wall of Stone");
         var bobs = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Wall of Stone");
         var carols = (Permanent)table.In(table.Carol, ZoneType.Battlefield, "Wall of Stone");
-        facade.Game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(carols, 1));
+        facade.Game.Services.Replacements.Register(new FiniteDamageShield(carols, 1));
         var hits = new List<DamageDealtEvent>();
         facade.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
         Task? departure = null;
@@ -524,7 +524,7 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
         using var game = table.Facade;
         var wall = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Wall of Stone");
         var blaze = table.In(table.Alice, ZoneType.Hand, "Searing Blaze");
-        game.Game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(wall, 1));
+        game.Game.Services.Replacements.Register(new FiniteDamageShield(wall, 1));
         table.TargetOrder.Enqueue(table.Bob.Id);
         table.TargetOrder.Enqueue(wall.InstanceId);
         var hits = new List<DamageDealtEvent>();

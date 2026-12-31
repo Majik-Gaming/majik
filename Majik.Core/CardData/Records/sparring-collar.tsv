@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sparring Collar	hash	5cacd811cec9d956	
+Sparring Collar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Sparring Collar	1	family:static-bonus(equipped first strike)	Equipped creature has first strike.
+Sparring Collar	2	family:simple-activation(attach-source;{R}{R}: Attach this Equipment to target creature you control.)	{R}{R}: Attach this Equipment to target creature you control.
+Sparring Collar	3	family:equip({1})	Equip {1}

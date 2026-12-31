@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thoughtbound Phantasm	hash	db1df56e6aa047c3	
+Thoughtbound Phantasm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Spirit 2/2
+Thoughtbound Phantasm	1	JoinedKeywordActionCardGames.PhantasmCanAttackOnlyAfterItsThirdSurveilCounter, family:combat-keyword(defender)	Defender
+Thoughtbound Phantasm	2	JoinedKeywordActionCardGames.PhantasmCanAttackOnlyAfterItsThirdSurveilCounter, family:triggered(watched-event;Whenever you surveil^ put a +1/+1 counter on ~.)	Whenever you surveil, put a +1/+1 counter on this creature.
+Thoughtbound Phantasm	3	JoinedKeywordActionCardGames.PhantasmCanAttackOnlyAfterItsThirdSurveilCounter, family:conditional-self-static(first;;#can attack as though it didn't have defender;this creature has three or more +1/+1 counters on it;)	As long as this creature has three or more +1/+1 counters on it, it can attack as though it didn't have defender.

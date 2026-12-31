@@ -1,0 +1,4 @@
+card	line	proved by	text
+Courage in Crisis	hash	b7ff444cad7c4433	
+Courage in Crisis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Courage in Crisis	1	family:ordered-steps-spell(put a +1/+1 counter on target creature; then proliferate)	Put a +1/+1 counter on target creature, then proliferate.

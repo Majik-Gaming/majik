@@ -1,0 +1,5 @@
+card	line	proved by	text
+Militant Monk	hash	689907484fbdb06d	
+Militant Monk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Monk Cleric 2/1
+Militant Monk	1	family:combat-keyword(vigilance)	Vigilance
+Militant Monk	2	family:simple-activation(prevent-damage;{T}: Prevent the next 1 damage that would be dealt to any target this turn.)	{T}: Prevent the next 1 damage that would be dealt to any target this turn.

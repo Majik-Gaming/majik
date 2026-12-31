@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "DenziloreFatehold", "name": "Denzilore Fatehold",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}{U}", "types": ["Creature"], "subtypes": ["Elder", "Sphinx"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ActionCompleted", "action": "ScryOrSurveil"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

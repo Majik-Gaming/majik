@@ -1,0 +1,6 @@
+card	line	proved by	text
+Denzilore Fatehold	hash	3b7ef68d7df903a2	
+Denzilore Fatehold	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U}{U} Legendary Creature — Elder Sphinx 3/4
+Denzilore Fatehold	1	JoinedKeywordActionCardGames.DenziloreCanFlashInAndBothLooksGiveCountersOnlyToItsCreatures, family:flash(this)	Flash
+Denzilore Fatehold	2	JoinedKeywordActionCardGames.DenziloreCanFlashInAndBothLooksGiveCountersOnlyToItsCreatures, family:combat-keyword(flying)	Flying
+Denzilore Fatehold	3	JoinedKeywordActionCardGames.DenziloreCanFlashInAndBothLooksGiveCountersOnlyToItsCreatures, family:triggered(watched-event;Whenever you scry or surveil^ put a +1/+1 counter on each creature you control.)	Whenever you scry or surveil, put a +1/+1 counter on each creature you control.

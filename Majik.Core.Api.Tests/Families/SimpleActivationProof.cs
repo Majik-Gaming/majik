@@ -52,7 +52,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var name = Host(original).Name;
         var builder = line.Contains("Equipped creature phases out", StringComparison.Ordinal)
             ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
+            : line.Contains(": Attach this Equipment ", StringComparison.Ordinal)
+                ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
             : line.Contains(": Enchanted creature ", StringComparison.Ordinal)
+                || line.Contains(": Attach this Aura ", StringComparison.Ordinal)
                 ? CardDefinition.Enchantment(name, "{1}").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
                 : line.Contains("you control no creatures", StringComparison.Ordinal)
@@ -71,15 +74,15 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         if (source.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().SingleOrDefault() is { } ability
             && await run.ActivateAsync(ability))
         {
+            if ((copies is not null || PartitionOf(original) == DamageShieldWords.Row)
+                && run.Printed.Removes is { } cost)
+            {
+                var counter = ActivationCostGame.Removing().Match(cost).Groups["counter"].Value;
+                source.Counters.Count(ActivationCostGame.CounterOf(counter)).Should().Be(1, cost);
+            }
             if (copies is not null)
             {
                 run.CheckPaid();
-                if (run.Printed.Removes is { } cost)
-                {
-                    var counter = ActivationCostGame.Removing().Match(cost).Groups["counter"].Value;
-                    source.Counters.Count(ActivationCostGame.CounterOf(counter)).Should().Be(1, cost);
-                }
-
                 game.Services.Triggers.WaitingOrDelayed.Should().BeEmpty("the ability has yet to resolve (CR 603.7a)");
                 var instruction = ability.Definition.Should().BeOfType<ActivatedAbilityDef>().Which.Effect
                     .Should().BeOfType<EffectDef.CopyNextInstantOrSorcery>().Which;
@@ -139,6 +142,23 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == PreventCombatDamageRow.Partition)
             yield return With(costs + ": You gain 1 life.", SimpleInstructionRows.GainLife);
+        else if (partition == DamageShieldWords.Row)
+        {
+            var ending = restriction < 0 ? "" : effect[restriction..];
+            foreach (var mutation in DamageShieldWords.Mutations(instruction))
+                yield return With(costs + ": " + mutation + ending);
+        }
+        else if (partition == AttachSourceRow.Partition)
+        {
+            var changed = line.Contains(" other than enchanted creature", StringComparison.Ordinal)
+                ? line.Replace(" other than enchanted creature", "", StringComparison.Ordinal)
+                : line.Contains(" an opponent controls", StringComparison.Ordinal)
+                ? line.Replace(" an opponent controls", " you control", StringComparison.Ordinal)
+                : line.Contains(" you control.", StringComparison.Ordinal)
+                ? line.Replace(" you control.", ".", StringComparison.Ordinal)
+                : line.Replace("target creature", "target creature you control", StringComparison.Ordinal);
+            yield return With(changed);
+        }
         else if (partition == SimpleInstructionRows.GraveyardReturn)
         {
             var destination = effect.Contains("to your hand", StringComparison.Ordinal)
@@ -351,6 +371,8 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             var creation = effect[..end] == ": Create a Treasure token" ? ": Create a Food token" : ": Create a Treasure token";
             yield return With(costs + creation + effect[end..]);
         }
+        else if (partition == "keyword-action" && effect.StartsWith(": Proliferate twice.", StringComparison.Ordinal))
+            yield return With(costs + effect.Replace(": Proliferate twice.", ": Proliferate.", StringComparison.Ordinal));
         else if (partition == "keyword-action" && effect.StartsWith(": Venture into the dungeon.", StringComparison.Ordinal))
             yield return With(costs + effect.Replace(": Venture into the dungeon.", ": You take the initiative.", StringComparison.Ordinal));
         else if (partition == "keyword-action" && effect.StartsWith(": You take the initiative.", StringComparison.Ordinal))

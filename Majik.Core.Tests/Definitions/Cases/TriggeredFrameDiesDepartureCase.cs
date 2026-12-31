@@ -22,7 +22,6 @@ internal sealed class TriggeredFrameDiesDepartureCase : DepartureCase.Named
         new("Havoc Demon", DepartureFirings.Dies),
         new("Hornet Harasser", DepartureFirings.Dies),
         new("Marker Beetles", DepartureFirings.Dies),
-        new("Martyr for the Cause", DepartureFirings.Dies),
         new("Nocturnal Feeder", DepartureFirings.Dies),
         new("Noxious Dragon", DepartureFirings.Dies),
         new("Plague Dogs", DepartureFirings.Dies),

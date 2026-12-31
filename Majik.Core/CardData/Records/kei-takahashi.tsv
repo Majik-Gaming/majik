@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kei Takahashi	hash	9f389774c0573e5d	
+Kei Takahashi	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Legendary Creature — Human Cleric 2/2
+Kei Takahashi	1	family:simple-activation(prevent-damage;{T}: Prevent the next 2 damage that would be dealt to target creature this turn.)	{T}: Prevent the next 2 damage that would be dealt to target creature this turn.

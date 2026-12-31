@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unnatural Restoration	hash	dcf344c8fa8f24d5	
+Unnatural Restoration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Unnatural Restoration	1	family:ordered-steps-spell(return target permanent card from your graveyard to your hand. Proliferate)	Return target permanent card from your graveyard to your hand. Proliferate.

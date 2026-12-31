@@ -1,0 +1,5 @@
+card	line	proved by	text
+Noble Vestige	hash	283d2459d9ad727c	
+Noble Vestige	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spirit 1/2
+Noble Vestige	1	family:combat-keyword(flying)	Flying
+Noble Vestige	2	family:simple-activation(prevent-damage;{T}: Prevent the next 1 damage that would be dealt to target player or planeswalker this turn.)	{T}: Prevent the next 1 damage that would be dealt to target player or planeswalker this turn.

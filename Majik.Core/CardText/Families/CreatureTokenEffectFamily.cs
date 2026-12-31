@@ -94,8 +94,6 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         Form = ProofForm.PerCardGames,
     };
 
-    private const string AttachSource = ". You may attach this Equipment to it";
-
     public EffectDef.CreateCreatureTokens? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
@@ -112,12 +110,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             || text.StartsWith("Create ", StringComparison.Ordinal);
         var opponents = ReadOpponentWording(ref text, creates);
         if (!creates && opponents is null) return null;
-        var attach = text.EndsWith(AttachSource, StringComparison.Ordinal);
-        if (attach)
-        {
-            if (!SelfReference.IsWholeReference("this Equipment", phrase.Card)) return null;
-            text = text[..^AttachSource.Length];
-        }
+        var attach = AttachSourceRow.ReadTokenMove(ref text, phrase, grammar);
         var fate = TokenFateWords.Read(ref text);
         var haste = ReadGrantedHaste(ref text);
         var attackWording = ReadAttackingSuffix(ref text, out var namedEntrant, out var pluralAttack);
@@ -234,7 +227,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             EntersTapped = tapped,
             CannotBlock = cannotBlock,
             GrantedHaste = haste,
-            MayAttachEquipment = attach,
+            Attachment = attach,
             ExtraTypes = match.Groups["type"] is { Success: true } type
                 ? Seq.Of(Enum.Parse<CardType>(type.Value, ignoreCase: true))
                 : default,
@@ -422,13 +415,14 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
 
     internal static bool IsFixedRepeatToken(EffectDef.CreateCreatureTokens node) =>
         node is { Count: QuantityDef.Fixed { Value: 1 }, Subtypes.Count: 1, ExtraTypes.Count: 0,
-            Abilities.Count: 0, Keywords.Count: 0, Colors.Count: 1 or 2 }
+            Abilities.Count: 0, Keywords.Count: 0, Colors.Count: 1 or 2, Attachment: null }
         && IsOrdinary(node) && HasWritableCharacteristics(node);
 
     /// <summary>A fixed token of one colour and one subtype with no ability in quotes: what the games of the older token
     /// readers prove.</summary>
     internal static bool IsFixedWithOptionalFlying(EffectDef.CreateCreatureTokens node) =>
-        node is { Count: QuantityDef.Fixed { Value: 1 or 2 }, EachPlayer: false, TappedAndAttacking: false, Subtypes.Count: 1, Keywords: [] or ["Flying"], Abilities.Count: 0 }
+        node is { Count: QuantityDef.Fixed { Value: 1 or 2 }, EachPlayer: false, TappedAndAttacking: false, Attachment: null,
+            Subtypes.Count: 1, Keywords: [] or ["Flying"], Abilities.Count: 0 }
         && IsOneColorToken(node);
 
     /// <summary>The one ability in quotes a token can be written with: "{cost}: This token gets +P/+T until end of turn."
@@ -495,8 +489,9 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     internal static bool CanWrite(EffectDef.CreateCreatureTokens node)
     {
         if (node.AttackWording is not null && !node.TappedAndAttacking) return false;
-        if (node.MayAttachEquipment && (!IsOrdinary(node) || node is not
-            { Count: QuantityDef.Fixed { Value: 1 }, EachPlayer: false, OpponentWording: null, Abilities.Count: 0 })) return false;
+        if (node.Attachment is not null && (!IsOrdinary(node) || node is not
+            { Count: QuantityDef.Fixed { Value: 1 }, EachPlayer: false, OpponentWording: null, Abilities.Count: 0,
+                Attachment: { PrintedSource: "this Equipment", Bearer: Affected.CreatedToken } })) return false;
         if (node.NumberedKeyword is not null && node is not
             { Abilities: [] or [QuotedAbilityDef], Keywords: [], NumberedKeyword: { Name: ToxicFamily.Keyword, Value: > 0 } })
             return false;
@@ -650,6 +645,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             + $"{ColorWords(node.Colors)} {string.Join(' ', node.Subtypes.Select(SubtypeNames.Printed))} "
             + $"{type}creature token{(singular ? "" : "s")}{keywords}{statedName}{attack}{ability}{quantity}"
             + (node.BodySize is QuantityDef.TriggeringCastManaSpent ? ManaSpentSize : "") + haste
-            + (node.Fate is { } fate ? ". " + fate.Sentence : "") + (node.MayAttachEquipment ? AttachSource : "");
+            + (node.Fate is { } fate ? ". " + fate.Sentence : "")
+            + (node.Attachment is { } attach ? AttachSourceRow.RenderTokenMove(attach, renderer) : "");
     }
 }

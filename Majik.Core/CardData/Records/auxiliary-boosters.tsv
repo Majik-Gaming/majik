@@ -1,0 +1,6 @@
+card	line	proved by	text
+Auxiliary Boosters	hash	fd316aab8b609fde	
+Auxiliary Boosters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Artifact — Equipment
+Auxiliary Boosters	1	family:triggered(watched-event;When ~ enters^ create a 2/2 colorless Robot artifact creature token and attach ~ to it.)	When this Equipment enters, create a 2/2 colorless Robot artifact creature token and attach this Equipment to it.
+Auxiliary Boosters	2	family:static-bonus(equipped +1/+2 flying)	Equipped creature gets +1/+2 and has flying.
+Auxiliary Boosters	3	family:equip({3})	Equip {3}

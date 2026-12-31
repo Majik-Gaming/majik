@@ -178,7 +178,7 @@ public sealed partial class PredationDepartureTests
         Assert.Equal(new ShieldOutcome(0, ZoneType.Battlefield, 1, 1, 0, "Lightning Bolt"), live);
     }
 
-    private static (LiveTable Table, Permanent Giant, PreventNextNDamageToCreatureShield Shield, Observation Record) ShieldPosition()
+    private static (LiveTable Table, Permanent Giant, FiniteDamageShield Shield, Observation Record) ShieldPosition()
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(348921392));
         var table = LiveTable.Create(
@@ -188,17 +188,17 @@ public sealed partial class PredationDepartureTests
         table.KeepOpeningHands = true;
         var giant = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Hill Giant");
         var baloth = (Permanent)table.In(table.Carol, ZoneType.Battlefield, "Leatherback Baloth");
-        var shield = new PreventNextNDamageToCreatureShield(giant, 2);
+        var shield = new FiniteDamageShield(giant, 2);
         var bus = table.Facade.Game.Services.Replacements;
         bus.Register(shield);
-        bus.Register(new PreventNextNDamageToCreatureShield(baloth, 1));
+        bus.Register(new FiniteDamageShield(baloth, 1));
         var observed = new Observation();
         table.Facade.EventBus.Subscribe<KeywordActionEvent>(observed.Fights.Add);
         table.Facade.EventBus.Subscribe<DamageDealtEvent>(observed.Damage.Add);
         return (table, giant, shield, observed);
     }
 
-    private static ShieldOutcome ShieldResult(Permanent giant, PreventNextNDamageToCreatureShield shield, Observation observed)
+    private static ShieldOutcome ShieldResult(Permanent giant, FiniteDamageShield shield, Observation observed)
     {
         var last = observed.Damage.LastOrDefault();
         return new ShieldOutcome(shield.RemainingPool, giant.Zone, giant.MarkedDamage,
@@ -225,7 +225,7 @@ public sealed partial class PredationDepartureTests
             bus.Register(new LambdaReplacement<TokenCreationIntent>((_, _) => true,
                 (intent, _) => intent with { Controller = table.Carol }));
         if (furnace && scenario != Interruption.OtherSeatAtReplacement)
-            bus.Register(new PreventNextNDamageToCreatureShield(baloth, 1));
+            bus.Register(new FiniteDamageShield(baloth, 1));
         var record = new Observation();
         var events = table.Facade.EventBus;
         events.Subscribe<CardMovedEvent>(move =>
@@ -233,7 +233,7 @@ public sealed partial class PredationDepartureTests
             if (move.ToZone != ZoneType.Battlefield || move.ArrivedCard is not Permanent { IsToken: true } token) return;
             record.Tokens.Add(token);
             if (scenario == Interruption.OtherSeatAtReplacement && record.Tokens.Count == 1)
-                bus.Register(new PreventNextNDamageToCreatureShield(token, 1));
+                bus.Register(new FiniteDamageShield(token, 1));
         });
         events.Subscribe<KeywordActionEvent>(fight =>
         {
