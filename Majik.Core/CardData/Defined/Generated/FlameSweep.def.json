@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "FlameSweep", "name": "Flame Sweep",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 2,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "And", "operands": [
+            "ControlledByYou",
+            {"$type": "WithKeyword", "keyword": "flying"}
+          ]}}
+        ]}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

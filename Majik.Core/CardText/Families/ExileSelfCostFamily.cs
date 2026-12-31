@@ -6,6 +6,8 @@ namespace Majik.Core.CardText.Families;
 /// <see cref="SelfReference.Mark"/>.</summary>
 public sealed class ExileSelfCostFamily : INodeFamily<CostDef.ExileSelf>
 {
+    private const string Graveyard = " from your graveyard";
+
     public string Id => "cost.exile-self";
 
     public NodeKind Kind => NodeKind.Cost;
@@ -19,10 +21,14 @@ public sealed class ExileSelfCostFamily : INodeFamily<CostDef.ExileSelf>
         Form = ProofForm.Scenarios,
     };
 
-    public CostDef.ExileSelf? Read(Phrase phrase, IGrammar grammar) =>
-        phrase.Text.StartsWith("Exile ", StringComparison.Ordinal)
-        && phrase.Text["Exile ".Length..] is var named && SelfReference.IsWholeReference(named, phrase.Card)
-            ? new CostDef.ExileSelf(named) : null;
+    public CostDef.ExileSelf? Read(Phrase phrase, IGrammar grammar)
+    {
+        if (!phrase.Text.StartsWith("Exile ", StringComparison.Ordinal)) return null;
+        var named = phrase.Text["Exile ".Length..];
+        return named == CostDef.ExileSelf.FromGraveyard.PrintedReference + Graveyard ? CostDef.ExileSelf.FromGraveyard
+            : SelfReference.IsWholeReference(named, phrase.Card) ? new CostDef.ExileSelf(named) : null;
+    }
 
-    public string Render(CostDef.ExileSelf node, IRenderer renderer) => $"Exile {node.PrintedReference}";
+    public string Render(CostDef.ExileSelf node, IRenderer renderer) =>
+        $"Exile {node.PrintedReference}{(node.FromYourGraveyard ? Graveyard : "")}";
 }

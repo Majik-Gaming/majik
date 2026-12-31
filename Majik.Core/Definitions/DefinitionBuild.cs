@@ -207,10 +207,11 @@ public static class DefinitionBuild
     }
 
     // The abilities alone, for a face and for the abilities a frame carries (a station symbol's, CR 722.2).
-    internal static void MaterializeEach(CardDefinition definition, PrintedFace printed, Seq<AbilityDef> abilities,
+    internal static void MaterializeEach(CardDefinition? definition, PrintedFace? printed, Seq<AbilityDef> abilities,
         FrameBuildContext frames, Player owner, bool markers)
     {
         var card = frames.Card;
+        var name = definition?.Name ?? card.Name;
         for (var i = 0; i < abilities.Count; i++)
         {
             var ability = abilities[i];
@@ -219,12 +220,12 @@ public static class DefinitionBuild
             {
                 // Rule 702.102a. The split cast route consumes the card-wide keyword.
                 case AbilityDef.Keyword { Name: SplitCards.FuseKeyword, Value: null }
-                    when definition.Layout == Layout.Split:
+                    when definition?.Layout == Layout.Split:
                     if (markers) frames.Add(new KeywordAbility(SplitCards.FuseKeyword, card, owner));
                     break;
                 // CR 702.88a. The typed marker is read as the instant or sorcery resolves.
                 case AbilityDef.Keyword { Name: Rebound.Keyword, Value: null }
-                    when printed.Types.Contains(CardType.Instant) || printed.Types.Contains(CardType.Sorcery):
+                    when printed is not null && (printed.Types.Contains(CardType.Instant) || printed.Types.Contains(CardType.Sorcery)):
                     if (markers) frames.Add(new KeywordAbility(Rebound.Keyword, card, owner));
                     break;
                 // CR 702.40, 702.85, 702.144. These triggers function while the card is a spell.
@@ -253,19 +254,19 @@ public static class DefinitionBuild
                     break;
                 // CR 702.165a — consume the marker and its matching entry frame together.
                 case AbilityDef.Keyword { Name: EffectDef.Backup.Keyword } keyword:
-                    if (!printed.Types.Contains(CardType.Creature) || i + 1 == abilities.Count
+                    if (printed is null || !printed.Types.Contains(CardType.Creature) || i + 1 == abilities.Count
                         || abilities[i + 1] is not TriggeredAbilityDef
                             { When: TriggerDef.EntersSelf, Effect: EffectDef.Backup backup, Targets: [var target] } entry
                         || target != Targeting.TargetSpec.CreaturePermanent || keyword.Value != backup.Count
                         || !backup.MatchesSuffix(abilities, i + 2))
-                        throw new NotSupportedException($"{definition.Name}: Backup needs its matching entry frame and printed abilities.");
+                        throw new NotSupportedException($"{name}: Backup needs its matching entry frame and printed abilities.");
                     if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
                     frames.SourceParagraph = entry.SourceParagraph;
                     entry.Materialize(frames);
                     i++;
                     break;
                 case TriggeredAbilityDef { Effect: EffectDef.Backup }:
-                    throw new NotSupportedException($"{definition.Name}: Backup needs its numbered marker.");
+                    throw new NotSupportedException($"{name}: Backup needs its numbered marker.");
                 case AbilityDef.Keyword keyword when BloodthirstReplacement.IsKeyword(keyword.Name) && card is Permanent:
                     if (markers) frames.Add(BloodthirstReplacement.Marker(card, owner, keyword.Value));
                     break;
@@ -279,17 +280,17 @@ public static class DefinitionBuild
                     if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
                     break;
                 case AbilityDef.Keyword { Name: Keywords.AscendRules.Keyword } when card is not Permanent:
-                    throw new NotSupportedException($"{definition.Name}: spell Ascend needs a resolution instruction.");
+                    throw new NotSupportedException($"{name}: spell Ascend needs a resolution instruction.");
                 case AbilityDef.Keyword keyword:
                     // A keyword with a rule of its own (ward, flashback) expands through its family.
                     // Devoid is read as the card's colour, not from the marker (CR 702.114, CardColors); changeling
                     // as the creature types of a card of one face (CR 702.73a).
                     // Partner changes deck construction only (CR 702.124a): the deck check reads it from the text.
                     if (keyword.Value is not null || KeywordMarkers.IsNumbered(keyword.Name)
-                        || keyword.Name is not ("Devoid" or "Partner") && !(keyword.Name == Changeling.Keyword && definition.Faces.Count == 1)
+                        || keyword.Name is not ("Devoid" or "Partner") && !(keyword.Name == Changeling.Keyword && definition?.Faces.Count == 1)
                         && !KeywordMarkers.IsReadFromMarker(keyword.Name))
                         throw new NotSupportedException(
-                            $"{definition.Name}: the keyword {keyword.Name} is more than a marker the rules read; its family brings it.");
+                            $"{name}: the keyword {keyword.Name} is more than a marker the rules read; its family brings it.");
                     if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner));
                     break;
                 case AbilityDef.Static fixedAbility:
@@ -297,10 +298,10 @@ public static class DefinitionBuild
                     break;
                 // CR 707.9b–d: a copy may change the type line and retain its definition of power and toughness.
                 case FrameDef { DefinesPowerToughness: true } defining when markers
-                    && (definition.Layout != Layout.Normal || !printed.Types.Contains(CardType.Creature)
+                    && (definition?.Layout != Layout.Normal || printed is null || !printed.Types.Contains(CardType.Creature)
                         || !PrintsStarsFor(printed, defining)
                         || abilities.Count(a => a is FrameDef { DefinesPowerToughness: true }) != 1):
-                    throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with "
+                    throw new NotSupportedException($"{name}: this characteristic-defining ability needs a normal creature with "
                         + "the stars it supplies.");
                 // CR 702.41a, 702.125a. A cost line printed as a keyword keeps the keyword on the card.
                 case CostModifierDef { PrintedKeyword: not CostKeyword.None } reduction:
@@ -311,7 +312,7 @@ public static class DefinitionBuild
                     frame.Materialize(frames);
                     break;
                 default:
-                    throw new NotSupportedException($"{definition.Name}: {ability.GetType().Name} has no frame.");
+                    throw new NotSupportedException($"{name}: {ability.GetType().Name} has no frame.");
             }
         }
     }

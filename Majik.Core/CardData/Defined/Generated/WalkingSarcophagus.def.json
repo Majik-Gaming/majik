@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "WalkingSarcophagus", "name": "Walking Sarcophagus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Zombie", "Cat"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "Static", "effect": {
+          "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+          "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 2}}],
+          "duration": "WhileAbilityExistsDuration"
+        }}],
+        "sourceParagraph": {"number": 2, "text": "Max speed — This creature gets +1/+2."}
+      }
+    ]
+  }]}
+}

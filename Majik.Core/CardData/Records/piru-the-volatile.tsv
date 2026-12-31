@@ -1,0 +1,6 @@
+card	line	proved by	text
+Piru, the Volatile	hash	4c9707d32a9d84fa	
+Piru, the Volatile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R}{W}{W}{B}{B} Legendary Creature — Elder Dragon 7/7
+Piru, the Volatile	1	family:combat-keyword(flying;lifelink)	Flying, lifelink
+Piru, the Volatile	2	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {R}{W}{B}.)	At the beginning of your upkeep, sacrifice Piru unless you pay {R}{W}{B}.
+Piru, the Volatile	3	family:triggered(watched-event;When ~ dies^ it deals 7 damage to each nonlegendary creature.)	When Piru dies, it deals 7 damage to each nonlegendary creature.

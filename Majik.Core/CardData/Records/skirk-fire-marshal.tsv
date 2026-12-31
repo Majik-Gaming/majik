@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skirk Fire Marshal	hash	d2786fe534890055	
+Skirk Fire Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Goblin 2/2
+Skirk Fire Marshal	1	family:intrinsic-color-protection(red)	Protection from red
+Skirk Fire Marshal	2	family:simple-activation(damage;Tap five untapped Goblins you control: This creature deals 10 damage to each creature and each player.)	Tap five untapped Goblins you control: This creature deals 10 damage to each creature and each player.

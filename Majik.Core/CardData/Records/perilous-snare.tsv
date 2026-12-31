@@ -1,0 +1,6 @@
+card	line	proved by	text
+Perilous Snare	hash	6d4890f81db5fb59	
+Perilous Snare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact
+Perilous Snare	1	family:start-your-engines(start)	Start your engines!
+Perilous Snare	2	family:triggered(watched-event;When ~ enters^ exile target nonland permanent an opponent controls until ~ leaves the battlefield.)	When this artifact enters, exile target nonland permanent an opponent controls until this artifact leaves the battlefield.
+Perilous Snare	3	family:max-speed(%7BT%7D%3A%20Put%20a%20%2B1%2F%2B1%20counter%20on%20target%20creature%20or%20Vehicle%20you%20control.%20Activate%20only%20as%20a%20sorcery.)	Max speed — {T}: Put a +1/+1 counter on target creature or Vehicle you control. Activate only as a sorcery.

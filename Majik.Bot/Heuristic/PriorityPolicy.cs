@@ -334,9 +334,9 @@ public class PriorityPolicy
                 continue;
             if (action is PriorityAction.ActivateAbility aa
                 && _abilityFiredThisTurn.Contains(aa.Ability.Id)
-                // Station is repeated while it is paid, and a sacrifice that wins until it has.
                 && !_station.Allows(aa.Ability, self)
-                && !Majik.Core.Players.Agents.CreatureSacrificeActivationPolicy.Wins(aa.Ability, self, ctx.AllPlayers))
+                && !Majik.Core.Players.Agents.CreatureSacrificeActivationPolicy.Wins(aa.Ability, self, ctx.AllPlayers)
+                && !ActivationCheck.MayRepeat(ClientBotPolicies.ActivationCheckList.Client, aa.Ability))
                 continue;
             // Fix 1 — suppress re-proposing a CastSpell that failed this turn:
             // its card is still in hand, or (a cast from a graveyard, library

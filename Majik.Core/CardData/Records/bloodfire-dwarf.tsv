@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodfire Dwarf	hash	89e7f0dd25aaa62d	
+Bloodfire Dwarf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Dwarf 1/1
+Bloodfire Dwarf	1	family:simple-activation(damage;{R}%2C Sacrifice this creature: It deals 1 damage to each creature without flying.)	{R}, Sacrifice this creature: It deals 1 damage to each creature without flying.

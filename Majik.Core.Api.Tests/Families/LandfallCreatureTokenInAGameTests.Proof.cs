@@ -106,9 +106,10 @@ public sealed partial class LandfallCreatureTokenInAGameTests
                 await Verify(game, you, Expected.Of(line), source, bonus);
                 return;
             }
+            var before = BoardTokens(game).ToHashSet();
             game.Enter(you, "Forest");
             await game.ResolveAsync();
-            var tokens = you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken).ToArray();
+            var tokens = BoardTokens(game).Where(card => !before.Contains(card)).ToArray();
             if (bonus != default)
             {
                 var expected = (quoted.Token.Power + bonus.Power, quoted.Token.Toughness + bonus.Toughness);
@@ -121,10 +122,10 @@ public sealed partial class LandfallCreatureTokenInAGameTests
         private static async Task Verify(TestGame game, Player you, Expected expected, Permanent? source = null,
             (int Power, int Toughness) bonus = default)
         {
+            var before = BoardTokens(game).ToHashSet();
             game.Enter(you, "Forest");
             await game.ResolveAsync();
-            var tokens = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView)
-                .OfType<Permanent>().Where(card => card.IsToken).ToArray();
+            var tokens = BoardTokens(game).Where(card => !before.Contains(card)).ToArray();
             Assert.Equal(expected.Count, tokens.Length);
             Assert.All(tokens, token =>
             {
@@ -149,10 +150,10 @@ public sealed partial class LandfallCreatureTokenInAGameTests
 
         private static async Task VerifyDeath(TestGame game, Player you, Permanent token, Inner expected)
         {
+            var before = BoardTokens(game).ToHashSet();
             DiesDrawProof.Kill(game, token);
             await game.ResolveAsync();
-            var made = Assert.Single(game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView)
-                .OfType<Permanent>(), card => card.IsToken);
+            var made = Assert.Single(BoardTokens(game), card => !before.Contains(card));
             Assert.Same(you, made.Controller);
             Assert.Equal([expected.Subtype], made.GetEffectiveSubtypes());
             Assert.Equal([expected.Color], made.GetEffectiveColors());
@@ -164,6 +165,9 @@ public sealed partial class LandfallCreatureTokenInAGameTests
             Assert.Equal((expected.Power + expected.Up, expected.Toughness + expected.Side),
                 (made.GetEffectivePower(), made.GetEffectiveToughness()));
         }
+
+        private static IEnumerable<Permanent> BoardTokens(TestGame game) =>
+            game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView).OfType<Permanent>().Where(card => card.IsToken);
 
         // Every mutant changes the line it came from: an unchanged one would be no mutant.
         internal override IEnumerable<string> Mutations(string line)

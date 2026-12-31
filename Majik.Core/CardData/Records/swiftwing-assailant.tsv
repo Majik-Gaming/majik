@@ -1,0 +1,6 @@
+card	line	proved by	text
+Swiftwing Assailant	hash	a4f35455d09a853a	
+Swiftwing Assailant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Bird Warrior 3/3
+Swiftwing Assailant	1	family:combat-keyword(flying)	Flying
+Swiftwing Assailant	2	family:start-your-engines(start)	Start your engines!
+Swiftwing Assailant	3	family:max-speed(This%20creature%20gets%20%2B0%2F%2B1%20and%20has%20vigilance.)	Max speed — This creature gets +0/+1 and has vigilance.

@@ -1,0 +1,39 @@
+# Spells and abilities can deal damage to a whole group at once.
+
+Blockbuster
+Bloodfire Colossus
+Bloodfire Dwarf
+Bloodfire Kavu
+Calamity of Cinders
+Chaos Maw
+Cinder Giant
+Conductor of Cacophony
+Crater Hellion
+Dragonback Assault
+Earthshaker
+Evaporate
+Festering Evil
+Fire Ants
+Flame Blitz
+Flame Sweep
+Hammerfist Giant
+Infected Vermin
+Krark-Clan Shaman
+Leonin Bladetrap
+Magma Giant
+Magma Phoenix
+Magma Vein
+Oros, the Avenger
+Pestilence Demon
+Piru, the Volatile
+Plague Spitter
+Raging Swordtooth
+Rockcaster Platoon
+Ryusei, the Falling Star
+Scattershot Archer
+Skirk Fire Marshal
+Spitting Spider
+Subterranean Spirit
+Thrashing Wumpus
+Thunder Dragon
+Tibor and Lumia

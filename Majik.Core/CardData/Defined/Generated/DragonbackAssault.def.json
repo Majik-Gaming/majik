@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "DragonbackAssault", "name": "Dragonback Assault",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{U}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "DealDamage", "amount": 3,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]}},
+            "distributive": true
+          },
+          "printedSource": "it"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4, "colors": ["Red"],
+          "subtypes": ["Dragon"], "keywords": ["Flying"]
+        },
+        "word": "Landfall"
+      }
+    ]
+  }]}
+}

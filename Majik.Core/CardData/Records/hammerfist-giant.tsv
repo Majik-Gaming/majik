@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hammerfist Giant	hash	748f3fbbeeabb684	
+Hammerfist Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Giant Warrior 5/4
+Hammerfist Giant	1	family:simple-activation(damage;{T}: This creature deals 4 damage to each creature without flying and each player.)	{T}: This creature deals 4 damage to each creature without flying and each player.

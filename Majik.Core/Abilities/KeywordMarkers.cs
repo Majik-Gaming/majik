@@ -42,7 +42,7 @@ public static class KeywordMarkers
         "Shadow", "Horsemanship", "Fear", "Intimidate", "Skulk",
         "Plainswalk", "Islandwalk", "Swampwalk", "Mountainwalk", "Forestwalk", "Desertwalk",
         "Wither", "Infect", "Toxic", Effects.UnleashReplacement.Keyword, Effects.RiotReplacement.Keyword,
-        Keywords.AscendRules.Keyword,
+        Keywords.AscendRules.Keyword, Keywords.SpeedRules.Start,
         "Hexproof", "Shroud", "Flash",
         "Convoke", "Delve", "Improvise", "Assist",
         "Kicker", "Multikicker",

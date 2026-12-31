@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "FlameBlitz", "name": "Flame Blitz",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "DealDamage", "amount": 5,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Planeswalker"}},
+            "distributive": true
+          },
+          "printedSource": "this enchantment"
+        }
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}
