@@ -108,7 +108,7 @@ public abstract partial record EffectDef
             var takesAway = destination is LookDestination.Graveyard or LookDestination.Exile or LookDestination.Bottom;
             var view = takesAway || destination == LookDestination.Hand || own || battlefield
                 ? gameView?.ForLibraryDistribution(new LibraryDistributionPick(false, [])
-                    { ToHandFromTop = !takesAway && !battlefield, TakesAway = takesAway, ToBattlefield = battlefield })
+                    { ToHandFromTop = !takesAway && !battlefield, TakesAway = takesAway, ToBattlefield = battlefield, FromTop = battlefield })
                 : gameView;
             var label = PrintedPrompt ?? (kind is null ? Question(destination, own ? "your" : player.Name + "'s", max)
                 : publicPrefix ? $"Put {CardKindPhrase.Print(kind)} card into your hand"
@@ -131,7 +131,7 @@ public abstract partial record EffectDef
                 picked = eligible.Take(1).ToArray();
             else if (eligible.Length <= min && !(kind is not null && min == 0) || max == 0 || decisions is null)
                 picked = eligible.Take(min).ToArray();
-            else if (max == 1 && slots is null && !battlefield)
+            else if (max == 1 && slots is null)
                 picked = await decisions.Ask(OfferOne(shown, eligible), resolution.Ct).ConfigureAwait(false) is { } one ? [one] : [];
             else
                 picked = await decisions.Ask(OfferSome(shown, eligible), resolution.Ct).ConfigureAwait(false);

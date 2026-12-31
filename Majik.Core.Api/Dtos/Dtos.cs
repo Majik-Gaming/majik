@@ -1450,7 +1450,13 @@ public sealed record ChoiceViewDto(
     string Kind,
     int Min,
     int Max,
-    IReadOnlyList<LegendConflictDto>? Conflicts = null);
+    IReadOnlyList<LegendConflictDto>? Conflicts = null)
+{
+    /// <summary>The most mana value the picked cards may have together ("with total mana value 6 or less", CR 202.3).
+    /// Absent when the choice has no such limit.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? TotalManaValue { get; init; }
+}
 
 public sealed record LegendConflictDto(Guid First, Guid Second);
 

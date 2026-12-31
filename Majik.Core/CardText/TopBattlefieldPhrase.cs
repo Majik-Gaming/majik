@@ -63,7 +63,6 @@ internal static partial class TopBattlefieldPhrase
         {
             " tapped" => BattlefieldEntry.Tapped, " tapped and attacking" => BattlefieldEntry.Attacking, _ => BattlefieldEntry.Untapped,
         };
-        if (entry == BattlefieldEntry.Attacking && take is not (Optional or RequiredOne)) return null;
         var rest = Part("rest") switch
         {
             "into your hand" => ToHand, "into your graveyard" => ToGraveyard, Bottom + "any order" => ChosenBottom, _ => RandomBottom,
@@ -102,6 +101,9 @@ internal static partial class TopBattlefieldPhrase
     internal static string? Print(LookAssignments effect)
     {
         if (LookAssignmentsPhrase.TopWords(effect.Count) is not { } count || effect.Kind is not { } kind) return null;
+        // CR 508.4. The attacking entry moves its one card alone: a remainder or a hand card of the same event has no route.
+        if (effect.Entry == BattlefieldEntry.Attacking && (effect.Take is not (Optional or RequiredOne)
+            || !effect.SeparateRemainder || effect.HandSlot != TopHandSlot.None)) return null;
         var show = effect.Reveal ? "Reveal" : "Look at";
         var noun = CardKindPhrase.PrintEntryWords(kind, effect.Take is Optional or RequiredOne);
         var keep = effect.Keep is QuantityDef.X ? "X" : LookAssignmentsPhrase.Number(effect.Keep?.Printed);

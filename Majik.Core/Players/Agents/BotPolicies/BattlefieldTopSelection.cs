@@ -27,6 +27,16 @@ internal static class BattlefieldTopSelection
         return expected * 2 * CreatureSacrificeActivationPolicy.PointsPerCard;
     }
 
+    // The same judgement for an instruction that takes one card, which is asked as a single library or revealed pick.
+    internal static bool TryPickOne(GameContext? game, IReadOnlyList<ICard> eligible, bool optional, out ICard? pick)
+    {
+        pick = null;
+        if (game?.LibraryDistribution is not { ToBattlefield: true, FromTop: true }) return false;
+        pick = Choose(game.Self, new ChoiceRequest(ChoiceKind.PickN, "", Min: optional ? 0 : 1, Max: 1, Candidates: eligible))
+            .OfType<ICard>().FirstOrDefault();
+        return true;
+    }
+
     internal static IReadOnlyList<object> Choose(Player player, ChoiceRequest request)
     {
         var cards = request.Candidates.OfType<ICard>().ToArray();

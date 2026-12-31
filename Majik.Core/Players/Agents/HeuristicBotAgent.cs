@@ -1645,6 +1645,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         => Task.FromResult(ctx?.IsQualifiedSearchPick == true
             ? ModeJudge.PickQualifiedSearch(ctx.Self, candidates)
             : TopSelection.TryTakeAway(ctx, candidates, optional, out var taken) ? taken
+            : BattlefieldTopSelection.TryPickOne(ctx, candidates, optional, out var entrant) ? entrant
             : ctx?.LibraryDistribution?.ToHandFromTop == true
             ? BotPolicies.TopSelection.Pick(ctx.Self, candidates)
             : ctx?.LibraryDistribution?.ToBattlefield == true
@@ -1674,6 +1675,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             return Task.FromResult(BotPolicies.TopSelection.PickTimedExile(ctx.Self, eligible, timed));
         if (ctx?.LibraryDistribution?.ToHandFromTop == true)
             return Task.FromResult(BotPolicies.TopSelection.Pick(ctx.Self, eligible));
+        if (BattlefieldTopSelection.TryPickOne(ctx, eligible, optional, out var entrant))
+            return Task.FromResult(entrant);
         if (eligible == null || eligible.Count == 0)
             return Task.FromResult<ICard?>(null);
         var pick = eligible

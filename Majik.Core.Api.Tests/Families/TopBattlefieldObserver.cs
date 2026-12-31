@@ -186,10 +186,16 @@ internal sealed partial class TopBattlefieldObserver
     internal void Queue()
     {
         var script = _game.Script(_you);
+        // An instruction for one card asks a single pick, which shows every card of the prefix beside the ones that can be taken.
+        void One(Func<IReadOnlyList<ICard>, ICard?> pick)
+        {
+            if (_words.Contains("reveal ", StringComparison.OrdinalIgnoreCase)) script.QueueFromRevealed((_, options) => pick(options));
+            else script.QueueLibraryPick(pick);
+        }
+        if (_max == 1 && AsksForEntry) One(options => options.FirstOrDefault(_entries.Contains));
         if (_before || _with || _after && _entries.Length == 0)
         {
-            script.QueueLibraryPick(options => options.FirstOrDefault(card => card == _toHand));
-            script.QueueFromRevealed((_, options) => options.FirstOrDefault(card => card == _toHand));
+            One(options => options.FirstOrDefault(card => card == _toHand));
         }
         var prior = script.OtherDeclarativeChoice;
         script.OtherDeclarativeChoice = request =>
@@ -203,10 +209,23 @@ internal sealed partial class TopBattlefieldObserver
         };
     }
 
+    private bool AsksForEntry => !_all && _max > 0 && _eligible.Length > (_optional ? 0 : 1);
+
+    // The question for the entry, asked as a single pick or as a pick of several. The hand card has a question of its own.
+    private (IReadOnlyList<ICard>? Shown, IReadOnlyList<ICard> Options, int AtLeast, int AtMost)[] EntryQuestions() =>
+        [.. _questions.Entries.Select(entry => entry.Decision)
+            .Where(asked => asked.For == _you && asked.Context.Reason is DecisionReason.LookedAt or DecisionReason.FromRevealed
+                && !asked.Context.Prompt.StartsWith("Choose ", StringComparison.Ordinal))
+            .Select(asked => asked switch
+            {
+                ChooseSome<ICard> some => (some.Shown, some.Options, some.AtLeast, some.AtMost),
+                ChooseOne<ICard> one => (one.Shown, one.Options, one.Optional ? 0 : 1, 1),
+                _ => throw new InvalidOperationException($"Unexpected question {asked}."),
+            })];
+
     internal void Check(int times)
     {
-        var picks = _questions.Entries.Select(entry => entry.Decision).OfType<ChooseSome<ICard>>()
-            .Where(pick => pick.For == _you && pick.Context.Reason is DecisionReason.LookedAt or DecisionReason.FromRevealed).ToArray();
+        var picks = EntryQuestions();
         var moved = _moves.Where(move => move.FromZone == ZoneType.Library && _prefix.Contains(move.ArrivedCard)).ToArray();
         if (times == 0)
         {
@@ -214,7 +233,7 @@ internal sealed partial class TopBattlefieldObserver
             Assert.Empty(moved);
             return;
         }
-        if (_all || _max == 0 || _eligible.Length == 0 || !_optional && _eligible.Length <= 1) Assert.Empty(picks);
+        if (!AsksForEntry) Assert.Empty(picks);
         else
         {
             var pick = Assert.Single(picks);

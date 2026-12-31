@@ -129,8 +129,8 @@ public class ActionValidator
     {
         minimumX = 0;
         // CR 205.4e. Check as casting begins, before costs can remove the legendary permanent.
-        if (player is not null && CurrentCharacteristics.HasType(card, CardType.Sorcery)
-            && CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary)
+        if (player is not null && CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary)
+            && (CurrentCharacteristics.HasType(card, CardType.Sorcery) || CurrentCharacteristics.HasType(card, CardType.Instant))
             && !player.Zones.Battlefield.CardsView.Any(static permanent =>
                 permanent is Permanent { IsPresentOnBattlefield: true }
                 && CurrentCharacteristics.HasSupertype(permanent, CardSupertype.Legendary)
@@ -138,7 +138,7 @@ public class ActionValidator
                     || CurrentCharacteristics.HasType(permanent, CardType.Planeswalker))))
             return ValidationResult.Invalid(
                 $"Cannot cast {card.Name}: you must control a legendary creature or planeswalker (CR 205.4e).",
-                new RuleViolation("205.4e", "casting a legendary sorcery requires a legendary creature or planeswalker"));
+                new RuleViolation("205.4e", "casting a legendary instant or sorcery requires a legendary creature or planeswalker"));
 
         var least = player is null ? null : CostReduction.LeastAllowedX(card, player, alternative);
         minimumX = least ?? 0;

@@ -204,8 +204,8 @@ public sealed class TopBattlefieldInAGameTests
         var declarations = game.Record<CreatureAttacksEvent>();
         var damage = game.Record<CombatDamageDealtEvent>();
         game.Script(player).QueueAttackers(new CombatPlan([new AttackerDeclaration(jet, game.Bob)]));
-        game.Script(player).OtherDeclarativeChoice = request => request.Kind == ChoiceKind.PickN
-            ? request.Candidates.ToArray() : request.Candidates.Contains(defender) ? [defender] : null;
+        game.Script(player).QueueLibraryPick(options => options.Single());
+        game.Script(player).OtherDeclarativeChoice = request => request.Candidates.Contains(defender) ? [defender] : null;
 
         await game.RunTurnAsync(player);
 
@@ -337,7 +337,7 @@ public sealed class TopBattlefieldInAGameTests
         using var game = new TestGame(new(Deck: ["Forest", "Opt", "Centaur Courser", "Mountain", "Island"]),
             carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
         var player = game.Alice;
-        game.Script(player).OtherDeclarativeChoice = request => request.Kind == ChoiceKind.PickN ? [] : null;
+        game.Script(player).QueueLibraryPick(_ => null);
         game.Script(player).QueueLibraryPick(options => options.Single(card => card.Name == "Opt"));
 
         await ScenarioKit.Cast(game, player, "Planar Genesis", "{G}{U}");
