@@ -23,7 +23,7 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
     /// <summary>CR 609.7a. A source need not be able to deal damage and the choice does not target it.</summary>
     internal static async Task<DamageSourceChoice?> ChooseAsync(
         ResolutionContext resolution, Player you, ReplacementBus bus, ObjectFilter? quality,
-        DamageMatch? allDamage = null)
+        DamageMatch? allDamage = null, IReadOnlyDictionary<ObjectRef, int>? worth = null)
     {
         if (resolution.Game is not { } game) return null;
         var stack = ResolvingGame.Stack(resolution, null)?.TargetableOnStack() ?? [];
@@ -35,7 +35,7 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
             .Where(pair => pair.Card is not null)
             .Select(pair => Of(pair.Card!, pair.Entry));
         var coming = allDamage is null ? ChosenSourceShieldWorth.Coming(game, you) : [];
-        var scores = allDamage is null ? null : TurnDamageWorth.ScoreChoices(game, allDamage);
+        var scores = worth ?? (allDamage is null ? null : TurnDamageWorth.ScoreChoices(game, allDamage));
         var current = EveryBattlefield.Permanents(you, chosen: null)
             .Concat(game.AllPlayers.Where(player => !player.HasLost)
                 .SelectMany(player => player.Zones.Command.CardsView)

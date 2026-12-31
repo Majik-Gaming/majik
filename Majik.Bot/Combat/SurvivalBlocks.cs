@@ -53,8 +53,10 @@ internal static class SurvivalBlocks
     public static int Through(Permanent attacker, IReadOnlyList<BlockerDeclaration> blocks,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null, Player? defender = null)
     {
+        // Damage to a blocker may reach its player instead (CR 614.9).
         if (defender is not null && boosted is null && (BlockKeywordForecast.HasPrintedChanges(attacker)
-            || StandingDamageForecast.Active(defender) && CombatAbilities.HasTrample(attacker)))
+            || StandingDamageForecast.Active(defender) && CombatAbilities.HasTrample(attacker)
+            || defender.Replacements?.HasDamageRedirectionToAPlayer() == true))
         {
             var source = attacker;
             var pairs = blocks.Where(block => block.Attacker == source).ToArray();

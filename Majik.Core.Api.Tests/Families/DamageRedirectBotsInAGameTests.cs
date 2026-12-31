@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -50,7 +51,7 @@ public sealed class DamageRedirectBotsInAGameTests
         var bot = Bot(game.Alice, client);
 
         Assert.Empty((await bot.DeclareAttackersAsync(game.Context(game.Alice), [attacker])).Attackers);
-        Majik.Core.Effects.DamageFunnel.Deal(giant, 4, attacker);
+        DamageFunnel.Deal(giant, 4, attacker);
         var plan = await bot.DeclareAttackersAsync(game.Context(game.Alice), [attacker]);
 
         Assert.Same(game.Bob, Assert.Single(plan.Attackers).DefendingPlayerOrPlaneswalker);
@@ -73,6 +74,71 @@ public sealed class DamageRedirectBotsInAGameTests
         LiveAttack.Declare(game.Bob, game.Alice, attacker);
 
         Assert.Empty((await Bot(game.Alice, client).DeclareBlockersAsync(game.Context(game.Alice), [attacker], [chump])).Blockers);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task ALinkedCreatureIsNoBlockerWhenItsDamageTakesTheLastLife(bool client, int seats)
+    {
+        using var game = Open(seats);
+        var linked = (Permanent)game.Place(game.Alice, "Wall of Stone");
+        ((Permanent)game.Place(game.Bob, "Treacherous Link")).AttachTo(linked);
+        var chump = (Permanent)game.Place(game.Alice, "Memnite");
+        var attacker = (Permanent)game.Place(game.Bob, "Rumbling Baloth");
+        game.Alice.SetLifeTotal(3);
+        game.SetTurn(game.Bob, StepStateType.DeclareBlockers);
+        LiveAttack.Declare(game.Bob, game.Alice, attacker);
+
+        var plan = await Bot(game.Alice, client).DeclareBlockersAsync(game.Context(game.Alice), [attacker], [linked, chump]);
+
+        Assert.Same(chump, Assert.Single(plan.Blockers).Blocker);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task ALinkedCreatureStaysHomeWhenItsBlockerTakesTheLastLife(bool client, int seats)
+    {
+        using var game = Open(seats);
+        var linked = (Permanent)game.Place(game.Alice, "Axebane Beast");
+        ((Permanent)game.Place(game.Bob, "Treacherous Link")).AttachTo(linked);
+        foreach (var foe in game.Players.Skip(1)) game.Place(foe, "Hill Giant");
+        game.Alice.SetLifeTotal(3);
+        game.SetTurn(game.Alice, StepStateType.DeclareAttackers);
+
+        Assert.Empty((await Bot(game.Alice, client).DeclareAttackersAsync(game.Context(game.Alice), [linked])).Attackers);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task TheMonolithNamesTheCreatureInTheFightAndIsPaidForOnce(bool client, int seats)
+    {
+        using var game = Open(seats);
+        var body = (Permanent)game.Place(game.Alice, "Hill Giant");
+        game.Place(game.Alice, "Jade Monolith");
+        foreach (var foe in game.Players.Skip(1)) game.Place(foe, "Rumbling Baloth");
+        var fighter = (Permanent)game.Place(game.Players[^1], "Air Elemental");
+        game.SetTurn(game.Players[^1], StepStateType.DeclareBlockers);
+        LiveAttack.Declare(game.Players[^1], game.Alice, fighter);
+        LiveAttack.Block(body, fighter);
+        game.AddMana(game.Alice, "6");
+        var bot = SeatBot(game, client);
+
+        var activation = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        Assert.True(await game.ActAsync(game.Alice, activation));
+        await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, seat => AgentRegistry.Get(seat), game.Context(game.Alice));
+
+        var redirection = Assert.Single(game.Services.Replacements.Registered<DamageIntent>().OfType<DamageRedirection>());
+        Assert.Same(fighter, redirection.ChosenSource?.Card);
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
     }
 
     public static TheoryData<bool, int, string, string, bool> Auras()
