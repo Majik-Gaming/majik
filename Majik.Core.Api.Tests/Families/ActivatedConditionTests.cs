@@ -525,6 +525,7 @@ public sealed class ActivatedConditionPoolGuardTests(Xunit.Abstractions.ITestOut
         var condition = new ConditionDef.YouAreTheMonarch();
         var seen = new HashSet<ActivatedAbilityDef>();
         var dropped = new List<string>();
+        var conditionedCount = 0;
         foreach (var card in Majik.Core.Api.Tests.Catalog.AbilityCatalog.Pool())
         {
             foreach (var line in PrintedLines.Of(card))
@@ -536,6 +537,13 @@ public sealed class ActivatedConditionPoolGuardTests(Xunit.Abstractions.ITestOut
                     foreach (var frame in abilities.OfType<ActivatedAbilityDef>())
                     {
                         if (frame.Timing.If is not null || !seen.Add(frame)) continue;
+                        if (frame.Timing.AnyPlayerMayActivate)
+                        {
+                            Assert.Throws<ArgumentException>(() =>
+                                TimingDef.Of(frame.Timing.Window, frame.Timing.Limit, condition, anyPlayerMayActivate: true));
+                            continue;
+                        }
+                        conditionedCount++;
                         var conditioned = new ActivatedAbilityDef(frame.Costs, frame.Targets, frame.Effect,
                             TimingDef.Of(frame.Timing.Window, frame.Timing.Limit, condition), frame.FlavorWord)
                         { Boast = frame.Boast, MaxSpeed = frame.MaxSpeed, ActivatedFrom = frame.ActivatedFrom };
@@ -553,8 +561,8 @@ public sealed class ActivatedConditionPoolGuardTests(Xunit.Abstractions.ITestOut
             }
         }
 
-        output.WriteLine($"Distinct activated frames tried: {seen.Count}.");
-        Assert.True(seen.Count > 100);
+        output.WriteLine($"Distinct activated frames tried: {conditionedCount}. Shared frames refused: {seen.Count - conditionedCount}.");
+        Assert.True(conditionedCount > 100);
         Assert.Empty(dropped);
     }
 

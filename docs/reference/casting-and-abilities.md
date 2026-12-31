@@ -545,6 +545,12 @@ An unrestricted fixed-mana self pump uses the same activation pipeline each time
 
 An intrinsic printed color protection line builds one typed protection ability per color, in printed order (CR 702.16g). A leading flying or first strike keeps its own combat marker. Targeting, attachment legality, blocking and damage prevention use the same current protection and source-quality checks (CR 702.16b–f).
 
+### Shared activations and skipped turns
+
+If a printed ability says any player may activate it, each seat sees the same permanent's ability in its own priority offers when legal. The activating player controls the ability on the stack, pays the costs, and chooses the targets. The permanent remains the source (CR 109.5, 113.7a, 113.8, 602.1b, 602.2). Sorcery timing, their turn and their draw step refer to the activating player. An ability limited to any upkeep may be activated during another player's upkeep (CR 117.1a, 602.5d).
+
+Resolving a skip schedules the printed number of that player's upcoming turns to be skipped. Extra turns can be skipped as well. The turn driver takes a skip before starting the turn, so no step begins for it (CR 500.7, 500.11, 614.10a).
+
 ### Damage sweeps by flying status
 
 `ActivatedRevealDamageFamily` reads the tap activation that reveals every live player's top card, then has each player draw. The greatest mana value is taken from the saved reveal. If it is positive, the resolving effect picks one remaining opponent from the game's public random stream. The damage uses the source's current or last known characteristics and goes through ordinary prevention (CR 101.4, 113.7a, 115.10a, 120.4, 120.8, 608.2h, 701.20, 800.4a).

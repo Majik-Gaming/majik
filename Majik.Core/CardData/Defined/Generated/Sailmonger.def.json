@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Sailmonger", "name": "Sailmonger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Monger"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "Target", "slot": 0},
+        "keywords": [{"name": "Flying"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "timing": {"window": "AnyTime", "limit": "None", "anyPlayerMayActivate": true}
+    }]
+  }]}
+}

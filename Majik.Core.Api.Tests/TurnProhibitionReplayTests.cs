@@ -80,6 +80,64 @@ public sealed class TurnProhibitionReplayTests
         Fingerprint(restored).Should().Be(Fingerprint(live));
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AResolvedChronatogReplaysItsPendingSkip(int seats)
+    {
+        GameFacade Position()
+        {
+            var alice = new Seat(Battlefield: ["Chronatog"]);
+            return (seats == 2 ? LiveTable.Create(alice, new Seat())
+                : LiveTable.Create(alice, new Seat(), new Seat(), new Seat())).Facade;
+        }
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2 * seats, rng: new GameRandom(Seed));
+        var prompt = await Next(prompts);
+        var offer = prompt.LegalActions?.ActivatableAbilities.FirstOrDefault();
+        while (offer is null)
+        {
+            await Submit(live, prompt, Plain(live, prompt));
+            prompt = await Next(prompts);
+            offer = prompt.LegalActions?.ActivatableAbilities.FirstOrDefault();
+        }
+        await Submit(live, prompt, new ActivateAbilityCommand(offer.PermanentInstanceId, offer.AbilityId));
+        prompt = await Next(prompts);
+        while (!live.LiveStack.IsEmpty)
+        {
+            await Submit(live, prompt, Plain(live, prompt));
+            prompt = await Next(prompts);
+        }
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Position,
+            facade => facade.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var replayed = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) replayed = later;
+        await Check(live, prompts, prompt);
+        await Check(replay, repeated, replayed);
+
+        static async Task Check(GameFacade game, Channel<PromptDto> from, PromptDto current)
+        {
+            Assert.Equal(1, game.Game.Services.ExtraTurns.SkipsScheduledFor(game.Alice));
+            var starts = new List<Guid>();
+            game.EventBus.Subscribe<TurnStartedEvent>(turn => starts.Add(turn.Player.Id));
+            while (!starts.Contains(game.Alice.Id))
+            {
+                await Submit(game, current, Plain(game, current));
+                current = await Next(from);
+            }
+            var others = game.Seats.Skip(1).Select(player => player.Id);
+            Assert.Equal(others.Concat(others).Append(game.Alice.Id), starts);
+        }
+    }
+
     private static async Task<PromptDto> BobsOffer(GameFacade facade, Channel<PromptDto> prompts)
     {
         while (true)

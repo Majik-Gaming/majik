@@ -132,8 +132,8 @@ public sealed class TapCostEffectFamily : WholeLineFamily, IAbilitySourceWriter
         var timing = TimingDef.AnyTime;
         if (parts.Length == 5)
         {
-            if (!parts[4].StartsWith(ActivationRestrictionText.Prefix, StringComparison.Ordinal) || !parts[4].EndsWith('.')
-                || ActivationRestrictionText.Read(parts[4][ActivationRestrictionText.Prefix.Length..^1]) is not { } restriction)
+            if (!parts[4].EndsWith('.')
+                || ActivationRestrictionText.ReadSentence(parts[4][..^1], card: null) is not { If: null } restriction)
                 return null;
             timing = restriction;
         }

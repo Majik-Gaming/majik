@@ -122,6 +122,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Its own combat is for the changes that end in cleanup, which wait for it (TurnChangePolicy).
         if (!sorceryWindow && !instantWindow && !groupTapWindow && !attachmentCombatWindow)
         {
+            if (ctx.CurrentPhase is StepStateType.Upkeep or StepStateType.Draw or StepStateType.DeclareAttackers or StepStateType.DeclareBlockers
+                && SharedActivation.IsOnBattlefield(ctx)
+                && ProposeActivation(ctx, PickActivatedAbility(ctx, sharedOnly: true)) is { } shared)
+                return Task.FromResult<PriorityAction>(shared);
+            if (ProposeActivation(ctx, SkipTurnWorth.LethalInCombat(ctx)) is { } lethal)
+                return Task.FromResult<PriorityAction>(lethal);
             if (banWindow && ProposeActivation(ctx, PickActivatedAbility(ctx, banWindow: true)) is { } use)
                 return Task.FromResult<PriorityAction>(use);
             return Task.FromResult<PriorityAction>(
@@ -608,7 +614,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapWindow = false, bool attachmentCombatWindow = false,
-        bool banWindow = false)
+        bool banWindow = false, bool sharedOnly = false)
     {
         var self = ctx.Self;
         var abilities = self.Zones.Battlefield.GetCards()
@@ -619,6 +625,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (!groupTapWindow && !attachmentCombatWindow && !banWindow
             && ActivationCheck.AdditionalCandidates(CoreBotPolicies.ActivationCheckList.Engine, self) is { } additional)
             abilities = abilities.Concat(additional);
+        if (sharedOnly) abilities = abilities.Where(static ability => ability is ActivatedAbility { AnyPlayerMayActivate: true });
         // Between the main phases only the actions that this moment is for.
         if (groupTapWindow || attachmentCombatWindow || banWindow)
             abilities = abilities.Where(a => (groupTapWindow || banWindow) && PermanentBanWorth.BansThisTurn(a)

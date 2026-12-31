@@ -1,0 +1,4 @@
+card	line	proved by	text
+Excavation	hash	5451cc06b5380f1d	
+Excavation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment
+Excavation	1	family:simple-activation(draw;{1}%2C Sacrifice a land: Draw a card. Any player may activate this ability.)	{1}, Sacrifice a land: Draw a card. Any player may activate this ability.

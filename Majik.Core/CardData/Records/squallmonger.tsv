@@ -1,0 +1,4 @@
+card	line	proved by	text
+Squallmonger	hash	4bf3040e61674b53	
+Squallmonger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Monger 3/3
+Squallmonger	1	family:simple-activation(damage;{2}: This creature deals 1 damage to each creature with flying and each player. Any player may activate this ability.)	{2}: This creature deals 1 damage to each creature with flying and each player. Any player may activate this ability.

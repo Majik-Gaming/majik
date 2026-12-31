@@ -6,5 +6,5 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 internal sealed class TurnChangeActivation() : ActivationCheck(150)
 {
     internal override bool Allows(GameContext game, Player self, IActivatedAbility ability)
-        => TurnChangePolicy.WorthActivating(ability, game);
+        => ability is ActivatedAbility { AnyPlayerMayActivate: true } || TurnChangePolicy.WorthActivating(ability, game);
 }

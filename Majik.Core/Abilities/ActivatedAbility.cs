@@ -572,6 +572,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
             MinimumX = MinimumX,
             ActivatedFrom = ActivatedFrom,
             OnceEachTurn = OnceEachTurn,
+            AnyPlayerMayActivate = AnyPlayerMayActivate,
             TimesEachTurn = TimesEachTurn,
             AlsoActivatedFrom = AlsoActivatedFrom,
             WouldChangeSourceSomething = WouldChangeSourceSomething,
