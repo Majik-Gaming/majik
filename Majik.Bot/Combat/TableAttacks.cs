@@ -46,7 +46,7 @@ internal static class TableAttacks
 
         foreach (var (opponent, _) in ranked)
         {
-            if (KillingAttack(opponent, free.Where(a => MayAttack(a, opponent)), memo, pump) is not { } killers) continue;
+            if (KillingAttack(self, opponent, free.Where(a => MayAttack(a, opponent)), memo, pump) is not { } killers) continue;
             declared.AddRange(killers.Select(a => (a, opponent)));
             free.RemoveAll(killers.Contains);
             finished.Add(opponent);
@@ -61,6 +61,7 @@ internal static class TableAttacks
         }
 
         var rewards = AttackRewardPolicy.ByDefender(ctx, self);
+        var initiative = Majik.Core.Players.Agents.BotPolicies.DungeonChoices.InitiativePrey(self);
         HashSet<ICard>? committedReturns = null;
         foreach (var attack in declared)
             GraveyardReturnPolicy.ReserveBest(GraveyardReturnPolicy.AttackOffers(attack.Attacker), ref committedReturns);
@@ -77,6 +78,8 @@ internal static class TableAttacks
                     out var damageWorth, accompanied: declared.Count > 0, committedReturns: committedReturns);
                 if (plan.Attackers.Count == 0) continue;
                 var reward = rewards?.GetValueOrDefault(opponent) ?? 0;
+                if (opponent == initiative)
+                    reward += Majik.Core.Players.Agents.BotPolicies.DungeonChoices.InitiativeReward(opponent, plan.Attackers);
                 // Weight the direct fight by its defender. The hit trigger already prices each extra recipient.
                 var value = (score - damageWorth) * open[i].Score / top + damageWorth + reward;
                 if (best is null || value > best.Value.Value) best = (i, plan, value);
@@ -105,12 +108,15 @@ internal static class TableAttacks
     /// when they cannot.
     /// </summary>
     private static List<Permanent>? KillingAttack(
-        Player defender, IEnumerable<Permanent> attackers, BlockLegalityMemo memo, AttackerPumpForecast? pump)
+        Player self, Player defender, IEnumerable<Permanent> attackers, BlockLegalityMemo memo, AttackerPumpForecast? pump)
     {
         var blockers = UntappedCreatures(defender);
         var attack = new List<Permanent>();
+        var forecastsTriggers = DamageEventCombatRisk.CanMatter(self);
         foreach (var attacker in attackers.OrderByDescending(OpponentThreat.AttackDamage))
         {
+            // Finishing one opponent at the table leaves damage triggers to resolve (CR 510.3a).
+            if (forecastsTriggers && DamageEventCombatRisk.KeepsAttackerHome(self, attacker, attack, blockers)) continue;
             attack.Add(attacker);
             if (KillsThroughBlocks(defender, attack, attack, blockers, memo, pump)) return attack;
         }

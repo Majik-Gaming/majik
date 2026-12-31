@@ -49,6 +49,24 @@ public sealed class DungeonTests
         Assert.Equal(27, table.Alice.LifeTotal);
     }
 
+    [Fact]
+    public async Task CompletingTheLastRoomWithoutAnEligibleNewDungeonDoesNotCountAThirdMove()
+    {
+        using var table = ThreeSeats(DeepDungeon());
+        var moved = table.Record<VentureMarkerMovedEvent>();
+        var completed = table.Record<DungeonCompletedEvent>();
+        PushVenture(table, table.Alice, VentureQuality.Undercity, times: 2);
+        await table.Game.Services.Resolver.ResolveTopAsync(table.Services.Stack, table.Script, table.Context(table.Alice));
+        await table.Game.VentureAsync(table.Alice, VentureQuality.AnyDungeon, default);
+        await table.ResolveAsync();
+
+        Assert.Equal(2, table.Alice.Venture.VenturesThisTurn);
+        Assert.Equal(2, moved.Count);
+        Assert.Single(completed);
+        Assert.Null(table.Alice.Venture.Current);
+        Assert.Equal(50, table.Alice.LifeTotal);
+    }
+
     // ── Moving (CR 701.49b) ─────────────────────────────────────────────
 
     [Theory]

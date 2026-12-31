@@ -1,0 +1,6 @@
+card	line	proved by	text
+Passageway Seer	hash	da62b34339f0a6b4	
+Passageway Seer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Tiefling Warlock 2/2
+Passageway Seer	1	family:combat-keyword(lifelink)	Lifelink
+Passageway Seer	2	family:triggered(watched-event;When ~ enters^ you take the initiative.)	When this creature enters, you take the initiative.
+Passageway Seer	3	family:triggered(watched-event;At the beginning of your end step^ if you have the initiative^ put a +1/+1 counter on ~.)	At the beginning of your end step, if you have the initiative, put a +1/+1 counter on this creature.

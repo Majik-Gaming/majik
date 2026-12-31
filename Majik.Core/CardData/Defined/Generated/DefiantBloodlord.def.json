@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DefiantBloodlord", "name": "Defiant Bloodlord",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef", "when": "LifeGain",
+        "effect": {"$type": "LoseLife", "who": "Target",
+          "amount": {"$type": "TriggeringEventAmount", "kind": "LifeGain"}
+        },
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

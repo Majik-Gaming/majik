@@ -310,6 +310,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (DungeonRulesInAGameTests.IsGraveyardCompletion(TriggeredLineProof.Line(printed)))
+            return DungeonRulesInAGameTests.PlayGraveyardReading(game, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { } attachment && AttachSourceInstructionGame.MoveOf(attachment) is not null)
             return AttachSourceInstructionGame.PlayReading(game, printed, attachment, frame, sourceLeaves);
         if (JoinedBoardTrigger.Read(TriggeredLineProof.Line(printed)) is { } joined)
@@ -329,8 +331,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 : printed.Self == "this land" ? CardDefinition.Land("Fixture Source")
                     : product.ControlCondition == YouControlConditionGame.ExactlyOneCreature
                         ? CardDefinition.Enchantment("Fixture Source", "")
-                        : CardDefinition.Creature("Fixture Source", "", 2, 8);
+                        : CardDefinition.Creature("Fixture Source", "",
+                              TriggeredLineFamily.Frame(printed)!.Effect.EventAmountNeeds == TriggerOffer.None ? 2 : 5, 8);
             if (product.Head == "When you control no other artifacts") fixture.WithType(CardType.Artifact);
+            if (doubled && product.Instruction is CreatureTokensInstructionGame or SourceCountersInstructionGame)
+                game.Place(game.Alice, "Doubling Season");
             TriggerProductGame.PrepareObjectAmountSource(fixture, product.Head, product.Words);
             if (frame is not null) fixture.WithAbility(frame);
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice),
@@ -424,7 +429,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     }
 
     private sealed record ProductReading(TriggerEventGame Event, TriggerInstructionGame Instruction,
-        string Head, string Words, bool Tapped, bool Limited, string? ControlCondition);
+        string Head, string Words, bool Tapped, bool Limited, string? ControlCondition, string? DamageCondition);
 
     internal static async Task<bool?> AskedWithSelfDamage(CardEntity card, string line)
     {
@@ -443,9 +448,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         return game.Script(table.You).YesNoAsked.Count > 0;
     }
 
+    private const string CreatureDied = "a creature died this turn";
+
     private static ProductReading? ProductLine(LineReading reading)
     {
         if (TriggeredLineFamily.Frame(reading) is not { } frame
+            || frame is { When: TriggerDef.DungeonCompleted, FunctionsIn: ZoneType.Graveyard }
             || frame.Effect is EffectDef.ShareKeywords
             || TriggerProduct.EventOf(frame.When) is not { } on || TriggerProduct.InstructionFor(frame) is not { } then)
             return null;
@@ -453,24 +461,39 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var at = line.IndexOf(", ", StringComparison.Ordinal);
         var words = line[(at + 2)..];
         string? controlCondition = null;
-        if (words.StartsWith("if ", StringComparison.Ordinal) && words.IndexOf(", ", StringComparison.Ordinal) is > 3 and var comma
-            && (words[3..comma] is YouControlConditionGame.NoUntappedLands or YouControlConditionGame.ExactlyOneCreature
-                || frame is { Effect: EffectDef.SacrificeSource, If: ConditionDef.YouControl or ConditionDef.YouControlNone }
-                || frame.When is TriggerDef.EachPlayerStep && words[3..comma] == "you gained life this turn"))
+        string? damageCondition = null;
+        if (words.StartsWith("if ", StringComparison.Ordinal) && words.IndexOf(", ", StringComparison.Ordinal) is > 3 and var comma)
         {
-            controlCondition = words[3..comma];
-            words = words[(comma + 2)..];
+            var condition = words[3..comma];
+            if (condition is YouControlConditionGame.NoUntappedLands or YouControlConditionGame.ExactlyOneCreature
+                || frame is { Effect: EffectDef.SacrificeSource, If: ConditionDef.YouControl or ConditionDef.YouControlNone }
+                || frame.When is TriggerDef.EachPlayerStep && condition == "you gained life this turn")
+                controlCondition = condition;
+            if (frame.When is TriggerDef.DamageDealtSelf && TriggeredIfWitness.Knows(condition))
+                damageCondition = condition;
+            if (controlCondition is not null || damageCondition is not null)
+                words = words[(comma + 2)..];
+        }
+        const string died = "if " + CreatureDied + ", ";
+        if (frame.When is TriggerDef.EachPlayerStep && words.StartsWith(died, StringComparison.Ordinal))
+        {
+            controlCondition = CreatureDied;
+            words = words[died.Length..];
         }
         var returnToHand = frame is { Effect: EffectDef.ReturnSelfToOwnersHand, When:
             TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers } or TriggerDef.SpellCast { SaysWhen: true } };
-        if (controlCondition is null && !returnToHand
+        if (controlCondition is null && damageCondition is null && !returnToHand
             && frame.When is not TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers }
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
-                or TriggerDef.ObjectLeaves { GraveyardOf: not null }
+                or TriggerDef.ObjectLeaves { GraveyardOf: not null } or TriggerDef.DungeonCompleted
                 or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
+            && !(frame.Effect.EventAmountNeeds != TriggerOffer.None
+                && (frame.When is TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf or TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
+                    || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
                 or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd })
+            && words.TrimEnd('.') != JoinedInstructionGame.InitiativeAndTreasure
             && (frame.Effect switch
             {
                 EffectDef.DealDamage damage => ObjectAmountWords.Print(damage.Amount),
@@ -480,15 +503,17 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             return null;
         var head = frame.When switch
         {
-            TriggerDef.DamageReceivedSelf => "Whenever this creature is dealt damage",
+            TriggerDef.DamageReceivedSelf or TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf =>
+                "Whenever this creature " + frame.When.Words,
             TriggerDef.AttacksOrBlocksSelf { SaysWhen: false } => "Whenever this creature attacks or blocks",
             _ => line[..at].Replace("~", "this creature", StringComparison.Ordinal),
         };
         if (frame.Word is { } word && head.StartsWith(word + " — ", StringComparison.Ordinal))
             head = head[(word.Length + " — ".Length)..];
-        if (frame.When is TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
+        if (frame.When is TriggerDef.DamageReceivedSelf or TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf
+            or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
         {
-            if (frame.If is not null && controlCondition is null) return null;
+            if (frame.If is not null && controlCondition is null && damageCondition is null) return null;
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         }
         if (frame.If is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard })
@@ -506,13 +531,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var tapped = words.StartsWith("if ~ is tapped, ", StringComparison.Ordinal);
         if (tapped) words = words["if ~ is tapped, ".Length..];
         return new ProductReading(@event, TriggerInstructionGame.All.Single(game => game.Id == then.Id),
-            head, words, tapped, frame.OnceEachTurn, controlCondition);
+            head, words, tapped, frame.OnceEachTurn, controlCondition, damageCondition);
     }
 
     private static async Task PlayProductLine(TestGame game, Player you, Permanent source, ProductReading reading,
         bool sourceLeaves = false, Func<Permanent>? enter = null)
     {
-        var (on, then, head, words, tapped, limited, controlCondition) = reading;
+        var (on, then, head, words, tapped, limited, controlCondition, damageCondition) = reading;
+        if (damageCondition is not null)
+            TriggeredIfWitness.Arrange(game, you, new TriggeredWords(head, "~", 0, 0, [], null, 0, []) { If = damageCondition }, source);
         if (on is EachPlayerStepEventGame)
             game.SetTurn(game.Players.Last(player => player != you));
         if (controlCondition is not null)
@@ -523,6 +550,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             {
                 using (game.Game.EnterScope()) you.GainLife(1);
             }
+            // CR 603.4, 700.4: a death in the turn whose end step is about to begin, whoever controlled the creature.
+            else if (on is EachPlayerStepEventGame && controlCondition == CreatureDied)
+                game.Leave(game.Place(you, "Memnite"), ZoneType.Graveyard);
             else if (on is SelfAttackEventGame)
                 game.Script(you).QueuePriorityAt(StepStateType.BeginningOfCombat, _ =>
                 {
@@ -549,7 +579,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (sourceBody && source.IsPresentOnBattlefield) ObjectAmountWitness.SeparateBody(game, source);
         if (tapped) source.Tap();
         if (words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
-            game.Script(you).QueueYesNo(true);
+            for (var pick = 0; pick < (on is WatchedCombatDamageEventGame ? 2 : 1); pick++)
+                game.Script(you).QueueYesNo(true);
         then.ArrangeFor(on, game, you, source, head, words);
         Action<int> Watch()
         {
@@ -746,6 +777,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     continue;
                 }
                 var line = TriggeredLineProof.Line(lines[i].Reading);
+                if (DungeonRulesInAGameTests.IsGraveyardCompletion(line))
+                {
+                    await DungeonRulesInAGameTests.PlayGraveyardReturn(game, at.Owner, card, accepts: true);
+                    continue;
+                }
                 if (IsReturningAura(lines[i].Reading))
                 {
                     var host = (Permanent)game.Place(at.You, "Grizzly Bears");

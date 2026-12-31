@@ -23,6 +23,7 @@ namespace Majik.Core.Api.Tests;
 /// (CR 119.9). No <see cref="LifeChangedEvent"/> was published in a game before,
 /// so no "whenever you gain or lose life" ability triggered.
 /// </summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("Life changes and trigger amounts through simultaneous gains, life replacement, prevention and payment.")]
 public sealed class LifeFunnelInAGameTests
 {
     private readonly TestGame _game = new();

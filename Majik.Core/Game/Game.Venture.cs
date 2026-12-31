@@ -24,9 +24,7 @@ public partial class Game
     internal async ValueTask VentureAsync(Player player, VentureQuality quality, CancellationToken ct)
     {
         RequireSeated(player);
-        if (player.HasLost) return;
-        // CR 101.2 — "can't" beats whatever says to venture, into Undercity too (CR 701.49d).
-        if (player.Venture.VenturesThisTurn > 0 && Services.Effects.LimitsVentures(player)) return;
+        if (!MayVenture(player)) return;
         var venture = player.Venture;
         var dungeon = venture.Current;
         if (dungeon is null)
@@ -38,7 +36,7 @@ public partial class Game
         {
             // CR 701.49c — complete it and venture anew.
             Services.EventBus.Publish(CompleteDungeon(player, dungeon));
-            await EnterDungeonAsync(player, quality, ct).ConfigureAwait(false);
+            if (!await EnterDungeonAsync(player, quality, ct).ConfigureAwait(false)) return;
         }
         else
         {
@@ -49,7 +47,7 @@ public partial class Game
             if (exits.Count > 1)
             {
                 chosen = await Services.Decisions.RoomAsync(player, Services.Triggers.ReturnView?.Invoke(player),
-                    exits.Select(i => $"{rooms[i].Name} — {rooms[i].Text}").ToArray(), ct).ConfigureAwait(false);
+                    exits.Select(i => rooms[i]).ToArray(), ct).ConfigureAwait(false);
                 // The player may have left while they were asked (CR 800.4a).
                 if (player.HasLost || !ReferenceEquals(venture.Current, dungeon)) return;
             }
@@ -60,6 +58,10 @@ public partial class Game
         venture.VenturesThisTurn++;
     }
 
+    // CR 101.2: a venture limit also applies to an instruction to venture into Undercity.
+    internal bool MayVenture(Player player) => !player.HasLost
+        && (player.Venture.VenturesThisTurn == 0 || !Services.Effects.LimitsVentures(player));
+
     /// <summary>
     /// CR 309.7, 704.5t — <paramref name="player"/> completes <paramref name="dungeon"/>: it leaves
     /// the game. Its room abilities that have triggered still resolve (CR 113.7a). The caller
@@ -69,7 +71,9 @@ public partial class Game
     {
         foreach (var ability in dungeon.RoomAbilities) Services.Triggers.RetireTriggeredAbility(ability);
         player.Venture.Current = null;
+        var firstCompletion = player.Venture.Completed.Count == 0;
         player.Venture.AddCompleted(dungeon.Definition.Name);
+        if (firstCompletion) Services.Effects.PlayerFactsChanged(Effects.GrantMutation.Dungeon);
         return new DungeonCompletedEvent(player, dungeon);
     }
 
@@ -93,7 +97,7 @@ public partial class Game
         if (owned.Length > 1)
         {
             chosen = await Services.Decisions.DungeonAsync(player, Services.Triggers.ReturnView?.Invoke(player),
-                owned.Select(d => d.Name).ToArray(), ct).ConfigureAwait(false);
+                owned, ct).ConfigureAwait(false);
             if (player.HasLost || player.Venture.Current is not null) return false;
         }
 

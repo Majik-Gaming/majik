@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ulvenwald Bear	hash	91dea5356b99cf20	
+Ulvenwald Bear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Bear 2/2
+Ulvenwald Bear	1	family:triggered(watched-event;Morbid — When ~ enters^ if a creature died this turn^ put two +1/+1 counters on target creature.)	Morbid — When this creature enters, if a creature died this turn, put two +1/+1 counters on target creature.

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "YuanTiMalison", "name": "Yuan-Ti Malison",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Snake", "Rogue"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": "IsAttackingAlone"},
+        "changes": ["CantBeBlocked"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Venture"}
+      }
+    ]
+  }]}
+}

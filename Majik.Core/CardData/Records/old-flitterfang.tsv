@@ -1,0 +1,6 @@
+card	line	proved by	text
+Old Flitterfang	hash	52ced613557b4bb3	
+Old Flitterfang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Legendary Creature — Rat Faerie 3/4
+Old Flitterfang	1	family:combat-keyword(flying)	Flying
+Old Flitterfang	2	family:triggered(watched-event;At the beginning of each end step^ if a creature died this turn^ create a Food token.)	At the beginning of each end step, if a creature died this turn, create a Food token.
+Old Flitterfang	3	family:pump-activation(self;{2}{B}%2C Sacrifice another creature or artifact: Old Flitterfang gets +2/+2 until end of turn.)	{2}{B}, Sacrifice another creature or artifact: Old Flitterfang gets +2/+2 until end of turn.

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DungeonDescent", "name": "Dungeon Descent",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{4}"},
+          "TapSelf",
+          {"$type": "TapPermanents", "noun": "legendary creature", "count": 1}
+        ],
+        "effect": {"$type": "KeywordAction", "action": "Venture"},
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

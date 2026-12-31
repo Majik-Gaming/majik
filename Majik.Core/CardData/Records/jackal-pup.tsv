@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jackal Pup	hash	ad7d044f51fcfdff	
+Jackal Pup	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Jackal 2/1
+Jackal Pup	1	family:triggered(watched-event;Whenever ~ is dealt damage^ it deals that much damage to you.)	Whenever this creature is dealt damage, it deals that much damage to you.

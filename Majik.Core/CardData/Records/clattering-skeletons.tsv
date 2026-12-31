@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clattering Skeletons	hash	0a507088417e5881	
+Clattering Skeletons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Skeleton 4/3
+Clattering Skeletons	1	family:triggered(watched-event;When ~ dies^ venture into the dungeon.)	When this creature dies, venture into the dungeon.

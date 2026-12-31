@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ElHajjaj", "name": "El-Hajjâj",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageDealtSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"}}
+    }]
+  }]}
+}

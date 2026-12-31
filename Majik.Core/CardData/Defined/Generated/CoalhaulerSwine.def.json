@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CoalhaulerSwine", "name": "Coalhauler Swine",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Boar", "Beast"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage",
+        "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
+        "players": "Each", "printedSource": "it"
+      }
+    }]
+  }]}
+}

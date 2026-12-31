@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Instant identity at {1}{R/W} (hybrid pip), mana value 2. Colour
 ///   identity is red AND white (CR 107.4e hybrid pips contribute both
-///   listed colours — same pattern as <see cref="BorosReckonerFactory"/>).
+///   listed colours — same pattern as Boros Reckoner).
 ///   Owner / controller wired.
 /// - <see cref="MdfcState"/> attached (front = "Legion Leadership",
 ///   back = "Legion Stronghold"); starts on the front face.

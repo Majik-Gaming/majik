@@ -1,0 +1,4 @@
+card	line	proved by	text
+Twinblade Assassins	hash	0e0a7475ea9f3175	
+Twinblade Assassins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{G} Creature — Elf Assassin 5/4
+Twinblade Assassins	1	family:triggered(watched-event;At the beginning of your end step^ if a creature died this turn^ draw a card.)	At the beginning of your end step, if a creature died this turn, draw a card.

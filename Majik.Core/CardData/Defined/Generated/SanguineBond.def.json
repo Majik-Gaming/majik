@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SanguineBond", "name": "Sanguine Bond",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "LifeGain",
+      "effect": {"$type": "LoseLife", "who": "Target",
+        "amount": {"$type": "TriggeringEventAmount", "kind": "LifeGain"}
+      },
+      "targets": [{"description": "target opponent"}]
+    }]
+  }]}
+}

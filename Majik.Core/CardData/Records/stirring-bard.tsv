@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stirring Bard	hash	66d5dcb72b55a9d1	
+Stirring Bard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Dragon Bard 0/4
+Stirring Bard	1	family:combat-keyword(defender)	Defender
+Stirring Bard	2	family:triggered(watched-event;When ~ enters^ you take the initiative.)	When this creature enters, you take the initiative.
+Stirring Bard	3	family:pump-activation(target;Mantle of Inspiration — {T}: Target creature gains menace and haste until end of turn.)	Mantle of Inspiration — {T}: Target creature gains menace and haste until end of turn.

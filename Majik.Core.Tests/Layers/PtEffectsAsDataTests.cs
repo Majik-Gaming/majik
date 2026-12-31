@@ -118,6 +118,8 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.YouHaveMaxSpeed,
         ObjectFilter.YouArePoisoned,
         ObjectFilter.YouAreTheMonarch,
+        ObjectFilter.YouHaveCompletedDungeon,
+        ObjectFilter.YouHaveTheInitiative,
         ObjectFilter.YouHaveTheCitysBlessing,
         ObjectFilter.OnTheBattlefield(ObjectFilter.Is(CardType.Creature)),
         ObjectFilter.AttachedToSource,
