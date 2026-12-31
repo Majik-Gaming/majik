@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fool's Demise	hash	163d72fe2c879598	
+Fool's Demise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Enchantment — Aura
+Fool's Demise	1	family:enchant-creature(creature)	Enchant creature
+Fool's Demise	2	family:triggered(watched-event;When enchanted creature dies^ return that card to the battlefield under your control.)	When enchanted creature dies, return that card to the battlefield under your control.
+Fool's Demise	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.

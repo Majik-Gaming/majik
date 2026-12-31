@@ -170,7 +170,7 @@ internal static class SurvivalBlocks
                 .First();
             open.Remove(attacker);
             if (Through(attacker, completed, boosted, player) == 0) continue;
-            if (!TryBlock(attacker, completed, left, memo, remaining)) continue;
+            if (!TryBlock(attacker, completed, left, memo, remaining, player)) continue;
             if (!Kills(player, attackers, completed, alreadyTaken, boosted)) return completed;
         }
 
@@ -183,12 +183,14 @@ internal static class SurvivalBlocks
     /// already blocked. False, with nothing moved, when there are too few.</summary>
     public static bool TryBlock(
         Permanent attacker, List<BlockerDeclaration> blocks, List<Permanent> left, BlockLegalityMemo memo,
-        Dictionary<Permanent, int>? remaining = null)
+        Dictionary<Permanent, int>? remaining = null, Player? defender = null)
     {
         var already = blocks.Count(b => ReferenceEquals(b.Attacker, attacker));
         var needed = Math.Max(1, CombatDeclarationRules.MinBlockers(attacker) - already);
         if (CombatDeclarationRules.MaxBlockers(attacker) is { } maximum && already + needed > maximum) return false;
         var chosen = left.Where(b => memo.CanBlock(b, attacker)
+            && (defender is null || !DamageEventCombatRisk.BlockLoses(defender, b, attacker)
+                && !DepartureWatchValue.BlockLoses(defender, b, attacker))
             && (remaining is null || already == 0 || !blocks.Contains(new BlockerDeclaration(b, attacker))))
             .Take(needed).ToList();
         if (chosen.Count < needed) return false;

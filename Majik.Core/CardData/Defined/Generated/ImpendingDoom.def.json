@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "ImpendingDoom", "name": "Impending Doom",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["MustAttack"],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 3}}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies",
+          "host": {"attachment": "Enchanted"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "DealDamage", "amount": 3,
+          "recipient": {"$type": "TriggeringPermanentController",
+            "printedReference": "that creature's controller"
+          },
+          "printedSource": "this Aura"
+        }
+      }
+    ]
+  }]}
+}

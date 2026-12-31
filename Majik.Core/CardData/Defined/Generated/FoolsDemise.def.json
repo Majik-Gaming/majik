@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "FoolsDemise", "name": "Fool's Demise",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies",
+          "host": {"attachment": "Enchanted"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "ReturnFromGraveyard", "who": "ArrivedAfterDeparture", "to": "Battlefield"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this Aura", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource", "to": "Hand"}
+      }
+    ]
+  }]}
+}

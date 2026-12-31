@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ImperialCosmographer", "name": "Imperial Cosmographer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Kree", "Scientist"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "LeavesWithoutDying", "another": true
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 2
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Field of Souls	hash	175608215efd01f0	
+Field of Souls	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment
+Field of Souls	1	family:triggered(watched-event;Whenever a nontoken creature is put into your graveyard from the battlefield^ create a 1/1 white Spirit creature token with flying.)	Whenever a nontoken creature is put into your graveyard from the battlefield, create a 1/1 white Spirit creature token with flying.

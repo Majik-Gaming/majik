@@ -161,7 +161,7 @@ public sealed class TriggeredMayInventoryTests
         OpponentCastTargetingYou, OpponentAttacks, LoneAttacker,
         EquipmentEnters, EnchantmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, SacrificeFood,
-        Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, RaidEntry, Unmeasured,
+        Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, DefenderDies, OpponentArtifactDies, Unmeasured, RaidEntry,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -280,6 +280,9 @@ public sealed class TriggeredMayInventoryTests
         // Destroying the source also exercises an unconditional leave trigger (CR 603.6c).
         if (Regex.IsMatch(line, @"^When this(?: [a-z]+)? leaves the battlefield,")) return Drive.Dies;
         if (Regex.IsMatch(line, @"^Whenever this or another [^,]+ dies,")) return Drive.Dies;
+        if (line.StartsWith("Whenever a creature you control with defender dies, ", StringComparison.Ordinal)) return Drive.DefenderDies;
+        if (line.StartsWith("Whenever an artifact is put into an opponent's graveyard from the battlefield, ", StringComparison.Ordinal))
+            return Drive.OpponentArtifactDies;
         if (Regex.IsMatch(line, @"^Whenever (?:a|an|another) [^,]*(?:dies|is put into a graveyard from the battlefield)")) return Drive.OtherDies;
         if (line.EndsWith(", if there are cards exiled with it, you may play one of them without paying its mana cost.", StringComparison.Ordinal))
             return Drive.LinkedExileHit;
@@ -385,8 +388,9 @@ public sealed class TriggeredMayInventoryTests
             "if you control another nontoken Pirate", StringComparison.Ordinal) == true ? ["Universal Automaton"] : [];
         string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
         string[] outlet = drive == Drive.Sacrifice ? ["Viscera Seer"] : [];
+        string[] defenders = drive == Drive.DefenderDies ? ["Wall of Omens"] : [];
         var alice = new Seat(Hand: [.. hand], Battlefield: sourceZone == ZoneType.Battlefield
-                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. tapFodder, .. outlet, .. attackCompany]
+                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. tapFodder, .. outlet, .. attackCompany, .. defenders]
                     : [.. Lands, "Grizzly Bears", "Mind Stone", .. tapFodder],
                 Graveyard: inGraveyard ? [.. Graveyard, name] : EntersTriggerLookBackInventoryTests.GraveyardFor(name, Graveyard),
                 Library: library);
@@ -485,6 +489,13 @@ public sealed class TriggeredMayInventoryTests
             case Drive.OtherDies:
                 t.PreferTargets.Add(stone.InstanceId);
                 t.PreferTargets.Add(bears.InstanceId);
+                steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Vindicate")); });
+                break;
+            case Drive.DefenderDies:
+            case Drive.OpponentArtifactDies:
+                var witness = drive == Drive.DefenderDies
+                    ? t.In(t.Alice, ZoneType.Battlefield, "Wall of Omens") : t.In(t.Bob, ZoneType.Battlefield, "Ornithopter");
+                t.PreferTargets.Add(witness.InstanceId);
                 steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Vindicate")); });
                 break;
             case Drive.SelfHit:

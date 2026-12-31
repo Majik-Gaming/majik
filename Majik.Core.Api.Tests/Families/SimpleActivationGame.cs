@@ -407,6 +407,15 @@ internal sealed partial class SimpleActivationGame
     internal SimpleActivationGame(TestGame game, Player you, Permanent source, string line)
     {
         (_game, _you, _source, _line, _printed) = (game, you, source, line, PrintedActivation.Of(line));
+        // The returned object can also fire a printed departure ability, which has its own line game (CR 603.2).
+        if (_printed.Returns is not null || _printed.ReturnsSelf)
+            game.Services.Triggers.AddAbilitySuppression(this, trigger => trigger is TriggeredAbility
+            {
+                Definition.When: TriggerDef.ObjectLeaves
+                {
+                    To: DepartureEvent.Leaves or DepartureEvent.LeavesWithoutDying or DepartureEvent.ReturnsToHand,
+                },
+            } && trigger.Source is Permanent watcher && watcher.Name == source.Name && watcher.Owner == source.Owner);
     }
 
     internal PrintedActivation Printed => _printed;

@@ -60,6 +60,8 @@ public sealed class CombatPolicy
             : LegalBlocks.Ensure(ctx, plan);
         if (self.Game?.Services.Triggers.HasBlockChangeListeners == true)
             plan = BlockChangeValue.Choose(ctx, ctx.BlockDeclaration ?? new Majik.Core.Combat.BlockRequest(self, attackers, eligible), plan);
+        if (self.Game?.Services.Triggers.HasWatchedDepartures == true)
+            plan = DepartureBlocks.KeepAlive(ctx, ctx.BlockDeclaration ?? new(self, attackers, eligible), plan);
         EmitDecision(ctx, self, attackers, eligible, plan);
         return plan;
     }
@@ -73,11 +75,15 @@ public sealed class CombatPolicy
         var remaining = capacity is null ? null : new Dictionary<Permanent, int>(capacity);
         var incoming = capacity is null ? null : new Dictionary<Permanent, int>();
         var standing = StandingDamageForecast.Active(defender);
+        var departures = defender.Game?.Services.Triggers;
+        var watched = departures?.HasWatchedDepartures == true;
+        var through = 0;
         foreach (var att in attackers.OrderByDescending(c => c.CombatDamagePower()))
         {
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
             var legal = avail.Where(candidate => BlockLegality.CanBlock(candidate, att, null)
-                && !DamageEventCombatRisk.BlockLoses(defender, candidate, att));
+                && !DamageEventCombatRisk.BlockLoses(defender, candidate, att)
+                && (!watched || !DepartureWatchValue.BlockLoses(defender, candidate, att)));
             var projected = DamageReceivedWorth.CanMatter(defender)
                 ? legal.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, att, PriorDamage(blocker)))
                 : null;
@@ -89,9 +95,16 @@ public sealed class CombatPolicy
             if (blocker is not null && attackerPayoff > 0 && attackerPayoff > PermanentWorth.Points(att)
                 && KillsAttacker(blocker, att) && !SurvivalBlocks.Kills(defender, attackers, []))
                 blocker = safe.Where(b => !KillsAttacker(b, att))
-                    .OrderByDescending(BlockPower).FirstOrDefault();
-            blocker ??= ProfitableDeathTrade(avail, att, attackerPayoff, incoming);
-            if (blocker == null) continue;
+                    .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
+            blocker ??= ProfitableDeathTrade(defender, avail, att, attackerPayoff, incoming);
+            if (blocker is null && watched)
+                blocker = legal.FirstOrDefault(candidate => KillsBlocker(att, candidate)
+                    && DepartureWatchValue.WorthChumping(candidate, defender));
+            if (blocker == null)
+            {
+                through += OpponentThreat.AttackDamage(att);
+                continue;
+            }
             blockers.Add(new BlockerDeclaration(blocker, att));
             if (remaining is null || (remaining[blocker] = remaining.GetValueOrDefault(blocker, 1) - 1) == 0)
                 avail.Remove(blocker);
@@ -110,12 +123,13 @@ public sealed class CombatPolicy
             int PriorDamage(Permanent candidate) => incoming?.GetValueOrDefault(candidate) ?? 0;
         }
 
-        // At a table or with extra capacity, spend spare blocks to survive.
+        // Spend spare blocks to survive, including a duel in which only a chump takes the lethal hit.
+        if (lifeAttackers is null && through >= defender.LifeTotal) lifeAttackers = attackers;
         return new BlockPlan(lifeAttackers is null ? blockers
             : SurvivalBlocks.Complete(defender, lifeAttackers, blockers, avail, new BlockLegalityMemo(), capacity: capacity));
     }
 
-    private static Permanent? ProfitableDeathTrade(List<Permanent> available, Permanent attacker, double attackerPayoff,
+    private static Permanent? ProfitableDeathTrade(Player defender, List<Permanent> available, Permanent attacker, double attackerPayoff,
         Dictionary<Permanent, int>? incoming)
     {
         Permanent? best = null;
@@ -125,7 +139,8 @@ public sealed class CombatPolicy
             var payoff = TokenTriggerValue.DeathBatchPoints(blocker);
             if (payoff == 0 || incoming?.ContainsKey(blocker) == true || !BlockLegality.CanBlock(blocker, attacker, null)
                 || !KillsBlocker(attacker, blocker) || !KillsAttacker(blocker, attacker)
-                || StrikesFirst(blocker) != StrikesFirst(attacker)) continue;
+                || StrikesFirst(blocker) != StrikesFirst(attacker) || DamageEventCombatRisk.BlockLoses(defender, blocker, attacker)
+                || DepartureWatchValue.BlockLoses(defender, blocker, attacker)) continue;
 
             var gain = PermanentWorth.Points(attacker) - attackerPayoff + payoff - PermanentWorth.Points(blocker);
             if (gain <= bestGain) continue;
