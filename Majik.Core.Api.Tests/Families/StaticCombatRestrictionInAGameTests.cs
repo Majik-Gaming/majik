@@ -87,6 +87,8 @@ public sealed class StaticCombatRestrictionInAGameTests
         var blocker = (Permanent)game.Place(table.Foe, "Grizzly Bears");
         Assert.True(BlockLegality.CanBlock(blocker, host, out _));
 
+        // CR 702.6a: equip in the Equipment controller's main phase.
+        game.SetTurn(table.You);
         var equip = Assert.Single(equipment.Abilities.OfType<EquipActivatedAbility>());
         table.You.AddManaToPool(equip.EquipCost);
         Assert.True(await game.ActivateAsync(table.You, equip, host));

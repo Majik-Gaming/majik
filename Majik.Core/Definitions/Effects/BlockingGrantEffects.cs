@@ -90,9 +90,7 @@ public abstract partial record EffectDef
             var recipients = Who.Resolve(context);
             if (Counter == CounterType.Poison && Who is Affected.TriggeringPlayer)
             {
-                long added = 0;
-                foreach (var player in recipients.OfType<Players.Player>())
-                    added += player.AddCounters(Counter, Count, context.Controller);
+                var added = recipients is [Players.Player player] ? player.AddCounters(Counter, Count, context.Controller) : 0;
                 return countOnCreatures ? 0 : added;
             }
             return CountersService.AddTogether(recipients, Counter, Count, context.Controller, countOnCreatures);
