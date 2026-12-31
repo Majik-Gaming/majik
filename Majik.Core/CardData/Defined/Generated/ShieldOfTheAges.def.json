@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ShieldOfTheAges", "name": "Shield of the Ages",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "PreventDamage", "recipient": null, "amount": 1, "players": "You"}
+    }]
+  }]}
+}

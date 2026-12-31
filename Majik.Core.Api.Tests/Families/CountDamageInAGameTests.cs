@@ -59,7 +59,7 @@ public sealed partial class CountDamageInAGameTests
         var hits = game.Record<DamageDealtEvent>();
         var before = game.Alice.LifeTotal;
         game.AddMana(game.Alice, "{3}{B}");
-        if (prevent > 0) game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(target, prevent));
+        if (prevent > 0) game.Services.Replacements.Register(new FiniteDamageShield(target, prevent));
 
         Assert.True(await game.CastAsync(game.Alice, spell, target));
         if (illegal) game.Leave(target, ZoneType.Hand);
@@ -232,7 +232,7 @@ public sealed partial class CountDamageInAGameTests
         var context = game.Context(game.Alice);
         var definition = Assert.IsType<SpellDefinition>(context.SpellDefinitions?.Invoke(spell, game.Alice));
         var bus = game.Services.Replacements;
-        bus.Register(new PreventNextNDamageToCreatureShield(target, 2));
+        bus.Register(new FiniteDamageShield(target, 2));
         Assert.False(CountedDamageWorth.HoldsSpell(context, spell, definition));
 
         bus.Register(new LambdaReplacement<LifeGainIntent>((gain, _) => gain.Target == game.Alice, (_, _) => null));

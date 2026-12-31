@@ -215,7 +215,7 @@ public sealed class BecomesTargetDamageInAGameTests
         using var game = new TestGame();
         var source = (Permanent)game.Place(game.Alice, Regent);
         game.Place(game.Bob, "Leyline of Sanctity");
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(1));
         var damage = game.Record<DamageDealtEvent>();
 
         await Cast(game, game.Bob, "Lightning Bolt", "R", source);

@@ -290,7 +290,7 @@ public sealed class GroupDamageInAGameTests
         var knight = Put(game, game.Bob, "Kor Firewalker");
         var shielded = Put(game, game.Bob, "Wall of Stone");
         var plain = Put(game, game.Bob, "Grizzly Bears");
-        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(shielded, 3));
+        game.Services.Replacements.Register(new FiniteDamageShield(shielded, 3));
         if (cantBePrevented)
         {
             game.Script(game.Alice).QueueTargets([game.Bob]);

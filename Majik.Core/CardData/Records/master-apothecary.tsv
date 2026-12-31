@@ -1,0 +1,4 @@
+card	line	proved by	text
+Master Apothecary	hash	ad38f9ed0c63b326	
+Master Apothecary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W}{W} Creature — Human Cleric 2/2
+Master Apothecary	1	family:simple-activation(prevent-damage;Tap an untapped Cleric you control: Prevent the next 2 damage that would be dealt to any target this turn.)	Tap an untapped Cleric you control: Prevent the next 2 damage that would be dealt to any target this turn.

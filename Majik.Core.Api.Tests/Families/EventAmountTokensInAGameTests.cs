@@ -19,7 +19,7 @@ public sealed partial class EventAmountTokensInAGameTests
         using var game = NewGame(seats);
         var elsha = (Permanent)game.Place(game.Alice, Elsha);
         MakeThreePower(game, elsha);
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(1));
 
         var defender = game.Players[^1];
         await Attack(game, elsha, defender);

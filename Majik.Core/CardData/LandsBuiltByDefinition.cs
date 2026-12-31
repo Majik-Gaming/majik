@@ -34,7 +34,6 @@ public static class LandsBuiltByDefinition
         "Cephalid Coliseum",
         "Cori Mountain Monastery",
         "Desert",
-        "Eiganjo Castle",
         "Geier Reach Sanitarium",
         "Grasping Dunes",
         "Hanweir Battlements",

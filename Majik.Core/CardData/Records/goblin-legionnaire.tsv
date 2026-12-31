@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Legionnaire	hash	d6404754147554fb	
+Goblin Legionnaire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Creature — Goblin Soldier 2/2
+Goblin Legionnaire	1	family:targeted-damage-activation(any-target;{R}%2C Sacrifice this creature: It deals 2 damage to any target.)	{R}, Sacrifice this creature: It deals 2 damage to any target.
+Goblin Legionnaire	2	family:simple-activation(prevent-damage;{W}%2C Sacrifice this creature: Prevent the next 2 damage that would be dealt to any target this turn.)	{W}, Sacrifice this creature: Prevent the next 2 damage that would be dealt to any target this turn.

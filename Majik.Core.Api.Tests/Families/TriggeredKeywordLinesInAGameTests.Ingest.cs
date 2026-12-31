@@ -23,7 +23,7 @@ public sealed partial class TriggeredKeywordLinesInAGameTests
             .WithKeyword("Ingest").WithKeyword("Double strike");
         var bearer = game.Place(you, (Creature)DefinitionBuild.Build(definition, you));
         var walker = attackWalker ? game.Place(foe, new Planeswalker("Defending walker", "", 10)) : null;
-        if (prevent) game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(4));
+        if (prevent) game.Services.Replacements.Register(new UnboundFinitePrevention(4));
         var top = foe.Zones.Library.GetCards().Take(2).ToArray();
         var firings = game.Record<TriggeredAbilityTriggeredEvent>();
         game.Script(you).QueueAttackers(new CombatPlan([new(bearer, (object?)walker ?? foe)]));

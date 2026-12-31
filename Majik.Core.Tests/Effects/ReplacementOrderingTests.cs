@@ -119,7 +119,7 @@ public sealed class ReplacementOrderingTests
     {
         var bus = _game.Services.Replacements;
         var creature = OnBattlefield(new Creature("Bear", "1G", 2, 2));
-        var shield = new PreventNextNDamageToCreatureShield(creature, 3);
+        var shield = new FiniteDamageShield(creature, 3);
         bus.Register<DamageIntent>(Rewrite<DamageIntent>(i => i with { Amount = i.Amount * 2 }));
         bus.Register<DamageIntent>(shield);
 
@@ -139,8 +139,8 @@ public sealed class ReplacementOrderingTests
         var bus = _game.Services.Replacements;
         var asked = Ask(bus, answer);
         var creature = OnBattlefield(new Creature("Bear", "1G", 2, 2));
-        var first = new PreventNextNDamageToCreatureShield(creature, 3, new Creature("Salve", "W", 1, 1));
-        var second = new PreventNextNDamageToCreatureShield(creature, 2, new Creature("Balm", "W", 1, 1));
+        var first = new FiniteDamageShield(creature, 3, new Creature("Salve", "W", 1, 1));
+        var second = new FiniteDamageShield(creature, 2, new Creature("Balm", "W", 1, 1));
         bus.Register<DamageIntent>(first);
         bus.Register<DamageIntent>(second);
 
@@ -152,6 +152,45 @@ public sealed class ReplacementOrderingTests
         orders[1].Should().StartWith("Balm:").And.Contain("Balm prevents 2");
         first.RemainingPool.Should().Be(firstLeft);
         second.RemainingPool.Should().Be(secondLeft);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 1)]
+    [InlineData(1, 1, 0)]
+    public void AShieldAndADoublerCanBeAppliedInEitherOrder(int answer, int dealt, int pool)
+    {
+        var bus = _game.Services.Replacements;
+        var asked = Ask(bus, answer);
+        var shield = new FiniteDamageShield(_alice, 3);
+        bus.Register<DamageIntent>(shield);
+        bus.Register<DamageIntent>(new DamageDoubleReplacement(static _ => true));
+
+        var result = bus.Apply(new DamageIntent(new object(), 2, TargetPlayer: _alice));
+
+        (result?.Amount ?? 0).Should().Be(dealt);
+        shield.RemainingPool.Should().Be(pool);
+        AskedOnce(asked, answer);
+    }
+
+    [Theory]
+    [InlineData(0, 1, 0)]
+    [InlineData(1, 3, 2)]
+    public void AShieldAndARedirectionCanBeAppliedInEitherOrder(int answer, int dealt, int pool)
+    {
+        var bus = _game.Services.Replacements;
+        var asked = Ask(bus, answer);
+        var shield = new FiniteDamageShield(_alice, 2);
+        var other = OnBattlefield(new Creature("Bear", "1G", 2, 2));
+        bus.Register<DamageIntent>(shield);
+        bus.Register<DamageIntent>(Rewrite<DamageIntent>(intent =>
+            intent with { TargetPlayer = null, TargetCreature = other }));
+
+        var result = bus.Apply(new DamageIntent(new object(), 3, TargetPlayer: _alice));
+
+        result!.Target.Should().BeSameAs(other);
+        result.Amount.Should().Be(dealt);
+        shield.RemainingPool.Should().Be(pool);
+        AskedOnce(asked, answer);
     }
 
     [Fact]

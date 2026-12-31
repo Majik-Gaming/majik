@@ -146,7 +146,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         Assert.Empty(await FamilyAudit.Survivors(family, [reading]));
     }
 
-    [ReleaseCardTheory]
+    [SlicedTheory(CardRows = true)]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task NamedCard(string card) => PlayCard(card, Variant.Plain);

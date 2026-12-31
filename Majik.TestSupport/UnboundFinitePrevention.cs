@@ -1,23 +1,7 @@
 namespace Majik.Core.Effects;
 
-/// <summary>
-/// CR 615 — "Prevent the next N damage that would be dealt to any target
-/// this turn." Maintains a per-turn pool of damage points (<see cref="RemainingPool"/>).
-/// Each incoming <see cref="DamageIntent"/> is reduced by
-/// <c>min(intent.Amount, RemainingPool)</c>; when the pool hits 0 the
-/// shield expires and stops applying. If the pool isn't drained before
-/// cleanup, <see cref="IEndOfTurnExpirable"/> drops the shield anyway.
-///
-/// Backs cards in the Healing Salve / Hold at Bay / Mending Hands /
-/// Shieldmate's Blessing family — single shield, no target-side filter
-/// (the oracle text says "any target", and the shield happily soaks the
-/// first qualifying damage intent regardless of who's getting hit).
-///
-/// CR 615.1 — when a replacement effect reads "prevent the next N", the
-/// pool is shared across whatever damage events arrive in registration
-/// order; that's the behavior here.
-/// </summary>
-public sealed class PreventNextNDamageToAnyTargetShield
+/// <summary>Test fixture for effects that share one pool across unrelated recipients.</summary>
+public sealed class UnboundFinitePrevention
     : IFiniteDamagePrevention, IEndOfTurnExpirable, IReplacementSource
 {
     /// <inheritdoc />
@@ -36,7 +20,7 @@ public sealed class PreventNextNDamageToAnyTargetShield
     /// <summary>Damage points still available to prevent.</summary>
     public int RemainingPool { get; private set; }
 
-    public PreventNextNDamageToAnyTargetShield(int amount, Majik.Core.Cards.ICard? source = null)
+    public UnboundFinitePrevention(int amount, Majik.Core.Cards.ICard? source = null)
     {
         Source = source;
         if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));

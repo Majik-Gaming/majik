@@ -1,0 +1,4 @@
+card	line	proved by	text
+Master Healer	hash	f6e54ed54a813d03	
+Master Healer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Cleric 1/4
+Master Healer	1	family:simple-activation(prevent-damage;{T}: Prevent the next 4 damage that would be dealt to any target this turn.)	{T}: Prevent the next 4 damage that would be dealt to any target this turn.
