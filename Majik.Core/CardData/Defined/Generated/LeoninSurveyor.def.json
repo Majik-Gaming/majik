@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "LeoninSurveyor", "name": "Leonin Surveyor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Cat", "Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "InYourTurn"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "First strike"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "ActivatedAbilityDef",
+          "costs": [
+            {"$type": "Mana", "cost": "{3}"},
+            {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+          ],
+          "effect": {"$type": "Draw", "count": 1},
+          "activatedFrom": "Graveyard"
+        }],
+        "sourceParagraph": {
+          "number": 3, "text": "Max speed — {3}, Exile this card from your graveyard: Draw a card."
+        }
+      }
+    ]
+  }]}
+}

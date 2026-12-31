@@ -127,14 +127,17 @@ public sealed class ExileSelfCostProof : TreeProof<CostDef.ExileSelf>
             .SelectMany(line => line.Text[..line.Text.IndexOf(':', StringComparison.Ordinal)].Split(", ")
                 .Select(part => Majik.Core.CardText.Grammar.Engine.Start()
                     .Read<CostDef>(Majik.Core.CardText.NodeKind.Cost, new(part, line.Card))))
-            .OfType<CostDef.ExileSelf>().Distinct().OrderBy(cost => cost.PrintedReference, StringComparer.Ordinal),
+            // These scenarios build a battlefield source. SpeedGrantInAGameTests exercises the graveyard route.
+            .OfType<CostDef.ExileSelf>().Where(cost => !cost.FromYourGraveyard)
+            .Distinct().OrderBy(cost => cost.PrintedReference, StringComparer.Ordinal),
     ]);
 
     public override IEnumerable<CostDef.ExileSelf> PoolReadings => Printed.Value;
 
     public override ActivatedAbilityDef Wrap(CostDef.ExileSelf node) => Ability([node], [], PumpOf(new Affected.Each(Selector.Permanents(ObjectFilter.Any)), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1)));
 
-    public override IEnumerable<CostDef.ExileSelf> Mutations(CostDef.ExileSelf node) => [node with { PrintedReference = "a different referent" }];
+    public override IEnumerable<CostDef.ExileSelf> Mutations(CostDef.ExileSelf node) =>
+        [node with { PrintedReference = "a different referent" }, node with { FromYourGraveyard = !node.FromYourGraveyard }];
 }
 
 public sealed class SacrificeCostProof : TreeProof<CostDef.Sacrifice>

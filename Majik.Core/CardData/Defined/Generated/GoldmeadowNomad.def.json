@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GoldmeadowNomad", "name": "Goldmeadow Nomad",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Kithkin", "Scout"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{W}"},
+        {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+        "colors": ["Green", "White"], "subtypes": ["Kithkin"], "keywords": []
+      },
+      "timing": {"window": "Sorcery", "limit": "None"},
+      "activatedFrom": "Graveyard"
+    }]
+  }]}
+}

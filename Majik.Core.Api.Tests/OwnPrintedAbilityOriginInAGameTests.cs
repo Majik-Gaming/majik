@@ -345,7 +345,7 @@ public sealed class OwnPrintedAbilityOriginInAGameTests
     private static readonly Regex Reminder = new(@"\([^)]*\)");
 
     /// <summary>A line whose own effect can add to the card that prints it (CR 613.1f).</summary>
-    private static readonly Regex AddsByEffect = new(@"\byou control (have|has|gain)\b|\bas long as\b");
+    private static readonly Regex AddsByEffect = new(@"\byou control (have|has|gain)\b|\bas long as\b|^During your turn,");
 
     /// <summary>Every pool card with a symbol, with its charge counters and its controller's speed full and at each of
     /// its level symbols: a new card that shows what it prints as added fails here. Only what a line of the card adds

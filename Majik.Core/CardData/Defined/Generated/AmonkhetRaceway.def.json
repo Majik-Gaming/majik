@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "AmonkhetRaceway", "name": "Amonkhet Raceway",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Haste"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }]
+        }],
+        "sourceParagraph": {
+          "number": 3, "text": "Max speed — {T}: Target creature gains haste until end of turn."
+        }
+      }
+    ]
+  }]}
+}

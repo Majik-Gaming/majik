@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kickoff Celebrations	hash	92c16b14068f9697	
+Kickoff Celebrations	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Kickoff Celebrations	1	family:start-your-engines(start)	Start your engines!
+Kickoff Celebrations	2	family:triggered(optional-discard-draw;When ~ enters^ you may discard a card. If you do^ draw two cards.)	When this enchantment enters, you may discard a card. If you do, draw two cards.
+Kickoff Celebrations	3	family:max-speed(Sacrifice%20this%20enchantment%3A%20Creatures%20and%20Vehicles%20you%20control%20gain%20haste%20until%20end%20of%20turn.)	Max speed — Sacrifice this enchantment: Creatures and Vehicles you control gain haste until end of turn.

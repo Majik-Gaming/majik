@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GoblinSurveyor", "name": "Goblin Surveyor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Scout"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "ActivatedAbilityDef",
+          "costs": [
+            {"$type": "Mana", "cost": "{3}"},
+            {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+          ],
+          "effect": {"$type": "Draw", "count": 1},
+          "activatedFrom": "Graveyard"
+        }],
+        "sourceParagraph": {
+          "number": 3, "text": "Max speed — {3}, Exile this card from your graveyard: Draw a card."
+        }
+      }
+    ]
+  }]}
+}

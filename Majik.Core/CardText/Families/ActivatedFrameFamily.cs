@@ -68,7 +68,8 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
     public ActivatedAbilityDef? Read(Phrase phrase, IGrammar grammar) =>
         Read(phrase, grammar, static (body, session) => session.Read<EffectDef>(NodeKind.Effect, body));
 
-    internal static ActivatedAbilityDef? Read(Phrase phrase, IGrammar grammar, Func<Phrase, IGrammar, EffectDef?> readEffect)
+    internal static ActivatedAbilityDef? Read(Phrase phrase, IGrammar grammar, Func<Phrase, IGrammar, EffectDef?> readEffect,
+        bool fromGraveyard = false)
     {
         var text = phrase.Text;
         if (!ReadReduction(ref text, out var reduction)) return null;
@@ -95,6 +96,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
             costs.Add(cost);
         }
 
+        if (costs.Contains(CostDef.ExileSelf.FromGraveyard) && !fromGraveyard) return null;
         var instruction = m.Groups["effect"].Value;
         var effect = (instruction.StartsWith("When you next cast ", StringComparison.Ordinal)
                 ? CopyNextInstantOrSorceryRow.ReadActivated(SliceInfo.Lower(instruction))
@@ -102,7 +104,11 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
             ?? readEffect(phrase with { Text = instruction }, grammar);
         if (effect is null) return null;
         return new ActivatedAbilityDef(new Seq<CostDef>(costs), new Seq<Targeting.TargetSpec>(grammar.Targets), effect,
-            timing, boast || maxSpeed ? null : word) { Boast = boast, MaxSpeed = maxSpeed, CostsLess = reduction };
+            timing, boast || maxSpeed ? null : word)
+        {
+            Boast = boast, MaxSpeed = maxSpeed, CostsLess = reduction,
+            ActivatedFrom = fromGraveyard ? Zones.ZoneType.Graveyard : null,
+        };
     }
 
     internal static bool ReadReduction(ref string text, out ActivationCostReduction? reduction)

@@ -7,6 +7,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
@@ -36,6 +37,14 @@ public static class AttackRewardPolicy
         }
         if (declaration is not null)
         {
+            if (SpeedChoices.CanAdvance(attacker))
+                foreach (var defender in declaration.Defenders.OfType<Player>())
+                    if (declaration.Eligible.Any(source => declaration.DefendersFor(source, declaration.Defenders).Contains(defender)
+                        && CanHitPlayerUnblocked(source, defender)))
+                    {
+                        rewards ??= [];
+                        rewards[defender] = rewards.GetValueOrDefault(defender) + SpeedChoices.AdvanceValue;
+                    }
             for (var i = 0; i < declaration.Eligible.Count; i++)
             {
                 var source = declaration.Eligible[i];

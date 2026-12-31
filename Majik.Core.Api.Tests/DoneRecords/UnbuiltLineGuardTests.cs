@@ -10,6 +10,8 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Keywords;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -146,6 +148,9 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         // GeneratedDefinitionGuardTests compares each symbol with its section and requires a game for each occurrence.
         if (built.Definition?.Layout == Layout.Leveler)
             stationLines.UnionWith(PrintedLines.Of(row).Where(LevelerSections.HasBand).Select(line => line.Number));
+        // CR 702.178a: count the installed child even though the printed static grant is initially inactive.
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is ConditionalSelfGrant grant && SpeedRules.IsMaxSpeedGrant(grant)) abilities[i] = grant.Ability;
         var lines = PrintedRules(row, stationLines);
         int activated = 0, triggered = 0, mana = 0;
         foreach (var line in lines)

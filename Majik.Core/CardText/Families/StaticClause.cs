@@ -12,7 +12,7 @@ internal static partial class StaticClause
     private const string AsLongAs = "As long as ";
     private const string Between = " as long as ";
 
-    internal enum Placement { First, Last, During, DuringLast }
+    internal enum Placement { First, Last, During, DuringLast, None }
 
     internal readonly record struct Guard(Placement Placement, string Words)
     {
@@ -21,6 +21,7 @@ internal static partial class StaticClause
             Placement.First => $"{AsLongAs}{Words}, {body}{stop}",
             Placement.DuringLast => $"{body} {Words}.",
             Placement.Last => $"{body}{Between}{Words}.",
+            Placement.None => body + stop,
             _ => $"{SliceInfo.Sentence(Words)}, {body}{stop}",
         };
     }
