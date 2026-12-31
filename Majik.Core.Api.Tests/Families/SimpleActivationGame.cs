@@ -956,7 +956,8 @@ internal sealed partial class SimpleActivationGame
         _usedUp.Should().Be(_printed.OnceEachTurn, "the turn's one use is spent only where the words limit it (CR 602.5b)");
         // The mana is in the pool already: only {T} and a tap cost tap anything.
         _tapped.Should().BeEquivalentTo(ExpectedTaps());
-        if (_printed.Chosen?.Kind != "tap") CheckChosen(redirected);
+        // Only the look-assignments proof has the replacement in play before the price is paid.
+        if (_printed.Chosen?.Kind != "tap") CheckChosen(redirected && _assignments is not null);
         CheckTaps();
         _you.ManaPool.Total.Should().Be(0);
         if (_printed.SacrificesSource)
