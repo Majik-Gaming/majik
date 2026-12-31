@@ -1284,6 +1284,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         var incomingDamage = attackers.Sum(a => a.CombatDamagePower());
         var lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
+        var departures = ctx.Self.Game?.Services.Triggers;
+        var watched = departures?.HasWatchedDepartures == true;
 
         foreach (var atk in sorted)
         {
@@ -1299,7 +1301,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // CR 509.1b — only creatures that may legally block this attacker
             // (flying and reach, protection, "can't be blocked" effects, …).
             var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, null)
-                && !DamageEventCombatRisk.BlockLoses(ctx.Self, b, atk)).ToList();
+                && !DamageEventCombatRisk.BlockLoses(ctx.Self, b, atk)
+                && (!watched || !DepartureWatchValue.BlockLoses(ctx.Self, b, atk))).ToList();
             var projected = DamageReceivedWorth.CanMatter(ctx.Self)
                 ? able.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, atk))
                 : null;
@@ -1397,9 +1400,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
             // 6. Chump — blocker dies, attacker lives. Only when otherwise
             //    lethal this combat step.
-            if (lethalIncoming && !atkMenace)
+            if (!atkMenace && (lethalIncoming || watched))
             {
-                var chump = able
+                var chumps = lethalIncoming ? able : able.Where(b => departures is not null
+                    && !Survives(b) && departures.WatchedDeparture(b, ctx.Self).Points >= Math.Max(1, Cmc(b)));
+                var chump = chumps
                     .OrderBy(CombatLoss)
                     .FirstOrDefault();
                 if (chump != null)

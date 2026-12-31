@@ -66,6 +66,7 @@ internal static class ClientTargetRanking
                         : StaticBearerPolicy.ScoreOfRemoving((Permanent)c) + Math.Clamp(removed * 0.01, -25, 25));
                 }
                 var score = Score(c, self, effect, threat) + CastJudge.CastTargetReward(helpfulCast, self, request, c);
+                if (c is Permanent permanent) score += DepartureWatchValue.RemovalPoints(permanent, self, effect);
                 if (effect.Returns is { } returns) score = ReturnScore(ctx, self, c, returns, score);
                 if (effect.Polarity == TargetPolarity.Beneficial && score < 0
                     && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent)

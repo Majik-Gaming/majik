@@ -39,9 +39,14 @@ public static class BotLifePolicy
         Rules.LifePayment.IsLethal(self, LifePaidBy(action, self) + action switch
         {
             PriorityAction.CastSpell c => PhyrexianLifeNeeded(c, self, allPlayers, activePlayer),
-            PriorityAction.ActivateAbility a => PhyrexianLifeNeeded(a, self),
+            PriorityAction.ActivateAbility a => PhyrexianLifeNeeded(a, self) + DepartureLoss(a, self),
             _ => 0,
         });
+
+    private static int DepartureLoss(PriorityAction.ActivateAbility action, Player self) =>
+        self.Game?.Services.Triggers is { HasWatchedDepartures: true } triggers
+        && action.Ability.Source is Cards.Permanent source && action.Ability.Costs.Any(cost => cost is SacrificeSelfCost)
+            ? triggers.WatchedDeparture(source, self).LifeLost : 0;
 
     /// <summary><see cref="PhyrexianLifeNeeded(PriorityAction.CastSpell, Player, IEnumerable{Player}?)"/>
     /// for an activation cost (CR 107.4f, 602.2b).</summary>

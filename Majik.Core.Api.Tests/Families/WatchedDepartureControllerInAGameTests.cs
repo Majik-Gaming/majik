@@ -8,6 +8,7 @@ using Majik.Core.Rules;
 using Majik.Core.Tokens;
 using Majik.Core.Services;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -178,6 +179,73 @@ public sealed class WatchedDepartureControllerInAGameTests
         await game.ResolveAsync();
         Assert.Same(name == "False Demise" ? enemy : ally, aura.AttachedTo);
     }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsWeighLethalAndProfitableChumpBlocks(int seats, bool desktop)
+    {
+        foreach (var (watcher, life, block) in new (string? Card, int Life, bool Block)[]
+            { (null, 2, true), ("Dingus Staff", 2, false), (null, 20, false), ("Fecundity", 20, true) })
+        {
+            using var game = new TestGame(bob: new(), carol: seats == 4 ? new() : null,
+                dave: seats == 4 ? new() : null, seed: 83);
+            game.Alice.LifeTotal = life;
+            game.Place(game.Alice, "Forest", ZoneType.Library);
+            if (watcher is not null) game.Place(game.Bob, watcher);
+            var attacker = (Permanent)game.Place(game.Bob, "Hill Giant");
+            var scout = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(
+                CardDefinition.Creature("Fixture Scout", "{1}", 1, 1).Build(), game.Alice));
+            game.SetTurn(game.Bob, StepStateType.DeclareBlockers);
+            LiveAttack.Declare(game.Bob, game.Alice, attacker);
+            var plan = await Bot(game, desktop).DeclareBlockersAsync(game.Context(game.Alice), [attacker], [scout]);
+            Assert.Equal(block ? 1 : 0, plan.Blockers.Count);
+        }
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsLeaveAFetchLandAloneWhenItsDeathWouldBeLethal(int seats, bool desktop)
+    {
+        foreach (var egg in new[] { false, true })
+        {
+            using var game = new TestGame(bob: new(), carol: seats == 4 ? new() : null,
+                dave: seats == 4 ? new() : null, seed: 83);
+            game.Alice.LifeTotal = 2;
+            var fetch = game.Place(game.Alice, "Terramorphic Expanse");
+            for (var i = 0; i < 8; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
+            if (egg) game.Place(game.Bob, "Dingus Egg");
+            game.SetTurn(game.Alice);
+            var action = await Bot(game, desktop).ChoosePriorityActionAsync(game.Context(game.Alice));
+            if (egg) Assert.IsType<PriorityAction.PassAction>(action);
+            else Assert.Same(fetch, Assert.IsType<PriorityAction.ActivateAbility>(action).Ability.Source);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsTakeALethalDepartureOverABiggerCreature(bool desktop)
+    {
+        using var game = new TestGame(bob: new(), carol: new(), dave: new(), seed: 83);
+        var larger = game.Place(game.Bob, "Craw Wurm");
+        var lethal = game.Place(game.Carol, "Grizzly Bears");
+        var destroy = new TargetRequest("target creature", 1, 1, [larger, lethal])
+            { Effect = new EffectDef.Destroy(new Affected.Target(0)), Intent = BotIntent.Removal };
+        Assert.Same(larger, Assert.Single(await Bot(game, desktop).ChooseTargetsAsync(game.Context(game.Alice), destroy)));
+        game.Carol.LifeTotal = 2;
+        game.Place(game.Players[3], "Dingus Staff");
+        Assert.Same(lethal, Assert.Single(await Bot(game, desktop).ChooseTargetsAsync(game.Context(game.Alice), destroy)));
+    }
+
+    private static IPlayerAgent Bot(TestGame game, bool desktop) => desktop
+        ? new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 83, Strategy: "heuristic"))
+        : new HeuristicBotAgent();
 
     private static CardEntity CatalogueLine() => EmbeddedCardRepository.Shared.GetByName("Magnetic Mine")!;
 }
