@@ -1150,7 +1150,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             if (!reach && watched?.ForAttack(atk, AimOf(atk)) is { InstructionValue: < 0 } risk
                 && CombatDamageAssignment.EstimateUnblockedDamage(atk) + risk.DefenderPressure + risk.InstructionValue <= 0)
                 continue;
-            if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
+            if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures, AimOf(atk) as Player)) continue;
 
             // Suicidal-attack guard: if every defender creature can
             // profitably kill the attacker (and attacker doesn't trade or

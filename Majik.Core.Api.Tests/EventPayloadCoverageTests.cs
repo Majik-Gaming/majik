@@ -144,6 +144,7 @@ public class EventPayloadCoverageTests
         // Recipient totals go directly to the trigger manager.
         nameof(DamageDealtBySourceEvent),
         nameof(DamageReceivedEvent),
+        nameof(Majik.Core.Abilities.WatchedDamageOccurrence),
         // CR 707.10 — the trigger event of a copied spell; the client hears the copy as a StackObjectAddedEvent.
         "SpellCopiedEvent",
         "StackClearedEvent",

@@ -36,7 +36,7 @@ namespace Majik.Core.Abilities;
 ///     <see cref="CardMovedEvent"/> and registers/unregisters the card's triggered
 ///     abilities as it moves into/out of their ActiveZones (Rule 603.6a).
 /// </summary>
-public class TriggerManager
+public partial class TriggerManager
 {
     private readonly HashSet<ITriggeredAbility> _abilities = new();
     private List<TriggeredAbility>? _combatForecastTriggers;
@@ -446,6 +446,8 @@ public class TriggerManager
     {
         var timing = ability.Condition.ZoneTiming;
         if (!_abilities.Add(ability)) return;
+        if (ability is TriggeredAbility { Definition.When: TriggerDef.WatchedDamage } damage)
+            (_watchedDamage ??= []).Add(damage);
         if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
         {
             (_combatForecastTriggers ??= []).Add(trigger);
@@ -475,6 +477,8 @@ public class TriggerManager
     {
         if (_abilities.Remove(ability))
         {
+            if (ability is TriggeredAbility { Definition.When: TriggerDef.WatchedDamage } damage)
+                _watchedDamage?.Remove(damage);
             _abilitiesDirty = true;
             if (ability is TriggeredAbility trigger && _combatForecastTriggers?.Remove(trigger) == true
                 && trigger.Definition?.When.CombatForecast is not null) _watchedCombatCount--;
@@ -1799,6 +1803,7 @@ public class TriggerManager
         _onDamageReceived = 0;
         _onDamageDealt = 0;
         _onCountedDamageReceived = 0;
+        _watchedDamage?.Clear();
         _onLandPlayed = 0;
         _detachedTurn = 0;
         foreach (var dropped in _pending.OfType<TriggeredAbility>()) dropped.ForgetQueuedFirings();

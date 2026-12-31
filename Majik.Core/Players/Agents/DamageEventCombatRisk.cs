@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Rules;
 
 namespace Majik.Core.Players.Agents;
 
@@ -12,7 +13,7 @@ namespace Majik.Core.Players.Agents;
 internal static class DamageEventCombatRisk
 {
     internal static bool CanMatter(Player seat) =>
-        seat.Game?.Services.Triggers.HasCountedDamageListeners == true;
+        seat.Game?.Services.Triggers is { HasCountedDamageListeners: true } or { HasWatchedDamage: true };
 
     /// <summary>The attack beats the last opponent although each untapped blocker stops the largest attacker it could.</summary>
     internal static bool WinsThroughBlocks(Player you, Player defender, IEnumerable<Permanent> attackers,
@@ -36,9 +37,12 @@ internal static class DamageEventCombatRisk
     /// <summary>Whether the triggers of this attacker and of those already sent could take the last life together: each
     /// attacker deals its damage where it costs the most, and each defender blocks where it costs the most.</summary>
     internal static bool KeepsAttackerHome(Player you, Permanent attacker, IReadOnlyList<Permanent> sent,
-        IReadOnlyList<Permanent> defenders)
+        IReadOnlyList<Permanent> defenders, Player? defending = null)
     {
         if (!CanMatter(you)) return false;
+        if (defending is not null && Dealt(you, attacker, defending, attacker.CombatDamagePower()) is { } open
+            && WatchedDamageValue.For(you, open).DestroysDealer
+            && !CombatAbilities.HasIndestructible(attacker) && !IndestructibleGrantRegistry.HasGrantedIndestructible(attacker)) return true;
         var loss = MostDealt(attacker);
         foreach (var other in sent) loss += MostDealt(other);
         foreach (var blocker in defenders)
@@ -52,7 +56,7 @@ internal static class DamageEventCombatRisk
         int MostDealt(Permanent dealer)
         {
             var dealt = dealer.CombatDamagePower();
-            var most = OnOpenAttack(you, dealer, dealt);
+            var most = OnOpenAttack(you, dealer, dealt, defending);
             foreach (var blocker in defenders)
                 if (BlockLegality.CanBlock(blocker, dealer, null)) most = Math.Max(most, ForHit(you, dealer, blocker, dealt));
             return most;
@@ -93,18 +97,24 @@ internal static class DamageEventCombatRisk
     internal static int ForHit(Player you, Permanent source, Permanent recipient, int assigned)
     {
         if (!CanMatter(you) || Dealt(you, source, recipient, assigned) is not { Amount: > 0, Target: Permanent hit } dealt) return 0;
-        return Loss(you, source, dealt.Amount, receiving: false) + Loss(you, hit, dealt.Amount, receiving: true);
+        return Loss(you, source, dealt.Amount, receiving: false) + Loss(you, hit, dealt.Amount, receiving: true)
+            + WatchedDamageValue.For(you, dealt).Life;
     }
 
-    private static DamageIntent? Dealt(Player you, Permanent source, Permanent recipient, int assigned)
+    private static DamageIntent? Dealt(Player you, Permanent source, object recipient, int assigned)
     {
         if (assigned <= 0 || DamageFunnel.IntentFor(recipient, assigned, source, combat: true) is not { } intent) return null;
         var bus = you.Game?.Services.Replacements;
         return bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: true)(intent) : intent;
     }
 
-    internal static int OnOpenAttack(Player you, Permanent source, int assigned) =>
-        assigned > 0 && CanMatter(you) ? Loss(you, source, assigned, receiving: false) : 0;
+    internal static int OnOpenAttack(Player you, Permanent source, int assigned, Player? defending = null)
+    {
+        if (assigned <= 0 || !CanMatter(you)) return 0;
+        var life = Loss(you, source, assigned, receiving: false);
+        return defending is not null && Dealt(you, source, defending, assigned) is { } dealt
+            ? life + WatchedDamageValue.For(you, dealt).Life : life;
+    }
 
     private static int Loss(Player you, Permanent bearer, int amount, bool receiving)
     {

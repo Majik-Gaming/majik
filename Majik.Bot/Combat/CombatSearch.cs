@@ -507,7 +507,7 @@ internal static class CombatSearch
             if (blocker == null)
             {
                 oppLifeLost += damage;
-                if (att.Controller is { } seat) botLifeLost += DamageEventCombatRisk.OnOpenAttack(seat, att, damage);
+                if (att.Controller is { } seat) botLifeLost += DamageEventCombatRisk.OnOpenAttack(seat, att, damage, defender);
                 continue;
             }
             avail.Remove(blocker);
@@ -582,7 +582,7 @@ internal static class CombatSearch
             {
                 var hit = boosted?[att].Damage ?? att.CombatDamagePower();
                 oppLifeLost += hit;
-                if (att.Controller is { } seat) botLifeLost += DamageEventCombatRisk.OnOpenAttack(seat, att, hit);
+                if (att.Controller is { } seat) botLifeLost += DamageEventCombatRisk.OnOpenAttack(seat, att, hit, defender);
                 continue;
             }
 
