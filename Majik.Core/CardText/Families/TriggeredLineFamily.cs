@@ -508,8 +508,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         var castX = readsCastX || (linked is null && printed.Contains(GraveyardTargetPhrase.AnnouncedWords, StringComparison.Ordinal)
             && GraveyardTargetPhrase.DefinitionStart(printed) < 0);
         // Detached citations and writer probes need the attachment named by the printed instruction.
-        var type = printed.Contains(" enchanted creature", StringComparison.OrdinalIgnoreCase)
-            || printed.Contains(" enchanted permanent", StringComparison.OrdinalIgnoreCase) ? "Enchantment — Aura"
+        // CR 201.5. A Licid can name its printed creature type even on a line that runs while it is an Aura.
+        var type = self != "this creature" && (printed.Contains(" enchanted creature", StringComparison.OrdinalIgnoreCase)
+            || printed.Contains(" enchanted permanent", StringComparison.OrdinalIgnoreCase)) ? "Enchantment — Aura"
             : printed.Contains(" equipped creature", StringComparison.OrdinalIgnoreCase) ? "Artifact — Equipment" : null;
         if (type is null) return castX ? card ?? HostWithCastX(host) : host;
         return card ?? new CardEntity

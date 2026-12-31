@@ -164,6 +164,7 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
         game.Place(game.Alice, "Grizzly Bears");
         game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
         game.Place(game.Alice, "Prophetic Prism");
+        game.Place(game.Alice, "Swamp");
         // CR 303.4f: choose for the entering copy with its prospective controller, not for the departed donor.
         return TokenFactory.CreateCopies(donor, game.Alice, sourceObject: departure.ObjectThatLeft).SingleOrDefault();
     }
