@@ -239,9 +239,6 @@ public static class ModeJudge
         EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate } => ProliferatePolicy.Worth(view, givesUp: null),
         EffectDef.LoseLife { Who: LifeLosers.EachOpponent, Amount: QuantityDef.Fixed lost } =>
             0.2 * LifeLossWorth.ForOpponents(view, lost.Value),
-        // A card the bot could still use is no gain to exile (CR 404.2).
-        EffectDef.ExileFromGraveyards { What: GraveyardCards.Target target, Then: null } =>
-            pools[target.Slot].Any(card => card is ICard { Owner: var owner } && !ReferenceEquals(owner, self)) ? 0.2 : 0,
         EffectDef.ExileThenReturn { Who: Affected.Target target } blink =>
             pools[target.Slot].OfType<Permanent>().Select(permanent => ReturnWorth(view, self, blink, permanent)).DefaultIfEmpty(0).Max(),
         _ => null,
