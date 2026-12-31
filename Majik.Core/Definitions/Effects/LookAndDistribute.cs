@@ -41,11 +41,8 @@ public abstract partial record EffectDef
             var eligible = shown.Where(card => CardKindPhrase.Matches(kind, card)).ToArray();
             var label = CardKindPhrase.Print(Kind);
             var pickView = resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, []) { ToHandFromTop = true });
-            var picked = decisions is null ? eligible.FirstOrDefault() : publicPrefix
-                ? await decisions.FromRevealedAsync(player, pickView, shown, eligible, optional: true,
-                    $"Put {label} card into your hand", resolution.Ct).ConfigureAwait(false)
-                : await decisions.FromLookedAtAsync(player, pickView, shown, eligible, $"Reveal {label} card", resolution.Ct)
-                    .ConfigureAwait(false);
+            var picked = decisions is null ? eligible.FirstOrDefault()
+                : await decisions.Ask(Offer(shown, eligible), resolution.Ct).ConfigureAwait(false);
             resolution.Ct.ThrowIfCancellationRequested();
             if (!StillPlaying()) return LibrarySelectionResult.Empty;
             if (picked is not null && (!eligible.Contains(picked, ReferenceEqualityComparer.Instance) || !IsOriginal(picked)))
@@ -87,6 +84,21 @@ public abstract partial record EffectDef
             }
 
             return new LibrarySelectionResult(selected, picked is not null, [.. moved], remainder);
+
+            // CR 104.3a, 800.4a. A surviving chooser sees the remaining original objects on retry.
+            ChooseOne<ICard> Offer(ICard[] cards, ICard[] options) =>
+                new(player, resolution.ForObject(new DecisionContext(
+                    publicPrefix ? DecisionReason.FromRevealed : DecisionReason.LookedAt,
+                    publicPrefix ? $"Put {label} card into your hand" : $"Reveal {label} card")
+                {
+                    View = pickView,
+                    Intent = publicPrefix ? BotIntent.None : BotIntent.Tutor,
+                }), options, Optional: true)
+                {
+                    Shown = cards,
+                    RebuildAfterDeparture = _ => StillPlaying()
+                        ? Offer(shown.Where(IsOriginal).ToArray(), eligible.Where(IsOriginal).ToArray()) : null,
+                };
 
             bool StillPlaying() => player.IsInGame && (decisions is null || decisions.IsSeated(player));
             bool IsOriginal(ICard card) => StillLookedAt(showing, card, originals[card]);

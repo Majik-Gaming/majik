@@ -109,7 +109,12 @@ public static class InstructionWorth
         var price = LifeGainRiderPolicy.ManaPrice(effect, ability, game.Self);
         if (effect is EffectDef.CounterSpell or EffectDef.PreventCombatDamageThisTurn)
             price += ability.Costs.OfType<ManaCostCost>().Sum(cost => cost.CostFor(game.Self).CheapestTotal);
-        if (selfSacrifice && source is not null) price += SacrificeTradePolicy.CostOfGivingUp(source);
+        if (selfSacrifice && source is not null)
+            price += effect is EffectDef.LookAndTakeToHand
+                && CurrentCharacteristics.HasType(source, Cards.Types.CardType.Land)
+                && !ObjectCostActivationPolicy.NeedsTheLand(source, game.Self)
+                ? SacrificeTradePolicy.CostOfGivingUpSpareLand(source)
+                : SacrificeTradePolicy.CostOfGivingUp(source);
         if (ability.Costs.OfType<IChooseCardToDiscardCost>().FirstOrDefault()?.EligibleDiscards(game.Self) is { Count: > 0 } hand
             && !DiscardCostPolicy.IsSurplusLand(game.Self, DiscardCostPolicy.Choose(game.Self, hand))
             && !ProliferateActivationPolicy.IsWorthACard(ability, game.Self, game.AllPlayers))

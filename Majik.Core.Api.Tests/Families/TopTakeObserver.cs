@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
@@ -65,6 +67,51 @@ internal sealed partial class TopTakeObserver
         "two" => 2, "three" => 3, "four" => 4, "five" => 5, "six" => 6, "seven" => 7, "eight" => 8,
         "nine" => 9, "ten" => 10, _ => throw new ArgumentException($"Missing count in {printed.Value}."),
     };
+
+    // These whole-card line games call Check, which requires a public reveal from the library.
+    internal static bool ProvesLibraryReveal(string card) =>
+        EmbeddedCardRepository.Shared.GetByName(card) is { } row
+        && CardImplementation.RefusalOf(card) is null
+        && WholeCards.WholeCards.LinesOf(card).Any(line =>
+            Match(line.Text) is { Success: true } look && Witnesses(look.Value).Length > 0
+            && line.Family is InstructionSpellFamily or SimpleActivationFamily or TriggeredLineFamily
+            && WholeCards.WholeCards.LineGames.TryGetValue(line.Family.Name, out var game) && game.CanPlay(row.Name));
+
+    internal static IEnumerable<string> Mutations(string line)
+    {
+        var match = Match(line);
+        if (!match.Success) yield break;
+        string Replace(Group group, string replacement) => line[..group.Index] + replacement + line[(group.Index + group.Length)..];
+        string Spelled(int count) => count switch
+        {
+            2 => "two", 3 => "three", 4 => "four", 5 => "five", 6 => "six", 7 => "seven",
+            8 => "eight", 9 => "nine", 10 => "ten", _ => throw new ArgumentOutOfRangeException(nameof(count)),
+        };
+
+        var count = Count(match);
+        if (count < 10) yield return Replace(match.Groups["count"], Spelled(count + 1));
+        if (count > 2) yield return Replace(match.Groups["count"], Spelled(count - 1));
+        var kind = match.Groups["kind"];
+        var otherKind = kind.Value is "artifact" or "legendary artifact" or "Equipment" or "Vehicle" or "colorless"
+            ? "instant" : "artifact";
+        var article = line[(kind.Index - 3)..kind.Index] == "an " ? 3 : 2;
+        yield return line[..(kind.Index - article)] + "an " + otherKind + line[(kind.Index + kind.Length)..];
+
+        if (count > 2 && match.Groups["order"] is { Success: true } order)
+            yield return Replace(order, order.Value == "any order" ? "a random order" : "any order");
+
+        // The two printed forms pair a public prefix with the graveyard, and a private look with the bottom.
+        var upper = char.IsUpper(match.Value[0]);
+        var remainder = match.Value.Contains(". Then ", StringComparison.Ordinal) ? "Then put" : "Put";
+        var quality = line[(kind.Index - article)..(kind.Index + kind.Length)];
+        var countText = match.Groups["count"].Value;
+        var publicPrefix = $"{(upper ? "Reveal" : "reveal")} the top {countText} cards of your library. You may put {quality} "
+            + $"card from among them into your hand. {remainder} the rest into your graveyard";
+        var privatePrefix = $"{(upper ? "Look" : "look")} at the top {countText} cards of your library. You may reveal {quality} "
+            + $"card from among them and put it into your hand. {remainder} the rest on the bottom of your library in a random order";
+        yield return line[..match.Index] + (match.Groups["order"].Success ? publicPrefix : privatePrefix)
+            + line[(match.Index + match.Length)..];
+    }
 
     private readonly TestGame _game;
     private readonly Player _you;
@@ -143,11 +190,16 @@ internal sealed partial class TopTakeObserver
         Assert.Equal(prefix, prompt.Shown);
         Assert.Equal(eligible, prompt.Options);
         var picked = _decline ? null : eligible.LastOrDefault();
-        Assert.Equal(_public ? prefix : picked is null ? [] : [picked],
-            _revealed.Where(e => e.Player == _you && e.From == ZoneType.Library).Select(e => e.Card));
+        var reveals = _revealed.Where(e => e.Player == _you && e.From == ZoneType.Library).ToArray();
+        Assert.Equal(_public ? prefix : picked is null ? [] : [picked], reveals.Select(e => e.Card));
+        Assert.All(reveals, reveal => Assert.Null(reveal.Viewers));
         Assert.DoesNotContain(_drawn, e => prefix.Contains(e.Card));
         if (picked is not null) Assert.Equal(ZoneType.Hand, picked.Zone);
         var rest = prefix.Where(card => card != picked).ToArray();
+        var orders = _decisions.Entries.Where(entry => entry.Decision.For == _you
+            && entry.Decision.Context.Reason == DecisionReason.ReorderLibrary);
+        if (_chosenOrder && rest.Length > 1) Assert.Single(orders);
+        else Assert.Empty(orders);
         if (_public)
         {
             var restInPeace = _game.Players.Any(p => p.Zones.Battlefield.CardsView.Any(c => c.Name == ScenarioKit.GraveyardReplacement));

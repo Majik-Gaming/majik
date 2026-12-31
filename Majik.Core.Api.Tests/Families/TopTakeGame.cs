@@ -4,10 +4,14 @@ using Majik.Core.Cards.Types;
 using Majik.Core.ValueObjects;
 using Majik.Core.Abilities;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Decisions;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -18,6 +22,38 @@ namespace Majik.Core.Api.Tests.Families;
 [OwnCardRows("public and private looks with take, decline, and no eligible card at two and four seats")]
 public sealed class TopTakeGame
 {
+    [Fact]
+    public async Task EachHostRejectsDifferentLibraryChoicesThroughAGameAssertion()
+    {
+        await CheckMutants(new SimpleActivationProof(), new SimpleActivationFamily(), "Vessel of Nascency");
+        await CheckMutants(new SimpleActivationProof(), new SimpleActivationFamily(), "Lupinflower Village");
+        await CheckMutants(new SimpleActivationProof(), new SimpleActivationFamily(), "Memorial to Unity");
+        await CheckMutants(new InstructionSpellProof(), new InstructionSpellFamily(), "Peer Through Depths");
+        await CheckMutants(new TriggeredLineProof(), new TriggeredLineFamily(), "Glint-Nest Crane");
+
+        static async Task CheckMutants<T>(WholeLineProof<T> proof, T family, string name) where T : WholeLineFamily, new()
+        {
+            var original = Assert.Single(family.LinesOf(name), line => TopTakeObserver.Match(line.Text).Success).Reading;
+            var raw = original.Parameters[(original.Parameters.IndexOf(';') + 1)..];
+            var expected = TopTakeObserver.Mutations(raw.Replace('^', ',')).ToArray();
+            Assert.NotEmpty(expected);
+            var mutants = proof.Mutations(original).Where(mutant =>
+                expected.Contains(mutant.Parameters[(mutant.Parameters.IndexOf(';') + 1)..].Replace('^', ','))).ToArray();
+            Assert.Equal(expected.Length, mutants.Length);
+            foreach (var mutant in mutants)
+            {
+                using var scene = proof.NewScene();
+                proof.Arrange(original, scene);
+                var before = scene.Snapshot();
+                Assert.True(await FamilyAudit.AssertionFails(async () =>
+                {
+                    await proof.Play(mutant, scene);
+                    proof.Check(original, scene, before, scene.Snapshot());
+                }), $"{name}: the game accepted {mutant.Parameters}");
+            }
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -31,13 +67,6 @@ public sealed class TopTakeGame
         var outside = game.Place(you, "Preordain", ZoneType.Library);
         var reveals = game.Record<CardRevealedEvent>();
         var draws = game.Record<CardDrawnEvent>();
-        var frame = TriggerProductGame.TryFrame("When this creature enters",
-            "look at the top three cards of your library. You may reveal an instant or sorcery card from among them "
-            + "and put it into your hand. Put the rest on the bottom of your library in any order");
-        var definition = CardDefinition.Creature("Fixture Augur", "", 1, 3);
-        if (frame is not null) definition.WithAbility(frame);
-        var source = (Card)DefinitionBuild.Build(definition.Build(), you);
-        game.Place(you, source, ZoneType.Hand);
         game.Script(you).QueueLibraryPick(options =>
         {
             Assert.Equal([instant, sorcery], options);
@@ -45,7 +74,7 @@ public sealed class TopTakeGame
         });
         game.Script(you).QueueChoice(options => options.Reverse().ToArray());
 
-        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, you);
+        await ScenarioKit.Cast(game, you, "Augur of Bolas", "{1}{U}");
         await game.ResolveAsync();
 
         Assert.Equal(sorcery, Assert.Single(you.Zones.Hand.CardsView));
@@ -76,6 +105,42 @@ public sealed class TopTakeGame
         Assert.Empty(you.Zones.Hand.CardsView);
         Assert.Equal(publicPrefix ? 6 : 1, you.Zones.Graveyard.Count);
         Assert.Equal(ZoneType.Graveyard, spell.Zone);
+    }
+
+    [Theory]
+    [InlineData("Augur of Bolas", "{1}{U}", "Forest")]
+    [InlineData("Glint-Nest Crane", "{1}{U}", "Forest")]
+    public async Task AnEntryCanDeclineAHitOrFindNothingInAShortPrefix(string name, string mana, string miss)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var you = game.Alice;
+        var look = TopTakeObserver.Match(EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!);
+        var observer = new TopTakeObserver(game, you, look.Value, decline: true);
+        observer.Queue();
+        var source = await ScenarioKit.Cast(game, you, name, mana);
+        await game.ResolveAsync();
+        observer.Check();
+        Assert.Empty(you.Zones.Hand.CardsView);
+        Assert.Equal(ZoneType.Battlefield, source.Zone);
+
+        foreach (var card in you.Zones.Library.CardsView.ToArray())
+            you.Zones.Library.RemoveCard(card);
+        var first = game.Place(you, miss, ZoneType.Library);
+        var second = game.Place(you, miss, ZoneType.Library);
+        var log = new DecisionLog();
+        log.Attach(game.Game);
+        var reveals = game.Record<CardRevealedEvent>();
+        game.Script(you).QueueChoice(cards => cards.Reverse().ToArray());
+        await ScenarioKit.Cast(game, you, name, mana);
+        await game.ResolveAsync();
+
+        var pick = Assert.Single(log.Entries.Select(entry => entry.Decision).OfType<ChooseOne<ICard>>(),
+            choice => choice.Context.Reason == DecisionReason.LookedAt);
+        Assert.Equal([first, second], pick.Shown);
+        Assert.Empty(pick.Options);
+        Assert.Empty(reveals);
+        Assert.Equal([second, first], you.Zones.Library.CardsView);
+        Assert.Empty(you.Zones.Hand.CardsView);
     }
 
     [Theory]
@@ -206,6 +271,135 @@ public sealed class TopTakeGame
         Assert.Empty(you.Zones.Hand.CardsView);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AConcessionDuringThePickClosesItsRevealScope(bool chooserLeaves)
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat, seat, dave: seat);
+        var you = game.Alice;
+        var leaving = chooserLeaves ? you : game.Carol;
+        var library = (Zone)you.Zones.Library;
+        var prior = library.CardsView.ToArray();
+        var picked = game.Place(you, "Grizzly Bears", ZoneType.Library);
+        var misses = Enumerable.Range(0, 4).Select(_ => game.Place(you, "Opt", ZoneType.Library)).ToArray();
+        ICard[] prefix = [.. misses, picked];
+        library.ReorderLibraryTop([.. prefix, .. prior]);
+        var moves = game.Record<CardMovedEvent>();
+        Task? departure = null;
+        game.Script(you).QueueFromRevealed((shown, eligible) =>
+        {
+            Assert.Equal(prefix, shown);
+            Assert.All(prefix, card => Assert.True(HiddenZoneReveals.IsPubliclyRevealed(card)));
+            Assert.Same(picked, Assert.Single(eligible));
+            departure = game.Game.ConcedeWhenNextChecked(leaving);
+            return picked;
+        });
+
+        await ScenarioKit.Cast(game, you, "Grisly Salvage", "{B}{G}");
+        await game.ResolveAsync();
+        Assert.NotNull(departure);
+        await departure.WaitAsync(HangGuard.Bound);
+
+        Assert.True(leaving.HasLost);
+        Assert.All(prefix, card => Assert.False(HiddenZoneReveals.HasLiveGrant(card)));
+        var placements = moves.Where(move => move.FromZone == ZoneType.Library
+            && move.ToZone is ZoneType.Hand or ZoneType.Graveyard).ToArray();
+        if (chooserLeaves) Assert.Empty(placements);
+        else
+        {
+            Assert.Equal(prefix.Length, placements.Length);
+            Assert.Same(picked, Assert.Single(you.Zones.Hand.CardsView));
+            Assert.All(misses, card => Assert.Equal(ZoneType.Graveyard, card.Zone));
+        }
+
+        Assert.True(game.Services.Stack.IsEmpty);
+        await game.RunTurnAsync(game.Bob);
+        Assert.Equal(1, game.Bob.CardsDrawnThisTurn);
+        Assert.False(game.Bob.HasLost);
+    }
+
+    [Theory]
+    [InlineData(0, ZoneType.Exile)]
+    [InlineData(1, ZoneType.Hand)]
+    public async Task TheOwnerChoosesWhichReplacementTakesTheRemainder(int first, ZoneType destination)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var you = game.Alice;
+        var picked = game.Place(you, "Forest", ZoneType.Library);
+        var other = game.Place(you, "Opt", ZoneType.Library);
+        var exile = new RedirectRemainder(other, ZoneType.Exile);
+        var returnToHand = new RedirectRemainder(other, ZoneType.Hand);
+        game.Services.Replacements.Register<ZoneMoveIntent>(exile);
+        game.Services.Replacements.Register<ZoneMoveIntent>(returnToHand);
+        game.Script(you).QueueFromRevealed((_, choices) => Assert.Single(choices));
+        game.Script(you).QueueReplacementOrder(first);
+
+        await ScenarioKit.Cast(game, you, "Grisly Salvage", "{B}{G}");
+        await game.ResolveAsync();
+
+        Assert.Equal(2, Assert.Single(game.Script(you).ReplacementOrdersAsked).Count);
+        foreach (var opponent in game.Players.Skip(1)) Assert.Empty(game.Script(opponent).ReplacementOrdersAsked);
+        Assert.Contains(picked, you.Zones.Hand.CardsView);
+        Assert.Equal(destination, other.Zone);
+        Assert.Equal(first, returnToHand.Applications);
+        Assert.Equal(1 - first, exile.Applications);
+    }
+
+    private sealed class RedirectRemainder(ICard card, ZoneType destination) : IReplacementEffect<ZoneMoveIntent>
+    {
+        public int Applications { get; private set; }
+        public bool OneShot => false;
+        public object Tag => this;
+        public bool Applies(ZoneMoveIntent move, IReadOnlyList<object> history) =>
+            ReferenceEquals(move.Card, card) && move is { FromZone: ZoneType.Library, ToZone: ZoneType.Graveyard };
+        public ZoneMoveIntent Preview(ZoneMoveIntent move, IReadOnlyList<object> history) => move with { ToZone = destination };
+        public ZoneMoveIntent Replace(ZoneMoveIntent move, IReadOnlyList<object> history)
+        {
+            Applications++;
+            return Preview(move, history);
+        }
+    }
+
+    [Theory]
+    [InlineData(null, null, true)]
+    [InlineData("Plains", null, false)]
+    [InlineData("Sacred Foundry", null, false)]
+    [InlineData(null, "Plains", true)]
+    public async Task MonumentalHengeChecksForAPlainsOfItsOwnController(string? own, string? opposing, bool tapped)
+    {
+        using var game = new TestGame();
+        if (own is not null) game.Place(game.Alice, own);
+        if (opposing is not null) game.Place(game.Bob, opposing);
+        var henge = (Permanent)game.Place(game.Alice, "Monumental Henge", ZoneType.Hand);
+
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.PlayLand(henge)));
+
+        Assert.Equal(ZoneType.Battlefield, henge.Zone);
+        Assert.Equal(tapped, henge.IsTapped);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public async Task RumbleStillMakesASpawnWhenThereIsNoPermanentToTake(int count)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var misses = Enumerable.Range(0, count).Select(_ => game.Place(you, "Opt", ZoneType.Library)).ToArray();
+        var reveals = game.Record<CardRevealedEvent>();
+        await ScenarioKit.Cast(game, you, "Malevolent Rumble", "{1}{G}");
+        await game.ResolveAsync();
+
+        Assert.Equal(misses, reveals.Select(reveal => reveal.Card));
+        Assert.All(misses, card => Assert.Equal(ZoneType.Graveyard, card.Zone));
+        Assert.Empty(you.Zones.Hand.CardsView);
+        Assert.Single(you.Zones.Battlefield.CardsView, card => card is Permanent { IsToken: true }
+            && card.HasSubtype(CardSubtype.Spawn));
+        Assert.False(you.HasLost);
+    }
+
     internal static async Task PlayJoined(string name, string printed, Match look, int seats)
     {
         using var game = NodePilot.Table.New(atLeast: seats);
@@ -252,8 +446,12 @@ public sealed class TopTakeGame
             var manaAbility = Assert.Single(token.Abilities.OfType<IManaAbility>());
             Assert.Equal(ManaCost.Parse("{C}"), manaAbility.ManaGenerated);
             Assert.Equal(["take", "token"], steps);
+            token.Tap();
             Assert.True(await game.ActAsync(you, new PriorityAction.ActivateManaAbility(token, manaAbility)));
             Assert.False(token.IsPresentOnBattlefield);
+            Assert.True(await game.CastAsync(you, game.Place(you, "Sol Ring", ZoneType.Hand)));
+            await game.ResolveAsync();
+            Assert.Contains(you.Zones.Battlefield.CardsView, card => card.Name == "Sol Ring");
         }
     }
 }

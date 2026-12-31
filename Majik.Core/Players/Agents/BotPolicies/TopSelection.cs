@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
@@ -18,19 +19,30 @@ internal static class TopSelection
         _ => OutsideCardPolicy.Best(self, eligible),
     };
 
-    // Before the look, only counts are public. A paid look waits until the next untap is ours (CR 513).
+    // Before the look, only counts are public.
     internal static int Gain(GameContext game, EffectDef.LookAndTakeToHand look) =>
         game.Self.Zones.Library.Count > (look.Reveals ? look.Count : 1)
             ? CreatureSacrificeActivationPolicy.PointsPerCard : 0;
 
     internal static bool Allows(GameContext game, IActivatedAbility ability)
     {
-        if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.LookAndTakeToHand look } })
-            return true;
+        if (ability is not ActivatedAbility
+            {
+                Definition: ActivatedAbilityDef { Effect: EffectDef.LookAndTakeToHand look } frame,
+                Source: Permanent source,
+            }) return true;
         if (Gain(game, look) == 0) return false;
-        if (ability.Costs.Any(cost => cost is ManaCostCost)
-            && ActivationLegality.PreviewManaCost(ability, game.Self).CheapestTotal > 0)
-            return game.CurrentPhase == StepStateType.End && CastJudge.NextTurnIsOurs(game);
-        return true;
+
+        if (frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)
+            && CurrentCharacteristics.HasType(source, CardType.Land)
+            && ObjectCostActivationPolicy.NeedsTheLand(source, game.Self)) return false;
+
+        if (!ability.Costs.Any(cost => cost is ManaCostCost)
+            || ActivationLegality.PreviewManaCost(ability, game.Self).CheapestTotal == 0) return true;
+
+        // CR 307.5, 513. An instant-speed look can wait until the end step before our untap.
+        return ability.IsSorcerySpeed
+            ? ReferenceEquals(game.ActivePlayer, game.Self) && game.CurrentPhase is { } phase && phase.IsMain() && game.Stack.IsEmpty
+            : game.CurrentPhase == StepStateType.End && CastJudge.NextTurnIsOurs(game);
     }
 }
