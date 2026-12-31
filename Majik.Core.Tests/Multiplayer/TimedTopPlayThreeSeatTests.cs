@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
