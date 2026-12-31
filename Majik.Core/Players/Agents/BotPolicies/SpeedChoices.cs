@@ -10,8 +10,12 @@ internal static class SpeedChoices
 
     internal static bool CanAdvance(Player player) => Keywords.SpeedRules.CanAdvanceThisTurn(player);
 
-    internal static bool CanAdvanceWithDamage(Player player, ICard source, Player opponent, int amount) =>
-        CanAdvance(player) && player.Game!.AreOpponents(player.Id, opponent.Id)
-        && opponent.Replacements?.Lessens(new DamageIntent(source, amount, TargetPlayer: opponent)) != true
-        && opponent.Replacements?.Prohibits(new LifeLossIntent(opponent, amount)) != true;
+    internal static bool CanAdvanceWithDamage(Player player, ICard source, Player opponent, int amount)
+    {
+        if (!CanAdvance(player) || !player.Game!.AreOpponents(player.Id, opponent.Id)) return false;
+        return CanAdvanceAfterDamage(opponent, StandingDamageForecast.Arriving(opponent.Replacements, opponent, amount, source));
+    }
+
+    internal static bool CanAdvanceAfterDamage(Player opponent, int amount) =>
+        amount > 0 && opponent.Replacements?.Prohibits(new LifeLossIntent(opponent, amount)) != true;
 }

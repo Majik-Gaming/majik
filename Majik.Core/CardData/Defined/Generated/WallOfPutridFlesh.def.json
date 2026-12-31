@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "WallOfPutridFlesh", "name": "Wall of Putrid Flesh",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Wall"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ColorProtectionDef", "color": "White"},
+      {"$type": "StaticDamagePreventionDef", "which": {
+        "from": {
+          "kind": "Permanent",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Aura"}}
+          ]}
+        },
+        "to": {"kind": "Self"}
+      }}
+    ]
+  }]}
+}

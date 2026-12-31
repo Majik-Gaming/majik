@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SummonTheSchool", "name": "Summon the School",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Sorcery", "Kindred"], "subtypes": ["Merfolk"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "Merfolk", "count": 4}],
+      "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+      "activatedFrom": "Graveyard"
+    }],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+      "colors": ["Blue"], "subtypes": ["Merfolk", "Wizard"], "keywords": []
+    }}
+  }]}
+}

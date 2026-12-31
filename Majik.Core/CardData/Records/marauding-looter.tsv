@@ -1,0 +1,4 @@
+card	line	proved by	text
+Marauding Looter	hash	e354316d5604272a	
+Marauding Looter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Creature — Human Pirate 4/3
+Marauding Looter	1	family:triggered(watched-event;Raid — At the beginning of your end step^ if you attacked this turn^ you may draw a card. If you do^ discard a card.)	Raid — At the beginning of your end step, if you attacked this turn, you may draw a card. If you do, discard a card.

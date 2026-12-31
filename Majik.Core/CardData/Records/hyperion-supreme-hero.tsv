@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hyperion, Supreme Hero	hash	e1f4d16611d27610	
+Hyperion, Supreme Hero	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W}{W} Legendary Creature — Eternal Hero 7/7
+Hyperion, Supreme Hero	1	family:flash(this)	Flash
+Hyperion, Supreme Hero	2	family:combat-keyword(flying)	Flying
+Hyperion, Supreme Hero	3	family:static-damage-prevention(If a source would deal damage to you or a Hero you control%2C prevent all but 1 of that damage.)	If a source would deal damage to you or a Hero you control, prevent all but 1 of that damage.

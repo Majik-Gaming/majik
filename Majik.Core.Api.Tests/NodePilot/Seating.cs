@@ -1,11 +1,15 @@
 using System.Runtime.CompilerServices;
 using Majik.Core.Api.Tests.Families;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Rules;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -178,7 +182,19 @@ internal sealed class Table
     /// <summary>Gives each of <paramref name="players"/> some of what <paramref name="name"/> counts, if it counts.</summary>
     internal static void Sustain(TestGame game, string name, params Player[] players)
     {
-        if (!Counted.TryGetValue(name, out var fodder)) return;
+        if (!Counted.TryGetValue(name, out var fodder))
+        {
+            var countsControlledLands = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.Any(ability =>
+                ability is CountedPowerToughnessDef { Toughness: Quantity.CountOf { Selector: ZoneSelector
+                {
+                    Zone: ZoneType.Battlefield, Filter: ObjectFilter.And
+                    {
+                        A: ObjectFilter.HasCardType { Type: CardType.Land }, B: ObjectFilter.ControlledByYou,
+                    },
+                } } }) == true;
+            if (!countsControlledLands) return;
+            fodder = ("Forest", ZoneType.Battlefield);
+        }
         foreach (var player in players.Distinct())
             for (var i = 0; i < 4; i++)
                 game.Place(player, fodder.Card, fodder.Zone);

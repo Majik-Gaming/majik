@@ -69,6 +69,8 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>A public board valuation for this instruction, shared by the bots.</summary>
     internal virtual bool HasInstructionValue => false;
+    internal virtual Players.Agents.AttachedHostActionWorth.Action? HostAction => null;
+    internal virtual bool TakesHostAction(Players.Agents.AttachedHostActionWorth.Action action) => HostAction == action;
     internal virtual int? InstructionTargetValue(Game.GameContext game, object candidate) => null;
     internal virtual int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) => 0;
     internal virtual int UntargetedInstructionValue(Game.GameContext game, ICard source) =>
@@ -260,6 +262,9 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>Whether the instruction can deal damage to a recipient the supplied test recognizes (CR 120.8).</summary>
     internal virtual bool IncludesDamage(Func<DealDamage, bool> includes) => false;
+
+    /// <summary>Whether this instruction registers prevention through cleanup, including as an ordered step.</summary>
+    internal virtual bool IncludesTurnDamagePrevention() => false;
 
     /// <summary>The counted damage dealt to the target in <paramref name="slot"/>: this instruction, or one of its ordered steps.</summary>
     internal virtual WhereX? CountedDamageAt(int slot) => null;

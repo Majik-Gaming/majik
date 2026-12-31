@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oltec Matterweaver	hash	0cd3a7d3384e5ab1	
+Oltec Matterweaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Artificer 2/4
+Oltec Matterweaver	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;;Whenever you cast a creature spell%2C choose one — • Create a 1/1 colorless Gnome artifact creature token. • Create a token that's a copy of target artifact token you control.)	Whenever you cast a creature spell, choose one — • Create a 1/1 colorless Gnome artifact creature token. • Create a token that's a copy of target artifact token you control.

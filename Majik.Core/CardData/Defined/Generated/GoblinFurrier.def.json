@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GoblinFurrier", "name": "Goblin Furrier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "StaticDamagePreventionDef", "which": {
+      "from": {"kind": "Self"},
+      "to": {
+        "kind": "Filtered",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSupertype", "supertype": "Snow"}
+        ]}
+      }
+    }}]
+  }]}
+}

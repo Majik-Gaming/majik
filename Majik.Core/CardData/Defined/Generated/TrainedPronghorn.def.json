@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TrainedPronghorn", "name": "Trained Pronghorn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Antelope"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {"from": {"kind": "Any"}, "to": {"kind": "Self"}},
+        "wording": {"order": "PassiveTurnLast", "to": "ThisCreature"}
+      }
+    }]
+  }]}
+}

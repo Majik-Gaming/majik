@@ -79,7 +79,7 @@ public sealed partial class RenownLinesInAGameTests
                 hits.Should().ContainSingle(hit => hit.Source == knight && hit.Target == walker && hit.Amount == 3);
                 break;
             case "prevented":
-                game.Services.Replacements.Register(new PreventAllCombatDamageShield());
+                game.Services.Replacements.Register(new TurnDamageShield());
                 (await KeywordLines.Fight(game, game.Alice, [knight])).Attacked(knight).Should().BeTrue();
                 hits.Should().BeEmpty();
                 break;

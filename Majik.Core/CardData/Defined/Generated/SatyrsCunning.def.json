@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SatyrsCunning", "name": "Satyr's Cunning",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "EscapeDef", "cost": "{2}{R}", "others": 2}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+      "colors": ["Red"], "subtypes": ["Satyr"], "keywords": [],
+      "abilities": [{"$type": "QuotedAbilityDef",
+        "abilities": [{"$type": "Keyword", "name": "CantBlock"}],
+        "join": "With", "reference": "Token"
+      }]
+    }}
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Q Continuum	hash	13809607c2a4e4af	
+Q Continuum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Q Continuum	1	family:enters-tapped-unless-more-other-lands(2)	This land enters tapped unless you control two or more other lands.
+Q Continuum	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20land;When this land enters untapped%2C choose one — • Target creature gets +1/+1 and gains vigilance until end of turn. • Surveil 1.)	When this land enters untapped, choose one — • Target creature gets +1/+1 and gains vigilance until end of turn. • Surveil 1.
+Q Continuum	3	family:tap-for-mana(G)	{T}: Add {G}.

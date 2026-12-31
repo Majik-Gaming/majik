@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "QuarksBar", "name": "Quark's Bar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 2,
+        "filter": {"$type": "HasCardType", "type": "Land"}
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land", "untapped": true},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "This land deals 1 damage to each opponent.", "targets": [],
+              "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+                "printedSource": "this land"
+              }
+            },
+            {
+              "text": "Surveil 1.", "targets": [],
+              "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+            }
+          ]
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{R}"]}
+    ]
+  }]}
+}

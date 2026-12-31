@@ -36,13 +36,13 @@ internal static partial class LiveDefinition
     /// <summary>Whether a condition asks only what its "you" controls, so that one reading of those permanents answers it
     /// for every creature that carries it (<see cref="DeclarationAnswers"/>): nothing of the creature itself but
     /// "another" (CR 109.5).</summary>
-    public static bool AsksOnlyWhatYouControl(ObjectFilter filter) => filter switch
+    public static bool AsksOnlyWhatYouControl(ObjectFilter filter, bool allowOther = true) => filter switch
     {
-        ObjectFilter.YouControlOne f => LeavesTheSourceOut(f.Matching) || ReadsNoSource(f.Matching),
+        ObjectFilter.YouControlOne f => ReadsNoSource(f.Matching) || allowOther && LeavesTheSourceOut(f.Matching),
         ObjectFilter.YouControlSeveral f => ReadsNoSource(f.Matching),
-        ObjectFilter.And f => AsksOnlyWhatYouControl(f.A) && AsksOnlyWhatYouControl(f.B),
-        ObjectFilter.Or f => AsksOnlyWhatYouControl(f.A) && AsksOnlyWhatYouControl(f.B),
-        ObjectFilter.Not f => AsksOnlyWhatYouControl(f.A),
+        ObjectFilter.And f => AsksOnlyWhatYouControl(f.A, allowOther) && AsksOnlyWhatYouControl(f.B, allowOther),
+        ObjectFilter.Or f => AsksOnlyWhatYouControl(f.A, allowOther) && AsksOnlyWhatYouControl(f.B, allowOther),
+        ObjectFilter.Not f => AsksOnlyWhatYouControl(f.A, allowOther),
         _ => false,
     };
 
@@ -314,9 +314,10 @@ internal static partial class LiveDefinition
         ObjectFilter.SourceMatches f => SourceMatches(f.Condition, scope),
         ObjectFilter.EnteredThisTurn => obj is Permanent { IsPresentOnBattlefield: true } entrant
             && (entrant.Controller ?? entrant.Owner)?.Game?.Services.TurnState.DidEnterThisTurn(entrant) == true,
-        ObjectFilter.IsAttackingNow => obj is Permanent permanent && permanent.IsAttacking(),
+        ObjectFilter.IsAttackingNow => obj is Permanent permanent && (ReferenceEquals(permanent, scope.ProposedAttacker) || permanent.IsAttacking()),
         ObjectFilter.Blocking => obj is Permanent blocker && blocker.IsBlocking(),
         ObjectFilter.IsBlockedNow => obj is Permanent blocked && blocked.IsBlocked(),
+        ObjectFilter.IsUnblockedNow => obj is Permanent unblocked && unblocked.IsUnblocked(),
         ObjectFilter.HasName f => CardNames.Has(obj, f.Name),
         ObjectFilter.SharesTheSourcesName => CardNames.Current(obj).Shares(scope.NamesOfSource),
         ObjectFilter.AttachedToMatching f => obj is Permanent item
@@ -342,7 +343,7 @@ internal static partial class LiveDefinition
             && (f.Kind is { } kind ? counted.Counters.Count(kind) >= f.AtLeast
                 : f.AtLeast == 1 ? counted.Counters.HasAny : counted.Counters.Total >= f.AtLeast),
         ObjectFilter.IsTheAttachedHost => ReferenceEquals(scope.HostOfSource, obj),
-        ObjectFilter.SharesTypeWithHost => SharesCreatureType(scope.HostOfSource, obj),
+        ObjectFilter.SharesTypeWithHost => SharesCreatureTypeWithHost(scope, obj),
         _ => throw Refused(filter),
     };
 
@@ -936,7 +937,11 @@ internal static partial class LiveDefinition
         return false;
     }
 
-    private static bool SharesCreatureType(Permanent? host, Card obj) => host is not null && CreatureTypes.Share(host, obj);
+    // CR 608.2h: a host that has left as well keeps the creature types it last had.
+    private static bool SharesCreatureTypeWithHost(in LiveScope scope, Card obj) =>
+        scope.HostOfSource is { } host ? CreatureTypes.Share(host, obj)
+        : scope.AttachmentState?.DepartedHost?.DamageCharacteristics is { } last
+            && last.Subtypes.Any(type => CreatureTypes.IsCreatureType(type) && CurrentCharacteristics.HasSubtype(obj, type));
 
     private static bool Within(int count, int min, int max) => count >= min && count <= max;
 

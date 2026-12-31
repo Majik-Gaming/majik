@@ -1,0 +1,5 @@
+card	line	proved by	text
+Haze Frog	hash	a4a3553475d5e32b	
+Haze Frog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Frog 2/1
+Haze Frog	1	family:flash(this)	Flash
+Haze Frog	2	family:triggered(watched-event;When ~ enters^ prevent all combat damage that other creatures would deal this turn.)	When this creature enters, prevent all combat damage that other creatures would deal this turn.

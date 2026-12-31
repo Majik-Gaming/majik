@@ -1,0 +1,4 @@
+card	line	proved by	text
+Terrifying Presence	hash	7ae5fab13a0bcc2d	
+Terrifying Presence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Terrifying Presence	1	family:spell-instruction(prevent-combat-damage;prevent all combat damage that would be dealt by creatures other than target creature this turn)	Prevent all combat damage that would be dealt by creatures other than target creature this turn.

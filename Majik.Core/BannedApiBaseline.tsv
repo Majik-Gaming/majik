@@ -273,7 +273,6 @@ non-static card lambda	CardData/Factories/BuriedRuinFactory.cs	1
 non-static card lambda	CardData/Factories/BurningInquiryFactory.cs	1
 non-static card lambda	CardData/Factories/BurningTreeEmissaryFactory.cs	1
 non-static card lambda	CardData/Factories/BurningWishFactory.cs	1
-non-static card lambda	CardData/Factories/BurrentonForgeTenderFactory.cs	1
 non-static card lambda	CardData/Factories/BurrowguardMentorFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/BurstLightningFactory.cs	1
 non-static card lambda	CardData/Factories/BurstLightningFactory.cs	2
@@ -633,7 +632,6 @@ CardDef.Instant(string, string)	CardData/Factories/FatalPushFactory.cs	1
 non-static card lambda	CardData/Factories/FatalPushFactory.cs	2
 non-static card lambda	CardData/Factories/FatefulAbsenceFactory.cs	2
 non-static card lambda	CardData/Factories/FaunaShamanFactory.cs	1
-non-static card lambda	CardData/Factories/FavoredHopliteFactory.cs	2
 non-static card lambda	CardData/Factories/FblthpTheLostFactory.cs	3
 class test: Creature	CardData/Factories/FearOfFallingFactory.cs	1
 non-static card lambda	CardData/Factories/FearOfFallingFactory.cs	2
@@ -2286,8 +2284,6 @@ non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/LoreCounterOnSa
 non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/MalevolentRumblePatternTemplate.cs	2
 non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/MassDamageFromSourcePowerTemplate.cs	2
 non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/NextSpellCopyTemplate.cs	4
-non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/PreventAllCombatDamageToPlayersTemplate.cs	2
-non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/PreventAllDamageToYouAndPermanentsTemplate.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/SpellTemplates/Templates/Bespoke/PumpThenReturnTemplate.cs	1
 non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/PumpThenReturnTemplate.cs	3
 non-static card lambda	CardData/SpellTemplates/Templates/Bespoke/RedirectTemplate.cs	2

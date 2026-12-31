@@ -1,6 +1,7 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Targeting;
 
@@ -14,6 +15,26 @@ internal static class CountedDamageWorth
     internal static bool HoldsSpell(GameContext game, ICard source, SpellDefinition spell)
     {
         if (ObjectAmountWorth.HoldsDamagePair(game, source, spell)) return true;
+        if (FixedTargetDamage(spell.Effect) is > 0 and var fixedAmount && spell.TargetRequests is [var aimed]
+            && game.Self.Replacements is { } bus && StandingDamageForecast.Active(game.Self))
+        {
+            var candidates = TargetEvaluator.Candidates(aimed.Spec, game, new TargetChooser(game.Self, source, SourceIsSpell: true));
+            var enemies = candidates.Where(target => target switch
+            {
+                Player player => ContextOpponents.AreOpposed(game.Self, player),
+                Permanent { Controller: { } controller } => ContextOpponents.AreOpposed(game.Self, controller),
+                _ => false,
+            });
+            // Other cast policies keep their usual valuations. Hold only if every opposing target takes nothing.
+            var hasEnemy = false;
+            foreach (var enemy in enemies)
+            {
+                hasEnemy = true;
+                if (StandingDamageForecast.Arriving(bus, enemy, fixedAmount, source, proposal: new(SpellTarget: enemy)) > 0)
+                    return false;
+            }
+            return hasEnemy;
+        }
         if (spell.Effect?.CountedDamage() is not { } damage
             || InstructionWorth.DamageAmount(spell.Effect, game.Self, spell: source as Card) is not { } amount) return false;
         if (amount <= 0) return true;
@@ -23,11 +44,17 @@ internal static class CountedDamageWorth
         if (spell.Effect is Definitions.EffectDef.WhereX { Then: Definitions.EffectDef.Instructions }
             && game.Self.PreviewLifeGain(amount) > 0) return false;
         return spell.TargetRequests is [var request]
-            && Best(game.Self, source, amount, TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(game.Self, source))) is null;
+            && Best(game.Self, source, amount, TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(game.Self, source)),
+                proposedSpell: StandingDamageForecast.Active(game.Self)) is null;
     }
 
+    internal static int? FixedTargetDamage(EffectDef? effect) =>
+        effect is EffectDef.DealDamage
+            { Recipient: Affected.Target { Slot: 0 }, Players: DamagedPlayers.None, Dealer: null, Amount: QuantityDef.Fixed amount }
+            ? amount.Value : null;
+
     internal static object? Best(Player self, object source, int amount, IReadOnlyList<object> candidates,
-        int? price = null, DamageSourceInfo? sourceInfo = null, Permanent? excluded = null)
+        int? price = null, DamageSourceInfo? sourceInfo = null, Permanent? excluded = null, bool proposedSpell = false)
     {
         if (amount <= 0) return null;
         var best = (Target: (object?)null, Rank: Priority.None, Value: 0);
@@ -37,7 +64,8 @@ internal static class CountedDamageWorth
             if (ReferenceEquals(target, excluded)) continue;
             if (DamageFunnel.IntentFor(target, amount, source, combat: false, sourceInfo) is not { } hit) continue;
             var bus = self.Game?.Services.Replacements;
-            var result = bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: false)(hit) : hit;
+            var result = bus is null ? hit
+                : bus.PreviewSingleDamage(hit, proposedSpell ? new DamageProposal(SpellTarget: target) : null);
             if (result is not { Amount: > 0, Target: { } reached }) continue;
             var (rank, value) = Value(self, reached, result.Amount, result.SourceInfo?.Deathtouch == true, price);
             if (rank == Priority.None || rank < best.Rank || rank == best.Rank

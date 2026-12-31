@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MarduSkullhunter", "name": "Mardu Skullhunter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1},
+        "targets": [{"description": "target opponent"}],
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "YourAttackers"},
+          "minimum": 1
+        },
+        "word": "Raid"
+      }
+    ]
+  }]}
+}

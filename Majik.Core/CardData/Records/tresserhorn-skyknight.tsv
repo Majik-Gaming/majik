@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tresserhorn Skyknight	hash	9294ca4f54f177b7	
+Tresserhorn Skyknight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Creature — Zombie Knight 5/3
+Tresserhorn Skyknight	1	family:combat-keyword(flying)	Flying
+Tresserhorn Skyknight	2	family:static-damage-prevention(Prevent all damage that would be dealt to ~ by creatures with first strike.)	Prevent all damage that would be dealt to this creature by creatures with first strike.

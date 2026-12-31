@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chameleon Blur	hash	f5f8423930e18d6a	
+Chameleon Blur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Instant
+Chameleon Blur	1	family:spell-instruction(prevent-combat-damage;prevent all damage that creatures would deal to players this turn)	Prevent all damage that creatures would deal to players this turn.

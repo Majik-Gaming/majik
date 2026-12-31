@@ -68,7 +68,7 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
         && (!row.TypeLine.Contains("Aura", StringComparison.Ordinal)
             || PrintedLines.Of(row).Any(line => GeneratedGraveyardReturn(row, line)));
 
-    private static bool GeneratedGraveyardReturn(CardEntity row, PrintedLine line) =>
+    internal static bool GeneratedGraveyardReturn(CardEntity row, PrintedLine line) =>
         GeneratedCardInventory.Contains(row.Name) && Family.Read(row, line) is { } reading
         && Family.Define(reading) is [ActivatedAbilityDef
         {

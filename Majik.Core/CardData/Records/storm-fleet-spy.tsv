@@ -1,0 +1,4 @@
+card	line	proved by	text
+Storm Fleet Spy	hash	b73a5c5ea8df114d	
+Storm Fleet Spy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Pirate 2/2
+Storm Fleet Spy	1	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ draw a card.)	Raid — When this creature enters, if you attacked this turn, draw a card.

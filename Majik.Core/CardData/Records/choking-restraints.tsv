@@ -1,0 +1,6 @@
+card	line	proved by	text
+Choking Restraints	hash	b65dbdc3ae655456	
+Choking Restraints	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Choking Restraints	1	family:enchant-creature(creature)	Enchant creature
+Choking Restraints	2	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.
+Choking Restraints	3	family:simple-activation(exile-host;{3}{W}{W}%2C Sacrifice this Aura: Exile enchanted creature.)	{3}{W}{W}, Sacrifice this Aura: Exile enchanted creature.

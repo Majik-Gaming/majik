@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "RetreatToKazandu", "name": "Retreat to Kazandu",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Put a +1/+1 counter on target creature.",
+            "targets": [{
+              "description": "target creature",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+            }],
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "Target", "slot": 0},
+              "counter": {"name": "+1/+1"},
+              "count": 1
+            }
+          },
+          {"text": "You gain 2 life.", "targets": [], "effect": {"$type": "GainLife", "amount": 2}}
+        ]
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Commander Raffi Musiker	hash	3c18bf15ff8db284	
+Commander Raffi Musiker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Human Officer 3/2
+Commander Raffi Musiker	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;Commander%20Musiker;When Commander Musiker enters%2C choose one — • Exile up to one target card from a graveyard. You gain 2 life. • Investigate. You lose 2 life.)	When Commander Musiker enters, choose one — • Exile up to one target card from a graveyard. You gain 2 life. • Investigate. You lose 2 life.

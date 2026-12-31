@@ -1,0 +1,4 @@
+card	line	proved by	text
+Emergency Holographic Crew	hash	874587f1eff3b4f9	
+Emergency Holographic Crew	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Artifact Creature — Illusion Officer 3/4
+Emergency Holographic Crew	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Return target Spacecraft card from your graveyard to your hand. • Surveil 2.)	When this creature enters, choose one — • Return target Spacecraft card from your graveyard to your hand. • Surveil 2.

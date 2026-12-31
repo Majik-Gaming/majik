@@ -1,0 +1,4 @@
+card	line	proved by	text
+Black Panther, Vanguard	hash	167f7d4fa531d27e	
+Black Panther, Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Legendary Creature — Human Warrior Hero 4/4
+Black Panther, Vanguard	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;;Whenever another nontoken Hero you control enters%2C choose one — • Create a 1/1 white Soldier creature token. • Creatures you control get +1/+1 until end of turn.)	Whenever another nontoken Hero you control enters, choose one — • Create a 1/1 white Soldier creature token. • Creatures you control get +1/+1 until end of turn.

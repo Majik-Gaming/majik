@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pay No Heed	hash	7be575bdc7b65b4e	
+Pay No Heed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Pay No Heed	1	family:spell-instruction(prevent-combat-damage;prevent all damage a source of your choice would deal this turn)	Prevent all damage a source of your choice would deal this turn.

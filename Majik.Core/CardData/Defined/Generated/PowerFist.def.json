@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "PowerFist", "name": "Power Fist",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Trample"},
+          {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+            "effect": {"$type": "PutCountedCounters",
+              "who": {"$type": "ThisObject", "printedReference": "it"},
+              "counter": {"name": "+1/+1"},
+              "count": "TriggeringCombatDamage"
+            }
+          }
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sigarda's Imprisonment	hash	25df12059e98ca5c	
+Sigarda's Imprisonment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Sigarda's Imprisonment	1	family:enchant-creature(creature)	Enchant creature
+Sigarda's Imprisonment	2	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.
+Sigarda's Imprisonment	3	family:joined-activation(;{4}{W}: Exile enchanted creature. Create a Blood token.)	{4}{W}: Exile enchanted creature. Create a Blood token.

@@ -460,7 +460,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
                 }
         }
         if (costBeingPaid.HasX && SharedPaymentX.TryLargest(card, caster, ctx, definition, alternativeCost,
-            mergedAdditional, out var shared, largestTargetCount))
+            mergedAdditional, out var shared, largestTargetCount, forBot: AssistPolicy.IsBot(agent)))
         {
             number = number with
             {

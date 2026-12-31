@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "TippyToeTerrificPartner", "name": "Tippy-Toe, Terrific Partner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Squirrel", "Hero"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TokenCreationReplacementDef", "wording": "YouWouldCreate",
+        "extra": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"},
+        "additionalWord": true
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "Draw", "count": 1},
+        "if": {"$type": "CountAtLeast", "count": "LifeGainedThisTurn", "minimum": 1}
+      }
+    ]
+  }]}
+}

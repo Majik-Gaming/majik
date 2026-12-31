@@ -65,6 +65,7 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.OwnedByTheController => "ObjectFilter.OwnedByYou",
             ObjectFilter.IsAttachedToTheSource => "ObjectFilter.AttachedToSource",
             ObjectFilter.IsTheAttachedHost => "ObjectFilter.AttachedHost",
+            ObjectFilter.SharesTypeWithHost => "ObjectFilter.SharesCreatureTypeWithAttachedHost",
             ObjectFilter.ControllerDealtCombatDamage => "ObjectFilter.ControllerDealtCombatDamageBySource",
             ObjectFilter.InYourTurn => "ObjectFilter.DuringYourTurn",
             ObjectFilter.InAnotherTurn => "new ObjectFilter.InAnotherTurn()",
@@ -107,6 +108,7 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.Blocking => "new ObjectFilter.Blocking()",
             ObjectFilter.BlocksSource when turnChangeFilters => "new ObjectFilter.BlocksSource()",
             ObjectFilter.IsBlockedNow => "ObjectFilter.Blocked",
+            ObjectFilter.IsUnblockedNow => "ObjectFilter.Unblocked",
             ObjectFilter.ExactPt pt when turnChangeFilters =>
                 $"new ObjectFilter.ExactPt({DefinitionLiterals.Number(pt.Power)}, {DefinitionLiterals.Number(pt.Toughness)})",
             ObjectFilter.WithKeyword k => $"ObjectFilter.HasKeyword({DefinitionLiterals.Literal(k.Keyword)})",

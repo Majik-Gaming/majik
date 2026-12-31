@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ArmoredTransport", "name": "Armored Transport",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "StaticDamagePreventionDef", "which": {
+      "from": {"kind": "BlockingSelf"},
+      "to": {"kind": "Self"},
+      "kind": "Combat"
+    }}]
+  }]}
+}

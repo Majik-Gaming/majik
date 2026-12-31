@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "MineCollapse", "name": "Mine Collapse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Sacrifice a Mountain", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "Sacrifice", "count": 1,
+        "filter": {"subtypes": ["Mountain"]},
+        "words": "sacrifice a Mountain"
+      }],
+      "turn": "Yours"
+    }}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Payments;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Game.Casting;
 
@@ -11,35 +12,37 @@ internal static class SharedPaymentX
 {
     internal static bool TryLargest(ICard card, Player caster, GameContext game, SpellDefinition definition,
         IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost> additional, out int? largest,
-        int maximum = int.MaxValue, bool allowAssist = true)
+        int maximum = int.MaxValue, bool forBot = false, Func<int, bool>? fits = null)
     {
         largest = null;
         var kinds = TotalCostPayments.KindsOn(card, caster);
-        var assist = allowAssist && Assist.Has(card);
+        var assist = Assist.Has(card);
         // The existing convoke-only announcement and the bots' reserve policy
         // already handle their own X. Size casts that use the other payments here.
         if (!assist && kinds.All(kind => kind.PaysItsColours)) return false;
 
-        var mana = new ManaAvailability(PaymentContext.For(caster));
+        var mana = new ManaAvailability(PaymentContext.For(caster), forBot && assist ? BotManaPolicy.MayTapOrSpend : null);
+        var trial = new CastProposal { Caster = caster, Card = card, Definition = definition, Alternative = alternative };
+        Func<Player, bool>? useHelper = forBot && assist ? helper => AssistPolicy.CanCountOn(helper, trial, game) : null;
         long capacity = (long)mana.Potential + kinds.Sum(kind => kind.Candidates(card, caster).Count);
         if (assist)
         {
             var mostHelp = 0;
             foreach (var helper in game.AllPlayers)
-                if (helper != caster && helper.IsInGame)
-                    mostHelp = Math.Max(mostHelp, new ManaAvailability(PaymentContext.For(helper)).Potential);
+                if (helper != caster && helper.IsInGame && useHelper?.Invoke(helper) != false)
+                    mostHelp = Math.Max(mostHelp,
+                        new ManaAvailability(PaymentContext.For(helper), forBot ? BotManaPolicy.MayTapOrSpend : null).Potential);
             capacity += mostHelp;
         }
 
         capacity += CostReduction.XTheDiscountsPay(x => Total(x).Mana);
 
         var context = new CastDryContext(game, mana, null);
-        var trial = new CastProposal { Caster = caster, Card = card, Definition = definition, Alternative = alternative };
         for (var x = (int)Math.Min(maximum, capacity); x >= 0; x--)
         {
-            if (!CostReduction.IsXAllowed(card, caster, x, alternative)) continue;
+            if (fits?.Invoke(x) == false || !CostReduction.IsXAllowed(card, caster, x, alternative)) continue;
             var total = Total(x);
-            if (ActivateManaAbilities.CanPay(trial, context, total, allowAssist))
+            if (ActivateManaAbilities.CanPay(trial, context, total, useHelper: useHelper))
             {
                 if (!mana.StoppedAtSearchLimit) largest = x;
                 break;

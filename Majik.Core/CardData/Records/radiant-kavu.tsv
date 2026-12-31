@@ -1,0 +1,4 @@
+card	line	proved by	text
+Radiant Kavu	hash	8a1442abb5bc0e3c	
+Radiant Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G}{W} Creature — Kavu 3/3
+Radiant Kavu	1	family:simple-activation(prevent-combat-damage;{R}{G}{W}: Prevent all combat damage blue creatures and black creatures would deal this turn.)	{R}{G}{W}: Prevent all combat damage blue creatures and black creatures would deal this turn.

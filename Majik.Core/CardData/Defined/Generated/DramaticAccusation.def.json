@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "DramaticAccusation", "name": "Dramatic Accusation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "Tap", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}}
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}{U}"}],
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "AttachedHost", "attachment": "Enchanted"},
+          "where": {"position": "Shuffled"}
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fortified Beachhead	hash	856095ce211f97b7	
+Fortified Beachhead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Fortified Beachhead	1	family:reveal-or-enters-tapped(Soldier or control)	As this land enters, you may reveal a Soldier card from your hand. This land enters tapped unless you revealed a Soldier card this way or you control a Soldier.
+Fortified Beachhead	2	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.
+Fortified Beachhead	3	family:pump-activation(group;{5}%2C {T}: Soldiers you control get +1/+1 until end of turn.)	{5}, {T}: Soldiers you control get +1/+1 until end of turn.

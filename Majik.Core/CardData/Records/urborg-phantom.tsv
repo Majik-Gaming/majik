@@ -1,0 +1,5 @@
+card	line	proved by	text
+Urborg Phantom	hash	d3bfb52a08311c52	
+Urborg Phantom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Spirit Minion 3/1
+Urborg Phantom	1	family:blocking-restriction(cant-block)	This creature can't block.
+Urborg Phantom	2	family:simple-activation(prevent-combat-damage;{U}: Prevent all combat damage that would be dealt to and dealt by this creature this turn.)	{U}: Prevent all combat damage that would be dealt to and dealt by this creature this turn.

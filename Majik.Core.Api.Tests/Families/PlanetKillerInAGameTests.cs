@@ -207,7 +207,7 @@ public sealed partial class PlanetKillerInAGameTests
                 game.Script(game.Carol).QueueYesNo(false);
                 await game.ResolveAsync();
             }
-            else game.Services.Replacements.Register(new PreventAllCombatDamageShield());
+            else game.Services.Replacements.Register(new TurnDamageShield());
 
             game.Script(game.Alice).QueueAttackers(new CombatPlan([new(planet, defender)]));
             await game.RunTurnAsync(game.Alice);

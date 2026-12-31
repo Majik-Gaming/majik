@@ -1,0 +1,6 @@
+card	line	proved by	text
+Freed from the Real	hash	2d0428bbcf2423ba	
+Freed from the Real	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Freed from the Real	1	family:enchant-creature(creature)	Enchant creature
+Freed from the Real	2	family:simple-activation(tap-host;{U}: Tap enchanted creature.)	{U}: Tap enchanted creature.
+Freed from the Real	3	family:simple-activation(untap-host;{U}: Untap enchanted creature.)	{U}: Untap enchanted creature.

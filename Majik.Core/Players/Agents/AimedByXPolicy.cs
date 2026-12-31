@@ -158,6 +158,15 @@ public static class AimedByXPolicy
                 return Payable(fixedByCost) ? fixedByCost : null;
             }
 
+            if (price.HasX && Assist.Has(card))
+            {
+                var limit = Math.Min(highest, game.SuggestedActivationX ?? int.MaxValue);
+                if (costs.Any(cost => cost is IVariableXAdditionalCost)) limit = Math.Min(limit, Math.Max(0, caster.LifeTotal - 1));
+                SharedPaymentX.TryLargest(card, caster, game, definition, alternative, costs, out var shared,
+                    limit, forBot: true, fits: x => fits(x) && LifeLossRule.CapX(game, caster, card, definition, x) == x);
+                return shared;
+            }
+
             var most = mana.Potential + costs.OfType<IReducesTotalCost>().Sum(cost => Math.Max(0, cost.ReductionAmount));
             if (TotalCostPayments.KindsOn(card, caster).Count > 0)
                 most += caster.Zones.Battlefield.Count + caster.Zones.Graveyard.Count;
@@ -231,6 +240,7 @@ public static class AimedByXPolicy
         if (SpellCopyPolicy.Of(instruction, request.RequirementIndex) is { } operation)
             return SpellCopyPolicy.Worthwhile(target, operation, game);
         if (effect.ExchangeWorth(target, game.Self) is { } exchange) return exchange > 0;
+        if (instruction is EffectDef.PreventAllDamageThisTurn shield) return TurnDamageWorth.For(game, shield, null, target) > 0;
         if (effect.Borrowing is { } borrowing) return BorrowedCreaturePolicy.Worth(target, game.Self, borrowing) > 0;
         var owner = target switch
         {

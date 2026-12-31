@@ -1,0 +1,4 @@
+card	line	proved by	text
+Uncle Istvan	hash	dbf7bfa5ac91d02a	
+Uncle Istvan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B}{B} Creature — Human 1/3
+Uncle Istvan	1	family:static-damage-prevention(Prevent all damage that would be dealt to ~ by creatures.)	Prevent all damage that would be dealt to this creature by creatures.

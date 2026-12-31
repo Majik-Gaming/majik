@@ -1,0 +1,6 @@
+card	line	proved by	text
+Second Wind	hash	8088a9f0e6a7c2ed	
+Second Wind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Second Wind	1	family:enchant-creature(creature)	Enchant creature
+Second Wind	2	family:simple-activation(tap-host;{T}: Tap enchanted creature.)	{T}: Tap enchanted creature.
+Second Wind	3	family:simple-activation(untap-host;{T}: Untap enchanted creature.)	{T}: Untap enchanted creature.

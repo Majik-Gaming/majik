@@ -176,7 +176,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests(Xunit.Abstracti
 
         using var prevented = Seats(2);
         var other = (Permanent)prevented.Place(prevented.Alice, Captain);
-        prevented.Services.Replacements.Register(new PreventAllCombatDamageShield());
+        prevented.Services.Replacements.Register(new TurnDamageShield());
         await Attack(prevented, (other, prevented.Bob));
         Assert.Equal(20, prevented.Bob.LifeTotal);
         Assert.Empty(Tokens(prevented.Alice));

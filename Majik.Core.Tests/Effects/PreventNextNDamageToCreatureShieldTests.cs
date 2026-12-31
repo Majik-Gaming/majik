@@ -10,7 +10,7 @@ namespace Majik.Core.Tests.Effects;
 /// <summary>
 /// CR 615 — unit tests for <see cref="FiniteDamageShield"/>:
 /// a finite damage pool (like <see cref="UnboundFinitePrevention"/>)
-/// bound to a single creature (like <see cref="PreventAllDamageToCreatureShield"/>).
+/// bound to a single creature (like <see cref="TurnDamageShield"/>).
 /// Backs Eiganjo Castle.
 /// </summary>
 public class FiniteDamageShieldTests

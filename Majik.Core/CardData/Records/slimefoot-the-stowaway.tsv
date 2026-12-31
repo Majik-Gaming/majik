@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slimefoot, the Stowaway	hash	aca17b3b2647ce43	
+Slimefoot, the Stowaway	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Legendary Creature — Fungus 2/3
+Slimefoot, the Stowaway	1	family:triggered(watched-event;Whenever a Saproling you control dies^ ~ deals 1 damage to each opponent and you gain 1 life.)	Whenever a Saproling you control dies, Slimefoot deals 1 damage to each opponent and you gain 1 life.
+Slimefoot, the Stowaway	2	family:simple-activation(creature-token;{4}: Create a 1/1 green Saproling creature token.)	{4}: Create a 1/1 green Saproling creature token.

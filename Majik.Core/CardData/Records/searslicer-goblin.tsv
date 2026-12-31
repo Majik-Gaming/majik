@@ -1,0 +1,4 @@
+card	line	proved by	text
+Searslicer Goblin	hash	2c5a5b8c7d325133	
+Searslicer Goblin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 2/1
+Searslicer Goblin	1	family:triggered(watched-event;Raid — At the beginning of your end step^ if you attacked this turn^ create a 1/1 red Goblin creature token.)	Raid — At the beginning of your end step, if you attacked this turn, create a 1/1 red Goblin creature token.

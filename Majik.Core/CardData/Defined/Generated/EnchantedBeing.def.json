@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "EnchantedBeing", "name": "Enchanted Being",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Human"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "StaticDamagePreventionDef", "which": {
+      "from": {
+        "kind": "Permanent",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Aura"}}
+        ]}
+      },
+      "to": {"kind": "Self"},
+      "kind": "Combat"
+    }}]
+  }]}
+}

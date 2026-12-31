@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sphere of Duty	hash	b6b6786271c82c99	
+Sphere of Duty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Sphere of Duty	1	family:static-damage-prevention(If a green source would deal damage to you%2C prevent 2 of that damage.)	If a green source would deal damage to you, prevent 2 of that damage.

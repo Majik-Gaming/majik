@@ -118,8 +118,8 @@ public sealed class SpellInstructionRowTests
     [InlineData("Tap X target creatures.")]
     [InlineData("Tap all creature cards.")]
     [InlineData("Untap target creature. It gains haste until end of turn.")]
-    [InlineData("Prevent all combat damage that would be dealt to you this turn.")]
-    [InlineData("Prevent all damage that would be dealt this turn.")]
+    [InlineData("Prevent all combat damage that would be dealt to them this turn.")]
+    [InlineData("Prevent all damage that would be dealt next turn.")]
     [InlineData("Regenerate target creature. You gain 3 life.")]
     [InlineData("Regenerate all creatures.")]
     [InlineData("Each opponent draws a card.")]
@@ -147,7 +147,7 @@ public sealed class SpellInstructionRowTests
         var paragraph = "Prevent all combat damage that would be dealt this turn.";
 
         Family.DefineSpell(Family.Read(Spell(paragraph), paragraph)!)!.Effect
-            .Should().Be(new EffectDef.PreventCombatDamageThisTurn(null));
+            .Should().Be(new EffectDef.PreventAllDamageThisTurn(new DamageMatch(DamageEndpoint.Any, DamageEndpoint.Any, DamageKind.Combat)));
     }
 
     [Fact]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunscour	hash	300711c25d35f75f	
+Sunscour	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W} Sorcery
+Sunscour	1	family:alternative-cast-price(You may exile two white cards from your hand rather than pay this spell's mana cost.)	You may exile two white cards from your hand rather than pay this spell's mana cost.
+Sunscour	2	family:group-removal(destroy;all creatures)	Destroy all creatures.

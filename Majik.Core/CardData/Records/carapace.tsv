@@ -1,0 +1,6 @@
+card	line	proved by	text
+Carapace	hash	83a34cf839342d4b	
+Carapace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Carapace	1	family:enchant-creature(creature)	Enchant creature
+Carapace	2	family:static-bonus(enchanted +0/+2)	Enchanted creature gets +0/+2.
+Carapace	3	family:simple-activation(regenerate;Sacrifice this Aura: Regenerate enchanted creature.)	Sacrifice this Aura: Regenerate enchanted creature.

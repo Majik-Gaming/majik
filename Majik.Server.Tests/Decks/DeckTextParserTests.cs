@@ -141,10 +141,10 @@ public class DeckTextParserTests
     [Fact]
     public async Task Not_implemented_card_generates_warning()
     {
-        var parser = ParserWith(("Black Lotus", false));
-        var text = "Deck\n1 Black Lotus";
+        var parser = ParserWith(("Panglacial Wurm", false));
+        var text = "Deck\n1 Panglacial Wurm";
         var r = await parser.ParseAsync(text, CancellationToken.None);
-        r.Warnings.Should().Contain(w => w.Contains("not implemented") && w.Contains("Black Lotus"));
+        r.Warnings.Should().Contain(w => w.Contains("not implemented") && w.Contains("Panglacial Wurm"));
     }
 
     [Fact]

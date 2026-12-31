@@ -1,0 +1,7 @@
+card	line	proved by	text
+Iroas, God of Victory	hash	f1303dc2064b07a5	
+Iroas, God of Victory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Legendary Enchantment Creature — God 7/4
+Iroas, God of Victory	1	family:indestructible(this)	Indestructible
+Iroas, God of Victory	2	family:conditional-noncreature(your devotion to red and white is less than seven)	As long as your devotion to red and white is less than seven, Iroas isn't a creature.
+Iroas, God of Victory	3	family:static-bonus(creatures-you-control menace)	Creatures you control have menace.
+Iroas, God of Victory	4	family:static-damage-prevention(Prevent all damage that would be dealt to attacking creatures you control.)	Prevent all damage that would be dealt to attacking creatures you control.

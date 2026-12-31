@@ -34,6 +34,11 @@ public sealed class ModalSpellInAGameTests
     public static bool Selects(CardEntity card) => FamilyCards.IsRow(card)
         && NamedCardFactory.DeclaredDefinitionOf(card.Name) is { Faces: [{ Spell.Effect: EffectDef.Modal }] };
 
+    internal static bool OrdersLibrary(CardEntity card) => Selects(card)
+        && NamedCardFactory.DeclaredDefinitionOf(card.Name)!.Faces[0].Spell!.Effect is EffectDef.Modal modal
+        && modal.Modes.Any(mode => mode.Text.Contains(" on the bottom of your library in any order", StringComparison.Ordinal)
+            && LookAssignmentsObserver.Reads(mode.Text));
+
     public static readonly Majik.Core.CardText.WholeLineFamily Family =
         FamilyRegistry.LineFamily(ModalSpellFamily.FamilyName);
 
@@ -235,6 +240,13 @@ public sealed class ModalSpellInAGameTests
         if (chosen.Any(mode => mode.Text.StartsWith("Untap ", StringComparison.Ordinal)))
             ((Permanent)game.Place(game.Alice, "Grizzly Bears")).Tap();
         game.AddMana(game.Alice, "{W}{W}{W}{U}{U}{U}{B}{B}{B}{R}{R}{R}{G}{G}{G}{C}{C}{C}{C}{C}{C}");
+        if (words.Any(text => text.TrimEnd('.') == "Proliferate"))
+        {
+            var creature = game.Bob.Zones.Battlefield.CardsView.OfType<Permanent>().Single(card => card.Name == "Craw Wurm");
+            creature.Counters.Add(CounterType.PlusOnePlusOne);
+            game.Bob.AddPoisonCounters(1);
+            game.Bob.GainEnergy(1);
+        }
         if (words.Any(text => text.TrimEnd('.') == PrintedModeOutcome.FindArtifact))
         {
             var artifact = game.Place(game.Alice, PrintedModeOutcome.ArtifactWitness, ZoneType.Library);
@@ -325,13 +337,11 @@ public sealed class ModalSpellInAGameTests
         {
             if (shape.Min == 2)
             {
-                // Choose two: an even number of modes pairs naturally in printed order. The final pair of an odd
-                // number includes a mode already played in the preceding pair.
-                for (var i = 0; i < modes.Count; i += 2)
+                // CR 700.2d, 608.2c: distinct modes, selected in reverse order and resolved in printed order.
+                for (var first = 0; first < modes.Count - 1; first++)
+                for (var next = first + 1; next < modes.Count; next++)
                 {
-                    var first = Math.Min(i, modes.Count - 2);
-                    var next = first + 1;
-                    var pair = await Play(card, seats, [first, next], null, [modes[first], modes[next]],
+                    var pair = await Play(card, seats, [next, first], null, [modes[first], modes[next]],
                         [printed[first], printed[next]], several: true);
                     pair.After.Should().NotBe(pair.Before, $"{card} at {seats} seats: both printed instructions");
                 }
@@ -344,7 +354,8 @@ public sealed class ModalSpellInAGameTests
                 var alone = await Play(card, seats, [], Alone(definition, modes[i]), [modes[i]], [printed[i]], shape.Max > 1);
 
                 modal.After.Should().Be(alone.After, $"{card} at {seats} seats: {modes[i].Text}");
-                if (modes[i].Effect is not EffectDef.ExileThenReturn)
+                if (modes[i].Effect is not EffectDef.ExileThenReturn
+                    && !printed[i].EndsWith(", then put them back in any order.", StringComparison.Ordinal))
                     modal.After.Should().NotBe(modal.Before, $"{card} at {seats} seats: {modes[i].Text} does something");
             }
             // The most modes the header allows, announced last first and still done in the order printed (CR 608.2c).

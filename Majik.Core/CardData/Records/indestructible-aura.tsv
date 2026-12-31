@@ -1,0 +1,4 @@
+card	line	proved by	text
+Indestructible Aura	hash	e0ad6c30b2c13dff	
+Indestructible Aura	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Indestructible Aura	1	family:spell-instruction(prevent-combat-damage;prevent all damage that would be dealt to target creature this turn)	Prevent all damage that would be dealt to target creature this turn.

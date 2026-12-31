@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bedeck // Bedazzle	hash	a9fad37af9519d03	
+Bedeck // Bedazzle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/R}{B/R} // {4}{B}{R} Instant // Instant
+Bedeck // Bedazzle	1	family:spell-instruction(turn-change;target creature gets +3/-3 until end of turn)	Bedeck: Target creature gets +3/-3 until end of turn.
+Bedeck // Bedazzle	2	family:ordered-steps-spell(destroy target nonbasic land. Bedazzle deals 2 damage to target opponent or planeswalker)	Bedazzle: Destroy target nonbasic land. Bedazzle deals 2 damage to target opponent or planeswalker.

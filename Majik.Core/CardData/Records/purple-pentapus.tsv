@@ -1,0 +1,5 @@
+card	line	proved by	text
+Purple Pentapus	hash	e6fb63143bfb90ff	
+Purple Pentapus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Octopus Starfish 1/1
+Purple Pentapus	1	family:surveil(you;1;this enters)	When this creature enters, surveil 1.
+Purple Pentapus	2	family:zone-ability(graveyard;{2}{B};Tap an untapped creature you control)	{2}{B}, Tap an untapped creature you control: Return this card from your graveyard to the battlefield tapped.

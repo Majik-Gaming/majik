@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ethersworn Shieldmage	hash	6c6adda16254dab1	
+Ethersworn Shieldmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Artifact Creature — Vedalken Wizard 2/2
+Ethersworn Shieldmage	1	family:flash(this)	Flash
+Ethersworn Shieldmage	2	family:triggered(watched-event;When ~ enters^ prevent all damage that would be dealt to artifact creatures this turn.)	When this creature enters, prevent all damage that would be dealt to artifact creatures this turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fend Off	hash	b99e12acca3f17ef	
+Fend Off	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Fend Off	1	family:spell-instruction(prevent-combat-damage;prevent all combat damage that would be dealt by target creature this turn)	Prevent all combat damage that would be dealt by target creature this turn.
+Fend Off	2	family:cycling({2})	Cycling {2}
