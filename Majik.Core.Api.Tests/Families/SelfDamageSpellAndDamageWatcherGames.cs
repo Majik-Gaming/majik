@@ -1,10 +1,14 @@
 using System.Text.RegularExpressions;
 using Majik.Bot;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -21,7 +25,23 @@ public sealed partial class SelfDamageSpellAndDamageWatcherGames
 {
     private static TestGame Four() => At(4);
 
-    private static TestGame At(int seats) => seats == 2 ? new(playersGame: true) : new(carol: new(), dave: new(), playersGame: true);
+    private static TestGame At(int seats)
+    {
+        var game = seats == 2 ? new TestGame(playersGame: true) : new TestGame(carol: new(), dave: new(), playersGame: true);
+        NodePilot.Table.Count();
+        return game;
+    }
+
+    [Fact]
+    public void JoinedDamageUsesOneNameEvenWhenOnlyTheConditionalStepRetainsIt()
+    {
+        const string words = "Falling Embers deals 5 damage to any target. If you control no Dragons, Falling Embers deals 2 damage to you.";
+        var card = new CardEntity { Name = "Falling Embers", TypeLine = "Instant", OracleText = words };
+        var family = new OrderedStepsSpellFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(card, words));
+        var spell = Assert.IsType<SpellDef>(family.DefineSpell(reading));
+        Assert.NotNull(((IAbilitySourceWriter)family).TryWriteSpell(spell, card.Name));
+    }
 
     [GeneratedRegex(@"^(?:(?<all>Destroy|Exile) (?<two>two )?target [^.]+|.+ deals (?<hit>\d+) damage to any target)\. (?<none>If you control no Dragons, )?.+ deals (?<self>\d+) damage to you\.$")]
     private static partial Regex Spell();
