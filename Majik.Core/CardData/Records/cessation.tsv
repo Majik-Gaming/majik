@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cessation	hash	7d06bc5e9ed197e2	
+Cessation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Cessation	1	family:enchant-creature(creature)	Enchant creature
+Cessation	2	family:static-combat-restriction(Enchanted creature;attack)	Enchanted creature can't attack.
+Cessation	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.

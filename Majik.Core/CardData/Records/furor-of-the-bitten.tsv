@@ -1,0 +1,5 @@
+card	line	proved by	text
+Furor of the Bitten	hash	00876d76bdf9250b	
+Furor of the Bitten	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Furor of the Bitten	1	family:enchant-creature(creature)	Enchant creature
+Furor of the Bitten	2	family:static-combat-restriction(declaration Enchanted creature gets +2/+2 and attacks each combat if able.)	Enchanted creature gets +2/+2 and attacks each combat if able.

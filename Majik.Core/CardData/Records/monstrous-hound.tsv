@@ -1,0 +1,5 @@
+card	line	proved by	text
+Monstrous Hound	hash	04dd7f8dfbd45de1	
+Monstrous Hound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Dog 4/4
+Monstrous Hound	1	family:conditional-combat-restriction(attack-unless;you control more lands than defending player)	This creature can't attack unless you control more lands than defending player.
+Monstrous Hound	2	family:conditional-combat-restriction(block-unless;you control more lands than attacking player)	This creature can't block unless you control more lands than attacking player.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Evil Eye of Orms-by-Gore	hash	75637fdd821b592b	
+Evil Eye of Orms-by-Gore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Eye 3/6
+Evil Eye of Orms-by-Gore	1	family:static-combat-restriction(declaration Non-Eye creatures you control can't attack.)	Non-Eye creatures you control can't attack.
+Evil Eye of Orms-by-Gore	2	family:blocking-pair(except;Walls)	This creature can't be blocked except by Walls.

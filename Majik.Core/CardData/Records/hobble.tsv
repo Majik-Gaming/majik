@@ -1,0 +1,7 @@
+card	line	proved by	text
+Hobble	hash	c2f63410170ee762	
+Hobble	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Hobble	1	family:enchant-creature(creature)	Enchant creature
+Hobble	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Hobble	3	family:static-combat-restriction(Enchanted creature;attack)	Enchanted creature can't attack.
+Hobble	4	family:static-combat-restriction(declaration Enchanted creature can't block if it's black.)	Enchanted creature can't block if it's black.

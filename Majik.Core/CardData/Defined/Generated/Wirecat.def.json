@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Wirecat", "name": "Wirecat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Cat"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "AnyOnTheBattlefield", "matching": {
+        "$type": "HasCardType", "type": "Enchantment"
+      }}},
+      "changes": ["CantAttack", "CantBlock"]
+    }]
+  }]}
+}
