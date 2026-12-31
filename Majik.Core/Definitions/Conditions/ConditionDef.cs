@@ -360,6 +360,8 @@ public abstract partial record ConditionDef : IDefinitionData
     public sealed record SelfHasFewerCounters(CounterType Kind, int Below, string PrintedReference = "it")
         : SelfCounterThreshold(Kind)
     {
+        public bool SpellsHasNo { get; init; }
+
         internal override bool Meets(int count) => count < Below;
 
         internal override ObjectFilter AsFilter() => !ObjectFilter.HasCounters(Kind, Below);

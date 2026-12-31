@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "KazanduTuskcaller", "name": "Kazandu Tuskcaller",
+  "definition": {
+    "faces": [{
+      "printed": {
+        "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 1,
+        "toughness": 1
+      },
+      "abilities": [
+        {"$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+          "effect": {"$type": "PutCounters", "who": "ThisObject", "counter": {"name": "Level"}, "count": 1},
+          "timing": {"window": "Sorcery", "limit": "None"}
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 2, "maxLevel": 5, "power": 1, "toughness": 1},
+          "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+              "colors": ["Green"], "subtypes": ["Elephant"], "keywords": []
+            }
+          }]
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 6, "maxLevel": 2147483647, "power": 1, "toughness": 1},
+          "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+            "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 3, "toughness": 3,
+              "colors": ["Green"], "subtypes": ["Elephant"], "keywords": []
+            }
+          }]
+        }
+      ]
+    }],
+    "layout": "Leveler"
+  }
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cactuar	hash	db4e5d990334c4bf	
+Cactuar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Plant 3/3
+Cactuar	1	family:combat-keyword(trample)	Trample
+Cactuar	2	family:triggered(watched-event;At the beginning of your end step^ if ~ didn't enter the battlefield this turn^ return it to its owner's hand.)	At the beginning of your end step, if this creature didn't enter the battlefield this turn, return it to its owner's hand.

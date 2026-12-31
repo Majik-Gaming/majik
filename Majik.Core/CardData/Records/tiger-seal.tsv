@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tiger-Seal	hash	f23b5cd433e0f619	
+Tiger-Seal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Cat Seal 3/3
+Tiger-Seal	1	family:combat-keyword(vigilance)	Vigilance
+Tiger-Seal	2	family:triggered(watched-event;At the beginning of your upkeep^ tap ~.)	At the beginning of your upkeep, tap this creature.
+Tiger-Seal	3	family:triggered(watched-event;Whenever you draw your second card each turn^ untap ~.)	Whenever you draw your second card each turn, untap this creature.

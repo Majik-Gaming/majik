@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bramble Armor	hash	f011e4097cf77802	
+Bramble Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Artifact — Equipment
+Bramble Armor	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Bramble Armor	2	family:equipped-creature-gets(+2/+1)	Equipped creature gets +2/+1.
+Bramble Armor	3	family:equip({4})	Equip {4}

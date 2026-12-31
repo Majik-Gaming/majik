@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hero's Blade	hash	efd40d401faf7b5d	
+Hero's Blade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Hero's Blade	1	family:equipped-creature-gets(+3/+2)	Equipped creature gets +3/+2.
+Hero's Blade	2	family:triggered(watched-event;Whenever a legendary creature you control enters^ you may attach ~ to it.)	Whenever a legendary creature you control enters, you may attach this Equipment to it.
+Hero's Blade	3	family:equip({4})	Equip {4}

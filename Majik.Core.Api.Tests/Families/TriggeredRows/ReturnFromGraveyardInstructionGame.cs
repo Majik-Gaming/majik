@@ -15,7 +15,7 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
 {
     // More than any event game triggers, times the two of "up to two".
     private const int Spares = 8;
-    private const string ReturnIt = "return it to its owner's hand";
+    internal const string ReturnIt = "return it to its owner's hand";
 
     private readonly PerGame<Scene> _scenes = new();
 
@@ -39,9 +39,9 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
         ReturnIt,
     ];
 
-    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        words == ReturnIt && at is not SelfDeathEventGame
-            ? "CR 400.7e: only the source's death names the graveyard object that its own card became." : null;
+    // CR 400.7e: only the source's death makes "it" the new graveyard object.
+    internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
+        words == ReturnIt && at is not SelfDeathEventGame ? [] : base.HeadsFor(at, words);
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {

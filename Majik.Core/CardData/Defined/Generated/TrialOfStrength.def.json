@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "TrialOfStrength", "name": "Trial of Strength",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 2,
+          "colors": ["Green"], "subtypes": ["Beast"], "keywords": []
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Cartouche"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this enchantment"}
+      }
+    ]
+  }]}
+}

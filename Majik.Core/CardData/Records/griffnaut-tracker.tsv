@@ -1,0 +1,5 @@
+card	line	proved by	text
+Griffnaut Tracker	hash	d5b599c5a6db8ef0	
+Griffnaut Tracker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Detective 3/2
+Griffnaut Tracker	1	family:combat-keyword(flying)	Flying
+Griffnaut Tracker	2	family:triggered(watched-event;When ~ enters^ exile up to two target cards from a single graveyard.)	When this creature enters, exile up to two target cards from a single graveyard.

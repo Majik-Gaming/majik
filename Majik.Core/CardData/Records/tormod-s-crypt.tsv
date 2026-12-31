@@ -1,4 +1,4 @@
 card	line	proved by	text
 Tormod's Crypt	hash	1c06a225f7391718	
-Tormod's Crypt	0	-	{0} Artifact
-Tormod's Crypt	1	-	{T}, Sacrifice this artifact: Exile target player's graveyard.
+Tormod's Crypt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact
+Tormod's Crypt	1	family:simple-activation(exile-graveyard;{T}%2C Sacrifice this artifact: Exile target player's graveyard.)	{T}, Sacrifice this artifact: Exile target player's graveyard.

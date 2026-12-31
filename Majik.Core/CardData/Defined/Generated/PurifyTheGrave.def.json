@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PurifyTheGrave", "name": "Purify the Grave",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{W}"}]}],
+    "spell": {
+      "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target card from a graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+      }]
+    }
+  }]}
+}

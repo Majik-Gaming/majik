@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prosperity Tycoon	hash	6435fb6bbf9ef775	
+Prosperity Tycoon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Noble 4/2
+Prosperity Tycoon	1	family:triggered(watched-event;When ~ enters^ create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.")	When this creature enters, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+Prosperity Tycoon	2	family:joined-activation(;{2}%2C Sacrifice a token: This creature gains indestructible until end of turn. Tap it.)	{2}, Sacrifice a token: This creature gains indestructible until end of turn. Tap it.

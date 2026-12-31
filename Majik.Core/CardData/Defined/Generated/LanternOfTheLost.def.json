@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "LanternOfTheLost", "name": "Lantern of the Lost",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target card from a graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          "TapSelf",
+          {"$type": "ExileSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ExileFromGraveyards", "what": {"$type": "AllOf", "group": "Each",
+            "explicitCards": true
+          }}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "CommaThen"}
+        ]}
+      }
+    ]
+  }]}
+}

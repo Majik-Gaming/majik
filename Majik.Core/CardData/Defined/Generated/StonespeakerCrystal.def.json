@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "StonespeakerCrystal", "name": "Stonespeaker Crystal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ExileFromGraveyards", "what": {"$type": "TargetPlayers", "slot": 0}}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence"}
+        ]},
+        "targets": [{"description": "any number of target players", "min": 0, "max": 2147483647}]
+      }
+    ]
+  }]}
+}

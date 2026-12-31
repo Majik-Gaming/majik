@@ -1,0 +1,6 @@
+card	line	proved by	text
+Immersturm Predator	hash	fe5deccf1c63e2f7	
+Immersturm Predator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R} Creature — Vampire Dragon 3/3
+Immersturm Predator	1	family:combat-keyword(flying)	Flying
+Immersturm Predator	2	family:triggered(watched-event;Whenever ~ becomes tapped^ exile up to one target card from a graveyard and put a +1/+1 counter on ~.)	Whenever this creature becomes tapped, exile up to one target card from a graveyard and put a +1/+1 counter on this creature.
+Immersturm Predator	3	family:joined-activation(;Sacrifice another creature: This creature gains indestructible until end of turn. Tap it.)	Sacrifice another creature: This creature gains indestructible until end of turn. Tap it.

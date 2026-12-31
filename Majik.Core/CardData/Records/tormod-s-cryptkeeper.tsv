@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tormod's Cryptkeeper	hash	beb8e21f1803e520	
+Tormod's Cryptkeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Golem 3/2
+Tormod's Cryptkeeper	1	family:combat-keyword(vigilance)	Vigilance
+Tormod's Cryptkeeper	2	family:simple-activation(exile-graveyard;{T}%2C Sacrifice this creature: Exile target player's graveyard.)	{T}, Sacrifice this creature: Exile target player's graveyard.

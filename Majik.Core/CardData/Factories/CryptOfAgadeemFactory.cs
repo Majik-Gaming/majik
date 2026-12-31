@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Enters-tapped replacement (CR 614.1c)</b> — unconditional "This
 ///   land enters tapped." Registered via <see cref="EntersTappedReplacement"/>
 ///   on a supplied <see cref="ReplacementBus"/>, mirroring
-///   <see cref="BojukaBogFactory"/>. Shape-only path (no
+///   <c>Bojuka Bog</c>. Shape-only path (no
 ///   <see cref="ReplacementBus"/>) skips registration and the land enters
 ///   untapped — the same posture every always-tapped factory takes.
 /// - <b>{T}: Add {B}</b> — vanilla <see cref="ManaAbility"/> from JSON
@@ -65,7 +65,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## References
 /// - Cabal Coffers — "{2},{T}: Add {B} for each …"
 ///   dynamic-mana shape this factory directly mirrors.
-/// - <see cref="BojukaBogFactory"/> — unconditional enters-tapped land +
+/// - <c>Bojuka Bog</c> — unconditional enters-tapped land +
 ///   {T}: Add {B}.
 /// </summary>
 [CardName("Crypt of Agadeem")]

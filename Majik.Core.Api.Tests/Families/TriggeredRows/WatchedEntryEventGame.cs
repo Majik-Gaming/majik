@@ -29,7 +29,7 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
 
     internal override IReadOnlyList<string> Heads => [
         "Whenever another creature you control enters", "Whenever a creature an opponent controls enters",
-        "Whenever another nontoken creature you control enters", SelfOrAnother,
+        "Whenever another nontoken creature you control enters", SelfOrAnother, "When another creature you control enters",
     ];
 
     internal override bool PlaysPrintedHead(string head) =>

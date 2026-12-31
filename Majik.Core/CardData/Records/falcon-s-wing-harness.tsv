@@ -1,0 +1,6 @@
+card	line	proved by	text
+Falcon's Wing Harness	hash	ef27af11a2b6be9a	
+Falcon's Wing Harness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact — Equipment
+Falcon's Wing Harness	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Falcon's Wing Harness	2	family:static-bonus(equipped +1/+1 flying|ward {1})	Equipped creature gets +1/+1 and has flying and ward {1}.
+Falcon's Wing Harness	3	family:equip({2}{U})	Equip {2}{U}

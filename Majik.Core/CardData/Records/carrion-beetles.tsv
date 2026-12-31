@@ -1,0 +1,4 @@
+card	line	proved by	text
+Carrion Beetles	hash	b1d8cc81d0be1843	
+Carrion Beetles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Insect 1/1
+Carrion Beetles	1	family:simple-activation(exile-graveyard;{2}{B}%2C {T}: Exile up to three target cards from a single graveyard.)	{2}{B}, {T}: Exile up to three target cards from a single graveyard.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shielded by Faith	hash	8fe45688cc11e1c2	
+Shielded by Faith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment — Aura
+Shielded by Faith	1	family:enchant-creature(creature)	Enchant creature
+Shielded by Faith	2	family:static-bonus(enchanted indestructible)	Enchanted creature has indestructible.
+Shielded by Faith	3	family:triggered(watched-event;Whenever a creature enters^ you may attach ~ to that creature.)	Whenever a creature enters, you may attach this Aura to that creature.
