@@ -1,0 +1,4 @@
+card	line	proved by	text
+Etherwrought Page	hash	7d08cb72eb44d274	
+Etherwrought Page	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U}{B} Artifact
+Etherwrought Page	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;;At the beginning of your upkeep%2C choose one — • You gain 2 life. • Surveil 1. • Each opponent loses 1 life.)	At the beginning of your upkeep, choose one — • You gain 2 life. • Surveil 1. • Each opponent loses 1 life.

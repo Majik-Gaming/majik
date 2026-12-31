@@ -1,0 +1,6 @@
+card	line	proved by	text
+Glamermite	hash	71576a894af31645	
+Glamermite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Faerie Rogue 2/2
+Glamermite	1	family:flash(this)	Flash
+Glamermite	2	family:combat-keyword(flying)	Flying
+Glamermite	3	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Tap target creature. • Untap target creature.)	When this creature enters, choose one — • Tap target creature. • Untap target creature.

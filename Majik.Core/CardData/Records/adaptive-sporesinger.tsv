@@ -1,0 +1,5 @@
+card	line	proved by	text
+Adaptive Sporesinger	hash	8b04b0248c07c89c	
+Adaptive Sporesinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Phyrexian Druid 2/2
+Adaptive Sporesinger	1	family:combat-keyword(vigilance)	Vigilance
+Adaptive Sporesinger	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Target creature gets +2/+2 and gains vigilance until end of turn. • Proliferate.)	When this creature enters, choose one — • Target creature gets +2/+2 and gains vigilance until end of turn. • Proliferate.

@@ -99,18 +99,21 @@ public sealed class BotCombatDrawTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task AttacksWhenAnotherModeNeedNotDraw(int seats)
+    [InlineData(2, 2)]
+    [InlineData(4, 2)]
+    [InlineData(2, 6)]
+    [InlineData(4, 6)]
+    public async Task AttacksWhenAnotherModeNeedNotDraw(int seats, int library)
     {
-        using var game = Seated(seats, 2);
+        using var game = Seated(seats, library);
         Ready(game, "Elder Gargaroth");
         var attacks = game.Record<CreatureAttacksEvent>();
 
         await game.RunTurnAsync(game.Alice);
 
         attacks.Should().ContainSingle();
-        game.Alice.Zones.Library.Count.Should().Be(1);
+        game.Alice.Zones.Library.Count.Should().Be(library - 1);
+        game.Alice.Zones.Battlefield.CardsView.Should().Contain(card => card.Name == "Beast Token");
     }
 
     [Theory]

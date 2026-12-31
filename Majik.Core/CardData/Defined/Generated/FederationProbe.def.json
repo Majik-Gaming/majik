@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "FederationProbe", "name": "Federation Probe",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "Target creature gets +1/+1 until end of turn.",
+              "targets": [{
+                "description": "target creature",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+              }],
+              "effect": {"$type": "ModifyPt",
+                "who": {"$type": "Target", "slot": 0},
+                "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+              }
+            },
+            {
+              "text": "Surveil 1.", "targets": [],
+              "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+            }
+          ]
+        }
+      }
+    ]
+  }]}
+}

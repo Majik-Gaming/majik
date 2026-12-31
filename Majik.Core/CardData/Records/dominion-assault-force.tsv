@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dominion Assault Force	hash	b4a34f3ed61ab452	
+Dominion Assault Force	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Jem'Hadar Warrior 4/4
+Dominion Assault Force	1	family:combat-keyword(vigilance)	Vigilance
+Dominion Assault Force	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Exile target card from a graveyard. • Surveil 1.)	When this creature enters, choose one — • Exile target card from a graveyard. • Surveil 1.
