@@ -73,7 +73,9 @@ public static class InstructionWorth
                 if (candidate is Permanent p && givesUp?.Invoke(p) == true) continue;
                 var value = frame.Effect is EffectDef.Instructions joined
                     ? SequenceWorth.Of(joined, game, source, candidate, givesUp)
-                    : frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
+                    : frame.Effect is EffectDef.PreventDamage shield
+                        ? DamageShieldWorth.ForActivation(game, shield, candidate, ability)
+                        : frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
                 if (value > unchosen && Prefers(candidate, value, best.Aim, best.Value, frame.Effect))
                     best = (value, candidate);
             }

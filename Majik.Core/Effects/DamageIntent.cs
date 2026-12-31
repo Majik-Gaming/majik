@@ -171,7 +171,8 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
 
     protected int Order => _order;
     protected virtual void ResetPreventionOrder() { }
-    internal virtual (int Minimum, DamageIntent Later) PreventionShare(DamageIntent hit, FiniteDamageShield shield, int maximum) => (maximum, hit);
+    internal virtual (int Minimum, DamageIntent Later) PreventionShare(DamageIntent hit, FiniteDamageShield shield, int maximum,
+        IReadOnlyList<object> history) => (maximum, hit);
     private int _readyCount;
 
     internal bool HasValidity => validity is not null;

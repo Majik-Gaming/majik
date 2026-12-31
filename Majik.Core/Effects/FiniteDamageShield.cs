@@ -54,7 +54,7 @@ public sealed class FiniteDamageShield : IFiniteDamagePrevention, IEndOfTurnExpi
         if (group is null || intent.RecipientController is not { } chooser || context.DecisionsOf(chooser) is not { } decisions)
             return intent.ApplyPrevention(this);
 
-        var (minimum, later) = group.PreventionShare(intent, this, maximum);
+        var (minimum, later) = group.PreventionShare(intent, this, maximum, history);
         if (minimum >= maximum) return intent.ApplyPrevention(this, maximum);
 
         // CR 615.7. Any share in these bounds leaves enough eligible damage for the rest of the shield.
@@ -73,7 +73,7 @@ public sealed class FiniteDamageShield : IFiniteDamagePrevention, IEndOfTurnExpi
         };
         var chosen = await decisions.Ask(question, context.Ct).ConfigureAwait(false);
         if (!group.CurrentHitIsValid || group.PreparationInvalidated) return null;
-        var (currentMinimum, _) = group.PreventionShare(intent, this, maximum);
+        var (currentMinimum, _) = group.PreventionShare(intent, this, maximum, history);
         return intent.ApplyPrevention(this, Math.Clamp(chosen, currentMinimum, maximum));
     }
 

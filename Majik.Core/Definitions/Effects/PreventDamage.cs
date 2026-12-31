@@ -31,8 +31,14 @@ public abstract partial record EffectDef
                 ? DamageShieldWorth.For(game, this, permanent) : 0;
 
         internal override int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
-            Func<Permanent, bool>? givesUp) =>
-            InstructionValue(game, source, givesUp) - BotLifePolicy.LifePaidBy(new PriorityAction.ActivateAbility(activation, []));
+            Func<Permanent, bool>? givesUp)
+        {
+            var value = Players is DamagedPlayers.You or DamagedPlayers.Each
+                ? DamageShieldWorth.ForActivation(game, this, game.Self, activation)
+                : Recipient is Affected.ThisObject && source is Permanent permanent && givesUp?.Invoke(permanent) != true
+                    ? DamageShieldWorth.ForActivation(game, this, permanent, activation) : 0;
+            return value - BotLifePolicy.LifePaidBy(new PriorityAction.ActivateAbility(activation, []));
+        }
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets)
         {
             var grammar = Grammar.Engine.Start();

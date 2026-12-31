@@ -9,7 +9,8 @@ internal sealed class DamageGroupWithFiniteShields(DamageValidity validity, IRea
     protected override void ResetPreventionOrder() => _future = null;
 
     // Each future hit is indexed once, until a departure invalidates the index.
-    internal override (int Minimum, DamageIntent Later) PreventionShare(DamageIntent hit, FiniteDamageShield shield, int maximum)
+    internal override (int Minimum, DamageIntent Later) PreventionShare(DamageIntent hit, FiniteDamageShield shield, int maximum,
+        IReadOnlyList<object> history)
     {
         if (maximum <= 0 || hit.Target is not { } recipient || order.Count < 2)
             return (maximum, hit);
@@ -25,7 +26,13 @@ internal sealed class DamageGroupWithFiniteShields(DamageValidity validity, IRea
 
         var later = !SameSource(hit, future.First) ? future.First : future.Other;
         if (later is null) return (maximum, hit);
-        var minimum = Math.Clamp(hit.AvailablePrevention(shield) - future.Capacity, 0L, maximum);
+        // Earlier shields cannot act again on this hit (CR 614.5). Their unspent points
+        // compete with the current shield for the same damage from later sources (CR 615.7).
+        long pool = hit.AvailablePrevention(shield);
+        foreach (var applied in history)
+            if (applied is FiniteDamageShield previous && previous != shield && previous.Names(hit))
+                pool += hit.AvailablePrevention(previous);
+        var minimum = Math.Clamp(pool - future.Capacity, 0L, maximum);
         return ((int)minimum, later);
     }
 

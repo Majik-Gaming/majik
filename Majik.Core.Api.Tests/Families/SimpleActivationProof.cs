@@ -71,15 +71,15 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         if (source.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().SingleOrDefault() is { } ability
             && await run.ActivateAsync(ability))
         {
+            if ((copies is not null || PartitionOf(original) == DamageShieldWords.Row)
+                && run.Printed.Removes is { } cost)
+            {
+                var counter = ActivationCostGame.Removing().Match(cost).Groups["counter"].Value;
+                source.Counters.Count(ActivationCostGame.CounterOf(counter)).Should().Be(1, cost);
+            }
             if (copies is not null)
             {
                 run.CheckPaid();
-                if (run.Printed.Removes is { } cost)
-                {
-                    var counter = ActivationCostGame.Removing().Match(cost).Groups["counter"].Value;
-                    source.Counters.Count(ActivationCostGame.CounterOf(counter)).Should().Be(1, cost);
-                }
-
                 game.Services.Triggers.WaitingOrDelayed.Should().BeEmpty("the ability has yet to resolve (CR 603.7a)");
                 var instruction = ability.Definition.Should().BeOfType<ActivatedAbilityDef>().Which.Effect
                     .Should().BeOfType<EffectDef.CopyNextInstantOrSorcery>().Which;
@@ -139,6 +139,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == PreventCombatDamageRow.Partition)
             yield return With(costs + ": You gain 1 life.", SimpleInstructionRows.GainLife);
+        else if (partition == DamageShieldWords.Row)
+        {
+            var ending = restriction < 0 ? "" : effect[restriction..];
+            foreach (var mutation in DamageShieldWords.Mutations(instruction))
+                yield return With(costs + ": " + mutation + ending);
+        }
         else if (partition == SimpleInstructionRows.GraveyardReturn)
         {
             var destination = effect.Contains("to your hand", StringComparison.Ordinal)

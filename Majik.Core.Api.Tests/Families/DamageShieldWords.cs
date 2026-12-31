@@ -19,6 +19,7 @@ internal sealed partial record DamageShieldWords(int Amount, string Subject, boo
 
     internal static DamageShieldWords? Read(string words)
     {
+        if (words.StartsWith("you may ", StringComparison.OrdinalIgnoreCase)) words = words[8..];
         if (!words.StartsWith("prevent the next ", StringComparison.OrdinalIgnoreCase)) return null;
         var read = Pattern().Match(words.TrimEnd('.'));
         if (!read.Success) return null;
@@ -26,6 +27,29 @@ internal sealed partial record DamageShieldWords(int Amount, string Subject, boo
         return new(amount.SequenceEqual("X") ? 3 : int.Parse(amount, CultureInfo.InvariantCulture),
             read.Groups["who"].Value, read.Groups["combat"].Success,
             read.Groups["count"].Success ? new("", read.Groups["count"].Value) : null);
+    }
+
+    internal static IEnumerable<string> Mutations(string words)
+    {
+        var match = Pattern().Match(words.TrimEnd('.'));
+        if (!match.Success) yield break;
+        var amount = match.Groups["n"];
+        var recipient = match.Groups["who"];
+        var swap = recipient.Value == "you" ? "any target" : "you";
+        yield return words[..recipient.Index] + swap + words[(recipient.Index + recipient.Length)..];
+        var combat = match.Groups["combat"];
+        yield return combat.Success ? words.Remove(combat.Index, combat.Length) : words.Insert(amount.Index + amount.Length, " combat");
+        if (match.Groups["count"] is { Success: true } count)
+        {
+            var counted = count.Value == "creatures you control" ? "lands you control" : "creatures you control";
+            yield return words[..count.Index] + counted + ".";
+            yield return words[..amount.Index] + "7" + words[(amount.Index + amount.Length)..words.IndexOf(", where X", StringComparison.Ordinal)] + ".";
+        }
+        else
+        {
+            var number = amount.Value == "7" ? "8" : "7";
+            yield return words[..amount.Index] + number + words[(amount.Index + amount.Length)..];
+        }
     }
 
     internal bool HasTarget => Subject == "any target" || Subject.StartsWith("target ", StringComparison.Ordinal);
@@ -67,17 +91,18 @@ internal sealed partial record DamageShieldWords(int Amount, string Subject, boo
     internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? target)
     {
         var original = source?.Ref;
-        var recipients = Stock(game).Select(pick => (Pick: pick, Before: Prevented(game, pick, combat: true))).ToArray();
+        var recipients = Stock(game).Select(pick => (Pick: pick, Combat: Prevented(game, pick, combat: true),
+            Other: Prevented(game, pick, combat: false))).ToArray();
         return times =>
         {
-            foreach (var (pick, before) in recipients)
+            foreach (var (pick, combatBefore, otherBefore) in recipients)
             {
                 var same = pick is not Permanent permanent || permanent.IsPresentOnBattlefield
                     && (pick != source || original == permanent.Ref);
                 if (!same) continue;
                 var expected = Names(pick, you, source, target) ? times * Pool(game, you, source) : 0;
-                Assert.Equal(before + expected, Prevented(game, pick, combat: true));
-                if (CombatOnly) Assert.Equal(0, Prevented(game, pick, combat: false));
+                Assert.Equal(combatBefore + expected, Prevented(game, pick, combat: true));
+                Assert.Equal(otherBefore + (CombatOnly ? 0 : expected), Prevented(game, pick, combat: false));
             }
         };
     }

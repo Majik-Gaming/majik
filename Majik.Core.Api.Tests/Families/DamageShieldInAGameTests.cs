@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -13,6 +14,66 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class DamageShieldInAGameTests
 {
+    [Fact]
+    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
+    public async Task TheActivationGamesCatchChangesToThePrintedShields()
+    {
+        var family = FamilyRegistry.Audited.Single(item => item.Id == "line.simple-activation");
+        var readings = family.Proof!.Cases.OfType<LineReading>().Where(line =>
+            line.Parameters.StartsWith(DamageShieldWords.Row + ";", StringComparison.Ordinal)).ToArray();
+        Assert.NotEmpty(readings);
+        Assert.Empty(await FamilyAudit.Survivors(family, readings));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task SunfireBalmOnlyShieldsTheCyclingTargetWhenItsControllerAccepts(bool fourSeats, bool accepts)
+    {
+        using var game = WithDefinition("Sunfire Balm", fourSeats);
+        var source = game.Place(game.Alice, "Sunfire Balm", ZoneType.Hand);
+        var words = TriggeredWords.Of("When you cycle this card, you may prevent the next 1 damage that would be dealt to any target this turn.");
+        await TriggeredLineGames.PlayCycling(game, game.Alice, game.Bob, words, source, accepts: accepts);
+    }
+
+    [Theory]
+    [InlineData(false, false, 1)]
+    [InlineData(false, true, 1)]
+    [InlineData(false, false, 3)]
+    [InlineData(false, true, 3)]
+    [InlineData(true, false, 1)]
+    [InlineData(true, true, 1)]
+    [InlineData(true, false, 3)]
+    [InlineData(true, true, 3)]
+    public async Task SeparateShieldsCannotDeferMoreThanTheRemainingSourcesCanDeal(bool creature, bool combat, int firstPool)
+    {
+        using var game = new TestGame();
+        var recipient = creature ? (object)game.Place(game.Bob, "Grizzly Bears") : game.Bob;
+        var first = new FiniteDamageShield(recipient, firstPool);
+        var second = new FiniteDamageShield(recipient, 1);
+        game.Services.Replacements.Register(first);
+        game.Services.Replacements.Register(second);
+        var sources = Enumerable.Range(0, firstPool == 1 ? 2 : 3)
+            .Select(index => game.Place(game.Alice, new Creature($"Source {index}", "", 2, 2))).ToArray();
+        for (var choice = 0; choice < 6; choice++)
+        {
+            game.Script(game.Bob).QueueReplacementOrder(0);
+            game.Script(game.Bob).QueueX(choice == 0 ? firstPool - (sources.Length - 1) : 0);
+        }
+        using var scope = game.Game.EnterScope();
+        var hits = sources.Select((source, index) =>
+            new DamageToDeal(recipient, index == 0 ? firstPool + 1 : 1, source, source.Ref)).ToArray();
+        IReadOnlyList<DamageDealtEvent> dealt = combat ? game.Record<CombatDamageDealtEvent>() : game.Record<DamageDealtEvent>();
+        await DamageFunnel.DealTogetherAsync(hits, ResolutionContext.For(game.Alice, null, game.Context(), null),
+            game.Services.EventBus, combat: combat);
+
+        Assert.Equal(hits.Sum(hit => hit.Amount) - firstPool - 1, dealt.Sum(hit => hit.Amount));
+        Assert.Equal(0, first.RemainingPool);
+        Assert.Equal(0, second.RemainingPool);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
