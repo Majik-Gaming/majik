@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flowering of the White Tree	hash	32f64f6d081708c4	
+Flowering of the White Tree	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Legendary Enchantment
+Flowering of the White Tree	1	family:static-bonus(of legendary_creatures_you_control +2/+1 ward {1})	Legendary creatures you control get +2/+1 and have ward {1}.
+Flowering of the White Tree	2	family:static-bonus(group-clause Nonlegendary creatures you control get +1/+1.)	Nonlegendary creatures you control get +1/+1.

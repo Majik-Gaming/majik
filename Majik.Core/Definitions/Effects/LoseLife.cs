@@ -34,6 +34,9 @@ public abstract partial record EffectDef
     {
         internal override int? TargetPlayerSlot => Who == LifeLosers.Target ? Slot : null;
 
+        internal override int LifeTakenFromTappedHostsController =>
+            Who is LifeLosers.ItsController or LifeLosers.ThatCreaturesController && Amount is QuantityDef.Fixed { Value: var lost } ? lost : 0;
+
         internal override string? RevealedLifeWords() => Amount is QuantityDef.RevealedTopMaxManaValue ? Who switch
         {
             LifeLosers.You => "You lose life",

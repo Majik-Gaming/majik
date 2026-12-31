@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gold-Forged Thopteryx	hash	2bfb300946e7a377	
+Gold-Forged Thopteryx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Artifact Creature — Dinosaur Thopter 1/3
+Gold-Forged Thopteryx	1	family:combat-keyword(flying;lifelink)	Flying, lifelink
+Gold-Forged Thopteryx	2	family:static-bonus(group-clause Each legendary permanent you control has ward {2}.)	Each legendary permanent you control has ward {2}.

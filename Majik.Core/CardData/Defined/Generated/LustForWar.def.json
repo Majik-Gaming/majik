@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "LustForWar", "name": "Lust for War",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "attached": "enchanted creature"
+        },
+        "effect": {"$type": "DealDamage", "amount": 3,
+          "recipient": {"$type": "TriggeringPermanentController",
+            "printedReference": "that creature's controller"
+          },
+          "printedSource": "this Aura"
+        }
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["MustAttack"]
+      }
+    ]
+  }]}
+}

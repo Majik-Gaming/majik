@@ -1,0 +1,5 @@
+card	line	proved by	text
+Righteous War	hash	9cedc75cb950b3d9	
+Righteous War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Enchantment
+Righteous War	1	family:static-bonus(of white_creatures_you_control protection from black)	White creatures you control have protection from black.
+Righteous War	2	family:static-bonus(of black_creatures_you_control protection from white)	Black creatures you control have protection from white.

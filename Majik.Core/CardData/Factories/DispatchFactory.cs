@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Models the same two building blocks as the suggested analogues:
 ///   - Metalcraft gate, identical to <see cref="GalvanicBlastFactory"/> /
-///     <see cref="EtchedChampionFactory"/> — delegated to
+///     <c>Etched Champion</c> — delegated to
 ///     <see cref="CardCounts.CountArtifactsControlled"/>, the
 ///     shared "artifacts you control" helper.
 ///   - Exile-target-creature resolve body, identical in shape to

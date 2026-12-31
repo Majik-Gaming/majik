@@ -37,6 +37,7 @@ internal static class CounterWording
     internal static int Preference(CounterType type, int amount) =>
         type == CounterType.MinusOneMinusOne
         || type == CounterType.MinusZeroMinusOne
+        || type == CounterType.MinusZeroMinusTwo
         || type == CounterType.Stun
         || type == CounterType.Poison
             ? -amount

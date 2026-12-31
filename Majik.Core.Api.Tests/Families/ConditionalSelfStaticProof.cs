@@ -193,7 +193,7 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
     private static (int, int, string) Read(Permanent card)
     {
         var (power, toughness) = StatsAsideFromCounters(card);
-        return (power, toughness, string.Join(",", StaticBonusProof.Keywords(card)));
+        return (power, toughness, string.Join(",", StaticBonusProof.GrantFacts(card)));
     }
 
     internal static void CheckCombat(TestGame game, Permanent card, string clause, bool enabled)
@@ -221,13 +221,15 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         var seen = (Seen)scene.Facts[Observed]!;
         ((LineReading)scene.Facts[Played]!).Rest.Should().Be(node.Rest, "the reading keeps the ability word printed before it (CR 207.2c)");
         var (power, toughness) = parts.Becomes is { } form ? (form.Power - 3, form.Toughness - 5) : parts.Change ?? (0, 0);
-        var keywords = string.Join(",", parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal));
+        var keywords = string.Join(",", StaticBonusProof.GrantFacts(parts.Keywords));
         seen.Before.Should().Be((3, 5, ""), "the condition is false (CR 611.3a)");
         seen.While.Should().Be((3 + power, 5 + toughness, keywords), "the creature has exactly the printed change while it is true");
         seen.After.Should().Be((3, 5, ""), "and nothing once it is false again");
         seen.Statics.Should().Be(1, "the line is one static ability");
-        seen.Triggers.Should().Be(parts.Quote is null || parts.Becomes is not null ? 0 : 1,
-            "a quoted trigger is given once, and no other");
+        var keywordTriggers = parts.Keywords.Count(word => StaticBonusProof.WardOf(word) is not null
+            || KeywordTriggers.Has(SliceInfo.Sentence(word)));
+        seen.Triggers.Should().Be(keywordTriggers + (parts.Quote is null || parts.Becomes is not null ? 0 : 1),
+            "each printed trigger is given once");
         seen.Drawn.Should().Be(parts.Quote is null ? 0 : 1, "the quoted ability does what is printed, once");
     }
 

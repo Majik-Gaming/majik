@@ -36,6 +36,16 @@ public sealed class IntrinsicColorProtectionWriterTests
         }
     }
 
+    // CR 702.16h: each color is five abilities, and ProtectionDef installs one.
+    [Theory]
+    [InlineData("each color")]
+    [InlineData("red")]
+    public void TheFrameOfOneQualityRefusesColors(string quality)
+    {
+        var frame = () => new ProtectionDef(quality);
+        frame.Should().Throw<ArgumentException>();
+    }
+
     [Theory]
     [InlineData("Protection from black and from Humans", "black;Humans")]
     [InlineData("Reach, protection from blue", "reach;blue")]

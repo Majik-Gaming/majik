@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spreading Algae	hash	e275c914748426ce	
+Spreading Algae	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Spreading Algae	1	family:enchant-creature(Swamp)	Enchant Swamp
+Spreading Algae	2	family:triggered(watched-event;When enchanted land becomes tapped^ destroy it.)	When enchanted land becomes tapped, destroy it.
+Spreading Algae	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.

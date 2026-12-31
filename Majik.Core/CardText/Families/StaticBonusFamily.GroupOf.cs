@@ -23,7 +23,7 @@ public sealed partial class StaticBonusFamily
     private const string Of = "of";
 
     private static readonly Regex GroupParameters = new(
-        @"^of (?<group>[A-Za-z0-9_'+/\-]+)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[a-z ]+(?:\|[a-z ]+)*))?$",
+        @"^of (?<group>[A-Za-z0-9_'+/\-]+)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[A-Za-z0-9 {}\-]+(?:\|[A-Za-z0-9 {}\-]+)*))?$",
         RegexOptions.CultureInvariant);
 
     private LineReading? ReadGroupOf(string line, CardEntity card)
@@ -88,13 +88,7 @@ public sealed partial class StaticBonusFamily
     // The same effect for the definition the reader makes and the one the writer recognises (CR 611.3a, 613.6).
     private static ContinuousEffectDef GroupEffect(ZoneSelector group, (int Power, int Toughness)? change,
         IEnumerable<string> keywords, ObjectFilter? condition = null)
-    {
-        List<LayerPart> parts = [];
-        if (change is { } c) parts.Add(new LayerPart.PtModify(PtFormula.Of(c.Power, c.Toughness)));
-        var names = keywords.ToArray();
-        if (names.Length > 0) parts.Add(new LayerPart.Abilities(AbilityChange.AddKeywords(names)));
-        return ContinuousEffectDef.Of(StaticClause.Affects(group, condition), [.. parts]);
-    }
+        => Effect(change, keywords, StaticClause.Affects(group, condition));
 
     // The static ability of a group: exactly the effect Define makes from some reading.
     private static AbilitySourceCall? WriteGroup(ContinuousEffectDef effect, string cardName)
@@ -112,9 +106,8 @@ public sealed partial class StaticBonusFamily
                     change = (p.Value, t.Value);
                     break;
                 case LayerPart.Abilities { Change: AbilityChange.AddAbilities add } when keywords.IsEmpty && !add.Added.IsDefaultOrEmpty:
-                    if (add.Added.Any(a => a is not AbilityDef.Keyword { Value: null } k
-                            || !IsGroupKeyword(SliceInfo.Lower(k.Name)) || !k.Equals(new AbilityDef.Keyword(k.Name)))) return null;
-                    keywords = [.. add.Added.Select(a => ((AbilityDef.Keyword)a).Name)];
+                    if (add.Added.Any(a => ItemOf(a) is not { } item || !IsGroupKeyword(SliceInfo.Lower(item)))) return null;
+                    keywords = [.. add.Added.Select(a => ItemOf(a)!)];
                     break;
                 default:
                     return null;
@@ -134,7 +127,7 @@ public sealed partial class StaticBonusFamily
         if (change is { } c)
             parts.Add($"\n            new LayerPart.PtModify(PtFormula.Of({DefinitionLiterals.Number(c.Power)}, {DefinitionLiterals.Number(c.Toughness)}))");
         if (!keywords.IsEmpty)
-            parts.Add($"\n            new LayerPart.Abilities(AbilityChange.AddKeywords({string.Join(", ", keywords.Select(DefinitionLiterals.Literal))}))");
+            parts.Add($"\n            new LayerPart.Abilities(AbilityChange.{AbilityAdditionSource(keywords)})");
         return AbilitySourceCall.Needing(
             $"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents({filter}),{string.Join(",", parts)})))",
             ["Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.Targeting", .. TargetSpecSource.NamespacesOf(filter), .. writer.Namespaces]);

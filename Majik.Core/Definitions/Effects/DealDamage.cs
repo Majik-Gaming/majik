@@ -62,6 +62,9 @@ public abstract partial record EffectDef
                 || Recipient is Affected.TriggeringPlayer && player == namedPlayer) ? damage : 0;
 
 
+        internal override int LifeTakenFromTappedHostsController =>
+            Recipient is Affected.TriggeringPermanentController && Amount is QuantityDef.Fixed { Value: var dealt } ? dealt : 0;
+
         internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this) || GroupDamageWorth.ShapeOf(this) is not null;
 
         internal override int ControllerLifeThreat =>
@@ -96,20 +99,24 @@ public abstract partial record EffectDef
         }
 
         public DealDamage(DamagedPlayers players, QuantityDef amount)
+            : this(players, amount, null) { }
+
+        internal DealDamage(DamagedPlayers players, QuantityDef amount, Affected.TriggeringPermanent? dealer)
         {
             if (players is not (DamagedPlayers.Each or DamagedPlayers.Opponents or DamagedPlayers.OpponentsExceptTriggeringPlayer
                 or DamagedPlayers.You or DamagedPlayers.DefendingPlayer))
                 throw new ArgumentOutOfRangeException(nameof(players));
             Players = players;
             Amount = amount;
+            Dealer = dealer;
         }
         [DefinitionConstructor]
         private static DealDamage FromDefinition(QuantityDef amount, Affected? recipient = null, Affected? dealer = null,
             DamagedPlayers players = DamagedPlayers.None)
         {
             if (recipient is null && players != DamagedPlayers.None)
-                return dealer is null ? new(players, amount)
-                    : throw new ArgumentException("Player-only damage cannot name an explicit dealer.", nameof(dealer));
+                return dealer is null or Affected.TriggeringPermanent ? new(players, amount, (Affected.TriggeringPermanent?)dealer)
+                    : throw new ArgumentException("Player-only damage requires the triggering permanent as its explicit dealer.", nameof(dealer));
             return new DealDamage(recipient!, amount, dealer) { Players = players };
         }
 
@@ -181,6 +188,11 @@ public abstract partial record EffectDef
             if (TrampleExcessToController) return null;
             if (Dealer is not null)
             {
+                if (Recipient is null && Players == DamagedPlayers.Opponents && Amount is QuantityDef.Fixed
+                    && PrintedSource is null && Dealer is Affected.TriggeringPermanent
+                    && Amount.SourceIn(writer) is { } groupAmount && Dealer.SourceIn(writer) is { } groupDealer)
+                    return $"new EffectDef.DealDamage(DamagedPlayers.{Players}, {groupAmount}, {groupDealer})";
+
                 var hasTarget = Recipient is Affected.Target { JoinedSource: null, Distributive: false }
                     && Amount is (QuantityDef.CountOf or QuantityDef.TriggeringCreaturePower or QuantityDef.Fixed);
                 var hasController = Recipient is Affected.TriggeringPermanentController

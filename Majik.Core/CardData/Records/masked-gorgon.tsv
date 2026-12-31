@@ -1,0 +1,5 @@
+card	line	proved by	text
+Masked Gorgon	hash	3b9982129ee37ce8	
+Masked Gorgon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Gorgon 5/5
+Masked Gorgon	1	family:static-bonus(of green_creatures_and_white_creatures protection from Gorgons)	Green creatures and white creatures have protection from Gorgons.
+Masked Gorgon	2	family:conditional-self-static(last;;protection from green and from white;there are seven or more cards in your graveyard;)	Threshold — This creature has protection from green and from white as long as there are seven or more cards in your graveyard.
