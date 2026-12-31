@@ -65,7 +65,7 @@ public sealed record CopyExceptions(
         }
         // CR 707.9a, 702.136b. Each instance of Riot gives a separate entry choice.
         ImmutableArray<string> addedKeywords = [.. (AddKeywords ?? []).Where(k =>
-            RiotReplacement.IsKeyword(k) || !values.Abilities.Any(a => a.Def is AbilityDef.Keyword has && has.Name == k))];
+            RiotReplacement.IsKeyword(k) || !values.Abilities.Any(a => a.Def.NameAsKeyword == k))];
         return copied with
         {
             Values = values with
@@ -292,7 +292,7 @@ public static class CopyEffects
                     ExceptionKeywords = [],
                     Values = spec.Values with
                     {
-                        Abilities = spec.Values.Abilities.RemoveAll(static a => a.Def is not AbilityDef.Keyword),
+                        Abilities = spec.Values.Abilities.RemoveAll(static a => a.Def.NameAsKeyword is null),
                     },
                 },
             };
@@ -311,8 +311,11 @@ public static class CopyEffects
             .Where(ability => granted?.Contains(ability) != true
                 && (ability is not KeywordAbility marker || !BloodthirstReplacement.IsKeyword(marker.Keyword)
                     || BloodthirstReplacement.IsMarker(marker)))
-            .Select(ability => (Name: KeywordAbility.NameOf(ability), Arg: (ability as KeywordAbility)?.Arg))
-            .Where(keyword => keyword.Name is not null and not "AttacksThisCombat").ToList();
+            .Select(ability => (Ability: ability, Name: KeywordAbility.NameOf(ability)))
+            .Where(printed => printed.Name is not null and not "AttacksThisCombat")
+            .Select(printed => printed.Ability is KeywordAbility marker
+                ? (AbilityDef)new AbilityDef.Keyword(printed.Name!) { Value = marker.Arg }
+                : new AbilityDef.NamedStatic(printed.Name!)).ToList();
         var numbers = source.PrintedPowerToughness;
         var faces = SelectedFaces.Physical(source);
         var printed = new CopySpec(new ObjectCharacteristics
@@ -325,16 +328,16 @@ public static class CopyEffects
             Types = source.PrintedCardTypes.ToImmutableHashSet(),
             Subtypes = source.PrintedSubtypes.ToImmutableHashSet(),
             Supertypes = source.Supertypes.ToImmutableHashSet(),
-            Abilities = [.. keywords.Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k.Name!) { Value = k.Arg })),
+            Abilities = [.. keywords.Select(AbilityInstance.Printed),
                 .. Keywords((source.UpBackFace?.Keywords ?? Array.Empty<string>()).Where(name =>
                     !BloodthirstReplacement.IsKeyword(name)
-                    && !keywords.Any(k => string.Equals(k.Name, name, StringComparison.OrdinalIgnoreCase))))],
+                    && !keywords.Any(k => string.Equals(k.NameAsKeyword, name, StringComparison.OrdinalIgnoreCase))))],
             Power = numbers?.Power,
             Toughness = numbers?.Toughness,
         })
         {
-            KeywordValues = keywords.Where(k => k.Arg is not null)
-                .Select(k => (k.Name!, k.Arg!.Value)).ToImmutableArray(),
+            KeywordValues = keywords.OfType<AbilityDef.Keyword>().Where(k => k.Value is not null)
+                .Select(k => (k.Name, k.Value!.Value)).ToImmutableArray(),
             DefinedPowerToughness = source.CharacteristicPowerToughness,
             PowerToughnessModifier = source.PowerToughnessModifier,
             Enchant = source.PrintedSubtypes.Contains(CardSubtype.Aura) && CardData.AuraEnchant.Printed(source) is { } enchant

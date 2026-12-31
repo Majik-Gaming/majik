@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "StoicGroveGuide", "name": "Stoic Grove-Guide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B/G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{B/G}"},
+        {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+        "colors": ["Black", "Green"], "subtypes": ["Elf"], "keywords": []
+      },
+      "timing": {"window": "Sorcery", "limit": "None"},
+      "activatedFrom": "Graveyard"
+    }]
+  }]}
+}

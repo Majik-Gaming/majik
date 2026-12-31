@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "HeronBlessedGeist", "name": "Heron-Blessed Geist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}{W}"},
+          {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+        ],
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+        },
+        "timing": {
+          "window": "Sorcery", "limit": "None",
+          "if": {"$type": "YouControl", "filter": {"$type": "HasCardType", "type": "Enchantment"}},
+          "conditionFirst": true
+        },
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

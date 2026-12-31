@@ -129,6 +129,7 @@ public sealed class CardCostChoiceInventoryGuardTests(ITestOutputHelper output)
     private static bool ActivatedAbilityAsks(string name)
     {
         if (Build(name) is not var (owner, card, s)) return false;
+        PrintedAbilityConditions.EnableMaxSpeed(owner, name);
         if (AnyAbilityAsks(card)) return true;
         // Some abilities are registered while the card is on the battlefield.
         s.Zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, owner);

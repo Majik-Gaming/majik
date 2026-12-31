@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "EmbalmedAscendant", "name": "Embalmed Ascendant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Black"], "subtypes": ["Zombie"], "keywords": []
+        }
+      },
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "ObjectLeaves", "whose": "You",
+            "what": {"$type": "HasCardType", "type": "Creature"},
+            "to": "Dies"
+          },
+          "effect": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+            {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+          ]}
+        }],
+        "sourceParagraph": {
+          "number": 3,
+          "text": "Max speed — Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life."
+        }
+      }
+    ]
+  }]}
+}

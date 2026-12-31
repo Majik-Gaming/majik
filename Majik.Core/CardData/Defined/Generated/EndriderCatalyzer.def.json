@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EndriderCatalyzer", "name": "Endrider Catalyzer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "TapManaDef", "outputs": ["{R}{R}"]}],
+        "sourceParagraph": {"number": 2, "text": "Max speed — {T}: Add {R}{R}."}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "EndriderSpikespitter", "name": "Endrider Spikespitter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Mercenary"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "YourStep", "step": "Upkeep"},
+          "effect": {"$type": "ExileTopForPlay", "count": 1}
+        }],
+        "sourceParagraph": {
+          "number": 3,
+          "text": "Max speed — At the beginning of your upkeep, exile the top card of your library. You may play that card this turn."
+        }
+      }
+    ]
+  }]}
+}
