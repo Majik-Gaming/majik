@@ -23,8 +23,7 @@ internal static class AttachedHostActionWorth
         if (action == Action.Tap) return foe && UsefulTap(game, host) ? 1 : 0;
         if (foe) return SacrificeSituation.IsDoomed(host) ? 0 : SacrificeTradePolicy.Value(host);
         return action == Action.Return && host.Controller == game.Self && host.Owner == game.Self && !host.IsToken
-            && !TurnDamageWorth.Waiting(game)
-            && (SacrificeSituation.IsDoomed(host) || SacrificeSituation.IsAboutToBeStolen(host, game.Self))
+            && (SacrificeSituation.LostBeforePrevention(host, game.Self) || SacrificeSituation.IsAboutToBeStolen(host, game.Self))
             ? SacrificeTradePolicy.Value(host) : 0;
     }
 
@@ -44,7 +43,7 @@ internal static class AttachedHostActionWorth
         if (Affected.AttachedHost.Of(source) is not { } host) return 0;
         if (Waits(game, host, Action.Exile)) return null;
         if (ContextOpponents.AreOpposed(game.Self, host.Controller)) return For(game, source, Action.Exile, givesUp);
-        return SacrificeSituation.IsDoomed(host) ? 0 : -SacrificeTradePolicy.Value(host);
+        return SacrificeSituation.LostBeforePrevention(host, game.Self) ? 0 : -SacrificeTradePolicy.Value(host);
     }
 
     /// <summary>Whether mana spent on this change of the host before the bot's own main phase is missing for its spells. With an

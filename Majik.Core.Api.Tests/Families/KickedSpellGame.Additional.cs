@@ -52,7 +52,12 @@ internal sealed partial class KickedSpellGame
         {
             Pay(game, caster, spell, announced);
             var targets = Targets(original, announced);
-            if (targets.Length > 0) game.Script(caster).QueueTargets(targets);
+            // CR 601.2c. "Another target" is a second choice, unlike "two target" in ReturnPair.
+            if (words == ShieldPair)
+            {
+                foreach (var target in targets) game.Script(caster).QueueTargets([target]);
+            }
+            else if (targets.Length > 0) game.Script(caster).QueueTargets(targets);
             if (words == DividedDamage && announced) game.Script(caster).QueueDamageDivision(6, 4);
             Assert.True(await CastIt(game, caster, owner, spell, announced), spell.Name);
         }
@@ -144,9 +149,10 @@ internal sealed partial class KickedSpellGame
                     break;
                 case ShieldPair:
                     // CR 615.1a: only the damage these creatures deal, and only in combat.
-                    Assert.Equal(plays ? 0 : 1, Hit(board.Creature, combat: true));
-                    Assert.Equal(kick ? 0 : 1, Hit(board.Second, combat: true));
+                    Assert.Equal(0, Hit(board.Creature, combat: true));
+                    Assert.Equal(kicked ? 0 : 1, Hit(board.Second, combat: true));
                     Assert.Equal(1, Hit(board.Creature, combat: false));
+                    Assert.Equal(1, Hit(board.Second, combat: false));
                     break;
                 case DividedDamage:
                     Assert.Equal(plays ? kick ? 6 : 5 : 0,

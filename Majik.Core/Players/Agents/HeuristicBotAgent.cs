@@ -1167,8 +1167,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 && CombatDamageAssignment.EstimateUnblockedDamage(atk) + risk.DefenderPressure + risk.InstructionValue <= 0)
                 continue;
             // An attack that deals nothing taps a possible blocker, unless attacking itself is worth something.
-            if (standing && atk.CombatDamagePower() > 0 && Arrives(atk, AimOf(atk)) == 0
-                && watched?.ForAttack(atk, AimOf(atk)) is not ({ InstructionValue: > 0 } or { DefenderPressure: > 0 })) continue;
+            if (standing && atk.CombatDamagePower() > 0
+                && watched?.ForAttack(atk, AimOf(atk)) is not ({ InstructionValue: > 0 } or { DefenderPressure: > 0 })
+                && (Arrives(atk, AimOf(atk)) == 0 || StoppedAlone(atk))) continue;
             if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
 
             // Suicidal-attack guard: if every defender creature can
@@ -1182,6 +1183,24 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
             attacks.Add(new AttackerDeclaration(atk, AimOf(atk)));
             sent.Add(atk);
+        }
+
+        // CR 509.1b, 615.1. A single legal block can absorb a lone attack for free. With another attacker
+        // available the same block may let damage through, and trample can reach the defender anyway.
+        bool StoppedAlone(Permanent attacker) =>
+            eligibleAttackersAll.Count == 1 && pump is null && AimOf(attacker) == defender
+            && !CombatAbilities.HasTrample(attacker) && CombatDeclarationRules.MinBlockers(attacker) == 1
+            && defenderCreatures.Any(blocker =>
+                !CombatDeclarationRules.HasMarker(blocker, CombatDeclarationRules.CantBlockAloneKeyword)
+                && BlockLegality.CanBlock(blocker, attacker, request.Effects)
+                && Stops(attacker, blocker));
+
+        static bool Stops(Permanent attacker, Permanent blocker)
+        {
+            var exchange = BlockKeywordForecast.ForPair(attacker, blocker);
+            var toughness = exchange.BlockToughness(blocker);
+            return toughness > 0 && (toughness > blocker.MarkedDamage || CombatAbilities.HasIndestructible(blocker))
+                && exchange.AttackDamage(attacker) == 0;
         }
 
         // Swing animated manlands. They cost no card to lose (a tapped land), so attack with
