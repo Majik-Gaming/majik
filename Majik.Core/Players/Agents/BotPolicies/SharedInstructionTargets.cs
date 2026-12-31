@@ -14,14 +14,23 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         ref object? aim, IEnumerable<object>? ranked)
     {
         if (request.RequirementCount == 2 && JoinedTargetWorth.Pick(game, request) is { } picks) return picks;
+        if (request.MaxTargets > 1 && request.LegalCandidates is [Permanent, ..]
+            && TargetEffect.PlayerInstruction(game, request).Effect is EffectDef.Instructions spread
+            && spread.Steps.Any(step => step is EffectDef.CreateRole { Host: Affected.Target { Distributive: true } }))
+            return [.. request.LegalCandidates.OfType<Permanent>()
+                .Select(candidate => (Candidate: candidate, Worth: spread.InstructionTargetValue(game, candidate) ?? 0))
+                .OrderByDescending(pick => pick.Worth).Take(request.MaxTargets)
+                .Where((pick, position) => position < request.MinTargets || pick.Worth > 0).Select(pick => pick.Candidate)];
         if (request.MaxTargets != 1) return null;
         if (request.MinTargets == 0 && request.CopyRetarget is null
             && PickOptionalCounterBesideHandReveal(game, self, request) is { } counters) return counters;
         var (effect, _) = TargetEffect.InstructionOf(request.Effect, request, request.RequirementIndex);
         if (request.Effect is EffectDef.Instructions { HasInstructionValue: true } joined) effect = joined;
         else if (request.Effect is null && request.LegalCandidates is [Permanent, ..]
-            && TargetEffect.PlayerInstruction(game, request).Effect is EffectDef.Instructions bound
-            && InstructionWorth.JudgesBoundTarget(bound)) effect = bound;
+            && TargetEffect.PlayerInstruction(game, request).Effect is { } printedEffect
+            && (printedEffect is EffectDef.CreateRole
+                || printedEffect is EffectDef.Instructions bound && InstructionWorth.JudgesBoundTarget(bound)))
+            effect = printedEffect;
         else if (request.LegalCandidates is [Player, ..] && effect is null or EffectDef.Sequence)
         {
             var (printed, slot) = TargetEffect.PlayerInstruction(game, request);

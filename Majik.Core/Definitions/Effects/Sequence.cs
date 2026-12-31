@@ -399,8 +399,8 @@ public abstract partial record EffectDef
         Shared,
         It,
         ThatCreature,
-        EachOfThoseCreatures,
         ExplicitGroup,
+        EachOfThoseCreatures,
     }
 
     /// <summary>A continuous change to the objects its subject names (CR 611.2c).</summary>

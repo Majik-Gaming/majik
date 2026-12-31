@@ -12,6 +12,8 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Spells;
 using Majik.Core.Zones;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.TestSupport;
 using Xunit;
 using Spell = Majik.Core.Spells.Spell;
@@ -38,16 +40,24 @@ public sealed class DiscardThenDrawSpellInAGameTests
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(FamilyName);
 
     public static TheoryData<string> Cards() => Family.Cards();
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new DiscardThenDrawSpellInAGameTests().EveryCard_ItsCasterChoosesTheDiscard_ThenDrawsTwo(name));
 
     [Fact]
-    public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo([Card]);
+    public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo([Card, "Witch's Mark"]);
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryCard_ItsCasterChoosesTheDiscard_ThenDrawsTwo(string name)
     {
-        using var game = NewGame();
+        if (name == "Witch's Mark")
+        {
+            await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, Table.MinimumSeats);
+            await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, Table.MinimumSeats, decline: true);
+            return;
+        }
+        using var game = NewGame(Table.MinimumSeats);
         var card = Held(game, game.Alice, name);
         var kept = Held(game, game.Alice, "Memnite");
         var chosen = Held(game, game.Alice, "Grizzly Bears");
@@ -268,6 +278,7 @@ public sealed class DiscardThenDrawSpellInAGameTests
 
     private static TestGame NewGame(int seats = 2)
     {
+        Table.Count();
         var seat = new TestSeat(Deck: ["Plains", "Plains", "Plains", "Plains", "Plains", "Plains"]);
         return new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
     }

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MonstrousRage", "name": "Monstrous Rage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "CreateRole", "role": "Monster Role", "host": {"$type": "Target", "slot": 0}},
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

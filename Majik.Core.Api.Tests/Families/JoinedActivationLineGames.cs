@@ -30,7 +30,7 @@ public sealed class JoinedActivationLineGames
         Reader.Read(card, line) is not null && (JoinedInstructionObservation.Read(Words(line.Text)) is not null
             || PermanentRiderObservation.Read(Words(line.Text)) is not null
             || JoinedBoardLine.Read(Words(line.Text), card.Name) is not null
-            || ReadAttachedExile(Words(line.Text)) is not null);
+            || ReadAttachedExile(Words(line.Text)) is not null || NamesARole(Words(line.Text)));
 
     public static IPlaysLine LineGame { get; } = new CardLineGame(async (name, lines) =>
     {
@@ -65,6 +65,11 @@ public sealed class JoinedActivationLineGames
     private static async Task Play(string name, LineReading reading)
     {
         var line = Reader.TryRender(reading)!;
+        if (NamesARole(Words(line)))
+        {
+            await RoleAndIncubateInstructionInAGameTests.PlayActivation(name, Table.MinimumSeats);
+            return;
+        }
         var frame = Reader.From(reading);
         using var game = Table.New();
         var you = game.Alice;
@@ -114,6 +119,9 @@ public sealed class JoinedActivationLineGames
         watch();
         ended?.Invoke();
     }
+    private static bool NamesARole(string words) => words.StartsWith("Draw a card. Create a ", StringComparison.Ordinal)
+        && words.Contains(" Role token attached to ", StringComparison.Ordinal);
+
     private static string? ReadAttachedExile(string words) =>
         words.TrimEnd('.').Split(". ", 2, StringSplitOptions.None) is [var exile, var tokens]
             && AttachedHostObservations.Read(exile) is { Action: AttachedHostObservation.Exile }

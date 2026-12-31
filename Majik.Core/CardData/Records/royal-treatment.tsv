@@ -1,0 +1,4 @@
+card	line	proved by	text
+Royal Treatment	hash	29c717bedd65d6bb	
+Royal Treatment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Royal Treatment	1	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions	Target creature you control gains hexproof until end of turn. Create a Royal Role token attached to that creature.

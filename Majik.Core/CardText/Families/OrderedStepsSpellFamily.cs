@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Definitions;
+using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
@@ -15,6 +16,8 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
 
     public OrderedStepsSpellFamily() : base(FamilyName, "CR 113.3a", "CR 119.3", "CR 121.1", "CR 608.2b", "CR 608.2c",
         "CR 704.3") => Info = Info with { Item = OrderedSteps.Item };
+
+    private static readonly DrawDiscardSpellRow DrawDiscard = new();
 
     // Keep catalog misses out of the grammar: a line with no joiner is one instruction.
     private protected override bool Candidate(string paragraph) => !paragraph.Contains(';') && Joined(paragraph);
@@ -33,18 +36,14 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
             || words.Text.Contains(" create X ", StringComparison.Ordinal);
         var instructions = OrderedSteps.Read(words, grammar,
             new SpellStepReader(words.Card?.Name ?? "", grammar.Targets, mayJoinTurnChanges: mayMakeBatch,
-                returnsBeforeRole: words.Text.Contains(". Create a ", StringComparison.Ordinal)
-                    && words.Text.EndsWith(" Role token attached to it", StringComparison.Ordinal)));
-        if (instructions?.Steps.Any(step => step is EffectDef.ReturnFromGraveyard { To: ReturnTo.Battlefield }) == true
-            && instructions is not { Steps: [EffectDef.ReturnFromGraveyard, EffectDef.CreateRole],
-                Subjects: [EffectDef.StepSubject.Usual, EffectDef.StepSubject.It] }) return null;
+                joinsRole: words.Text.Contains(" Role token attached to ", StringComparison.Ordinal)));
         // SpellDef rejects a second division. Unread printed paragraphs must not abort the pool scan.
         return instructions?.Steps.Count(step => step is EffectDef.DivideDamage) > 1 ? null : instructions;
     }
 
     private protected override bool Accepts(SpellDef spell)
     {
-        if (spell.Effect is not EffectDef.Instructions steps || SpellParagraphs.IsComposed(spell) || IsDrawThenDiscard(steps))
+        if (spell.Effect is not EffectDef.Instructions steps || SpellParagraphs.IsComposed(spell) || IsDrawThenDiscard(spell, steps))
             return false;
         if (steps.Steps.Count > 3 && steps.Steps.Any(step => step is EffectDef.ReturnFromGraveyard
             or EffectDef.RestrictCombat)) return false;
@@ -107,9 +106,11 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
         catch (InvalidOperationException) { return null; }
     }
 
-    // "Draw two cards, then discard a card." is the draw-discard row's of the shared spell frame, with its own record.
-    private static bool IsDrawThenDiscard(EffectDef.Instructions steps) =>
-        steps is { Steps: [EffectDef.Draw, EffectDef.Discard], Joins: [EffectDef.StepJoin.CommaThen], Subjects.Count: 0 };
+    // The draw-discard row owns the complete instruction when both verbs are about the same player.
+    private static bool IsDrawThenDiscard(SpellDef spell, EffectDef.Instructions steps) =>
+        steps is { Steps: [EffectDef.Draw or EffectDef.PlayersDraw, EffectDef.Discard or EffectDef.PlayersDiscard],
+            Joins: [EffectDef.StepJoin.CommaThen] }
+        && DrawDiscard.Accepts(new SpellDef(spell.Targets, new EffectDef.Sequence(steps.Steps)));
 
     private protected override string PartitionOfFrame(SpellDef spell) => "";
 

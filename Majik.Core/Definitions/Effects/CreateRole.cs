@@ -3,7 +3,6 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
-using Majik.Core.Services;
 using Majik.Core.Tokens;
 
 namespace Majik.Core.Definitions;
@@ -24,7 +23,7 @@ public abstract partial record EffectDef
         public PredefinedToken Role { get; } = Role is { IsAura: true } ? Role
             : throw new ArgumentException($"Only a Role token is created attached to a creature (CR 111.10), not {Role}.", nameof(Role));
 
-    internal override string? SelfWords => Host.SelfWords;
+        internal override string? SelfWords => Host.SelfWords;
 
         internal override int? JoinedTargetSlot => (Host as Affected.Target)?.Slot;
 
@@ -75,6 +74,9 @@ public abstract partial record EffectDef
             "Cursed" => creature.OwnPowerAndToughness() is var (power, toughness) ? 2 - power - toughness : 0,
             // "... if its toughness is 3 or less".
             "Young Hero" => creature.GetEffectiveToughness() <= 3 ? 100 + creature.GetEffectivePower() : 1,
+            "Monster" => (creature.HasEffectiveKeyword("Trample") ? 100 : 105) + creature.GetEffectivePower(),
+            "Royal" => 105 + creature.GetEffectivePower(),
+            "Wicked" or "Sorcerer" => 102 + creature.GetEffectivePower(),
             _ => 100 + creature.GetEffectivePower(),
         };
 

@@ -59,6 +59,11 @@ public sealed class InstructionSpellInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryLine_DoesWhatItsRowSaysAtFourSeats(string name)
     {
+        if (RoleAndIncubateInstructionInAGameTests.HasComposedRole(name))
+        {
+            await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, 4);
+            return;
+        }
         foreach (var line in Family.LinesOf(name))
             if (PermanentBanGame.IsDetain(line.Text)) await PermanentBanGame.PlayDetain(name, line.Text, Variant.Plain, seats: 4);
             else await SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)).PlayCard(name, Variant.Plain, seats: 4);
@@ -66,6 +71,11 @@ public sealed class InstructionSpellInAGameTests
 
     private static async Task Plays(string name)
     {
+        if (RoleAndIncubateInstructionInAGameTests.HasComposedRole(name))
+        {
+            await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, Table.MinimumSeats);
+            return;
+        }
         foreach (var line in Family.LinesOf(name))
             if (PermanentBanGame.IsDetain(line.Text)) await PermanentBanGame.PlayDetain(name, line.Text, Variant.Plain);
             else await SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)).PlayCard(name, Variant.Plain);

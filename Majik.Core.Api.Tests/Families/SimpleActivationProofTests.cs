@@ -686,6 +686,11 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
 
     private static async Task PlayCardLine(string name, Variant variant, string line, bool checkOffer = false)
     {
+        if (name is "Embereth Veteran" or "Compleated Huntmaster")
+        {
+            await RoleAndIncubateInstructionInAGameTests.PlayActivation(name, Table.MinimumSeats);
+            return;
+        }
         if (PermanentBanGame.IsDetain(line))
         {
             await PermanentBanGame.PlayDetain(name, line, variant);

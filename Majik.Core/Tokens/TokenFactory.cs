@@ -176,7 +176,7 @@ public static class TokenFactory
         foreach (var host in hosts)
             if (CardData.AuraEnchant.Allows(aura, enchant, host, controller, source, entering: true))
                 parts.Add(new(new PredefinedTokenSpec(role) { Attachment = AuraEntry.AttachedTo(host) }, 1));
-        return CreateTogetherAsync(controller, parts.ToImmutable(), ctx);
+        return CreateTogetherAsync(controller, parts.ToImmutable(), ctx, AuraEntry.AttachedTo(null));
     }
 
     private static async ValueTask CreateOnBattlefieldAsync(
@@ -239,7 +239,7 @@ public static class TokenFactory
     }
 
     internal static async ValueTask CreateTogetherAsync(Player controller, ImmutableArray<TokenCreationPart> parts,
-        ResolutionContext ctx)
+        ResolutionContext ctx, AuraEntry? auraEntry = null)
     {
         if (controller.HasLost || parts.IsDefaultOrEmpty || !parts.Any(static part => part.Count > 0)) return;
         var first = parts[0];
@@ -249,7 +249,7 @@ public static class TokenFactory
             Additional = parts.RemoveAt(0),
         };
         if (await PrepareCreationAsync(proposed, ctx).ConfigureAwait(false) is { } intent)
-            await EnterCreationAsync(intent, ctx).ConfigureAwait(false);
+            await EnterCreationAsync(intent, ctx, auraEntry: auraEntry).ConfigureAwait(false);
     }
 
     private static ValueTask EnterCreationAsync(TokenCreationIntent intent, ResolutionContext ctx, ZoneService? fallback = null,

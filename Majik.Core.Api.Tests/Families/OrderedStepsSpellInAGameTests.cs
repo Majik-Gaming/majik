@@ -15,6 +15,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.TestSupport;
 using Xunit;
 
@@ -269,6 +270,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (printed.Contains(" Role token attached to ", StringComparison.Ordinal)
+            || printed.EndsWith(". Incubate 3.", StringComparison.Ordinal))
+        {
+            await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, Table.MinimumSeats);
+            return;
+        }
         if (TopTakeObserver.Match(printed) is { Success: true, Index: 0 } look)
         {
             foreach (var seats in new[] { 2, 4 }) await TopTakeGame.PlayJoined(name, printed, look, seats);

@@ -105,6 +105,11 @@ public sealed partial class SpellParagraphsInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryPrintedLineHasItsEffect_InPrintedOrder(string name, int seats)
     {
+        if (RoleAndIncubateInstructionInAGameTests.HasComposedRole(name))
+        {
+            await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, seats);
+            return;
+        }
         var lines = Lines(name).Select(line => line.Text).ToList();
         if (lines is [var timedExile, AdditionalLandPlaySpellInAGameTests.ExtraLand] && TimedTopPlayObserver.Reads(timedExile))
         {

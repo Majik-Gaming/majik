@@ -730,6 +730,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     /// the words say.</summary>
     internal static async Task Plays(string name, Variant variant)
     {
+        if (name is "Bloated Processor" or "Chrome Host Seedshark" or "Essence of Orthodoxy" or "Furnace Gremlin" or "Tangled Skyline")
+        {
+            await RoleAndIncubateInstructionInAGameTests.PlayTriggered(name, Table.MinimumSeats);
+            return;
+        }
         var row = EmbeddedCardRepository.Shared.GetByName(name);
         var lines = Family.LinesOf(name).ToArray();
         foreach (var line in lines)

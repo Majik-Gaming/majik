@@ -1,0 +1,5 @@
+card	line	proved by	text
+Twisted Fealty	hash	0e4cf9ccc40aecb8	
+Twisted Fealty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Twisted Fealty	1	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions	Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.
+Twisted Fealty	2	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions	Create a Wicked Role token attached to up to one target creature.

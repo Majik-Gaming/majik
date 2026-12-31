@@ -128,7 +128,7 @@ internal static partial class OrderedSteps
                     && !count.Follows(previous)) continue;
                 chosen.Add((start, end));
                 if (end == cuts.Count) found.Add([.. chosen]);
-                else Divide(end + 1, probe, Antecedent(probe, it), subject.After(probe, readsPermanents));
+                else Divide(end + 1, probe, Antecedent(probe, it), subject.After(probe, readsPermanents, reader.ReadsReturnedCreature));
                 chosen.RemoveAt(chosen.Count - 1);
             }
         }
@@ -167,7 +167,7 @@ internal static partial class OrderedSteps
             }
             steps.Add(read.Step);
             subjects.Add(subject);
-            earlier = earlier.After(read.Step, readsPermanents);
+            earlier = earlier.After(read.Step, readsPermanents, reader.ReadsReturnedCreature);
             named = Antecedent(read.Step, named);
         }
 
@@ -225,12 +225,12 @@ internal static partial class OrderedSteps
     /// for a bare verb, and the permanent of a target slot for "it" and "that creature".</summary>
     private readonly record struct Subject(bool You, int? Player, int? Permanent, bool Source, bool LegacySource, bool Returned)
     {
-        public Subject After(EffectDef step, bool readsPermanents)
+        public Subject After(EffectDef step, bool readsPermanents, bool readsReturnedCreature)
         {
             var player = step.TargetPlayerSlot;
             var carry = readsPermanents ? PreservesPermanent(step) : NamesNoObject(step);
             var change = readsPermanents ? ChangedPermanent(step) : null;
-            var returned = step is EffectDef.ReturnFromGraveyard { To: ReturnTo.Battlefield, Who: Affected.Target };
+            var returned = readsReturnedCreature && step is EffectDef.ReturnFromGraveyard { To: ReturnTo.Battlefield, Who: Affected.Target };
             var permanent = step.ChangedTargetSlot ?? (change as Affected.Target)?.Slot
                 ?? (readsPermanents && returned ? step.JoinedTargetSlot : carry ? Permanent : null);
             return new Subject(IsYours(step), player, permanent, change is Affected.ThisObject || carry && Source,

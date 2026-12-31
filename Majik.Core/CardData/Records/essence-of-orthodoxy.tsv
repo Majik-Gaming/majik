@@ -1,0 +1,5 @@
+card	line	proved by	text
+Essence of Orthodoxy	hash	7ee91f67b13d6321	
+Essence of Orthodoxy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Phyrexian 3/3
+Essence of Orthodoxy	1	RoleAndIncubateInstructionInAGameTests.TriggeredCardsUseTheRightEventAndQuantity, family:combat-keyword(flying)	Flying
+Essence of Orthodoxy	2	RoleAndIncubateInstructionInAGameTests.TriggeredCardsUseTheRightEventAndQuantity, family:triggered(watched-event;Whenever ~ or another Phyrexian you control enters^ incubate 2.)	Whenever this creature or another Phyrexian you control enters, incubate 2.
