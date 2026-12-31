@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "TrustyRetriever", "name": "Trusty Retriever",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Dog"], "power": 2, "toughness": 3},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Put a +1/+1 counter on this creature.", "targets": [],
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "ThisObject", "printedReference": "this creature"},
+              "counter": {"name": "+1/+1"},
+              "count": 1
+            }
+          },
+          {
+            "text": "Return target artifact or enchantment card from your graveyard to your hand.",
+            "targets": [{
+              "description": "target artifact or enchantment card from your graveyard",
+              "filter": {"$type": "ZoneSelector",
+                "filter": {"$type": "And", "operands": [
+                  "OwnedByTheController",
+                  {"$type": "Or", "operands": [
+                    {"$type": "HasCardType", "type": "Artifact"},
+                    {"$type": "HasCardType", "type": "Enchantment"}
+                  ]}
+                ]},
+                "zone": "Graveyard"
+              }
+            }],
+            "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}
+          }
+        ]
+      }
+    }]
+  }]}
+}

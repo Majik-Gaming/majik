@@ -6,7 +6,6 @@ internal sealed class TriggeredFrameDiesDepartureCase : DepartureCase.Named
     internal override IEnumerable<NamedDeparture> Faces() =>
     [
         new("Archon of Justice", DepartureFirings.Dies),
-        new("Atsushi, the Blazing Sky", DepartureFirings.Dies),
         new("Callous Inspector", DepartureFirings.Dies),
         new("Chancellor Gorkon", DepartureFirings.Dies),
         new("Death's-Head Buzzard", DepartureFirings.Dies),
@@ -34,5 +33,16 @@ internal sealed class TriggeredFrameDiesDepartureCase : DepartureCase.Named
         new("Vengeant Vampire", DepartureFirings.Dies),
         new("Wretched Camel", DepartureFirings.Dies, GraveyardCard: "Sunscorched Desert"), // CR 603.4: true as each dies.
         new("Wurmcoil Larva", DepartureFirings.Dies),
+    ];
+}
+
+// CR 603.6c, 603.10a, 700.4: these triggers look back at the departure before their modes are chosen.
+internal sealed class ModalDepartureCase : DepartureCase.Named
+{
+    internal override IEnumerable<NamedDeparture> Faces() =>
+    [
+        new("Atsushi, the Blazing Sky", DepartureFirings.Dies),
+        new("Momo, Playful Pet", new DepartureFirings(1, 1, 1)),
+        new("Shambling Ghast", DepartureFirings.Dies),
     ];
 }

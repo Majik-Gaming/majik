@@ -147,6 +147,37 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         !condition.AsksTheSource && (trigger is not (TriggerDef.DiesSelf or TriggerDef.EntersOrDiesSelf)
             || TriggerProduct.ConditionOf(condition) is { LooksBack: true });
 
+    internal static TriggeredAbilityDef? ReadModal(Phrase phrase)
+    {
+        var choice = phrase.Text.IndexOf(", choose ", StringComparison.Ordinal);
+        if (choice < 0 || !ModalAbilityInstructions.HasModes(phrase.Text.AsSpan(choice))) return null;
+        if (Printed().Match(phrase.Text[..choice] + ".") is not { Success: true } match) return null;
+        var word = match.Groups["word"].Success ? match.Groups["word"].Value : null;
+        if (word is not null && IsRestrictingWord(word)) return null;
+        var body = match.Groups["body"].Value;
+        if (phrase.Card is { } card && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
+            && !TriggerProduct.AllowsNonpermanentHost(body)) return null;
+
+        var effect = phrase.Text[(choice + Comma.Length)..];
+        var session = Grammar.Engine.Start(phrase.Card);
+        if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(body, phrase.Card)) is { } trigger)
+            return ModalAbilityInstructions.ReadTrigger(phrase, trigger, effect, word, null);
+
+        var cut = body.IndexOf(", if ", StringComparison.Ordinal);
+        if (cut < 0 || session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(body[..cut], phrase.Card)) is not { } conditional
+            || ConditionPhrases.Condition(body[(cut + ", if ".Length)..], phrase.Card,
+                onAttack: true, withEventObject: true, intervening: true) is not { } condition) return null;
+        return ModalAbilityInstructions.ReadTrigger(phrase, conditional, effect, word, condition);
+    }
+
+    internal static string RenderModalHead(TriggeredAbilityDef frame)
+    {
+        var renderer = Grammar.Engine.Start();
+        var word = frame.Word is null ? "" : frame.Word + " — ";
+        var condition = frame.If is null ? "" : Comma + IfWord + SliceInfo.Lower(renderer.Render(NodeKind.Condition, frame.If));
+        return word + renderer.Render(NodeKind.Trigger, frame.When) + condition;
+    }
+
     private static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? ReadEffect(Phrase phrase, string head, string effect,
         string? word, ConditionDef? condition)
     {

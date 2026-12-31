@@ -265,7 +265,12 @@ public sealed class PrintedParagraphScopeTests
         using var game = new TestGame();
         var source = game.Place(game.Alice, "Charming Prince");
         var prince = EmbeddedCardRepository.Shared.GetByName("Charming Prince")!;
-        Assert.Empty(OracleTriggeredAbilityBinder.Bind(source, prince, game.Alice));
+        var trigger = Assert.Single(OracleTriggeredAbilityBinder.Bind(source, prince, game.Alice));
+        var modes = Assert.IsType<EffectDef.Modal>(trigger.Definition?.Effect);
+        Assert.Equal(3, modes.Modes.Count);
+        Assert.IsType<EffectDef.LibraryLook>(modes.Modes[0].Effect);
+        Assert.IsType<EffectDef.GainLife>(modes.Modes[1].Effect);
+        Assert.Contains("Exile", modes.Modes[2].Text);
 
         const string upkeep = "At the beginning of your upkeep, draw a card.";
         var modal = "When this creature enters, choose one —\n• " + upkeep + "\n• Scry 2.";

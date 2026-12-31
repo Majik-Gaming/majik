@@ -1,0 +1,4 @@
+card	line	proved by	text
+Defiant Ogre	hash	aebfd989389bb562	
+Defiant Ogre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Ogre Warrior 3/5
+Defiant Ogre	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Put a +1/+1 counter on this creature. • Destroy target artifact.)	When this creature enters, choose one — • Put a +1/+1 counter on this creature. • Destroy target artifact.

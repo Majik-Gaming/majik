@@ -80,7 +80,9 @@ public abstract partial record EffectDef
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
             OpponentMultiplier is not null || Count is QuantityDef.X or QuantityDef.OpponentsAttackedThisTurn
-                ? view.TokenCount(Count) : 1;
+                ? view.TokenCount(Count)
+                : Count is QuantityDef.Fixed amount && BodySize is null
+                    ? amount.Value * Math.Max(1, (Power + (double)Toughness) / 4) : 1;
 
         internal override double OpenHitReward => this is
             { Count: QuantityDef.Fixed count, BodySize: null, EachPlayer: false, Fate: null, Abilities.Count: 0 }

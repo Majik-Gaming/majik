@@ -19,6 +19,10 @@ public abstract partial record EffectDef
 
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
+        // One more card to look at breaks a tie between two looks.
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
+            Count is QuantityDef.Fixed looked ? view.Unread + 0.05 * looked.Value : base.ModeWorth(view);
+
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
 
         public LibraryLook(LibraryOperation Operation, QuantityDef Count)

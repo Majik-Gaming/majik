@@ -1,0 +1,5 @@
+card	line	proved by	text
+Saurian Symbiote	hash	1c7ffb4534ca3e7c	
+Saurian Symbiote	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Fungus Dinosaur 2/3
+Saurian Symbiote	1	family:combat-keyword(reach)	Reach
+Saurian Symbiote	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Put a +1/+1 counter on this creature. • Create a 1/1 green Saproling creature token.)	When this creature enters, choose one — • Put a +1/+1 counter on this creature. • Create a 1/1 green Saproling creature token.

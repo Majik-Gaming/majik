@@ -1,0 +1,5 @@
+card	line	proved by	text
+Federation Probe	hash	5a0676f3dc7a46ee	
+Federation Probe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Artifact Creature — Construct 1/1
+Federation Probe	1	family:combat-keyword(flying)	Flying
+Federation Probe	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Target creature gets +1/+1 until end of turn. • Surveil 1.)	When this creature enters, choose one — • Target creature gets +1/+1 until end of turn. • Surveil 1.

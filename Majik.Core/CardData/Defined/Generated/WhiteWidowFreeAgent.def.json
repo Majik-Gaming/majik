@@ -1,0 +1,46 @@
+{
+  "version": 1, "classKey": "WhiteWidowFreeAgent", "name": "White Widow, Free Agent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Hero", "Villain"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "White Widow"},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Put a +1/+1 counter on each of up to two target creatures.",
+            "targets": [{
+              "description": "up to two target creatures",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+              "min": 0, "max": 2
+            }],
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "Target", "slot": 0, "distributive": true},
+              "counter": {"name": "+1/+1"},
+              "count": 1
+            }
+          },
+          {
+            "text": "Return target artifact or enchantment card from your graveyard to your hand.",
+            "targets": [{
+              "description": "target artifact or enchantment card from your graveyard",
+              "filter": {"$type": "ZoneSelector",
+                "filter": {"$type": "And", "operands": [
+                  "OwnedByTheController",
+                  {"$type": "Or", "operands": [
+                    {"$type": "HasCardType", "type": "Artifact"},
+                    {"$type": "HasCardType", "type": "Enchantment"}
+                  ]}
+                ]},
+                "zone": "Graveyard"
+              }
+            }],
+            "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}
+          }
+        ]
+      }
+    }]
+  }]}
+}

@@ -68,6 +68,10 @@ public abstract partial record EffectDef
         public bool ComesBackUnder(Permanent permanent, Players.Player you) =>
             !permanent.IsToken && (Under == ReturnedUnder.You || ReferenceEquals(permanent.Owner, you));
 
+        // An immediate return can also save its target from a spell (CR 608.2b): that is judged as a help to it.
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
+            this is { When: ReturnTime.NextEndStep, Who: Affected.Target target } ? view.Returned(this, target) : base.ModeWorth(view);
+
         // It gets its controller a new object: a help to the permanent named (CR 400.7).
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: true, Temporary: false);
 

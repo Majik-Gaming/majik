@@ -6,7 +6,6 @@ Abhorrent Oculus	ZoneService	Factory:owner/name/args	GrixisReanimator | SultaiMi
 Aboleth Spawn	TriggerManager	Factory:owner/name/args	-	-
 Abuelo, Ancestral Echo	TriggerManager	Factory:owner/name/args	-	-
 Adeline, Resplendent Cathar	TriggerManager	Factory:owner/name/args	-	-
-Aether Channeler	TriggerManager	Factory:owner/name/args	-	-
 Aether Vial	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Aether Vial	ZoneService	Factory:owner/name/args	AzoriusBlink	-
 Aftermath Analyst	TriggerManager	Factory:owner/name/args	-	-
@@ -85,7 +84,6 @@ Caretaker's Talent	ZoneService	Factory:owner/name/args	-	-
 Carrot Cake	TriggerManager	Factory:owner/name/args	-	-
 Carrot Cake	ZoneService	Factory:owner/name/args	-	-
 Chandra, Torch of Defiance	TriggerManager	Factory:owner/name/args	-	-
-Charming Prince	TriggerManager	Factory:owner/name/args	-	-
 Cindervines	TriggerManager	Factory:effects	-	-
 Coalition Relic	TriggerManager	Factory:owner/name/args	-	-
 Coldsteel Heart	ReplacementBus	Factory:owner/name/args	-	-
@@ -262,7 +260,6 @@ Ketramose, the New Dawn	TriggerManager	Factory:effects	-	-
 Kiki-Jiki, Mirror Breaker	TriggerManager	Factory:owner/name/args	-	-
 Kiki-Jiki, Mirror Breaker	ZoneService	Factory:owner/name/args	-	-
 Kitesail Freebooter	TriggerManager	Factory:owner/name/args	-	-
-Knight of Autumn	TriggerManager	Factory:owner/name/args	-	-
 Knight of the Ebon Legion	ContinuousEffectsService	Factory:owner/name/args	-	-
 Knight of the Ebon Legion	ReplacementBus	Factory:owner/name/args	-	-
 Knight of the Ebon Legion	TriggerManager	Factory:owner/name/args	-	-

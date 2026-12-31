@@ -25,9 +25,6 @@ land-count-creature-selection	number	4, six	template
 library-top-creature-haste	number	4	threshold
 linked-anchor-trigger	number	1	damage
 linked-creature-type-library	number	1	cost
-modal-triggered	color	green	partition
-modal-triggered	creature type	Beast	partition
-modal-triggered	number	3, 3/3, one, three, two	partition
 ordered-creature-draw-hand-pump	number	4	threshold
 ordered-creature-draw-life-gain	number	4	template
 qualified-creature-entry-copy	creature type	Dragon	filter
