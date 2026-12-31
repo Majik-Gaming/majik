@@ -88,7 +88,8 @@ public sealed partial class SharedKeywordsInAGameTests
         ScenarioKit.Leave(game, angel);
         ScenarioKit.Leave(game, emrakul);
 
-        QualitiesOf(recipient).Should().BeEquivalentTo("all colors", "everything", "demons", "dragons", "spells and permanents cast this turn", "spells");
+        QualitiesOf(recipient).Should().BeEquivalentTo("white", "blue", "black", "red", "green",
+            "everything", "demons", "dragons", "spells and permanents cast this turn", "spells");
         recipient.HasEffectiveKeyword("Lifelink").Should().BeTrue();
         Protection.IsProtectedFrom(recipient, Protection.UnknownSource).Should().BeTrue();
         var seen = StateSnapshotter.SnapshotCard(recipient, game.Bob);

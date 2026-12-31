@@ -147,8 +147,9 @@ internal static class GrantedKeywordDoes
                 trampled.DealtBy(holder, other).Should().BePositive($"{why} (CR 702.19b)");
                 break;
             case "first strike":
-                var struck = Blocker("Memnite");
+                var struck = Blocker(CombatAbilities.HasKeyword(holder, "flying") ? "Suntail Hawk" : "Memnite");
                 var fought = await KeywordLines.Fight(game, controller, [holder], (struck, holder));
+                fought.Blocked(struck, holder).Should().BeTrue(why);
                 struck.Zone.Should().Be(ZoneType.Graveyard, why);
                 fought.DealtBy(struck, holder).Should().Be(0, $"{why} (CR 702.7b)");
                 break;
@@ -208,7 +209,15 @@ internal static class GrantedKeywordDoes
                 fight.DealtBy(flanked, holder).Should().Be(Math.Max(0, 3 - flanking), why);
                 break;
             case "myriad":
-                // The two-player attack fires the trigger but cannot make a token (CR 702.116a).
+                // At two seats there are no additional opponents. At four, accept one copy and decline the rest (CR 702.116a).
+                var others = game.Players.Where(player => player != controller && player != other).ToArray();
+                var life = others.Select(player => player.LifeTotal).ToArray();
+                if (others.Length > 0)
+                {
+                    game.Script(controller).QueueYesNo(true);
+                    foreach (var opponent in others.Skip(1)) game.Script(controller).QueueYesNo(false);
+                }
+                var tokens = controller.Zones.Battlefield.CardsView.OfType<Permanent>().Count(permanent => permanent.IsToken);
                 var wentOnStack = false;
                 game.Script(controller).QueuePriorityAt(Core.StateMachine.StepStateType.DeclareAttackers, _ =>
                 {
@@ -217,6 +226,12 @@ internal static class GrantedKeywordDoes
                 });
                 await Attack(game, holder);
                 wentOnStack.Should().BeTrue(why);
+                if (others.Length > 0)
+                {
+                    others.Where((player, index) => player.LifeTotal < life[index]).Should().ContainSingle(why);
+                    controller.Zones.Battlefield.CardsView.OfType<Permanent>().Count(permanent => permanent.IsToken)
+                        .Should().Be(tokens, "myriad exiles its copies at end of combat");
+                }
                 break;
             case "exalted":
                 // The permanent with exalted need not attack: any creature of its controller that attacks alone grows.

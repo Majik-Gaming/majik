@@ -14,11 +14,26 @@ using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class StaticKeywordGrantInAGameTests
+public sealed class StaticKeywordGrantInAGameTests(ITestOutputHelper output)
 {
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void ReleasedCardsPassStrictAdmission(int seats)
+    {
+        const string cohort = "Majik.Core.Api.Tests/Definitions/released-cards/live-keyword-grants.txt";
+        var names = Ratchet.Rows(Ratchet.Working.Read(cohort)).Select(row => row[0]).ToArray();
+        Assert.NotEmpty(names);
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: names), playersGame: true);
+        Assert.All(game.Alice.Zones.Library.CardsView, card =>
+            Assert.True(CardImplementation.IsPlayable(card, out var why), why));
+    }
+
     // Blade of Selves (2015-11-04): a copy does not inherit Equipment or its grant. With one opponent no copies are made.
     // CR 702.116b: two copies of the granted ability trigger separately.
     [Theory]
@@ -49,6 +64,7 @@ public sealed class StaticKeywordGrantInAGameTests
 
         var script = game.Script(game.Alice);
         var triggers = 0;
+        var forecast = AttackRewardPolicy.WatchDeclaration(game.Alice)?.ForAttack(attacker, game.Bob);
         script.QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
         for (var i = 0; i < 2 * (seats - 2); i++) script.QueueYesNo(true);
         script.QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
@@ -61,6 +77,7 @@ public sealed class StaticKeywordGrantInAGameTests
         await game.RunTurnAsync(game.Alice);
 
         Assert.Equal(2, triggers);
+        Assert.Equal(seats == 4 ? 12 : 0, forecast?.InstructionValue ?? 0);
         Assert.Equal(life[game.Bob] - 3, game.Bob.LifeTotal);
         foreach (var opponent in game.Players.Skip(2)) Assert.Equal(life[opponent] - 6, opponent.LifeTotal);
         Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards(), card => card is Permanent { IsToken: true });
@@ -93,6 +110,36 @@ public sealed class StaticKeywordGrantInAGameTests
         using var scope = game.Game.EnterScope();
         game.Leave(giver, ZoneType.Graveyard);
         Assert.Single(target.Abilities.OfType<KeywordAbility>(), ability => ability.Keyword == "Ward");
+    }
+
+    // CR 611.3a, 702.21a. A group change applies immediately, but ward triggers only at targeting.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AFirstCounterGrantsWardWithoutCounteringASpellAlreadyAimed(int seats)
+    {
+        using var game = GrantTable(seats, "Cathedral Acolyte");
+        var acolyte = (Permanent)game.Place(game.Bob, "Cathedral Acolyte");
+        var host = (Creature)game.Place(game.Bob, "Siege Mastodon");
+        game.SetTurn(game.Alice);
+        var counters = game.Record<SpellCounteredEvent>();
+
+        foreach (var putCounter in new[] { true, false })
+        {
+            var shock = game.Place(game.Alice, "Shock", ZoneType.Hand);
+            game.AddMana(game.Alice, "R");
+            Assert.True(await game.CastAsync(game.Alice, shock, host));
+            if (putCounter)
+            {
+                using var scope = game.Game.EnterScope();
+                host.Counters.Add(Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
+            }
+            await game.ResolveAsync();
+            Assert.Equal(2, host.Damage);
+        }
+        Assert.Single(counters);
+        Assert.Single(host.EffectiveAbilities.OfType<KeywordAbility>(), ability => ability.Keyword == "Ward" && ability.Arg == 1);
+        Assert.DoesNotContain(acolyte.EffectiveAbilities.OfType<KeywordAbility>(), ability => ability.Keyword == "Ward");
     }
 
     // CR 702.16b, 702.16c, 704.5m. The rule holds for creatures of every player.
@@ -149,10 +196,184 @@ public sealed class StaticKeywordGrantInAGameTests
         }
     }
 
+    // CR 702.108b. The two instances each trigger for the recipient's controller.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task BriaGivesAnAdditionalProwessToACreatureThatAlreadyHasIt(int seats)
+    {
+        using var game = GrantTable(seats, "Bria, Riptide Rogue");
+        var adept = (Creature)game.Place(game.Alice, "Monastery Swiftspear");
+        var opponent = (Creature)game.Place(game.Bob, "Siege Mastodon");
+        var bria = (Creature)game.Place(game.Alice, "Bria, Riptide Rogue");
+        var opt = game.Place(game.Alice, "Opt", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "U");
+        game.Script(game.Alice).QueueTargets([adept]);
+
+        Assert.True(await game.CastAsync(game.Alice, opt));
+        await game.ResolveAsync();
+
+        Assert.Equal(3, adept.GetEffectivePower());
+        Assert.Equal(4, adept.GetEffectiveToughness());
+        Assert.Equal(4, bria.GetEffectivePower());
+        Assert.Equal(3, opponent.GetEffectivePower());
+        Assert.False(BlockLegality.CanBlock(opponent, adept, out _));
+    }
+
+    // CR 702.25a–b. Both Slivers give the opposing attacker flanking. A blocker with flanking is exempt.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task SidewinderSliversGrantBothFlankingInstancesAcrossTheTable(int seats, bool flankingBlocker)
+    {
+        using var game = GrantTable(seats, "Sidewinder Sliver");
+        game.Place(game.Bob, "Sidewinder Sliver");
+        game.Place(game.Bob, "Sidewinder Sliver");
+        var attacker = (Creature)game.Place(game.Alice, "Metallic Sliver");
+        var blocker = (Creature)game.Place(game.Bob, flankingBlocker ? "Knight of the Holy Nimbus" : "Grizzly Bears");
+        await KeywordLines.Fight(game, game.Alice, game.Bob, [attacker], (blocker, attacker));
+        Assert.Equal(flankingBlocker ? ZoneType.Graveyard : ZoneType.Battlefield, attacker.Zone);
+        Assert.Equal(flankingBlocker ? ZoneType.Battlefield : ZoneType.Graveyard, blocker.Zone);
+        Assert.Equal(20, game.Bob.LifeTotal);
+    }
+
+    // CR 702.21a, 113.7a. Re-equipping transfers the grant. A pending ward is independent of its source.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task LavaspurBootsTransferTheirBonusAndWardAndAnExistingWardStillResolves(int seats)
+    {
+        using var game = GrantTable(seats, "Lavaspur Boots");
+        game.SetTurn(game.Bob);
+        var first = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        var second = (Creature)game.Place(game.Bob, "Siege Mastodon");
+        var boots = (Permanent)game.Place(game.Bob, "Lavaspur Boots");
+        var equip = Assert.Single(boots.Abilities.OfType<EquipActivatedAbility>());
+        game.AddMana(game.Bob, "2");
+        Assert.True(await game.ActivateAsync(game.Bob, equip, first));
+        await game.ResolveAsync();
+        Assert.Equal(3, first.GetEffectivePower());
+        Assert.Equal(2, first.GetEffectiveToughness());
+        Assert.True(CombatAbilities.HasHaste(first));
+
+        Assert.True(await game.ActivateAsync(game.Bob, equip, second));
+        await game.ResolveAsync();
+        Assert.Equal(2, first.GetEffectivePower());
+        Assert.False(CombatAbilities.HasHaste(first));
+        Assert.DoesNotContain(first.EffectiveAbilities.OfType<KeywordAbility>(), ability => ability.Keyword == "Ward");
+        Assert.Equal(4, second.GetEffectivePower());
+        Assert.True(CombatAbilities.HasHaste(second));
+
+        var shock = game.Place(game.Alice, "Shock", ZoneType.Hand);
+        game.AddMana(game.Alice, "R");
+        var counters = game.Record<SpellCounteredEvent>();
+        Assert.True(await game.CastAsync(game.Alice, shock, second));
+        using var scope = game.Game.EnterScope();
+        game.Leave(boots, ZoneType.Graveyard);
+        await game.ResolveAsync();
+        Assert.Single(counters);
+        Assert.Equal(0, second.Damage);
+        Assert.Equal(3, second.GetEffectivePower());
+        Assert.False(CombatAbilities.HasHaste(second));
+    }
+
+    // CR 702.16h. Each color excludes sources of that color, including multicolored sources.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void EtchedChampionHasFiveProtectionsOnlyWhileMetalcraftHolds(int seats)
+    {
+        using var game = GrantTable(seats, "Etched Champion");
+        var champion = (Creature)game.Place(game.Alice, "Etched Champion");
+        var sword = game.Place(game.Alice, "Bonesplitter");
+        var colorless = (Permanent)game.Place(game.Bob, "Alloy Myr");
+        var green = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var multicolored = game.Place(game.Bob, "Terminate", ZoneType.Hand);
+        Assert.True(BlockLegality.CanBlock(green, champion, out _));
+
+        var third = game.Place(game.Alice, "Bonesplitter");
+        Assert.Equal(5, Protection.IndividualQualities(champion).Count());
+        Assert.True(BlockLegality.CanBlock(colorless, champion, out _));
+        Assert.False(BlockLegality.CanBlock(green, champion, out _));
+        Assert.False(Targetability.CanTarget(champion, game.Bob, multicolored));
+        using var scope = game.Game.EnterScope();
+        game.Leave(third, ZoneType.Graveyard);
+        Assert.Equal(ZoneType.Battlefield, sword.Zone);
+        Assert.True(Targetability.CanTarget(champion, game.Bob, multicolored));
+    }
+
+    // Dominaria United release notes (2022-08-26): the enchanted creature's controller draws, even after control changes.
+    // CR 113.2c, 603.3a, 611.3a. The bonus and ward apply only to a legendary host.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task CombatResearchGrantsTheDrawToItsHostAndWardsOnlyALegend(int seats, bool legendary)
+    {
+        using var game = GrantTable(seats, "Combat Research");
+        var host = (Creature)game.Place(game.Alice, legendary ? "Isamaru, Hound of Konda" : "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Alice, "Combat Research", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "U");
+        Assert.True(await game.CastAsync(game.Alice, aura, host), string.Join(", ", game.Script(game.Alice).ActionsReversed));
+        await game.ResolveAsync();
+        Assert.Same(host, aura.AttachedTo);
+        using var scope = game.Game.EnterScope();
+        host.ChangeController(game.Bob);
+        Assert.Equal(legendary ? 3 : 2, host.GetEffectivePower());
+        Assert.Equal(legendary ? 3 : 2, host.GetEffectiveToughness());
+
+        var shock = game.Place(game.Alice, "Shock", ZoneType.Hand);
+        game.AddMana(game.Alice, "R");
+        var counters = game.Record<SpellCounteredEvent>();
+        Assert.True(await game.CastAsync(game.Alice, shock, host));
+        await game.ResolveAsync();
+        Assert.Equal(legendary ? 1 : 0, counters.Count);
+        if (!legendary) Assert.Equal(ZoneType.Graveyard, host.Zone);
+        else
+        {
+            var alice = game.Alice.Zones.Hand.Count;
+            var bob = game.Bob.Zones.Hand.Count;
+            host.ClearSummoningSickness();
+            game.Script(game.Bob).QueueAttackers(new CombatPlan([new(host, game.Alice)]));
+            await game.RunTurnAsync(game.Bob);
+            Assert.Equal(alice, game.Alice.Zones.Hand.Count);
+            Assert.Equal(bob + 2, game.Bob.Zones.Hand.Count);
+        }
+    }
+
+    [Fact]
+    public async Task OneHundredCreaturesUnderOneWardGiver()
+    {
+        var ordinary = await TableRound(withWard: false);
+        var warded = await TableRound(withWard: true);
+        output.WriteLine($"100 creatures without/with ward, priority {ordinary.Priority:N0}/{warded.Priority:N0} bytes, turn with attack {ordinary.Attack:N0}/{warded.Attack:N0} bytes.");
+
+        static async Task<(long Priority, long Attack)> TableRound(bool withWard)
+        {
+            using var game = GrantTable(4, "Giant Ankheg");
+            var creatures = Enumerable.Range(0, 100).Select(_ => (Creature)game.Place(game.Alice, "Grizzly Bears")).ToArray();
+            if (withWard) game.Place(game.Alice, "Giant Ankheg");
+            game.SetTurn(game.Alice);
+            var priority = await AllocationMeasurement.ObserveProcessBytesAsync(game.ResolveAsync);
+            Assert.Equal(withWard ? 100 : 0, creatures.Count(creature =>
+                creature.Abilities.OfType<TriggeredAbility>().Any(ability => ability.KeywordName == "Ward")));
+
+            game.Script(game.Alice).QueueAttackers(new CombatPlan([new(creatures[0], game.Bob)]));
+            var attack = await AllocationMeasurement.ObserveProcessBytesAsync(() => game.RunTurnAsync(game.Alice));
+            Assert.Equal(18, game.Bob.LifeTotal);
+            return (priority, attack);
+        }
+    }
+
     private static TestGame GrantTable(int seats, string name)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var definition = DefinitionGenerator.Generate(row);
+        var definition = DefinitionGenerator.GenerateReplacing(row);
         Assert.True(definition.Card is not null, string.Join(Environment.NewLine, definition.Refusals));
         var seat = new TestSeat(Deck: ScenarioKit.Library);
         return new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null,

@@ -24,8 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Why a hand-rolled C# factory (not the JSON CardDefinition path)
 ///
-/// Same reason as the rest of the equipment cycle (<see cref="LavaspurBootsFactory"/>,
-/// <c>Colossus Hammer</c>): the data-driven
+/// The data-driven
 /// <see cref="Majik.Core.CardData.Definitions.CardDefinitionFactory"/> has no
 /// cloak / attach / dynamic attached-boost / return-to-hand shapes, so a JSON
 /// def alone produces only a vanilla Equipment shell.
@@ -42,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   no-op and nothing to attach to (CR 702.168).
 /// - <b>Static "equipped creature gets +1/+0"</b> — <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/>
 ///   at Layer 7c, reading <see cref="Permanent.AttachedTo"/> dynamically
-///   (re-equipping transfers the boost). Same as <see cref="LavaspurBootsFactory"/>.
+///   (re-equipping transfers the boost).
 /// - <b>Static "equipped creature can't be blocked"</b> (CR 509.1b) — a
 ///   predicate-mode <c>RuleEffects.Cant</c>
 ///   (<see cref="CombatRestriction.CannotBeBlocked"/>) whose predicate matches

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cybermen Squadron	hash	48c15fdf6b16b4ce	
+Cybermen Squadron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Cyberman 5/5
+Cybermen Squadron	1	family:static-bonus(group-clause Nonlegendary artifact creatures you control have myriad.)	Nonlegendary artifact creatures you control have myriad.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sokka, Tenacious Tactician	hash	8c9591960892fd49	
+Sokka, Tenacious Tactician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R}{W} Legendary Creature — Human Warrior Ally 3/3
+Sokka, Tenacious Tactician	1	family:prowess(menace;prowess)	Menace, prowess
+Sokka, Tenacious Tactician	2	family:static-bonus(of other_Allies_you_control menace|prowess)	Other Allies you control have menace and prowess.
+Sokka, Tenacious Tactician	3	family:triggered(watched-event;Whenever you cast a noncreature spell^ create a 1/1 white Ally creature token.)	Whenever you cast a noncreature spell, create a 1/1 white Ally creature token.

@@ -116,6 +116,24 @@ public sealed class BotWardPriceTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task TheBotBuildsItsBoardBeforeCastingAnEmptyMyriadGrant(bool client)
+    {
+        using var game = Table(swamps: 0, seats: 4);
+        Lands(game, "Plains", 8);
+        var loyalty = game.Place(game.Alice, "Legion Loyalty", ZoneType.Hand);
+        game.Place(game.Alice, "Silvercoat Lion", ZoneType.Hand);
+
+        (await Casts(game, client, loyalty)).Should().BeFalse();
+        game.Place(game.Alice, "Grizzly Bears");
+        if (client)
+            (await Casts(game, client, loyalty)).Should().BeTrue();
+        else
+            StandingGrantPolicy.Holds(game.Context(game.Alice), loyalty).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task TheBotHoldsRemovalUntilItCanDiscardAndPaysWithItsSpareLand(bool client)
     {
         using var game = Table(swamps: 3, seats: 4);
