@@ -31,6 +31,7 @@ internal sealed partial class TopBattlefieldObserver
     private readonly bool _all;
     private readonly bool _optional;
     private readonly int _max;
+    private readonly bool _asksForOne;
     private readonly int? _total;
     private readonly bool _before;
     private readonly bool _after;
@@ -126,6 +127,8 @@ internal sealed partial class TopBattlefieldObserver
         _optional = !_all && (pick.Groups["may"].Success || pick.Groups["any"].Success || pick.Groups["cap"].Success);
         _max = _all || pick.Groups["any"].Success ? _eligible.Length
             : pick.Groups["cap"].Success ? Number(pick.Groups["cap"].Value[6..], x) : 1;
+        // "Any number" of several cards is a pick of several, however few of them qualify.
+        _asksForOne = (pick.Groups["any"].Success ? _prefix.Length : _max) == 1;
         _total = pick.Groups["measure"].Value == "total mana value" ? Number(pick.Groups["bound"].Value, x) : null;
         var total = _total ?? int.MaxValue;
         var candidates = _eligible.Where(card => !_with || card != _toHand).ToArray();
@@ -192,11 +195,11 @@ internal sealed partial class TopBattlefieldObserver
             if (_words.Contains("reveal ", StringComparison.OrdinalIgnoreCase)) script.QueueFromRevealed((_, options) => pick(options));
             else script.QueueLibraryPick(pick);
         }
-        if (_max == 1 && AsksForEntry) One(options => options.FirstOrDefault(_entries.Contains));
-        if (_before || _with || _after && _entries.Length == 0)
-        {
-            One(options => options.FirstOrDefault(card => card == _toHand));
-        }
+        void Hand() => One(options => options.FirstOrDefault(card => card == _toHand));
+        // The instructions ask in printed order (CR 608.2c): "Then" puts the hand card before the entry.
+        if (_before) Hand();
+        if (AsksForEntry && _asksForOne) One(options => options.FirstOrDefault(_entries.Contains));
+        if (_with || _after && _entries.Length == 0) Hand();
         var prior = script.OtherDeclarativeChoice;
         script.OtherDeclarativeChoice = request =>
         {
