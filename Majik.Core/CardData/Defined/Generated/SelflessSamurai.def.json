@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "SelflessSamurai", "name": "Selfless Samurai",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Fox", "Samurai"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksAlone", "subject": {"what": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Samurai"},
+          {"$type": "HasCardSubtype", "subtype": "Warrior"}
+        ]}}},
+        "effect": {"$type": "GrantKeywords", "who": "TriggeringPermanent",
+          "keywords": [{"name": "Lifelink"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "another target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

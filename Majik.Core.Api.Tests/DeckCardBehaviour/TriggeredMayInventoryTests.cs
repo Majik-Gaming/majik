@@ -158,7 +158,7 @@ public sealed class TriggeredMayInventoryTests
     private enum Drive
     {
         Cast, Dies, OtherDies, Battlefield, CastTargetingSource, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
-        OpponentCastTargetingYou, OpponentAttacks,
+        OpponentCastTargetingYou, OpponentAttacks, LoneAttacker,
         EquipmentEnters, EnchantmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, SacrificeFood,
         Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, RaidEntry, Unmeasured,
@@ -202,6 +202,8 @@ public sealed class TriggeredMayInventoryTests
     private static Drive DriveFor(string line)
     {
         var comma = line.IndexOf(", ", StringComparison.Ordinal);
+        if (line.StartsWith("Whenever a creature you control attacks alone, you may tap target creature", StringComparison.Ordinal))
+            return Drive.LoneAttacker;
         if (ActionCompletionSpell(line) is not null) return Drive.ActionCompleted;
         if (line.StartsWith("Raid — When this creature enters, if you attacked this turn, ", StringComparison.Ordinal))
             return Drive.RaidEntry;
@@ -502,6 +504,9 @@ public sealed class TriggeredMayInventoryTests
                 steps.Add(() => LiveTable.Cast(H("Memnite")));
                 steps.Add(() => LiveTable.Cast(H("Mind Stone")));
                 if (card is Creature) t.Attack.Add(card.InstanceId);
+                t.Attack.Add(bears.InstanceId);
+                break;
+            case Drive.LoneAttacker:
                 t.Attack.Add(bears.InstanceId);
                 break;
             case Drive.OpponentAttacks:

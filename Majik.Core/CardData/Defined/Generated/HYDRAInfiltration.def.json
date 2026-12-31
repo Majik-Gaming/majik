@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "HYDRAInfiltration", "name": "HYDRA Infiltration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2},
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksAlone", "subject": {"what": {"$type": "HasCardType", "type": "Creature"}}},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "Target", "amount": 1}},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]},
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

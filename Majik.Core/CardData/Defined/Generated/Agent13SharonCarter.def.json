@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Agent13SharonCarter", "name": "Agent 13, Sharon Carter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Spy", "Hero"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksAlone", "subject": {"what": {"$type": "HasCardType", "type": "Creature"}}},
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true}
+    }]
+  }]}
+}

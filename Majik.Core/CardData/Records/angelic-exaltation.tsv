@@ -1,0 +1,4 @@
+card	line	proved by	text
+Angelic Exaltation	hash	a3f15e1b9a4ae590	
+Angelic Exaltation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Angelic Exaltation	1	family:triggered(watched-event;Whenever a creature you control attacks alone^ it gets +X/+X until end of turn^ where X is the number of creatures you control.)	Whenever a creature you control attacks alone, it gets +X/+X until end of turn, where X is the number of creatures you control.

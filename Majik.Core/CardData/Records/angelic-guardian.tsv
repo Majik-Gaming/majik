@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angelic Guardian	hash	26b1ca85317d38a6	
+Angelic Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel 5/5
+Angelic Guardian	1	family:combat-keyword(flying)	Flying
+Angelic Guardian	2	family:triggered(watched-event;Whenever one or more creatures you control attack^ they gain indestructible until end of turn.)	Whenever one or more creatures you control attack, they gain indestructible until end of turn.

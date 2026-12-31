@@ -57,6 +57,20 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             Assert.True(await runner.Kills(reading, mutation), mutation.Parameters);
     }
 
+    public static TheoryData<LineReading> DeclaredAttackReadings()
+    {
+        var data = new TheoryData<LineReading>();
+        foreach (var reading in Readings())
+            if (DeclaredAttackReadingGame.Plays(TriggeredLineFamily.Frame(reading)))
+                data.Add(reading);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(DeclaredAttackReadings))]
+    public Task DeclaredAttackReadingsDistinguishTheirPrintedWords(LineReading reading) =>
+        EveryReadingTriggersOnTheDeathsItsWordsName(reading);
+
     [Fact]
     public Task CaughtInTheBrightsReadsItsVehicleAttack() =>
         EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
@@ -331,6 +345,18 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         bool sourceLeaves = false)
     {
         var watchedLine = TriggeredLineProof.Line(printed);
+        if (TriggeredLineFamily.Frame(printed) is { } declared && DeclaredAttackReadingGame.Plays(declared))
+        {
+            var fixture = watchedLine.StartsWith("Whenever equipped creature", StringComparison.Ordinal)
+                ? CardDefinition.Artifact("Fixture Source", "").WithSubtype(CardSubtype.Equipment)
+                : watchedLine.StartsWith("Whenever enchanted player", StringComparison.Ordinal)
+                    ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
+                        .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(EnchantCreatureFamily.Host.Player))
+                    : CardDefinition.Creature("Fixture Source", "", 2, 8);
+            if (frame is not null) fixture.WithAbility(frame);
+            var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
+            return DeclaredAttackReadingGame.Play(game, declared, watchedLine, source, sourceLeaves, doubled);
+        }
         if (WatchedAttachmentPrintedGame.Knows(watchedLine))
             return WatchedAttachmentPrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves, doubled);
         if (WantedWatchedAttack(printed, watchedLine))
@@ -842,6 +868,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     continue;
                 }
                 var line = TriggeredLineProof.Line(lines[i].Reading);
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { } declared && DeclaredAttackReadingGame.Plays(declared))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    game.Services.Triggers.AddAbilitySuppression(card, ability => ability is TriggeredAbility
+                        { Source: ICard { Name: var name }, KeywordName: "Exalted" } && name == card);
+                    await DeclaredAttackReadingGame.Play(game, declared, line, at.Put(card));
+                    continue;
+                }
                 if (WatchedAttachmentPrintedGame.Knows(line))
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],

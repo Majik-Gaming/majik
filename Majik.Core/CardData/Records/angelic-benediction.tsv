@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angelic Benediction	hash	fb8fb80e784d0093	
+Angelic Benediction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Angelic Benediction	1	family:exalted(1)	Exalted
+Angelic Benediction	2	family:triggered(watched-event;Whenever a creature you control attacks alone^ you may tap target creature.)	Whenever a creature you control attacks alone, you may tap target creature.

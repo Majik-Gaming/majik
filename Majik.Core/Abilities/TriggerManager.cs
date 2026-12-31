@@ -41,8 +41,10 @@ public class TriggerManager
     private readonly HashSet<ITriggeredAbility> _abilities = new();
     private List<TriggeredAbility>? _combatForecastTriggers;
     private int _watchedCombatCount;
+    private int _declarationForecastCount;
 
     internal bool HasWatchedCombatForecast => _watchedCombatCount != 0;
+    internal bool HasDeclarationForecast => _declarationForecastCount != 0;
 
     // The bot reads only battlefield registrations. Copies, grants, and zone changes use
     // the normal registration lifecycle (CR 603.2, 603.6, 707.2).
@@ -449,7 +451,11 @@ public class TriggerManager
         if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
         {
             (_combatForecastTriggers ??= []).Add(trigger);
-            if (trigger.Definition?.When.CombatForecast is not null) _watchedCombatCount++;
+            if (trigger.Definition?.When.CombatForecast is { } rule)
+            {
+                _watchedCombatCount++;
+                if (rule.ValuesDeclaration) _declarationForecastCount++;
+            }
         }
         if (ability is TriggeredAbility state && state.Condition is StateChangeTriggerCondition)
         {
@@ -468,6 +474,7 @@ public class TriggerManager
         }
         if (ability.Condition.EventType == typeof(DamageDealtBySourceEvent)) _onDamageDealt++;
         if (ability.Condition.EventType == typeof(LandPlayedEvent)) _onLandPlayed++;
+        if (ability.Condition.EventType == typeof(AttackedTargetEvent)) _onAttackedTarget++;
     }
 
     /// <summary>Remove from the registered set, marking the snapshot dirty if membership changed.</summary>
@@ -477,7 +484,11 @@ public class TriggerManager
         {
             _abilitiesDirty = true;
             if (ability is TriggeredAbility trigger && _combatForecastTriggers?.Remove(trigger) == true
-                && trigger.Definition?.When.CombatForecast is not null) _watchedCombatCount--;
+                && trigger.Definition?.When.CombatForecast is { } rule)
+            {
+                _watchedCombatCount--;
+                if (rule.ValuesDeclaration) _declarationForecastCount--;
+            }
             if (ability is TriggeredAbility state && _stateTriggers?.Remove(state) == true)
                 _stateTriggerSnapshot = null;
             if (_lookBack.Remove(ability)) _lookBackSnapshot = null;
@@ -491,6 +502,7 @@ public class TriggerManager
             }
             if (ability.Condition.EventType == typeof(DamageDealtBySourceEvent)) _onDamageDealt--;
             if (ability.Condition.EventType == typeof(LandPlayedEvent)) _onLandPlayed--;
+            if (ability.Condition.EventType == typeof(AttackedTargetEvent)) _onAttackedTarget--;
             return true;
         }
         return false;
@@ -1792,6 +1804,7 @@ public class TriggerManager
         _stateTriggerSnapshot = null;
         _combatForecastTriggers?.Clear();
         _watchedCombatCount = 0;
+        _declarationForecastCount = 0;
         _lookBack.Clear();
         _lookBackSnapshot = null;
         _onAnotherTriggering = 0;
@@ -1800,6 +1813,7 @@ public class TriggerManager
         _onDamageDealt = 0;
         _onCountedDamageReceived = 0;
         _onLandPlayed = 0;
+        _onAttackedTarget = 0;
         _detachedTurn = 0;
         foreach (var dropped in _pending.OfType<TriggeredAbility>()) dropped.ForgetQueuedFirings();
         _pending.Clear();
@@ -1855,6 +1869,17 @@ public class TriggerManager
     private HashSet<SimultaneousMoves>? _batches;
 
     private int _onLandPlayed;
+    private int _onAttackedTarget;
+
+    internal bool WatchesAttackedTargets => _onAttackedTarget != 0;
+
+    internal void MatchAttackedTargets(AttackersDeclaredEvent declaration,
+        IReadOnlyList<AttackerDeclaration> attackers)
+    {
+        if (!WatchesAttackedTargets) return;
+        foreach (var group in AttackedTargetEvent.Of(declaration, attackers))
+            EvaluateTriggers(group);
+    }
 
     internal void ReportLandPlayed(Player player, ICard land)
     {

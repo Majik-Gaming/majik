@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TemperedInSolitude", "name": "Tempered in Solitude",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksAlone", "subject": {"what": {"$type": "HasCardType", "type": "Creature"}}},
+      "effect": {"$type": "ExileTopForPlay", "count": 1}
+    }]
+  }]}
+}

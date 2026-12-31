@@ -61,6 +61,8 @@ public abstract partial record EffectDef
     /// (CR 608.2h). <paramref name="NamesYou"/> is the printed subject: "you draw a card".</summary>
     public sealed record Draw(QuantityDef Count, bool NamesYou = false) : EffectDef
     {
+        internal override int RepeatedAttackRewardValue => Count is QuantityDef.Fixed count ? 2 * count.Value : 1;
+
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
         internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>

@@ -660,13 +660,16 @@ public sealed class CombatState
             if (AttackTarget.From(declaration.DefendingPlayerOrPlaneswalker) is { } target)
                 combat.AddAttack(declaration.Attacker, target, declared: true, preview: true);
         var power = plan.Attackers.Sum(declaration => (long)declaration.Attacker.GetEffectivePower());
-        return [.. plan.Attackers.Select(declaration => new CreatureAttacksEvent(declaration.Attacker,
+        var declared = new AttackersDeclaredEvent(combat, game.HasGoadedAttacker(combat, plan.Attackers), plan.Attackers);
+        var individuals = plan.Attackers.Select(declaration => new CreatureAttacksEvent(declaration.Attacker,
                 declaration.DefendingPlayerOrPlaneswalker)
                 {
                     FirstDeclarationOfTurn = combat.FirstDeclarationOfTurn(declaration.Attacker.Ref),
+                    DeclaredCount = plan.Attackers.Count,
                     DeclaredPowerTotal = power,
-                }),
-            new AttackersDeclaredEvent(combat, game.HasGoadedAttacker(combat, plan.Attackers))];
+                });
+        if (!game.Services.Triggers.WatchesAttackedTargets) return [.. individuals, declared];
+        return [.. individuals, declared, .. AttackedTargetEvent.Of(declared, plan.Attackers)];
     }
 
     /// <summary>CR 508.4 — <paramref name="creature"/>, just put onto the

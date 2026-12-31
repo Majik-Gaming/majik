@@ -234,6 +234,8 @@ Cunning Lethemancer	1	each player	ThreeSeatPlayerDiscardTests.UpkeepDiscardsFrom
 Curiosity	2	an opponent	ThreeSeatAnOpponentTests.Curiosity_DrawsWhenTheCreatureDamagesTheThirdSeat	Whenever enchanted creature deals damage to an opponent, you may draw a card.
 Curse of Disturbance	2	each opponent	AttackedPlayerRewardThreeSeatTests.AnAttackingThirdSeatGetsItsOwnToken	Whenever enchanted player is attacked, create a 2/2 black Zombie creature token. Each opponent attacking that player does the same.
 Curse of Opulence	2	each opponent	AttackedPlayerRewardThreeSeatTests.AnAttackingThirdSeatGetsItsOwnToken	Whenever enchanted player is attacked, create a Gold token. Each opponent attacking that player does the same.
+Curse of Verbosity	2	each opponent	DeclaredAttacksThreeSeatTests.CurseRewardsTheThirdSeatAndTheAuraController	Whenever enchanted player is attacked, you draw a card. Each opponent attacking that player does the same.
+Curse of Vitality	2	each opponent	DeclaredAttacksThreeSeatTests.CurseRewardsTheThirdSeatAndTheAuraController	Whenever enchanted player is attacked, you gain 2 life. Each opponent attacking that player does the same.
 Curzon Dax, Bound by Blood	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another Klingon or Warrior you control dies, Curzon Dax deals 1 damage to each opponent.
 Cyclops Electromancer	1	an opponent	ThreeSeatCountedDamageTests.EnteringCanDamageTheThirdSeatsCreature	When this creature enters, it deals X damage to target creature an opponent controls, where X is the number of instant and sorcery cards in your graveyard.
 D'Avenant Trapper	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever you cast a historic spell, tap target creature an opponent controls.
@@ -329,6 +331,7 @@ Eternal Thirst	2	an opponent	AttachedGrantedDeathTriggerTests.TheThirdSeatsCreat
 Ethereal Whiskergill	2	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Ethersworn Canonist	1	each player	ThreeSeatEachPlayerTests.EachPlayer_CastsOnlyOneSpellATurn	Each player who has cast a nonartifact spell this turn can't cast additional nonartifact spells.
 Etherwrought Page	1	each opponent	ModalTriggerThreeSeatTests.TheUpkeepModeTakesOneLifeFromBothOpponents	At the beginning of your upkeep, choose one — • You gain 2 life. • Surveil 1. • Each opponent loses 1 life.
+Everett K. Ross, Hapless Attaché	2	an opponent	DeclaredAttacksThreeSeatTests.EverettSeesTheThirdSeatAttackWithTwoCreatures	Whenever an opponent attacks you with two or more creatures, draw a card.
 Evincar's Justice	2	each player	PaidSpellsThreeSeatTests.ThePaidSpellDamagesAllThreePlayers	Evincar's Justice deals 2 damage to each creature and each player.
 Exclusion Mage	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, return target creature an opponent controls to its owner's hand.
 Exhaustion	1	target opponent	ThreeSeatTargetOpponentTests.Exhaustion_HoldsOnlyTheChosenOpponent	Creatures and lands target opponent controls don't untap during their next untap step.
@@ -476,6 +479,8 @@ Gutterbones	2	an opponent	ThreeSeatAnOpponentTests.Gutterbones_ReturnsOnceTheThi
 Guttersnipe	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast an instant or sorcery spell, this creature deals 2 damage to each opponent.
 Guul Draz Specter	2	an opponent	StaticPlayerFactsThreeSeatTests.TheThirdSeatsEmptyHandCanGiveTheBonus	This creature gets +3/+3 as long as an opponent has no cards in hand.
 Guul Draz Vampire	1	an opponent	StaticPlayerFactsThreeSeatTests.TheThirdSeatsLifeCanGiveTheBonus	As long as an opponent has 10 or less life, this creature gets +2/+1 and has intimidate.
+HYDRA Infiltration	1	target opponent	DeclaredAttacksThreeSeatTests.HydraCanTargetTheThirdSeatOnEntryAndOnAttack	When this enchantment enters, target opponent discards two cards.
+HYDRA Infiltration	2	target opponent	DeclaredAttacksThreeSeatTests.HydraCanTargetTheThirdSeatOnEntryAndOnAttack	Whenever a creature you control attacks alone, target opponent loses 1 life and you gain 1 life.
 Haazda Snare Squad	1	an opponent	ThreeSeatMayPayTests.HaazdaSnareSquad_CanTapTheThirdSeatsCreature	Whenever this creature attacks, you may pay {W}. If you do, tap target creature an opponent controls.
 Hagra Mauling // Hagra Broodpit	1	an opponent	ThreeSeatAnOpponentTests.HagraMauling_CostsLessWhenTheThirdSeatAloneHasNoBasicLand	This spell costs {1} less to cast if an opponent controls no basic lands.
 Hammerfist Giant	1	each player	ThreeSeatFixedGroupDamageTests.TheActivationHitsAllThreeSeatsAndOnlyItsNamedCreatures	{T}: This creature deals 4 damage to each creature without flying and each player.
@@ -745,6 +750,7 @@ Northern Air Temple	2	each opponent	WhereXThreeSeatTests.AnotherShrineEntering_D
 Noxious Field	2	each player	ThreeSeatFixedGroupDamageTests.NoxiousFieldLetsTheEnchantedLandDamageEverySeatAndCreature	Enchanted land has "{T}: This land deals 1 damage to each creature and each player."
 Noxious Toad	1	each opponent	ThreeSeatPlayerDiscardTests.DyingDiscardsFromTheNamedSeats	When this creature dies, each opponent discards a card.
 Oakhame Adversary	1	an opponent	OwnSpellCostThreeSeatTests.EitherOpponentCanChangeThePrice	This spell costs {2} less to cast if an opponent controls a green permanent.
+Oath of Kaya	2	an opponent	DeclaredAttacksThreeSeatTests.OathHurtsTheThirdSeatForAttackingThePlaneswalker	Whenever an opponent attacks a planeswalker you control with one or more creatures, Oath of Kaya deals 2 damage to that player and you gain 2 life.
 Oblivion Sower	1	target opponent	ThreeSeatTargetOpponentTests.OblivionSower_TheTargetedOpponentExilesTheirTopFour_AndYouTakeTheirLands	When you cast this spell, target opponent exiles the top four cards of their library, then you may put any number of land cards that player owns from exile onto the battlefield under your control.
 Obstinate Baloth	2	an opponent	-	If a spell or ability an opponent controls causes you to discard this card, put it onto the battlefield instead of putting it into your graveyard.
 Obyra, Dreaming Duelist	3	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another Faerie you control enters, each opponent loses 1 life.
@@ -822,6 +828,7 @@ Razor Pendulum	1	each player	ConditionalStepThreeSeatTests.OnlyTheStepPlayersLif
 Razorkin Needlehead	2	an opponent	ThreeSeatAnOpponentTests.WheneverAnOpponentDraws_ThatOpponentIsHurt	Whenever an opponent draws a card, this creature deals 1 damage to them.
 Razortip Whip	1	target opponent	ThreeSeatTargetedDamageActivationTests.OnlyTheTargetedOpponentIsDealtDamage	{1}, {T}: This artifact deals 1 damage to target opponent or planeswalker.
 Reality Smasher	2	an opponent	ThreeSeatAnOpponentTests.RealitySmasher_CountersTheSpellOfEitherOpponent	Whenever this creature becomes the target of a spell an opponent controls, counter that spell unless its controller discards a card.
+Reaper's Talisman	2	defending player	DeclaredAttacksThreeSeatTests.TalismanDrainsTheThirdSeatWhenItsPlaneswalkerIsAttacked	Whenever equipped creature attacks alone, defending player loses 2 life and you gain 2 life.
 Reckless Fireweaver	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever an artifact you control enters, this creature deals 1 damage to each opponent.
 Recross the Paths	1	an opponent	ThreeSeatOpponentTests.RecrossThePaths_YouChooseTheOpponentToClashWith	Reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and the rest on the bottom of your library in any order. Clash with an opponent. If you win, return Recross the Paths to its owner's hand.
 Red Cliffs Armada	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.

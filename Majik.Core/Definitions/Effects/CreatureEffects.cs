@@ -49,6 +49,8 @@ public abstract partial record EffectDef
 
         internal override bool CanRepeatForAttackers => CreatureTokenEffectFamily.IsFixedSingle(this);
 
+        internal override int RepeatedAttackRewardValue => 2;
+
         internal override TokenCreationPart? CreationPart(Func<QuantityDef, int> evaluate)
         {
             if (Attachment is not null) return null;

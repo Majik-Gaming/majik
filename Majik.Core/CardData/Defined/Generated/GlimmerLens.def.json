@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "GlimmerLens", "name": "Glimmer Lens",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "For Mirrodin!"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DeclaredGroup", "form": "EquippedCreatureAndOthers"},
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "EquipDef", "cost": "{1}{W}"}
+    ]
+  }]}
+}

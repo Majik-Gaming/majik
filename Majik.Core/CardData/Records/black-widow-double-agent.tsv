@@ -1,0 +1,5 @@
+card	line	proved by	text
+Black Widow, Double Agent	hash	d096ba0e02fdb61b	
+Black Widow, Double Agent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Legendary Creature — Human Hero Villain 3/2
+Black Widow, Double Agent	1	family:combat-keyword(deathtouch)	Deathtouch
+Black Widow, Double Agent	2	family:triggered(watched-event;Whenever a creature you control attacks alone^ it gains first strike and menace until end of turn.)	Whenever a creature you control attacks alone, it gains first strike and menace until end of turn.
