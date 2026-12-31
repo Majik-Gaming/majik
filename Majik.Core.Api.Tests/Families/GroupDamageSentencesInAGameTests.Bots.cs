@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -132,5 +133,29 @@ public sealed partial class GroupDamageSentencesInAGameTests
         await game.ResolveAsync().WaitAsync(HangGuard.Bound);
 
         Assert.All(creatures, creature => Assert.Equal(theirs ? ZoneType.Graveyard : ZoneType.Battlefield, creature.Zone));
+    }
+
+    // CR 508.5, 603.3: the sweep takes the creatures of the player attacked, so that is the player to attack.
+    [Theory]
+    [InlineData(false, "Swathcutter Giant")]
+    [InlineData(true, "Swathcutter Giant")]
+    [InlineData(false, "Scalding Salamander")]
+    [InlineData(true, "Scalding Salamander")]
+    public async Task ABotAttacksThePlayerItsAttackSweepTakesTheMostFrom(bool client, string name)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var attacker = (Permanent)Generated(game, name, game.Alice, ZoneType.Battlefield);
+        attacker.HasSummoningSickness = false;
+        for (var i = 0; i < 2; i++) game.Place(game.Carol, "Llanowar Elves");
+        // Bob is the bigger threat, and cannot block: without the sweep he is the one to attack.
+        ((Permanent)game.Place(game.Bob, "Shivan Dragon")).Tap();
+        Seat(game, client);
+        game.SetTurn(game.Alice, StepStateType.DeclareAttackers);
+        var bot = client ? (IPlayerAgent)new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 173))
+            : new HeuristicBotAgent();
+
+        var plan = await bot.DeclareAttackersAsync(game.Context(game.Alice), [attacker]);
+
+        Assert.Same(game.Carol, Assert.Single(plan.Attackers).DefendingPlayerOrPlaneswalker);
     }
 }

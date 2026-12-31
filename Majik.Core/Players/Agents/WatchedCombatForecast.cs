@@ -15,7 +15,7 @@ internal sealed class WatchedCombatForecast(
         if (actor.Game?.Services.Triggers is not { HasWatchedCombatForecast: true } manager) return null;
         List<(TriggeredAbility, CombatForecastRule)>? entries = null;
         foreach (var trigger in manager.CombatForecastTriggers)
-            if (trigger.Definition is { If: null, When.CombatForecast: { } rule, Targets.Count: 0 }
+            if (trigger.Definition is { If: null, CombatForecast: { } rule, Targets.Count: 0 }
                 && trigger.Source is Permanent { IsPresentOnBattlefield: true, Controller.IsInGame: true } source
                 && trigger.IsActiveFace() && source.EffectiveAbilities.Contains(trigger))
                 (entries ??= []).Add((trigger, rule));

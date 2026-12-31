@@ -132,6 +132,33 @@ internal static class GroupDamageWorth
             destroyable: destroyable);
     }
 
+    /// <summary>A fixed damage to the creatures of the player the dealer attacks, or null (CR 508.5).</summary>
+    internal static EffectDef.DealDamage? DefendingShapeOf(EffectDef effect) => effect is EffectDef.DealDamage
+    {
+        Amount: QuantityDef.Fixed { Value: > 0 }, Dealer: null, TrampleExcessToController: false,
+        Recipient: Affected.Each { OfDefendingPlayer: true }, Players: DamagedPlayers.None,
+    } damage ? damage : null;
+
+    /// <summary>What that damage takes from <paramref name="defender"/> if <paramref name="source"/> attacks them now.</summary>
+    internal static int ForAttack(EffectDef.DealDamage damage, Player actor, Permanent source, Player defender)
+    {
+        var group = (Affected.Each)damage.Recipient!;
+        var amount = ((QuantityDef.Fixed)damage.Amount).Value;
+        var deathtouch = Combat.CombatAbilities.HasDeathtouch(source);
+        var replacements = actor.Game?.Services.Replacements;
+        var preview = replacements?.Has<DamageIntent>() == true ? replacements.PreviewDamageSequence(greatest: false) : null;
+        var value = 0;
+        foreach (var card in defender.Zones.Battlefield.CardsView)
+            if (card is Permanent permanent && !SacrificeSituation.IsDoomed(permanent)
+                && group.Includes(permanent, source.Controller!, source, defender)
+                && DamageFunnel.IntentFor(permanent, amount, source, combat: false) is { } hit
+                && (preview is not null || !Protection.IsProtectedFrom(permanent, source))
+                && (preview is null ? hit : preview(hit)) is { Amount: > 0 } dealt
+                && Fells(permanent, dealt.Amount, deathtouch))
+                value += SacrificeTradePolicy.Value(permanent);
+        return ContextOpponents.AreOpposed(actor, defender) ? value : -value;
+    }
+
     private static int For(EffectDef.DealDamage damage, GameContext game, ICard source, IEnumerable<Permanent> board,
         int price, string? repeatPrice, Func<Permanent, bool>? givesUp = null, Permanent? entrant = null,
         IReadOnlyList<object>? destroyable = null)
