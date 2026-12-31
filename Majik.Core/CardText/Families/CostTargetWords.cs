@@ -11,9 +11,7 @@ internal static class CostTargetWords
     internal static CostTargetPrice? Read(string words, CardEntity? card = null)
     {
         if (words is "this creature" or "this permanent" or "~") return new(SourceOnly: true);
-        if (words == "one or more commanders you control")
-            return new(new TargetSpec(Selector.Permanents(new ObjectFilter.IsCommander() & ObjectFilter.YouControl),
-                1, 1, TargetRules.None) { Description = words });
+        if (words == "one or more commanders you control") words = "a commander you control";
         if (words.StartsWith("a ", StringComparison.Ordinal)) words = words[2..];
         else if (words.StartsWith("an ", StringComparison.Ordinal)) words = words[3..];
         else return null;
@@ -32,13 +30,14 @@ internal static class CostTargetWords
             return $"new CostTargetPrice(Beyond: {DefinitionLiterals.Number(free)}{(target.Strive ? ", Strive: true" : "")})";
         if (target.SourceOnly) return "new CostTargetPrice(SourceOnly: true)";
         if (target.Predicate is not { } spec) return null;
-        writer.Namespaces.Add("Majik.Core.Targeting");
+        writer.Namespaces.UnionWith(["Majik.Core.CardText.Families", "Majik.Core.Cards.Types", "Majik.Core.Targeting"]);
         var source = TargetSpecSource.TryWrite(spec, writer);
-        if (source is null && spec.Filter is ZoneSelector zone && writer.Filter(zone.Filter) is { } filter)
+        if (source is null && spec.Filter is ZoneSelector { Zone: ZoneType.Graveyard } zone
+            && GraveyardTargetPhrase.PrintForLibrary(spec) == spec.Description
+            && writer.Filter(zone.Filter) is { } filter)
         {
             writer.Namespaces.Add("Majik.Core.Zones");
-            source = $"new TargetSpec(Selector.CardsIn(ZoneType.{zone.Zone}, {filter}), 1, 1, TargetRules.None)"
-                + $" {{ Description = {DefinitionLiterals.Literal(spec.Description)} }}";
+            source = $"GraveyardTargetPhrase.DescribeForLibrary(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, {filter}), 1, 1, TargetRules.None))";
         }
         return source is null ? null : $"new CostTargetPrice({source})";
     }
