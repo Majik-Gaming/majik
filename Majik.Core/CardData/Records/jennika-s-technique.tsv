@@ -1,5 +1,5 @@
 card	line	proved by	text
 Jennika's Technique	hash	8c8fc252e1526e08	
-Jennika's Technique	0	-	{2}{R} Instant
-Jennika's Technique	1	-	Sneak {R}
-Jennika's Technique	2	-	Jennika's Technique deals 2 damage to each creature.
+Jennika's Technique	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Jennika's Technique	1	family:alternative-cast-price(Sneak {R})	Sneak {R}
+Jennika's Technique	2	family:group-damage(fixed;2;each creature)	Jennika's Technique deals 2 damage to each creature.

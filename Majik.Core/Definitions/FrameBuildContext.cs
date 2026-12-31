@@ -192,7 +192,12 @@ public sealed class FrameBuildContext
             throw new NotSupportedException("A printed alternative price requires an unconditional front-face ability.");
         if (TurnCastPrice.Of(price.Keyword) is { } row)
         {
-            if (_host is null) _card.SetPrintedTurnPrice(price);
+            if (_host is null)
+            {
+                _card.SetPrintedTurnPrice(price);
+                if (row.Keyword is AlternativePriceKeyword.Prowl or AlternativePriceKeyword.Freerunning)
+                    _build?.Services.TurnState.TrackCombatPrices();
+            }
             AddMarker(new KeywordAbility(row.Kind, Card, Owner) { Parameter = price.Mana.ToBraceString() });
             return;
         }

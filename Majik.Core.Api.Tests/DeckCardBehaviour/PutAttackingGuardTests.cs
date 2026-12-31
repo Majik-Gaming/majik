@@ -19,9 +19,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// The only way into the game's combat is
 /// <see cref="Majik.Core.Combat.EntersAttacking"/>: a card that says it and is
 /// playable must be proven in a real game (<see cref="PutAttackingInAGameTests"/>;
-/// ninjutsu and myriad have their own game proofs).
-/// A card that does it only by a way to cast the engine never offers
-/// (sneak) is refused (<see cref="UnimplementedCards.CastWayKeywords"/>, #4825).
+/// Ninjutsu, myriad and sneak have their own game proofs.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -33,15 +31,15 @@ public sealed class PutAttackingGuardTests
         @"tapped and (?:is |are )?attacking" +
         @"|(?:onto the battlefield|token[^.\n]{0,40}?that(?:'s| is| are))[^.\n]*\battacking\b" +
         @"|\benters? (?:the battlefield )?(?:tapped and )?attacking" +
-        @"|\bmobilize\b|\bninjutsu\b|\bmyriad\b" +
+        @"|\bmobilize\b|\bninjutsu\b|\bmyriad\b|^Sneak \{" +
         @"|put (?:it|that card|them|those cards)[^.\n]*\battacking\b",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.Compiled);
 
     /// <summary>Ways to cast (or activate from hand) whose only job here is the
     /// attacking entry: without them the card never says it, so its factory is
     /// not held to the mechanism. Ninjutsu's entry is the keyword's own
-    /// (<see cref="Majik.Core.Keywords.Ninjutsu"/>, through EntersAttacking);
-    /// the engine never offers sneak, so those cards are refused (#4825).</summary>
+    /// (<see cref="Majik.Core.Keywords.Ninjutsu"/>, through EntersAttacking),
+    /// as is sneak's entry (CR 702.190b).</summary>
     private static readonly Regex OnlyByAWayToCast = new(
         @"^(?:commander )?(?<way>ninjutsu|sneak)\b", RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
@@ -82,8 +80,9 @@ public sealed class PutAttackingGuardTests
             .ToDictionary(c => c.Name, c => c.OracleText!, StringComparer.Ordinal);
 
     /// <summary>The playability a player meets: the card as a game builds it.</summary>
-    private static bool IsPlayable(string name)
+    private static bool IsPlayable(string name, bool requireRecord = false)
     {
+        if (requireRecord && CardImplementation.NotProved(name) is not null) return false;
         var t = LiveTable.Create(new Seat(Hand: [name]), new Seat());
         return CardImplementation.IsPlayable(t.In(t.Alice, ZoneType.Hand, name), out _);
     }
@@ -93,8 +92,9 @@ public sealed class PutAttackingGuardTests
     {
         var inventory = Inventory();
         var unaccounted = inventory
-            .Where(c => IsPlayable(c.Key)
-                && !ProvenInAGame.Contains(c.Key) && !HasProvedAttackingBatch(c.Key) && !HasProvedMyriad(c.Key))
+            .Where(c => IsPlayable(c.Key, requireRecord: OnlyByAWayToCast.Match(c.Value).Groups["way"].Value == "Sneak")
+                && !ProvenInAGame.Contains(c.Key) && !HasProvedAttackingBatch(c.Key) && !HasProvedMyriad(c.Key)
+                && !HasProvedSneak(c.Key))
             .Select(c => c.Key)
             .Order(StringComparer.Ordinal)
             .ToList();
@@ -116,6 +116,10 @@ public sealed class PutAttackingGuardTests
     private static bool HasProvedMyriad(string card) =>
         NamedCardFactory.DefinitionOf(card)?.Faces.Any(face => face.Abilities.Contains(new AbilityDef.Keyword(Myriad.Keyword))) == true
         && FamilyRegistry.Reader<TriggeredKeywordFamily>().LinesOf(card).Any(line => line.Parameters == Myriad.Keyword);
+
+    private static bool HasProvedSneak(string name) => Repo.GetByName(name) is { } card
+        && PrintedLines.Of(card).Where(line => SaysIt.IsMatch(line.RecordText)).ToArray() is [var sneak]
+        && sneak.Text.StartsWith("Sneak ", StringComparison.Ordinal) && AlternativeCastPriceInAGameTests.PlaysPrice(card, sneak);
 
     private static bool HasProvedAttackingBatch(string card) =>
         NamedCardFactory.DefinitionOf(card) is { } definition

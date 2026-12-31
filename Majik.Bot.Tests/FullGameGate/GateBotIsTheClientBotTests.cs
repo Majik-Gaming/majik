@@ -165,10 +165,11 @@ public sealed class GateBotIsTheClientBotTests
                 { AlternativeCost: EscapeAlternativeCost } => "Escape",
                 { AlternativeCost: HarmonizeAlternativeCost } => "Harmonize",
                 { AlternativeCost: Majik.Core.Costs.PrintedAlternativeCost { NamedCard: not null } } => "Pitch",
+                { AlternativeCost: Majik.Core.Costs.PrintedAlternativeCost printed }
+                    when TurnCastPrice.Of(printed.Spec.Keyword) is { } row => row.Kind,
                 { AlternativeCost: Majik.Core.Costs.PrintedAlternativeCost } => "Alternative",
                 { AlternativeCost: Majik.Core.Costs.FaceDownCastCost } => "Morph",
                 { AlternativeCost: AdventureAlternativeCost } => "Adventure",
-                { AlternativeCost: SpectacleAlternativeCost } => "Spectacle",
                 { AlternativeCost: SuspendAlternativeCost } => "Suspend",
                 { AlternativeCost: SplitCardCastCost { Fused: true } } => "Fuse",
                 { AlternativeCost: SplitCardCastCost } => "SplitHalf",

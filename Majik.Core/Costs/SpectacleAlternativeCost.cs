@@ -14,6 +14,8 @@ public sealed class SpectacleAlternativeCost : PrintedAlternativeCost
             spectacleCost ?? throw new ArgumentNullException(nameof(spectacleCost)))) =>
         Opponents = opponents ?? throw new ArgumentNullException(nameof(opponents));
 
+    public bool ConditionsHold(ICard card, Player caster) => KeywordOpens(card, caster);
+
     protected override bool KeywordOpens(ICard card, Player caster) =>
-        TurnCastPrice.Of(Spec.Keyword)!.Opens(caster, Opponents, null);
+        TurnCastPrice.Of(Spec.Keyword)!.Opens(card, caster, Opponents, null);
 }

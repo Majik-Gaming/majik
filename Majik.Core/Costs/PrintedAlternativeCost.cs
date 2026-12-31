@@ -131,8 +131,9 @@ public class PrintedAlternativeCost : IAlternativeCost
     private IReadOnlyList<Permanent> Permanents(AlternativeCostPart p, ICard spell, Player caster)
     {
         var qualifies = TurnCastPrice.Of(Spec.Keyword)?.CanReturn;
-        if (qualifies is not null)
-            return SacrificeChoice.Controlled(caster).Where(c => p.Filter.Matches(c) && qualifies(c, caster)).ToList();
+        if (p.Action == AlternativeCostAction.ReturnToHand && TurnCastPrice.Of(Spec.Keyword) is not null)
+            return SacrificeChoice.Controlled(caster)
+                .Where(c => p.Filter.Matches(c) && (qualifies?.Invoke(c, caster) ?? true)).ToList();
         return SacrificeChoice.Eligible(caster, c => !ReferenceEquals(c, spell) && p.Filter.Matches(c), new(spell, IsCost: true));
     }
 
@@ -326,7 +327,7 @@ public class PrintedAlternativeCost : IAlternativeCost
     public virtual void OnResolved(ICard card, Player caster) { }
 
     protected virtual bool KeywordOpens(ICard card, Player caster) =>
-        TurnCastPrice.Of(Spec.Keyword)?.Opens(caster, caster.Game?.Players ?? [], caster.Game?.Services.TurnState) ?? true;
+        TurnCastPrice.Of(Spec.Keyword)?.Opens(card, caster, caster.Game?.Players ?? [], caster.Game?.Services.TurnState) ?? true;
 }
 
 /// <summary>

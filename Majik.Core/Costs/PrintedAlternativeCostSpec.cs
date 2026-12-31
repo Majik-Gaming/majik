@@ -92,6 +92,10 @@ public enum AlternativePriceKeyword
     Surge,
     /// <summary>CR 702.190a–b — a price that returns an unblocked attacker during declare blockers.</summary>
     Sneak,
+    /// <summary>CR 702.173a — a price opened by combat damage dealt by the caster's Assassin or commander.</summary>
+    Freerunning,
+    /// <summary>CR 702.76a — a price opened by the caster's combat damage source sharing a creature type.</summary>
+    Prowl,
 }
 
 /// <summary>
@@ -125,7 +129,7 @@ public sealed record PrintedAlternativeCostSpec(
     /// <summary>The printed line of this price, its condition first.</summary>
     public string Print()
     {
-        if (TurnCastPrice.Of(Keyword) is { } row) return $"{row.Kind} {Mana.ToBraceString()}";
+        if (TurnCastPrice.Of(Keyword) is { } row) return row.Print(this);
         if (Keyword is AlternativePriceKeyword.Evoke) return $"Evoke—{Words}.";
 
         var condition = Turn switch

@@ -18,7 +18,7 @@ public sealed class SurgeAlternativeCost : PrintedAlternativeCost
     internal bool IsBoundTo(TurnState? turn) => ReferenceEquals(_turn, turn);
 
     public bool IsLegalInContext(Player caster) => caster is not null
-        && TurnCastPrice.Of(Spec.Keyword)!.Opens(caster, caster.Game?.Players ?? [], _turn);
+        && TurnCastPrice.Of(Spec.Keyword)!.Opens(null, caster, caster.Game?.Players ?? [], _turn);
 
     protected override bool KeywordOpens(ICard card, Player caster) => IsLegalInContext(caster);
 

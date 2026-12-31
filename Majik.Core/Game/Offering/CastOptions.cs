@@ -649,7 +649,7 @@ internal static class CastOptions
             && TurnCastPrice.Of(price.Spec.Keyword) is { } row)
         {
             yield return new CastOption(row.Id, card, ZoneType.Hand, row.Kind, price.AlternativeManaCost,
-                row.ReturnWords is null ? $"Cast {card.Name} for its {row.Id} cost {Braces(price.AlternativeManaCost)}"
+                price.Spec.Parts.Count == 0 ? $"Cast {card.Name} for its {row.Id} cost {Braces(price.AlternativeManaCost)}"
                     : $"Cast {card.Name}: {row.OfferPrice(price.Spec)}", price, Additional: null);
         }
 

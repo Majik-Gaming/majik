@@ -430,6 +430,12 @@ public class PriorityPolicy
         // A draw that wins now is taken before anything else.
         if (Majik.Bot.Search.DrawRule.CastFinishes(ctx, self, card)) return current + 1_000_000;
         var futureValue = _weights.HandSize * FutureCastValue.Total(ClientBotPolicies.FutureCastValueList.Client, ctx, card, client: true);
+        if (Majik.Core.Costs.TurnCastPrice.ManaOnly(alternative))
+        {
+            var normal = Majik.Core.Costs.CostReduction.TotalCost(card, self, ctx.AllPlayers, activePlayer: ctx.ActivePlayer);
+            var reduced = Majik.Core.Costs.CostReduction.TotalCost(card, self, ctx.AllPlayers, alternative, activePlayer: ctx.ActivePlayer);
+            futureValue += _weights.Tempo * Math.Max(0, normal.CheapestTotal - reduced.CheapestTotal);
+        }
         if (!Majik.Bot.Search.XCastRule.HasX(card)) return current + ProjectCastDelta(card, self) + futureValue;
         // #3961 — the X this cast would have is the X the bot chooses
         // (XCastRule), the same rule as its X prompt and its cast offers.

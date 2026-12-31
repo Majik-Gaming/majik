@@ -8,6 +8,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players;
@@ -161,6 +162,14 @@ public sealed class AlternativeCastPriceInAGameTests
             LiveAttack.NoBlocks(you);
             game.SetTurn(you, StepStateType.DeclareBlockers);
         }
+        if (price.Keyword is AlternativePriceKeyword.Freerunning or AlternativePriceKeyword.Prowl)
+        {
+            game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
+            var attacker = (Permanent)game.Place(you, "Woodland Changeling");
+            Assert.Empty(Offers(game, card, price.Keyword));
+            Assert.Equal(2, DamageFunnel.Deal(game.Players[^1], 2, attacker, combat: true, events: game.Services.EventBus));
+            game.SetTurn(you, StepStateType.PostCombatMain);
+        }
 
         var offers = Offers(game, card, price.Keyword);
         var way = named is null ? Assert.Single(offers) : Assert.Single(offers, o => o.Alternative switch
@@ -193,7 +202,21 @@ public sealed class AlternativeCastPriceInAGameTests
         Assert.Equal(paid.Count, moves.Count(move => !ReferenceEquals(move.Card, card)));
         if (hits is not null) Assert.Empty(hits);
 
+        if (face.Spell?.Effect is EffectDef.OptionalHandRedraw)
+        {
+            foreach (var player in game.Players)
+            {
+                game.Place(player, "Forest", ZoneType.Hand);
+                foreach (var land in ScenarioKit.Library.Take(7)) game.Place(player, land, ZoneType.Library);
+                game.Script(player).QueueYesNo(player == you || player == game.Players[^1]);
+            }
+        }
+
         await game.ResolveAsync();
+
+        if (face.Spell?.Effect is EffectDef.OptionalHandRedraw)
+            foreach (var player in game.Players)
+                Assert.Equal(player == you || player == game.Players[^1] ? 7 : 1, player.Zones.Hand.Count);
 
         if (hits is not null)
         {

@@ -1,6 +1,6 @@
 card	line	proved by	text
 Grip of the Roil	hash	cb0741ab29af0d1d	
-Grip of the Roil	0	-	{2}{U} Instant
-Grip of the Roil	1	-	Surge {1}{U}
-Grip of the Roil	2	-	Tap target creature. It doesn't untap during its controller's next untap step.
-Grip of the Roil	3	-	Draw a card.
+Grip of the Roil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Grip of the Roil	1	family:alternative-cast-price(Surge {1}{U})	Surge {1}{U}
+Grip of the Roil	2	family:spell-instruction(hold-untap;tap target creature. It doesn't untap during its controller's next untap step)	Tap target creature. It doesn't untap during its controller's next untap step.
+Grip of the Roil	3	family:draw-cards(1)	Draw a card.

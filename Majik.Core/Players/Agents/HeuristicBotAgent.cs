@@ -67,6 +67,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// </summary>
     private readonly IAlternativeCostProbe? _altCostProbe;
     private static readonly RuntimeExileCastAltCostProbe TimedExileCastProbe = new();
+    private static readonly TurnCastPriceProbe TimedExileTurnPriceProbe = new();
 
     /// <summary>
     /// Optional card-data lookup used to read per-card
@@ -428,6 +429,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var altBids = new List<(ManaCost Cost, IAlternativeCost Alt)>();
         var probe = Keywords.ExilePlayPermission.PlayPriority(card) != int.MaxValue ? TimedExileCastProbe : _altCostProbe;
         var candidates = probe?.CandidatesFor(card, ctx.Self, ctx) ?? [];
+        if (ReferenceEquals(probe, TimedExileCastProbe) && TurnCastPrice.On(card) is not null)
+            candidates = candidates.Concat(TimedExileTurnPriceProbe.CandidatesFor(card, ctx.Self, ctx));
         // CR 601.2h: the dry run also asks for what the printed price takes beside mana (two creatures to sacrifice).
         if (card is Card { Zone: ZoneType.Graveyard } fromGraveyard
             && Rules.PlayPermissions.OwnPrintedGraveyardWay(fromGraveyard) is { PrintedWay: not null } printed)
@@ -483,8 +486,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var reserve = sorceryWindow && !IsInstantSpeed(card)
             ? ManaHoldReserve(ctx) : 0;
         var futureValue = (int)FutureCastValue.Total(CoreBotPolicies.FutureCastValueList.Engine, ctx, card);
+        var cheapestAlt = altBids
+            .Where(b => b.Cost.TotalValue < printedCost.TotalValue
+                || b.Alt is PrintedAlternativeCost { Spec.Keyword: AlternativePriceKeyword.Sneak })
+            .OrderBy(b => b.Cost.TotalValue)
+            .Cast<(ManaCost Cost, IAlternativeCost Alt)?>()
+            .FirstOrDefault();
+        var cheaperMana = cheapestAlt is { } price && TurnCastPrice.ManaOnly(price.Alt);
         var withTargets = SharedManaPayment.CanPayWithTargets(ctx, card);
-        if ((sorceryWindow || IsInstantSpeed(card)) && withTargets != false
+        if (!cheaperMana && (sorceryWindow || IsInstantSpeed(card)) && withTargets != false
             && (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self))
                 || reserve == 0 && (withTargets == true || SharedManaPayment.CanBid(ctx, card))))
         {
@@ -494,13 +504,6 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 + futureValue
                 + vanillaPenalty));
         }
-        // Alt-cost bids: cheapest alt strictly cheaper than printed cost
-        // (alts usually have a downside — pitch a card, etc.).
-        var cheapestAlt = altBids
-            .Where(b => b.Cost.TotalValue < printedCost.TotalValue)
-            .OrderBy(b => b.Cost.TotalValue)
-            .Cast<(ManaCost Cost, IAlternativeCost Alt)?>()
-            .FirstOrDefault();
         if (cheapestAlt is { } chosen)
         {
             bids.Add((card, chosen.Cost, chosen.Alt, printedCost.TotalValue + futureValue + vanillaPenalty));
