@@ -113,7 +113,7 @@ public sealed class StaticCombatRuleEdgesInAGameTests
         Assert.Equal(5, bears.GetEffectivePower());
     }
 
-    // CR 708.2, 706.10, 601.2i. A countered historic spell was cast. A face-down one wasn't historic, and a copy wasn't cast.
+    // CR 708.2, 707.10, 601.2i. A countered historic spell was cast. A face-down one wasn't historic, and a copy wasn't cast.
     [Fact]
     public async Task ACounteredHistoricSpellCountsButAFaceDownLegendDoesNot()
     {
