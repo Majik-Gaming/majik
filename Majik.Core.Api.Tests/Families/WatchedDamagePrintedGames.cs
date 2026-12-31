@@ -55,9 +55,7 @@ public sealed partial class WatchedDamagePrintedGames
     [Validates("Binding Agony", 1)]
     [Validates("Frozen Solid", 1), Validates("Frozen Solid", 2)]
     [Validates("Giant's Skewer", 1)]
-    [Validates("Hot Soup", 1)]
     [Validates("Sleep Magic", 1), Validates("Sleep Magic", 3)]
-    [Validates("Spirit Loop", 1)]
     [Validates("Druid's Call", 1)]
     [Validates("Guilty Conscience", 1)]
     [Validates("Ragged Veins", 2)]
@@ -72,6 +70,8 @@ public sealed partial class WatchedDamagePrintedGames
             foreach (var seats in new[] { 2, 4 })
             {
                 await Play(generated, ability, reading, seats, Miss.None);
+                if (reading.HasDamageAmount)
+                    await Play(generated, ability, reading, seats, Miss.None, extraDamage: 2);
                 foreach (var miss in reading.NearMisses())
                     await Play(generated, ability, reading, seats, miss);
             }
@@ -86,6 +86,8 @@ public sealed partial class WatchedDamagePrintedGames
     {
         internal bool Combat => Damage.StartsWith("combat", StringComparison.Ordinal);
         internal bool AsksPayment => Instruction.StartsWith("you may pay ", StringComparison.Ordinal);
+        internal bool HasDamageAmount => Instruction.Contains("that many", StringComparison.Ordinal)
+            || Instruction.Contains("that much", StringComparison.Ordinal);
         internal bool Noncombat => Damage.StartsWith("noncombat", StringComparison.Ordinal);
         internal bool Grouped => Dealer.StartsWith("one or more", StringComparison.Ordinal)
             || Recipient.StartsWith("one or more", StringComparison.Ordinal);
@@ -162,13 +164,13 @@ public sealed partial class WatchedDamagePrintedGames
         return noun is not null && Enum.TryParse<CardSubtype>(noun, out var type) ? type : null;
     }
 
-    private static async Task Play(GeneratedCard card, TriggeredAbilityDef ability, HitWords words, int seats, Miss miss)
+    private static async Task Play(GeneratedCard card, TriggeredAbilityDef ability, HitWords words, int seats, Miss miss, int extraDamage = 0)
     {
         using var game = Table.New(deck: Library, atLeast: seats);
         var source = NamedCardFactory.DeclaredDefinitionOf(card.Card) is not null
             ? (Permanent)game.Game.CreateCard(game.Alice, card.Card)
             : (Permanent)DefinitionBuild.Build(card.Definition, game.Alice);
-        await Play(game, source, ability, words, miss);
+        await Play(game, source, ability, words, miss, extraDamage: extraDamage);
     }
 
     internal static Task PlayDeclared(TestGame game, string name, TriggeredAbilityDef ability, string line)
@@ -215,6 +217,11 @@ public sealed partial class WatchedDamagePrintedGames
     {
         var words = HitWords.Of(TriggeredLineProof.Line(line));
         await InFixture(game, prevented ? Miss.Prevented : Miss.None, sourceLeaves);
+        if (!prevented && !sourceLeaves && words.HasDamageAmount)
+        {
+            using var second = Table.New(deck: Library, atLeast: 2);
+            await InFixture(second, Miss.None, false, extraDamage: 2);
+        }
         if (!prevented && !sourceLeaves && played is not null && played != expected)
             foreach (var miss in words.NearMisses())
             {
@@ -222,19 +229,19 @@ public sealed partial class WatchedDamagePrintedGames
                 await InFixture(decoy, miss, false);
             }
 
-        Task InFixture(TestGame table, Miss miss, bool leave)
+        Task InFixture(TestGame table, Miss miss, bool leave, int extraDamage = 0)
         {
             var definition = IsHost(words.Dealer) || IsHost(words.Recipient)
                 ? CardDefinition.Artifact("Fixture Source", "")
                 : CardDefinition.Creature("Fixture Source", "", 2, 15);
             if (played is not null) definition.WithAbility(played);
             var source = (Permanent)DefinitionBuild.Build(definition.Build(), table.Alice);
-            return Play(table, source, expected, words, miss, fixture: true, sourceLeaves: leave);
+            return Play(table, source, expected, words, miss, fixture: true, sourceLeaves: leave, extraDamage: extraDamage);
         }
     }
 
     private static async Task Play(TestGame game, Permanent source, TriggeredAbilityDef ability, HitWords words, Miss miss,
-        bool fixture = false, bool sourceLeaves = false, bool staged = false)
+        bool fixture = false, bool sourceLeaves = false, bool staged = false, int extraDamage = 0)
     {
         var you = source.Controller ?? source.Owner!;
         var foe = game.Players[^1];
@@ -252,7 +259,7 @@ public sealed partial class WatchedDamagePrintedGames
             game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>((hit, _) =>
                 ReferenceEquals(hit.Source, dealer), (_, _) => null));
         if (miss == Miss.Tapped) source.Tap();
-        var amount = miss == Miss.Amount ? words.Amount - 1 : words.Amount;
+        var amount = miss == Miss.Amount ? words.Amount - 1 : words.Amount + extraDamage;
         var combat = miss == Miss.Kind ? words.Noncombat : words.Combat;
         var otherRecipient = words.Grouped && miss is Miss.None or Miss.Declined
             && (recipient is not Player || game.Players.Count > 2)

@@ -50,7 +50,9 @@ internal sealed class WatchedDamageEventGame : TriggerEventGame
     internal override string? NoDamageAmount(string head) => null;
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        words.StartsWith("tap enchanted ", StringComparison.Ordinal)
+        head == PlayerHurt && then is DamageInstructionGame && words.EndsWith("that player controls", StringComparison.Ordinal)
+            ? "CR 120.7, 603.2: this recipient event supplies the damaged player and total, without identifying one dealer as it."
+            : words.StartsWith("tap enchanted ", StringComparison.Ordinal)
             ? "CR 603.2, 608.2h: a damage occurrence supplies its original participant, without supplying the Aura's current host."
             : null;
 

@@ -1,10 +1,30 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.Players.Agents;
 
 internal static class WatchedDamageTargets
 {
+    // CR 119.9, 603.2: this pure life trigger pays the Aura's controller even if its host is an opponent's.
+    // With no attacker of our own, use the biggest opposing attacker to recover the life it would take.
+    internal static Permanent? DefensiveLifeHost(ICard aura, Player you, TargetRequest request)
+    {
+        if (aura is not Card { Definition.Faces: [var face, ..] }
+            || face.Abilities is not [
+                CardText.Families.EnchantCreatureFamily.EnchantCreatureDef,
+                TriggeredAbilityDef { If: null, Optional: false,
+                    When: TriggerDef.WatchedDamage { By.Host: not null, To.Kind: DamageSubjectKind.Any, Receiving: false },
+                    Effect: EffectDef.GainLife { Who: null or Drawers.You } }]) return null;
+        var creatures = request.LegalCandidates.OfType<Permanent>();
+        if (creatures.Any(host => host.Controller == you && IsAttacker(host))) return null;
+        return creatures.Where(host => ContextOpponents.AreOpposed(you, host.Controller) && IsAttacker(host))
+            .MaxBy(host => host.CombatDamagePower());
+
+        static bool IsAttacker(Permanent host) => host.CombatDamagePower() > 0 && BlockLegality.CanAttack(host, out _);
+    }
+
     internal static bool HarmsHost(ICard card)
     {
         if (card is not Card { Definition.Faces: [var face, ..] }) return false;

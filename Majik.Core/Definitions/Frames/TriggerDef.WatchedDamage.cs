@@ -28,6 +28,7 @@ public abstract partial record TriggerDef
     {
         internal override string Words => WatchedDamageTriggerFamily.Body(this);
         internal override Referent Referent => NamedPermanent is null ? Referent.None : Referent.TriggeringPermanent;
+        internal override bool NamesTokenCreator => true;
         internal override bool SupportsOnceEachTurn => DuringYourTurn;
 
         // CR 608.2h: "equipped creature deals damage to a creature" distinguishes the already named
@@ -107,7 +108,8 @@ public abstract partial record TriggerDef
             ObjectFilter.HasColor color => old.Colors.Contains(color.Color),
             ObjectFilter.And pair => PreviouslyMatched(pair.A, old) && PreviouslyMatched(pair.B, old),
             ObjectFilter.Or pair => PreviouslyMatched(pair.A, old) || PreviouslyMatched(pair.B, old),
-            _ => false,
+            ObjectFilter.Not(var inner) => !PreviouslyMatched(inner, old),
+            _ => throw new NotSupportedException($"Cannot match {filter.GetType().Name} against a departed damage source."),
         };
     }
 

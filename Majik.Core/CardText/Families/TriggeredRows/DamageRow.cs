@@ -123,7 +123,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             or QuantityDef.TriggeringPermanentManaValue)
         && SourceDamagePhrase.IsRead(damage.Amount, sourcePower: true,
             eventDamage: true)
-        && damage is
+        && (damage is
             { Recipient: Affected.Target { Slot: 0, JoinedSource: null, Distributive: false }, Players: DamagedPlayers.None }
             or { Recipient: Affected.TriggeringPlayer, Players: DamagedPlayers.None }
             or { Recipient: Affected.TriggeringPermanentController or Affected.TriggeringPermanent,
@@ -134,7 +134,9 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             or { Recipient: Affected.AttackedByIt or Affected.TriggeringPermanent, Players: DamagedPlayers.None, Amount: QuantityDef.Fixed }
             or { Recipient: null, Players: DamagedPlayers.You or DamagedPlayers.DefendingPlayer, Amount: not QuantityDef.SourcePower }
             or { Recipient: null, Players: DamagedPlayers.Opponents, Amount: QuantityDef.SourcePower }
-            or { Recipient: null, Players: DamagedPlayers.OpponentsExceptTriggeringPlayer, Amount: QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage };
+            or { Recipient: null, Players: DamagedPlayers.OpponentsExceptTriggeringPlayer, Amount: QuantityDef.Fixed }
+            || damage is { Recipient: null, Players: DamagedPlayers.OpponentsExceptTriggeringPlayer } other
+                && QuantityDef.TriggeringEventAmount.IsCombatDamage(other.Amount));
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         (effect.CountedDamage() ?? (EffectDef.DealDamage)effect).Recipient is Affected.Target
@@ -258,7 +260,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         if (recipient == DefendingPlayer)
             return new EffectDef.DealDamage(DamagedPlayers.DefendingPlayer, amount) { PrintedSource = source };
         if (recipient == OtherOpponents)
-            return !have && amount is QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage
+            return !have && (amount is QuantityDef.Fixed || QuantityDef.TriggeringEventAmount.IsCombatDamage(amount))
                 ? new EffectDef.DealDamage(DamagedPlayers.OpponentsExceptTriggeringPlayer, amount) { PrintedSource = source }
                 : null;
         if (recipient is "that creature's controller" or "its controller" && !have

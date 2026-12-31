@@ -1,14 +1,28 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Counters;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>Follow visible, unconditional damage triggers when evaluating a proposed combat hit.</summary>
+/// <summary>Forecast the visible consequences of a positive post-replacement damage packet (CR 120.4b).</summary>
 internal static class WatchedDamageValue
 {
-    internal readonly record struct Cost(int Life, bool DestroysDealer);
+    internal readonly record struct Cost(int Life, bool DestroysDealer, bool DestroysRecipient = false,
+        double Board = 0, int Poison = 0);
+
+    internal static bool DestroysDamaged(Permanent dealer, Permanent recipient, int amount)
+    {
+        if (amount <= 0 || dealer.Controller is not { } you || recipient.Controller?.Game?.Services.Triggers.HasWatchedDamage != true
+            || DamageFunnel.IntentFor(recipient, amount, dealer, combat: true) is not { } hit) return false;
+        var bus = you.Replacements;
+        var result = bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: true)(hit) : hit;
+        return result is { } dealt && dealt.Target == recipient && For(you, dealt).DestroysRecipient;
+    }
 
     internal static Cost For(Player actor, DamageIntent hit)
     {
@@ -18,10 +32,13 @@ internal static class WatchedDamageValue
         WatchedSubjectMatches dealers = default;
         WatchedSubjectMatches recipients = default;
         var life = 0;
-        var destroys = false;
+        var destroyDealer = false;
+        var destroyRecipient = false;
+        var board = 0.0;
+        var poison = 0;
         foreach (var ability in manager.WatchedDamage)
         {
-            if (ability.Definition is not { If: null, Optional: false, Targets.Count: 0, When: TriggerDef.WatchedDamage rule } frame
+            if (ability.Definition is not { If: null, Targets.Count: 0, When: TriggerDef.WatchedDamage rule } frame
                 || ability.Source is not Permanent { IsPresentOnBattlefield: true } source
                 || ability.ControllerNow() is not { HasLost: false } controller
                 || !ability.IsActiveFace() || !source.EffectiveAbilities.Contains(ability)
@@ -29,9 +46,36 @@ internal static class WatchedDamageValue
 
             var named = rule.NamedPermanent is null ? null : rule.NamesRecipient ? target : hit.Source;
             var namedPlayer = rule.NamesPlayer ? target as Player : rule.NamesDealerController ? hit.SourceController : null;
-            life += frame.Effect.WatchedDamageLifeCost(actor, controller, (named as Permanent)?.Controller, namedPlayer, hit.Amount);
-            destroys |= named == hit.Source && frame.Effect is EffectDef.Destroy { Who: Affected.TriggeringPermanent };
+            var amount = hit.Amount;
+            if (!frame.Optional)
+            {
+                life += frame.Effect.WatchedDamageLifeCost(actor, controller, (named as Permanent)?.Controller, namedPlayer, amount);
+                if (frame.Effect is EffectDef.Destroy { Who: Affected.TriggeringPermanent }
+                    && named is Permanent permanent && !CombatAbilities.HasIndestructible(permanent))
+                {
+                    destroyDealer |= named == hit.Source;
+                    destroyRecipient |= named == target;
+                }
+                if (frame.Effect is EffectDef.ReturnToOwnersHand { Who: Affected.TriggeringPermanent }
+                    && named is Permanent { Controller: { } owner } returned)
+                    board += Side(owner) * SacrificeTradePolicy.Value(returned);
+                if (frame.Effect is EffectDef.PlayersDiscard { Who: Drawers.TriggeringPlayer, UnlessKind: null } discard
+                    && namedPlayer is not null)
+                    board -= DiscardWorth.For(actor, namedPlayer, discard.EstimatedCount);
+                if (frame.Effect is EffectDef.PutCounters { Who: Affected.TriggeringPlayer, Counter: var counter } counters
+                    && counter == CounterType.Poison && namedPlayer == actor)
+                    poison += counters.Count;
+            }
+            if (frame.Effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.TriggeringEventAmount } tokens
+                && (tokens.Creator == TokenCreator.ItsController ? (named as Permanent)?.Controller : controller) is { } creator)
+                board -= Side(creator) * TokenTriggerValue.CountedPoints(tokens, creator, amount);
+            if (frame.Effect is EffectDef.PutCountedCounters { Who: Affected.ThisObject, Count: QuantityDef.TriggeringEventAmount } counted
+                && counted.Counter == CounterType.PlusOnePlusOne)
+                board -= Side(controller) * CounterPlacementWorth.Project(source, controller,
+                    new(counted.Who, counted.Counter, amount));
         }
-        return new(life, destroys);
+        return new(life, destroyDealer, destroyRecipient, board, poison);
+
+        int Side(Player seat) => ContextOpponents.AreOpposed(actor, seat) ? -1 : 1;
     }
 }

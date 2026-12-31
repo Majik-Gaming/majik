@@ -424,7 +424,7 @@ internal static class TriggerProduct
     {
         var offers = OffersOf(trigger);
         // "You create" keeps the watched-damage context even for a fixed number of tokens.
-        var namesTokenCreator = trigger is TriggerDef.WatchedDamage
+        var namesTokenCreator = trigger.NamesTokenCreator
             && words.StartsWith(CreatureTokenEffectFamily.YouCreate, StringComparison.Ordinal);
         return new(words, card, EffectReferent(trigger, condition, words))
         {

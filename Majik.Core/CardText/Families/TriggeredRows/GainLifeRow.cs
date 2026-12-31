@@ -50,7 +50,7 @@ internal sealed class GainLifeRow : TriggerInstructionRow
                 : null;
         return phrase.Text switch
         {
-            Both when amount is QuantityDef.TriggeringCombatDamage =>
+            Both when QuantityDef.TriggeringEventAmount.IsCombatDamage(amount) =>
                 new EffectDef.GainLife(amount, new Drawers.YouAnd(new Drawers.TriggeringPlayer())),
             Opponents => new EffectDef.GainLife(amount, new Drawers.Each(DamagedPlayers.Opponents)),
             "you gain that much life" => session.Read<EffectDef.GainLife>(NodeKind.Effect, phrase),
@@ -66,7 +66,7 @@ internal sealed class GainLifeRow : TriggerInstructionRow
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.GainLife { Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer },
-            Amount: QuantityDef.TriggeringCombatDamage } ? Both :
+            Amount: var paired } && QuantityDef.TriggeringEventAmount.IsCombatDamage(paired) ? Both :
         effect is EffectDef.GainLife { Who: Drawers.Each { Group: DamagedPlayers.Opponents }, Amount: var amount }
             && QuantityDef.TriggeringEventAmount.IsDamage(amount) ? Opponents :
         MatchesExposed(effect) ? GainLifeEffectFamily.RenderFixed((EffectDef.GainLife)effect, renderer) : null;

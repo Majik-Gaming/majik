@@ -20,7 +20,10 @@
           "recipient": {"$type": "Target", "slot": 0},
           "dealer": "TriggeringPermanent", "printedSource": "it"
         },
-        "targets": [{"description": "any target that isn't a Dragon"}]
+        "targets": [{
+          "description": "any target that isn't a Dragon",
+          "filter": {"$type": "DamageTargetExceptSelector", "excluded": "Dragon"}
+        }]
       }
     ]
   }]}

@@ -28,7 +28,7 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.Permanent()) return "TargetSpec.Permanent()";
         if (spec == TargetSpec.NonlandPermanent()) return "TargetSpec.NonlandPermanent()";
         if (spec == TargetSpec.AnyTarget()) return "TargetSpec.AnyTarget()";
-        if (TargetCandidateService.ExcludedDamageTargetSubtype(spec.Description) is { } excluded && spec == TargetSpec.AnyTargetExcept(excluded))
+        if (spec.Filter is DamageTargetExceptSelector(var excluded) && spec == TargetSpec.AnyTargetExcept(excluded))
         {
             filters?.Namespaces.Add("Majik.Core.Cards.Types");
             return $"TargetSpec.AnyTargetExcept(CardSubtype.{excluded})";

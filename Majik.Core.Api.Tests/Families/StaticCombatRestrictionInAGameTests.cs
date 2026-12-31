@@ -1,4 +1,5 @@
 using Majik.Bot;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
@@ -33,6 +34,8 @@ public sealed class StaticCombatRestrictionInAGameTests
 
     internal static Task PlayClaimed(string name, Variant variant, bool omitLine = false)
     {
+        if (new StaticCombatRestrictionFamily().LinesOf(name).Any(line => RestrictsEquippedBlock(line.Reading)))
+            return PlayEquippedBlockRestriction(name, variant, omitLine);
         if (PermanentBanGame.AuraLine(EmbeddedCardRepository.Shared.GetByName(name)!) is { } ban && name != "Bound in Gold")
             return PermanentBanGame.PlayAura(name, ban, variant, omitLine);
         if (new StaticCombatRestrictionFamily().LinesOf(name).Any(line => StaticDeclarationGame.Owns(line.Reading)))
@@ -56,7 +59,8 @@ public sealed class StaticCombatRestrictionInAGameTests
 
     internal static bool Plays(CardEntity card, Majik.Core.CardText.PrintedLine line)
     {
-        if (new StaticCombatRestrictionFamily().Read(card, line) is { } reading && StaticDeclarationGame.Owns(reading))
+        if (new StaticCombatRestrictionFamily().Read(card, line) is { } reading
+            && (StaticDeclarationGame.Owns(reading) || RestrictsEquippedBlock(reading)))
             return NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
         if (GroupAttackRequirementCase.On(card, line) is not null)
             return NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
@@ -68,6 +72,33 @@ public sealed class StaticCombatRestrictionInAGameTests
             && !line.Text.StartsWith("Equipped creature ", StringComparison.Ordinal)
             || AttachedCombatRestrictionInAGameTests.ProvesAttachedCombatRestriction(card, line)
             || StaticCombatPairCase.On(card, line) is not null;
+    }
+
+    private static bool RestrictsEquippedBlock(Majik.Core.CardText.LineReading reading) =>
+        reading.Parameters == "Equipped creature;be blocked";
+
+    private static async Task PlayEquippedBlockRestriction(string name, Variant variant, bool omitLine)
+    {
+        using var game = Table.New(variant, ScenarioKit.Library);
+        var table = Table.Of(game);
+        var equipment = table.Put(name);
+        var host = (Permanent)game.Place(table.You, "Hill Giant");
+        var other = (Permanent)game.Place(table.You, "Hill Giant");
+        var blocker = (Permanent)game.Place(table.Foe, "Grizzly Bears");
+        Assert.True(BlockLegality.CanBlock(blocker, host, out _));
+
+        var equip = Assert.Single(equipment.Abilities.OfType<EquipActivatedAbility>());
+        table.You.AddManaToPool(equip.EquipCost);
+        Assert.True(await game.ActivateAsync(table.You, equip, host));
+        await game.ResolveAsync();
+        Assert.Same(host, equipment.AttachedTo);
+        if (omitLine) game.Services.Effects.Register(AbilityEffects.LoseAll(equipment));
+
+        Assert.Equal(omitLine, BlockLegality.CanBlock(blocker, host, out _));
+        Assert.True(BlockLegality.CanBlock(blocker, other, out _));
+        equipment.AttachTo(other);
+        Assert.True(BlockLegality.CanBlock(blocker, host, out _));
+        Assert.Equal(omitLine, BlockLegality.CanBlock(blocker, other, out _));
     }
 
     public static TheoryData<string, string, string, bool?> Readings => new()

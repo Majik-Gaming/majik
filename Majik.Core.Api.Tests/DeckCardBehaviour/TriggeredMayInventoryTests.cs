@@ -160,7 +160,7 @@ public sealed class TriggeredMayInventoryTests
         OpponentCastTargetingYou, OpponentAttacks,
         EquipmentEnters, EnchantmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, SacrificeFood,
-        Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, Unmeasured,
+        Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, PlayerTakesDamage, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -201,6 +201,9 @@ public sealed class TriggeredMayInventoryTests
     private static Drive DriveFor(string line)
     {
         var comma = line.IndexOf(", ", StringComparison.Ordinal);
+        if (line.StartsWith("Whenever you're dealt damage, ", StringComparison.Ordinal)
+            || line.StartsWith("Whenever a source an opponent controls deals damage to you, ", StringComparison.Ordinal))
+            return Drive.PlayerTakesDamage;
         if (ActionCompletionSpell(line) is not null) return Drive.ActionCompleted;
         const string paidSelfHit = "Whenever this deals combat damage to a player, you may pay ";
         const string paidResult = ". If you do, ";
@@ -390,6 +393,7 @@ public sealed class TriggeredMayInventoryTests
             "exile target creature with toughness ", StringComparison.Ordinal);
         string[] bobBoard = guardedExile ? ["Plains", "Island", "Ornithopter", "Craw Wurm"] : ["Plains", "Island", "Ornithopter"];
         if (drive == Drive.CastTargetingSource) bobBoard = [.. bobBoard, "Ghostly Prison"];
+        if (drive == Drive.PlayerTakesDamage) bobBoard = [.. bobBoard, "Hill Giant"];
         if (drive == Drive.OpponentCastTargetingYou) bobBoard = [.. bobBoard, "Mountain"];
         var bob = new Seat(Hand: bobHand, Battlefield: bobBoard,
             Library: ["Grizzly Bears", "Lightning Bolt", "Island", "Mountain"],
@@ -505,6 +509,9 @@ public sealed class TriggeredMayInventoryTests
                 var flyer = t.In(t.Bob, ZoneType.Battlefield, "Ornithopter");
                 t.BobAttacks.Add((flyer.InstanceId, () => t.Alice.Id));
                 break;
+            case Drive.PlayerTakesDamage:
+                t.BobAttacks.Add((t.In(t.Bob, ZoneType.Battlefield, "Hill Giant").InstanceId, () => t.Alice.Id));
+                break;
             case Drive.EnchantedHit:
                 using (t.Facade.Game.EnterScope()) ((Permanent)card).AttachTo((Permanent)bears);
                 t.Attack.Add(bears.InstanceId);
@@ -583,7 +590,7 @@ public sealed class TriggeredMayInventoryTests
                 return LiveTable.Cast(spell);
             }, firstPlayerSlot: 1);
         }
-        else if (drive == Drive.OpponentAttacks)
+        else if (drive is Drive.OpponentAttacks or Drive.PlayerTakesDamage)
         {
             await t.RunAsync(_ => null, maxTurns: 1, firstPlayerSlot: 1);
         }
@@ -595,6 +602,12 @@ public sealed class TriggeredMayInventoryTests
             resolved.Should().BeTrue("the announced target must fire the trigger");
             var question = lookWitness is null ? nameof(ChooseYesNoCommand) : nameof(ChooseLibraryPickCommand);
             asks.Should().ContainSingle(ask => ask.Contains(question, StringComparison.Ordinal), name);
+        }
+        if (drive == Drive.PlayerTakesDamage)
+        {
+            t.Problems.Should().BeEmpty();
+            resolved.Should().BeTrue("damage to the controller must fire the trigger");
+            asks.Should().ContainSingle(ask => ask.Contains(nameof(ChooseYesNoCommand), StringComparison.Ordinal), name);
         }
         if (drive == Drive.EquippedHit)
         {

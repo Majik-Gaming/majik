@@ -1,6 +1,6 @@
 card	line	proved by	text
 Hot Soup	hash	5f09c7792a0aeb2e	
 Hot Soup	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
-Hot Soup	1	WatchedDamagePrintedGames.EachPrintedDamageLinePlaysAtTwoAndFourSeats	Equipped creature can't be blocked.
+Hot Soup	1	family:static-combat-restriction(Equipped creature;be blocked)	Equipped creature can't be blocked.
 Hot Soup	2	family:triggered(watched-event;Whenever equipped creature is dealt damage^ destroy it.)	Whenever equipped creature is dealt damage, destroy it.
 Hot Soup	3	family:equip({3})	Equip {3}

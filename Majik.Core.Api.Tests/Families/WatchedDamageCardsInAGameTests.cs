@@ -1,8 +1,11 @@
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -323,6 +326,102 @@ public sealed class WatchedDamageCardsInAGameTests
         var wound = game.Place(game.Alice, "Mortal Wound", ZoneType.Hand);
         Assert.Equal(TargetPolarity.Harmful, TargetEffect.PermanentAuraPolarity(wound));
         Assert.Equal(TargetPolarity.Beneficial, TargetEffect.PermanentAuraPolarity(cloak));
+    }
+
+    [Theory]
+    [InlineData("Death Pits of Rath")]
+    [InlineData("Mortal Wound")]
+    [InlineData("Frozen Solid")]
+    [InlineData("Mire Blight")]
+    [InlineData("Hot Soup")]
+    public async Task ForecastOnlyDestroysTheDamagedCreatureAfterDamage(string name)
+    {
+        using var game = Table.New();
+        var dealer = game.Place(game.Alice, new Creature("Small dealer", "", 1, 1));
+        var recipient = game.Place(game.Bob, new Creature("Large recipient", "", 7, 7));
+        var watcher = (Permanent)game.Place(game.Bob, name, ZoneType.Hand);
+        if (watcher is Enchantment { IsAura: true })
+            game.Services.Zones.MoveCard(watcher, ZoneType.Hand, ZoneType.Battlefield, game.Bob,
+                auraEntry: AuraEntry.AttachedTo(recipient));
+        else
+        {
+            game.Services.Zones.MoveCard(watcher, ZoneType.Hand, ZoneType.Battlefield, game.Bob);
+            if (name == "Hot Soup") watcher.AttachTo(recipient);
+        }
+
+        Assert.False(WatchedDamageValue.DestroysDamaged(dealer, recipient, 0));
+        Assert.True(WatchedDamageValue.DestroysDamaged(dealer, recipient, 1));
+        var shield = new LambdaReplacement<DamageIntent>((hit, _) => hit.Target == recipient, (_, _) => null);
+        game.Services.Replacements.Register(shield);
+        Assert.False(WatchedDamageValue.DestroysDamaged(dealer, recipient, 1));
+        game.Services.Replacements.Unregister(shield);
+        DamageFunnel.Deal(recipient, 1, dealer, combat: true);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, recipient.Zone);
+        Assert.Equal(ZoneType.Battlefield, dealer.Zone);
+    }
+
+    public static TheoryData<string, bool, bool, bool> BotAuras()
+    {
+        var data = new TheoryData<string, bool, bool, bool>();
+        string[] hostile = ["Mortal Wound", "Frozen Solid", "Mire Blight", "Cryoshatter", "Sleep Magic", "Guilty Conscience",
+            "Backfire", "Binding Agony", "Ragged Veins", "Spiteful Shadows", "Visions of Brutality"];
+        string[] friendly = ["Armadillo Cloak", "Spirit Link", "Vampiric Link", "Spirit Loop", "Soul Link", "Druid's Call"];
+        foreach (var client in new[] { false, true })
+        {
+            foreach (var name in hostile) data.Add(name, client, true, true);
+            foreach (var name in friendly) data.Add(name, client, false, true);
+            foreach (var name in new[] { "Spirit Link", "Vampiric Link" }) data.Add(name, client, true, false);
+        }
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(BotAuras))]
+    public async Task BothBotsCastWatchedAurasOnTheRightSide(string name, bool client, bool onEnemy, bool ownAttacker)
+    {
+        using var game = Table.New(atLeast: 4);
+        var enemy = game.Players[^1];
+        var threat = (Permanent)game.Place(enemy, "Colossal Dreadmaw");
+        var smaller = (Permanent)game.Place(enemy, "Grizzly Bears");
+        var own = (Permanent)game.Place(game.Alice, ownAttacker ? "Hill Giant" : "Wall of Omens");
+        foreach (var creature in new[] { threat, smaller, own }) creature.ClearSummoningSickness();
+
+        var card = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        Assert.NotNull(card.Definition);
+        game.AddMana(game.Alice, EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost!);
+        game.SetTurn(game.Alice);
+        game.SetAgent(game.Alice, client
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 37))
+            : new HeuristicBotAgent());
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, card.Zone);
+        Assert.Same(onEnemy ? enemy : game.Alice, ((Permanent)card.AttachedTo!).Controller);
+        if (!ownAttacker) Assert.Same(threat, card.AttachedTo);
+    }
+
+    [Theory]
+    [InlineData("Wrathful Raptors", CardSubtype.Dinosaur)]
+    [InlineData("Wrathful Red Dragon", CardSubtype.Dragon)]
+    public async Task ExcludedDamageTargetsAreCheckedAgainAtResolution(string name, CardSubtype excluded)
+    {
+        using var game = Table.New();
+        var watcher = (Permanent)game.Place(game.Alice, name);
+        var dealer = game.Place(game.Bob, new Creature("Damage dealer", "", 1, 4));
+        var target = game.Place(game.Bob, new Creature("Prospective target", "", 1, 5));
+        var changeling = game.Place(game.Bob, "Universal Automaton");
+        game.Script(game.Alice).QueueTargets([target]);
+        DamageFunnel.Deal(watcher, 2, dealer);
+        await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+            game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context(game.Alice));
+        var prompt = Assert.Single(game.Script(game.Alice).TargetRequestsSeen);
+        Assert.Contains(target, prompt.LegalCandidates);
+        Assert.Contains(game.Bob, prompt.LegalCandidates);
+        Assert.DoesNotContain(changeling, prompt.LegalCandidates);
+        game.Services.Effects.Register(TypeEffects.AddSubtype(target, excluded));
+        await game.ResolveAsync();
+        Assert.Equal(0, target.MarkedDamage);
     }
 
     private static async Task<Permanent> CastAura(TestGame game, string name, string mana, Permanent host)

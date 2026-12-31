@@ -16,12 +16,12 @@ namespace Majik.Bot.Combat;
 /// (the same seed plays the same game at any gate shard count; #3849).
 ///
 /// Two passes (iterative deepening):
-///   Pass 1 — for each attacker subset, project opponent blocks greedily
+///   Pass 1 â€” for each attacker subset, project opponent blocks greedily
 ///   (cheap, used for every board size). Always runs to completion: it is
 ///   bounded by 2^TopKAttackers subsets, and cutting it short on the clock
 ///   made the answer depend on machine load (a busy runner could stop
 ///   before scoring any attack and so never attack; issue 3602).
-///   Pass 2 — if the board is small enough that exhaustive opponent block
+///   Pass 2 â€” if the board is small enough that exhaustive opponent block
 ///   assignment is tractable AND its exact work (the block assignments it
 ///   scores, counted before it starts) fits the work budget, redo the search
 ///   with true minimax over opponent block assignments (pessimistic for bot).
@@ -91,7 +91,7 @@ internal static class CombatSearch
             usable = returns is null ? usable.OrderByDescending(c => c.CombatDamagePower()).Take(TopKAttackers).ToList()
                 : TopRewardingAttackers(usable, returns, committedReturns, weights.BoardPower / 2d);
 
-        // CR 509.1b — tapped creatures can't block (attacker-independent part
+        // CR 509.1b â€” tapped creatures can't block (attacker-independent part
         // of BlockLegality.CanBlock); per-pair restrictions (flying,
         // protection) are checked via the memo below.
         var oppBlockers = opp.Zones.Battlefield.GetCards().Creatures()
@@ -114,7 +114,7 @@ internal static class CombatSearch
         // keeps space for the default and both greedy plans.
         var forecastLimit = Math.Clamp(workBudget / (1 << usable.Count), 3, BlockCombatEval.MaxBlockPlans);
         // Track all scored subsets so we can surface alternatives. List is
-        // bounded by 2^TopKAttackers = 256 in the worst case — cheap.
+        // bounded by 2^TopKAttackers = 256 in the worst case â€” cheap.
         var scored = new List<(IReadOnlyList<Permanent> subset, double score, bool deep)>();
 
         // Pass 1: greedy block projection over all attacker subsets.
@@ -231,7 +231,7 @@ internal static class CombatSearch
         }
     }
 
-    /// <summary>CR 506.5 — it can't attack alone.</summary>
+    /// <summary>CR 506.5 â€” it can't attack alone.</summary>
     internal static bool NeedsCompany(Permanent attacker) =>
         CombatDeclarationRules.HasMarker(attacker, CombatDeclarationRules.CantAttackAloneKeyword);
 
@@ -287,7 +287,7 @@ internal static class CombatSearch
             var subset = new List<Permanent>();
             for (int i = 0; i < n; i++)
                 if ((mask & (1L << i)) != 0) subset.Add(usable[i]);
-            // CR 508.1c — not a declaration the bot can make: picking it would lose the whole attack to the repair.
+            // CR 508.1c â€” not a declaration the bot can make: picking it would lose the whole attack to the repair.
             if (!accompanied && subset.Count == 1 && NeedsCompany(subset[0])) continue;
 
             var score = scorer(subset, oppBlockers);
@@ -444,7 +444,7 @@ internal static class CombatSearch
                 c /= (attackerCount + 1);
             }
 
-            // CR 509.1b — an assignment containing an illegal (blocker,
+            // CR 509.1b â€” an assignment containing an illegal (blocker,
             // attacker) pair is not an option the opponent has; skip it
             // rather than scoring it (scoring would let phantom blocks
             // depress the bot's view of the attack).
@@ -478,7 +478,7 @@ internal static class CombatSearch
     /// <summary>
     /// Greedy block projection: for each attacker (highest assignment first),
     /// pick the smallest-acceptable hard-block else a trade-block else
-    /// unblocked. Pessimistic-ish but single-pass — does not enumerate
+    /// unblocked. Pessimistic-ish but single-pass â€” does not enumerate
     /// alternative block assignments.
     /// </summary>
     private static (int botLifeLost, int oppLifeLost, double botPowerKilled, double oppPowerKilled)
@@ -498,7 +498,7 @@ internal static class CombatSearch
         {
             var damage = boosted?[att].Damage ?? att.CombatDamagePower();
             var toughness = boosted?[att].Toughness ?? att.GetEffectiveToughness();
-            // CR 509.1b — only legal (blocker, attacker) pairs may block.
+            // CR 509.1b â€” only legal (blocker, attacker) pairs may block.
             var blocker = avail.Where(b => memo.CanBlock(b, att) && b.GetEffectiveToughness() > damage)
                                .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             if (blocker == null)
@@ -511,6 +511,7 @@ internal static class CombatSearch
                 {
                     var cost = DamageEventCombatRisk.ForecastOpenAttack(seat, att, damage, defender);
                     botLifeLost += cost.Life;
+                    botPowerKilled += cost.Board;
                     if (cost.DestroysDealer) botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
                 }
                 continue;
@@ -524,8 +525,10 @@ internal static class CombatSearch
             if (att.Controller is { } controller)
                 botLifeLost += DamageEventCombatRisk.ForHit(controller, att, blocker, damage)
                     + DamageEventCombatRisk.ForHit(controller, blocker, att, BlockKeywordForecast.BlockerDamage(blocker, att));
-            if (blocker.CombatDamagePower() >= toughness) botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
-            if (damage    >= blocker.GetEffectiveToughness()) oppPowerKilled += PermanentWorth.CombatLoss(blocker, abilities);
+            if (blocker.CombatDamagePower() >= toughness || WatchedDamageValue.DestroysDamaged(blocker, att, blocker.CombatDamagePower()))
+                botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
+            if (damage >= blocker.GetEffectiveToughness() || WatchedDamageValue.DestroysDamaged(att, blocker, damage))
+                oppPowerKilled += PermanentWorth.CombatLoss(blocker, abilities);
         }
         return projectedBlocks is not null
             ? ProjectConditionalDamage(attackers, projectedBlocks, abilities, boosted, memo.Combat!, defender)
@@ -574,7 +577,7 @@ internal static class CombatSearch
         // Attacker assigns damage across its blockers in best-for-bot
         // order (kills as many blockers as possible). Even with non-optimal
         // damage assignment by the bot, in this leaf model we assume the
-        // bot allocates optimally — opp can already pick the worst block
+        // bot allocates optimally â€” opp can already pick the worst block
         // assignment, so we don't double-penalize.
         for (int ai = 0; ai < attackers.Count; ai++)
         {
@@ -591,14 +594,17 @@ internal static class CombatSearch
                 {
                     var cost = DamageEventCombatRisk.ForecastOpenAttack(seat, att, hit, defender);
                     botLifeLost += cost.Life;
+                    botPowerKilled += cost.Board;
                     if (cost.DestroysDealer) botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
                 }
                 continue;
             }
 
-            // Sum blocker damage → does it kill attacker?
+            // Sum blocker damage â†’ does it kill attacker?
             var totalBlockerDamage = blockersForThis.Sum(b => b.CombatDamagePower());
-            if (totalBlockerDamage >= (boosted?[att].Toughness ?? att.GetEffectiveToughness()))
+            if (totalBlockerDamage >= (boosted?[att].Toughness ?? att.GetEffectiveToughness())
+                || blockersForThis.Any(blocker => WatchedDamageValue.DestroysDamaged(blocker, att,
+                    BlockKeywordForecast.BlockerDamage(blocker, att))))
                 botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
 
             // Bot allocates the attacker's damage across blockers; pick blockers in
@@ -609,12 +615,11 @@ internal static class CombatSearch
                 if (att.Controller is { } seat)
                     botLifeLost += DamageEventCombatRisk.ForHit(seat, att, blk, Math.Min(remaining, blk.GetEffectiveToughness()))
                         + DamageEventCombatRisk.ForHit(seat, blk, att, BlockKeywordForecast.BlockerDamage(blk, att));
-                if (remaining >= blk.GetEffectiveToughness())
-                {
+                var toughness = blk.GetEffectiveToughness();
+                if (remaining >= toughness || WatchedDamageValue.DestroysDamaged(att, blk, remaining))
                     oppPowerKilled += PermanentWorth.CombatLoss(blk, abilities);
-                    remaining -= blk.GetEffectiveToughness();
-                }
-                else break;
+                if (remaining < toughness) break;
+                remaining -= toughness;
             }
         }
         return (botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled);

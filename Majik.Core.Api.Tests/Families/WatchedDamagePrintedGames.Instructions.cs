@@ -9,7 +9,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
-using Majik.Core.ValueObjects;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -31,8 +31,7 @@ public sealed partial class WatchedDamagePrintedGames
         var library = game.Players.ToDictionary(player => player, player => player.Zones.Library.CardsView.Count);
         var life = game.Players.ToDictionary(player => player, player => player.LifeTotal);
         var poison = game.Players.ToDictionary(player => player, player => player.PoisonCounters);
-        var yourBoard = you.Zones.Battlefield.CardsView.ToHashSet();
-        var theirBoard = (named?.Controller ?? you).Zones.Battlefield.CardsView.ToHashSet();
+        var board = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView).ToHashSet();
 
         if (lower.StartsWith("destroy ", StringComparison.Ordinal))
         {
@@ -53,40 +52,42 @@ public sealed partial class WatchedDamagePrintedGames
             if (lower.Contains("poison counter", StringComparison.Ordinal))
                 return amount => Assert.All(game.Players, seat =>
                     Assert.Equal(poison[seat] + (amount > 0 && seat == dealer.Controller ? 1 : 0), seat.PoisonCounters));
-            var match = Regex.Match(lower, @"put (a|one|\d+|that many) (\S+) counters? on (.+)");
-            if (match.Success)
-            {
-                var counter = CounterWords.Of(match.Groups[2].Value)!.Counter;
-                var holder = match.Groups[3].Value is "it" or "that creature" ? named! : source;
-                var before = holder.Counters.Count(counter);
-                return amount => Assert.Equal(before + Count(match.Groups[1].Value, amount), holder.Counters.Count(counter));
-            }
+            var match = Regex.Match(lower, @"^put (.+?) (\S+) counters? on (.+)$");
+            Assert.True(match.Success, words);
+            var counter = CounterWords.Of(match.Groups[2].Value)!.Counter;
+            var holder = match.Groups[3].Value is "it" or "that creature" ? named! : source;
+            var before = holder.Counters.Count(counter);
+            return amount => Assert.Equal(before + Count(match.Groups[1].Value, amount), holder.Counters.Count(counter));
         }
 
         if (lower.Contains("token", StringComparison.Ordinal))
         {
-            var match = Regex.Match(lower, @"(?:create|creates) (a|one|two|\d+|that many) (.*) tokens?");
+            var match = Regex.Match(words, @"^(?:(?<receiver>its controller|you) )?creates? (?<count>that many|\S+) (?<tapped>tapped )?(?<body>.+)$");
             Assert.True(match.Success, words);
-            var receiver = lower.StartsWith("its controller", StringComparison.Ordinal) ? named!.Controller! : you;
-            var before = receiver == you ? yourBoard : theirBoard;
+            var count = match.Groups["count"].Value;
+            var body = match.Groups["body"].Value;
+            var tokenWords = TokenWords.Of("Create " + (count == "that many" ? "two" : count) + " " + body);
+            var predefined = PredefinedToken.All.FirstOrDefault(token => body == $"{token.Name} token" || body == $"{token.Name} tokens");
+            Assert.True(tokenWords is not null || predefined is not null, $"No printed token check for {words}");
+            var countOnFire = tokenWords?.Count ?? (count == "that many" ? 0 : Count(count == "an" ? "a" : count, 1));
+            var receiver = match.Groups["receiver"].Value == "its controller" ? named!.Controller! : you;
             return amount =>
             {
-                var tokens = receiver.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => !before.Contains(card)).ToArray();
-                Assert.Equal(Count(match.Groups[1].Value, amount), tokens.Length);
+                var tokens = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView)
+                    .OfType<Permanent>().Where(card => !board.Contains(card)).ToArray();
+                Assert.Equal(amount == 0 ? 0 : count == "that many" ? amount : countOnFire, tokens.Length);
                 Assert.All(tokens, token =>
                 {
-                    Assert.True(token.IsToken);
-                    var description = match.Groups[2].Value;
-                    var type = description.Replace(" creature", "", StringComparison.Ordinal).Split(' ').Last();
-                    Assert.True(Enum.TryParse<CardSubtype>(type, ignoreCase: true, out var subtype));
-                    Assert.Contains(subtype, CurrentCharacteristics.Subtypes(token));
-                    if (description.Contains("1/1", StringComparison.Ordinal))
-                        Assert.Equal((1, 1), (token.GetEffectivePower(), token.GetEffectiveToughness()));
-                    if (description.Contains("white", StringComparison.Ordinal)) Assert.Contains(ManaColor.White, token.GetEffectiveColors());
-                    if (description.Contains("red", StringComparison.Ordinal)) Assert.Contains(ManaColor.Red, token.GetEffectiveColors());
-                    if (description.Contains("green", StringComparison.Ordinal)) Assert.Contains(ManaColor.Green, token.GetEffectiveColors());
-                    if (lower.Contains("with haste", StringComparison.Ordinal)) Assert.True(token.HasEffectiveKeyword("Haste"));
-                    if (description.StartsWith("tapped ", StringComparison.Ordinal)) Assert.True(token.IsTapped);
+                    Assert.Same(receiver, token.Owner);
+                    Assert.Same(receiver, token.Controller);
+                    var tapped = match.Groups["tapped"].Success;
+                    if (tokenWords is not null) tokenWords.Check(token, words, tapped);
+                    else
+                    {
+                        Assert.True(token.IsToken);
+                        Assert.Equal(predefined!.TokenName, token.Name);
+                        Assert.Equal(tapped, token.IsTapped);
+                    }
                 });
             };
         }
@@ -181,13 +182,25 @@ public sealed partial class WatchedDamagePrintedGames
         };
     }
 
-    private static int Count(string text, int amount) => amount == 0 ? 0 : text switch
+    private static int Count(string text, int amount)
     {
-        "that many" or "that much" => amount,
-        "a" or "one" => 1,
-        "two" => 2,
-        _ => int.Parse(text, CultureInfo.InvariantCulture),
-    };
+        var count = text switch
+        {
+            "that many" or "that much" => amount,
+            "a" or "one" => 1,
+            "two" => 2,
+            "three" => 3,
+            "four" => 4,
+            "five" => 5,
+            "six" => 6,
+            "seven" => 7,
+            "eight" => 8,
+            "nine" => 9,
+            "ten" => 10,
+            _ => int.Parse(text, CultureInfo.InvariantCulture),
+        };
+        return amount == 0 ? 0 : count;
+    }
 
     private static async Task PlaySiblingInteraction(TestGame game, Permanent source, Permanent? host, Player foe)
     {

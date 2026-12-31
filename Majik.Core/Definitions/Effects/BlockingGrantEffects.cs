@@ -84,9 +84,10 @@ public abstract partial record EffectDef
             var recipients = Who.Resolve(context);
             if (Counter == CounterType.Poison && Who is Affected.TriggeringPlayer)
             {
+                long added = 0;
                 foreach (var player in recipients.OfType<Players.Player>())
-                    player.AddPoisonCounters(Count, context.Controller);
-                return 0;
+                    added += player.AddCounters(Counter, Count, context.Controller);
+                return countOnCreatures ? 0 : added;
             }
             return CountersService.AddTogether(recipients, Counter, Count, context.Controller, countOnCreatures);
         }
@@ -151,7 +152,7 @@ public abstract partial record EffectDef
         return ValueTask.CompletedTask;
     }
 
-    /// <summary>CR 205.1b, 400.7, 611.2a and 613.1d–g. Animate the same object through cleanup.
+    /// <summary>CR 205.1b, 400.7, 611.2a and 613.1dâ€“g. Animate the same object through cleanup.
     /// RetainedType records an explicit retention sentence. The type change is additive, so it
     /// preserves all existing card types, supertypes and noncreature subtypes. ReplaceCreatureSubtypes is
     /// for "[creature types] artifact creature" only: any other wording keeps the creature types too.</summary>

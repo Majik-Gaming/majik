@@ -1304,8 +1304,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 ? able.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, atk))
                 : null;
 
-            bool Survives(Permanent blocker) => projected is null
-                ? CanSurvive(blocker, atk, atkFirstStrike) : projected[blocker].HasValue;
+            bool Survives(Permanent blocker) => (projected is null
+                ? CanSurvive(blocker, atk, atkFirstStrike) : projected[blocker].HasValue)
+                && !WatchedDamageValue.DestroysDamaged(atk, blocker, atk.CombatDamagePower());
 
             // 1. Deathtouch blocker (any toughness ≥ 1) profitably kills any
             //    attacker, except when first-strike would kill the blocker
@@ -1482,12 +1483,14 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         {
             // Attacker damages blocker first; if lethal, blocker never deals damage.
             var atkDealsLethal = attackerDeathtouch || attacker.CombatDamagePower() >= BlockKeywordForecast.BlockerToughness(blocker, attacker);
-            if (atkDealsLethal && !Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)) return false;
+            if (atkDealsLethal && !Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)
+                || WatchedDamageValue.DestroysDamaged(attacker, blocker, attacker.CombatDamagePower())) return false;
         }
 
         var blockDamage = BlockKeywordForecast.BlockerDamage(blocker, attacker);
         return blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
-            || blockDamage >= attacker.GetEffectiveToughness());
+            || blockDamage >= attacker.GetEffectiveToughness()
+            || WatchedDamageValue.DestroysDamaged(blocker, attacker, blockDamage));
     }
 
     /// <summary>Picks the smallest set of blockers whose combined damage kills

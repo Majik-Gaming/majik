@@ -1,6 +1,7 @@
 using System.Globalization;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -21,6 +22,7 @@ internal static class SourceDamagePhrase
     internal const string AnnouncedX = FixedDamagePhrase.AnnouncedX;
     private const string ThatMuch = "that much";
     private const string AnyTarget = "any target";
+    private const string ExceptSubtype = "any target that isn't a ";
     internal const string ObjectDamage = "damage equal to ";
     private const string ToRecipient = " to ";
 
@@ -71,7 +73,9 @@ internal static class SourceDamagePhrase
     internal static TargetSpec? TargetOf(string recipient, CardEntity? card, IGrammar grammar, bool upToOne)
     {
         var target = recipient == AnyTarget ? TargetSpec.AnyTarget()
-            : TargetCandidateService.ExcludedDamageTargetSubtype(recipient) is { } excluded ? TargetSpec.AnyTargetExcept(excluded)
+            : recipient.StartsWith(ExceptSubtype, StringComparison.Ordinal)
+                && CreatureTypes.ToSubtype(recipient[ExceptSubtype.Length..]) is { } excluded
+                && CreatureTypes.IsCreatureType(excluded) && TargetSpec.AnyTargetExcept(excluded).Description == recipient ? TargetSpec.AnyTargetExcept(excluded)
             : grammar.Read<TargetSpec>(NodeKind.Filter, new Phrase(recipient, card));
         return target is not null && IsDamageable(target, upToOne) ? target : null;
     }
@@ -92,7 +96,7 @@ internal static class SourceDamagePhrase
     internal static bool MayBeAPlayer(TargetSpec target) =>
         target == TargetSpec.AnyTarget() || target == TargetSpec.Player() || target == TargetSpec.Opponent()
         || target == TargetSpec.PlayerOrPlaneswalker() || target == TargetSpec.OpponentOrPlaneswalker()
-        || TargetCandidateService.ExcludedDamageTargetSubtype(target.Description) is { } excluded && target == TargetSpec.AnyTargetExcept(excluded);
+        || target.Filter is DamageTargetExceptSelector(var excluded) && target == TargetSpec.AnyTargetExcept(excluded);
 
     // The printed number, announced X, or the amount supplied by the combat event.
     private static QuantityDef? AmountOf(string number, TriggerAmountKind eventAmount) =>

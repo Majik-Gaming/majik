@@ -99,7 +99,7 @@ internal static class BlockCombatEval
     /// plan with the highest score. The score is from the DEFENDER's perspective
     /// (higher = better for the blocker). The lethal-aware check ensures that a
     /// plan that lets the defender die scores <c>double.MinValue</c>, so any
-    /// survival block beats taking lethal damage — even a chump block that
+    /// survival block beats taking lethal damage â€” even a chump block that
     /// sacrifices the blocker.
     /// </summary>
     public static BlockPlan PickBest(
@@ -137,7 +137,7 @@ internal static class BlockCombatEval
     /// Score a <see cref="BlockPlan"/> from the DEFENDER's perspective.
     ///
     /// <para>
-    /// Lethal check: if unblocked attacker power ≥ defender's current life, the
+    /// Lethal check: if unblocked attacker power â‰¥ defender's current life, the
     /// plan is lethal and scores <c>double.MinValue</c>. This ensures any
     /// survival block (including a chump that sacrifices the blocker) beats
     /// taking fatal damage.
@@ -146,14 +146,14 @@ internal static class BlockCombatEval
     /// <para>
     /// Components:
     /// <list type="bullet">
-    ///   <item>Life saved (damage prevented by blocks) × LifeDelta weight.</item>
+    ///   <item>Life saved (damage prevented by blocks) Ã— LifeDelta weight.</item>
     ///   <item>
-    ///     Attacker power killed (attacker killed by blockers) × BoardPower weight
-    ///     — positive (defender's board benefit).
+    ///     Attacker power killed (attacker killed by blockers) Ã— BoardPower weight
+    ///     â€” positive (defender's board benefit).
     ///   </item>
     ///   <item>
-    ///     Blocker power lost (blocker dies to attacker) × BoardPower weight
-    ///     — negative (defender's board cost).
+    ///     Blocker power lost (blocker dies to attacker) Ã— BoardPower weight
+    ///     â€” negative (defender's board cost).
     ///   </item>
     /// </list>
     /// </para>
@@ -167,11 +167,12 @@ internal static class BlockCombatEval
         IReadOnlySet<Permanent>? lifeAttackers,
         StaticCombatPolicy? statics)
     {
-        var (through, attackersLost, blockersLost) = damageSteps || statics is not null
+        var watched = allAttackers.FirstOrDefault()?.Controller?.Game?.Services.Triggers.HasWatchedDamage == true;
+        var (through, attackersLost, blockersLost) = damageSteps || statics is not null || watched
             ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities, combat: statics?.After(allAttackers, plan))
             : ProjectSingleBlocks(plan, allAttackers, weights.Abilities);
         if (through >= defenderLife) return double.MinValue;
-        var totalAttackPower = ((damageSteps || statics is not null) && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
+        var totalAttackPower = ((damageSteps || statics is not null || watched) && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
             .Sum(a => a.CombatDamagePower());
         var threatScale = Math.Clamp((double)totalAttackPower / defenderLife, 0, 5);
         return weights.LifeDelta * (totalAttackPower - through) * threatScale
@@ -252,6 +253,8 @@ internal static class BlockCombatEval
                 remaining[creature] = (int)Math.Clamp((long)remaining[creature] + change, int.MinValue, int.MaxValue);
         var through = 0;
         var initialCombat = combat;
+        var watched = attackers.FirstOrDefault()?.Controller?.Game?.Services.Triggers.HasWatchedDamage == true;
+        HashSet<Permanent>? destroyedByTrigger = null;
         StaticPlayerPolicy.DamageFacts? earlyPlayerDamage = null;
         HashSet<Permanent>? firstStrikers = null;
         HashSet<Permanent>? departed = null;
@@ -295,7 +298,7 @@ internal static class BlockCombatEval
             }
         }
 
-        bool IsLethal(Permanent creature) => remaining[creature] <= 0
+        bool IsLethal(Permanent creature) => destroyedByTrigger?.Contains(creature) == true || remaining[creature] <= 0
             && (combat is null || !Has(creature, "Indestructible") || ProjectedToughness(creature) <= 0);
 
         int ProjectedToughness(Permanent creature) =>
@@ -312,6 +315,7 @@ internal static class BlockCombatEval
         void DamageStep(bool first)
         {
             var dealt = new Dictionary<Permanent, int>();
+            HashSet<Permanent>? toDestroy = null;
             var assigned = projection is null ? dealt : new Dictionary<Permanent, int>();
             if (projection is null) AssignBlockers();
             foreach (var attacker in attackers)
@@ -320,6 +324,7 @@ internal static class BlockCombatEval
             if (projection is not null) AssignBlockers();
             foreach (var (creature, amount) in dealt)
                 remaining[creature] -= amount;
+            if (toDestroy is not null) (destroyedByTrigger ??= []).UnionWith(toDestroy);
 
             void AssignBlockers()
             {
@@ -327,7 +332,8 @@ internal static class BlockCombatEval
                     if (DealsDamage(blocker)) Assign(blocker, attackersByBlocker[blocker], spill: false);
             }
 
-            bool Alive(Permanent creature) => departed?.Contains(creature) != true
+            bool Alive(Permanent creature) => destroyedByTrigger?.Contains(creature) != true
+                && departed?.Contains(creature) != true
                 && (combat is not null ? !IsLethal(creature)
                     : remaining[creature] > 0 || projection is not null && Has(creature, "Indestructible")
                         && (keywordChanges is null || !keywordChanges.TryGetValue(creature, out var change)
@@ -361,6 +367,8 @@ internal static class BlockCombatEval
                             ? Math.Max(actual, remaining[recipient]) : actual;
                         dealt[recipient] = dealt.GetValueOrDefault(recipient) + loss;
                     }
+                    if (watched && actual > 0 && !Has(recipient, "Indestructible")
+                        && WatchedDamageValue.DestroysDamaged(source, recipient, damage)) (toDestroy ??= []).Add(recipient);
                     if (first && earlyPlayerDamage is not null)
                         earlyPlayerDamage.Add(source.Controller, null, actual, Has(source, "Lifelink"), infect: false);
                     power -= damage;
