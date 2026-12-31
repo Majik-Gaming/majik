@@ -178,6 +178,11 @@ public sealed partial class CombatKeywordLinesInAGameTests
                         game.Place(placed.Controller!, new Creature("Wolf", "{2}", 2, 2, subtypes: [CardSubtype.Wolf]));
                 if (text.Contains("can't attack or block unless you control at least three other creatures", StringComparison.Ordinal))
                     for (var i = 0; i < 3; i++) game.Place(placed.Controller!, "Grizzly Bears");
+                if (text.Contains("can't attack unless defending player has seven or more cards in their graveyard", StringComparison.Ordinal))
+                    foreach (var opponent in game.Players.Where(player => player != placed.Controller))
+                        while (opponent.Zones.Graveyard.Count < 7) game.Place(opponent, "Forest", ZoneType.Graveyard);
+                if (text.Contains("can't block unless you have four or more cards in hand", StringComparison.Ordinal))
+                    ConditionArrangement.SetHand(game, placed.Controller!, 4);
                 if (!testingDefender && text.Contains("has a counter on it, it can attack as though it didn't have defender", StringComparison.Ordinal))
                     placed.Counters.Add(CounterType.Charge, 1);
                 EnableMaxSpeedCombat(placed);
