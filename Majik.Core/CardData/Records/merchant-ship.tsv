@@ -1,0 +1,6 @@
+card	line	proved by	text
+Merchant Ship	hash	f39c7c24d5ba7426	
+Merchant Ship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Human 0/2
+Merchant Ship	1	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.
+Merchant Ship	2	family:triggered(watched-event;Whenever ~ attacks and isn't blocked^ you gain 2 life.)	Whenever this creature attacks and isn't blocked, you gain 2 life.
+Merchant Ship	3	family:triggered(watched-event;When you control no Islands^ sacrifice ~.)	When you control no Islands, sacrifice this creature.

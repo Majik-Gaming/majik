@@ -1,5 +1,7 @@
 using Majik.Core.Abilities;
+using Majik.Core.Cards;
 using Majik.Core.CardText.Families;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
@@ -15,6 +17,14 @@ namespace Majik.Core.Players.Agents;
 public static class TreasureExileActivationPolicy
 {
     private static readonly ManaCost TwoMana = ManaCost.Parse("{2}");
+
+    internal static bool HasManaLeftAfterAttack(Player player, Permanent? attacker)
+    {
+        var mana = new ManaAvailability(PaymentContext.For(player), BotManaPolicy.MayTapOrSpend);
+        var spend = attacker is not null && !CombatAbilities.HasVigilance(attacker)
+            ? ManaSpendContext.None.Taking([attacker]) : ManaSpendContext.None;
+        return mana.CanPayWithAnySource(TwoMana, spend) == ManaAffordability.Payable;
+    }
 
     internal static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame }

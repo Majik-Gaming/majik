@@ -1,0 +1,6 @@
+card	line	proved by	text
+Chromescale Drake	hash	134b7b7f8befb705	
+Chromescale Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U}{U}{U} Creature — Drake 3/4
+Chromescale Drake	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Chromescale Drake	2	family:combat-keyword(flying)	Flying
+Chromescale Drake	3	family:triggered(watched-event;When ~ enters^ reveal the top three cards of your library. Put all artifact cards revealed this way into your hand and the rest into your graveyard.)	When this creature enters, reveal the top three cards of your library. Put all artifact cards revealed this way into your hand and the rest into your graveyard.

@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "SomberwaldAlpha", "name": "Somberwald Alpha",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Wolf"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "You"
+        },
+        "effect": {"$type": "ModifyPt", "who": "TriggeringPermanent", "power": 1, "toughness": 1,
+          "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Trample"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

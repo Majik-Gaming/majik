@@ -1,0 +1,6 @@
+card	line	proved by	text
+Reaper's Talisman	hash	bfe7853befaa881e	
+Reaper's Talisman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Artifact — Equipment
+Reaper's Talisman	1	family:triggered(watched-event;Whenever equipped creature attacks^ it gains deathtouch until end of turn.)	Whenever equipped creature attacks, it gains deathtouch until end of turn.
+Reaper's Talisman	2	family:triggered(watched-event;Whenever equipped creature attacks alone^ defending player loses 2 life and you gain 2 life.)	Whenever equipped creature attacks alone, defending player loses 2 life and you gain 2 life.
+Reaper's Talisman	3	family:equip({2})	Equip {2}

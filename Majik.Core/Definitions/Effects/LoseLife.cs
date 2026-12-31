@@ -39,6 +39,15 @@ public abstract partial record EffectDef
 
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
+        internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure) =>
+            worth.Lose(Who switch
+            {
+                LifeLosers.ItsController or LifeLosers.ThatCreaturesController => departure.Leaving.Controller,
+                LifeLosers.ThatPlayer => departure.NamedPlayer,
+                LifeLosers.You => departure.Watcher,
+                _ => null,
+            }, departure.Amount(Amount), departure);
+
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
 
         internal override bool HasInstructionValue => Amount is QuantityDef.Fixed;

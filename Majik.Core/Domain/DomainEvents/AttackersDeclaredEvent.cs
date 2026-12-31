@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
+using Majik.Core.Players.Agents;
 using Majik.Core.Combat;
 using Majik.Core.Events;
 
@@ -23,6 +25,7 @@ public class AttackersDeclaredEvent : GameEvent
 
     // Most declarations need neither projection. Keep the same storage for games that use just one.
     private object? _captured;
+    private readonly IReadOnlyList<AttackerDeclaration>? _declared;
 
     private sealed record Operands(IReadOnlyList<TriggeringObject> Objects, HashSet<Guid> Players);
 
@@ -33,7 +36,9 @@ public class AttackersDeclaredEvent : GameEvent
         {
             if (_captured is Operands both) return both.Objects;
             if (_captured is IReadOnlyList<TriggeringObject> known) return known;
-            var objects = Combat.DeclaredAttackerObjects();
+            var objects = _declared is null ? Combat.DeclaredAttackerObjects()
+                : (IReadOnlyList<TriggeringObject>)_declared
+                    .Select(attack => new TriggeringObject(attack.Attacker, attack.Attacker.Ref)).ToImmutableArray();
             _captured = _captured is HashSet<Guid> players ? new Operands(objects, players) : objects;
             return objects;
         }
@@ -51,9 +56,11 @@ public class AttackersDeclaredEvent : GameEvent
     public AttackersDeclaredEvent(CombatState combat)
         : this(combat, combat?.Game.HasGoadedAttacker(combat, declared: null) ?? false) { }
 
-    internal AttackersDeclaredEvent(CombatState combat, bool hasGoadedAttacker)
+    internal AttackersDeclaredEvent(CombatState combat, bool hasGoadedAttacker,
+        IReadOnlyList<AttackerDeclaration>? declared = null)
     {
         Combat = combat ?? throw new ArgumentNullException(nameof(combat));
         HasGoadedAttacker = hasGoadedAttacker;
+        _declared = declared;
     }
 }

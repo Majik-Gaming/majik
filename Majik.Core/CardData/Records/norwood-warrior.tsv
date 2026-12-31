@@ -1,0 +1,4 @@
+card	line	proved by	text
+Norwood Warrior	hash	63c14e653ae90a0e	
+Norwood Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Warrior 2/2
+Norwood Warrior	1	family:triggered(watched-event;Whenever ~ becomes blocked^ it gets +1/+1 until end of turn.)	Whenever this creature becomes blocked, it gets +1/+1 until end of turn.

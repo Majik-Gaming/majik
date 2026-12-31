@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "AngelicGuardian", "name": "Angelic Guardian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks",
+          "with": {"$type": "HasCardType", "type": "Creature"},
+          "byCreatures": true
+        },
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "DeclaredAttackers", "saysThey": true},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

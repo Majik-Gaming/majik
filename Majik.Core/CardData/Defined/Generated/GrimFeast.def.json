@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GrimFeast", "name": "Grim Feast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "You", "printedSource": "this enchantment"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "PutIntoGraveyard", "graveyardOf": "AnOpponent", "watchFromBattlefield": true
+        },
+        "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringCreatureToughness", "saysIts": true}}
+      }
+    ]
+  }]}
+}

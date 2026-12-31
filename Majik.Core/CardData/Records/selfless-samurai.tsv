@@ -1,0 +1,5 @@
+card	line	proved by	text
+Selfless Samurai	hash	c01e21ead2283018	
+Selfless Samurai	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Fox Samurai 2/2
+Selfless Samurai	1	family:triggered(watched-event;Whenever a Samurai or Warrior you control attacks alone^ it gains lifelink until end of turn.)	Whenever a Samurai or Warrior you control attacks alone, it gains lifelink until end of turn.
+Selfless Samurai	2	family:pump-activation(target;Sacrifice this creature: Another target creature you control gains indestructible until end of turn.)	Sacrifice this creature: Another target creature you control gains indestructible until end of turn.

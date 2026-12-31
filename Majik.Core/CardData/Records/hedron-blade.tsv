@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hedron Blade	hash	6367e915021cb14e	
+Hedron Blade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Hedron Blade	1	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Hedron Blade	2	family:triggered(watched-event;Whenever equipped creature becomes blocked by one or more colorless creatures^ it gains deathtouch until end of turn.)	Whenever equipped creature becomes blocked by one or more colorless creatures, it gains deathtouch until end of turn.
+Hedron Blade	3	family:equip({2})	Equip {2}

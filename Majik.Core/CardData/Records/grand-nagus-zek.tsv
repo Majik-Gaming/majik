@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grand Nagus Zek	hash	9059b6bc1878c132	
+Grand Nagus Zek	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Ferengi Noble 1/1
+Grand Nagus Zek	1	family:self-count-bonus(+1/+1 Treasure you control)	Grand Nagus Zek gets +1/+1 for each Treasure you control.
+Grand Nagus Zek	2	family:triggered(watched-event;Whenever another creature dies^ create a Treasure token. This ability triggers only once each turn.)	Whenever another creature dies, create a Treasure token. This ability triggers only once each turn.

@@ -106,8 +106,9 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     {
         foreach (var row in SpellInstructionRow.All)
             if (row.ReadsLeaning(paragraph)) return true;
-        // A redirection's "instead" refers to the pending damage in this paragraph (CR 614.9).
-        return DamageRedirectWords.IsCandidate(paragraph);
+        // CR 608.2c, 614.9. Both references bind within the printed paragraph.
+        return DamageRedirectWords.IsCandidate(paragraph)
+            || InstructionRows.MayRead(paragraph, InstructionHost.Spell) && TopManyPhrase.Read(paragraph.TrimEnd('.')) is not null;
     }
 
     private static SpellInstructionRow? RowOf(SpellDef spell, out bool ambiguous)

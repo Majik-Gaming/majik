@@ -56,6 +56,7 @@ public static class AttackingTokenPolicy
         if (context.AttackDeclaration is not { } request || context.Self.Game is not { } game
             || context.ActivePlayer != context.Self
             || context.CurrentPhase != StepStateType.DeclareAttackers && !context.CombatStillAhead) return plan;
+        plan = DeclaredGroupValue.Improve(context, request, plan);
         var reward = RewardOf(game.Services.Triggers.CombatForecastTriggers, context.Self);
         if (reward.Batches == 0) return plan;
 

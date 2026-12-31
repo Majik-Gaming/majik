@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ezuri's Archers	hash	97dc1f89c1b03392	
+Ezuri's Archers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Archer 1/2
+Ezuri's Archers	1	family:combat-keyword(reach)	Reach
+Ezuri's Archers	2	family:triggered(watched-event;Whenever ~ blocks a creature with flying^ ~ gets +3/+0 until end of turn.)	Whenever this creature blocks a creature with flying, this creature gets +3/+0 until end of turn.

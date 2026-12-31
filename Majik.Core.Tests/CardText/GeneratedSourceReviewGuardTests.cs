@@ -45,6 +45,21 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void AGrantedTriggerNamesItsOwnCreatureInStoredData()
+    {
+        var row = WriterTestKit.Pool("Retaliation");
+        var fresh = WriterTestKit.Written(row);
+        var text = System.Text.Encoding.UTF8.GetString(DefinitionText.Write(fresh.ClassName, fresh.Definition));
+        var edited = text.Replace("\"printedReference\": \"this creature\"", "\"printedReference\": \"this land\"", StringComparison.Ordinal);
+        var decoded = DefinitionText.Read(System.Text.Encoding.UTF8.GetBytes(edited), fresh.ClassName, row.Name);
+
+        Assert.Empty(GeneratedDataReview.Problems(row, fresh.Definition));
+        Assert.Collection(GeneratedDataReview.Problems(row, decoded),
+            error => Assert.Contains("BlockChange.PrintedReference", error, StringComparison.Ordinal),
+            error => Assert.Contains("ThisObject.PrintedReference", error, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void ACounterGroupKeepsOnlyItsPrintedName()
     {
         var row = WriterTestKit.Pool("Charmed Stray");
@@ -412,6 +427,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         "new CostDef.RemoveCounters(CounterType.Gold, 1, Other: \"this artifact\")")]
     [InlineData("Selvala's Stampede", "Seq.Of(\"wild\", \"free\")", "Seq.Of(\"wild\", \"tame\")")]
     [InlineData("Selvala's Stampede", "new QuantityDef.VotesFor(\"wild\")", "new QuantityDef.VotesFor(\"Draw a card.\")")]
+    [InlineData("Retaliation", "PrintedReference: \"this creature\"", "PrintedReference: \"this land\"")]
+    [InlineData("Retaliation", "new Affected.ThisObject(\"this creature\")", "new Affected.ThisObject(\"this land\")")]
     public void TheCommittedAndCurrentWriterOutputPassTheSameReview(string name, string printed, string invalid)
     {
         var row = WriterTestKit.Pool(name);

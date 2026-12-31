@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ForgingTheAnchor", "name": "Forging the Anchor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 5, "keep": null, "remainder": "RandomBottom",
+      "handReference": "RevealedCards",
+      "kind": {"$type": "Type", "value": "Artifact"},
+      "separateRemainder": true, "take": "Any"
+    }}
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gang of Elk	hash	b699c7d68eb4aa51	
+Gang of Elk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Elk Beast 5/4
+Gang of Elk	1	family:triggered(watched-event;Whenever ~ becomes blocked^ it gets +2/+2 until end of turn for each creature blocking it.)	Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it.

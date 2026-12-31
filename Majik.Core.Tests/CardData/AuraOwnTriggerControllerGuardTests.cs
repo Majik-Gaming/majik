@@ -47,12 +47,19 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // AttackedPlayerRewardsInAGameTests copies firings and changes control before they resolve.
         ["Curse of Disturbance"] = "the Aura's controller, then their opponents still attacking the enchanted player",
         ["Curse of Opulence"] = "the Aura's controller, then their opponents still attacking the enchanted player",
+        ["Curse of Verbosity"] = "the Aura's controller, then their opponents still attacking the enchanted player",
+        ["Curse of Vitality"] = "the Aura's controller, then their opponents still attacking the enchanted player",
         // EventAmountTokensInAGameTests casts it on another player's creature and changes control after the hit.
         ["Pollenbright Wings"] = "the Aura's controller",
         // "you" / "an opponent": Curiosity's controller (CuriosityTests
         // .OnAnOpponentsCreature_YouAndAnOpponentAreCuriositysController, and
         // the real-game AuraSpellsInAGameTests Curiosity tests).
         ["Curiosity"] = "the Aura's controller",
+        // BlockChangeInAGameTests plays the Aura on an opposing combatant (CR 109.5, 603.3a).
+        ["Contaminated Bond"] = "the enchanted creature's controller loses life",
+        ["Favor of the Woods"] = "the Aura's controller gains life",
+        ["Luminous Wake"] = "the Aura's controller gains life",
+        ["Sinister Possession"] = "the enchanted creature's controller loses life",
         // Watched damage, tap and death triggers take "you" from the Aura (CR 109.5, 603.3a).
         ["Bequeathal"] = "the Aura's controller",
         ["Betrayal"] = "the Aura's controller",
@@ -75,6 +82,18 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // The same for a creature (AttachedDepartureReturnInAGameTests).
         ["Demonic Vigor"] = "the enchanted creature's owner",
         ["Squee's Embrace"] = "the enchanted creature's owner",
+        // The watched-departure games separate the Aura's controller, the host's controller, and its owner.
+        ["Bequeathal"] = "the Aura's controller",
+        ["Creature Bond"] = "the enchanted creature's last controller",
+        ["False Demise"] = "the Aura's controller",
+        ["Fate Foretold"] = "the enchanted creature's last controller",
+        ["Ferocity of the Hunt"] = "the enchanted creature's owner",
+        ["Fool's Demise"] = "the Aura's controller",
+        ["Fungal Fortitude"] = "the enchanted creature's owner",
+        ["Impending Doom"] = "the enchanted creature's last controller",
+        ["Minion's Return"] = "the Aura's controller",
+        ["Unhallowed Pact"] = "the Aura's controller",
+        ["Viridian Harvest"] = "the Aura's controller",
         // When the creature becomes a target, the ability belongs to the Aura's controller (CR 603.3a).
         ["Illusionary Armor"] = "the Aura's controller",
         ["Sleeping Potion"] = "the Aura's controller",

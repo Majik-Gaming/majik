@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kavu Howler	hash	c4b6b9ec130dfb7a	
+Kavu Howler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Kavu 4/5
+Kavu Howler	1	family:triggered(watched-event;When ~ enters^ reveal the top four cards of your library. Put all Kavu cards revealed this way into your hand and the rest on the bottom of your library in any order.)	When this creature enters, reveal the top four cards of your library. Put all Kavu cards revealed this way into your hand and the rest on the bottom of your library in any order.

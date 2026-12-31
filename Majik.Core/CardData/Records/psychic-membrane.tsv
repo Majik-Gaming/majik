@@ -1,0 +1,5 @@
+card	line	proved by	text
+Psychic Membrane	hash	d2cc33c18b55f8f9	
+Psychic Membrane	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Wall 0/3
+Psychic Membrane	1	family:combat-keyword(defender)	Defender
+Psychic Membrane	2	family:triggered(watched-event;Whenever ~ blocks^ you may draw a card.)	Whenever this creature blocks, you may draw a card.

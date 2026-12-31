@@ -1,0 +1,6 @@
+card	line	proved by	text
+South Wind Avatar	hash	7086bc9277e25866	
+South Wind Avatar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Snake Spirit Avatar 3/4
+South Wind Avatar	1	family:combat-keyword(deathtouch)	Deathtouch
+South Wind Avatar	2	family:triggered(watched-event;Whenever another creature you control dies^ you gain life equal to its toughness.)	Whenever another creature you control dies, you gain life equal to its toughness.
+South Wind Avatar	3	family:triggered(watched-event;Whenever you gain life^ each opponent loses 1 life.)	Whenever you gain life, each opponent loses 1 life.

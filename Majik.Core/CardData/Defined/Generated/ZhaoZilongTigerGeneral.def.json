@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ZhaoZilongTigerGeneral", "name": "Zhao Zilong, Tiger General",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Horsemanship"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Blocks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "printedReference": "Zhao Zilong"
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

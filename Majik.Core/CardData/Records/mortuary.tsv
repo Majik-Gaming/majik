@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mortuary	hash	169ca768107c2dfd	
+Mortuary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment
+Mortuary	1	family:triggered(watched-event;Whenever a creature is put into your graveyard from the battlefield^ put that card on top of your library.)	Whenever a creature is put into your graveyard from the battlefield, put that card on top of your library.

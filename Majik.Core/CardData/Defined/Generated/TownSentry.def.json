@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TownSentry", "name": "Town Sentry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Blocks",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "power": 0, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

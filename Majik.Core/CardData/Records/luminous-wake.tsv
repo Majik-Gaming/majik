@@ -1,0 +1,5 @@
+card	line	proved by	text
+Luminous Wake	hash	956e4244b751d53f	
+Luminous Wake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Luminous Wake	1	family:enchant-creature(creature)	Enchant creature
+Luminous Wake	2	family:triggered(watched-event;Whenever enchanted creature attacks or blocks^ you gain 4 life.)	Whenever enchanted creature attacks or blocks, you gain 4 life.

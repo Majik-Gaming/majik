@@ -1,0 +1,5 @@
+card	line	proved by	text
+Duskworker	hash	2ccfa6f3f525522c	
+Duskworker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Construct 2/2
+Duskworker	1	family:triggered(watched-event;Whenever ~ becomes blocked^ regenerate it.)	Whenever this creature becomes blocked, regenerate it.
+Duskworker	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{3})	{3}: This creature gets +1/+0 until end of turn.

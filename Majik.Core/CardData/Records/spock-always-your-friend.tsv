@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spock, Always Your Friend	hash	7090da0110f9bdf3	
+Spock, Always Your Friend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Legendary Creature — Vulcan Human Scientist 2/2
+Spock, Always Your Friend	1	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library. You may reveal a noncreature^ nonland card from among them and put it into your hand. Put the rest on the bottom of your library in any order.)	When Spock enters, look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in any order.

@@ -43,9 +43,24 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
         ReturnIt,
     ];
 
-    // CR 400.7e: only the source's death makes "it" the new graveyard object.
+    // CR 400.7e: the source's death or a singular watched death can name the new graveyard object.
     internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
-        words == ReturnIt && at is not SelfDeathEventGame ? [] : base.HeadsFor(at, words);
+        words != ReturnIt || at is SelfDeathEventGame ? base.HeadsFor(at, words)
+            : at is WatchedDepartureEventGame ? at.Heads.Where(head => head.EndsWith("dies", StringComparison.Ordinal)) : [];
+
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words)
+    {
+        if (at is not WatchedDepartureEventGame departure || words != ReturnIt) return Watch(game, you, source, words);
+        var stays = source.Zone;
+        var subjects = departure.ObserveSubjects(game);
+        return times =>
+        {
+            Assert.Equal(times, subjects.Count);
+            Assert.All(subjects, card => Assert.Contains(card, card.Owner!.Zones.Hand.GetCards()));
+            Assert.Equal(stays, source.Zone);
+        };
+    }
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {

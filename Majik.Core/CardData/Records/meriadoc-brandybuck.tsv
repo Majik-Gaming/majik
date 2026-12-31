@@ -1,0 +1,4 @@
+card	line	proved by	text
+Meriadoc Brandybuck	hash	2d1eba57c758dc08	
+Meriadoc Brandybuck	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Legendary Creature — Halfling Citizen 2/2
+Meriadoc Brandybuck	1	family:triggered(watched-event;Whenever one or more Halflings you control attack a player^ create a Food token.)	Whenever one or more Halflings you control attack a player, create a Food token.

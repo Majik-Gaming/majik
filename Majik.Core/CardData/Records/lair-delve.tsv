@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lair Delve	hash	6e89a67e7fa99c05	
+Lair Delve	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Lair Delve	1	family:spell-instruction(look-assignments;reveal the top two cards of your library. Put all creature and land cards revealed this way into your hand and the rest on the bottom of your library in any order)	Reveal the top two cards of your library. Put all creature and land cards revealed this way into your hand and the rest on the bottom of your library in any order.

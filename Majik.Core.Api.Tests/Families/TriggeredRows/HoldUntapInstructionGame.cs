@@ -25,6 +25,8 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
     {
         if (at is SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame
             || at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head)) return null;
+        if (at is BlockChangeEventGame && (words == HoldIt
+            || words.StartsWith("that creature", StringComparison.Ordinal) && BlockChangeEventGame.NamesOtherCreature(head))) return null;
         if (words.StartsWith("it ", StringComparison.Ordinal))
             return at is WatchedEntryEventGame ? null
                 : !at.ItNamesSource ? "CR 603.2: 'it' needs an event that refers to the source or entrant." : at.CannotChangeSource;
@@ -65,6 +67,20 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
         string head, string words)
     {
         if (Chosen(words) is not null) return Watch(game, you, source, words);
+        if (at is BlockChangeEventGame)
+        {
+            var namedByBlock = BlockChangeEventGame.PronounSubjects(game, source, head, words);
+            var tapped = Board(game).ToDictionary(permanent => permanent, permanent => permanent.IsTapped);
+            return times =>
+            {
+                Assert.Equal(times == 0 ? 0 : namedByBlock.Count, Board(game).Count(Held));
+                foreach (var (permanent, wasTappedByBlock) in tapped)
+                {
+                    Assert.Equal(wasTappedByBlock, permanent.IsTapped);
+                    Assert.Equal(times != 0 && namedByBlock.Contains(permanent), Held(permanent));
+                }
+            };
+        }
         var named = at switch
         {
             SelfMeetsCreatureInCombatEventGame => SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source),

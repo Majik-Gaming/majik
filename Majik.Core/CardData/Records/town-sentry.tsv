@@ -1,0 +1,4 @@
+card	line	proved by	text
+Town Sentry	hash	63e0cb454503db04	
+Town Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/2
+Town Sentry	1	family:triggered(watched-event;Whenever ~ blocks^ it gets +0/+2 until end of turn.)	Whenever this creature blocks, it gets +0/+2 until end of turn.

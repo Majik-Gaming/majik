@@ -8,7 +8,7 @@ internal sealed class AnyAttackRow : TriggerEventRow
     internal override string Id => "any-attack";
 
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once
-        | TriggerOffer.NewToken;
+        | TriggerOffer.NewToken | TriggerOffer.AttackDeclaration;
 
     internal override bool Matches(TriggerDef trigger) =>
         trigger is TriggerDef.PlayerAttacks { ByAnyPlayer: true, ByOpponent: false, AgainstEnchantedPlayer: false };

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Favor of the Woods	hash	b97f847231aed22b	
+Favor of the Woods	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Favor of the Woods	1	family:enchant-creature(creature)	Enchant creature
+Favor of the Woods	2	family:triggered(watched-event;Whenever enchanted creature blocks^ you gain 3 life.)	Whenever enchanted creature blocks, you gain 3 life.

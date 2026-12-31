@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CreatureBond", "name": "Creature Bond",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies",
+          "host": {"attachment": "Enchanted"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "DealDamage", "amount": "TriggeringCreatureToughness",
+          "recipient": {"$type": "TriggeringPermanentController",
+            "printedReference": "the creature's controller"
+          },
+          "printedSource": "this Aura"
+        }
+      }
+    ]
+  }]}
+}

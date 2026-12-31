@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CurseOfVitality", "name": "Curse of Vitality",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura", "Curse"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Player"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks", "againstEnchantedPlayer": true},
+        "effect": {"$type": "AttackedPlayerRewards", "creation": {"$type": "GainLife", "amount": 2}}
+      }
+    ]
+  }]}
+}

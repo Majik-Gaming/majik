@@ -1,0 +1,4 @@
+card	line	proved by	text
+Winding Way	hash	1dca0c2f12f08621	
+Winding Way	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Winding Way	1	family:spell-instruction(look-assignments;choose creature or land. Reveal the top four cards of your library. Put all cards of the chosen type revealed this way into your hand and the rest into your graveyard)	Choose creature or land. Reveal the top four cards of your library. Put all cards of the chosen type revealed this way into your hand and the rest into your graveyard.

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ProperBurial", "name": "Proper Burial",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies"
+      },
+      "effect": {"$type": "GainLife", "amount": "TriggeringCreatureToughness"}
+    }]
+  }]}
+}

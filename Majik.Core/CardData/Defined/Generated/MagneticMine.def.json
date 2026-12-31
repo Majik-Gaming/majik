@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "MagneticMine", "name": "Magnetic Mine",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Artifact"},
+        "to": "PutIntoGraveyard", "another": true
+      },
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "TriggeringPermanentController",
+          "printedReference": "that artifact's controller"
+        },
+        "printedSource": "this artifact"
+      }
+    }]
+  }]}
+}

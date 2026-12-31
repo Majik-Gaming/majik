@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "LivingPhone", "name": "Living Phone",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature", "Artifact"], "subtypes": ["Toy"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAssignments", "count": 5, "keep": 1, "remainder": "RandomBottom",
+        "kind": {"$type": "Type", "value": "Creature"},
+        "maximumPower": 2, "separateRemainder": true, "take": "Optional"
+      }
+    }]
+  }]}
+}

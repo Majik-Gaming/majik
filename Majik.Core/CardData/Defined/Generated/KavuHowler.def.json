@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "KavuHowler", "name": "Kavu Howler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAssignments", "count": 4, "keep": null, "remainder": "ChosenBottom",
+        "kind": {"$type": "Subtype", "value": "Kavu"},
+        "reveal": true, "take": "All"
+      }
+    }]
+  }]}
+}

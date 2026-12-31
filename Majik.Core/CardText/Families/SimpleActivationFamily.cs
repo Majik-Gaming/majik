@@ -143,8 +143,10 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             return null;
         if (frame.Effect is EffectDef.WhereX { Amount: QuantityDef.SacrificedPower }
             && !ObjectAmountCosts.PaysOneCreature(frame.Costs)) return null;
-        if (frame.CostsLess is not null || frame.Costs.Any(cost => cost is CostDef.PutCounters { Blights: false } || PaysTokenBatchX(cost)))
+        if (frame.CostsLess is not null || frame.Costs.Any(cost => cost is CostDef.PutCounters { Blights: false }))
             return null;
+        var paysX = frame.Costs.Any(PaysTokenBatchX);
+        if (frame.Effect is EffectDef.LookAssignments ? paysX != frame.Effect.ReadsAnnouncedX : paysX) return null;
 
         // A required self-sacrifice removes the original incarnation; a choice of sacrifice does not.
         // The ability can still use its source as a damage dealer (CR 113.7a, 400.7, 608.2h).

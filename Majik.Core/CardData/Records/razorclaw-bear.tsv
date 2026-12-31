@@ -1,0 +1,4 @@
+card	line	proved by	text
+Razorclaw Bear	hash	8dda2bd924c1ea49	
+Razorclaw Bear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Bear 3/3
+Razorclaw Bear	1	family:triggered(watched-event;Whenever ~ becomes blocked^ it gets +2/+2 until end of turn.)	Whenever this creature becomes blocked, it gets +2/+2 until end of turn.

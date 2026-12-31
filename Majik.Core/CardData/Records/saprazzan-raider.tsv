@@ -1,0 +1,4 @@
+card	line	proved by	text
+Saprazzan Raider	hash	445de43a56e43ca7	
+Saprazzan Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk 1/2
+Saprazzan Raider	1	family:triggered(watched-event;When ~ becomes blocked^ return it to its owner's hand.)	When this creature becomes blocked, return it to its owner's hand.

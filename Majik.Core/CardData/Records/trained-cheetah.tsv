@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trained Cheetah	hash	2f668f9c50ed899e	
+Trained Cheetah	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Cat 2/2
+Trained Cheetah	1	family:triggered(watched-event;Whenever ~ becomes blocked^ it gets +1/+1 until end of turn.)	Whenever this creature becomes blocked, it gets +1/+1 until end of turn.

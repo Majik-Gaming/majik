@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spined Sliver	hash	b0f184bd5c9528ef	
+Spined Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Creature — Sliver 2/2
+Spined Sliver	1	family:triggered(watched-event;Whenever a Sliver becomes blocked^ that Sliver gets +1/+1 until end of turn for each creature blocking it.)	Whenever a Sliver becomes blocked, that Sliver gets +1/+1 until end of turn for each creature blocking it.

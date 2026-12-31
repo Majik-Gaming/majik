@@ -96,6 +96,7 @@ public class EventPayloadCoverageTests
         nameof(RoomDoorUnlocked),
         nameof(Majik.Core.Definitions.LandPlayedEvent), // Internal input to land-play triggers.
         nameof(CreaturesHitPlayer),
+        nameof(AttackedTargetEvent),
         // CR 726.3, 726.4. The engine uses this event before the monarch has a client projection.
         nameof(MonarchChangedEvent),
         // CR 727. As above, for the initiative.
@@ -112,6 +113,7 @@ public class EventPayloadCoverageTests
         // Internal inputs to the trigger manager; the combat payloads carry the block relationships.
         nameof(AttackerBlockedByCreature),
         nameof(AttackerBecameBlockedEvent),
+        nameof(BlockChangeEvent),
         // CR 310.12b — counters taken off a permanent; the snapshot has the counts left.
         "CountersRemovedEvent",
         // #4603 — a refused cast (CR 734.1): the player is told through

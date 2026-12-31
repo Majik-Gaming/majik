@@ -50,7 +50,7 @@ internal sealed partial class LookAssignmentsSpellGame : BoardSpellGame
         if (mana.Contains("{X}", StringComparison.Ordinal))
         {
             var card = game.Place(you, name, ZoneType.Hand);
-            await ScenarioKit.CastForX(game, you, card, X, string.Concat(Enumerable.Repeat("{B}", X * 2 + 1)));
+            await ScenarioKit.CastForX(game, you, card, X, mana.Replace("{X}", $"{{{X}}}", StringComparison.Ordinal));
         }
         else
             await ScenarioKit.Cast(game, you, name, mana, damageFirst.Success ? [game.Bob] : []);

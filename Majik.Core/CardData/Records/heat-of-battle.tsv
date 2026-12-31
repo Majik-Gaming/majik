@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heat of Battle	hash	51a7a61c70b1d935	
+Heat of Battle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Heat of Battle	1	family:triggered(watched-event;Whenever a creature blocks^ ~ deals 1 damage to that creature's controller.)	Whenever a creature blocks, this enchantment deals 1 damage to that creature's controller.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shield of the Righteous	hash	b08280181c4fa256	
+Shield of the Righteous	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Artifact — Equipment
+Shield of the Righteous	1	family:static-bonus(equipped +0/+2 vigilance)	Equipped creature gets +0/+2 and has vigilance.
+Shield of the Righteous	2	family:triggered(watched-event;Whenever equipped creature blocks a creature^ that creature doesn't untap during its controller's next untap step.)	Whenever equipped creature blocks a creature, that creature doesn't untap during its controller's next untap step.
+Shield of the Righteous	3	family:equip({2})	Equip {2}

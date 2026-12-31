@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ElvishBerserker", "name": "Elvish Berserker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Berserker"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "CreaturesBlockingIt", "fromEvent": false},
+          "multiplier": 1
+        },
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+          "toughness": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "AfterInstruction"
+      }
+    }]
+  }]}
+}

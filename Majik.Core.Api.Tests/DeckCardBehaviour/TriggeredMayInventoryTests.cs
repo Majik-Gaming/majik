@@ -158,10 +158,10 @@ public sealed class TriggeredMayInventoryTests
     private enum Drive
     {
         Cast, Dies, OtherDies, Battlefield, CastTargetingSource, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
-        OpponentCastTargetingYou, OpponentAttacks,
+        OpponentCastTargetingYou, OpponentAttacks, LoneAttacker,
         EquipmentEnters, EnchantmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, SacrificeFood,
-        Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, RaidEntry, Unmeasured,
+        Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, DefenderDies, OpponentArtifactDies, Unmeasured, RaidEntry,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -202,6 +202,8 @@ public sealed class TriggeredMayInventoryTests
     private static Drive DriveFor(string line)
     {
         var comma = line.IndexOf(", ", StringComparison.Ordinal);
+        if (line.StartsWith("Whenever a creature you control attacks alone, you may tap target creature", StringComparison.Ordinal))
+            return Drive.LoneAttacker;
         if (ActionCompletionSpell(line) is not null) return Drive.ActionCompleted;
         if (line.StartsWith("Raid — When this creature enters, if you attacked this turn, ", StringComparison.Ordinal))
             return Drive.RaidEntry;
@@ -222,7 +224,8 @@ public sealed class TriggeredMayInventoryTests
         if (line.EndsWith(", " + RevealTopCastInstructionGame.Odd + ".", StringComparison.Ordinal)) return Drive.RevealOddOnAttack;
         // Self names become bare "this" here. Exercise the printed event before observing the library choice.
         var look = line.IndexOf(", look at the top ", StringComparison.Ordinal);
-        if (look >= 0 && TopTakeObserver.Reads(line[(look + 2)..]))
+        if (look >= 0 && (TopTakeObserver.Reads(line[(look + 2)..])
+            || LookAssignmentsObserver.LibraryWitness(line[(look + 2)..]) is not null))
         {
             var head = line[..look];
             if (head is "When this enters" or "Whenever this enters or attacks") return Drive.Cast;
@@ -292,6 +295,9 @@ public sealed class TriggeredMayInventoryTests
         // Destroying the source also exercises an unconditional leave trigger (CR 603.6c).
         if (Regex.IsMatch(line, @"^When this(?: [a-z]+)? leaves the battlefield,")) return Drive.Dies;
         if (Regex.IsMatch(line, @"^Whenever this or another [^,]+ dies,")) return Drive.Dies;
+        if (line.StartsWith("Whenever a creature you control with defender dies, ", StringComparison.Ordinal)) return Drive.DefenderDies;
+        if (line.StartsWith("Whenever an artifact is put into an opponent's graveyard from the battlefield, ", StringComparison.Ordinal))
+            return Drive.OpponentArtifactDies;
         if (Regex.IsMatch(line, @"^Whenever (?:a|an|another) [^,]*(?:dies|is put into a graveyard from the battlefield)")) return Drive.OtherDies;
         if (line.EndsWith(", if there are cards exiled with it, you may play one of them without paying its mana cost.", StringComparison.Ordinal))
             return Drive.LinkedExileHit;
@@ -384,8 +390,12 @@ public sealed class TriggeredMayInventoryTests
         if (name is "Chulane, Teller of Tales" or "Loam Dweller") hand.Add("Forest");
         if (inGraveyard || drive is Drive.BeholdDragonOnEntry or Drive.DragonEntersWithBattlefieldSource) hand.Add("Dragon Whelp");
         var oracle = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "";
+        var needsLifeChange = drive == Drive.Battlefield
+            && oracle.Contains("At the beginning of your end step, if you gained or lost life this turn, look at the top ", StringComparison.Ordinal);
+        if (needsLifeChange) hand.Add("Sacred Nectar");
         var look = TopTakeObserver.Match(oracle);
-        var lookWitness = look.Success ? TopTakeObserver.Witnesses(look.Value).FirstOrDefault() : null;
+        var lookWitness = (look.Success ? TopTakeObserver.Witnesses(look.Value).FirstOrDefault() : null)
+            ?? LookAssignmentsObserver.LibraryWitness(oracle);
         var library = lookWitness is not null ? Enumerable.Repeat(lookWitness, Library.Length).ToArray()
             : drive is Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? Enumerable.Repeat("Grizzly Bears", Library.Length).ToArray()
             : drive == Drive.RevealOddOnAttack ? [.. Library.Skip(1), Library[0]]
@@ -397,8 +407,9 @@ public sealed class TriggeredMayInventoryTests
             "if you control another nontoken Pirate", StringComparison.Ordinal) == true ? ["Universal Automaton"] : [];
         string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
         string[] outlet = drive == Drive.Sacrifice ? ["Viscera Seer"] : [];
+        string[] defenders = drive == Drive.DefenderDies ? ["Wall of Omens"] : [];
         var alice = new Seat(Hand: [.. hand], Battlefield: sourceZone == ZoneType.Battlefield
-                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. tapFodder, .. outlet, .. attackCompany]
+                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. tapFodder, .. outlet, .. attackCompany, .. defenders]
                     : [.. Lands, "Grizzly Bears", "Mind Stone", .. tapFodder],
                 Graveyard: inGraveyard ? [.. Graveyard, name] : EntersTriggerLookBackInventoryTests.GraveyardFor(name, Graveyard),
                 Library: library);
@@ -499,6 +510,13 @@ public sealed class TriggeredMayInventoryTests
                 t.PreferTargets.Add(bears.InstanceId);
                 steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Vindicate")); });
                 break;
+            case Drive.DefenderDies:
+            case Drive.OpponentArtifactDies:
+                var witness = drive == Drive.DefenderDies
+                    ? t.In(t.Alice, ZoneType.Battlefield, "Wall of Omens") : t.In(t.Bob, ZoneType.Battlefield, "Ornithopter");
+                t.PreferTargets.Add(witness.InstanceId);
+                steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Vindicate")); });
+                break;
             case Drive.SelfHit:
                 // CR 508.1a: put the source in combat, including a Vehicle or Spacecraft that needs a creature effect.
                 if (card is Permanent attacker && !attacker.IsEffectivelyCreature())
@@ -512,10 +530,14 @@ public sealed class TriggeredMayInventoryTests
                 // artifact; then an attack with everything that can.
                 steps.Add(() => { StackLibrary(); return new PlayLandCommand(H("Mountain").InstanceId); });
                 if (ownCast is not null) steps.Add(() => LiveTable.Cast(H(ownCast)));
+                if (needsLifeChange) steps.Add(() => LiveTable.Cast(H("Sacred Nectar")));
                 steps.Add(() => LiveTable.Cast(H("Lightning Bolt")));
                 steps.Add(() => LiveTable.Cast(H("Memnite")));
                 steps.Add(() => LiveTable.Cast(H("Mind Stone")));
                 if (card is Creature) t.Attack.Add(card.InstanceId);
+                t.Attack.Add(bears.InstanceId);
+                break;
+            case Drive.LoneAttacker:
                 t.Attack.Add(bears.InstanceId);
                 break;
             case Drive.OpponentAttacks:
@@ -709,7 +731,8 @@ public sealed class TriggeredMayInventoryTests
                 return (name, line, verdict: "asks", drive: Drive.Battlefield, problems: "");
             }
             var card = repo.GetByName(name)!;
-            var optionalObservation = await GainLifeInstructionGame.Asked(card, line)
+            var optionalObservation = await BlockChangePrintedGame.Asked(card, line)
+                ?? await GainLifeInstructionGame.Asked(card, line)
                 ?? await EventCounterGames.Asked(card, line)
                 ?? await WatchedDeathInAGameTests.AskedWithSelfDamage(card, line)
                 ?? await AttachSourceInstructionGame.Asked(card, line)

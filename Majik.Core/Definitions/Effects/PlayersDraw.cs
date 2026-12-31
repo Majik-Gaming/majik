@@ -2,6 +2,8 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 
 namespace Majik.Core.Definitions;
@@ -20,6 +22,8 @@ public abstract partial record EffectDef
     /// separate from the turn's draw (CR 504.1–2).</para></summary>
     public sealed record PlayersDraw(Drawers Who, QuantityDef Count, bool CountedByDrawer = false, bool Additional = false) : EffectDef
     {
+        internal bool MayDraw { get; init; }
+
         internal override EffectDef? AtJoinedTarget(int slot) => Count.ReadsTargetSlot ? null : AboutTargetPlayer(slot);
 
         internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;
@@ -27,6 +31,14 @@ public abstract partial record EffectDef
         internal override EffectDef? AboutTargetPlayer(int slot) => Who is Drawers.Target ? this with { Who = new Drawers.Target(slot) } : null;
 
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
+        internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure) =>
+            worth.Draw(Who switch
+            {
+                Drawers.ObjectController => departure.Leaving.Controller,
+                Drawers.You => departure.Watcher,
+                _ => null,
+            }, departure.Amount(Count), departure.Optional || MayDraw);
 
         internal override Payments.PaymentPreference? PaymentWish => Count.PaymentWish;
 
@@ -51,7 +63,8 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who && Count.SourceIn(writer) is { } count
-                ? $"new EffectDef.PlayersDraw({who}, {count}{(CountedByDrawer ? ", CountedByDrawer: true" : "")}{(Additional ? ", Additional: true" : "")})" : null;
+                ? $"new EffectDef.PlayersDraw({who}, {count}{(CountedByDrawer ? ", CountedByDrawer: true" : "")}{(Additional ? ", Additional: true" : "")})"
+                    + (MayDraw ? " { MayDraw = true }" : "") : null;
 
         internal override async ValueTask Resolve(EffectContext context)
         {
@@ -62,8 +75,16 @@ public abstract partial record EffectDef
             for (var i = 0; i < counts.Length; i++) counts[i] = Count.Evaluate(
                 (CountedByDrawer ? context.ForTargetlessPlayer(players[i]) : context).WithChosenPlayer(players[i]));
             for (var i = 0; i < counts.Length; i++)
-                if (counts[i] > 0 && !players[i].HasLost)
-                    await Fx.DrawCardsAsync(players[i], counts[i], context.Resolution).ConfigureAwait(false);
+            {
+                var player = players[i];
+                if (counts[i] <= 0 || player.HasLost) continue;
+                var resolution = context.Resolution;
+                if (MayDraw && (!Fx.MayChooseToDraw(player, counts[i])
+                    || !await resolution.Decisions.MayAsync(player, resolution.Game?.AsSeenBy(player),
+                        $"Draw {counts[i]} {(counts[i] == 1 ? "card" : "cards")}?", Intent, context.SourceName, resolution.Ct)
+                        .ConfigureAwait(false))) continue;
+                if (!player.HasLost) await Fx.DrawCardsAsync(player, counts[i], resolution).ConfigureAwait(false);
+            }
         }
     }
 }

@@ -27,6 +27,7 @@ internal sealed class RevealTopAndPlaceInstructionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         words == Defenders && at is not (SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame)
+            && !(at is BlockChangeEventGame && BlockChangeEventGame.NamesDefender(head))
             ? "CR 508.5: the event has no defending player."
             : words is Lands or Permanents && at is not (SelfAttackEventGame or SelfEntryEventGame or SelfDeathEventGame)
                 ? "CR 603.2: a card put onto the battlefield could cause the event again."
@@ -40,7 +41,14 @@ internal sealed class RevealTopAndPlaceInstructionGame : TriggerInstructionGame
             for (var i = 0; i < 8; i++) game.Script(you).QueueYesNo(true);
     }
 
-    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words) => Watch(game, you, words,
+        at is BlockChangeEventGame && words == Defenders ? game.Players.Last(seat => seat != you) : null);
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
+        Watch(game, you, words, null);
+
+    private static Action<int> Watch(TestGame game, Player you, string words, Player? defender)
     {
         var libraries = game.Players.ToDictionary(seat => seat, seat => seat.Zones.Library.CardsView.ToList());
         var reveals = game.Record<CardRevealedEvent>();
@@ -50,11 +58,17 @@ internal sealed class RevealTopAndPlaceInstructionGame : TriggerInstructionGame
             Assert.Empty(draws);
             Assert.Equal(times, reveals.Count);
             Assert.All(reveals, reveal => Assert.Null(reveal.Viewers));
-            var revealer = words == Defenders ? Assert.Single(game.Players, seat =>
+            if (times == 0)
+            {
+                foreach (var (seat, library) in libraries) Assert.Equal(library, seat.Zones.Library.CardsView);
+                return;
+            }
+            var revealer = words == Defenders ? defender ?? Assert.Single(game.Players, seat =>
                 seat.Zones.Library.CardsView.Count != libraries[seat].Count || reveals[0].Player == seat) : you;
             var expected = libraries[revealer];
             foreach (var reveal in reveals)
             {
+                Assert.Same(revealer, reveal.Player);
                 Assert.Same(expected[0], reveal.Card);
                 if (Destination(words, reveal.Card) is not { } zone) continue;
                 expected.RemoveAt(0);

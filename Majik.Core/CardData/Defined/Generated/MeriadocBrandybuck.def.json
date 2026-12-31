@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MeriadocBrandybuck", "name": "Meriadoc Brandybuck",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Halfling", "Citizen"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DeclaredGroup", "form": "YourCreaturesAttackPlayer",
+        "with": {"$type": "HasCardSubtype", "subtype": "Halfling"}
+      },
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+    }]
+  }]}
+}

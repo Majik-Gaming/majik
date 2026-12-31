@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deepwood Tantiv	hash	2fbecce8c5936ecd	
+Deepwood Tantiv	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Beast 2/4
+Deepwood Tantiv	1	family:triggered(watched-event;Whenever ~ becomes blocked^ you gain 2 life.)	Whenever this creature becomes blocked, you gain 2 life.

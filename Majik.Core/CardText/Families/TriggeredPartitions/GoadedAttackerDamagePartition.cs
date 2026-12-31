@@ -16,7 +16,7 @@ internal sealed class GoadedAttackerDamagePartition : TriggeredLinePartition
 
     // A change to the attacker, the dealer, the recipient or the condition is refused instead of passing for a broader proof.
     internal override bool Owns(TriggeredAbilityDef frame) => frame.When is TriggerDef.ObjectAttacks { Goaded: true }
-        || frame.Effect is EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController };
+        || frame.Effect is EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController { PrintedReference: null } };
 
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {

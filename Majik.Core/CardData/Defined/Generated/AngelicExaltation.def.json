@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "AngelicExaltation", "name": "Angelic Exaltation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksAlone", "subject": {"what": {"$type": "HasCardType", "type": "Creature"}}},
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "then": {"$type": "ModifyPt", "who": "TriggeringPermanent", "power": "X", "toughness": "X",
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "DefinedX"
+      }
+    }]
+  }]}
+}

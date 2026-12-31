@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DingusEgg", "name": "Dingus Egg",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Land"},
+        "to": "PutIntoGraveyard"
+      },
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "TriggeringPermanentController", "printedReference": "that land's controller"},
+        "printedSource": "this artifact"
+      }
+    }]
+  }]}
+}

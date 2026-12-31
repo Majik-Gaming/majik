@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Liability", "name": "Liability",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "And", "operands": ["AnyObject", {"$type": "Not", "a": "IsAToken"}]},
+        "to": "PutIntoGraveyard", "graveyardOf": "APlayer", "watchFromBattlefield": true
+      },
+      "effect": {"$type": "LoseLife", "who": "ThatPlayer", "amount": 1}
+    }]
+  }]}
+}

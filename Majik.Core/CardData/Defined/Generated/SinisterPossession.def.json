@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SinisterPossession", "name": "Sinister Possession",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "AttacksOrBlocks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "host": {"attachment": "Enchanted"}
+        },
+        "effect": {"$type": "LoseLife", "who": "ItsController", "amount": 2}
+      }
+    ]
+  }]}
+}

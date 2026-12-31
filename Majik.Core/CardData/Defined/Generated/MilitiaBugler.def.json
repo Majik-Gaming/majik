@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MilitiaBugler", "name": "Militia Bugler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "RandomBottom",
+          "kind": {"$type": "Type", "value": "Creature"},
+          "maximumPower": 2, "separateRemainder": true, "take": "Optional"
+        }
+      }
+    ]
+  }]}
+}

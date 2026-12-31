@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "TatteredRatter", "name": "Tattered Ratter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Peasant"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardSubtype", "subtype": "Rat"},
+        "whose": "You"
+      },
+      "effect": {"$type": "ModifyPt", "who": "TriggeringPermanent", "power": 2, "toughness": 0,
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

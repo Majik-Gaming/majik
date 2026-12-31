@@ -7,6 +7,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Api.Tests.Families.TriggeredEffects;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -61,6 +62,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     /// <summary>The life the controller gains (CR 119.3); the words name no permanent.</summary>
     public int Gains { get; init; }
+    public bool GainsPerAttacker { get; init; }
 
     public TriggeredCreatureToken? Token { get; init; }
 
@@ -284,9 +286,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+| with mana value [^,]+)?"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card(?: except the first one they draw in each of their draw steps)?|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
         + @"|" + EntersAndJoined
-        + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
-        + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
-        + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
+        + @"|" + TriggeredLineGames.DepartureHead
         + @"|Whenever (?:enchanted|equipped) creature (?:attacks|deals (?:combat )?damage to (?:a player|an opponent))"
         + @"|" + OtherPlayerCycles
         + @"|Whenever you cycle (?:a|another) card"
@@ -310,7 +310,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^(?:you )?draw (?<n>a|two|three|four|five) cards?$")]
     private static partial Regex Draw();
 
-    [GeneratedRegex(@"^you (?<may>may )?gain (?<n>\d+) life$")]
+    [GeneratedRegex(@"^you (?<may>may )?gain (?<n>\d+) life(?<perAttacker> for each attacking creature)?$")]
     private static partial Regex Gain();
 
     [GeneratedRegex(@"^(?<subject>.+?) (?<what>can't attack or block|can't be blocked|can't block) this turn$")]
@@ -329,11 +329,22 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>The words of a canonical line: the source is "~".</summary>
     public static TriggeredWords Of(string line)
     {
+        var once = line.EndsWith(GraveyardReturnTriggerInAGameTests.Once, StringComparison.Ordinal);
+        if (once) line = line[..^GraveyardReturnTriggerInAGameTests.Once.Length];
+        var read = Read(line);
+        return once ? read with { OncePerTurn = true } : read;
+    }
+
+    public bool OncePerTurn { get; init; }
+
+    private static TriggeredWords Read(string line)
+    {
         var m = Line().Match(line);
         if (!m.Success) throw new NotSupportedException($"The games cannot play '{line}'.");
         var trigger = m.Groups["trigger"].Value;
         // The splitter keeps the space before reminder text it takes out before the full stop (#6046).
         var effect = m.Groups["effect"].Value.TrimEnd();
+        if (DepartureInstructionGame.Reading(trigger, effect) is { } departure) return departure;
         // CR 118.12: the game pays, and then plays what follows "If you do" as the line's instruction.
         if (Paid().Match(effect) is { Success: true } paid)
         {
@@ -496,6 +507,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (Gain().Match(effect) is { Success: true } gain)
             return new(trigger, "", 0, 0, [], null, 0, []) {
                 Gains = int.Parse(gain.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture),
+                GainsPerAttacker = gain.Groups["perAttacker"].Success,
                 Optional = gain.Groups["may"].Success,
             };
         if (Lose().Match(effect) is { Success: true } lose)
@@ -808,7 +820,8 @@ internal static partial class TriggeredLineGames
 
     private static bool IsSource(string subject) => subject is "~" or "it";
 
-    private static bool IsHost(string subject) => subject is "enchanted creature" or "enchanted permanent" or "equipped creature";
+    private static bool IsHost(string subject) => subject is "enchanted creature" or "enchanted permanent"
+        or "enchanted artifact" or "equipped creature";
 
     // How many targets the subject has, and the words that pick them.
     private static (int Count, string Filter) TargetNoun(string subject)
@@ -1581,6 +1594,7 @@ internal static partial class TriggeredLineGames
         Board board, StepStateType step, bool sourceLeaves, Permanent? host = null)
     {
         var attacker = host ?? source;
+        var lateAttacker = words.GainsPerAttacker ? game.Place(you, "Memnite") as Permanent : null;
         // A land, a Vehicle or an artifact attacks only once something has made it a creature (CR 508.1a).
         if (!attacker.IsEffectivelyCreature())
             using (game.Game.EnterScope())
@@ -1630,9 +1644,17 @@ internal static partial class TriggeredLineGames
         if (attacksAgain) game.Script(you).QueueAttackers(attack);
         Moment? before = null;
         Snap? after = null;
+        var expected = words;
         game.Script(you).QueuePriorityAt(step, _ =>
         {
             if (sourceLeaves) Leave(game, source);
+            if (lateAttacker is not null && game.Game.Combat is { } combat)
+            {
+                // CR 508.4, 608.2h: the creature joins after declaration and is counted when the trigger resolves.
+                lateAttacker.Tap();
+                combat.PutAttacking(lateAttacker, AttackTarget.Player(foe));
+                expected = words with { Gains = words.Gains * combat.Attacks.Count };
+            }
             before = Look(game, words, source, you, targets, attackers, board);
             return PriorityAction.Pass;
         });
@@ -1646,7 +1668,7 @@ internal static partial class TriggeredLineGames
         after.Should().NotBeNull($"priority comes back in {step} once the ability has resolved");
         var cannotPay = sourceLeaves && words.SacrificesToPay is { } sacrifice && SacrificePriceFixture.IsSelf(sacrifice);
         if (cannotPay) game.Script(you).YesNoAsked.Should().BeEmpty("the departed source cannot pay (CR 118.3, 400.7)");
-        Compare(game, you, words, before!, after!, cannotPay ? 0 : 1);
+        Compare(game, you, expected, before!, after!, cannotPay ? 0 : 1);
         if (attacksAgain)
             game.Services.TurnState.CombatPhasesThisTurn.Should().Be(2, "the second attack does not add a combat (CR 508.3a)");
 
@@ -1853,7 +1875,7 @@ internal static partial class TriggeredLineGames
                     && permanent.ExiledBy(permanent.Ref).OfType<Permanent>().Any(card => card.HasType(CardType.Creature));
                 var (landPower, landToughness) = returnedLands > 0 && permanent.Controller == you
                     ? LandBonusPerLand(permanent.Name) : default;
-                var (tokenPower, tokenToughness) = words.Token is not null
+                var (tokenPower, tokenToughness) = words.Token is not null || words.Made is not null
                     ? CountedSizeGame.NewTokenBonus(permanent,
                         after.Keys.Where(token => token.IsToken && !moment.States.ContainsKey(token))) : default;
                 now2.Should().Be(takesASize

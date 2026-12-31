@@ -9,7 +9,7 @@ internal sealed class LookAssignmentsRow : TriggerInstructionRow
 
     internal override string Id => "look-assignments";
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.LookAssignments), Hosts,
-        ["look at the top ", "look at twice X ", "look at that many ", "domain — look at the top ", "reveal the top "],
+        ["look at the top ", "look at twice X ", "look at that many ", "domain — look at the top ", "reveal the top ", "choose "],
         RequiredText: " into your hand");
     internal override bool UsesOnlyController => true;
     internal override bool UsesControllerAlone(EffectDef effect) => effect.EventAmountNeeds == TriggerOffer.None;
@@ -22,7 +22,7 @@ internal sealed class LookAssignmentsRow : TriggerInstructionRow
     internal override TriggerOffer Needs(EffectDef effect) => effect.EventAmountNeeds;
     internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
         host == InstructionHost.Spell || effect is EffectDef.LookAssignments { Count: not QuantityDef.CastManaSpent }
-            && !effect.ReadsAnnouncedX;
+            && (host == InstructionHost.Activation || !effect.ReadsAnnouncedX);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => LookAssignmentsPhrase.Read(phrase);
     internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>

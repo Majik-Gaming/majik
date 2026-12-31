@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "EnshrinedMemories", "name": "Enshrined Memories",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": "X", "keep": null, "remainder": "ChosenBottom",
+      "kind": {"$type": "Type", "value": "Creature"},
+      "reveal": true, "take": "All"
+    }}
+  }]}
+}

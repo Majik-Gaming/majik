@@ -42,7 +42,7 @@ internal sealed class LookAndDistributeSpellRow : SpellInstructionRow
         {
             Count: QuantityDef.Fixed { Value: var count }, Keep: QuantityDef.Fixed { Value: var take },
             Remainder: ChosenBottom or RandomBottom, Wording: EffectDef.AssignmentWording.Default, UpTo: false, Kind: null,
-            Domain: false, Reveal: false,
+            Domain: false, Reveal: false, Take: EffectDef.TopTake.Numbered,
         } look && take < count
             ? new(count, new Seq<EffectDef.LookDestination>(Enumerable.Repeat(HandDestination, take))) { Remainder = look.Remainder }
             : null;

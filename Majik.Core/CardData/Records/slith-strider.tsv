@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slith Strider	hash	120ebb3ec8b8b0b8	
+Slith Strider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Slith 1/1
+Slith Strider	1	family:triggered(watched-event;Whenever ~ becomes blocked^ draw a card.)	Whenever this creature becomes blocked, draw a card.
+Slith Strider	2	family:triggered(combat-damage;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.

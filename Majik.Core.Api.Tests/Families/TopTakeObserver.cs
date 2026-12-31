@@ -30,7 +30,7 @@ internal sealed partial class TopTakeObserver
     }
     private static string[] Kinds(Match printed) => printed.Groups["kind"].Value.Split([", or ", ", ", " or "], StringSplitOptions.None);
 
-    private static string? Witness(string kind) => kind switch
+    internal static string? Witness(string kind) => kind switch
     {
         "artifact" or "historic" or "colorless" => "Memnite",
         "permanent" or "creature" or "green" => "Grizzly Bears",
@@ -62,10 +62,11 @@ internal sealed partial class TopTakeObserver
         _ => null,
     };
 
-    internal static int Count(Match printed) => printed.Groups["count"].Value switch
+    internal static int Count(Match printed, int? x = null) => printed.Groups["count"].Value switch
     {
         "two" => 2, "three" => 3, "four" => 4, "five" => 5, "six" => 6, "seven" => 7, "eight" => 8,
-        "nine" => 9, "ten" => 10, _ => throw new ArgumentException($"Missing count in {printed.Value}."),
+        "nine" => 9, "ten" => 10, "X" when x is { } announced => announced,
+        _ => throw new ArgumentException($"Missing count in {printed.Value}."),
     };
 
     // These whole-card line games call Check, which requires a public reveal from the library.
@@ -88,7 +89,7 @@ internal sealed partial class TopTakeObserver
             8 => "eight", 9 => "nine", 10 => "ten", _ => throw new ArgumentOutOfRangeException(nameof(count)),
         };
 
-        var count = Count(match);
+        var count = Count(match, x: 3);
         if (count < 10) yield return Replace(match.Groups["count"], Spelled(count + 1));
         if (count > 2) yield return Replace(match.Groups["count"], Spelled(count - 1));
         var kind = match.Groups["kind"];
@@ -128,17 +129,18 @@ internal sealed partial class TopTakeObserver
     private ICard[]? _atChoice;
     private int _checkedPrompts;
 
-    internal TopTakeObserver(TestGame game, Player you, string words, bool decline = false)
+    internal TopTakeObserver(TestGame game, Player you, string words, bool decline = false, int? x = null)
     {
         _game = game;
         _you = you;
         _decline = decline;
         var printed = Match(words);
         var kinds = Kinds(printed);
-        var count = Count(printed);
+        var count = Count(printed, x);
+        var stockCount = printed.Groups["count"].Value == "X" ? 3 : count;
         _public = printed.Groups["verb"].Value.Equals("reveal", StringComparison.OrdinalIgnoreCase);
         _chosenOrder = printed.Groups["order"].Value == "any order";
-        var names = Witnesses(words).Take(count - 1).ToArray();
+        var names = Witnesses(words).Take(stockCount - 1).ToArray();
         Assert.NotEmpty(names);
         var miss = kinds.Contains("legendary Turtle") ? "Horned Turtle"
             : kinds.Contains("historic") || kinds.Contains("Bat") ? "Grizzly Bears"
@@ -146,19 +148,23 @@ internal sealed partial class TopTakeObserver
             : "Opt";
         if (kinds.Contains("permanent") || kinds.Contains("blue")) miss = "Shock";
         var have = you.Zones.Library.CardsView.ToArray();
-        var cards = Enumerable.Repeat(miss, count - names.Length).Concat(names).Concat([names[0], names[0]])
+        var cards = Enumerable.Repeat(miss, stockCount - names.Length).Concat(names).Concat([names[0], names[0]])
             .Select(name => game.Place(you, name, ZoneType.Library)).ToArray();
         ((Zone)you.Zones.Library).ReorderLibraryTop([.. cards, .. have]);
-        _prefix = cards[..count];
-        _eligible = cards.Skip(count - names.Length).ToArray();
-        _outside = [.. cards[count..], .. have];
+        var library = cards.Concat(have).ToArray();
+        _prefix = library.Take(count).ToArray();
+        _eligible = cards.Skip(stockCount - names.Length).ToArray();
+        _outside = library.Skip(count).ToArray();
         _decisions.Attach(game.Game);
         _revealed = game.Record<CardRevealedEvent>();
         _drawn = game.Record<CardDrawnEvent>();
     }
 
+    internal int KeptCount => _prefix.Length != 0 && !_decline && _prefix.Intersect(_eligible).Any() ? 1 : 0;
+
     internal void Queue()
     {
+        if (_prefix.Length == 0) return;
         if (_public) _game.Script(_you).QueueFromRevealed((_, offered) => Answer(offered));
         else _game.Script(_you).QueueLibraryPick(Answer);
         if (_chosenOrder) _game.Script(_you).QueueChoice(cards => cards.Reverse().ToArray());
@@ -178,6 +184,13 @@ internal sealed partial class TopTakeObserver
             .Where(prompt => prompt.For == _you && prompt.Context.Reason is DecisionReason.LookedAt or DecisionReason.FromRevealed)
             .ToArray();
         var alreadyChecked = _checkedPrompts;
+        if (_prefix.Length == 0 && times == 1)
+        {
+            Assert.Empty(prompts);
+            Assert.Empty(_revealed);
+            Assert.Equal(_outside, _you.Zones.Library.CardsView);
+            return;
+        }
         Assert.Equal(times, prompts.Length - alreadyChecked);
         _checkedPrompts = prompts.Length;
         // An enters-or-attacks game checks each firing separately. Its later

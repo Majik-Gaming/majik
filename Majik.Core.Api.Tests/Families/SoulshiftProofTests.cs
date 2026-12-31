@@ -135,7 +135,7 @@ public sealed class SoulshiftProofTests(ITestOutputHelper output)
         var refused = CardPlayability.RefusedIn(pool, repo);
         pool.Except(refused.Select(card => card.Name)).Should().BeEquivalentTo(new[]
         {
-            "Body of Jukai", "Burr Grafter", "Scuttling Death", "Crawling Filth", "Forked-Branch Garami", "Gibbering Kami", "Hundred-Talon Kami", "Kami of Empty Graves",
+            "Body of Jukai", "Burr Grafter", "Elder Pine of Jukai", "Scuttling Death", "Crawling Filth", "Forked-Branch Garami", "Gibbering Kami", "Hundred-Talon Kami", "Kami of Empty Graves",
             "Kami of Lunacy", "Kami of the Palace Fields", "Kami of the Tended Garden", "Nightsoil Kami", "Promised Kannushi", "Rootrunner", "Thousand-legged Kami",
             "Thief of Hope", "Torii Watchward", "Venerable Kumo", "Vine Kami", "Pus Kami", "Harbinger of Spring", "Moonlit Strider", "Kami of the Honored Dead",
         });
