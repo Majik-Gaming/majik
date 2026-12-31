@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Game.Casting;
+using Majik.Core.Payments;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
 
@@ -28,6 +29,8 @@ internal static class EngineXChoice
         var available = LargestX(ctx, source, alternative);
         while (available > 0 && !TopSelection.KeepsLibrary(ctx, definition?.Effect, available)) available--;
 
+        available = LifeLossRule.CapX(ctx, ctx.Self, source, definition, available);
+
         // Lethal-face heuristic: if there's an opponent at low life and the
         // card likely deals X damage, aim for exact-lethal.
         foreach (var (opp, _) in OpponentThreat.Rank(ctx, ctx.Self))
@@ -40,7 +43,7 @@ internal static class EngineXChoice
         }
 
         // Otherwise spend everything we have on X (within sanity cap), but not the last life (CR 704.5a).
-        return LifeLossRule.CapX(ctx, ctx.Self, source, definition, LargestX(ctx, source, alternative, upTo: Math.Min(available, 10)));
+        return LargestX(ctx, source, alternative, upTo: Math.Min(available, 10));
     }
 
     // The largest X whose TOTAL (X added, then every tax, reduction and minimum such as Trinisphere) the untapped sources
@@ -73,8 +76,10 @@ internal static class EngineXChoice
         // hold back before sinking the rest into X.
         // CR 601.2f — the same single calculation the cast pays, for the way
         // of casting the bot proposed (an alternative cost when it chose one).
-        return Majik.Core.Costs.CostReduction.LargestAffordableX(
-            source, ctx.Self, ctx.AllPlayers, total => total.CheapestTotal <= untapped, upTo: Math.Min(untapped, upTo), alternative, cast?.Additional, ctx.ActivePlayer) ?? 0;
+        // Discounts increase what the mana pays for, never the maximum X the bot is willing to announce.
+        return CostReduction.LargestAffordableX(source, ctx.Self, ctx.AllPlayers,
+            total => total.CheapestTotal <= untapped ? ManaAffordability.Payable : ManaAffordability.Impossible,
+            untapped, alternative, cast?.Additional, ctx.ActivePlayer, out _, maximum: upTo) ?? 0;
     }
 
 }

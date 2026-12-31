@@ -270,7 +270,7 @@ public sealed class TopOrderMemoryTests
 
         internal static IPlayerAgent Of(IPlayerAgent script, Action asked)
         {
-            var agent = Create<IPlayerAgent, AtAYesNo>();
+            var agent = SeatProxies.Over<AtAYesNo>(script);
             ((AtAYesNo)(object)agent)._script = script;
             ((AtAYesNo)(object)agent)._asked = asked;
             return agent;
