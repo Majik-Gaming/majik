@@ -65,7 +65,7 @@ public sealed class SbaDiscoveryGuardTests
                 { Expression: AssignmentExpressionSyntax { Left: IdentifierNameSyntax { Identifier.ValueText: "starters" } } }
             || member.Expression.ToString() + "." + member.Name.Identifier.ValueText is
                 "AttachmentLegalityCheck.FindAuraDeparture" or "LegendConflictOffer.For" or "LegendRuleCheck.RankToKeep"
-                or "LegendRuleCheck.Question";
+                or "LegendRuleCheck.Question" or "CounterWording.Preference";
     }
 
     private static bool InitializesNewObject(AssignmentExpressionSyntax assignment) =>

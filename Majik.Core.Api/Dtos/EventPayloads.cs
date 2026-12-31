@@ -206,7 +206,7 @@ public sealed record DamageDealtPayload(
     string DamageType,
     /// <summary>The source card's name (CR 120.2: the spell, ability source or
     /// creature that dealt the damage), masked for a face-down source
-    /// (CR 708.2). Null when the source is a player (no object is known).</summary>
+    /// (CR 708.2). An emblem gives its label. Null when the source is a player (no object is known).</summary>
     string? SourceName = null)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

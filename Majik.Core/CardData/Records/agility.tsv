@@ -1,0 +1,5 @@
+card	line	proved by	text
+Agility	hash	5b387ec80b327836	
+Agility	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Agility	1	family:enchant-creature(creature)	Enchant creature
+Agility	2	family:static-bonus(enchanted +1/+1 flanking)	Enchanted creature gets +1/+1 and has flanking.

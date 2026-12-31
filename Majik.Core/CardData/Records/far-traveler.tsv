@@ -1,0 +1,4 @@
+card	line	proved by	text
+Far Traveler	hash	7b7a80754f43d23f	
+Far Traveler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Enchantment — Background
+Far Traveler	1	family:static-grant(Commander creatures you own;;;At the beginning of your end step%2C exile up to one target tapped creature you control%2C then return it to the battlefield under its owner's control.)	Commander creatures you own have "At the beginning of your end step, exile up to one target tapped creature you control, then return it to the battlefield under its owner's control."

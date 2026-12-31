@@ -302,7 +302,7 @@ public class PromptAnswerDataTests
         Forests(1);
         Alice.AddManaToPool(ManaCost.Parse("C"));
         var source = Put(new Artifact("Priced mana gate", ""), ZoneType.Battlefield);
-        var filter = ObjectFilter.Is(CardType.Creature) & (supported ? ObjectFilter.YouControl : ObjectFilter.Suspected);
+        var filter = ObjectFilter.Is(CardType.Creature) & (supported ? ObjectFilter.YouControl : ObjectFilter.For(PlayerRef.DefendingPlayer, ObjectFilter.YouControl));
         source.AddAbility(new ManaAbility(source, Alice, ManaCost.Parse("B"), ManaRead.Controls(source, filter),
             ManaAbilityCosts.PayMana(ManaCost.Parse("1"))));
 

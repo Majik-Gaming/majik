@@ -33,6 +33,20 @@ public partial class ZoneService
             CopyGifts.AbandonEntry(permanent);
     }
 
+    // CR 303.4g, 614.13a, 614.17. Before reserving a library card, ask the same attachment
+    // judge as entry preparation, against objects already in their zones.
+    internal static bool CanOfferBattlefieldEntry(ICard card, Player controller) =>
+        card is Permanent && !EntryIsProhibited(card, controller) && HasAuraEntryHost(card, controller);
+
+    internal static bool HasAuraEntryHost(ICard card, Player controller, Predicate<object>? worth = null)
+    {
+        if (card is not Permanent aura || !CurrentCharacteristics.HasSubtype(aura, CardSubtype.Aura)) return true;
+        var intent = new ZoneMoveIntent(card, card.Zone, ZoneType.Battlefield, controller);
+        var prepared = PrepareAura(new(card, card.Zone, intent, null, null, null, null), out var choice);
+        if (worth is null) return prepared is not null || choice is not null;
+        return prepared?.Host?.Current is { } host ? worth(host) : choice?.Legal.Any(value => worth(value)) == true;
+    }
+
     private readonly record struct AuraChoice(Permanent Aura, Player Chooser, object[] Legal, DecisionReason Reason);
 
     private PreparedMove? Prepare(PendingMove move)

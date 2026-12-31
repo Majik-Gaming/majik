@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CoronationOfChaos", "name": "Coronation of Chaos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "KeywordAction",
+        "action": {"$type": "Goad", "block": "BlockThenGoad"},
+        "subject": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true}
+      },
+      "targets": [{
+        "description": "up to three target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 3
+      }]
+    }
+  }]}
+}

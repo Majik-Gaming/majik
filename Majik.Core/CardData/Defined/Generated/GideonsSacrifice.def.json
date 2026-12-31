@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GideonsSacrifice", "name": "Gideon's Sacrifice",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "RedirectDamage",
+      "damage": {"from": {"kind": "Any"}, "to": {"kind": "YouAndFiltered", "filter": "ControlledByYou"}},
+      "destination": {"kind": "ChosenPermanent"},
+      "nextEvent": false,
+      "wording": {"order": "PassiveTurnFirst"}
+    }}
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Beamtown Beatstick	hash	3b34b8bf06e9d432	
+Beamtown Beatstick	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Artifact — Equipment
+Beamtown Beatstick	1	family:static-bonus(equipped +1/+0 menace)	Equipped creature gets +1/+0 and has menace.
+Beamtown Beatstick	2	family:triggered(watched-event;Whenever equipped creature deals combat damage to a player or battle^ create a Treasure token.)	Whenever equipped creature deals combat damage to a player or battle, create a Treasure token.
+Beamtown Beatstick	3	family:equip({2})	Equip {2}

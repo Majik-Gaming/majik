@@ -7,6 +7,7 @@ using Majik.Core.CardText;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -115,8 +116,47 @@ internal sealed partial class KickedSpellGame : SpellRowGame
     {
         foreach (var kicked in new[] { false, true })
             await Cast(name, null, variant, seats, kicked, restInPeace);
-        if (variant == Variant.Plain && !restInPeace && WordsOf(name, null) == DestroyTappedAndScry)
-            await Cast(name, null, variant, seats, kicked: true, targetUntaps: true);
+        if (variant == Variant.Plain && !restInPeace)
+        {
+            var words = WordsOf(name, null);
+            if (words == DestroyTappedAndScry)
+                await Cast(name, null, variant, seats, kicked: true, targetUntaps: true);
+            if (words == UnpreventableInstead)
+                foreach (var kicked in new[] { false, true })
+                    await Cast(name, null, variant, seats, kicked, withoutPrevention: true);
+        }
+    }
+
+    internal static async Task RejectsKickingWithOneLand(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var land = game.Place(you, Land);
+        var spell = (Card)game.Place(you, "Bog Down", ZoneType.Hand);
+        Pay(game, you, spell, kicked: false);
+        game.Script(you).QueueTargets([game.Players[^1]]);
+        Assert.False(await CastIt(game, you, you, spell, kicked: true));
+        Assert.Equal(ZoneType.Battlefield, land.Zone);
+        Assert.Equal(ZoneType.Hand, spell.Zone);
+        Assert.Empty(game.Services.Stack.GetAll());
+    }
+
+    internal static async Task TargetSacrificedForKickerIsIllegal(string name, int seats)
+    {
+        using var game = Table.New(atLeast: seats);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var spell = (Card)game.Place(you, name, ZoneType.Hand);
+        var sacrificed = Assert.IsAssignableFrom<Card>(Pay(game, you, spell, kicked: true));
+        var counters = game.Record<SpellCounteredEvent>();
+        game.Script(you).QueueTargets([sacrificed]);
+        Assert.True(await CastIt(game, you, you, spell, kicked: true));
+        Assert.Equal(ZoneType.Graveyard, sacrificed.Zone);
+        await game.ResolveAsync(); // CR 601.2c, 601.2h, 608.2b
+        Assert.Equal(ZoneType.Graveyard, spell.Zone);
+        Assert.Equal(SpellCounterReason.AllTargetsIllegal,
+            Assert.Single(counters, counter => counter.CounteredSpell.Card == spell).Reason);
     }
 
     // The family supplies the same paragraph on its own, including when it plays the fixture without the line.
@@ -205,7 +245,7 @@ internal sealed partial class KickedSpellGame : SpellRowGame
 
     /// <summary>One cast of a pool card, or of the fixture instant with <paramref name="fixture"/>'s spell.</summary>
     private async Task Cast(string name, SpellDef? fixture, Variant variant, int seats, bool kicked, bool restInPeace = false,
-        bool countered = false, Scene? scene = null, bool targetUntaps = false)
+        bool countered = false, Scene? scene = null, bool targetUntaps = false, bool withoutPrevention = false)
     {
         using var game = scene is null ? Table.New(variant, ScenarioKit.Library, atLeast: seats) : null;
         var at = scene?.Game ?? game!;
@@ -228,7 +268,7 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         if (HasAdditionalBoard(words))
         {
             await CastAdditional(at, table, PlaceSpell(), words, kicked, restInPeace, countered, scene,
-                omitLine: scene is not null && fixture is null);
+                omitLine: scene is not null && fixture is null, withoutPrevention);
             return;
         }
 
@@ -398,19 +438,32 @@ internal sealed partial class KickedSpellGame : SpellRowGame
     private static ICard? Pay(TestGame game, Player caster, Card card, bool kicked)
     {
         game.AddMana(caster, SpellLines.Mana(card.ManaCost));
-        if (kicked)
+        if (!kicked) return null;
+        var printed = Assert.Single(card.PrintedKickers);
+        if (card.Name != Fixture)
+            Assert.Contains(printed.ManaText, EmbeddedCardRepository.Shared.GetByName(card.Name)!.OracleText);
+
+        ICard? singleSacrifice = null;
+        foreach (var part in printed.Costs)
         {
-            var printed = Assert.Single(card.PrintedKickers);
-            if (printed.Costs is [CostDef.Sacrifice { Noun: "a creature" or "an artifact or creature" }])
-                return game.Place(caster, "Ornithopter");
-            if (printed.Costs is [CostDef.Sacrifice { Noun: "a land" }])
-                return game.Place(caster, Land);
-            var price = printed.Mana!.ToBraceString();
-            // CR 702.33a: what is paid is what the card prints.
-            if (card.Name != Fixture) Assert.Contains($"Kicker {price}", EmbeddedCardRepository.Shared.GetByName(card.Name)!.OracleText);
-            game.AddMana(caster, SpellLines.Mana(price));
+            switch (part)
+            {
+                case CostDef.Mana mana:
+                    game.AddMana(caster, SpellLines.Mana(mana.Cost));
+                    break;
+                case CostDef.Sacrifice { Noun: "a creature" or "an artifact or creature", Count: 1 }:
+                    singleSacrifice = game.Place(caster, "Ornithopter");
+                    break;
+                case CostDef.Sacrifice { Noun: "a land" or "two lands" } lands:
+                    var payment = Enumerable.Range(0, lands.Count).Select(_ => game.Place(caster, Land)).ToArray();
+                    game.Script(caster).QueueChoice(_ => payment);
+                    singleSacrifice = payment.Length == 1 ? payment[0] : null;
+                    break;
+                default:
+                    throw new InvalidOperationException($"Arrange {part} for this kicker.");
+            }
         }
-        return null;
+        return singleSacrifice;
     }
 
     private static CardDefinition FixtureOf(SpellDef? spell)

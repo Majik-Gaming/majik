@@ -1,0 +1,4 @@
+card	line	proved by	text
+Harmonic Sliver	hash	80f94ca7ebb8a829	
+Harmonic Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Sliver 1/1
+Harmonic Sliver	1	family:static-grant(All Slivers;;;When this permanent enters%2C destroy target artifact or enchantment.)	All Slivers have "When this permanent enters, destroy target artifact or enchantment."

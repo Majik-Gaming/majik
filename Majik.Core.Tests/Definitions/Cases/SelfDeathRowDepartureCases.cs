@@ -34,6 +34,7 @@ internal sealed class SelfDeathRowDepartureCases : DepartureCase.Named
         new("Tibalt's Rager", DepartureFirings.Dies),
         new("Apex Witchstalker", DepartureFirings.Dies),
         new("Ashen Rider", DepartureFirings.Dies),
+        new("Elder Owyn Lyons", DepartureFirings.Dies, GraveyardCard: "Mind Stone"),
         new("Mephitic Draught", DepartureFirings.Dies),
         new("Prized Statue", DepartureFirings.Dies),
         new("Cynette, Jelly Drover", DepartureFirings.Dies),

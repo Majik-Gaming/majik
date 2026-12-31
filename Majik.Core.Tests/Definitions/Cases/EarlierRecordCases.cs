@@ -366,6 +366,7 @@ internal static class EarlierRecordCases
                 new EffectDef.DealDamage(creatures, QuantityDef.Of(4)),
                 new EffectDef.DealDamage(creatures, QuantityDef.Of(4)) { Players = DamagedPlayers.Each },
                 new EffectDef.DealDamage(DamagedPlayers.Opponents, QuantityDef.Of(4)),
+                new EffectDef.DealDamage(DamagedPlayers.Opponents, QuantityDef.Of(4), new Affected.TriggeringPermanent()),
             ];
         }
     }
@@ -456,6 +457,8 @@ internal static class EarlierRecordCases
             Make() with { Filter = ObjectFilter.Is(CardType.Sorcery), MinimumManaValue = 3 },
             Make() with { LookFirst = false, Before = new EffectDef.LibraryLook(LibraryOperation.Surveil, QuantityDef.Of(2)) },
             Make() with { Otherwise = new EffectDef.Draw(QuantityDef.Of(1)) },
+            Make() with { MayLook = true },
+            Make() with { SharesCreatureType = true },
         ];
     }
 
@@ -480,6 +483,11 @@ internal static class EarlierRecordCases
         internal override IEnumerable<object> Different() =>
         [
             TimingDef.AnyTime, TimingDef.Sorcery, TimingDef.OncePerTurn,
+            TimingDef.Of(ActivationWindow.AnyTime, ActivationLimit.None, anyPlayerMayActivate: true),
+            TimingDef.Of(ActivationWindow.Sorcery, ActivationLimit.None, anyPlayerMayActivate: true),
+            TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.None, anyPlayerMayActivate: true),
+            TimingDef.Of(ActivationWindow.YourDrawStep, ActivationLimit.None, anyPlayerMayActivate: true),
+            TimingDef.Of(ActivationWindow.AnyUpkeepStep, ActivationLimit.None, anyPlayerMayActivate: true),
             TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.None),
             TimingDef.Of(ActivationWindow.Sorcery, ActivationLimit.OnceEachTurn),
             // The condition, and the order of the clauses it is printed in (#6545).

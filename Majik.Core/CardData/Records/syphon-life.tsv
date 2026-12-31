@@ -1,0 +1,5 @@
+card	line	proved by	text
+Syphon Life	hash	3a698edccfaaa90d	
+Syphon Life	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Sorcery
+Syphon Life	1	family:ordered-steps-spell(target player loses 2 life and you gain 2 life)	Target player loses 2 life and you gain 2 life.
+Syphon Life	2	family:priced-graveyard-cast(Retrace)	Retrace

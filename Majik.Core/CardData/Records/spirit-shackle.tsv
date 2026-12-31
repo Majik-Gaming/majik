@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spirit Shackle	hash	d16baa17ecea0635	
+Spirit Shackle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Enchantment — Aura
+Spirit Shackle	1	family:enchant-creature(creature)	Enchant creature
+Spirit Shackle	2	family:triggered(watched-event;Whenever enchanted creature becomes tapped^ put a -0/-2 counter on it.)	Whenever enchanted creature becomes tapped, put a -0/-2 counter on it.

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "VeteranBodyguard", "name": "Veteran Bodyguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Human"], "power": 2, "toughness": 5
+    },
+    "abilities": [{"$type": "StaticDamageRedirectionDef",
+      "damage": {
+        "from": {
+          "kind": "Filtered",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "IsUnblockedNow"
+          ]}
+        },
+        "to": {"kind": "You"}
+      },
+      "destination": {"kind": "Self"},
+      "onlyUntapped": true
+    }]
+  }]}
+}

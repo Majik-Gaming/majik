@@ -58,6 +58,11 @@ public static class ActivatedAbilityPolicy
         Player self,
         ArchetypeWeights weights)
     {
+        if (SkipTurnWorth.WorthPumping(ability, ctx) is { } lethal)
+            return lethal ? weights.BoardPower * 10 : 0;
+        if (SharedActivation.Worth(ability, ctx) is { } shared)
+            return shared ? weights.HandSize + weights.Tempo : 0;
+
         // CR 702.49 — ninjutsu swaps an unblocked attacker for the card in
         // hand; the generic cost/effect split reads neither side of the swap.
         if (Majik.Core.Keywords.Ninjutsu.IsNinjutsu(ability))
@@ -151,11 +156,12 @@ public static class ActivatedAbilityPolicy
 
         // A card-selection mana sink spends mana the bot's spells and held-up
         // answers would use. It is taken only at the opponent's end step
-        // (CR 513), when that mana untaps next. A creature about to leave makes the draw timely,
+        // (CR 513), when that mana untaps next. A sacrifice about to leave anyway makes the draw timely,
         // as does otherwise spare mana for the graveyard draw.
         if (!AtOpponentsEndStep(ctx, self) && !GraveyardDrawActivation.Judges(ability)
             && IsCardSelectionManaSink(ability, self)
-            && (CreatureSacrificeActivationPolicy.Fodder(ability, self) is not { } fodder || !SacrificeSituation.IsDoomed(fodder)))
+            && !((CreatureSacrificeActivationPolicy.Fodder(ability, self) ?? SacrificedSource(ability)) is { } leaving
+                && SacrificeSituation.IsDoomed(leaving)))
             return 0;
 
         // A creature token for a spare graveyard card is worth a card, as in every joined instruction (SequenceWorth). So is the
@@ -180,6 +186,16 @@ public static class ActivatedAbilityPolicy
                 : -(weights.ManaSources + weights.KeyCardInPlay);
         }
 
+        // The shared policy has weighed the source against what the damage takes; a player is its aim only for the last of
+        // their life (CR 704.5a) or when the source is leaving anyway.
+        if (SacrificedSource(ability) is not null && TargetedDamageActivationPolicy.Judges(ability))
+            return TargetedDamageActivationPolicy.AimOf(new PriorityAction.ActivateAbility(ability, []), ctx) switch
+            {
+                Player => weights.BoardPower * 10,
+                null => 0,
+                _ => weights.HandSize + weights.Tempo,
+            };
+
         if (InstructionWorth.ActivationGain(ability, ctx) is { } instruction)
             return weights.HandSize * instruction / CreatureSacrificeActivationPolicy.PointsPerCard;
 
@@ -193,6 +209,10 @@ public static class ActivatedAbilityPolicy
         var effectDelta = EffectDelta(ability, ctx, self, weights);
         return costDelta + effectDelta;
     }
+
+    private static Permanent? SacrificedSource(IActivatedAbility ability) =>
+        ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent source }
+            && frame.Costs.Any(static cost => cost is CostDef.SacrificeSelf) ? source : null;
 
     /// <summary>
     /// CR 702.49 — what ninjutsu changes on the board: the card comes in
@@ -444,6 +464,7 @@ public static class ActivatedAbilityPolicy
                             // stats. Non-creature sacrifices lose a ManaSources
                             // unit (close enough for v1 — a sac'd Treasure /
                             // Clue is a one-shot tempo loss).
+                            if (SacrificedSource(ability) is { } leaving && SacrificeSituation.IsDoomed(leaving)) break;
                             if (ability.Source is Creature selfCrt)
                             {
                                 delta -= weights.BoardPower * Math.Max(0, selfCrt.Power);

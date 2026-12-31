@@ -50,7 +50,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         ["Absorb", "Absorb Vis", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
             "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos", "Bontu's Last Reckoning",
-            "Brainstorm", "Brainsurge",
+            "Bonecrusher Giant // Stomp", "Brainstorm", "Brainsurge",
             "Break Down", "Broadside Barrage", "Broken Bond", "Brush with Death", "Burning Wish", "Calming Verse", "Calamitous Tide", "Cloak and Phaser", "Coming In Hot",
             "Condescend", "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Bargain", "Cruel Finality", "Cruel Truths", "Cruel Tutor",
             "Cunning Wish", "Death Wish",             "Crushing Disappointment", "Cursebreak", "Daring Escape", "Dark Nourishment", "Dark Offering", "Deadly Derision",
@@ -190,7 +190,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private static bool HasDungeonStep(string printed) => Clauses(printed).Any(words => words is Venture or TakeInitiative);
 
     // What the printed words say happens to whom, in order: a card drawn, discarded or milled, a library looked at, a token
-    // created, or a change of a life total.
+    // created, a change of a life total, or turns scheduled to be skipped.
     private static List<string> Expected(string printed, TestGame game)
     {
         var (caster, target) = (game.Alice, game.Bob);
@@ -198,6 +198,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         if (IsPaidCounter(printed)) printed = printed.Replace("gain X life", $"gain {TaxX} life", StringComparison.Ordinal);
         foreach (var words in Clauses(printed))
         {
+            if (SkipTurnsEffectGame.Count(words) is > 0 and var skips)
+            {
+                events.Add($"skip {caster.Name} {skips}");
+                continue;
+            }
             if (words is Venture or TakeInitiative)
             {
                 events.Add($"{words} {caster.Name}");
@@ -264,6 +269,17 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (JoinedTurnDamageGame.Read(printed) is { } prevention)
+        {
+            foreach (var seats in new[] { 2, 4 })
+            {
+                using var game = NewGame(seats);
+                game.AddMana(game.Alice, Mana);
+                var spell = game.Place(game.Alice, name, ZoneType.Hand);
+                await prevention.Play(game, target => game.CastAsync(game.Alice, spell, target is null ? [] : [target]));
+            }
+            return;
+        }
         if (TopTakeObserver.Match(printed) is { Success: true, Index: 0 } look)
         {
             foreach (var seats in new[] { 2, 4 }) await TopTakeGame.PlayJoined(name, printed, look, seats);
@@ -320,7 +336,16 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
         if (Family.LinesOf(name)[0].Text.StartsWith("Players can't gain life this turn. Damage can't be prevented this turn.", StringComparison.Ordinal))
         {
-            foreach (var seats in new[] { 2, 4 }) await TurnProhibitionsInAGameTests.PlayDamageSpell(name, seats, bounce: false);
+            foreach (var seats in new[] { 2, 4 })
+                if (name == "Call In a Professional")
+                    await new DamageHInAGameTests().TheActualSpellGetsThroughWithoutSpendingFinitePrevention(name, seats, "2R", 3, true);
+                else await TurnProhibitionsInAGameTests.PlayDamageSpell(name, seats, bounce: false);
+            return;
+        }
+        if (TurnProhibitionWithOptionalHit(printed))
+        {
+            foreach (var seats in new[] { 2, 4 })
+                await PlayTurnProhibitionWithOptionalHit(seats, game => game.Place(game.Alice, name, ZoneType.Hand), "R");
             return;
         }
         if (SelfDamageSpellAndDamageWatcherGames.Plays(printed) is { Success: true } selfDamage)
@@ -346,6 +371,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
         if (Family.LinesOf(name)[0].Reading.Rest is { } half)
         {
             var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+            if (row.Layout == "adventure" && half == "Stomp")
+            {
+                foreach (var seats in new[] { 2, 4 })
+                    await new CantBePreventedInAGameTests().Stomp_ThroughAShield_DealsTwoDamage(seats);
+                return;
+            }
             var line = PrintedLines.Of(row).FirstOrDefault(line =>
                 line.Face == half && (DestroysNonbasicThenDealsDamage(line.Text) || UntapsAfterGranting(line.Text)));
             foreach (var seats in new[] { 2, 4 })
@@ -438,7 +469,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             var untap = LiveHoldBoard(game, text);
             var topSearch = IsTopSearch(text);
             if (topSearch) await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
-            var events = Watch(game);
+            var events = Watch(game, text);
             WatchTopSearch(game, text, events);
             var damage = game.Record<DamageDealtEvent>();
             var countered = game.Record<SpellCounteredEvent>();
@@ -577,6 +608,16 @@ public sealed partial class OrderedStepsSpellInAGameTests
                     continue;
                 }
 
+                if (TurnProhibitionWithOptionalHit(printed.Text))
+                {
+                    await PlayTurnProhibitionWithOptionalHit(seats, game => PrintedInstructionFixture(game, row, printed), "");
+                    continue;
+                }
+                if (printed.Face == "Stomp" && row.Layout == "adventure")
+                {
+                    await new CantBePreventedInAGameTests().Stomp_ThroughAShield_DealsTwoDamage(seats);
+                    continue;
+                }
                 using var game = NewGame(seats);
                 var line = printed.Text;
                 if (JoinedTurnDamageGame.Read(line) is { } prevention)
@@ -635,6 +676,36 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 countered.Select(e => e.CounteredSpell).Should().Equal(offered is null ? [] : new Majik.Core.Spells.ISpell[] { offered }, line);
                 await CheckLiveHold(untap);
             }
+    }
+
+    private static bool TurnProhibitionWithOptionalHit(string line) =>
+        line.StartsWith("Damage can't be prevented this turn. ", StringComparison.Ordinal)
+        && line.EndsWith(" deals 3 damage to up to one target creature or planeswalker.", StringComparison.Ordinal);
+
+    private static async Task PlayTurnProhibitionWithOptionalHit(int seats, Func<TestGame, Card> place, string mana)
+    {
+        // CR 115.6, 608.2b, 615.12. Choosing none is legal. Losing the chosen target stops the entire spell.
+        foreach (var (choose, leaves) in new[] { (false, false), (true, false), (true, true) })
+        {
+            using var game = NewGame(seats);
+            var target = (Permanent)game.Place(game.Bob, "Rumbling Baloth");
+            var other = (Permanent)game.Place(game.Bob, "Wall of Stone");
+            var attacker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+            var shield = new FiniteDamageShield(target, 6);
+            var otherShield = new FiniteDamageShield(other, 6);
+            game.Services.Replacements.Register(shield);
+            game.Services.Replacements.Register(otherShield);
+            var spell = place(game);
+            if (mana.Length > 0) game.AddMana(game.Alice, mana);
+            game.Script(game.Alice).QueueTargets(choose ? [target] : []);
+            Assert.True(await game.CastAsync(game.Alice, spell));
+            if (leaves)
+                using (game.Game.EnterScope()) game.Services.Zones.MoveCard(target, ZoneType.Battlefield, ZoneType.Hand, game.Bob);
+            await game.ResolveAsync();
+            Assert.Equal(choose && !leaves ? 3 : 0, target.MarkedDamage);
+            Assert.Equal(6, shield.RemainingPool);
+            Assert.Equal(leaves ? 0 : 1, DamageFunnel.Deal(other, 1, attacker));
+        }
     }
 
     private static bool ReturnsTwoThenExilesItself(string line) =>
@@ -704,7 +775,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         ArrangeObjects(game, line.Text);
         game.AddMana(game.Alice, FaceCast.PoolMana(face.ManaCost));
         (await game.ActAsync(game.Alice, face.Cast(card))).Should().BeTrue("{0} casts independently", face.Name);
-        var events = Watch(game);
+        var events = Watch(game, line.Text);
         await game.ResolveAsync();
 
         events.Should().Equal(Expected(line.Text, game), "{0}: {1}", row.Name, line.Text);
@@ -955,6 +1026,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 game.Services.EventBus.Subscribe<VentureMarkerMovedEvent>(e => events.Add($"{Venture} {e.Player.Name}"));
             if (clauses.Contains(TakeInitiative))
                 game.Services.EventBus.Subscribe<InitiativeTakenEvent>(e => events.Add($"{TakeInitiative} {e.Taker.Name}"));
+            if (clauses.Any(words => SkipTurnsEffectGame.Count(words) > 0))
+                WatchScheduledSkips(game, events);
         }
         game.Services.EventBus.Subscribe<CardDrawnEvent>(e => events.Add($"draw {e.Player.Name}"));
         game.Services.EventBus.Subscribe<LifeChangedEvent>(e => events.Add($"life {e.Player.Name} {e.NewLife - e.PreviousLife:+0;-0}"));
@@ -984,6 +1057,23 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.Add($"token {token.Controller!.Name} {token.Name.ToLowerInvariant().Replace(" token", "")}");
         });
         return events;
+    }
+
+    private static void WatchScheduledSkips(TestGame game, List<string> events)
+    {
+        var turns = game.Services.ExtraTurns;
+        var scheduled = game.Players.ToDictionary(player => player, turns.SkipsScheduledFor);
+        // Sample before typed handlers record draws. The spell leaving the stack exposes the final queue.
+        game.Services.EventBus.SubscribeObserver(_ =>
+        {
+            foreach (var player in game.Players)
+            {
+                var count = turns.SkipsScheduledFor(player);
+                if (count == scheduled[player]) continue;
+                events.Add($"skip {player.Name} {count - scheduled[player]}");
+                scheduled[player] = count;
+            }
+        });
     }
 
     private static async Task<Card> Cast(TestGame game, string name, Player? target)

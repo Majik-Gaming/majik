@@ -19,6 +19,9 @@ public abstract partial record EffectDef
 
         internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;
 
+        internal override string? RevealedLifeWords() =>
+            Who is null && Amount is QuantityDef.RevealedTopMaxManaValue ? "You gain life" : null;
+
         internal override EffectDef? AboutTargetPlayer(int slot) => Who is Drawers.Target ? this with { Who = new Drawers.Target(slot) } : null;
 
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
@@ -33,6 +36,15 @@ public abstract partial record EffectDef
                 ? LifeGainRiderPolicy.Worth(worth.Actor, recipient, gain.Value) : 0;
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
+
+        internal override int WatchedDamageLifeCost(Player player, Player controller, Player? namedController,
+            Player? namedPlayer, int damage) => Amount is QuantityDef.TriggeringEventAmount && (Who switch
+            {
+                null or Drawers.You => player == controller,
+                Drawers.ObjectController => player == namedController,
+                Drawers.TriggeringPlayer => player == namedPlayer,
+                _ => false,
+            }) ? -damage : 0;
 
         internal override BotIntent Intent => BotIntent.Heal;
 

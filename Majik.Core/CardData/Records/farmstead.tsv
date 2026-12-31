@@ -1,0 +1,5 @@
+card	line	proved by	text
+Farmstead	hash	fb5032789f55c097	
+Farmstead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W}{W} Enchantment — Aura
+Farmstead	1	family:enchant-creature(land)	Enchant land
+Farmstead	2	family:static-grant(Enchanted land;;;At the beginning of your upkeep%2C you may pay {W}{W}. If you do%2C you gain 1 life.)	Enchanted land has "At the beginning of your upkeep, you may pay {W}{W}. If you do, you gain 1 life."

@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Events;
@@ -67,6 +68,14 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private readonly PerGame<Permanent[]> _victims = new();
     private readonly PerGame<ICard> _graveyardTargets = new();
     private readonly PerGame<Permanent> _stunTargets = new();
+    private const string SuspectAndToken = "suspect it. Create a 2/2 white and blue Detective creature token";
+    private const string LifeAndSuspect = "you gain 3 life and suspect up to one target creature an opponent controls";
+    private const string TapAndGoad = "tap target creature an opponent controls. Goad it";
+    private const string TapAndGoadOptional = "tap up to one target creature and goad it";
+    private readonly PerGame<Permanent> _designated = new();
+    private const string CounterAndGoad = "put a +1/+1 counter on target creature and goad it";
+
+    internal static bool Designation(string words) => words is SuspectAndToken or LifeAndSuspect or TapAndGoad or TapAndGoadOptional or CounterAndGoad;
     private const string TapAndStun = "tap up to one target artifact or creature. Put a stun counter on it";
     private readonly TurnChangeGroupInstructionGame _group = new();
     private readonly PhaseOutInstructionGame _phasing = new();
@@ -97,6 +106,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string Unblockable = Counter + ". It can't be blocked this turn";
     private const string LifeGain = Counter + " and you gain 1 life";
     private const string CounterThenLife = Counter + " and you gain ";
+    private const string HitCounter = "put a +1/+1 counter on that creature";
+    private const string Blood = "create a Blood token";
     internal const string CounterThenDraw = Counter + " and draw a card";
     private const string SourcePowerDamage = Counter + ", then it deals damage equal to its power to target opponent";
 
@@ -123,6 +134,26 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (JoinedInstructionObservation.Read(words) is { ChecksCounterThreshold: true })
+        {
+            using var scope = game.Game.EnterScope();
+            source.Counters.Add(CounterType.Quest, 2);
+        }
+        if (words is LifeAndSuspect or TapAndGoad or TapAndGoadOptional or CounterAndGoad)
+        {
+            var foe = Opponents(game, you)[^1];
+            var target = TriggerEventGame.Creature(game, foe);
+            var yours = TriggerEventGame.Creature(game, you);
+            _designated[game] = target;
+            game.Script(you).OtherTargets = request =>
+            {
+                Assert.Equal((words is LifeAndSuspect or TapAndGoadOptional ? 0 : 1, 1), (request.MinTargets, request.MaxTargets));
+                Assert.Contains(target, request.LegalCandidates);
+                Assert.Equal(words is TapAndGoadOptional or CounterAndGoad, request.LegalCandidates.Contains(yours));
+                return [target];
+            };
+            return;
+        }
         if (words == TapAndStun)
         {
             var foe = Opponents(game, you)[0];
@@ -197,8 +228,62 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             ? DestroyTargetInstructionGame.Victims(game, you, head, words) : [];
     }
 
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words)
+    {
+        if (JoinedInstructionObservation.Read(words) is { WatchesOrderedHitSteps: true } joined
+            && !Wordings.ContainsKey(words) && !Steps.ContainsKey(words) && words != CounterThenDraw)
+            return ObserveJoined(game, you, source, joined);
+        if (words != HitCounter + " and " + Blood) return Watch(game, you, source, words);
+        var counter = new SourceCountersInstructionGame().WatchFor(at, game, you, source, head, HitCounter);
+        var blood = new PredefinedTokensInstructionGame().Watch(game, you, source, Blood);
+        return times =>
+        {
+            counter(times);
+            blood(times);
+        };
+    }
+
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words == SuspectAndToken)
+        {
+            var detective = TriggeredCreatureToken.Read("c" + words[(words.IndexOf(". ", StringComparison.Ordinal) + 3)..])!;
+            var before = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
+            var multiplier = TokenAndCounterMultiplier(you);
+            return times =>
+            {
+                Assert.Equal(times > 0 && source.IsPresentOnBattlefield, source.IsSuspected);
+                detective.Compare(you, DeathTokenBatchEffectGame.Tokens(game).Where(created => !before.Contains(created)),
+                    times * multiplier);
+            };
+        }
+        if (words is LifeAndSuspect or TapAndGoad or TapAndGoadOptional or CounterAndGoad)
+        {
+            var target = _designated[game];
+            var life = you.LifeTotal;
+            var initialCounters = target.Counters.Count(CounterType.PlusOnePlusOne);
+            var priorChoices = game.Script(you).TargetRequestsSeen.Count;
+            var multiplier = TokenAndCounterMultiplier(target.Controller!);
+            return times =>
+            {
+                if (words == LifeAndSuspect)
+                {
+                    Assert.Equal(life + 3 * times, you.LifeTotal);
+                    Assert.Equal(times > 0, target.IsSuspected);
+                }
+                else
+                {
+                    if (words is TapAndGoad or TapAndGoadOptional)
+                    {
+                        Assert.Equal(times, game.Script(you).TargetRequestsSeen.Count - priorChoices);
+                        Assert.Equal(times > 0, target.IsTapped);
+                    }
+                    else Assert.Equal(initialCounters + times * multiplier, target.Counters.Count(CounterType.PlusOnePlusOne));
+                    Assert.Equal(times > 0, game.Game.IsGoadedBy(you, target));
+                }
+            };
+        }
         if (words == TapAndStun)
         {
             var target = _stunTargets[game];
@@ -363,6 +448,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         {
             var observed = JoinedInstructionObservation.Read(words)
                 ?? throw new InvalidOperationException($"No joined instruction game for '{words}'.");
+            if (observed.WatchesOrderedHitSteps) return ObserveJoined(game, you, source, observed);
             _graveyardTargets.Remove(game, out var target);
             return observed.WatchFirings(game, you, source, target, tokenMultiplier: TokenAndCounterMultiplier(you));
         }
@@ -375,6 +461,17 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             lives(times);
             DestroyTargetInstructionGame.Destroyed(_victims[game], _victims[game].Length == 0 ? 0 : times);
         };
+    }
+
+    private static Action<int> ObserveJoined(TestGame game, Player you, Permanent source, JoinedInstructionObservation joined)
+    {
+        var dealers = joined.DestroysDealer
+            ? game.Services.Stack.GetAll().OfType<TriggeredAbility>().Reverse()
+                .Where(firing => firing.Source == source).Select(firing => firing.TriggeringObject?.Card)
+                .OfType<Permanent>().ToArray()
+            : null;
+        var multiplier = TokenAndCounterMultiplier(you);
+        return joined.WatchFirings(game, you, source, target: null, multiplier, multiplier, dealers);
     }
 
     private static Action<int> WatchSteps(TestGame game, Player you, Change change, int capturedDraws = 0)

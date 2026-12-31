@@ -5,7 +5,6 @@ hand-add	CardData/Factories/BalaGedRecoveryFactory.cs	1
 hand-add	CardData/Factories/CodexShredderFactory.cs	1
 hand-add	CardData/Factories/ColossalSkyturtleFactory.cs	1
 hand-add	CardData/Factories/CuriousCadaverFactory.cs	1
-hand-add	CardData/Factories/DarkConfidantFactory.cs	1
 hand-add	CardData/Factories/FactOrFictionFactory.cs	1
 hand-add	CardData/Factories/FierceEmpathFactory.cs	1
 hand-add	CardData/Factories/GoblinGuideFactory.cs	1
@@ -25,7 +24,6 @@ hand-add	CardData/Factories/OverlordOfTheBalemurkFactory.cs	1
 hand-add	CardData/Factories/PatientNaturalistFactory.cs	1
 hand-add	CardData/Factories/PulseOfMurasaFactory.cs	1
 hand-add	CardData/Factories/RuneScarredDemonFactory.cs	1
-hand-add	CardData/Factories/ScryingSheetsFactory.cs	1
 hand-add	CardData/Factories/SeaGateOracleFactory.cs	2
 hand-add	CardData/Factories/SpellseekerFactory.cs	1
 hand-add	CardData/Factories/SqueeGoblinNabobFactory.cs	1
@@ -90,7 +88,6 @@ set-after-add	CardData/Factories/KozileksReturnFactory.cs	1
 set-after-add	CardData/Factories/LordSkitterSewerKingFactory.cs	1
 set-after-add	CardData/Factories/MizzixsMasteryFactory.cs	1
 set-after-add	CardData/Factories/MurktideRegentFactory.cs	1
-set-after-add	CardData/Factories/MuxusGoblinGrandeeFactory.cs	1
 set-after-add	CardData/Factories/MysticForgeFactory.cs	1
 set-after-add	CardData/Factories/NaduWingedWisdomFactory.cs	1
 set-after-add	CardData/Factories/NahiriTheHarbingerFactory.cs	1

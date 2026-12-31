@@ -42,15 +42,17 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
     internal static string SourceOf(CounterType counter) =>
         counter == CounterType.PlusOnePlusOne ? "CounterType." + nameof(CounterType.PlusOnePlusOne)
         : counter == CounterType.MinusOneMinusOne ? "CounterType." + nameof(CounterType.MinusOneMinusOne)
+        : counter == CounterType.MinusZeroMinusTwo ? "CounterType." + nameof(CounterType.MinusZeroMinusTwo)
         : "CounterType." + string.Concat(counter.Name.Split(' ').Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
 
     /// <summary>The counter's printed name, or null for a kind a target is not given.</summary>
     internal static string? NameOf(CounterType counter) =>
-        CounterWords.Of(counter) is { Kind: CounterWordKind.Size or CounterWordKind.Keyword } row ? row.Word : null;
+        CounterWords.Of(counter) is { } row
+            && (row.Kind is CounterWordKind.Size or CounterWordKind.Keyword || counter == CounterType.Shield) ? row.Word : null;
 
     /// <summary>The counter a printed kind names, or null for a kind a target is not given.</summary>
     internal static CounterType? CounterOf(string text) =>
-        CounterWords.Of(text) is { Kind: CounterWordKind.Size or CounterWordKind.Keyword } row ? row.Counter : null;
+        CounterWords.Of(text) is { } row && NameOf(row.Counter) is not null ? row.Counter : null;
 
     /// <summary>Whether the counter is a keyword counter (CR 122.1b): the permanent has the keyword while it has one.</summary>
     internal static bool IsKeyword(CounterType counter) => CounterWords.Of(counter) is { Kind: CounterWordKind.Keyword };
@@ -60,7 +62,7 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
     // The counters the source itself is given by a named reference: +1/+1, -1/-1 and the markers.
     private static bool NamesSource(CounterType counter) =>
         counter == CounterType.PlusOnePlusOne || counter == CounterType.MinusOneMinusOne || counter == CounterType.Loyalty
-        || CounterWords.Of(counter) is { Kind: CounterWordKind.Marker };
+        || counter == CounterType.Shield || CounterWords.Of(counter) is { Kind: CounterWordKind.Marker };
 
     /// <summary>The article for one (<see cref="CounterWords.Article"/>), the word for two to five; null outside them.</summary>
     internal static string? Number(int count, string kind) =>
@@ -118,9 +120,11 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         var distributive = subject.StartsWith(EachOf, StringComparison.Ordinal);
         if (ReadCounter(text[Put.Length..on], onSource: true, bounded: distributive) is not { } amount) return null;
         var (counter, count) = amount;
-        if (counter == CounterType.PlusOnePlusOne && subject == "it" && phrase.Referent == Referent.TriggeringPermanent
+        if ((counter == CounterType.PlusOnePlusOne || counter == CounterType.MinusZeroMinusTwo)
+            && subject == "it" && phrase.Referent == Referent.TriggeringPermanent
             && EffectPhrases.Subject(grammar, phrase, subject) is Affected.TriggeringPermanent entrant)
             return new EffectDef.PutCounters(entrant, counter, count);
+        if (counter == CounterType.MinusZeroMinusTwo) return null;
         // CR 201.5: "it" or a whole reference names the source; "it" after another permanent's entry is that permanent.
         // CR 306.5: this loyalty instruction reads only for the printed planeswalker itself.
         if (counter == CounterType.Loyalty
@@ -181,7 +185,8 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         string subject;
         if (node.Who is Affected.ThisObject { PrintedReference: not null } self && NamesSource(node.Counter))
             subject = renderer.Render(NodeKind.Filter, self);
-        else if (node.Who is Affected.TriggeringPermanent entrant && node.Counter == CounterType.PlusOnePlusOne)
+        else if (node.Who is Affected.TriggeringPermanent entrant
+            && (node.Counter == CounterType.PlusOnePlusOne || node.Counter == CounterType.MinusZeroMinusTwo))
             subject = renderer.Render(NodeKind.Filter, entrant);
         else if (node.Who is Affected.Each { Distributive: true } each && node.Counter == CounterType.PlusOnePlusOne)
             subject = renderer.Render(NodeKind.Filter, each);

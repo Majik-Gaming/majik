@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "PersonOfInterest", "name": "Person of Interest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "KeywordAction", "action": "Suspect",
+          "subject": {"$type": "ThisObject", "printedReference": "it"}
+        }},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+            "colors": ["White", "Blue"], "subtypes": ["Detective"], "keywords": []
+          },
+          "join": "Sentence"
+        }
+      ]}
+    }]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RousingOfSouls", "name": "Rousing of Souls",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "RevealTopBatch",
+      "then": {"$type": "Sequence", "steps": [
+        {"$type": "CreateCreatureTokens",
+          "count": {"$type": "RevealedTopCount", "filter": "Nonland"},
+          "power": 1, "toughness": 1, "colors": ["White"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+        },
+        {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+      ]},
+      "parleySpell": true
+    }}
+  }]}
+}

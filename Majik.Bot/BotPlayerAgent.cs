@@ -392,6 +392,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         {
             using var forecast = StandingDamageForecast.BeginCombatDecision(_self);
             var plan = _strategy.PickBlockers(ctx, _self, attackers.Creatures().ToList(), Fighters(eligibleBlockers));
+            plan = StandingDamageForecast.SpareChumpBlock(ctx, attackers, plan);
             return ctx.BlockDeclaration is null
                 ? Majik.Bot.Combat.LegalBlocks.Ensure(plan, attackers, eligibleBlockers)
                 : Majik.Bot.Combat.LegalBlocks.Ensure(ctx, plan);
@@ -407,6 +408,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         => WrapAsync(
             // A strategy may find nothing only where that is allowed (CR 608.2d).
             () => TopSelection.TryTakeAway(ctx, candidates, optional, out var taken) ? taken
+                : BattlefieldTopSelection.TryPickOne(ctx, candidates, optional, out var entrant) ? entrant
                 : (ctx?.IsQualifiedSearchPick == true ? ModeJudge.PickQualifiedSearch(_self, candidates)
                 : _strategy.PickLibraryCard(ctx, _self, candidates, kindLabel))
                 ?? (optional ? null : candidates.FirstOrDefault()),

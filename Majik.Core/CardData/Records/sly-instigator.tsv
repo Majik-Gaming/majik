@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sly Instigator	hash	4cbecbc1c8f02637	
+Sly Instigator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Wizard 2/4
+Sly Instigator	1	family:simple-activation(keyword-action;{U}%2C {T}: Until your next turn%2C target creature an opponent controls can't be blocked. Goad that creature.)	{U}, {T}: Until your next turn, target creature an opponent controls can't be blocked. Goad that creature.

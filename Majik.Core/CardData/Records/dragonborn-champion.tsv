@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragonborn Champion	hash	2ea9206618d7ee3c	
+Dragonborn Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Creature — Dragon Warrior 5/3
+Dragonborn Champion	1	WatchedDamageCardsInAGameTests.FiveDamageMeansFiveFromOneSourceToOnePlayer, family:combat-keyword(trample)	Trample
+Dragonborn Champion	2	WatchedDamageCardsInAGameTests.FiveDamageMeansFiveFromOneSourceToOnePlayer, family:triggered(watched-event;Whenever a source you control deals 5 or more damage to a player^ draw a card.)	Whenever a source you control deals 5 or more damage to a player, draw a card.

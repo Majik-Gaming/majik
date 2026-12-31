@@ -45,15 +45,25 @@ public static class ObjectCostActivationPolicy
 
     /// <summary>Whether the source is a land the seat still needs: without it, fewer lands are left than
     /// <see cref="LandsKept"/> or than the costliest card in hand asks for.</summary>
-    internal static bool NeedsTheLand(Permanent source, Player self)
+    internal static bool NeedsTheLand(Permanent source, Player self) =>
+        CurrentCharacteristics.HasType(source, CardType.Land) && IsShortOfLands(self, without: source);
+
+    /// <summary>Whether the source is an Aura that adds mana, or colors of mana, to a land while the seat is short of lands.</summary>
+    internal static bool NeedsTheLandAura(Permanent source, Player self) =>
+        source is { AttachedTo: { } land, Definition.Faces: [var face, ..] } && CurrentCharacteristics.HasType(land, CardType.Land)
+        && face.Abilities.Any(static ability => ability is TappedForManaDef { Attached: true } or StaticTapManaGrant)
+        && IsShortOfLands(self) && !SacrificeSituation.IsDoomed(source);
+
+    /// <summary>Whether the seat has fewer lands in play than <see cref="LandsKept"/> or than the costliest card in hand
+    /// asks for.</summary>
+    internal static bool IsShortOfLands(Player self, Permanent? without = null)
     {
-        if (!CurrentCharacteristics.HasType(source, CardType.Land)) return false;
         var needed = LandsKept;
         foreach (var card in self.Zones.Hand.GetCards())
             needed = Math.Max(needed, Rules.SpellManaValue.Of(card));
         var left = 0;
         foreach (var permanent in self.Zones.Battlefield.GetCards())
-            if (!ReferenceEquals(permanent, source) && CurrentCharacteristics.HasType(permanent, CardType.Land)) left++;
+            if (!ReferenceEquals(permanent, without) && CurrentCharacteristics.HasType(permanent, CardType.Land)) left++;
         return left < needed;
     }
 

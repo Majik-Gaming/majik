@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "SoulLink", "name": "Soul Link",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {
+            "kind": "Permanent",
+            "what": {"$type": "HasCardType", "type": "Creature"},
+            "host": {"attachment": "Enchanted"}
+          },
+          "to": {"kind": "Any"},
+          "frequency": "Dealer"
+        },
+        "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"}}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Any"},
+          "to": {
+            "kind": "Permanent",
+            "what": {"$type": "HasCardType", "type": "Creature"},
+            "host": {"attachment": "Enchanted"}
+          },
+          "frequency": "Recipient", "receiving": true
+        },
+        "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"
+        }}
+      }
+    ]
+  }]}
+}

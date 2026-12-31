@@ -1,0 +1,6 @@
+card	line	proved by	text
+Necrogen Rotpriest	hash	cb6d18459010a390	
+Necrogen Rotpriest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Creature — Phyrexian Zombie Cleric 1/5
+Necrogen Rotpriest	1	family:toxic(2)	Toxic 2
+Necrogen Rotpriest	2	family:triggered(watched-event;Whenever a creature you control with toxic deals combat damage to a player^ that player gets an additional poison counter.)	Whenever a creature you control with toxic deals combat damage to a player, that player gets an additional poison counter.
+Necrogen Rotpriest	3	family:pump-activation(target;{1}{B}{G}: Target creature you control with toxic gains deathtouch until end of turn.)	{1}{B}{G}: Target creature you control with toxic gains deathtouch until end of turn.

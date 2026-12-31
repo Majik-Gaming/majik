@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "AegisOfHonor", "name": "Aegis of Honor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}],
+      "effect": {"$type": "RedirectDamage",
+        "damage": {
+          "from": {
+            "kind": "Spell",
+            "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Instant"},
+              {"$type": "HasCardType", "type": "Sorcery"}
+            ]}
+          },
+          "to": {"kind": "You"}
+        },
+        "destination": {"kind": "SourceController"},
+        "nextEvent": true,
+        "wording": {"order": "Active"},
+        "activeOutcome": true
+      }
+    }]
+  }]}
+}

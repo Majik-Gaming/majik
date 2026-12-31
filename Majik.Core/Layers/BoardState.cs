@@ -208,6 +208,7 @@ public sealed record BoardObject(
         Monstrous = 2,
         EnteredThisTurn = 4,
         Transformed = 8,
+        Suspected = 16,
     }
 
     private readonly Status _status;
@@ -222,6 +223,12 @@ public sealed record BoardObject(
     {
         get => (_status & Status.Monstrous) != 0;
         init => _status = value ? _status | Status.Monstrous : _status & ~Status.Monstrous;
+    }
+
+    internal bool Suspected
+    {
+        get => (_status & Status.Suspected) != 0;
+        init => _status = value ? _status | Status.Suspected : _status & ~Status.Suspected;
     }
 
     /// <summary>CR 400.7: this object entered the battlefield this turn, or is entering it now (CR 614.12).</summary>

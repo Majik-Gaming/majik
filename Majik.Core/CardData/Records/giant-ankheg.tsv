@@ -1,0 +1,6 @@
+card	line	proved by	text
+Giant Ankheg	hash	c74ac0e23b13e221	
+Giant Ankheg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G}{G} Creature — Insect 8/8
+Giant Ankheg	1	family:combat-keyword(trample)	Trample
+Giant Ankheg	2	family:printed-mana-ward(Ward {2})	Ward {2}
+Giant Ankheg	3	family:static-bonus(of other_creatures_you_control trample|ward {2})	Other creatures you control have trample and ward {2}.

@@ -37,6 +37,7 @@ public sealed class DefendingPlayerGuardTests
         ["AttackTargetChangedPayload.DefendingPlayerId"] = "one reselected attacker's payload (CR 508.7)",
         ["AttackTargetChangedPayload.DefendingPermanentId"] = "one reselected attacker's payload (CR 508.7)",
         ["AttackInstructionWorth.Defender"] = "the one attack a bot weighs for a watcher before it is declared (CR 508.5)",
+        ["Sent.Defending"] = "one attacker a bot weighs with what its damage triggers cost, before it is declared (CR 508.5)",
         ["AttackTarget.DefendingPlayer"] = "what one attacking creature attacks (CR 508.1b)",
         ["AttackerDeclaration.DefendingPlayerOrPlaneswalker"] = "one declared attacker (CR 508.1b)",
         ["CreatureAttacksEvent.DefendingPlayerOrPlaneswalker"] = "one attacker's event",

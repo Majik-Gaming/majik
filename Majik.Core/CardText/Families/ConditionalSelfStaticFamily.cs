@@ -113,11 +113,15 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     private static bool CanRead(CardEntity card) =>
         LineText.HasOneFace(card) && card.Faces.Count == 0 && LineText.IsA(card, "Creature");
 
+    private static readonly string[] OtherPermanentTypes = ["Artifact", "Battle", "Enchantment", "Land", "Planeswalker"];
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null) return null;
         if (!StaticClause.MayHaveGuard(text)) return ReadUnguarded(text, card);
-        if (!CanRead(card)) return null;
+        var creature = CanRead(card);
+        if (!creature && (!LineText.HasOneFace(card) || card.Faces.Count != 0
+            || !OtherPermanentTypes.Any(type => LineText.IsA(card, type)) || !text.Contains(" has \"", StringComparison.Ordinal))) return null;
         var bare = LineText.Bare(text);
         if (!StaticClause.TryStripLabel(bare, out var line, out var word)) return null;
         LineReading? accepted = null;
@@ -128,6 +132,8 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
                 && body.EndsWith(" has hexproof.", StringComparison.Ordinal)) continue;
             if (StaticClause.Subject(body, card, pronoun: guard.Placement == StaticClause.Placement.First) is not var (self, grants)
                 || ReadGrants(guard, grants) is not { } parts
+                || !creature && (parts.Quote is null || parts.Size is not null || !parts.Keywords.IsEmpty
+                    || parts.Becomes is not null || parts.Combat.Length > 0)
                 || parts.Becomes is not null && (guard.Placement != StaticClause.Placement.First || !SaysItLosesOtherTypes(card, bare)))
                 continue;
             var condition = ReadCondition(guard.Words, card) ?? (parts.Combat.Length > 0 ? StaticClause.ReadDeclarationCounters(guard.Words, card) : null);
@@ -147,7 +153,8 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
             && !text.Contains(" has ", StringComparison.Ordinal) || !CanRead(card)) return null;
         var bare = LineText.Bare(text);
         if (StaticClause.Subject(bare, card, pronoun: false) is not var (self, body)
-            || Grants(body) is not (var size, var keywords, null, null)) return null;
+            || Grants(body) is not (var size, var keywords, null, null)
+            || keywords.Any(word => !StaticBonusFamily.IsReadKeyword(word))) return null;
         var parts = new Parts(new(StaticClause.Placement.None, ""), size, keywords, null);
         return Print(parts, self, null) == bare ? Reading(parts, self) : null;
     }
@@ -200,9 +207,11 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         else if (list.EndsWith('.')) list = list[..^1];
         else return null;
 
+        if (quote is null)
+            return becomes is null && StaticBonusFamily.KeywordsOf(list, StaticBonusFamily.IsAttachedKeyword) is { } items
+                ? (change, items, null, null) : null;
         var words = list.Split([", and ", " and ", ", ", " and", ","], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (words.Any(w => !StaticBonusFamily.IsReadKeyword(w)) || words.Distinct(StringComparer.Ordinal).Count() != words.Length
-            || words.Length == 0 && quote is null || becomes is not null && quote is null) return null;
+        if (words.Any(w => !StaticBonusFamily.IsReadKeyword(w)) || words.Distinct(StringComparer.Ordinal).Count() != words.Length) return null;
         return (change, [.. words], quote, becomes);
     }
 
@@ -248,7 +257,9 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
             pt = signed;
         }
         var words = StaticClause.Keywords(keywords);
-        if (words.Any(w => !StaticBonusFamily.IsReadKeyword(w)) || words.Distinct(StringComparer.Ordinal).Count() != words.Length
+        if (words.Any(w => quote.Length > 0 || order == Always
+                ? !StaticBonusFamily.IsReadKeyword(w) : !StaticBonusFamily.IsAttachedKeyword(w))
+            || words.Distinct(StringComparer.Ordinal).Count() != words.Length
             || pt is null && words.IsEmpty && quote.Length == 0 && combat.Length == 0) return null;
         var placement = order switch
         {
@@ -322,7 +333,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
             _ => condition is null ? null : FilterOf(condition, animates: parts.Becomes is not null),
         };
         if (filter is not { } when) return null;
-        List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k)))];
+        List<AbilityDef> abilities = [.. parts.Keywords.Select(SliceInfo.Sentence).SelectMany(StaticBonusFamily.Given)];
         if (parts.Quote is { } quote)
         {
             if (card is null || (parts.Becomes is null ? Quoted(quote, card) : (AbilityDef?)QuotedPump(quote, card)) is not { } given)
@@ -346,7 +357,9 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     }
 
     internal static ConditionDef? ReadCondition(string words, CardEntity? card) =>
-        StaticClause.ReadModifiedSource(words, card) ?? StaticClause.ReadCondition(words, card);
+        words == "you control a transformed permanent"
+            ? new ConditionDef.YouControl(new ObjectFilter.IsTransformed())
+            : StaticClause.ReadModifiedSource(words, card) ?? StaticClause.ReadCondition(words, card);
 
     private static ObjectFilter? FilterOf(ConditionDef condition, bool animates)
     {
@@ -362,8 +375,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
 
     private static TriggeredAbilityDef? Quoted(string quote, CardEntity card) =>
         Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(quote, card, out var session) is { } trigger
-        && session.Render(NodeKind.Ability, trigger) == quote
-            ? trigger : null;
+        && session.Render(NodeKind.Ability, trigger) == quote ? trigger : QuotedAbility.ReadLiveTrigger(quote, card);
 
     // A quoted activation that costs mana alone and pumps a group until end of turn: what the source writer can write.
     private static ActivatedAbilityDef? QuotedPump(string quote, CardEntity card) =>
@@ -429,8 +441,8 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
             for (var i = 0; i < add.Added.Length; i++)
                 switch (add.Added[i])
                 {
-                    case AbilityDef.Keyword { Value: null } k when StaticBonusFamily.IsReadKeyword(SliceInfo.Lower(k.Name)):
-                        added.Add($"new AbilityDef.Keyword({DefinitionLiterals.Literal(k.Name)})");
+                    case AbilityDef.Keyword or ProtectionGrantDef when StaticBonusFamily.GivenSource(add.Added[i]) is { } keyword:
+                        added.Add(keyword);
                         break;
                     case TriggeredAbilityDef trigger when i == add.Added.Length - 1
                         && TriggeredLineFamily.SourceOf(trigger, writer) is { } source:

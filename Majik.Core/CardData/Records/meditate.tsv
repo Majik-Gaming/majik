@@ -1,0 +1,4 @@
+card	line	proved by	text
+Meditate	hash	bacf4d9ec522eaf6	
+Meditate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Meditate	1	family:ordered-steps-spell(draw four cards. You skip your next turn)	Draw four cards. You skip your next turn.

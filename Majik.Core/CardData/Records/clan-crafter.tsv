@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clan Crafter	hash	3e9986136d43d404	
+Clan Crafter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Legendary Enchantment — Background
+Clan Crafter	1	family:static-grant(Commander creatures you own;;;{2}%2C Sacrifice an artifact: Put a +1/+1 counter on this creature and draw a card.)	Commander creatures you own have "{2}, Sacrifice an artifact: Put a +1/+1 counter on this creature and draw a card."

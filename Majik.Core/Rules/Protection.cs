@@ -69,6 +69,15 @@ public static class Protection
         }
     }
 
+    /// <summary>Whether the permanent has active protection, without asking about a particular damage source (CR 702.16e).</summary>
+    internal static bool HasProtection(Permanent permanent)
+    {
+        var abilities = permanent.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (Active(abilities[i]) is not null) return true;
+        return false;
+    }
+
     private static ProtectionAbility? Active(IAbility ability) =>
         ability is ProtectionAbility { IsCurrentlyActive: true } protection ? protection : null;
 

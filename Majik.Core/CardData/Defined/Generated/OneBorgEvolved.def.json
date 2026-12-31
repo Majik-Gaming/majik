@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "OneBorgEvolved", "name": "One, Borg Evolved",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{U}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Borg", "Artificer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardType", "type": "Artifact"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+        {"$type": "Keyword", "name": "Flying"},
+        {"$type": "Keyword", "name": "Double strike"},
+        {"$type": "Keyword", "name": "Vigilance"},
+        {"$type": "Keyword", "name": "Menace"},
+        {"$type": "Keyword", "name": "Lifelink"},
+        {"$type": "Keyword", "name": "Ward", "value": 2}
+      ]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

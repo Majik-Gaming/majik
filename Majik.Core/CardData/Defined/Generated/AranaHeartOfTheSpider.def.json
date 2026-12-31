@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "AranaHeartOfTheSpider", "name": "Araña, Heart of the Spider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{W}", "types": ["Creature"], "subtypes": ["Spider", "Human", "Hero"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "PlayerAttacks",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target attacking creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsModified"
+        ]}},
+        "effect": {"$type": "ExileTopForPlay", "count": 1}
+      }
+    ]
+  }]}
+}

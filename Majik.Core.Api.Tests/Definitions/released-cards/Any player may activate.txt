@@ -1,0 +1,21 @@
+# Players can use shared abilities and turns can be skipped.
+Chronatog
+Eater of Days
+Excavation
+Fan Favorite
+Feral Hydra
+Flailing Manticore
+Flailing Ogre
+Flailing Soldier
+Ifh-Bíff Efreet
+Meditate
+Oona's Prowler
+Quicksilver Wall
+Sailmonger
+Samite Sanctuary
+Saproling Cluster
+Scandalmonger
+Squallmonger
+Warmonger
+Waterspout Elemental
+Well of Knowledge

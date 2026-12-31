@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -15,15 +16,17 @@ internal sealed record InteractionInstructionGame(string Words)
     {
         var lower = char.ToLowerInvariant(words[0]) + words[1..];
         return lower.StartsWith("prevent all ", StringComparison.Ordinal) && lower.Contains(" this turn", StringComparison.Ordinal)
-            || lower.StartsWith("counter target ", StringComparison.Ordinal) ? new(lower) : null;
+            || lower.StartsWith("counter target ", StringComparison.Ordinal) || DamageRedirectWords.IsCandidate(lower) ? new(lower) : null;
     }
 
-    internal bool IsShield => Words.StartsWith("prevent all ", StringComparison.Ordinal);
+    internal bool IsRedirect => DamageRedirectWords.IsCandidate(Words);
+    internal bool IsShield => Words.StartsWith("prevent all ", StringComparison.Ordinal) || IsRedirect;
 
     internal BoardSpellGame.Board? Arrange(TestGame game, Player you, Permanent? source = null, Func<bool>? resolved = null)
     {
         var foe = game.Players.First(p => p != you);
         if (Words == Fog) return null;
+        if (IsRedirect) return DamageRedirectSpellGame.ArrangeHits(game, [you], foe, Words, source, resolved);
         return IsShield
             ? PreventCombatDamageSpellGame.ArrangeDamage(game, [you], foe, Words, source, resolved)
             : CounterSpellGame.ArrangeCounter(game, you, foe, Words);

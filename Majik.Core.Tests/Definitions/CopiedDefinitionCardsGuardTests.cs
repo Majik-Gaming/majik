@@ -44,6 +44,8 @@ public class CopiedDefinitionCardsGuardTests
         if (AuraEnchant.CanEnchant(aura, artifact)) return artifact;
         var land = (Permanent)game.Place(game.Alice, "Forest");
         if (AuraEnchant.CanEnchant(aura, land)) return land;
+        var swamp = (Permanent)game.Place(game.Alice, "Swamp");
+        if (AuraEnchant.CanEnchant(aura, swamp)) return swamp;
         var graveyardCreature = game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
         Assert.True(AuraEnchant.CanEnchant(aura, graveyardCreature), aura.Name);
         return graveyardCreature;
@@ -93,7 +95,8 @@ public class CopiedDefinitionCardsGuardTests
                     : TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except, auraEntry: entry))
                     .Should().ContainSingle($"{name}: one token copy enters").Which;
                 if (needsEquippedHost) EquipCopy(game, token, face);
-                problems.AddRange(FrameExpectations.CopyProblems($"{name}, token copy", face, token, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
+                problems.AddRange(FrameExpectations.CopyProblems($"{name}, token copy", face, token,
+                    game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, token copy", statics, token);
                 if (except is not null)
                     token.Supertypes.Should().ContainSingle(type => type == CardSupertype.Legendary,

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Excruciator	hash	bccc2db1e6e67a91	
+Excruciator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R}{R} Creature — Avatar 7/7
+Excruciator	1	family:damage-suppression(Source)	Damage that would be dealt by this creature can't be prevented.

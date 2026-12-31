@@ -155,12 +155,9 @@ public class Creature : Permanent
     // layer system wired too (a token created by an effect, such as an
     // amassed Army, CR 701.47). Mirrors ContinuousEffectsService's counter
     // postlude.
-    private int CounterPowerShift() =>
-        Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne)
-        - Counters.Count(Majik.Core.Counters.CounterType.MinusOneMinusOne);
+    private int CounterPowerShift() => Counters.PowerToughnessShift().Power;
 
-    private int CounterToughnessShift() =>
-        CounterPowerShift() - Counters.Count(Majik.Core.Counters.CounterType.MinusZeroMinusOne);
+    private int CounterToughnessShift() => Counters.PowerToughnessShift().Toughness;
 
     /// <summary>
     /// Deal damage to the creature.

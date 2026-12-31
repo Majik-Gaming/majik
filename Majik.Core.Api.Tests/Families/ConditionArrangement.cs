@@ -38,6 +38,13 @@ internal static class ConditionArrangement
     {
         switch (filter)
         {
+            case ObjectFilter.Or { A: ObjectFilter.PlayerCount
+                { Condition: { Who: ConditionDef.CountSubject.You, Measure: ConditionDef.CountMeasure.Hand,
+                    Comparison: ConditionDef.CountComparison.None } },
+                B: ObjectFilter.PlayerCount
+                { Condition: { Who: ConditionDef.CountSubject.You, Measure: ConditionDef.CountMeasure.Hand,
+                    Comparison: ConditionDef.CountComparison.Exactly, Count: var count } } }:
+                return SetHand(game, player, count + 1);
             case ObjectFilter.PlayerCount { Condition: { Who: ConditionDef.CountSubject.You,
                 Measure: ConditionDef.CountMeasure.Hand } } count:
                 return SetHand(game, player, count.Condition.Comparison == ConditionDef.CountComparison.AtLeast
@@ -110,6 +117,10 @@ internal static class ConditionArrangement
             case ObjectFilter.PlayerCount { Condition: { Who: ConditionDef.CountSubject.You,
                 Measure: ConditionDef.CountMeasure.Hand } } hand:
                 return SetHand(game, player, hand.Condition.Count);
+            case ObjectFilter.YouControlOne { Matching: ObjectFilter.IsTransformed }:
+                var transformed = (Permanent)game.Place(player, "Delver of Secrets");
+                using (game.Game.EnterScope()) transformed.MdfcState!.Transform();
+                return Leaving(game, [transformed]);
             case ObjectFilter.YouControlOne one:
                 return Leaving(game, [Make(game, player, one.Matching)]);
             case ObjectFilter.YouControlSeveral several:

@@ -81,13 +81,15 @@ internal static class InteractionWorth
         (int Value, int Harm, bool Lethal) Loss(bool withShield)
         {
             // Each alternative spends its own pools, once across both strikes (CR 615.7).
-            var preview = bus.HasSpendableDamageReplacement() ? bus.PreviewDamageSequence(greatest: false) : null;
+            var preview = bus.HasSpendableDamageReplacement() || fighting.Values.Any(ShieldCounter.Protects)
+                ? bus.PreviewProposedDamageSequence(greatest: false) : null;
             var dead = new HashSet<ObjectRef>();
             var marked = new Dictionary<Permanent, (int Amount, bool Deadly)>();
             var struck = new Dictionary<Permanent, int>();
             var ownHarm = new OpponentThreat.Harm();
             var enemyDamage = 0;
             var spent = 0;
+            var strikeStep = 0;
             // CR 510.4: the first-strike result decides which creatures are left for regular damage.
             if (combat.DamageStep is Progress.Starting or Progress.FirstStrike) Strike(CombatAbilities.HasFirstOrDoubleStrike);
             Strike(creature => CombatAbilities.HasDoubleStrike(creature)
@@ -98,6 +100,7 @@ internal static class InteractionWorth
 
             void Strike(Func<Permanent, bool> deals)
             {
+                strikeStep++;
                 foreach (var attack in combat.AttackRecords)
                 {
                     if (dead.Contains(attack.Attacker) || !fighting.TryGetValue(attack.Attacker, out var attacker)) continue;
@@ -154,7 +157,7 @@ internal static class InteractionWorth
                 amount <= 0 || DamageFunnel.IntentFor(target, amount, source, combat: true) is not { } hit
                     || withShield && !bus.CantBePrevented(hit) && (match is null || match.Matches(hit, bindings))
                     ? 0 : preview is null ? bus.DamageArriving(hit)
-                    : preview(hit) is { } result && result.Target == target ? result.Amount : 0;
+                    : preview(hit, null, strikeStep) is { } result && result.Target == target ? result.Amount : 0;
         }
     }
 }

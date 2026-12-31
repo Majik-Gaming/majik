@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kor Chant	hash	c2519f82455e88df	
+Kor Chant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Kor Chant	1	family:spell-instruction(redirect-damage;all damage that would be dealt this turn to target creature you control by a source of your choice is dealt to another target creature instead)	All damage that would be dealt this turn to target creature you control by a source of your choice is dealt to another target creature instead.

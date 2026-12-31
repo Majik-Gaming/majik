@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sailmonger	hash	6355a8e4a34a0da3	
+Sailmonger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Monger 3/3
+Sailmonger	1	family:simple-activation(turn-change;{2}: Target creature gains flying until end of turn. Any player may activate this ability.)	{2}: Target creature gains flying until end of turn. Any player may activate this ability.

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ProtectorOfTheCrown", "name": "Protector of the Crown",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}", "types": ["Creature"], "subtypes": ["Giant", "Soldier"], "power": 2,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": "BecomeMonarch"
+      },
+      {"$type": "StaticDamageRedirectionDef",
+        "damage": {"from": {"kind": "Any"}, "to": {"kind": "You"}},
+        "destination": {"kind": "Self"}
+      }
+    ]
+  }]}
+}

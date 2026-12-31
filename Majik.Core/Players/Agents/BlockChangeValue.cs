@@ -29,8 +29,9 @@ internal sealed class BlockChangeValue : CombatForecastRule
         tally.LifeCost += LifeCost(actor, source, trigger.Controller, subject, frame.Effect);
         if (frame.Effect is EffectDef.DealDamage { Recipient: Affected.TriggeringPermanent, Amount: QuantityDef.Fixed amount })
         {
-            tally.SubjectDamage += DamageTo(actor, subject, source, amount.Value);
-            tally.Deathtouch |= CombatAbilities.HasDeathtouch(source);
+            var taken = DamageTo(actor, subject, source, amount.Value);
+            tally.SubjectDamage += taken;
+            tally.Deathtouch |= taken > 0 && CombatAbilities.HasDeathtouch(source);
         }
         if (frame.Effect is EffectDef.GainLife { Amount: QuantityDef.Fixed gain, Who: null } && trigger.Controller == actor)
             tally.InstructionValue += gain.Value;
@@ -41,7 +42,8 @@ internal sealed class BlockChangeValue : CombatForecastRule
         && LifeCostOf(actor, [new(blocker, attacker)]) >= actor.LifeTotal;
 
     internal static int LifeCostOf(Player actor, IReadOnlyList<BlockerDeclaration> blocks,
-        IReadOnlyList<Permanent>? attackers = null, StandingDamageForecast.CombatPreview? preview = null)
+        IReadOnlyList<Permanent>? attackers = null, StandingDamageForecast.CombatPreview? preview = null,
+        Action<Permanent, object, int>? recordArrival = null)
     {
         if (actor.Game?.Services.Triggers is not { HasBlockChangeListeners: true } manager) return 0;
         var byBlocker = blocks.ToLookup(pair => pair.Blocker, pair => pair.Attacker);
@@ -72,10 +74,10 @@ internal sealed class BlockChangeValue : CombatForecastRule
                     foreach (var partner in opposite)
                         if (words.MatchesOpposite(partner, source, trigger.Controller))
                             cost += LifeCost(actor, source, trigger.Controller,
-                                words.NamesPartner(frame.Effect) ? partner : subject, frame.Effect, preview);
+                                words.NamesPartner(frame.Effect) ? partner : subject, frame.Effect, preview, recordArrival);
                 }
                 else if (words.Opposite is null || opposite.Any(other => words.MatchesOpposite(other, source, trigger.Controller)))
-                    cost += LifeCost(actor, source, trigger.Controller, subject, frame.Effect, preview);
+                    cost += LifeCost(actor, source, trigger.Controller, subject, frame.Effect, preview, recordArrival);
             }
         }
         return cost;
@@ -135,29 +137,40 @@ internal sealed class BlockChangeValue : CombatForecastRule
     }
 
     private static int LifeCost(Player actor, Permanent source, Player controller, Permanent named, EffectDef effect,
-        StandingDamageForecast.CombatPreview? preview = null)
+        StandingDamageForecast.CombatPreview? preview = null, Action<Permanent, object, int>? recordArrival = null)
     {
         if (effect is EffectDef.Instructions joined)
-            return joined.Steps.Sum(step => LifeCost(actor, source, controller, named, step, preview));
+            return joined.Steps.Sum(step => LifeCost(actor, source, controller, named, step, preview, recordArrival));
 
         if (effect is EffectDef.GainLife { Amount: QuantityDef.Fixed gain, Who: null } && controller == actor)
             return -(actor.Replacements?.PreviewLifeGain(actor, gain.Value, minimum: true) ?? gain.Value);
 
-        if (named.Controller != actor) return 0;
         var cost = 0;
-        if (effect is EffectDef.LoseLife { Who: LifeLosers.ItsController or LifeLosers.ThatCreaturesController, Amount: QuantityDef.Fixed loss })
+        if (effect is EffectDef.LoseLife { Who: LifeLosers.ItsController or LifeLosers.ThatCreaturesController, Amount: QuantityDef.Fixed loss }
+            && named.Controller == actor)
             cost = loss.Value;
-        if (effect is EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController, Amount: QuantityDef.Fixed amount })
-            cost = preview?.Invoke(source, actor, amount.Value, null, null) ?? DamageTo(actor, actor, source, amount.Value);
+        if (effect is EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController, Amount: QuantityDef.Fixed amount }
+            && named.Controller is { } recipient && (recipient == actor || recordArrival is not null))
+        {
+            var hit = preview?.Invoke(source, recipient, amount.Value, null, null) ?? DamageHit(actor, recipient, source, amount.Value);
+            if (hit is { Target: { } arrived, Amount: > 0 })
+                recordArrival?.Invoke(source, arrived, hit.Amount);
+            if (hit.Target == actor) cost = hit.Amount;
+        }
         return cost > 0 && actor.Replacements?.Prohibits(new LifeLossIntent(actor, cost)) != true ? cost : 0;
     }
 
-    internal static int DamageTo(Player actor, object target, Permanent dealer, int amount)
+    private static int DamageTo(Player actor, object target, Permanent dealer, int amount)
     {
-        // CR 702.16e.
-        if (Protection.IsProtectedFrom(target, dealer)) return 0;
-        if (actor.Game?.Services.Replacements is not { } bus || !bus.Has<DamageIntent>()) return amount;
-        if (DamageFunnel.IntentFor(target, amount, dealer, combat: false) is not { } hit) return 0;
-        return bus.PreviewDamageSequence(greatest: true)(hit) is { } dealt && (dealt.TargetCreature == target || dealt.TargetPlayer == target) ? dealt.Amount : 0;
+        var hit = DamageHit(actor, target, dealer, amount);
+        return ReferenceEquals(hit.Target, target) ? hit.Amount : 0;
+    }
+
+    internal static (object? Target, int Amount) DamageHit(Player actor, object target, Permanent dealer, int amount)
+    {
+        if (actor.Replacements is not { } bus || !bus.MayReplaceDamageTo(target))
+            return (target, Protection.IsProtectedFrom(target, dealer) ? 0 : amount);
+        if (DamageFunnel.IntentFor(target, amount, dealer, combat: false) is not { } hit) return (target, 0);
+        return bus.PreviewSingleDamage(hit, greatest: true) is { } dealt ? (dealt.Target, dealt.Amount) : (target, 0);
     }
 }

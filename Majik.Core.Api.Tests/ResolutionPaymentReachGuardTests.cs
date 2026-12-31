@@ -146,6 +146,20 @@ public sealed class ResolutionPaymentReachGuardTests
             return (t, p => p.YesNoView!.Question.StartsWith("Witch's Oven: pay {1}", StringComparison.Ordinal));
         };
 
+        foreach (var (granter, bearer, price) in new[]
+                 {
+                     ("Aura Flux", "Glorious Anthem", 2),
+                     ("Energy Flux", "Darksteel Ingot", 2),
+                     ("Magus of the Tabernacle", "Grizzly Bears", 1),
+                     ("Pendrell Mists", "Grizzly Bears", 1),
+                 })
+            s[granter] = async () =>
+            {
+                var (t, _) = await Play(new Seat(Battlefield: [bearer, .. AliceLands]),
+                    new Seat(Battlefield: [granter]), _ => null);
+                return (t, p => p.YesNoView!.Question.StartsWith($"{bearer}: pay {{{price}}}", StringComparison.Ordinal));
+            };
+
         // Attack taxes (CombatFlow asks, the same yes/no and mana prompt).
         foreach (var c in new[]
                  {

@@ -53,6 +53,7 @@ public sealed class TargetedDamageFamily : SpellLineFamily
         new(Creature, "target creature", TargetSpec.CreaturePermanent),
         new(CombatCreature, "target attacking or blocking creature", AttackingOrBlockingCreature),
         Narrowed("creature-or-planeswalker", "target creature or planeswalker"),
+        Narrowed("optional-creature-or-planeswalker", "up to one target creature or planeswalker"),
         Narrowed("creature-with-flying", "target creature with flying"),
         Narrowed("creature-without-flying", "target creature without flying"),
         Narrowed("nonred-creature", "target nonred creature"),

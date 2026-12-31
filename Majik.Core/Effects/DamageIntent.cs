@@ -1,5 +1,10 @@
+using System.Collections.Immutable;
 using Majik.Core.Cards;
+using DamageResource = (int Registration, System.Guid Card, int Incarnation);
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Counters;
+using Majik.Core.Services;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -15,7 +20,8 @@ internal interface IScopedDamageReplacement
 internal readonly record struct DamageReplacementScope(
     bool RequiresCreatureSource = false,
     bool RequiresCreatureRecipient = false,
-    Permanent? RequiresControllerOf = null);
+    Permanent? RequiresControllerOf = null,
+    bool RequiresPermanentRecipient = false);
 
 /// <summary>
 /// "Would deal damage" intent passed through <see cref="ReplacementBus"/>
@@ -91,7 +97,7 @@ public sealed record DamageIntent(
 
     /// <summary>CR 615.12 — "this damage can't be prevented", carried by the
     /// damage itself (as opposed to a turn-wide or static effect registered on
-    /// the bus). Prevention effects are skipped for it.</summary>
+    /// the bus). Prevention effects cannot reduce it (CR 615.12).</summary>
     public bool CantBePrevented { get; init; }
 
     /// <summary>#3991 — what the rules read from the source (lifelink,
@@ -103,6 +109,9 @@ public sealed record DamageIntent(
     /// <summary>The event of simultaneous damage this one is judged as part of (CR 120.4b); null for damage judged
     /// and dealt on its own.</summary>
     internal DamageGroup? Group { get; init; }
+
+    // Synchronous damage scopes batch the counter riders without reserving other replacements.
+    internal DamageGroup? CounterRiders { get; init; }
 
     /// <summary>CR 615.5 — for damage judged on its own while the game prepares a group: that group, whose reserved
     /// shields this damage cannot use.</summary>
@@ -127,7 +136,16 @@ public sealed record DamageIntent(
     internal int AvailablePrevention(IFiniteDamagePrevention shield) =>
         shield.RemainingPool - ((Group ?? Enclosing)?.ReservedPrevention(shield) ?? 0);
 
-    internal bool IsReserved(object effect) => (Group ?? Enclosing)?.IsReserved(effect) == true;
+    internal void AfterDamageRemoveCounters(object rule, Permanent target, CounterType counter, int count, bool oncePerEvent)
+    {
+        if ((Group ?? CounterRiders) is { } group)
+            group.RemoveCountersAfter(rule, target, counter, count, oncePerEvent);
+        else CountersService.Remove(target, counter, count);
+    }
+
+    // A next-event redirection covers every hit of its group (CR 614.9, 120.4b).
+    internal bool IsReserved(object effect) =>
+        (effect is DamageRedirection ? Group?.Outer ?? Enclosing : Group ?? Enclosing)?.IsReserved(effect) == true;
 
     internal int PreventionAmount(IFiniteDamagePrevention shield) => Math.Min(Amount, AvailablePrevention(shield));
 
@@ -154,11 +172,19 @@ public sealed record DamageIntent(
 }
 
 /// <summary>The relations needed to preview a proposed block or targeted spell (CR 509.1, 601.2c).</summary>
-internal sealed record DamageProposal(Permanent? Attacker = null, Permanent? Blocker = null, object? SpellTarget = null);
+internal sealed record DamageProposal(Permanent? Attacker = null, Permanent? Blocker = null, object? SpellTarget = null,
+    bool? WasBlocked = null);
 
-internal sealed class ForecastDamageGroup(DamageValidity validity, DamageProposal proposal) : DamageGroup(validity)
+internal sealed class ForecastDamageGroup(DamageValidity validity, DamageProposal? proposal) : DamageGroup(validity)
 {
-    internal DamageProposal Proposal { get; } = proposal;
+    internal DamageProposal? Proposal { get; } = proposal;
+    internal Func<ICard, bool>? Departed { get; init; }
+    internal ImmutableSortedDictionary<DamageResource, int> UsedAtStart { get; init; } =
+        ImmutableSortedDictionary<DamageResource, int>.Empty;
+
+    internal bool HasSpentAllShieldsOn(Permanent target) =>
+        Departed?.Invoke(target) == true
+        || UsedAtStart.GetValueOrDefault(ReplacementBus.ShieldResource(target)) >= ShieldCounter.CountOn(target);
 }
 
 /// <summary>
@@ -175,6 +201,7 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
     private List<Preparation>? _preparations;
     private Preparation? _current;
     private Destination _destination;
+    private Destination _original;
     private HashSet<int>? _abandoned;
     private int _hit;
     private int _order;
@@ -185,8 +212,10 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         IReadOnlyList<object> history) => (maximum, hit);
     private int _readyCount;
 
+    internal DamageGroup? Outer => _outer;
     internal bool HasValidity => validity is not null;
-    internal bool CurrentHitIsValid => Includes(_hit) && _destination.IsPresent;
+    internal bool CurrentHitIsValid => Includes(_hit) && _destination.IsPresent
+        && (_current?.Redirected != true || _original.IsPresent && _destination.CanReceiveDamage);
     internal bool Includes(int hit) => validity?.Includes(hit) != false && _abandoned?.Contains(hit) != true;
 
     /// <summary>Until the result is disposed, this is the group <paramref name="bus"/>'s game prepares. Groups nest:
@@ -214,6 +243,7 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         _current = null;
         _destination = default;
         TrackRecipient(recipient);
+        _original = _destination;
     }
 
     internal void TrackRecipient(object? recipient)
@@ -221,6 +251,24 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         if (validity is null || ReferenceEquals(recipient, _destination.Target)) return;
         _destination = new Destination(recipient, (recipient as Card)?.Ref);
         if (_current is { } current) current.Destination = _destination;
+    }
+
+    internal DamageRedirection? RedirectChoice(Player? chooser, DamageMatch match)
+    {
+        if (chooser is null || _preparations is null) return null;
+        foreach (var entry in _preparations)
+            if (entry.Redirections is { } redirects && IsLive(entry))
+                foreach (var (player, effect) in redirects)
+                    if (chooser == player && effect.Match == match) return effect;
+        return null;
+    }
+
+    internal void RememberRedirect(Player? chooser, DamageRedirection effect)
+    {
+        var entry = Current();
+        entry.Redirected = true;
+        if (chooser is not null && RedirectChoice(chooser, effect.Match) is null)
+            (entry.Redirections ??= []).Add((chooser, effect));
     }
 
     internal void Freeze() => validity?.Freeze();
@@ -235,7 +283,7 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         if (FirstInvalidated() is not { } invalid) return null;
         // CR 800.4a. A redirected destination can leave even when both original fighters stay.
         foreach (var entry in _preparations!)
-            if (!entry.Destination.IsPresent) (_abandoned ??= []).Add(entry.Hit);
+            if (!entry.Destination.IsPresent && !entry.Redirected) (_abandoned ??= []).Add(entry.Hit);
         _preparations!.RemoveAll(entry => entry.Order >= invalid.Order);
         _current = null;
         ResetPreventionOrder();
@@ -250,7 +298,8 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         return null;
     }
 
-    private bool IsLive(Preparation entry) => Includes(entry.Hit) && entry.Destination.IsPresent;
+    private bool IsLive(Preparation entry) => Includes(entry.Hit) && entry.Destination.IsPresent
+        && (!entry.Redirected || entry.Original.IsPresent && entry.Destination.CanReceiveDamage);
 
     // CR 615.5, 615.7. A rider can cause a fresh event while its parent's shields are reserved.
     // Until the parent commits or abandons the reservation, those points are unavailable to either event.
@@ -294,10 +343,13 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         else (Current().Afterwards ??= []).Add(rest);
     }
 
+    internal void RemoveCountersAfter(object rule, Permanent target, CounterType counter, int count, bool oncePerEvent) =>
+        (Current().CounterRemovals ??= []).Add((rule, target, target.Ref, counter, count, oncePerEvent));
+
     private Preparation Current()
     {
         if (_current is not null) return _current;
-        _current = new Preparation(_hit, _order, _readyCount) { Destination = _destination };
+        _current = new Preparation(_hit, _order, _readyCount, _original) { Destination = _destination };
         (_preparations ??= []).Add(_current);
         return _current;
     }
@@ -343,13 +395,30 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
     public void DealWhatFollows()
     {
         Run(_afterwards);
-        if (_preparations is { } preparations)
-            foreach (var entry in preparations)
-                if (Includes(entry.Hit)) Run(entry.Afterwards);
+        if (_preparations is not { } preparations) return;
+        Dictionary<(object Rule, Permanent Target, ObjectRef Exact, CounterType Counter), int>? removals = null;
+        foreach (var entry in preparations)
+            if (IsLive(entry) && entry.CounterRemovals is { } counters)
+                foreach (var (rule, target, exact, counter, count, oncePerEvent) in counters)
+                {
+                    removals ??= [];
+                    var key = (rule, target, exact, counter);
+                    removals[key] = oncePerEvent ? count : removals.GetValueOrDefault(key) + count;
+                }
+
+        if (removals is { Count: > 0 })
+        {
+            using var change = Primitives.Fx.ChangeTogether(removals.Keys.First().Target);
+            foreach (var ((_, target, exact, counter), count) in removals)
+                if (target.IsPresentOnBattlefield && target.Ref == exact) CountersService.Remove(target, counter, count);
+        }
+        foreach (var entry in preparations)
+            if (Includes(entry.Hit)) Run(entry.Afterwards);
     }
 
-    private sealed class Preparation(int hit, int order, int readyCount)
+    private sealed class Preparation(int hit, int order, int readyCount, Destination original)
     {
+        public Destination Original { get; } = original;
         public int Hit { get; } = hit;
         public int Order { get; } = order;
         public int ReadyCount { get; } = readyCount;
@@ -359,11 +428,16 @@ internal class DamageGroup(DamageValidity? validity) : IDisposable
         public (Player Player, int Amount)? Life { get; set; }
         public List<Action>? Instead { get; set; }
         public List<Action>? Afterwards { get; set; }
-        public bool CanAffectLaterHits => Prevention is not null || OneShots is not null || Life is not null;
+        public List<(object Rule, Permanent Target, ObjectRef Exact, CounterType Counter, int Count, bool OncePerEvent)>? CounterRemovals { get; set; }
+        public List<(Player Chooser, DamageRedirection Effect)>? Redirections { get; set; }
+        public bool Redirected { get; set; }
+        public bool CanAffectLaterHits => Prevention is not null || OneShots is not null || Life is not null || Redirected;
     }
 
     private readonly record struct Destination(object? Target, ObjectRef? Object)
     {
+        internal bool CanReceiveDamage => Target is Player || Target is Permanent permanent && DamageFunnel.IsDamageablePermanent(permanent);
+
         public bool IsPresent => Target switch
         {
             Player player => player.IsInGame,

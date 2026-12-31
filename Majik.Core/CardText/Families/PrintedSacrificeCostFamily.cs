@@ -62,8 +62,10 @@ public sealed class PrintedSacrificeCostFamily : WholeLineFamily, IAbilitySource
         var parts = cast.Costs.Select(cost => Write(cost, cardName, namespaces)).ToArray();
         if (cast.From is not null) namespaces.Add("Majik.Core.Zones");
         var zone = cast.From is { } from ? $", ZoneType.{from}" : "";
+        var exit = (cast.ExileOnExit ? ", ExileOnExit: true" : "")
+            + (cast.CastKeyword is { } keyword ? $", CastKeyword: \"{keyword}\"" : "");
         return parts.Any(part => part is null) ? null
-            : AbilitySourceCall.Needing($"WithAbility(new CastWayDef(Seq.Of<CostDef>({string.Join(", ", parts)}){zone}))", [.. namespaces]);
+            : AbilitySourceCall.Needing($"WithAbility(new CastWayDef(Seq.Of<CostDef>({string.Join(", ", parts)}){zone}{exit}))", [.. namespaces]);
     }
 
     internal static string? Write(CostDef cost, string cardName, SortedSet<string> namespaces)
@@ -90,10 +92,11 @@ public sealed class PrintedSacrificeCostFamily : WholeLineFamily, IAbilitySource
         if (cost is CostDef.ExileGraveyardCards exile)
         {
             var count = DefinitionLiterals.Number(exile.Count);
-            if (exile.Type is not { } type) return $"new CostDef.ExileGraveyardCards({count})";
+            var otherWord = exile.Other ? ", Other: true" : "";
+            if (exile.Type is not { } type) return $"new CostDef.ExileGraveyardCards({count}{otherWord})";
             namespaces.Add("Majik.Core.Cards.Types");
             var or = exile.OrType is { } other ? $", CardType.{other}" : "";
-            return $"new CostDef.ExileGraveyardCards({count}, CardType.{type}{or})";
+            return $"new CostDef.ExileGraveyardCards({count}, CardType.{type}{or}{otherWord})";
         }
         if (cost is CostDef.PutCounters { Blights: true } blight)
             return $"CostDef.PutCounters.Blight({DefinitionLiterals.Number(blight.Count)})";

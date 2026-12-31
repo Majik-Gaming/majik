@@ -1,0 +1,5 @@
+card	line	proved by	text
+Relic Vial	hash	734c8370179cbd63	
+Relic Vial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Relic Vial	1	family:simple-activation(draw;{2}%2C {T}%2C Sacrifice a creature: Draw a card.)	{2}, {T}, Sacrifice a creature: Draw a card.
+Relic Vial	2	family:conditional-self-static(first;;;you control a Cleric;Whenever a creature you control dies%2C each opponent loses 1 life and you gain 1 life.)	As long as you control a Cleric, this artifact has "Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life."

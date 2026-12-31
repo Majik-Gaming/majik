@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oona's Prowler	hash	ba90f6d5f6faf1bd	
+Oona's Prowler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Faerie Rogue 3/1
+Oona's Prowler	1	family:combat-keyword(flying)	Flying
+Oona's Prowler	2	family:simple-activation(turn-change;Discard a card: This creature gets -2/-0 until end of turn. Any player may activate this ability.)	Discard a card: This creature gets -2/-0 until end of turn. Any player may activate this ability.

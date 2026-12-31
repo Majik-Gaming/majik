@@ -189,7 +189,11 @@ public sealed partial class ManaPaymentResolver
             var extra = ability.ExtraCost;
             notes.Add(extra is { Life: > 0, Other: null, Mana: null } ? $"Auto-pay will pay {extra.Life} life for {name}"
                 : extra is { Note.Length: > 0 } ? $"Auto-pay will use {name}: {extra.Note}"
-                : ManaAbilityCosts.TapDamage(ability) is > 0 and var damage ? $"Auto-pay will use {name}: tapping it deals {damage} damage to you"
+                : ManaAbilityCosts.TapDestroys(ability) ? $"Auto-pay will use {name}: tapping it destroys it"
+                : ManaAbilityCosts.TapDamage(ability) is > 0 and var damage
+                    ? ability.Source is Permanent tapped && ManaAbilityCosts.HostTap(tapped).Life > 0
+                        ? $"Auto-pay will use {name}: tapping it costs you {damage} life"
+                        : $"Auto-pay will use {name}: tapping it deals {damage} damage to you"
                 : $"Auto-pay will use {name}, which has a cost beyond tapping it");
         }
         return notes;

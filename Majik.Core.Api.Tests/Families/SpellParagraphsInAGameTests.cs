@@ -132,6 +132,8 @@ public sealed partial class SpellParagraphsInAGameTests
             await SpellRowGame.For(TopTakeSpellGame.Key).PlayCard(name, Variant.Plain, seats);
         else if (ExileTopForPlaySpellGame.PumpsBeforeExiling(name))
             await ExileTopForPlaySpellGame.Plays(name, Variant.Plain, seats);
+        else if (lines is [var shield, var scry] && PutCountersSpellInAGameTests.ShieldsBeforeScry(shield, scry))
+            await PutCountersSpellInAGameTests.PutShieldBeforeScry(name, seats);
         else if (lines is [var beforeLook, var lookWords] && ReadLibraryLook(lookWords) is { } look)
             await LooksAfterAnotherInstruction(name, seats, beforeLook, look);
         else if (lines is ["Assist", "Support X.", "Each creature with a +1/+1 counter on it gains trample until end of turn."])
@@ -204,6 +206,9 @@ public sealed partial class SpellParagraphsInAGameTests
             or EffectDef.Instructions { Steps: [EffectDef.Destroy, EffectDef.Conditional { Then: EffectDef.GainLife }] }
             or EffectDef.Instructions { Steps: [EffectDef.Sequence, EffectDef.Conditional { Then: EffectDef.GrantKeywords }] })
             await SpellRowGame.For(ConditionedSpellRow.Name).PlayCard(name, Variant.Plain, seats: seats);
+        else if (lines is [var counter, "Suspect up to one target creature."]
+            && counter.StartsWith("Counter target spell", StringComparison.Ordinal))
+            await SpellRowGame.For("keyword-action").PlayCard(name, Variant.Plain, seats);
         else if (lines.Count > 1 && lines.All(words => BoardSpellGame.Of(Row(name), words) is not null))
         {
             // Every paragraph has a board, so the row game arranges their targets and checks them on one cast.

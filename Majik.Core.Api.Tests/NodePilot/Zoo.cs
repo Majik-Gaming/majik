@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Tokens;
@@ -87,6 +88,14 @@ public sealed class Zoo(Scene scene, Func<bool, Player> seat, bool exchangeOwner
         foreach (var kind in traits.Counters)
             Majik.Core.Services.CountersService.Add(made, kind == "+1/+1" ? Majik.Core.Counters.CounterType.PlusOnePlusOne : Majik.Core.Counters.CounterType.MinusOneMinusOne, 1);
         if (traits.Tapped) made.Tap();
+        if (traits.Suspected)
+        {
+            // CR 701.60b: a permanent remains suspected if it stops being a creature.
+            var animation = traits.Is(CardType.Creature) ? null : TypeEffects.AddType(made, CardType.Creature);
+            if (animation is not null) game.Services.Effects.Register(animation);
+            SuspectAction.Apply(made, made.Ref);
+            if (animation is not null) game.Services.Effects.Unregister(animation);
+        }
         if (traits.Commander) game.Game.Commanders.Designate(made, owner, cards: null);
         All.Add((made, traits));
         foreach (var attached in traits.Attached)

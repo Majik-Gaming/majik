@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rustmouth Ogre	hash	a19c8756b99b339f	
+Rustmouth Ogre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Ogre 5/4
+Rustmouth Ogre	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may destroy target artifact that player controls.)	Whenever this creature deals combat damage to a player, you may destroy target artifact that player controls.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gravitic Punch	hash	a95497fc6d30055e	
+Gravitic Punch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Gravitic Punch	1	family:creature-power-damage(recipient;target player)	Target creature you control deals damage equal to its power to target player.
+Gravitic Punch	2	family:priced-graveyard-cast(Jump-start)	Jump-start

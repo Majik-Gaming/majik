@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fleeting Flight	hash	639438d47c8d00ae	
+Fleeting Flight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Fleeting Flight	1	family:ordered-steps-spell(put a +1/+1 counter on target creature. It gains flying until end of turn. Prevent all combat damage that would be dealt to it this turn)	Put a +1/+1 counter on target creature. It gains flying until end of turn. Prevent all combat damage that would be dealt to it this turn.

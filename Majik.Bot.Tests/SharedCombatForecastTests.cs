@@ -20,6 +20,29 @@ public sealed class SharedCombatForecastTests
     private static readonly string[] Asked =
         ["Flying", "Reach", "First strike", "Double strike", "Trample", "Vigilance", "Deathtouch", "Indestructible", "Lifelink", "Menace"];
 
+    [Fact]
+    public void FirstStrikeRecordsBothRelocatedPacketsOnTheGiant()
+    {
+        using var game = Board([], 0);
+        var attacker = game.Place(game.Alice, new Creature("Trampling striker", "", 7, 7));
+        attacker.AddAbility(new KeywordAbility("First strike"));
+        attacker.AddAbility(new KeywordAbility("Trample"));
+        var badger = (Permanent)game.Place(game.Bob, "Giant Badger");
+        var giant = (Permanent)game.Place(game.Bob, "Palisade Giant");
+        using var scope = game.Game.EnterScope();
+
+        var plan = new BlockPlan([new(badger, attacker)]);
+        var hits = new List<(Permanent Source, object Target, int Amount)>();
+        var forecast = BlockCombatEval.ProjectDamage(plan, [attacker], defendingPlayer: game.Bob,
+            recordDamage: (source, target, amount) => hits.Add((source, target, amount)));
+
+        Assert.Equal(0, forecast.Through);
+        Assert.Equal(0d, forecast.AttackersLost);
+        Assert.Equal(PermanentWorth.CombatLoss(giant, 1), forecast.BlockersLost);
+        Assert.Equal([(attacker, (object)giant, 4), (attacker, giant, 3), (badger, attacker, 4)], hits);
+        Assert.Equal(0, BlockKeywordForecast.ForPair(attacker, badger).AttackDamage(attacker));
+    }
+
     [Theory]
     [InlineData("Orcish Oriflamme", "Hardy Veteran", "Haunter of Nightveil", "Mesa Lynx")]
     [InlineData("Kitesail Corsair", "Crosswinds", "Intrepid Ace", "Castle Raptors")]

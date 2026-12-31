@@ -16,19 +16,30 @@ internal static class CombatExchangeForecast
         var blocks = plan.Blockers.ToLookup(block => block.Attacker, block => block.Blocker);
         var blockedBy = plan.Blockers.ToLookup(block => block.Blocker, block => block.Attacker);
         var dead = new HashSet<Permanent>();
+        var watchesDamage = defender.Game?.Services.Triggers.HasWatchedDamage == true;
+        var watchesHits = CombatHitValue.CanMatter(defender);
         var arrival = StandingDamageForecast.Preview(defender, card => card is Permanent permanent && dead.Contains(permanent),
-            includeBlockTriggers: priceBlocks || plan.Blockers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(plan.Blockers[0].Attacker));
-        var price = priceBlocks ? BlockChangeValue.LifeCostOf(defender, plan.Blockers, attackers, arrival) : 0;
-        var changes = BlockKeywordForecast.ForPlan(plan.Blockers, arrival);
+            includeBlockTriggers: watchesDamage || watchesHits || priceBlocks
+                || plan.Blockers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(plan.Blockers[0].Attacker),
+            includeSpendable: watchesDamage || watchesHits);
+        Dictionary<Permanent, int>? lostLoyalty = null;
+        var redirecting = defender.Replacements?.HasDamageRedirection() == true;
+        var price = priceBlocks && !redirecting ? BlockChangeValue.LifeCostOf(defender, plan.Blockers, attackers, arrival) : 0;
+        var changes = redirecting
+            ? BlockKeywordForecast.ForPlanWithRedirection(defender, attackers, plan, arrival, out price, (_, target, amount) => MarkNoncreature(target, amount))
+            : BlockKeywordForecast.ForPlan(plan.Blockers, arrival);
         var combatants = new Dictionary<Permanent, (int Power, int Toughness)>();
         HashSet<Permanent>? regenerated = null;
         var departures = new List<Permanent>();
         var damage = new Dictionary<Permanent, (int Amount, int Counters, bool Deathtouch)>();
         var assigned = new Dictionary<Permanent, int>();
-        Dictionary<Permanent, int>? lostLoyalty = null;
         var hits = new List<Hit>();
         foreach (var attacker in attackers) Add(attacker);
         foreach (var group in blockedBy) Add(group.Key);
+        if (changes is not null)
+            foreach (var (creature, change) in changes)
+                if ((change.Marked != 0 || change.Counters != 0 || change.Deathtouch) && !combatants.ContainsKey(creature))
+                    Add(creature);
         RecordDeaths();
         if (attackChange.DoubleStrike || combatants.Keys.Any(creature => FirstStrike(creature) || CombatAbilities.HasDoubleStrike(creature)))
         {
@@ -38,7 +49,7 @@ internal static class CombatExchangeForecast
         var earlyDeaths = departures.Count;
         AssignStep(first: false);
         RecordDeaths();
-        return new(hits, departures, earlyDeaths, price);
+        return new(hits, departures, earlyDeaths, priceBlocks ? price : 0);
 
         void Add(Permanent creature)
         {
@@ -63,7 +74,7 @@ internal static class CombatExchangeForecast
                 var wasBlocked = blocks.Contains(attacker) || state?.IsBlocked(attacker) == true;
                 var spill = !wasBlocked || changes?.GetValueOrDefault(attacker).Trample == true
                     || CombatAbilities.HasTrample(attacker) ? attacked : null;
-                Assign(attacker, blocks[attacker], spill, first, attacking: true);
+                Assign(attacker, blocks[attacker], spill, first, attacking: true, wasBlocked);
             }
             foreach (var group in blockedBy)
                 if (Deals(group.Key)) Assign(group.Key, group, null, first, attacking: false);
@@ -80,7 +91,7 @@ internal static class CombatExchangeForecast
             }
         }
 
-        void Assign(Permanent source, IEnumerable<Permanent> targets, object? spill, bool first, bool attacking)
+        void Assign(Permanent source, IEnumerable<Permanent> targets, object? spill, bool first, bool attacking, bool wasBlocked = false)
         {
             var left = Math.Max(0, combatants[source].Power - damage.GetValueOrDefault(source).Counters);
             if (left == 0) return;
@@ -101,30 +112,33 @@ internal static class CombatExchangeForecast
                 left -= amount;
             }
             if (left > 0 && spill is not null)
-                Receive(source, spill, left, source, null, first);
+                Receive(source, spill, left, source, null, first, wasBlocked);
         }
 
-        void Receive(Permanent source, object recipient, int amount, Permanent attacker, Permanent? blocker, bool first)
+        void Receive(Permanent source, object recipient, int amount, Permanent attacker, Permanent? blocker, bool first, bool? wasBlocked = null)
         {
-            var actual = arrival?.Invoke(source, recipient, amount, attacker, blocker)
-                ?? StandingDamageForecast.Combat(attacker, blocker, recipient, amount);
-            if (actual <= 0) return;
-            hits.Add(new(source, recipient, actual, first));
+            var hit = arrival?.Invoke(source, recipient, amount, attacker, blocker, wasBlocked, first ? 1 : 2)
+                ?? (recipient, StandingDamageForecast.Combat(attacker, blocker, recipient, amount));
+            if (hit is { Target: { } target, Amount: > 0 }) hits.Add(new(source, target, hit.Amount, first));
         }
 
         void Mark(Hit hit)
         {
             if (hit.Recipient is not Permanent target) return;
-            if (target.IsEffectivePlaneswalker())
-            {
-                lostLoyalty ??= [];
-                lostLoyalty[target] = lostLoyalty.GetValueOrDefault(target) + hit.Amount;
-            }
-            if (!combatants.ContainsKey(target)) return;
+            MarkNoncreature(target, hit.Amount);
+            if (!target.IsEffectivelyCreature()) return;
+            if (!combatants.ContainsKey(target)) Add(target);
             var prior = damage.GetValueOrDefault(target);
             var counters = CombatAbilities.HasInfect(hit.Source) || CombatAbilities.HasKeyword(hit.Source, "Wither");
             damage[target] = (prior.Amount + (counters ? 0 : hit.Amount), prior.Counters + (counters ? hit.Amount : 0),
                 prior.Deathtouch || CombatAbilities.HasDeathtouch(hit.Source));
+        }
+
+        void MarkNoncreature(object recipient, int amount)
+        {
+            if (recipient is not Permanent target || !target.IsEffectivePlaneswalker()) return;
+            lostLoyalty ??= [];
+            lostLoyalty[target] = lostLoyalty.GetValueOrDefault(target) + amount;
         }
 
         AttackChange DeclarationChange(Permanent creature) =>

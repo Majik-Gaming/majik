@@ -27,8 +27,10 @@ internal static partial class DrawRule
             if (trigger.Source is Permanent { IsPresentOnBattlefield: true } source
                 && ReferenceEquals(source.Controller, self) && trigger.IsActiveFace()
                 // Its mode is chosen as it goes on the stack, and another mode need not draw (CR 603.3c, 700.2b).
-                && trigger.DefinedEffect is not EffectDef.Modal
-                && trigger.DefinedEffect!.CardsTakenFromLibrary(
+                && trigger.OptionalPrompt is null
+                && trigger.DefinedEffect is { } effect
+                && effect is not (EffectDef.Modal or EffectDef.PlayersDraw { MayDraw: true })
+                && effect.CardsTakenFromLibrary(
                     new LibraryTakeProbe(self, source, 0, ctx, [], DrawsOnly: true) { TriggeringAmount = 1 }, self) > 0)
                 (candidates ??= []).Add(trigger);
         return candidates is null ? plan : TrimAttack(ctx, plan, manager, candidates);

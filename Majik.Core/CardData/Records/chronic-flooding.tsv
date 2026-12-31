@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chronic Flooding	hash	340a7c7e7e04e186	
+Chronic Flooding	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Chronic Flooding	1	family:enchant-creature(land)	Enchant land
+Chronic Flooding	2	family:triggered(watched-event;Whenever enchanted land becomes tapped^ its controller mills three cards.)	Whenever enchanted land becomes tapped, its controller mills three cards.

@@ -4,6 +4,8 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.StateMachine;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -29,15 +31,22 @@ internal static class ModalInstructionCardGame
             Assert.True(occurrence is not null, $"No game for event {row!.Id}.");
             var head = line.Parts[0].Text.Split(", choose ", StringSplitOptions.None)[0];
             if (frame.Word is { } word) head = head[(word.Length + " — ".Length)..];
-            Assert.True(modal is { Min: 0 or 1, Max: 1 } && frame.If is null, $"No combined-mode or condition game for {name}.");
+            Assert.True(modal is { Min: 0 or 1, Max: 1 }, $"No combined-mode game for {name}.");
+            var conditionHead = head.Split(", if ", 2, StringSplitOptions.None);
+            var condition = frame.If is { } test
+                ? TriggerConditionGame.All.Single(game => game.Id == TriggerProduct.ConditionOf(test)!.Id)
+                : null;
+            head = conditionHead[0];
             for (var index = 0; index < modal.Modes.Count; index++)
             {
                 var mode = modal.Modes[index];
-                var single = new TriggeredAbilityDef(frame.When, mode.Effect, mode.Targets);
+                var single = new TriggeredAbilityDef(frame.When, mode.Effect, mode.Targets) { If = frame.If };
                 var instruction = ModalAbilityInstructions.InstructionFor(single);
                 Assert.NotNull(instruction);
                 var observer = TriggerInstructionGame.All.FirstOrDefault(witness => witness.Id == instruction!.Id);
-                Assert.True(observer is not null, $"No game for instruction {instruction!.Id}.");
+                var rider = PermanentRiderObservation.Read(mode.Text) is
+                    { Opposing: true, Tapped: true, Counter: not null } change ? change : null;
+                Assert.True(observer is not null || rider is not null, $"No game for instruction {instruction!.Id}.");
                 int[] seatCounts = Table.RequestedSeats >= 4 ? [4] : [2, 4];
                 for (var half = 0; half < occurrence.Halves; half++)
                 foreach (var seats in seatCounts)
@@ -46,15 +55,31 @@ internal static class ModalInstructionCardGame
                     var you = game.Alice;
                     var source = (Permanent)game.Place(you, name, occurrence.StartsIn(half));
                     var words = SliceInfo.Lower(mode.Text.TrimEnd('.'));
-                    observer.ArrangeFor(occurrence, game, you, source, head, words);
+                    Permanent? target = null;
+                    if (rider is not null)
+                    {
+                        target = (Permanent)game.Place(game.Players[^1], "Grizzly Bears");
+                        target.Tap();
+                        game.Script(you).QueueTargets([target]);
+                    }
+                    else observer!.ArrangeFor(occurrence, game, you, source, head, words);
                     var agent = game.Script(you);
                     for (var i = 0; i < 16; i++)
                         if (modal.Min == 0) agent.QueueModes(index);
                         else agent.QueueMode(index);
+                    if (condition is not null)
+                    {
+                        var step = Assert.IsType<TriggerDef.YourStep>(frame.When).Step;
+                        await PlayConditionalStep(game, source, occurrence, observer!, head, words,
+                            condition, conditionHead[1], step);
+                        continue;
+                    }
                     var checks = 0;
                     await occurrence.CauseHalf(half, game, you, source, head, () =>
                     {
-                        var check = observer.WatchFor(occurrence, game, you, source, head, words);
+                        var observeRider = target is null ? null : rider!.Watch(target);
+                        Action<int> check = observeRider is null ? observer!.WatchFor(occurrence, game, you, source, head, words)
+                            : _ => observeRider();
                         return times =>
                         {
                             Assert.True(times > 0);
@@ -63,9 +88,27 @@ internal static class ModalInstructionCardGame
                         };
                     });
                     Assert.Equal(1, checks);
-                    await observer.Finish(game, you);
+                    if (observer is not null && rider is null) await observer.Finish(game, you);
                 }
             }
         }
+    }
+
+    private static async Task PlayConditionalStep(TestGame game, Permanent source, TriggerEventGame occurrence,
+        TriggerInstructionGame observer, string head, string words, TriggerConditionGame condition, string conditionWords,
+        StepStateType step)
+    {
+        // CR 603.4: when the condition is false the trigger doesn't go on the stack and leaves no choice to make.
+        var you = game.Alice;
+        game.SetTurn(you);
+        condition.Set(game, you, conditionWords, met: false);
+        var absent = observer.WatchFor(occurrence, game, you, source, head, words);
+        await game.BeginStepAsync(step);
+        absent(0);
+
+        await YourStepEventGame.AtStep(game, you, step,
+            () => observer.WatchFor(occurrence, game, you, source, head, words),
+            beforeOwnStep: () => condition.Set(game, you, conditionWords, met: true));
+        await observer.Finish(game, you);
     }
 }

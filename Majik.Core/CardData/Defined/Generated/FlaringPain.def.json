@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FlaringPain", "name": "Flaring Pain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{R}"}]}],
+    "spell": {"effect": {"$type": "TurnProhibition", "action": "PreventDamage", "scope": "All",
+      "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

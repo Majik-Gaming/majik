@@ -77,7 +77,8 @@ internal sealed class DeclaredAttackBlocks(Player defender)
                 worth -= SacrificeTradePolicy.GiveUpValue(fighter.Creature);
                 continue;
             }
-            var open = Open(fighter) * (fighter.Lifelink ? 2 : 1);
+            var unblocked = Open(fighter);
+            var open = unblocked.Through + (fighter.Lifelink ? unblocked.Dealt : 0) - unblocked.Exchange;
             var stops = fighter.Against.Where(i => free[i] > 0)
                 .OrderByDescending(i => Blocked(fighter, [_blockers[i].Creature]).Exchange).Take(fighter.Needed).ToArray();
             if (CanBeStopped(fighter, stops.Length))
@@ -108,7 +109,7 @@ internal sealed class DeclaredAttackBlocks(Player defender)
         foreach (var fighter in fighters)
         {
             if (fighter.Toughness <= 0) continue;
-            var through = Open(fighter);
+            var through = Open(fighter).Through;
             var stops = fighter.Against.Where(i => free[i] > 0).OrderBy(i => choices[i]).Take(fighter.Needed).ToArray();
             if (CanBeStopped(fighter, stops.Length))
             {
@@ -126,18 +127,21 @@ internal sealed class DeclaredAttackBlocks(Player defender)
     private bool Forecasts(Fighter fighter) =>
         StandingDamageForecast.Active(defender) || BlockKeywordForecast.HasPrintedChanges(fighter.Creature);
 
-    private int Open(Fighter fighter) => StandingDamageForecast.Active(defender)
-        ? CombatExchangeForecast.Play(defender, [fighter.Creature], BlockPlan.None, attackChange: fighter.Change)
-            .Hits.Sum(hit => hit.Amount)
-        : fighter.Open;
+    private (int Through, int Dealt, int Exchange) Open(Fighter fighter) =>
+        StandingDamageForecast.Active(defender) ? Project(fighter, BlockPlan.None) : (fighter.Open, fighter.Open, 0);
 
     private (int Through, int Dealt, int Exchange) Blocked(Fighter fighter, Permanent[] blockers)
     {
         if (!Forecasts(fighter)) return (fighter.Past(blockers), fighter.Open, Exchange(fighter, blockers));
+        var plan = new BlockPlan([.. blockers.Select(blocker => new BlockerDeclaration(blocker, fighter.Creature))]);
+        return Project(fighter, plan);
+    }
+
+    private (int Through, int Dealt, int Exchange) Project(Fighter fighter, BlockPlan plan)
+    {
         var attacker = fighter.Creature;
-        var plan = new BlockPlan([.. blockers.Select(blocker => new BlockerDeclaration(blocker, attacker))]);
         var exchange = CombatExchangeForecast.Play(defender, [attacker], plan, attackChange: fighter.Change);
-        var spent = exchange.Departures.Sum(creature => SacrificeTradePolicy.GiveUpValue(creature) * (creature == attacker ? 1 : -1));
+        var spent = exchange.Departures.Sum(creature => SacrificeTradePolicy.GiveUpValue(creature) * (creature.Controller == attacker.Controller ? 1 : -1));
         var through = 0;
         var dealt = 0;
         foreach (var hit in exchange.Hits)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wrathful Raptors	hash	04ceb1c5647d9df7	
+Wrathful Raptors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Dinosaur 5/5
+Wrathful Raptors	1	family:combat-keyword(trample)	Trample
+Wrathful Raptors	2	family:triggered(watched-event;Whenever a Dinosaur you control is dealt damage^ it deals that much damage to any target that isn't a Dinosaur.)	Whenever a Dinosaur you control is dealt damage, it deals that much damage to any target that isn't a Dinosaur.

@@ -1,0 +1,51 @@
+{
+  "version": 1, "classKey": "ClashOfRealities", "name": "Clash of Realities",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Spirit"}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "TriggeredAbilityDef",
+          "when": {"$type": "EntersSelf", "printedReference": "this permanent"},
+          "effect": {"$type": "DealDamage", "amount": 3,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "it"
+          },
+          "targets": [{
+            "description": "target non-Spirit creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Spirit"}},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]}}
+          }],
+          "optional": true
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Spirit"}}
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "TriggeredAbilityDef",
+          "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+          "effect": {"$type": "DealDamage", "amount": 3,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "it"
+          },
+          "targets": [{
+            "description": "target Spirit creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Spirit"},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]}}
+          }],
+          "optional": true
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

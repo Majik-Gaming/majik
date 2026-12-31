@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// draw, scry/surveil, stub damage, …). It has NO equip ability and NO
 /// attached keyword-grant — a JSON def alone produces only a vanilla Artifact
 /// shell. The functioning equipment analogues
-/// (<see cref="LightningGreavesFactory"/>, <see cref="LavaspurBootsFactory"/>)
+/// (such as <see cref="LightningGreavesFactory"/>)
 /// are hand-rolled for exactly this reason, so Nemesis Mask follows that
 /// established pattern.
 ///

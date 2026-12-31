@@ -66,9 +66,13 @@ internal static class GroupDamageWorth
     {
         var you = game.Self;
         var amount = ((QuantityDef.Fixed)damage.Amount).Value;
-        var info = DamageSourceInfo.Of(source) with { Controller = you };
+        // CR 120.3f. Lifelink pays the permanent's controller, not a guest who activates its ability.
+        var dealer = source is Permanent { IsPresentOnBattlefield: true, Controller: { } holder } ? holder : you;
+        var info = DamageSourceInfo.Of(source) with { Controller = dealer };
         var replacements = you.Game?.Services.Replacements;
-        var preview = replacements?.Has<DamageIntent>() == true ? replacements.PreviewDamageSequence(greatest: false) : null;
+        var preview = replacements is not null
+            && (replacements.Has<DamageIntent>() || StandingDamageForecast.HasShieldCounters(you))
+            ? replacements.PreviewProposedDamageSequence(greatest: false) : null;
         var hits = new Dictionary<object, int>();
         foreach (var permanent in board)
             if (givesUp?.Invoke(permanent) != true && !SacrificeSituation.IsDoomed(permanent)) Add(permanent);
@@ -82,12 +86,14 @@ internal static class GroupDamageWorth
         // and all of them must be payable now.
         var most = Math.Min(MostActivations, you.ManaPool.Total
             + you.Zones.Battlefield.CardsView.Count(static card => card is Permanent { IsTapped: false }));
+        var once = ManaCost.Parse(repeatPrice);
+        var total = once;
         for (var times = 2; times <= most && StaysAfter(origin, times - 1); times++)
         {
+            total = total.Combine(once);
             var together = Score(times);
             if (together <= 0) continue;
             var mana = new ManaAvailability(PaymentContext.For(you), BotManaPolicy.MayTapOrSpend);
-            var total = ManaCost.Parse(string.Concat(Enumerable.Repeat(repeatPrice, times)));
             return mana.CanPayWithAnySource(total, ManaSpendContext.ForAbilityCost(origin), origin) == ManaAffordability.Payable
                 ? together : worth;
         }
@@ -101,7 +107,7 @@ internal static class GroupDamageWorth
             if (DamageFunnel.IntentFor(target, amount, source, combat: false, info) is not { } hit) return;
             if (preview is null && Protection.IsProtectedFrom(target, source)
                 && replacements?.CantBePrevented(hit) != true) return;
-            var result = preview is null ? hit : preview(hit);
+            var result = preview is null ? hit : preview(hit, null, 0);
             if (result is { Amount: > 0, Target: { } reached })
                 hits[reached] = hits.GetValueOrDefault(reached) + result.Amount;
         }
@@ -109,7 +115,7 @@ internal static class GroupDamageWorth
         int Score(int times)
         {
             var value = -price;
-            var gain = info.Lifelink ? you.PreviewLifeGain(hits.Values.Sum() * times) : 0;
+            var gain = info.Lifelink && dealer == you ? you.PreviewLifeGain(hits.Values.Sum() * times) : 0;
             foreach (var (target, oneHit) in hits)
             {
                 var points = times * oneHit;

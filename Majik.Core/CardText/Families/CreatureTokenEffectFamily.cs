@@ -17,6 +17,8 @@ namespace Majik.Core.CardText.Families;
 public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.CreateCreatureTokens>
 {
     internal const string EachPlayerCreates = "each player creates ";
+    internal const string YouCreate = "you create ";
+    internal const string ItsControllerCreates = "its controller creates ";
     private const string BlockingWords = "This token can't block";
     internal const string CannotBlock = " with \"" + BlockingWords + ".\"";
     private const string BlockingQuote = BlockingWords + ",";
@@ -97,6 +99,19 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     public EffectDef.CreateCreatureTokens? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
+        var creator = TokenCreator.Implicit;
+        if (QuantityDef.TriggeringEventAmount.IsDamage(phrase.EventAmount)
+            && text.StartsWith(YouCreate, StringComparison.Ordinal))
+        {
+            creator = TokenCreator.You;
+            text = text["you ".Length..];
+        }
+        else if (phrase.Referent == Referent.TriggeringPermanent && QuantityDef.TriggeringEventAmount.IsDamage(phrase.EventAmount)
+            && text.StartsWith(ItsControllerCreates + "that many ", StringComparison.Ordinal))
+        {
+            creator = TokenCreator.ItsController;
+            text = "create " + text[ItsControllerCreates.Length..];
+        }
         var historical = MayCountAttackHistory(text);
         if (historical)
         {
@@ -216,6 +231,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         var token = new EffectDef.CreateCreatureTokens(quantity, power, toughness, colors, subtypes, keywords)
         {
             Abilities = abilities,
+            Creator = creator,
             NumberedKeyword = numbered,
             BodySize = variable ? new QuantityDef.TriggeringCastManaSpent() : announcedSize ? QuantityDef.AnnouncedX : null,
             Fate = fate,
@@ -488,6 +504,11 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     // An ability in quotes is written only on the older shape, whose games play it.
     internal static bool CanWrite(EffectDef.CreateCreatureTokens node)
     {
+        if (node.Creator != TokenCreator.Implicit && (node.EachPlayer || node.OpponentMultiplier is not null
+            || node.Count is not (QuantityDef.Fixed or QuantityDef.TriggeringEventAmount)
+            || node.Creator == TokenCreator.ItsController && (node.Count is not QuantityDef.TriggeringEventAmount
+                || node.TappedAndAttacking || node.Attachment is not null || node.Fate is not null || node.GrantedHaste is not null)))
+            return false;
         if (node.AttackWording is not null && !node.TappedAndAttacking) return false;
         if (node.Attachment is not null && (!IsOrdinary(node) || node is not
             { Count: QuantityDef.Fixed { Value: 1 }, EachPlayer: false, OpponentWording: null, Abilities.Count: 0,
@@ -571,6 +592,13 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         node is { EachPlayer: true, Count: QuantityDef.Fixed { Value: 1 or 2 }, Colors.Count: 1, Subtypes.Count: 1,
             Keywords: [], Abilities.Count: 0, ExtraTypes.Count: 0 } && IsOrdinary(node) && HasWritableCharacteristics(node);
 
+    internal static bool IsOptionalControllerBatch(EffectDef.CreateCreatureTokens token) =>
+        token is { Count: QuantityDef.Fixed { Value: 1 }, EachPlayer: false, ExtraTypes.Count: 0,
+            NumberedKeyword: null, Abilities.Count: 0, Keywords.Count: 0, Attachment: null }
+        && IsOrdinary(token) && CanWrite(token);
+
+    internal const string ControllerMayCreate = "its controller may create ";
+
     public string Render(EffectDef.CreateCreatureTokens node, IRenderer renderer)
     {
         var deathCount = IsDeathCount(node.Count);
@@ -612,10 +640,12 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         if (node.CannotBlock)
             ability = xCount && node.Count is not QuantityDef.X
                 ? $" {(keywords.Length == 0 ? "with" : "and")} \"{BlockingQuote}\"" : CannotBlock;
-        var create = node.OpponentWording switch
+        var create = node.MayByTriggeringController ? ControllerMayCreate : node.OpponentWording switch
         {
             OpponentTokenWording.BeforeCreation => ForEachOpponentPrefix + "create ",
             OpponentTokenWording.BeforeYouCreate => ForEachOpponentPrefix + "you create ",
+            _ when node.Creator == TokenCreator.ItsController => ItsControllerCreates,
+            _ when node.Creator == TokenCreator.You => YouCreate,
             _ => node.Count is QuantityDef.OpponentsAttackedThisTurn ? AttackHistoryPrefix + "create " : node.EachPlayer ? EachPlayerCreates : "create ",
         };
         quantity += node.OpponentWording switch

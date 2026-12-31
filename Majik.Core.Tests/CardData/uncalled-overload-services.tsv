@@ -104,7 +104,6 @@ Curator of Mysteries	TriggerManager	Factory:owner/name/args	LivingEnd	-
 Curious Cadaver	TriggerManager	Factory:owner/name/args	-	-
 Curious Cadaver	ZoneService	Factory:owner/name/args	-	-
 Cursecatcher	Stack	Factory:effects	-	-
-Dark Confidant	TriggerManager	Factory:owner/name/args	-	-
 Darksteel Reactor	TriggerManager	Factory:owner/name/args	-	-
 Decree of Pain	TriggerManager	Factory:owner/name/args	-	-
 Desolation Twin	TriggerManager	Factory:owner/name/args	-	-
@@ -331,9 +330,6 @@ Murasa Sproutling	ZoneService	Factory:owner/name/args	-	-
 Mutable Explorer	ContinuousEffectsService	Factory:owner/name/args	EldraziRamp	-
 Mutable Explorer	TriggerManager	Factory:owner/name/args	EldraziRamp	-
 Mutable Explorer	ZoneService	Factory:owner/name/args	EldraziRamp	-
-Muxus, Goblin Grandee	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Muxus, Goblin Grandee	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Muxus, Goblin Grandee	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Nadu, Winged Wisdom	TriggerManager	Factory:owner/name/args	-	-
 Nahiri, the Harbinger	GameRandom	Factory:owner/name/args	BorosLandDestruction	-
 Nahiri, the Harbinger	TriggerManager	Factory:owner/name/args	BorosLandDestruction	-

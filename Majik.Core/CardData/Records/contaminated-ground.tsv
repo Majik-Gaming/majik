@@ -1,0 +1,6 @@
+card	line	proved by	text
+Contaminated Ground	hash	24dbe0f1b32ce326	
+Contaminated Ground	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Contaminated Ground	1	family:enchant-creature(land)	Enchant land
+Contaminated Ground	2	family:static-base-and-type(land attached set Swamp)	Enchanted land is a Swamp.
+Contaminated Ground	3	family:triggered(watched-event;Whenever enchanted land becomes tapped^ its controller loses 2 life.)	Whenever enchanted land becomes tapped, its controller loses 2 life.

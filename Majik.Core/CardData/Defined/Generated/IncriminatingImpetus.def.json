@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "IncriminatingImpetus", "name": "Incriminating Impetus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B/R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "KeywordAction", "action": "Suspect",
+          "subject": {"$type": "AttachedHost", "attachment": "Enchanted"}
+        }
+      },
+      {"$type": "RuleEffects.GoadDesignation",
+        "definition": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "parts": [{"$type": "Rule", "change": "Goad"}],
+          "duration": "WhileAbilityExistsDuration"
+        },
+        "bonus": [2, 2]
+      }
+    ]
+  }]}
+}

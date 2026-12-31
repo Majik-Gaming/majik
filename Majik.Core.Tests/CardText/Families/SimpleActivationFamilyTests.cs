@@ -1,8 +1,12 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText.Families;
@@ -55,6 +59,34 @@ public sealed class SimpleActivationFamilyTests
         var generated = DefinitionGenerator.Generate(row).Card.Should().BeOfType<GeneratedCard>().Which;
         generated.Definition.Faces[0].Abilities.Should().Equal(frame);
         DefinitionSource.Write(generated).Should().Contain(source);
+    }
+
+    // CR 109.5: "you" on the ability refers to the player who activated it.
+    [Fact]
+    public async Task AnyPlayerMayActivateAndTheActivatorDraws()
+    {
+        const string line = "{T}, Sacrifice a creature: Draw a card. Any player may activate this ability.";
+        var row = Row("Land", line);
+        var reading = Family.Read(row, line).Should().BeOfType<LineReading>().Which;
+        Family.TryRender(reading).Should().Be(line);
+        var generated = DefinitionGenerator.Generate(row).Card.Should().BeOfType<GeneratedCard>().Which;
+        var frame = generated.Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().BeOfType<ActivatedAbilityDef>().Which;
+        frame.Timing.AnyPlayerMayActivate.Should().BeTrue();
+
+        using var game = new TestGame();
+        var source = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(generated.Definition, game.Alice));
+        var ability = source.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Which;
+        var creature = game.Place(game.Bob, "Grizzly Bears");
+        var drawn = game.Place(game.Bob, "Forest", ZoneType.Library);
+        game.Script(game.Bob).QueueChoice(_ => [creature]);
+
+        (await game.ActivateAsync(game.Bob, ability)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        source.IsTapped.Should().BeTrue();
+        creature.Zone.Should().Be(ZoneType.Graveyard);
+        game.Bob.Zones.Hand.GetCards().Should().ContainSingle().Which.Should().BeSameAs(drawn);
+        game.Alice.Zones.Hand.GetCards().Should().BeEmpty();
     }
 
     [Theory]
@@ -185,7 +217,7 @@ public sealed class SimpleActivationFamilyTests
     // Restrictions this frame leaves to others, and words before a dash (CR 207.2c, 207.2d).
     [InlineData("{T}, Sacrifice a creature: Draw a card. Activate only if you own a card in exile.")]
     [InlineData("{T}, Sacrifice a creature: Draw a card. This ability costs {1} less to activate.")]
-    [InlineData("{T}, Sacrifice a creature: Draw a card. Any player may activate this ability.")]
+    [InlineData("{T}, Sacrifice a creature: Draw a card. Only an opponent may activate this ability.")]
     [InlineData("Boast — {1}: Draw a card.")]
     [InlineData("Max speed — {T}: Draw a card.")]
     [InlineData("Channel — {1}, Discard this card: Draw a card.")]

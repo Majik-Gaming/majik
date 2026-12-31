@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clandestine Meddler	hash	e420257cb3014063	
+Clandestine Meddler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Rogue 3/2
+Clandestine Meddler	1	family:triggered(watched-event;When ~ enters^ suspect up to one other target creature you control.)	When this creature enters, suspect up to one other target creature you control.
+Clandestine Meddler	2	family:triggered(watched-event;Whenever one or more suspected creatures you control attack^ surveil 1.)	Whenever one or more suspected creatures you control attack, surveil 1.

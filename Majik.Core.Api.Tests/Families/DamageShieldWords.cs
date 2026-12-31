@@ -1,3 +1,5 @@
+using Majik.Core.CardData;
+using Majik.Core.CardText;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Api.Tests.NodePilot;
@@ -72,7 +74,8 @@ internal sealed partial record DamageShieldWords(int Amount, string Subject, boo
             "this creature" or "it" => recipient == source,
             "enchanted creature" => recipient == source?.AttachedTo,
             "each creature and each player" => recipient is Player || recipient is Permanent p && p.IsEffectivelyCreature(),
-            _ => false,
+            _ => recipient == source && source is not null
+                && (Subject == source.Name || SelfReference.IsWholeReference(Subject, EmbeddedCardRepository.Shared.GetByName(source.Name))),
         };
 
     internal static object[] Stock(TestGame game) => [.. game.Players,

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rite of Passage	hash	01bb1fb626779231	
+Rite of Passage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Rite of Passage	1	family:triggered(watched-event;Whenever a creature you control is dealt damage^ put a +1/+1 counter on it.)	Whenever a creature you control is dealt damage, put a +1/+1 counter on it.

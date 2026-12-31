@@ -1,0 +1,6 @@
+card	line	proved by	text
+Darkstar Augur	hash	8c8cf2c42b653db9	
+Darkstar Augur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Bat Warlock 2/3
+Darkstar Augur	1	family:printed-offspring({B})	Offspring {B}
+Darkstar Augur	2	family:combat-keyword(flying)	Flying
+Darkstar Augur	3	family:triggered(watched-event;At the beginning of your upkeep^ reveal the top card of your library and put that card into your hand. You lose life equal to its mana value.)	At the beginning of your upkeep, reveal the top card of your library and put that card into your hand. You lose life equal to its mana value.

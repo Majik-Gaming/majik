@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Farmstead", "name": "Farmstead",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{W}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "TriggeredAbilityDef",
+          "when": {"$type": "YourStep", "step": "Upkeep"},
+          "effect": {"$type": "MayPay",
+            "price": {"$type": "Mana", "cost": "{W}{W}"},
+            "then": {"$type": "GainLife", "amount": 1}
+          }
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

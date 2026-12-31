@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rakish Heir	hash	266ef95bfb067a3f	
+Rakish Heir	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Vampire 2/2
+Rakish Heir	1	family:triggered(watched-event;Whenever a Vampire you control deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever a Vampire you control deals combat damage to a player, put a +1/+1 counter on it.

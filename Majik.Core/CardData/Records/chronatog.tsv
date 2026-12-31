@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chronatog	hash	2a7b089fc443d7fb	
+Chronatog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Atog 1/2
+Chronatog	1	family:joined-activation(;{0}: This creature gets +3/+3 until end of turn. You skip your next turn. Activate only once each turn.)	{0}: This creature gets +3/+3 until end of turn. You skip your next turn. Activate only once each turn.

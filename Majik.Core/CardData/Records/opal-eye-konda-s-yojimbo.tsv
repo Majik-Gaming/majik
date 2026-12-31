@@ -1,0 +1,7 @@
+card	line	proved by	text
+Opal-Eye, Konda's Yojimbo	hash	c8f2d1bfc20e5f23	
+Opal-Eye, Konda's Yojimbo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Legendary Creature — Fox Samurai 1/4
+Opal-Eye, Konda's Yojimbo	1	family:combat-keyword(defender)	Defender
+Opal-Eye, Konda's Yojimbo	2	family:bushido(1)	Bushido 1
+Opal-Eye, Konda's Yojimbo	3	family:simple-activation(redirect-damage;{T}: The next time a source of your choice would deal damage this turn%2C that damage is dealt to Opal-Eye instead.)	{T}: The next time a source of your choice would deal damage this turn, that damage is dealt to Opal-Eye instead.
+Opal-Eye, Konda's Yojimbo	4	family:simple-activation(prevent-damage;{1}{W}: Prevent the next 1 damage that would be dealt to Opal-Eye this turn.)	{1}{W}: Prevent the next 1 damage that would be dealt to Opal-Eye this turn.

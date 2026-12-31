@@ -197,10 +197,9 @@ public static class ChandraTorchOfDefianceFactory
             var triggersInPlay = ResolvingGame.Triggers(ctx, triggers);
             var controller = ctx.You(abilitySource);
 
-            // Build the emblem's abilities up-front — Emblem snapshots its
-            // Abilities at construction (CR 114), so the trigger must exist
-            // before the emblem is minted.
-            var emblemAbilities = new List<IAbility>();
+            // The emblem itself deals the damage (CR 114.2, 608.2h).
+            var emblem = new Emblem(controller, $"{CardName} emblem", []);
+            controller.AddEmblem(emblem);
 
             if (triggersInPlay != null)
             {
@@ -217,21 +216,15 @@ public static class ChandraTorchOfDefianceFactory
                 // emblem's controller (CR 603.1). The spell's controller is the
                 // caster of the spell's source card.
                 var castAbility = new TriggeredAbility(
-                    source: abilitySource,
+                    source: emblem,
                     controller: controller,
                     condition: new EventTriggerCondition<SpellCastEvent>(
                         (e, _) => ReferenceEquals(e.Spell.Card.Controller, controller)),
                     effects: new IEffect[] { burnEffect });
 
-                emblemAbilities.Add(castAbility);
+                emblem.AddAbility(castAbility);
                 triggersInPlay.RegisterTriggeredAbility(castAbility);
             }
-
-            var emblem = new Emblem(
-                controller: controller,
-                sourceName: $"{CardName} — cast-burn emblem",
-                abilities: emblemAbilities);
-            controller.AddEmblem(emblem);
         }));
 
         return chandra;

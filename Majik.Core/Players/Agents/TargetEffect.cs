@@ -43,7 +43,8 @@ public enum TargetPolarity
 public readonly record struct TargetEffect(
     TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false, int Shrink = 0,
     EffectDef.ExileThenReturn? Returns = null, bool? LeavesTapped = null, bool Destroys = false,
-    bool Holds = false, EffectDef.CreateCreatureTokens? ExchangeToken = null, EffectDef? Borrowing = null)
+    bool Holds = false, EffectDef.CreateCreatureTokens? ExchangeToken = null, EffectDef? Borrowing = null,
+    bool CantBePrevented = false, bool AddsShield = false)
 {
     public static TargetEffect Unknown => default;
 
@@ -149,7 +150,8 @@ public readonly record struct TargetEffect(
     public static TargetEffect Of(EffectDef.RecipientChange change) =>
         new(change.Helps ? TargetPolarity.Beneficial : TargetPolarity.Harmful,
             Damage: change.Damage ?? 0, UnreadDamage: change.Damage is null, Shrink: change.Shrink,
-            LeavesTapped: change.LeavesTapped, Destroys: change.Destroys, Holds: change.Holds);
+            LeavesTapped: change.LeavesTapped, Destroys: change.Destroys, Holds: change.Holds,
+            CantBePrevented: change.CantBePrevented, AddsShield: change.AddsShield);
 
     /// <summary>What <paramref name="effect"/> does to the target in <paramref name="slot"/>: null
     /// when no instruction is known to touch it, Unknown when two disagree.</summary>
@@ -183,7 +185,8 @@ public readonly record struct TargetEffect(
                 if (result is { } previous && previous with { Destroys = next.Destroys } != next) return Unknown;
                 result = result is { Destroys: false } ? next with { Destroys = false } : next;
             }
-            return result;
+            return result is { Damage: > 0 } damage && sequence.Steps.Any(IsPreventionProhibition)
+                ? damage with { CantBePrevented = true } : result;
         }
         if (effect?.DescribeRecipientChange() is { } read)
             return (read.Who is Affected.Target { Slot: var index } && index == slot
@@ -196,6 +199,9 @@ public readonly record struct TargetEffect(
                 : null;
         return null;
     }
+
+    internal static bool IsPreventionProhibition(EffectDef effect) =>
+        effect is EffectDef.TurnProhibition { Action: ProhibitedAction.PreventDamage };
 
     /// <summary>The value of an exile that gives its target's controller a token, from the visible battlefield.</summary>
     public int? ExchangeWorth(object candidate, Player self)
@@ -381,12 +387,27 @@ public readonly record struct TargetEffect(
         : request.Description.Contains("graveyard", StringComparison.OrdinalIgnoreCase) ? Unknown
         : new(PermanentAuraPolarity(card));
 
+    // CR 701.15b: with one opponent left, a goaded creature of theirs can only attack the Aura's controller.
     internal static TargetPolarity PermanentAuraPolarity(ICard aura) =>
+        GoadsItsHost(aura) && (aura.Controller ?? aura.Owner) is { Game: { } game } you
+            ? game.Players.Count(player => !player.HasLost && game.AreOpponents(you.Id, player.Id)) > 1
+                ? TargetPolarity.Harmful : TargetPolarity.Beneficial
+            : ReadPermanentAuraPolarity(aura);
+
+    private static bool GoadsItsHost(ICard aura) => aura is Card { Definition.Faces: [var face, ..] }
+        && face.Abilities.Any(static ability => ability is RuleEffects.GoadDesignation { Definition.Affects: AttachedToSelector });
+
+    private static TargetPolarity ReadPermanentAuraPolarity(ICard aura) =>
         AuraCache.GetOrAdd((aura.Name, false), static (key, card) =>
         {
-            if (AttackProtectionPolicy.AttachedRule(card) is not null) return TargetPolarity.Harmful;
-            if (card is Card { Definition.Faces: [var face, ..] }
-                && (DepartureAuraTargets.Of(face) ?? OfStatics(face) ?? OfHostActivations(face) ?? BlockWatchTargets.Of(face)) is { } defined) return defined;
+            if (AttackProtectionPolicy.AttachedRule(card) is not null || WatchedDamageTargets.HarmsHost(card)) return TargetPolarity.Harmful;
+            if (card is Card { Definition.Faces: [var face, ..] })
+            {
+                if ((DepartureAuraTargets.Of(face) ?? StateChangeTargets.AuraPolarity(face) ?? OfStatics(face) ?? OfHostActivations(face) ?? BlockWatchTargets.Of(face)) is { } defined) return defined;
+                if (face.Abilities.Any(ability => ability is TriggeredAbilityDef
+                    { When: TriggerDef.AttachedCreatureHitsAPlayer { Attachment: Attachment.Enchanted } }))
+                    return TargetPolarity.Beneficial;
+            }
             var oracle = Reminder.Replace(EmbeddedCardRepository.Shared.GetByName(key.Name)?.OracleText ?? "", "");
             var harm = false;
             foreach (var sentence in oracle.Split('\n').SelectMany(l => SentenceBreak.Split(l)).Where(s => EnchantedSentence.IsMatch(s)))
@@ -474,7 +495,8 @@ public readonly record struct TargetEffect(
                 foreach (var change in rule.Changes)
                     if (OfRule(change) is { } does) said = said is TargetPolarity.Harmful ? said : does;
             }
-            else if (ability is StaticDamagePreventionDef { Which.From.Kind: DamageEndpointKind.Attached })
+            else if (ability is StaticDamagePreventionDef { Which.From.Kind: DamageEndpointKind.Attached }
+                or StaticDamageRedirectionDef { Destination.Kind: DamageDestinationKind.Attached or DamageDestinationKind.RecipientController })
                 said = TargetPolarity.Harmful;
         }
         return said;
@@ -490,7 +512,8 @@ public readonly record struct TargetEffect(
         LayerPart.Type { Change: TypeChange.SetLandSubtypes } => TargetPolarity.Beneficial,
         LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities } => TargetPolarity.Harmful,
         LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: var added } } =>
-            added.Any(static a => a is AbilityDef.Keyword { Name: "Defender" }) ? TargetPolarity.Harmful : TargetPolarity.Beneficial,
+            added.Any(static ability => ability is AbilityDef.Keyword { Name: "Defender" }
+                || StandingGrantPolicy.HarmsBearer(ability)) ? TargetPolarity.Harmful : TargetPolarity.Beneficial,
         LayerPart.Rule { Change: var change } => OfRule(change),
         _ => null,
     };

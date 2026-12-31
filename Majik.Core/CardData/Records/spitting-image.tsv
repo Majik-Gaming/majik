@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spitting Image	hash	a5654c0f16c4ddbe	
+Spitting Image	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G/U}{G/U} Sorcery
+Spitting Image	1	family:spell-instruction(token-copy;create a token that's a copy of target creature)	Create a token that's a copy of target creature.
+Spitting Image	2	family:priced-graveyard-cast(Retrace)	Retrace

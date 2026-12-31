@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SaprolingCluster", "name": "Saproling Cluster",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}, {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Saproling"], "keywords": []
+      },
+      "timing": {"window": "AnyTime", "limit": "None", "anyPlayerMayActivate": true}
+    }]
+  }]}
+}

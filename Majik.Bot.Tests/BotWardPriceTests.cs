@@ -87,6 +87,86 @@ public sealed class BotWardPriceTests
     }
 
     [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task TheBotCountsTheWardGivenByAnotherAnkheg(bool client, int seats)
+    {
+        using var game = Table(swamps: 5, seats);
+        var opponent = game.Players[^1];
+        game.Place(opponent, "Giant Ankheg");
+        var giver = game.Place(opponent, "Giant Ankheg");
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+
+        (await Casts(game, client, murder)).Should().BeFalse("both copies of ward {2} apply");
+        game.Place(opponent, "Grizzly Bears");
+        (await Casts(game, client, murder)).Should().BeFalse("the bears have ward {2} from each Ankheg");
+
+        using var scope = game.Game.EnterScope();
+        game.Leave(giver, ZoneType.Graveyard);
+        (await Casts(game, client, murder)).Should().BeTrue("each possible target now has only one ward");
+        Seat(game, client);
+        (await game.CastAsync(game.Alice, murder)).Should().BeTrue();
+        await game.ResolveAsync();
+        opponent.Zones.Battlefield.GetCards().Should().ContainSingle();
+        opponent.Zones.Graveyard.Count.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotBuildsItsBoardBeforeCastingAnEmptyMyriadGrant(bool client)
+    {
+        using var game = Table(swamps: 0, seats: 4);
+        Lands(game, "Plains", 8);
+        var loyalty = game.Place(game.Alice, "Legion Loyalty", ZoneType.Hand);
+        game.Place(game.Alice, "Silvercoat Lion", ZoneType.Hand);
+
+        StandingGrantPolicy.Holds(game.Context(game.Alice), loyalty).Should().BeTrue();
+        (await Casts(game, client, loyalty)).Should().BeFalse();
+        game.Place(game.Alice, "Grizzly Bears");
+        if (client)
+            (await Casts(game, client, loyalty)).Should().BeTrue();
+        else
+            StandingGrantPolicy.Holds(game.Context(game.Alice), loyalty).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotHoldsBlackRemovalWhileCreaturesHaveProtectionFromBlack(bool client)
+    {
+        using var game = Table(swamps: 3, seats: 4);
+        game.Place(game.Bob, "Grizzly Bears");
+        var grace = game.Place(game.Carol, "Absolute Grace");
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+
+        (await Casts(game, client, murder)).Should().BeFalse("the grant reaches the opposing creature");
+        game.Leave(grace, ZoneType.Graveyard);
+        (await Casts(game, client, murder)).Should().BeTrue();
+    }
+
+    // CR 702.116a: both bots take open attacks and accept the copies for the other opponents.
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task TheBotAttacksWithTheMyriadItWasGiven(bool client, int seats)
+    {
+        using var game = Table(swamps: 0, seats);
+        var attacker = (Permanent)game.Place(game.Alice, "Siege Mastodon");
+        attacker.ClearSummoningSickness();
+        game.Place(game.Alice, "Legion Loyalty");
+        Seat(game, client);
+        var life = game.Players.Skip(1).ToDictionary(player => player, player => player.LifeTotal);
+        await game.RunTurnAsync(game.Alice);
+        foreach (var (opponent, start) in life) opponent.LifeTotal.Should().Be(start - 3);
+        game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Should().NotContain(permanent => permanent.IsToken);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task TheBotHoldsRemovalUntilItCanDiscardAndPaysWithItsSpareLand(bool client)

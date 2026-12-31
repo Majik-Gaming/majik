@@ -1,0 +1,5 @@
+card	line	proved by	text
+Throes of Chaos	hash	f91a46338675b9ff	
+Throes of Chaos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Throes of Chaos	1	family:cascade(1)	Cascade
+Throes of Chaos	2	family:priced-graveyard-cast(Retrace)	Retrace

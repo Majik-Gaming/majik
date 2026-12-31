@@ -1,0 +1,5 @@
+card	line	proved by	text
+Exsanguinator Cavalry	hash	8b1616e0d5773df6	
+Exsanguinator Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Knight 2/3
+Exsanguinator Cavalry	1	family:combat-keyword(menace;lifelink)	Menace, lifelink
+Exsanguinator Cavalry	2	family:triggered(watched-event;Whenever a Knight you control deals combat damage to a player^ put a +1/+1 counter on that creature and create a Blood token.)	Whenever a Knight you control deals combat damage to a player, put a +1/+1 counter on that creature and create a Blood token.

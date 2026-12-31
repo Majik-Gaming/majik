@@ -195,8 +195,13 @@ public static class Fx
         var bPower = b.GetEffectivePower();
 
         using var change = (a.ActiveEffects ?? b.ActiveEffects)?.ChangeTogether();
-        DealFightDamage(a, b, aPower);
-        DealFightDamage(b, a, bPower);
+        if (ReferenceEquals(a, b)) DealFightDamage(a, b, aPower * 2); // CR 701.14c.
+        else
+        {
+            using var damage = DamageFunnel.Simultaneously();
+            DealFightDamage(a, b, aPower);
+            DealFightDamage(b, a, bPower);
+        }
 
         PublishFight(a, b, a.Controller ?? a.Owner);
     }
@@ -376,12 +381,13 @@ public static class Fx
 
     /// <summary>CR 119.3, 614.1, 616.1: prepare each change before writing any total, and announce only
     /// once all affected totals have changed. The caller supplies the players in APNAP order.</summary>
-    internal static void ChangeLifeTogether(Player controller, IReadOnlyList<Player> players, int delta)
+    internal static void ChangeLifeTogether(Player controller, IReadOnlyList<Player> players, int delta,
+        Func<Player, int>? amountFor = null)
     {
         var changes = new (Player Seat, int Delta, LifeChangedEvent? Event)[players.Count];
         using var batch = ChangeTogether(controller);
         for (var i = 0; i < changes.Length; i++)
-            changes[i] = (players[i], players[i].PrepareLifeChange(delta), null);
+            changes[i] = (players[i], players[i].PrepareLifeChange(amountFor?.Invoke(players[i]) ?? delta), null);
         for (var i = 0; i < changes.Length; i++)
             changes[i].Event = changes[i].Seat.CommitLifeChange(changes[i].Delta);
         foreach (var change in changes)

@@ -61,6 +61,14 @@ internal sealed class GainLifeInstructionGame : TriggerInstructionGame
         for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([InstructionGame.Opponent(game, you)]);
     }
 
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words)
+    {
+        if (words != "you gain life equal to that creature's toughness") return Watch(game, you, source, words);
+        var check = Life(game, seat => seat == you ? 4 : 0);
+        return times => check(times);
+    }
+
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         if (!words.Contains("that much life", StringComparison.Ordinal))

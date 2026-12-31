@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rune-Brand Juggler	hash	2f74e45563c4871c	
+Rune-Brand Juggler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Creature — Human Shaman 2/2
+Rune-Brand Juggler	1	family:triggered(watched-event;When ~ enters^ suspect up to one target creature you control.)	When this creature enters, suspect up to one target creature you control.
+Rune-Brand Juggler	2	family:pump-activation(target;{3}{B}{R}%2C Sacrifice a suspected creature: Target creature gets -5/-5 until end of turn.)	{3}{B}{R}, Sacrifice a suspected creature: Target creature gets -5/-5 until end of turn.

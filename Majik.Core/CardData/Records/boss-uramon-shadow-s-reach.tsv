@@ -1,0 +1,6 @@
+card	line	proved by	text
+Boss Uramon, Shadow's Reach	hash	da7a79be3e7c6eeb	
+Boss Uramon, Shadow's Reach	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Legendary Creature — Human Rogue 2/2
+Boss Uramon, Shadow's Reach	1	family:combat-keyword(shadow)	Shadow
+Boss Uramon, Shadow's Reach	2	family:static-bonus(of attacking_Ninjas_and_Rogues_you_control deathtouch)	Attacking Ninjas and Rogues you control have deathtouch.
+Boss Uramon, Shadow's Reach	3	family:triggered(watched-event;Whenever one or more Ninjas and/or Rogues you control deal combat damage to a player^ create a 1/1 black Rat Rogue creature token.)	Whenever one or more Ninjas and/or Rogues you control deal combat damage to a player, create a 1/1 black Rat Rogue creature token.

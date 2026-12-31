@@ -24,7 +24,8 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
         if (at is SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame
-            || at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head)) return null;
+            || at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head)
+            || at is WatchedDamageEventGame && WatchedDamageEventGame.NamesCreature(head)) return null;
         if (at is BlockChangeEventGame && (words == HoldIt
             || words.StartsWith("that creature", StringComparison.Ordinal) && BlockChangeEventGame.NamesOtherCreature(head))) return null;
         if (words.StartsWith("it ", StringComparison.Ordinal))
@@ -87,6 +88,7 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
             AttachedAttackEventGame => AttachedAttackEventGame.NamedCreature(source),
             ObjectAttackEventGame => ObjectAttackEventGame.MatchingAttacker(game, you, head),
             ActionCompletedEventGame completed when ActionCompletedEventGame.NamesCreature(head) => completed.Subject(game),
+            WatchedDamageEventGame when WatchedDamageEventGame.NamesCreature(head) => WatchedDamageEventGame.NamedCreature(game, source),
             _ => null,
         };
         if (named is null) return Watch(game, you, source, words);
