@@ -106,7 +106,7 @@ public sealed class IntrinsicColorProtectionFamily : WholeLineFamily, IAbilitySo
                 continue;
             }
             if (ProtectionGrantDef.Read(word) is not { Quality: var quality } || !qualities.Add(quality)
-                || quality is ProtectionQuality.Colorless
+                || quality is ProtectionQuality.Colorless or ProtectionQuality.AnyColor
                 || quality is ProtectionQuality.OfColor(var color) && word != color.ToString().ToLowerInvariant()) return null;
             items.Add((word, quality));
         }
