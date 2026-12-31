@@ -487,6 +487,39 @@ public sealed class ReadAheadEntryInAGameTests
         asked.Should().Equal(table.Alice.Id, table.Alice.Id);
     }
 
+    [Fact]
+    public async Task ASagaTokenCopiedByACreatureCast_AsksForItsChapter()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var coating = (Permanent)game.Place(you, "Liquimetal Coating");
+        game.Place(you, "Oltec Matterweaver");
+        var original = game.Place(game.Bob, War);
+        var script = game.Script(you);
+        script.QueueModes(0);
+        script.QueueMode(1);
+        await ScenarioKit.Cast(game, you, "Will of the Temur", "CCCCCU", original);
+        await game.ResolveAsync();
+        var first = Assert.Single(SagaTokens());
+        Assert.Equal(2, first.SagaState!.LoreCounters);
+
+        Assert.True(await game.ActivateAsync(you, coating.Abilities.OfType<ActivatedAbility>().Single(), first));
+        await game.ResolveAsync();
+        script.QueueMode(1);
+        script.QueueTargets([first]);
+        script.QueueMode(0);
+        await ScenarioKit.Cast(game, you, "Grizzly Bears", "CG");
+        await game.ResolveAsync();
+
+        // CR 702.155a, 707.2: the copy starts with its own chosen chapter.
+        var copy = Assert.Single(SagaTokens(), card => card != first);
+        Assert.Equal(1, copy.SagaState!.LoreCounters);
+
+        IEnumerable<Permanent> SagaTokens() => you.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Where(card => card.IsToken && card.SagaState is not null);
+    }
+
     /// <summary>CR 614.12, 702.155a, 707.2. Extravagant Replication copies a Saga at upkeep and its controller chooses
     /// the chapter; the precombat main phase then adds one lore counter (CR 715.3c).</summary>
     [Fact]

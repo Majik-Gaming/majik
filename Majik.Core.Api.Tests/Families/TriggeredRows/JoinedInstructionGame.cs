@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -64,6 +65,9 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     };
 
     private readonly PerGame<Permanent[]> _victims = new();
+    private readonly PerGame<ICard> _graveyardTargets = new();
+    private readonly PerGame<Permanent> _stunTargets = new();
+    private const string TapAndStun = "tap up to one target artifact or creature. Put a stun counter on it";
     private readonly TurnChangeGroupInstructionGame _group = new();
     private readonly PhaseOutInstructionGame _phasing = new();
     private readonly UpToGoadInstructionGame _goading = new();
@@ -119,6 +123,31 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words == TapAndStun)
+        {
+            var foe = Opponents(game, you)[0];
+            var tapped = (Permanent)game.Place(foe, "Mind Stone");
+            tapped.Tap();
+            var creature = TriggerEventGame.Creature(game, foe);
+            var land = game.Place(foe, "Forest");
+            _stunTargets[game] = tapped;
+            game.Script(you).OtherTargets = request =>
+            {
+                Assert.Equal((0, 1), (request.MinTargets, request.MaxTargets));
+                Assert.Contains(tapped, request.LegalCandidates);
+                Assert.Contains(creature, request.LegalCandidates);
+                Assert.DoesNotContain(land, request.LegalCandidates);
+                return [tapped];
+            };
+            return;
+        }
+        if (JoinedInstructionObservation.Read(words) is { GraveyardTarget: "card" or "artifact" } graveyard)
+        {
+            var target = game.Place(Opponents(game, you)[0], graveyard.GraveyardTarget == "artifact" ? "Mind Stone" : "Grizzly Bears",
+                ZoneType.Graveyard);
+            _graveyardTargets[game] = target;
+            game.Script(you).QueueTargets([target]);
+        }
         if (words == InitiativeAndTreasure)
         {
             DungeonGameBoard.Arrange(game);
@@ -163,6 +192,17 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words == TapAndStun)
+        {
+            var target = _stunTargets[game];
+            var before = target.Counters.Count(CounterType.Stun);
+            return times =>
+            {
+                // CR 122.1d: an already tapped permanent can still receive a stun counter.
+                Assert.True(target.IsTapped);
+                Assert.Equal(before + times, target.Counters.Count(CounterType.Stun));
+            };
+        }
         if (words == InitiativeAndTreasure)
         {
             var takes = game.Record<InitiativeTakenEvent>();
@@ -307,7 +347,14 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
                 pump(times);
             };
         }
-        var (draws, yours, theirs) = Wordings[words];
+        if (!Wordings.TryGetValue(words, out var changeBySeat))
+        {
+            var observed = JoinedInstructionObservation.Read(words)
+                ?? throw new InvalidOperationException($"No joined instruction game for '{words}'.");
+            _graveyardTargets.Remove(game, out var target);
+            return observed.WatchFirings(game, you, source, target, tokenMultiplier: TokenAndCounterMultiplier(you));
+        }
+        var (draws, yours, theirs) = changeBySeat;
         var hands = game.Players.Select(seat => (seat, seat.Zones.Hand.GetCards().Count())).ToArray();
         var lives = Life(game, seat => seat == you ? yours : theirs);
         return times =>

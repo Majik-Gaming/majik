@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -48,18 +49,24 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
     {
         if (words == ReturnIt) return;
         var bounded = words.Contains("mana value 3 or less", StringComparison.Ordinal);
-        var wantsCreature = words.Contains("target creature card", StringComparison.Ordinal);
-        var cheap = Enumerable.Range(0, Spares).Select(_ => Candidate(you, "", wantsCreature)).ToArray();
-        var dear = Candidate(you, "{4}", wantsCreature);
+        var noun = words.Split("target ", 2, StringSplitOptions.None)[1].Split(" card", 2, StringSplitOptions.None)[0];
+        var cheap = Enumerable.Range(0, Spares).Select(_ => Candidate(you, "", noun)).ToArray();
+        var dear = Candidate(you, "{4}", noun);
         var foe = game.Players.First(seat => seat != you);
-        Card[] others = [Candidate(foe, "", wantsCreature), Candidate(you, "", !wantsCreature),
+        Card[] others = [Candidate(foe, "", noun), Candidate(you, "", noun == "creature" ? "artifact" : "creature"),
             .. bounded ? [dear] : Array.Empty<Card>()];
         var scene = new Scene(bounded ? cheap : [.. cheap, dear], others, []);
         _scenes[game] = scene;
 
-        Card Candidate(Player owner, string cost, bool creature) => (Card)game.Place(owner,
-            DefinitionBuild.Build((creature ? CardDefinition.Creature("Fixture Creature Card", cost, 1, 4)
-                : CardDefinition.Artifact("Fixture Trinket", cost)).Build(), owner), ZoneType.Graveyard);
+        Card Candidate(Player owner, string cost, string kind) => (Card)game.Place(owner,
+            DefinitionBuild.Build((kind switch
+            {
+                "creature" => CardDefinition.Creature("Fixture Creature Card", cost, 1, 4),
+                "Hero creature" => CardDefinition.Creature("Fixture Hero Card", cost, 1, 4).WithSubtype(CardSubtype.Hero),
+                "Spacecraft" => CardDefinition.Artifact("Fixture Spacecraft", cost).WithSubtype(CardSubtype.Spacecraft),
+                "land" => CardDefinition.Land("Fixture Land Card"),
+                _ => CardDefinition.Artifact("Fixture Trinket", cost),
+            }).Build(), owner), ZoneType.Graveyard);
 
         var picks = words.Contains(" up to two ", StringComparison.Ordinal) ? 2 : 1;
         game.Script(you).OtherTargets = request =>

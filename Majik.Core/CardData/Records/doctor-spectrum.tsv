@@ -1,0 +1,5 @@
+card	line	proved by	text
+Doctor Spectrum	hash	7cfa092327cc4c6b	
+Doctor Spectrum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Legendary Creature — Human Hero 3/3
+Doctor Spectrum	1	family:combat-keyword(flying)	Flying
+Doctor Spectrum	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;Doctor%20Spectrum;When Doctor Spectrum enters%2C choose one — • Create a 0/4 colorless Wall creature token with defender. • Put a +1/+1 counter on each other Hero you control. • Destroy target enchantment.)	When Doctor Spectrum enters, choose one — • Create a 0/4 colorless Wall creature token with defender. • Put a +1/+1 counter on each other Hero you control. • Destroy target enchantment.

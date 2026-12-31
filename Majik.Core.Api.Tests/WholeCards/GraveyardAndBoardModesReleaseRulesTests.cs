@@ -1,9 +1,9 @@
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
-using Majik.Core.CardText;
+using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
-using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -13,6 +13,13 @@ namespace Majik.Core.Api.Tests.WholeCards;
 
 public sealed class GraveyardAndBoardModesReleaseRulesTests
 {
+    [Fact]
+    public void FarewellIsAdmitted()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("Farewell")!;
+        Assert.True(CardImplementation.IsPlayable(card, out var refusal), refusal);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -55,13 +62,10 @@ public sealed class GraveyardAndBoardModesReleaseRulesTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    [Validates("Farewell", 1, 1, 2, 3, 4)]
     public async Task FarewellExilesInPrintedOrderAndMovesOverlappingObjectsOnce(int seats)
     {
         const string name = "Farewell";
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        Assert.False(CardImplementation.IsPlayable(row, out _));
-        var definition = Assert.IsType<GeneratedCard>(DefinitionGenerator.Generate(row).Card).Definition;
-        var fixture = ScenarioKit.WithFixtureName(definition, "Board and graveyard exile fixture");
         var deck = new TestSeat(Deck: ScenarioKit.Library);
         foreach (var modes in new[] { new[] { 0 }, new[] { 1 }, new[] { 3, 2, 1, 0 } })
         {
@@ -78,13 +82,16 @@ public sealed class GraveyardAndBoardModesReleaseRulesTests
             var log = new DecisionLog();
             log.Attach(game.Game);
             game.Script(you).QueueModes(modes);
-            var spell = game.Place(you, DefinitionBuild.Build(fixture, you), ZoneType.Hand);
+            var spell = game.Place(you, name, ZoneType.Hand);
+            Assert.Equal("{4}{W}{W}", spell.ManaCost);
+            Assert.True(spell.HasType(CardType.Sorcery));
             game.AddMana(you, "CCCCWW");
-            Assert.True(await game.CastAsync(you, spell));
+            Assert.True(await game.CastAsync(you, spell), string.Join(", ", game.Script(you).ActionsReversed));
 
             var modesPrompt = Assert.Single(log.Entries.Select(entry => entry.Decision).OfType<ChooseOption>(),
                 option => option.Context.Reason == DecisionReason.Modes);
             Assert.False(modesPrompt.Check([]).IsLegal);
+            Assert.False(modesPrompt.Check([0, 0]).IsLegal);
             Assert.True(modesPrompt.Check(modes).IsLegal);
             Assert.Empty(game.Script(you).TargetRequestsSeen);
             using (game.Game.EnterScope()) game.Services.Zones.MoveCard(lateCard, ZoneType.Hand, ZoneType.Graveyard, foe);

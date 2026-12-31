@@ -289,6 +289,7 @@ Elderfang Venom	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsB
 Elderwood Scion	3	an opponent	TargetPriceThreeSeatTests.EachOpponentPaysForTheTargetItChooses	Spells your opponents cast that target this creature cost {2} more to cast.
 Electrostatic Field	2	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast an instant or sorcery spell, this creature deals 1 damage to each opponent.
 Elesh Norn, Grand Cenobite	3	an opponent	OpposingCreaturesThreeSeatTests.BothOpponentsCreaturesShrinkWhileYourOtherCreaturesGrow	Creatures your opponents control get -2/-2.
+Elven Raft-Steerer	1	an opponent	ModalLandTriggersThreeSeatTests.TheTapModeCanChooseEitherOpponentButTapsOnlyTheChosenCreature	Landfall — Whenever a land you control enters, choose one — • Tap target creature an opponent controls. • Untap target creature you control.
 Elvish Doomsayer	1	each opponent	ThreeSeatPlayerDiscardTests.DyingDiscardsFromTheNamedSeats	When this creature dies, each opponent discards a card.
 Embalmed Ascendant	3	each opponent	ThreeSeatSpeedTests.EmbalmedAscendantDrainsBothOpponentsAtMaxSpeed	Max speed — Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.
 Embraal Gear-Smasher	1	each opponent	ThreeSeatEachOpponentTests.SacrificingAnArtifactDamagesBothOpponents	{T}, Sacrifice an artifact: This creature deals 2 damage to each opponent.
@@ -757,6 +758,7 @@ Psychosis Crawler	2	each opponent	ThreeSeatEachOpponentTests.PsychosisCrawler_Ea
 Psychotic Haze	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Psychotic Haze deals 1 damage to each creature and each player.
 Pulse Tracker	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 1 life.
 Purphoros, God of the Forge	3	each opponent	PurphorosDevotionThreeSeatTests.PurphorosDamagesEveryOpponentWhileHeIsAnEnchantment	Whenever another creature you control enters, Purphoros deals 2 damage to each opponent.
+Quark's Bar	2	each opponent	ModalLandTriggersThreeSeatTests.TheUntappedEntryDealsDamageToBothOpponents	When this land enters untapped, choose one — • This land deals 1 damage to each opponent. • Surveil 1.
 Quarrel	1	an opponent	ObjectAmountThreeSeatTests.CreatureYouControlHitsTheChosenOpponentsCreature	Target creature you control deals damage equal to its power to target creature an opponent controls.
 Queen Brahne	2	each opponent	QuotedTokenThreeSeatTests.AStolenWizardDamagesEachOfItsNewControllersOpponents	Whenever Queen Brahne attacks, create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."
 Questing Beast	4	an opponent	ThreeSeatAnOpponentTests.QuestingBeast_DamagesAPlaneswalkerOfTheOpponentItHit	Whenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls.
@@ -793,6 +795,7 @@ Render Speechless	1	target opponent	PrintedOpponentLinesInAGameTests.TheCardCome
 Reparations	1	an opponent	CastTargetsThreeSeatTests.EitherOpponentsSpellCanOfferADraw	Whenever an opponent casts a spell that targets you or a creature you control, you may draw a card.
 Resolute Survivors	2	each opponent	ThreeSeatEachOpponentTests.ResoluteSurvivors_WheneverYouExertACreature_DealsOneToBothOpponents_AndYouGainOne	Whenever you exert a creature, this creature deals 1 damage to each opponent and you gain 1 life.
 Restless Fortress	4	defending player	ThreeSeatDefendingPlayerTests.RestlessFortress_DrainsTheAttackedPlayer	Whenever this land attacks, defending player loses 2 life and you gain 2 life.
+Retreat to Hagra	1	each opponent	ModalLandTriggersThreeSeatTests.TheLandfallModeDrainsBothOpponentsAndGainsOneLifeTotal	Landfall — Whenever a land you control enters, choose one — • Target creature gets +1/+0 and gains deathtouch until end of turn. • Each opponent loses 1 life and you gain 1 life.
 Returned Reveler	1	each player	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	When this creature dies, each player mills three cards.
 Rewards of Diversity	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a multicolored spell, you gain 4 life.
 Rhox Veteran	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever this creature attacks, tap target creature an opponent controls.

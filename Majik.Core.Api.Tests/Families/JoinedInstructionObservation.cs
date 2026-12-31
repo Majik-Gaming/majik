@@ -88,7 +88,8 @@ internal sealed partial class JoinedInstructionObservation
         if (words == "populate") return new("populate", 1);
         if (words is "exile all graveyards" or "exile all cards from all graveyards") return new("bury", 1);
         if (words == "exile any number of target players' graveyards") return new("bury-one", 1, Detail: "player");
-        if (words.StartsWith("exile target ", StringComparison.Ordinal) && words.EndsWith(" card from a graveyard", StringComparison.Ordinal))
+        if ((words.StartsWith("exile target ", StringComparison.Ordinal) || words.StartsWith("exile up to one target ", StringComparison.Ordinal))
+            && words.EndsWith(" card from a graveyard", StringComparison.Ordinal))
             return new("exile", 1, Detail: words.Contains("artifact card", StringComparison.Ordinal) ? "artifact" : "card");
         return words is "destroy target land" or "destroy target creature" ? new("destroy", 1, words[8..]) : null;
     }

@@ -72,6 +72,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Sorcerer's Broom"] = nameof(SacrificeTriggerRulesTests.AQueuedBroomThatBecomesASagaCopiesItsReadAheadEntry),
         ["Irenicus's Vile Duplication"] = nameof(Families.TokenCopyOriginalsInAGameTests.AnAnimatedSaga_IsCopiedAsASaga_WhichAsksForItsChapter),
         ["Jurati, Cordial Queen"] = nameof(ReadAheadEntryInAGameTests.ASagaTokenCopiedByACombatHit_AsksForItsChapter),
+        ["Oltec Matterweaver"] = nameof(ReadAheadEntryInAGameTests.ASagaTokenCopiedByACreatureCast_AsksForItsChapter),
         ["Miirym, Sentinel Wyrm"] = nameof(ReadAheadEntryInAGameTests.ASagaThatEntersAsADragon_IsCopiedAndAsksForItsChapter),
         ["Kodama of the East Tree"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Matter Reshaper"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),

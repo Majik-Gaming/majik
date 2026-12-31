@@ -14,6 +14,8 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
     private const string OtherCreatures = "put two +1/+1 counters on each other creature you control";
     private const string OptionalSource = "you may put two +1/+1 counters on this creature";
     private const string Target = "put a +1/+1 counter on target creature";
+    private const string OtherTarget = "put a +1/+1 counter on another target creature";
+    private const string ControlledTarget = "put two +1/+1 counters on target creature you control";
     private const string Recipient = "Fixture Counter Recipient";
 
     internal override string Id => "controlled-creature-group-counters";
@@ -38,14 +40,16 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
     private static CardSubtype? GroupSubtype(string words)
     {
         const string start = "put a +1/+1 counter on each ", end = " you control";
-        return words.StartsWith(start, StringComparison.Ordinal) && words.EndsWith(end, StringComparison.Ordinal)
-            && Enum.TryParse<CardSubtype>(words[start.Length..^end.Length], out var subtype) ? subtype : null;
+        if (!words.StartsWith(start, StringComparison.Ordinal) || !words.EndsWith(end, StringComparison.Ordinal)) return null;
+        var noun = words[start.Length..^end.Length];
+        if (noun.StartsWith("other ", StringComparison.Ordinal)) noun = noun["other ".Length..];
+        return Enum.TryParse<CardSubtype>(noun, out var subtype) ? subtype : null;
     }
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         var subtype = ControlledSubtype(words);
-        if (words != Target && subtype is null) return;
+        if (!TargetsCreature(words)) return;
         var fixture = CardDefinition.Creature(Recipient, "", 2, 4);
         if (subtype is { } kind) fixture.WithSubtype(kind);
         var definition = fixture.Build();
@@ -59,8 +63,9 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
                 return request.LegalCandidates.Take(request.MinTargets).ToArray();
             Assert.Equal((1, 1), (request.MinTargets, request.MaxTargets));
             Assert.Contains(recipient, request.LegalCandidates);
-            Assert.Equal(subtype is null, request.LegalCandidates.Contains(opponent));
+            Assert.Equal(subtype is null && words != ControlledTarget, request.LegalCandidates.Contains(opponent));
             Assert.Equal(subtype is null, request.LegalCandidates.Contains(other));
+            if (words == OtherTarget) Assert.DoesNotContain(source, request.LegalCandidates);
             return [recipient];
         };
     }
@@ -77,7 +82,8 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
             var other = TriggerEventGame.Creature(game, you);
             var foes = Opponents(game, you).Select(seat => TurnChangeWords.Put(game, seat, kind)).ToArray();
             var before = Count(source);
-            var sourceMatches = source.IsPresentOnBattlefield && source.Controller == you && source.HasSubtype(kind);
+            var sourceMatches = source.IsPresentOnBattlefield && source.Controller == you && source.HasSubtype(kind)
+                && !words.Contains("each other ", StringComparison.Ordinal);
             return firings =>
             {
                 Assert.Equal(firings * multiplier, Count(receiver));
@@ -87,7 +93,7 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
             };
         }
 
-        var targets = words == Target || ControlledSubtype(words) is not null;
+        var targets = TargetsCreature(words);
         var yours = targets
             ? you.Zones.Battlefield.CardsView.OfType<Permanent>().Single(permanent => permanent.Name == Recipient)
             : TriggerEventGame.Creature(game, you);
@@ -99,6 +105,9 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
             if (words.Contains("each other creature", StringComparison.Ordinal) || targets) Assert.Equal(0, Count(source));
         };
     }
+
+    private static bool TargetsCreature(string words) =>
+        words is Target or OtherTarget or ControlledTarget || ControlledSubtype(words) is not null;
 
     private static int Count(Permanent creature) => creature.Counters.Count(CounterType.PlusOnePlusOne);
 }

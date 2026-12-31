@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spiteful Sliver	hash	f8f541f7a120ccc9	
+Spiteful Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Sliver 2/2
+Spiteful Sliver	1	LifeAndDamageReleaseRulesTests.GrantedSliverTriggersStaySeparateAndDealDamageFromTheInjuredSliver, family:static-grant(Sliver creatures you control;;;Whenever this creature is dealt damage%2C it deals that much damage to target player or planeswalker.)	Sliver creatures you control have "Whenever this creature is dealt damage, it deals that much damage to target player or planeswalker."
