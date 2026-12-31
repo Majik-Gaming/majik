@@ -234,26 +234,26 @@ public sealed partial class KickedEntryCountersInAGameTests
     }
 
     [Theory]
-    [InlineData("Multikicker {2}", "If this creature was kicked, it enters with a +1/+1 counter on it.")]
-    [InlineData("Kicker {2} and/or {B}", "If this creature was kicked, it enters with a +1/+1 counter on it.")]
-    [InlineData("Kicker—Sacrifice a land.", "If this creature was kicked, it enters with a +1/+1 counter on it.")]
-    [InlineData("Kicker {X}", "If this creature was kicked, it enters with a +1/+1 counter on it.")]
-    [InlineData("", "If this creature was kicked, it enters with a +1/+1 counter on it.")]
-    [InlineData("Kicker {2}", "If this creature was kicked, it enters with a +1/+1 counter on it for each time it was kicked.")]
-    [InlineData("Kicker {2}", "If this creature was kicked, it enters with two +1/+1 counters on it and with \"This creature can't block.\"")]
-    [InlineData("Kicker {2}", "If this creature was kicked, it enters with two +1/+1 counters on it and with vigilance.")]
-    [InlineData("Kicker {2}", "If this creature was kicked, it enters with two charge counters on it.")]
-    [InlineData("Kicker {2}", "If another creature was kicked, it enters with two +1/+1 counters on it.")]
-    [InlineData("Kicker {2}", "If this creature was kicked, it enters with one +1/+1 counter on it.")]
-    public void ALineThatIsNotTheShapeStaysUnread(string kicker, string line)
+    [InlineData("Multikicker {2}", "If this creature was kicked, it enters with a +1/+1 counter on it.", true)]
+    [InlineData("Kicker {2} and/or {B}", "If this creature was kicked, it enters with a +1/+1 counter on it.", true)]
+    [InlineData("Kicker—Sacrifice a land.", "If this creature was kicked, it enters with a +1/+1 counter on it.", true)]
+    [InlineData("Kicker {X}", "If this creature was kicked, it enters with a +1/+1 counter on it.", false)]
+    [InlineData("", "If this creature was kicked, it enters with a +1/+1 counter on it.", false)]
+    [InlineData("Kicker {2}", "If this creature was kicked, it enters with a +1/+1 counter on it for each time it was kicked.", false)]
+    [InlineData("Kicker {2}", "If this creature was kicked, it enters with two +1/+1 counters on it and with \"This creature can't block.\"", false)]
+    [InlineData("Kicker {2}", "If this creature was kicked, it enters with two +1/+1 counters on it and with vigilance.", false)]
+    [InlineData("Kicker {2}", "If this creature was kicked, it enters with two charge counters on it.", false)]
+    [InlineData("Kicker {2}", "If another creature was kicked, it enters with two +1/+1 counters on it.", false)]
+    [InlineData("Kicker {2}", "If this creature was kicked, it enters with one +1/+1 counter on it.", false)]
+    public void OnlySupportedKickerAndEntryShapesAreRead(string kicker, string line, bool recognized)
     {
         var row = new CardEntity
         {
             Name = "Near Miss", TypeLine = "Creature — Beast", Layout = "normal",
             ManaCost = "{G}", Power = "1", Toughness = "1", OracleText = $"{kicker}\n{line}".TrimStart('\n'),
         };
-        new KickedEntryCountersFamily().Read(row, line).Should().BeNull();
-        DefinitionGenerator.Generate(row).Card.Should().BeNull();
+        (new KickedEntryCountersFamily().Read(row, line) is not null).Should().Be(recognized);
+        (DefinitionGenerator.Generate(row).Card is not null).Should().Be(recognized);
     }
 
     [Fact]

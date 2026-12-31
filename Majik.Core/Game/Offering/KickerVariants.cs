@@ -36,7 +36,9 @@ internal static class KickerVariants
         {
             Id = root + id + tail,
             Kind = CastOptions.KickedKind,
-            Label = option.Label + ", " + string.Join(" and ", costs.Select(cost => cost.Description)),
+            Label = costs is [KickerAdditionalCost]
+                ? $"{option.Label}{(option.Id == CastOptions.NormalId ? " " : ", ")}kicked (kicker {prices[0].ManaText})"
+                : option.Label + ", " + string.Join(" and ", costs.Select(cost => cost.Description)),
             Additional = [.. option.Additional ?? [], .. costs],
         };
     }

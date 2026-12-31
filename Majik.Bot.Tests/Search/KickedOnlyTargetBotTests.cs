@@ -1,8 +1,11 @@
 using FluentAssertions;
 using Majik.Bot.Tests.Helpers;
 using Majik.Core.Costs;
+using Majik.Core.Decisions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Bot.Tests.Search;
@@ -61,5 +64,33 @@ public sealed class KickedOnlyTargetBotTests
             .Should().BeOfType<PriorityAction.CastSpell>().Subject;
         chosen.Card.Should().BeSameAs(card);
         chosen.AdditionalCosts.Should().HaveCount(expected);
+    }
+
+    [Theory]
+    [InlineData("Apex Hawks", 309, true)]
+    [InlineData("Thornscape Battlemage", 727, false)]
+    public async Task BothBotsFinishAFourSeatGameWithKickers(string name, int seed, bool clientCasts)
+    {
+        TestSeat Seat() => new(Deck: [.. Enumerable.Repeat("Plains", 5)]);
+        using var game = new TestGame(Seat(), Seat(), Seat(), seed, dave: Seat(), playersGame: true);
+        for (var i = 0; i < game.Players.Count; i++)
+        {
+            var player = game.Players[i];
+            game.SetAgent(player, (i % 2 == 0) == clientCasts
+                ? new BotPlayerAgent(player, new BotConfig("Default", RandomSeed: seed + i))
+                : new HeuristicBotAgent());
+        }
+        foreach (var land in new[] { "Forest", "Forest", "Mountain", "Plains", "Plains" })
+            game.Place(game.Alice, land);
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        var casts = game.Record<SpellCastEvent>();
+
+        var result = await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 30).WaitAsync(HangGuard.Bound);
+
+        Assert.Contains(casts, cast => cast.Spell.Card == card);
+        Assert.NotNull(result.Winner);
+        Assert.Equal(4, result.Standing.Rows.Count);
+        Assert.Equal(0, game.Services.Decisions.FallbacksTaken);
+        Assert.Equal(0, game.Services.Decisions.IllegalAnswers(SeatKind.Bot));
     }
 }

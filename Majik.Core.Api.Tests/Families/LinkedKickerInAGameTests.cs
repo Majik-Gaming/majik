@@ -61,7 +61,7 @@ public sealed class LinkedKickerInAGameTests
         var definition = CardDefinition.Creature("Mixed Kicker Fixture", "{2}", 2, 2)
             .WithAbility(new KickerDef("{R}, Sacrifice two lands")).Build();
         var card = game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
-        game.AddMana(game.Alice, "{2}{R}");
+        game.AddMana(game.Alice, "{1}{R}");
 
         Assert.Equal(["normal"], Offers(game, card));
         var first = game.Place(game.Alice, "Forest");
@@ -98,11 +98,13 @@ public sealed class LinkedKickerInAGameTests
     {
         using var game = new TestGame();
         var definition = CardDefinition.Creature("Multikicker Fixture", "{1}", 2, 2)
-            .WithAbility(new KickerDef("{2}", Repeatable: true))
+            .WithAbility(new KickerDef("{1}", Repeatable: true))
             .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.CastCount(QuantityDef.CastFact.Kicks)))
             .Build();
         var card = game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
-        game.AddMana(game.Alice, $"{{{1 + 2 * times}}}");
+        game.AddMana(game.Alice, "{1}");
+        var sources = Enumerable.Range(0, times)
+            .Select(_ => Assert.IsAssignableFrom<Permanent>(game.Place(game.Alice, "Wastes"))).ToArray();
         game.Script(game.Alice).QueueX(times);
 
         await Cast(game, card, "normal");
@@ -110,6 +112,7 @@ public sealed class LinkedKickerInAGameTests
         Assert.True(game.Alice.ManaPool.IsEmpty);
         await game.ResolveAsync();
         Assert.Equal(times, Assert.IsAssignableFrom<Permanent>(card).Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.All(sources, source => Assert.True(source.IsTapped));
     }
 
     [Fact]
