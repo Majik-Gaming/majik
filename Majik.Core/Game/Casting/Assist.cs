@@ -40,6 +40,9 @@ internal static class Assist
     internal static ManaCost Remaining(ManaCost mana, int covered) =>
         mana.WithGeneric(mana.Generic - Math.Min(covered, mana.PlainGeneric));
 
+    internal static InvalidOperationException Unpaid(ICard card) =>
+        new($"Cannot cast {card.Name}: unpaid mana after assist (CR 702.132a, 734.1).");
+
     internal static int MostAvailable(Player helper, TotalCost total, int generic, bool publicSources = false)
     {
         var spend = Spend(total);
@@ -80,7 +83,7 @@ internal static class Assist
             {
                 Chooser = caster,
                 Cancellable = true,
-                AssistAnswer = AssistPolicy.Pick(others, proposal),
+                AssistAnswer = AssistPolicy.Pick(others, proposal, AssistPolicy.IsBot(stage.Agent)),
             };
             var selected = await AgentDecisions.Of(stage.Agent).Ask(DeclarativeChoice.Of(caster, stage.Game, request), ct)
                 .ConfigureAwait(false);
@@ -89,7 +92,8 @@ internal static class Assist
 
             var produced = new ProducedMana(helper);
             stage.Journal.Record(produced.Reverse);
-            var max = MostAvailable(helper, total, total.Mana.PlainGeneric);
+            var max = MostAvailable(helper, total, total.Mana.PlainGeneric,
+                publicSources: AssistPolicy.HasBotPolicy(helper));
             var held = helper.SpendablePool(Spend(total)).Total;
             if (max <= held) return new(helper, produced);
 
@@ -126,19 +130,24 @@ internal static class Assist
     internal static async Task<TotalCost> PlanCasterManaAsync(CastProposal proposal, CastStageContext stage,
         TotalCost cost, PaymentContext payment, CancellationToken ct)
     {
-        if (proposal.Assisting is not { Player.IsInGame: true } helper || cost.ManaToPay.PlainGeneric == 0) return cost;
-        var canProvide = Math.Min(cost.ManaToPay.PlainGeneric, helper.Player.SpendablePool(Spend(cost)).Total);
-        if (canProvide == 0) return cost;
+        if (proposal.Assisting is not { } helper || cost.ManaToPay.PlainGeneric == 0) return cost;
+        var canProvide = helper.Player.IsInGame
+            ? Math.Min(cost.ManaToPay.PlainGeneric, helper.Player.SpendablePool(Spend(cost)).Total)
+            : 0;
         var mana = new ManaAvailability(payment);
-        var least = canProvide - GreatestPayable(0, canProvide, fromCaster =>
-        {
-            var trial = cost.Leaving(Remaining(cost.ManaToPay, canProvide - fromCaster));
-            return mana.CanPayOrAnnounceManually(trial.Match, trial.Spend);
-        });
+        if (!CasterCanCover(0)) throw Unpaid(proposal.Card);
+        if (canProvide == 0) return cost;
+        var least = canProvide - GreatestPayable(0, canProvide, CasterCanCover);
         var expected = await AgentDecisions.Of(stage.Agent).Ask(Number(proposal.Caster, stage.Game, proposal.Card,
             "Assist: how much generic mana should the caster's mana plan leave for the helper?",
             least, canProvide, least), ct).ConfigureAwait(false);
         return cost.Leaving(Remaining(cost.ManaToPay, expected));
+
+        bool CasterCanCover(int fromCaster)
+        {
+            var trial = cost.Leaving(Remaining(cost.ManaToPay, canProvide - fromCaster));
+            return mana.CanPayOrAnnounceManually(trial.Match, trial.Spend);
+        }
     }
 
     internal static async Task<CastProposal> PayAsync(
@@ -179,7 +188,7 @@ internal static class Assist
         // The helper's answer can leave less (or more) than what the caster
         // planned for. Recheck with just the pools; mana activation is over.
         if (!Payment.Validate(cost, plan, context).IsValid)
-            throw new InvalidOperationException($"Cannot cast {proposal.Card.Name}: unpaid mana after assist (CR 702.132a, 734.1).");
+            throw Unpaid(proposal.Card);
 
         PaymentReceipt? contribution = null;
         if (amount > 0)

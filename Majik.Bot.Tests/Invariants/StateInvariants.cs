@@ -17,7 +17,8 @@ namespace Majik.Bot.Tests.Invariants;
 /// cards, a player's battlefield list holds exactly what that player controls
 /// (CR 110.2, #4955), and each player's cards are neither lost nor created. Tokens are not
 /// cards (CR 111.6); a back-face or face-down object is the card it stands for
-/// (CR 712.6a, 708.9). The cards of a player who left a game that went on have
+/// (CR 712.6a, 708.9). A copy made to be cast lives through its exile offer and its spell
+/// on the stack (CR 707.12, 704.5e). The cards of a player who left a game that went on have
 /// left it with them (CR 800.4a): they are in no zone, which
 /// <see cref="DepartedPlayerInvariant"/> checks.
 /// </summary>
@@ -49,7 +50,10 @@ public sealed class CardZoneInvariant : IInvariant
             }
             if (card is Permanent { IsToken: true }) continue;
             if (!game.StartingCards.TryGetValue(real.InstanceId, out var start))
+            {
+                if (real is Card { IsCardCopy: true } copy && IsLiveCopy(game.Services.Stack, zone, card, copy)) continue;
                 findings.Add(new($"card-appeared|{card.Name}", $"{real.InstanceId}", $"{card.Name} in {holder.Name}'s {zone} was not one of the game's cards"));
+            }
             else if (!ReferenceEquals(start.Owner, real.Owner))
                 findings.Add(new($"owner-changed|{card.Name}", $"{real.InstanceId}", $"{card.Name} started as {start.Owner.Name}'s, now {real.Owner?.Name}'s"));
         }
@@ -59,6 +63,15 @@ public sealed class CardZoneInvariant : IInvariant
                 findings.Add(new($"card-vanished|{start.Name}", $"{id}", $"{start.Owner.Name}'s {start.Name} is in no zone"));
         return findings;
     }
+
+    private static bool IsLiveCopy(Majik.Core.Stack.Stack stack, ZoneType zone, ICard card, Card copy) => zone switch
+    {
+        ZoneType.Exile => stack.CardCopyOfferedFromExile == copy.Ref,
+        ZoneType.Stack => stack.FindCast(card) is not null
+            || ReferenceEquals(stack.FinishingSpell?.Card, card)
+            || stack.OnStack().OfType<Majik.Core.Spells.ISpell>().Any(spell => ReferenceEquals(spell.Card, card)),
+        _ => false,
+    };
 }
 
 /// <summary>

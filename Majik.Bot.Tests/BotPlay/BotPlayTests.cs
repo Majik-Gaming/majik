@@ -136,6 +136,11 @@ public sealed class BotPlayTests(ITestOutputHelper output)
         output.WriteLine($"turn {replayed.Turn} (recorded {recorded.Turn}), {replayed.Events} events (recorded {recorded.Events})");
         foreach (var (_, signature, detail) in BotPlayReport.Failures(recorded.Game, result))
             output.WriteLine($"  {signature}: {detail}");
+        if (Env("MAJIK_BOTPLAY_REQUIRE_CLEAN") == "1")
+        {
+            replayed.Signatures.Should().BeEmpty();
+            return;
+        }
         replayed.Signatures.Should().BeEquivalentTo(recorded.Signatures);
         (replayed.Turn, replayed.Events).Should().Be((recorded.Turn, recorded.Events));
     }

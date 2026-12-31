@@ -1,0 +1,8 @@
+# Shared assist offers, bot announcements, reversals, and card-copy lifetime.
+Majik.Bot.Tests/BotPlay/BotPlayTests.cs	Majik.Bot.Tests	class	BotPlay.BotPlayTests	-	Recorded games can require a clean replay
+Majik.Bot.Tests/Search/AssistBotCastTests.cs	Majik.Bot.Tests	class	Search.AssistBotCastTests	-	Both bots use affordable assist announcements
+Majik.Core/Game/Casting/Assist.cs	Majik.Bot.Tests	class	Search.AssistBotCastTests	-	Both bots use affordable assist announcements
+Majik.Core/Game/Casting/Assist.cs	Majik.Core.Api.Tests	class	Families.TotalCostKeywordsInAGameTests	-	Play the catalog cohort with assist
+Majik.Core/Game/Casting/Assist.cs	Majik.Core.Api.Tests	class	Families.AssistReplayInAGameTests	-	Replay and fork the helper's decision
+Majik.Core/Game/Casting/SharedPaymentX.cs	Majik.Core.Api.Tests	class	Families.SpellPaymentOfferSearchTests	-	Compare X affordability with the small-board payment inventory
+Majik.Core/Primitives/CardCopies.cs	Majik.Bot.Tests	class	Invariants.CardZoneInvariantTests	-	Recognize a card copy only during its cast offer or while it is a spell
