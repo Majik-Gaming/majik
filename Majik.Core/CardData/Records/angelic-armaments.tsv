@@ -1,5 +1,5 @@
 card	line	proved by	text
 Angelic Armaments	hash	276d42b1312eae86	
 Angelic Armaments	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
-Angelic Armaments	1	family:attached-layer-transformation(Equipped creature gets +2/+2, has flying, and is a white Angel in addition to its other colors and types.)	Equipped creature gets +2/+2, has flying, and is a white Angel in addition to its other colors and types.
+Angelic Armaments	1	family:attached-layer-transformation(Equipped creature gets +2/+2%2C has flying%2C and is a white Angel in addition to its other colors and types.)	Equipped creature gets +2/+2, has flying, and is a white Angel in addition to its other colors and types.
 Angelic Armaments	2	family:equip({4})	Equip {4}

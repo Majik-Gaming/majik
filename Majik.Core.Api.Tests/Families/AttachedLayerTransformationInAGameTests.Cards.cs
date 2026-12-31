@@ -19,7 +19,6 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-[OwnCardRows("Expected characteristics of the bearer of each printed transformation")]
 public sealed partial class AttachedLayerTransformationInAGameTests
 {
     private sealed record Result(int Power, int Toughness, string? Type = null, string? Keyword = null,
@@ -109,7 +108,7 @@ public sealed partial class AttachedLayerTransformationInAGameTests
         await game.ResolveAsync();
         if (name == "Stalactite Dagger")
         {
-            var token = Assert.Single(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken));
+            var token = Assert.Single(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
             Assert.Equal((1, 1), (token.GetEffectivePower(), token.GetEffectiveToughness()));
             Assert.Empty(game.Services.Effects.EffectiveColors(token));
             Assert.True(token.HasEffectiveKeyword("Changeling"));

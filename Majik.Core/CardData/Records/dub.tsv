@@ -2,4 +2,4 @@ card	line	proved by	text
 Dub	hash	18a91b65079cece8	
 Dub	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
 Dub	1	family:enchant-creature(creature)	Enchant creature
-Dub	2	family:attached-layer-transformation(Enchanted creature gets +2/+2, has first strike, and is a Knight in addition to its other types.)	Enchanted creature gets +2/+2, has first strike, and is a Knight in addition to its other types.
+Dub	2	family:attached-layer-transformation(Enchanted creature gets +2/+2%2C has first strike%2C and is a Knight in addition to its other types.)	Enchanted creature gets +2/+2, has first strike, and is a Knight in addition to its other types.
