@@ -287,11 +287,13 @@ public sealed class CounterActionGames
     [InlineData(2, 2)]
     [InlineData(4, 0)]
     [InlineData(4, 2)]
-    public async Task SupportUsesTheXChosenForTheSpellAndIncludesOpposingCreatures(int seats, int x)
+    public Task SupportUsesTheXChosenForTheSpellAndIncludesOpposingCreatures(int seats, int x) =>
+        PlaySupportThenTrample("The Crowd Goes Wild", seats, x);
+
+    internal static async Task PlaySupportThenTrample(string name, int seats, int x)
     {
-        const string name = "The Crowd Goes Wild";
         using var table = TestGame.AtLeastSeats(seats);
-        using var game = PrintedGame(name);
+        using var game = new TestGame();
         game.SetTurn(game.Alice);
         var own = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var other = (Permanent)game.Place(game.Bob, "Hill Giant");

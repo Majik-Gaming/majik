@@ -31,6 +31,13 @@ internal sealed class CounterActionStepsEffectGame : TriggeredEffectGame
             ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect }
             : null;
 
+    internal static void SeedSourceCounters(TriggeredWords words, Permanent source)
+    {
+        if (words.OwnWords != Counters) return;
+        CountersService.Add(source, CounterType.PlusOnePlusOne, byEffect: false);
+        CountersService.Add(source, CounterType.Charge, 2, byEffect: false);
+    }
+
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
         if (words.OwnWords == Each)
@@ -41,11 +48,7 @@ internal sealed class CounterActionStepsEffectGame : TriggeredEffectGame
             ((Permanent)game.Place(you, "Grizzly Bears")).Tap();
             ((Permanent)game.Place(game.Players.First(player => player != you), "Hill Giant")).Tap();
         }
-        if (words.OwnWords == Counters && source() is { } warden)
-        {
-            CountersService.Add(warden, CounterType.PlusOnePlusOne);
-            CountersService.Add(warden, CounterType.Charge, 2);
-        }
+        if (source() is { } present) SeedSourceCounters(words, present);
         if (words.OwnWords == Draw)
         {
             game.Place(you, "Hill Giant");
