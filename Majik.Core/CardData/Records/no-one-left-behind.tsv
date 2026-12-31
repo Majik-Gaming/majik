@@ -1,0 +1,5 @@
+card	line	proved by	text
+No One Left Behind	hash	bbe57270e6b0893c	
+No One Left Behind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Sorcery
+No One Left Behind	1	family:own-spell-cost(This spell costs {3} less to cast if it targets a creature card with mana value 3 or less.)	This spell costs {3} less to cast if it targets a creature card with mana value 3 or less.
+No One Left Behind	2	family:graveyard-return-spell(battlefield;target creature card)	Return target creature card from your graveyard to the battlefield.

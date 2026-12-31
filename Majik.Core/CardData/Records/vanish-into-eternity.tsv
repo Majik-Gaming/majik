@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vanish into Eternity	hash	e8ae3bc0d378ccde	
+Vanish into Eternity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Vanish into Eternity	1	family:own-spell-cost(This spell costs {3} more to cast if it targets a creature.)	This spell costs {3} more to cast if it targets a creature.
+Vanish into Eternity	2	family:targeted-removal-spell(exile;target nonland permanent)	Exile target nonland permanent.

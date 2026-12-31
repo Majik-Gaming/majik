@@ -1,0 +1,5 @@
+card	line	proved by	text
+Out of Air	hash	caef15fccbf77f37	
+Out of Air	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Out of Air	1	TargetSpellPriceInAGameTests.OutOfAirPricesTheSpellItWillCounter, family:own-spell-cost(This spell costs {2} less to cast if it targets a creature spell.)	This spell costs {2} less to cast if it targets a creature spell.
+Out of Air	2	TargetSpellPriceInAGameTests.OutOfAirPricesTheSpellItWillCounter, family:spell-instruction(counter;counter target spell)	Counter target spell.

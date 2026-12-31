@@ -1,0 +1,5 @@
+card	line	proved by	text
+Whack	hash	a0a312b07ccd18c8	
+Whack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Whack	1	family:own-spell-cost(This spell costs {3} less to cast if it targets a white creature.)	This spell costs {3} less to cast if it targets a white creature.
+Whack	2	family:target-creature-gets(-4/-4)	Target creature gets -4/-4 until end of turn.

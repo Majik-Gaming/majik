@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragon's Prey	hash	87d788a20d28b7fd	
+Dragon's Prey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Dragon's Prey	1	family:own-spell-cost(This spell costs {2} more to cast if it targets a Dragon.)	This spell costs {2} more to cast if it targets a Dragon.
+Dragon's Prey	2	family:destroy-target(creature)	Destroy target creature.

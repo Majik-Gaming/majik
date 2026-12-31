@@ -1,0 +1,5 @@
+card	line	proved by	text
+Seized from Slumber	hash	9cde87f8288435a4	
+Seized from Slumber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Instant
+Seized from Slumber	1	TargetSpellPriceInAGameTests.TappedCreatureCostsLess, family:own-spell-cost(This spell costs {3} less to cast if it targets a tapped creature.)	This spell costs {3} less to cast if it targets a tapped creature.
+Seized from Slumber	2	TargetSpellPriceInAGameTests.TappedCreatureCostsLess, family:destroy-target(creature)	Destroy target creature.
