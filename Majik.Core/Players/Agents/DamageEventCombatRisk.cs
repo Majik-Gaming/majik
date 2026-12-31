@@ -22,11 +22,19 @@ internal static class DamageEventCombatRisk
         var ordered = attackers.OrderByDescending(attacker => attacker.CombatDamagePower()).ToList();
         var blocks = blockers.Sum(blocker => blocker.ActiveEffects is not { } layers ? 1
             : (int)Math.Min(ordered.Count, layers.BlockingCapacity(blocker) ?? ordered.Count));
+        var preview = StandingDamageForecast.Preview(you, _ => false);
         var open = 0;
         var stopped = 0;
         foreach (var attacker in ordered)
-            if (stopped < blocks && blockers.Any(blocker => BlockLegality.CanBlock(blocker, attacker, null))) stopped++;
-            else open += attacker.CombatDamagePower();
+        {
+            if (stopped < blocks && blockers.Any(blocker => BlockLegality.CanBlock(blocker, attacker, null)))
+            {
+                stopped++;
+                continue;
+            }
+            var damage = attacker.CombatDamagePower();
+            open += preview?.Invoke(attacker, defender, damage, attacker, null) ?? damage;
+        }
         return KillsLastOpponent(you, defender, open);
     }
 

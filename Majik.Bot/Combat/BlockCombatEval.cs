@@ -148,13 +148,13 @@ internal static class BlockCombatEval
     /// <para>
     /// Components:
     /// <list type="bullet">
-    ///   <item>Life saved (damage prevented by blocks) Ã— LifeDelta weight.</item>
+    ///   <item>Life saved (damage prevented by blocks) × LifeDelta weight.</item>
     ///   <item>
-    ///     Attacker power killed (attacker killed by blockers) Ã— BoardPower weight
+    ///     Attacker power killed (attacker killed by blockers) × BoardPower weight
     ///     — positive (defender's board benefit).
     ///   </item>
     ///   <item>
-    ///     Blocker power lost (blocker dies to attacker) Ã— BoardPower weight
+    ///     Blocker power lost (blocker dies to attacker) × BoardPower weight
     ///     — negative (defender's board cost).
     ///   </item>
     /// </list>
