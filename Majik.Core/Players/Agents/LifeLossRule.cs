@@ -6,6 +6,7 @@ using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
@@ -69,11 +70,28 @@ public static partial class LifeLossRule
     private static bool LethalUpkeepLoss(GameContext game, Player caster, ICard card)
     {
         if (!IsLow(caster) || card is not Permanent { Definition.Faces: [var face] }) return false;
-        foreach (var ability in face.Abilities)
-            if (ability is TriggeredAbilityDef
-                { When: TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep }, Optional: false, If: null, Effect: var own }
-                && own.RefusesOwnUpkeep(caster)) return true;
+        var own = OwnUpkeepLoss(caster, face.Abilities);
+        if (own > 0)
+        {
+            // What it already controls takes its part in the same upkeep.
+            foreach (var other in caster.Zones.Battlefield.CardsView)
+                if (other is Permanent { Definition.Faces: [var standing] } permanent && permanent.IsPresentOnBattlefield)
+                    own += OwnUpkeepLoss(caster, standing.Abilities);
+            if (LifePayment.IsLethal(caster, own)) return true;
+        }
         return LethalEachUpkeepLoss(game, caster, card, face.Abilities);
+    }
+
+    private static int OwnUpkeepLoss(Player player, Seq<Layers.AbilityDef> abilities)
+    {
+        var lost = 0;
+        for (var index = 0; index < abilities.Count; index++)
+            if (abilities[index] is TriggeredAbilityDef
+                {
+                    When: TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep }, Optional: false, If: null,
+                    Effect: var effect,
+                }) lost += effect.OwnUpkeepLoss(player);
+        return lost;
     }
 
     private static bool LethalEachUpkeepLoss(GameContext game, Player caster, ICard card, Seq<Layers.AbilityDef> abilities)

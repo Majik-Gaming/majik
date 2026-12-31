@@ -50,8 +50,8 @@ public abstract partial record EffectDef
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;
         internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
         public override bool DrawsAnnouncedX() => Then.DrawsAnnouncedX();
-        internal override bool RefusesOwnUpkeep(Player player) => TakeAfter
-            && LifePayment.IsLethal(player, TopCardWorth.UpkeepManaValue(player, player));
+        internal override int OwnUpkeepLoss(Player player) =>
+            TakeAfter ? TopCardWorth.UpkeepManaValue(player, player) : 0;
         public override bool TakesLife() => Then.TakesLife();
 
         // A preview can see the draw instruction, but does not evaluate the reveal.

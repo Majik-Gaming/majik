@@ -39,9 +39,13 @@ public sealed class TopCardTestsInAGameTests
         var before = game.Alice.LifeTotal;
         var reveals = game.Record<CardRevealedEvent>();
         var draws = game.Record<CardDrawnEvent>();
-        game.Services.EventBus.Subscribe<LifeChangedEvent>(_ => Assert.Equal(ZoneType.Hand, top?.Zone));
+        // The bus contains what a subscriber throws, so it records and the test asserts.
+        var zonesAtTheLoss = new List<ZoneType?>();
+        game.Services.EventBus.Subscribe<LifeChangedEvent>(_ => zonesAtTheLoss.Add(top?.Zone));
 
         await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal(manaValue == 0 ? [] : [ZoneType.Hand], zonesAtTheLoss);
 
         Assert.Equal(before - manaValue, game.Alice.LifeTotal);
         Assert.Empty(draws);
@@ -143,6 +147,30 @@ public sealed class TopCardTestsInAGameTests
         Assert.All(game.Players.Skip(1), opponent => Assert.Equal(3, opponent.Zones.Graveyard.Count));
     }
 
+    [Theory]
+    [InlineData("Winnower Patrol", "Llanowar Elves", true)]
+    [InlineData("Winnower Patrol", "Crib Swap", true)] // CR 702.73a: every creature type on a card that is no creature
+    [InlineData("Nightshade Schemers", "Bitterblossom", true)] // CR 308.2: a kindred card has creature types
+    [InlineData("Mudbutton Clanger", "Tarfire", true)]
+    [InlineData("Winnower Patrol", "Grizzly Bears", false)]
+    [InlineData("Winnower Patrol", "Forest", false)] // a land type is no creature type
+    public async Task KinshipComparesTheCreatureTypesOfEveryKindOfCard(string source, string card, bool shares)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        PutCard(game, source);
+        var top = game.Place(you, card, ZoneType.Library);
+        game.Script(you).QueueYesNo(true);
+        game.Script(you).QueueLibraryPick(offered => offered.SingleOrDefault());
+        var reveals = game.Record<CardRevealedEvent>();
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Single(reveals, e => e.Viewers is not null);
+        Assert.Equal(shares ? [top] : [], reveals.Where(e => e.Viewers is null).Select(e => e.Card));
+    }
+
     [Fact]
     public async Task SeerRevealsTogetherAndAllLifeChangesPrecedeTheMoves()
     {
@@ -154,20 +182,18 @@ public sealed class TopCardTestsInAGameTests
         var reveals = game.Record<CardRevealedEvent>();
         var draws = game.Record<CardDrawnEvent>();
         var life = game.Players.Select(player => player.LifeTotal).ToArray();
-        game.Services.EventBus.Subscribe<CardRevealedEvent>(_ =>
-        {
-            foreach (var viewer in game.Players)
-                Assert.All(tops, top => Assert.True(SeatCardView.Of(viewer, top).MayKnowFace));
-        });
-        game.Services.EventBus.Subscribe<LifeChangedEvent>(_ =>
-        {
-            Assert.Equal(3, reveals.Count);
-            Assert.All(tops, top => Assert.Equal(ZoneType.Library, top.Zone));
-            Assert.Equal(life[0] - 5, game.Alice.LifeTotal);
-            Assert.Equal(life[1] - 2, game.Bob.LifeTotal);
-        });
+        // The bus contains what a subscriber throws, so it records and the test asserts.
+        var knownToAll = new List<bool>();
+        var atEachLoss = new List<(int Reveals, bool AllInLibrary, int Alice, int Bob)>();
+        game.Services.EventBus.Subscribe<CardRevealedEvent>(_ => knownToAll.Add(
+            game.Players.All(viewer => tops.All(top => SeatCardView.Of(viewer, top).MayKnowFace))));
+        game.Services.EventBus.Subscribe<LifeChangedEvent>(_ => atEachLoss.Add((reveals.Count,
+            tops.All(top => top.Zone == ZoneType.Library), life[0] - game.Alice.LifeTotal, life[1] - game.Bob.LifeTotal)));
 
         await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal([true, true, true], knownToAll);
+        Assert.Equal([(3, true, 5, 2), (3, true, 5, 2)], atEachLoss);
 
         Assert.Equal(tops, reveals.Select(e => e.Card));
         Assert.Empty(draws);
@@ -339,6 +365,116 @@ public sealed class TopCardTestsInAGameTests
         bool Held() => LifeLossRule.RefusesCast(game.Context(you), you, card, definition: null, free: false);
     }
 
+    [Theory]
+    [InlineData("Dark Confidant", 8)]
+    [InlineData("Dark Tutelage", 8)]
+    [InlineData("Duskmantle Seer", 8)]
+    public void UpkeepLossesOfOnesOwnAddUpInTheBotsForecast(string name, int life)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var card = PutCard(game, name, ZoneType.Hand);
+        game.Place(you, "Air Elemental", ZoneType.Library);
+        you.LoseLife(you.LifeTotal - life);
+        Assert.False(Held());
+        PutCard(game, "Dark Confidant");
+        Assert.True(Held());
+        // Something that takes no life is still cast.
+        card = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+        Assert.False(Held());
+
+        bool Held() => LifeLossRule.RefusesCast(game.Context(you), you, card, definition: null, free: false);
+    }
+
+    [Theory]
+    [InlineData(4, 0, new[] { 5 }, false)] // the next draw would find an empty library
+    [InlineData(5, 0, new[] { 5 }, true)]
+    [InlineData(6, 3, new[] { 4, 0, 0 }, false)] // two of the three opponents would gain more
+    [InlineData(6, 3, new[] { 5, 5, 0 }, true)]
+    public async Task BothBotsWeighANewHandForEachPlayer(int library, int hand, int[] others, bool reveals)
+    {
+        foreach (var desktop in new[] { false, true })
+        {
+            using var game = others.Length == 1 ? new TestGame() : new TestGame(carol: new(), dave: new());
+            var you = game.Alice;
+            game.SetTurn(you);
+            game.SetAgent(you, desktop ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent());
+            PutCard(game, "Sensation Gorger");
+            for (var i = 0; i < library; i++) game.Place(you, "Goblin Piker", ZoneType.Library);
+            for (var i = 0; i < hand; i++) game.Place(you, "Hill Giant", ZoneType.Hand);
+            for (var seat = 0; seat < others.Length; seat++)
+            {
+                for (var i = 0; i < 6; i++) game.Place(game.Players[seat + 1], "Island", ZoneType.Library);
+                for (var i = 0; i < others[seat]; i++) game.Place(game.Players[seat + 1], "Hill Giant", ZoneType.Hand);
+            }
+
+            await game.BeginStepAsync(StepStateType.Upkeep);
+
+            Assert.Equal(reveals ? 4 : hand, you.Zones.Hand.Count);
+        }
+    }
+
+    [Theory]
+    [InlineData("Mirran Crusader", false)]
+    [InlineData("Memnite", true)]
+    public async Task BothBotsWeighWhatTheKinshipDamageDestroys(string own, bool reveals)
+    {
+        foreach (var desktop in new[] { false, true })
+        {
+            using var game = new TestGame();
+            var you = game.Alice;
+            game.SetTurn(you);
+            game.SetAgent(you, desktop ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent());
+            PutCard(game, "Pyroclast Consul");
+            game.Place(you, own);
+            game.Place(game.Bob, "Memnite");
+            game.Place(game.Bob, "Memnite");
+            for (var i = 0; i < 3; i++) game.Place(you, "Air Elemental", ZoneType.Library);
+
+            await game.BeginStepAsync(StepStateType.Upkeep);
+            await game.ResolveAsync();
+
+            Assert.Equal(reveals ? 0 : 2, game.Bob.Zones.Battlefield.CardsView.Count);
+        }
+    }
+
+    [Theory]
+    [InlineData(1, ZoneType.Library)]
+    [InlineData(2, ZoneType.Graveyard)]
+    public async Task ABotKeepsTheLastCardOfItsLibrary(int library, ZoneType expected)
+    {
+        foreach (var desktop in new[] { false, true })
+        {
+            using var game = new TestGame();
+            var you = game.Alice;
+            game.SetTurn(you);
+            game.SetAgent(you, desktop ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent());
+            var ghoul = PutCard(game, "Archghoul of Thraben");
+            var top = game.Place(you, "Emrakul, the Aeons Torn", ZoneType.Library);
+            for (var i = 1; i < library; i++) game.Place(you, "Swamp", ZoneType.Library);
+
+            game.Leave(ghoul, ZoneType.Graveyard);
+            await game.ResolveAsync();
+
+            Assert.Equal(expected, top.Zone);
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void ParleyIsWorthAnAttackAtEveryTableSize(int seats)
+    {
+        using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
+        foreach (var player in game.Players) game.Place(player, "Island", ZoneType.Library);
+        var attacker = (Permanent)PutCard(game, "Cutthroat Negotiator");
+        var parley = Assert.IsType<EffectDef.RevealTopBatch>(Assert.Single(
+            attacker.Definition!.Faces[0].Abilities.OfType<TriggeredAbilityDef>()).Effect);
+
+        Assert.True(parley.AttackInstructionValue(new(game.Alice, game.Alice, game.Alice, game.Bob, null)) > 0);
+        Assert.True(parley.AttackInstructionValue(new(game.Bob, game.Alice, game.Alice, game.Bob, null)) < 0);
+    }
+
     [Fact]
     public async Task ParleyStillDrawsForAPlayerWithAnEmptyLibrary()
     {
@@ -350,14 +486,17 @@ public sealed class TopCardTestsInAGameTests
         var spell = PutCard(game, "Rousing of Souls", ZoneType.Hand);
         var reveals = game.Record<CardRevealedEvent>();
         var draws = game.Record<CardDrawnEvent>();
+        // The bus contains what a subscriber throws, so it records and the test asserts.
+        var tokensAtEachDraw = new List<int>();
         game.Services.EventBus.Subscribe<CardDrawnEvent>(_ =>
-            Assert.Equal(2, you.Zones.Battlefield.CardsView.Count(card => card.Name == "Spirit Token")));
+            tokensAtEachDraw.Add(you.Zones.Battlefield.CardsView.Count(card => card.Name == "Spirit Token")));
 
         Assert.True(await game.CastAsync(you, spell));
         await game.ResolveAsync();
 
         Assert.Equal(game.Players.Take(3), reveals.Select(e => e.Player));
         Assert.Equal(reveals.Select(e => e.Card), draws.Select(e => e.Card));
+        Assert.Equal([2, 2, 2], tokensAtEachDraw);
         Assert.True(game.Players[^1].HasLost);
     }
 

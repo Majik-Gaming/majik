@@ -65,9 +65,13 @@ public sealed class TopCardThreeSeatTests
         var draws = game.Record<CardDrawnEvent>();
         var before = game.Players.Select(player => player.LifeTotal).ToArray();
         var tops = game.Players.Select(player => player.Zones.Library.CardsView[0]).ToArray();
-        game.Services.EventBus.Subscribe<LifeChangedEvent>(_ => Assert.All(tops, top => Assert.Equal(ZoneType.Library, top.Zone)));
+        // The bus contains what a subscriber throws, so it records and the test asserts.
+        var allInLibrary = new List<bool>();
+        game.Services.EventBus.Subscribe<LifeChangedEvent>(_ => allInLibrary.Add(tops.All(top => top.Zone == ZoneType.Library)));
 
         await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal([true, true], allInLibrary);
 
         Assert.Equal(tops, reveals.Select(e => e.Card));
         Assert.Equal(new[] { 2, 0, 5 }, before.Zip(game.Players, (life, player) => life - player.LifeTotal));
