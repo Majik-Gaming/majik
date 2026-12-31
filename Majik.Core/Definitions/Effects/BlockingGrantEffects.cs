@@ -14,7 +14,7 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>CR 122.1. Put counters on the permanent selected by this instruction.</summary>
+    /// <summary>CR 122.1. Put counters on the permanent or player selected by this instruction.</summary>
     public sealed record PutCounters(Affected Who, CounterType Counter, int Count, bool IsSupport = false) : EffectDef
     {
         internal override EffectDef? AtJoinedTarget(int slot) =>
@@ -73,14 +73,23 @@ public abstract partial record EffectDef
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets)
         {
-            if (!ControlledCreatureGroupCountersRow.IsPlacement(this)) return null;
+            if (!ControlledCreatureGroupCountersRow.IsPlacement(this) && !SourceCountersRow.IsMarkerPlacement(this)) return null;
             var session = Grammar.Engine.Start();
             session.UseTargets(targets);
             return new PutCountersEffectFamily().Render(this, session);
         }
 
-        internal long Apply(EffectContext context, bool countOnCreatures = false) =>
-            CountersService.AddTogether(Who.Resolve(context), Counter, Count, context.Controller, countOnCreatures);
+        internal long Apply(EffectContext context, bool countOnCreatures = false)
+        {
+            var recipients = Who.Resolve(context);
+            if (Counter == CounterType.Poison && Who is Affected.TriggeringPlayer)
+            {
+                foreach (var player in recipients.OfType<Players.Player>())
+                    player.AddPoisonCounters(Count, context.Controller);
+                return 0;
+            }
+            return CountersService.AddTogether(recipients, Counter, Count, context.Controller, countOnCreatures);
+        }
 
         internal override ValueTask Resolve(EffectContext context)
         {
@@ -98,6 +107,10 @@ public abstract partial record EffectDef
             ? new SourceCountersRow().Render(this, Grammar.Engine.Start()) : null;
 
         internal override string? SelfWords => Who.SelfWords;
+
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Who is Affected.ThisObject && QuantityDef.TriggeringEventAmount.IsDamage(Count)
+                ? new SourceCountersRow().Render(this, Grammar.Engine.Start()) : null;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 

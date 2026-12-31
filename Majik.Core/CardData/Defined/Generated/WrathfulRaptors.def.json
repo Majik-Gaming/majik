@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "WrathfulRaptors", "name": "Wrathful Raptors",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Any"},
+          "to": {
+            "kind": "Permanent", "whose": "You",
+            "what": {"$type": "HasCardSubtype", "subtype": "Dinosaur"}
+          },
+          "frequency": "Recipient", "receiving": true
+        },
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
+          "recipient": {"$type": "Target", "slot": 0},
+          "dealer": "TriggeringPermanent", "printedSource": "it"
+        },
+        "targets": [{"description": "any target that isn't a Dinosaur"}]
+      }
+    ]
+  }]}
+}

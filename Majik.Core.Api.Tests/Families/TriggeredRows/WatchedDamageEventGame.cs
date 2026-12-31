@@ -13,10 +13,10 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class WatchedDamageEventGame : TriggerEventGame
 {
-    internal const string CreatureHurt = "Whenever a creature an opponent controls is dealt damage";
+    internal const string CreatureHurt = "Whenever a creature an opponent controls is dealt combat damage";
     internal const string CreatureDealt = "Whenever a creature you control deals combat damage";
-    internal const string PlayerHurt = "Whenever an opponent is dealt noncombat damage";
-    internal const string SourceHit = "Whenever a source you control deals noncombat damage to an opponent";
+    internal const string PlayerHurt = "Whenever an opponent is dealt combat damage";
+    internal const string SourceHit = "Whenever a source an opponent controls deals noncombat damage to an opponent";
     internal const string AuraHurt = "When enchanted creature is dealt damage";
     internal const string AuraDealt = "Whenever enchanted creature deals damage";
     private const string AuraHurtWhenever = "Whenever enchanted creature is dealt damage";
@@ -29,6 +29,9 @@ internal sealed class WatchedDamageEventGame : TriggerEventGame
     private const string OpponentsHurt = "Whenever one or more opponents are dealt noncombat damage";
 
     internal override string Id => "watched-damage";
+
+    // The product measures one instruction. A combat hit or an opposing source keeps the fixture's
+    // noncombat instruction from producing another match (CR 603.2). Printed cards have their own boards.
     internal override IReadOnlyList<string> Heads => [CreatureHurt, CreatureDealt, PlayerHurt, SourceHit];
     internal override IReadOnlyList<string> HostedHeads => [AuraHurt, AuraDealt];
 
@@ -37,20 +40,29 @@ internal sealed class WatchedDamageEventGame : TriggerEventGame
         || base.PlaysPrintedHead(head);
 
     internal override bool NamesPlayer(string head) => head is PlayerHurt or SourceHit or SourceHitsForFive or CreatureHitsYou;
-    internal override string? NoCombatDamageAmount(string head) => head == CreatureDealt
+    internal static bool NamesCreature(string head) => head is CreatureHurt or CreatureDealt;
+    internal static Permanent NamedCreature(TestGame game, Permanent source) =>
+        Assert.IsAssignableFrom<Permanent>(Assert.Single(game.Services.Triggers.WaitingOrDelayed
+            .OfType<TriggeredAbility>(), firing => firing.Source == source).TriggeringObject?.Card);
+
+    internal override string? NoCombatDamageAmount(string head) => head is CreatureDealt or CreatureHurt or PlayerHurt
         ? null : base.NoCombatDamageAmount(head);
     internal override string? NoDamageAmount(string head) => null;
-    internal override string? CannotChangeSource => "CR 201.5: a damage occurrence identifies the dealer or recipient.";
+
+    internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
+        words.StartsWith("tap enchanted ", StringComparison.Ordinal)
+            ? "CR 603.2, 608.2h: a damage occurrence supplies its original participant, without supplying the Aura's current host."
+            : null;
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
         var opponent = game.Players.Last(seat => seat != you);
-        var dealerOwner = head == CreatureHitsYou ? opponent : you;
+        var dealerOwner = head is CreatureHitsYou or SourceHit ? opponent : you;
         var dealer = head == NoncreatureDealt
             ? (Permanent)game.Place(dealerOwner, DefinitionBuild.Build(CardDefinition.Artifact("Damage dealer", "").Build(), dealerOwner))
-            : game.Place(dealerOwner, new Creature("Damage dealer", "", 1, 9));
-        var recipient = head == SourceHitsSelf ? source : game.Place(opponent, new Creature("Damage recipient", "", 1, 9));
-        var combat = head == CreatureDealt;
+            : game.Place(dealerOwner, new Creature("Fixture Grunt", "", 1, 9));
+        var recipient = head == SourceHitsSelf ? source : game.Place(opponent, new Creature("Fixture Grunt", "", 1, 9));
+        var combat = head is CreatureDealt or CreatureHurt or PlayerHurt;
         if (head == AuraDealt) source.AttachTo(dealer);
         if (head is AuraHurt or AuraHurtWhenever or AuraHurtOrTapped) source.AttachTo(recipient);
         object hurt = head == CreatureHitsYou ? you : NamesPlayer(head) || head == OpponentsHurt ? opponent : recipient;
@@ -59,8 +71,8 @@ internal sealed class WatchedDamageEventGame : TriggerEventGame
             DamageFunnel.Deal(hurt, 2, dealer, combat);
             DamageFunnel.Deal(hurt, 3, dealer, combat);
         }
-        if (head is PlayerHurt or SourceHit or OpponentsHurt) DamageFunnel.Deal(opponent, 1, dealer, combat: true);
-        if (head == CreatureDealt) DamageFunnel.Deal(recipient, 1, dealer);
+        if (combat || head is SourceHit or OpponentsHurt) DamageFunnel.Deal(hurt, 1, dealer, !combat);
+        if (head == SourceHit) DamageFunnel.Deal(hurt, 1, source);
         var firing = Assert.Single(game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>(), item => item.Source == source);
         Assert.Equal(5, firing.TriggeringAmount);
         var check = watch();

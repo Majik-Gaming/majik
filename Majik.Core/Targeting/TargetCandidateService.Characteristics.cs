@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Targeting;
@@ -250,6 +251,8 @@ public static partial class TargetCandidateService
     /// name none.</summary>
     internal static Func<ICard, bool>? SubtypeRider(string? description)
     {
+        if (ExcludedDamageTargetSubtype(description) is { } excluded)
+            return card => !CurrentCharacteristics.HasSubtype(card, excluded);
         var phrase = TargetNounPhrase(description);
         var required = Word.Matches(phrase).Select(m => m.Value)
             .Where(w => !w.StartsWith("non", StringComparison.Ordinal))
@@ -261,6 +264,15 @@ public static partial class TargetCandidateService
         // "target Island or Swamp": any one of them.
         return c => required.Any(st => CurrentCharacteristics.HasSubtype(c, st));
     }
+
+    private const string AnyTargetExceptSubtype = "any target that isn't a ";
+
+    internal static CardSubtype? ExcludedDamageTargetSubtype(string? description) =>
+        description is not null && description.StartsWith(AnyTargetExceptSubtype, StringComparison.OrdinalIgnoreCase)
+            && Enum.TryParse<CardSubtype>(description.AsSpan(AnyTargetExceptSubtype.Length), ignoreCase: true, out var subtype)
+            && CreatureTypes.IsCreatureType(subtype) ? subtype : null;
+
+    internal static string DamageTargetExcept(CardSubtype subtype) => AnyTargetExceptSubtype + subtype;
 
     private static readonly Regex PowerToughnessWith = new(
         @"\b(?:creatures?|creature\s+cards?)(?:\s+(?:an\s+opponent\s+controls|you\s+control|you\s+don't\s+control))?\s+with\s+(power\s+or\s+toughness|power\s+and\s+toughness|power|toughness)\s+(\d+)\s+or\s+(less|greater|more)\b",

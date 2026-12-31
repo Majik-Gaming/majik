@@ -172,6 +172,8 @@ Cave-In	2	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer
 Centaur Peacemaker	1	each player	ThreeSeatLifeRecipientTests.EntryChangesEachPlayersLife	When this creature enters, each player gains 4 life.
 Chained Throatseeker	2	defending player	ThreeSeatAttackRestrictionTests.APoisonedThirdSeat_IsTheOnlyOneAttacked	This creature can't attack unless defending player is poisoned.
 Chandra's Ignition	1	each opponent	ThreeSeatEachOpponentTests.ChandrasIgnition_TheTargetCreatureDamagesBothOpponents	Target creature you control deals damage equal to its power to each other creature and each opponent.
+Chandra's Pyreling	1	an opponent	WatchedDamageThreeSeatTests.NoncombatDamageToTheThirdSeatPumpsTheWatcher	Whenever a source you control deals noncombat damage to an opponent, this creature gets +1/+0 and gains double strike until end of turn.
+Chandra's Spitfire	2	an opponent	WatchedDamageThreeSeatTests.NoncombatDamageToTheThirdSeatPumpsTheWatcher	Whenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.
 Chandra, Torch of Defiance	1	each opponent	ThreeSeatEachOpponentTests.Chandra_IfYouDoNotCastTheCard_DealsTwoToEachOpponent	+1: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent.
 Charix, the Raging Isle	1	an opponent	TargetPriceThreeSeatTests.EachOpponentPaysForTheTargetItChooses	Spells your opponents cast that target Charix cost {2} more to cast.
 Chill of Foreboding	1	each player	FlashbackThreeSeatTests.ChillOfForeboding_EachOfTheThreeMillsFive	Each player mills five cards.
@@ -346,6 +348,7 @@ Famine	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_
 Famished Foragers	1	an opponent	EntryManaThreeSeatTests.EntryAddsManaOnceTheThirdSeatAloneLostLife	When this creature enters, if an opponent lost life this turn, add {R}{R}{R}.
 Fanatic of the Harrowing	1	each player	ThreeSeatEachPlayerTests.FanaticOfTheHarrowing_EachPlayerDiscards_AndYouDraw	When this creature enters, each player discards a card. If you discarded a card this way, draw a card.
 Farsight Adept	1	target opponent	ThreeSeatReleaseRulesTests.TheAdeptAndItsThirdSeatTargetDrawInTurnOrder	When this creature enters, you and target opponent each draw a card.
+Farsight Mask	1	an opponent	WatchedDamageThreeSeatTests.TheThirdSeatsSourceOffersTheArtifactControllerADraw	Whenever a source an opponent controls deals damage to you, if this artifact is untapped, you may draw a card.
 Fast Forward	1	each opponent	AttackedOpponentsReductionThreeSeatTests.FastForwardDiscountsBothOpponentsAndGoadsBothSides	This spell costs {1} less to cast for each opponent you attacked this turn.
 Fast Forward	2	an opponent	AttackedOpponentsReductionThreeSeatTests.FastForwardDiscountsBothOpponentsAndGoadsBothSides	Goad all creatures your opponents control.
 Fate Unraveler	1	an opponent	ThreeSeatEachOpponentTests.AnOpponentsDraw_DamagesThatOpponent	Whenever an opponent draws a card, this creature deals 1 damage to that player.
@@ -568,6 +571,7 @@ Kavu Predator	2	an opponent	ThreeSeatAnOpponentTests.KavuPredator_GrowsWhenEithe
 Kavu Runner	1	an opponent	StaticControlThreeSeatTests.EitherOpponentCanChangeTheBonus	This creature has haste as long as no opponent controls a white or blue creature.
 Kaya's Guile	1	each opponent	-	Choose two — • Each opponent sacrifices a creature of their choice. • Exile all opponents' graveyards. • Create a 1/1 white and black Spirit creature token with flying. • You gain 4 life.
 Kaya's Guile	1	an opponent	-	Choose two — • Each opponent sacrifices a creature of their choice. • Exile all opponents' graveyards. • Create a 1/1 white and black Spirit creature token with flying. • You gain 4 life.
+Kazarov, Sengir Pureblood	2	an opponent	WatchedDamageThreeSeatTests.ACreatureOfTheThirdSeatAddsTheCounter	Whenever a creature an opponent controls is dealt damage, put a +1/+1 counter on Kazarov.
 Kefnet's Monument	2	an opponent	ThreeSeatAnOpponentControlsTests.ASpellCastTriggerHoldsACreatureOfEitherOpponent	Whenever you cast a creature spell, target creature an opponent controls doesn't untap during its controller's next untap step.
 Kessig Flamebreather	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast a noncreature spell, this creature deals 1 damage to each opponent.
 Kheru Bloodsucker	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsBothOpponents	Whenever a creature you control with toughness 4 or greater dies, each opponent loses 2 life and you gain 2 life.
@@ -661,6 +665,8 @@ Marsh Crocodile	2	each player	ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTh
 Marshdrinker Giant	1	an opponent	ThreeSeatOwnEventTests.APermanentOfEitherOpponentMayBeDestroyed	When this creature enters, destroy target Island or Swamp an opponent controls.
 Martial Law	1	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	At the beginning of your upkeep, detain target creature an opponent controls.
 Martok, Hero of the Empire	1	an opponent	CountedTargetThreeSeatTests.MartokCountsEachAttackedPlayerOnce	Battlefront — Whenever you attack, put a +1/+1 counter on each of up to X target creatures you control, where X is the number of opponents you attacked this turn.
+Massacre Girl, Most Wanted	1	target opponent	WatchedDamageThreeSeatTests.ADeathCanDamageOnlyTheThirdSeatAndAddTheCounter	Whenever another creature or planeswalker you control dies, Massacre Girl deals 1 damage to target opponent and you gain 1 life.
+Massacre Girl, Most Wanted	2	an opponent	WatchedDamageThreeSeatTests.ADeathCanDamageOnlyTheThirdSeatAndAddTheCounter	Whenever an opponent is dealt noncombat damage, put a +1/+1 counter on Massacre Girl.
 Massacre Wurm	1	an opponent	ThreeSeatAnOpponentControlsTests.MassacreWurm_KillsTheCreaturesOfBothOpponents_AndEachLosesLifeForTheirOwn	When this creature enters, creatures your opponents control get -2/-2 until end of turn.
 Massacre Wurm	2	an opponent	ThreeSeatAnOpponentControlsTests.MassacreWurm_KillsTheCreaturesOfBothOpponents_AndEachLosesLifeForTheirOwn	Whenever a creature an opponent controls dies, that player loses 2 life.
 Master of Barbs	2	an opponent	WatchedDamageThreeSeatTests.NoncombatDamageToEitherOpponentPumpsYourCreatures	Whenever one or more opponents are dealt noncombat damage, creatures you control get +1/+0 until end of turn.
@@ -693,6 +699,7 @@ Mogg Sentry	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnc
 Mogg Toady	1	defending player	ConditionalDeclarationAtThreeSeatsTests.TheConditionIsAboutThePlayerInTheProposedDeclaration	This creature can't attack unless you control more creatures than defending player.
 Mold Adder	1	an opponent	CounterPlacementThreeSeatTests.EachOpponentsMatchingSpellOffersTheControllerAChoice	Whenever an opponent casts a blue or black spell, you may put a +1/+1 counter on this creature.
 Molten Gatekeeper	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another creature you control enters, this creature deals 1 damage to each opponent.
+Molten Lavamancer	2	an opponent	WatchedDamageThreeSeatTests.DamageToTwoOpponentsDrawsForEachHitAndMakesOnlyOneToken	Whenever a source you control deals noncombat damage to one or more of your opponents during your turn, you create a 1/1 red Elemental creature token. This ability triggers only once each turn.
 Monologue Tax	1	an opponent	OrdinalCastThreeSeatTests.EachOpponentHasTheirOwnOrdinal	Whenever an opponent casts their second spell each turn, you create a Treasure token.
 Monstrous Hound	1	defending player	ConditionalDeclarationAtThreeSeatsTests.TheConditionIsAboutThePlayerInTheProposedDeclaration	This creature can't attack unless you control more lands than defending player.
 Moonlit Scavengers	1	an opponent	ThreeSeatTriggerConditionTests.MoonlitScavengers_ReturnsACreatureOfTheSecondOpponent	When this creature enters, if you control an artifact or enchantment, return target creature an opponent controls to its owner's hand.
@@ -728,6 +735,7 @@ Nihilistic Glee	1	target opponent	ThreeSeatTargetOpponentTests.DiscardingToNihil
 Nimana Skitter-Sneak	1	an opponent	OpponentGraveyardThreeSeatTests.TheSkitterSneakGainsPowerAndMenaceForEitherOpponentsEighthCard	As long as an opponent has eight or more cards in their graveyard, this creature gets +1/+0 and has menace.
 Nimana Skydancer	3	target opponent	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	When this creature enters, target opponent mills two cards.
 Nimble Larcenist	2	target opponent	PrintedOpponentLinesInAGameTests.TheCardComesFromTheChosenOpponentsHand	When this creature enters, target opponent reveals their hand. You choose an artifact, instant, or sorcery card from it and exile that card.
+Niv-Mizzet, Visionary	3	an opponent	WatchedDamageThreeSeatTests.DamageToTwoOpponentsDrawsForEachHitAndMakesOnlyOneToken	Whenever a source you control deals noncombat damage to an opponent, you draw that many cards.
 Nocturnal Feeder	2	each opponent	PrintedOpponentLinesInAGameTests.ADrainReachesTheOpponentsThatItsWordsName, ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature dies, each opponent loses 2 life and you gain 2 life.
 Northern Air Temple	1	each opponent	WhereXThreeSeatTests.NorthernAirTempleEntering_DrainsEachOpponentForTheShrines	When Northern Air Temple enters, each opponent loses X life and you gain X life, where X is the number of Shrines you control.
 Northern Air Temple	2	each opponent	WhereXThreeSeatTests.AnotherShrineEntering_DrainsEachOpponentForOne	Whenever another Shrine you control enters, each opponent loses 1 life and you gain 1 life.
@@ -751,6 +759,7 @@ Ossuary Rats	1	an opponent	ThreeSeatCountedDamageTests.EnteringCanDamageTheThird
 Ostracize	1	target opponent	ThreeSeatTargetOpponentTests.ADiscardSpell_TakesACardFromTheTargetedOpponentsHand	Target opponent reveals their hand. You choose a creature card from it. That player discards that card.
 Own the Day	1	each opponent	OwnTheDayThreeSeatTests.OpponentsAttackedInDifferentCombatsBothDiscountTheNextSpell	Battlefront — This spell costs {1} less to cast for each opponent you attacked this turn.
 Pactdoll Terror	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsBothOpponents	Whenever this creature or another artifact you control enters, each opponent loses 1 life and you gain 1 life.
+Pain Magnification	1	an opponent	WatchedDamageThreeSeatTests.OnlyTheOpponentHurtByOneSourceDiscards	Whenever an opponent is dealt 3 or more damage by a single source, that player discards a card.
 Painful Quandary	1	an opponent	ThreeSeatAnOpponentTests.PainfulQuandary_CostsWhicheverOpponentCast	Whenever an opponent casts a spell, that player loses 5 life unless they discard a card.
 Panicked Altisaur	2	each opponent	ThreeSeatEachOpponentTests.AnActivatedAbility_HitsEachOpponent	{T}: This creature deals 2 damage to each opponent.
 Parapet Thrasher	2	an opponent	ParapetThrasherThreeSeatTests.ThirdSeatCombatDamageNamesItsArtifactAndExcludesItFromTheDamageMode	Whenever one or more Dragons you control deal combat damage to an opponent, choose one that hasn't been chosen this turn — • Destroy target artifact that opponent controls. • This creature deals 4 damage to each other opponent. • Exile the top card of your library. You may play it this turn.
@@ -823,6 +832,7 @@ Render Speechless	1	target opponent	PrintedOpponentLinesInAGameTests.TheCardCome
 Reparations	1	an opponent	CastTargetsThreeSeatTests.EitherOpponentsSpellCanOfferADraw	Whenever an opponent casts a spell that targets you or a creature you control, you may draw a card.
 Resolute Survivors	2	each opponent	ThreeSeatEachOpponentTests.ResoluteSurvivors_WheneverYouExertACreature_DealsOneToBothOpponents_AndYouGainOne	Whenever you exert a creature, this creature deals 1 damage to each opponent and you gain 1 life.
 Restless Fortress	4	defending player	ThreeSeatDefendingPlayerTests.RestlessFortress_DrainsTheAttackedPlayer	Whenever this land attacks, defending player loses 2 life and you gain 2 life.
+Retaliator Griffin	2	an opponent	WatchedDamageThreeSeatTests.CounterChoiceUsesOnlyDamageFromAnOpponentsSource	Whenever a source an opponent controls deals damage to you, you may put that many +1/+1 counters on this creature.
 Returned Reveler	1	each player	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	When this creature dies, each player mills three cards.
 Rewards of Diversity	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a multicolored spell, you gain 4 life.
 Rhox Veteran	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever this creature attacks, tap target creature an opponent controls.
@@ -862,6 +872,7 @@ Sanctuary Lockdown	2	an opponent	OpposingCreaturesThreeSeatTests.TapHumansToTapA
 Sanctum Seeker	1	each opponent	IndividualAttackThreeSeatTests.LifeLossFollowsThePrintedPlayers	Whenever a Vampire you control attacks, each opponent loses 1 life and you gain 1 life.
 Sanguine Bond	1	target opponent	ThreeSeatTargetOpponentTests.WhenYouGainLife_TheTargetedOpponentLosesThatMuch	Whenever you gain life, target opponent loses that much life.
 Sanguine Syphoner	1	each opponent	PrintedOpponentLinesInAGameTests.ADrainReachesTheOpponentsThatItsWordsName, ThreeSeatEachOpponentTests.SanguineSyphoner_WhenItAttacks_EachOpponentLosesOne	Whenever this creature attacks, each opponent loses 1 life and you gain 1 life.
+Satyr Firedancer	1	an opponent	WatchedDamageThreeSeatTests.TheDamageTargetMustBelongToThePlayerHitByTheSpell	Whenever an instant or sorcery spell you control deals damage to an opponent, this creature deals that much damage to target creature that player controls.
 Savage Gorger	2	an opponent	PrintedOpponentLinesInAGameTests.OnlyTheThirdSeatLosesLifeAndTheEndStepStillTriggers	At the beginning of your end step, if an opponent lost life this turn, put a +1/+1 counter on this creature.
 Scalding Tongs	1	target opponent	ConditionalStepThreeSeatTests.TheHandCountTriggerCanHitTheThirdSeat	At the beginning of your upkeep, if you have three or fewer cards in hand, this artifact deals 1 damage to target opponent or planeswalker.
 Scavenging Harpy	2	an opponent	GraveyardExileThreeSeatTests.EitherOpponentCanSupplyTheTarget	When this creature enters, exile target card from an opponent's graveyard.

@@ -59,6 +59,7 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame
+            || at is WatchedDamageEventGame && WatchedDamageEventGame.NamesCreature(head)
             || at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head) ? null
             : "CR 603.2, 608.2h: 'that creature' needs a single creature from the event.";
 
@@ -77,6 +78,8 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
             return TurnChangeWords.Of(words).Watch(AttachedAttackEventGame.NamedCreature(source));
         if (at is ActionCompletedEventGame completed)
             return TurnChangeWords.Of(words).Watch(completed.Subject(game));
+        if (at is WatchedDamageEventGame)
+            return TurnChangeWords.Of(words).Watch(WatchedDamageEventGame.NamedCreature(game, source));
         if (at is not ObjectAttackEventGame) return Watch(game, you, source, words);
         var change = TurnChangeWords.Of(words);
         var checks = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>())

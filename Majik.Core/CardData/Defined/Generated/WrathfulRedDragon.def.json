@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "WrathfulRedDragon", "name": "Wrathful Red Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Any"},
+          "to": {
+            "kind": "Permanent", "whose": "You",
+            "what": {"$type": "HasCardSubtype", "subtype": "Dragon"}
+          },
+          "frequency": "Recipient", "receiving": true
+        },
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
+          "recipient": {"$type": "Target", "slot": 0},
+          "dealer": "TriggeringPermanent", "printedSource": "it"
+        },
+        "targets": [{"description": "any target that isn't a Dragon"}]
+      }
+    ]
+  }]}
+}

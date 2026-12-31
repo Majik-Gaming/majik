@@ -740,6 +740,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 await PermanentBanGame.PlayDetain(name, line.Text, variant);
                 continue;
             }
+            if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { When: TriggerDef.WatchedDamage } damage)
+            {
+                await WatchedDamagePrintedGames.PlayDeclared(game, name, damage, TriggeredLineProof.Line(line.Reading));
+                continue;
+            }
             if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { } frame
                 && LandAndTurnFactTriggerCardGame.Plan(game, table, row, frame) is { } play)
             {

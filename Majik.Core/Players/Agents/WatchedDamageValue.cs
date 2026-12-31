@@ -27,7 +27,7 @@ internal static class WatchedDamageValue
                 || !ability.IsActiveFace() || !source.EffectiveAbilities.Contains(ability)
                 || hit.Amount < rule.Minimum || !rule.Matches(packet, source, controller, ref dealers, ref recipients)) continue;
 
-            var named = rule.Receiving || rule.Frequency == DamageFrequency.Recipient ? target : hit.Source;
+            var named = rule.NamedPermanent is null ? null : rule.NamesRecipient ? target : hit.Source;
             var namedPlayer = rule.NamesPlayer ? target as Player : rule.NamesDealerController ? hit.SourceController : null;
             life += frame.Effect.WatchedDamageLifeCost(actor, controller, (named as Permanent)?.Controller, namedPlayer, hit.Amount);
             destroys |= named == hit.Source && frame.Effect is EffectDef.Destroy { Who: Affected.TriggeringPermanent };

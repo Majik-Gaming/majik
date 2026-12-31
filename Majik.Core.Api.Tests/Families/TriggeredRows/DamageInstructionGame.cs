@@ -96,7 +96,10 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
             return "CR 608.2h: this instruction needs the source on the battlefield or its last known state there.";
         if (words.StartsWith("it ", StringComparison.Ordinal) && !at.ItNamesSourceFor(head)
             && !(words == PowerAny && NamesAnotherDealer(at, head))
-            && !(words == "it deals 2 damage to any target" && at is AttachedAttackEventGame or ObjectAttackEventGame))
+            && !(words == "it deals 2 damage to any target" && at is AttachedAttackEventGame or ObjectAttackEventGame)
+            && !(at is WatchedDamageEventGame && WatchedDamageEventGame.NamesCreature(head)
+                && words is "it deals 2 damage to any target" or "it deals that much damage to any target"
+                    or "it deals that much damage to target opponent or planeswalker"))
             return "CR 603.2: 'it' needs an event that refers to the source.";
         if (words.EndsWith("that player", StringComparison.Ordinal)) return at.NoNamedPlayer(head);
         if (words.EndsWith("damage to them", StringComparison.Ordinal))
@@ -111,7 +114,9 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     internal override IReadOnlyList<string> Words => [.. Wordings.Keys, Group, EachOtherOpponent];
 
     private static bool NamesAnotherDealer(TriggerEventGame at, string head) =>
-        at is WatchedEntryEventGame or ObjectAttackEventGame or AttachedAttackEventGame || at is WatchedDepartureEventGame && head.EndsWith(" dies", StringComparison.Ordinal);
+        at is WatchedEntryEventGame or ObjectAttackEventGame or AttachedAttackEventGame
+        || at is WatchedDamageEventGame && WatchedDamageEventGame.NamesCreature(head)
+        || at is WatchedDepartureEventGame && head.EndsWith(" dies", StringComparison.Ordinal);
 
     [GeneratedRegex(@"\bdeals (\d+) damage to (target creature(?: an opponent controls)?|any target|target opponent or planeswalker|that player|them|you)$")]
     private static partial Regex FixedTargetDamage();

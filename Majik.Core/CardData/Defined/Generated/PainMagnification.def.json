@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PainMagnification", "name": "Pain Magnification",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Source"},
+        "to": {"kind": "Player", "whose": "AnOpponent"},
+        "frequency": "Pair", "receiving": true, "minimum": 3
+      },
+      "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1}
+    }]
+  }]}
+}

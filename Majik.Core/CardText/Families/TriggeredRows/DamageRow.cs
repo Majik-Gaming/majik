@@ -75,9 +75,10 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             && damage.Amount is QuantityDef.TriggeringCreaturePower or QuantityDef.TriggeringCreatureToughness)
             needs |= damage.Amount.ObjectAmountOffer;
         if (damage.PrintedSource is "he" or "she") needs |= TriggerOffer.It;
-        if (damage.Recipient is Affected.TriggeringPlayer or Affected.Each { Filter: TriggeringPlayerPermanentSelector }
+        if (damage.Recipient is Affected.TriggeringPlayer player) needs |= NamedPlayerWords.Needs(player.Wording);
+        if (damage.Recipient is Affected.Each { Filter: TriggeringPlayerPermanentSelector }
             || damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer) needs |= TriggerOffer.Player;
-        if (damage.Recipient is Affected.TriggeringPermanentController { SaysThatCreature: true })
+        if (damage.Recipient is Affected.TriggeringPermanentController)
             needs |= TriggerOffer.ObjectController | TriggerOffer.BattlefieldCreature;
         if (damage.Recipient is Affected.TriggeringPermanent)
             needs |= TriggerOffer.BattlefieldCreature | TriggerOffer.WatchedSubject;
@@ -111,6 +112,11 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         Players: DamagedPlayers.None, TrampleExcessToController: false,
     } || effect is EffectDef.DealDamage
     {
+        Dealer: Affected.TriggeringPermanent, Amount: QuantityDef.TriggeringEventAmount, PrintedSource: "it",
+        Recipient: Affected.TriggeringPermanentController or Affected.Target { Slot: 0, JoinedSource: null, Distributive: false },
+        Players: DamagedPlayers.None, TrampleExcessToController: false,
+    } || effect is EffectDef.DealDamage
+    {
         Dealer: null, TrampleExcessToController: false, PrintedSource.Length: > 0,
     } damage
         && damage.Amount is not (QuantityDef.TargetPower or QuantityDef.SacrificedPower or QuantityDef.SacrificedManaValue
@@ -120,7 +126,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         && damage is
             { Recipient: Affected.Target { Slot: 0, JoinedSource: null, Distributive: false }, Players: DamagedPlayers.None }
             or { Recipient: Affected.TriggeringPlayer, Players: DamagedPlayers.None }
-            or { Recipient: Affected.TriggeringPermanentController { SaysThatCreature: true },
+            or { Recipient: Affected.TriggeringPermanentController or Affected.TriggeringPermanent,
                 Players: DamagedPlayers.None, Amount: QuantityDef.TriggeringEventAmount }
             or { Recipient: Affected.Each { Filter: TriggeringPlayerPermanentSelector }, Amount: QuantityDef.TriggeringCombatDamage }
             or { Recipient: null, Players: DamagedPlayers.Each,
@@ -134,8 +140,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         (effect.CountedDamage() ?? (EffectDef.DealDamage)effect).Recipient is Affected.Target
             ? targets is [var target] && (SourceDamagePhrase.IsDamageable(target, upToOne: true)
                     || target == TargetSpec.CreatureDefendingPlayerControls
-                    || effect is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCombatDamage }
-                        && target.Filter is TriggeringPlayerPermanentSelector)
+                    || effect is EffectDef.DealDamage { Amount: var amount }
+                        && QuantityDef.TriggeringEventAmount.IsDamage(amount) && target.Filter is TriggeringPlayerPermanentSelector)
                 && (effect is not EffectDef.WhereX || target is { CountIsX: false, MaximumQuantity: null, Filter.ReadsAnnouncedX: false })
             : targets.Count == 0;
 
@@ -145,9 +151,10 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true } }
             || trigger is TriggerDef.EachUpkeep { NamesEachPlayer: true })
-        && (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController { SaysThatCreature: true } }
+        && (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController }
             || trigger is TriggerDef.WatchedDamage)
         && (effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent } damage
+            || trigger is TriggerDef.WatchedDamage && damage.Amount is QuantityDef.TriggeringEventAmount
             || TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.CombatDamageAmount)
                 == (damage.Amount is QuantityDef.TriggeringCombatDamage))
         && (effect is not EffectDef.DealDamage { Recipient: Affected.AttackedByIt { SaysThatCreature: false } }
@@ -209,7 +216,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         var named = pronoun ? phrase.Referent is Referent.Source or Referent.DepartedSource
             : SelfReference.IsWholeReference(source, phrase.Card);
         var namedDealer = source == "it" && phrase.Referent == Referent.TriggeringPermanent
-            && amount is QuantityDef.TriggeringCombatDamage && recipient.EndsWith(" that player controls", StringComparison.Ordinal)
+            && (amount is QuantityDef.TriggeringEventAmount
+                || amount is QuantityDef.TriggeringCombatDamage && recipient.EndsWith(" that player controls", StringComparison.Ordinal))
             ? new Affected.TriggeringPermanent() : null;
         if (!named && namedDealer is null) return null;
 
@@ -225,9 +233,9 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             return new EffectDef.DealDamage(DamagedPlayers.Opponents, amount) { PrintedSource = source };
         if (amount is QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived } && recipient == "each player")
             return new EffectDef.DealDamage(DamagedPlayers.Each, amount) { PrintedSource = source };
-        if (amount is QuantityDef.TriggeringCombatDamage)
+        if (QuantityDef.TriggeringEventAmount.IsDamage(amount))
         {
-            if (recipient == "each creature that player controls")
+            if (amount is QuantityDef.TriggeringCombatDamage && recipient == "each creature that player controls")
                 return new EffectDef.DealDamage(new Affected.Each(new TriggeringPlayerPermanentSelector(Cards.Types.CardType.Creature)),
                     amount, namedDealer) { PrintedSource = source };
             var controlled = recipient switch
@@ -238,9 +246,10 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             };
             if (controlled is not null)
                 return new EffectDef.DealDamage(new Affected.Target(session.DeclareTarget(controlled)), amount, namedDealer) { PrintedSource = source };
-            if (namedDealer is not null) return null;
+            if (namedDealer is not null && amount is QuantityDef.TriggeringCombatDamage) return null;
         }
-        if (phrase.Referent == Referent.TriggeringPermanent && recipient is "it" or "that creature" && amount is QuantityDef.Fixed)
+        if (phrase.Referent == Referent.TriggeringPermanent && recipient is "it" or "that creature"
+            && amount is QuantityDef.Fixed or QuantityDef.TriggeringEventAmount && namedDealer is null)
             return new EffectDef.DealDamage(new Affected.TriggeringPermanent(recipient), amount) { PrintedSource = source };
         if (recipient == DefendersCreature && amount is QuantityDef.Fixed)
             return new EffectDef.DealDamage(new Affected.Target(session.DeclareTarget(TargetSpec.CreatureDefendingPlayerControls)),
@@ -252,14 +261,18 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             return !have && amount is QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage
                 ? new EffectDef.DealDamage(DamagedPlayers.OpponentsExceptTriggeringPlayer, amount) { PrintedSource = source }
                 : null;
-        if (recipient == "that creature's controller" && !have && phrase.Referent == Referent.TriggeringPermanent
-            && amount is QuantityDef.TriggeringEventAmount)
-            return new EffectDef.DealDamage(new Affected.TriggeringPermanentController(SaysThatCreature: true), amount)
-                { PrintedSource = source };
+        if (recipient is "that creature's controller" or "its controller" && !have
+            && phrase.Referent == Referent.TriggeringPermanent && amount is QuantityDef.TriggeringEventAmount)
+            return new EffectDef.DealDamage(new Affected.TriggeringPermanentController(SaysThatCreature: recipient != "its controller"),
+                amount, namedDealer) { PrintedSource = source };
+        if (recipient is NamedPlayerWords.DamageSourceController or NamedPlayerWords.DamageSpellController
+            && amount is QuantityDef.TriggeringEventAmount && namedDealer is null)
+            return new EffectDef.DealDamage(new Affected.TriggeringPlayer(Wording: recipient == NamedPlayerWords.DamageSourceController
+                ? EventPlayerWording.DamageSourceController : EventPlayerWording.DamageSpellController), amount) { PrintedSource = source };
         if (recipient is ThatPlayer or "them")
             return new EffectDef.DealDamage(new Affected.TriggeringPlayer(SaysThem: recipient == "them"), amount) { PrintedSource = source };
         return SourceDamagePhrase.TargetOf(recipient, phrase.Card, session, upToOne: true) is { } target
-            ? new EffectDef.DealDamage(new Affected.Target(session.DeclareTarget(target)), amount) { PrintedSource = source }
+            ? new EffectDef.DealDamage(new Affected.Target(session.DeclareTarget(target)), amount, namedDealer) { PrintedSource = source }
             : null;
     }
 
@@ -282,8 +295,14 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             : damage.Players == DamagedPlayers.You ? You
             : damage.Players == DamagedPlayers.DefendingPlayer ? DefendingPlayer
             : damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer ? OtherOpponents
-            : damage.Recipient is Affected.TriggeringPlayer named ? named.SaysThem ? "them" : ThatPlayer
-            : damage.Recipient is Affected.TriggeringPermanentController { SaysThatCreature: true } ? "that creature's controller"
+            : damage.Recipient is Affected.TriggeringPlayer named ? named.Wording switch
+            {
+                EventPlayerWording.DamageSourceController => NamedPlayerWords.DamageSourceController,
+                EventPlayerWording.DamageSpellController => NamedPlayerWords.DamageSpellController,
+                _ => named.SaysThem ? "them" : ThatPlayer,
+            }
+            : damage.Recipient is Affected.TriggeringPermanentController namedController
+                ? namedController.SaysThatCreature ? "that creature's controller" : "its controller"
             : damage.Recipient is Affected.TriggeringPermanent namedObject ? namedObject.PrintedReference
             : damage.Recipient is Affected.AttackedByIt attacked ? attacked.SaysThatCreature ? ThatCreatureAttacks : Attacked
             : damage.Recipient is Affected.Target chosen ? renderer.Target(chosen.Slot).Description

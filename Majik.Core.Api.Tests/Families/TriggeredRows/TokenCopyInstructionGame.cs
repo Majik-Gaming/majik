@@ -20,7 +20,8 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
         if (at.CopyEntersAgain(head) is { } repeats) return repeats;
-        if (at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head)) return null;
+        if (at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head)
+            || at is WatchedDamageEventGame && WatchedDamageEventGame.NamesCreature(head)) return null;
         if (words.EndsWith("of it", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame))
         {
             if (!at.ItNamesSource) return "CR 603.2, 707.2: the event does not name the object to copy as 'it'.";
@@ -70,13 +71,20 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
-        if (at is ActionCompletedEventGame completed && ActionCompletedEventGame.NamesCreature(head)
-            && (words.EndsWith("of it", StringComparison.Ordinal) || words.EndsWith("of that creature", StringComparison.Ordinal)))
+        if (words.EndsWith("of it", StringComparison.Ordinal) || words.EndsWith("of that creature", StringComparison.Ordinal))
         {
-            var named = completed.Subject(game);
-            var expectedController = words.StartsWith("that creature's controller ", StringComparison.Ordinal)
-                ? named.Controller : you;
-            return Watch(game, you, source, words, expectedController, named);
+            var named = at switch
+            {
+                ActionCompletedEventGame completed when ActionCompletedEventGame.NamesCreature(head) => completed.Subject(game),
+                WatchedDamageEventGame when WatchedDamageEventGame.NamesCreature(head) => WatchedDamageEventGame.NamedCreature(game, source),
+                _ => null,
+            };
+            if (named is not null)
+            {
+                var expectedController = words.StartsWith("that creature's controller ", StringComparison.Ordinal)
+                    ? named.Controller : you;
+                return Watch(game, you, source, words, expectedController, named);
+            }
         }
         Player? namedController = words.StartsWith("that creature's controller ", StringComparison.Ordinal)
             ? at switch

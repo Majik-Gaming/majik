@@ -119,6 +119,10 @@ internal enum TriggerOffer : long
     /// hands this, and no instruction row changes.</summary>
     WatchedSubject = 1L << 42,
 
+    /// <summary>The player who controlled the source or spell when it dealt damage (CR 120.7, 609.7a).</summary>
+    DamageSourceController = 1L << 43,
+    DamageSpellController = 1L << 44,
+
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,

@@ -71,6 +71,7 @@ internal static class SourceDamagePhrase
     internal static TargetSpec? TargetOf(string recipient, CardEntity? card, IGrammar grammar, bool upToOne)
     {
         var target = recipient == AnyTarget ? TargetSpec.AnyTarget()
+            : TargetCandidateService.ExcludedDamageTargetSubtype(recipient) is { } excluded ? TargetSpec.AnyTargetExcept(excluded)
             : grammar.Read<TargetSpec>(NodeKind.Filter, new Phrase(recipient, card));
         return target is not null && IsDamageable(target, upToOne) ? target : null;
     }
@@ -90,7 +91,8 @@ internal static class SourceDamagePhrase
     /// <summary>Whether the words may name a player (CR 115.4): "any target", or a player or opponent.</summary>
     internal static bool MayBeAPlayer(TargetSpec target) =>
         target == TargetSpec.AnyTarget() || target == TargetSpec.Player() || target == TargetSpec.Opponent()
-        || target == TargetSpec.PlayerOrPlaneswalker() || target == TargetSpec.OpponentOrPlaneswalker();
+        || target == TargetSpec.PlayerOrPlaneswalker() || target == TargetSpec.OpponentOrPlaneswalker()
+        || TargetCandidateService.ExcludedDamageTargetSubtype(target.Description) is { } excluded && target == TargetSpec.AnyTargetExcept(excluded);
 
     // The printed number, announced X, or the amount supplied by the combat event.
     private static QuantityDef? AmountOf(string number, TriggerAmountKind eventAmount) =>

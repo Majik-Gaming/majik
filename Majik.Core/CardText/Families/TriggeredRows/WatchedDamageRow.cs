@@ -35,6 +35,10 @@ internal sealed class WatchedDamageRow : WatchedTriggerEventRow<TriggerDef.Watch
             offers |= TriggerOffer.BattlefieldCreature | TriggerOffer.DamageDealer;
         if (damage.NamesPlayer)
             offers |= TriggerOffer.Player;
+        else if (damage.NamesDealerController)
+            offers |= damage.By.Kind is DamageSubjectKind.Spell or DamageSubjectKind.InstantOrSorcery
+                ? TriggerOffer.DamageSourceController | TriggerOffer.DamageSpellController
+                : TriggerOffer.DamageSourceController;
         return offers;
     }
 
@@ -47,7 +51,8 @@ internal sealed class WatchedDamageRow : WatchedTriggerEventRow<TriggerDef.Watch
             ? hit.Recipient is Affected.TriggeringPermanent
                 || damage.To.Kind == DamageSubjectKind.Player && hit.Players != DamagedPlayers.None
             : damage.By.Kind is DamageSubjectKind.Source or DamageSubjectKind.NoncreatureSource && !damage.By.Another
-                && hit.Dealer is null && (damage.To.Kind == DamageSubjectKind.Any || hit.Players != DamagedPlayers.None));
+                && damage.By.Whose != TriggerPlayer.AnOpponent && hit.Dealer is null
+                && (damage.To.Kind == DamageSubjectKind.Any || hit.Players != DamagedPlayers.None));
 
     protected override string? SourceIn(TriggerDef.WatchedDamage trigger, DefinitionSourceWriter writer)
     {

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Darien, King of Kjeldor	hash	1322f0a327cc2b8f	
+Darien, King of Kjeldor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Legendary Creature — Human Soldier 3/3
+Darien, King of Kjeldor	1	family:triggered(watched-event;Whenever you're dealt damage^ you may create that many 1/1 white Soldier creature tokens.)	Whenever you're dealt damage, you may create that many 1/1 white Soldier creature tokens.

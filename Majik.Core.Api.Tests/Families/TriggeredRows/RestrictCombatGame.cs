@@ -14,6 +14,7 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
         words.StartsWith("this creature", StringComparison.Ordinal) ? at.CannotChangeSource
         : words.StartsWith("that creature", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame)
             && !(at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head))
+            && !(at is WatchedDamageEventGame && WatchedDamageEventGame.NamesCreature(head))
             ? "CR 603.2, 608.2h: 'that creature' needs a single creature from the event." : null;
 
     internal override IReadOnlyList<string> Words =>
@@ -42,6 +43,7 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
             AttachedAttackEventGame => AttachedAttackEventGame.NamedCreature(source),
             ObjectAttackEventGame => ObjectAttackEventGame.MatchingAttacker(game, you, head),
             ActionCompletedEventGame completed => completed.Subject(game),
+            WatchedDamageEventGame when WatchedDamageEventGame.NamesCreature(head) => WatchedDamageEventGame.NamedCreature(game, source),
             _ => null,
         } : null);
 

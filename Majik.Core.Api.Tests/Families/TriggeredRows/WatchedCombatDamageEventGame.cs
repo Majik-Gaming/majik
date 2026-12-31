@@ -48,7 +48,14 @@ internal sealed class WatchedCombatDamageEventGame : TriggerEventGame
         var first = CombatDamageHits.Attacker(game, attacker, head, toYou ? 1 : 2);
         var second = CombatDamageHits.Attacker(game, attacker, head, toYou ? 1 : 3);
         Permanent[] attackers = narrow ? [first, second, CombatDamageHits.Attacker(game, you, "")] : [first, second];
-        if (!toYou) return CombatDamageHits.Attack(game, attacker, attackers, 2, watch);
+        if (!toYou)
+        {
+            // A noncombat hit from a matching creature distinguishes the printed combat qualification.
+            var foe = game.Players.Last(seat => seat != you);
+            Majik.Core.Effects.DamageFunnel.Deal(foe, 1, first);
+            Assert.DoesNotContain(game.Services.Triggers.WaitingOrDelayed, firing => firing.Source == source);
+            return CombatDamageHits.Attack(game, attacker, attackers, 2, watch);
+        }
 
         var lifeBeforeCombat = you.LifeTotal;
         return CombatDamageHits.Attack(game, attacker, attackers, 2, () =>

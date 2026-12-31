@@ -35,7 +35,7 @@ public partial class TriggerManager
             }
 
             var named = rule.NamedPermanent;
-            var namesRecipient = named is not null && (rule.Receiving || rule.Frequency == DamageFrequency.Recipient);
+            var namesRecipient = rule.NamesRecipient;
             var card = named is null ? null : (namesRecipient ? hit.Recipient : hit.Dealer) as Card;
             var player = rule.NamesPlayer ? hit.Recipient as Player : rule.NamesDealerController ? hit.Info?.Controller : null;
             var occurrence = new WatchedDamageOccurrence(card,

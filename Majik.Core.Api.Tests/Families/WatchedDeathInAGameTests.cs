@@ -278,6 +278,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             Assert.Equal(0, game.Services.Triggers.PendingCount);
             return;
         }
+        if (TriggeredLineFamily.Frame(reading) is { When: TriggerDef.WatchedDamage } damage)
+        {
+            await WatchedDamagePrintedGames.PlayFrame(game, reading, damage, damage, sourceLeaves: false, prevented: true);
+            return;
+        }
         var product = ProductLine(reading);
         if (product is not { Event: SelfLeavesEventGame })
             await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
@@ -325,6 +330,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (TriggeredLineFamily.Frame(printed) is { When: TriggerDef.WatchedDamage } damage)
+            return WatchedDamagePrintedGames.PlayFrame(game, printed, damage, frame, sourceLeaves, prevented: doubled);
         var watchedLine = TriggeredLineProof.Line(printed);
         if (WatchedAttachmentPrintedGame.Knows(watchedLine))
             return WatchedAttachmentPrintedGame.PlayReading(game, watchedLine, frame, sourceLeaves, doubled);
@@ -837,6 +844,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     continue;
                 }
                 var line = TriggeredLineProof.Line(lines[i].Reading);
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { When: TriggerDef.WatchedDamage } damage)
+                {
+                    await WatchedDamagePrintedGames.PlayDeclared(game, card, damage, line);
+                    continue;
+                }
                 if (WatchedAttachmentPrintedGame.Knows(line))
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],

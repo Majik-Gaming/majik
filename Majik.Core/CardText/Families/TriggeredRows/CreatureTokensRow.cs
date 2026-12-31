@@ -37,8 +37,9 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         && (TokenBatchCount.IsVariableCreation(tokens) || base.Joins(effect));
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        effect is not EffectDef.CreateCreatureTokens tokens || !UsesDepartedSource(tokens)
-        || trigger is TriggerDef.DiesSelf && condition is null;
+        effect is not EffectDef.CreateCreatureTokens tokens
+        || (tokens.Creator == TokenCreator.Implicit || trigger is TriggerDef.WatchedDamage)
+            && (!UsesDepartedSource(tokens) || trigger is TriggerDef.DiesSelf && condition is null);
 
     private static bool UsesDepartedSource(EffectDef.CreateCreatureTokens tokens) =>
         tokens.Count is QuantityDef.SourcePower or QuantityDef.SourceCounters { XWording: true };
@@ -57,6 +58,8 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         (effect is EffectDef.CreateCreatureTokens { ExtraTypes.Count: 0, Count: QuantityDef.Fixed }
             ? TriggerOffer.NoLandToken : TriggerOffer.NewToken)
         | (effect is EffectDef.CreateCreatureTokens { Attachment: not null } ? TriggerOffer.SourcePermanent : TriggerOffer.None)
+        | (effect is EffectDef.CreateCreatureTokens { Creator: TokenCreator.ItsController }
+            ? TriggerOffer.ObjectController : TriggerOffer.None)
         | effect.EventAmountNeeds
         | (effect.ReadsAnnouncedX ? TriggerOffer.AnnouncedX : TriggerOffer.None)
         | (effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.OpponentsAttackedThisTurn } ? TriggerOffer.ControllerAttacks : TriggerOffer.None);
@@ -69,6 +72,9 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         (TokenBatchCount.Starts(phrase.Text)
             || CreatureTokenEffectFamily.MayCountOpponents(phrase.Text)
             || CreatureTokenEffectFamily.MayCountAttackHistory(phrase.Text)
+            || QuantityDef.TriggeringEventAmount.IsDamage(phrase.EventAmount)
+                && (phrase.Text.StartsWith(CreatureTokenEffectFamily.YouCreate, StringComparison.Ordinal)
+                    || phrase.Text.StartsWith(CreatureTokenEffectFamily.ItsControllerCreates, StringComparison.Ordinal))
             || (phrase.EventAmount == TriggerAmountKind.CombatDamage || QuantityDef.TriggeringEventAmount.CanRead(phrase.EventAmount))
                 && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal)
             || phrase.Text.StartsWith("create ", StringComparison.Ordinal)

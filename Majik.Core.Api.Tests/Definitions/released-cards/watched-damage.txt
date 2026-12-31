@@ -1,16 +1,52 @@
 # Damage watchers use the damage actually dealt and count it by the subject named on the card.
+Angelheart Vial
 Armadillo Cloak
+Backfire
+Belltower Sphinx
+Binding Agony
+Blaze Commando
+Chandra's Pyreling
+Chandra's Spitfire
 Cryoshatter
+Darien, King of Kjeldor
+Death Pits of Rath
+Dissipation Field
 Dragonborn Champion
+Druid's Call
+Essence Sliver
+Farsight Mask
+Five-Alarm Fire
+Frozen Solid
+Giant's Skewer
+Guilty Conscience
+Hot Soup
+Kazarov, Sengir Pureblood
+Massacre Girl, Most Wanted
 Master of Barbs
 Mire Blight
+Molten Lavamancer
 Mortal Wound
 Nested Ghoul
+Niv-Mizzet, Visionary
 No Mercy
 Noble Purpose
+Pain Magnification
+Ragged Veins
+Reaper of Sheoldred
 Repercussion
+Retaliator Griffin
+Rite of Passage
+Satyr Firedancer
+Sleep Magic
 Soul Link
 Spirit Link
+Spirit Loop
+Spiteful Shadows
 Tamanoa
+Tephraderm
+The Red Terror
 Vampiric Link
+Visions of Brutality
 Wildfire Elemental
+Wrathful Raptors
+Wrathful Red Dragon

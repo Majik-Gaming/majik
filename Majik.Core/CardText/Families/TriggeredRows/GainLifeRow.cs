@@ -54,9 +54,15 @@ internal sealed class GainLifeRow : TriggerInstructionRow
                 new EffectDef.GainLife(amount, new Drawers.YouAnd(new Drawers.TriggeringPlayer())),
             Opponents => new EffectDef.GainLife(amount, new Drawers.Each(DamagedPlayers.Opponents)),
             "you gain that much life" => session.Read<EffectDef.GainLife>(NodeKind.Effect, phrase),
+            _ when GainsDamage(phrase.Text, session) is { } who => new EffectDef.GainLife(amount, who),
             _ => null,
         };
     }
+
+    private static Drawers? GainsDamage(string words, Grammar.Session session) =>
+        GainLifeEffectFamily.Players.Read(words, session.Targets.Count) is { } named
+            && named.Who is Drawers.ObjectController or Drawers.TriggeringPlayer
+            && words.AsSpan(named.Offset).SequenceEqual("that much life") ? named.Who : null;
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.GainLife { Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer },

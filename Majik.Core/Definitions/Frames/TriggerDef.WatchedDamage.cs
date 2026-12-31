@@ -30,13 +30,14 @@ public abstract partial record TriggerDef
         internal override Referent Referent => NamedPermanent is null ? Referent.None : Referent.TriggeringPermanent;
         internal override bool SupportsOnceEachTurn => DuringYourTurn;
 
-        internal DamageSubject? NamedPermanent => Frequency switch
-        {
-            DamageFrequency.Recipient when To.Kind == DamageSubjectKind.Permanent => To,
-            DamageFrequency.Dealer or DamageFrequency.Pair when !Receiving && By.Kind == DamageSubjectKind.Permanent => By,
-            DamageFrequency.Pair when Receiving && To.Kind == DamageSubjectKind.Permanent => To,
-            _ => null,
-        };
+        // CR 608.2h: "equipped creature deals damage to a creature" distinguishes the already named
+        // equipment bearer from the newly named recipient ("that creature").
+        internal bool NamesRecipient => To.Kind == DamageSubjectKind.Permanent
+            && (Frequency == DamageFrequency.Recipient || Frequency == DamageFrequency.Pair && (Receiving || By.Host is not null));
+
+        internal DamageSubject? NamedPermanent => NamesRecipient ? To
+            : !Receiving && Frequency is DamageFrequency.Dealer or DamageFrequency.Pair && By.Kind == DamageSubjectKind.Permanent
+                ? By : null;
 
         internal bool NamesPlayer => To.Kind == DamageSubjectKind.Player
             && Frequency is DamageFrequency.Pair or DamageFrequency.Recipient;
