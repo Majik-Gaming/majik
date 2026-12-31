@@ -591,6 +591,239 @@ public sealed class QuotedForATurnInAGameTests
         Assert.True(second.IsTapped);
     }
 
+    // Rain of Filth ruling of 2004-10-04: the lent ability sacrifices a tapped land too, and only the lands there as the
+    // spell resolved have it (CR 611.2c).
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task RainOfFilthReachesTappedLandsAndNoLaterOne(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var forest = (Permanent)game.Place(alice, "Forest");
+        forest.Tap();
+        await Cast(game, alice, "Rain of Filth", "{B}");
+        var later = (Permanent)game.Place(alice, "Island");
+        Assert.Single(later.Abilities.OfType<ManaAbility>());
+
+        var lent = forest.Abilities.OfType<ManaAbility>().Single(a => a.ManaGenerated.Black == 1);
+        Assert.True(await game.ActAsync(alice, new PriorityAction.ActivateManaAbility(forest, lent)));
+
+        Assert.Contains(forest, alice.Zones.Graveyard.GetCards());
+        Assert.Equal(1, alice.ManaPool.Black);
+    }
+
+    // Tenacious Dead ruling of 2013-07-01: its controller owns the trigger and pays; it returns under its owner's control.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ABorrowedTenaciousDeadReturnsToItsOwner(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var (alice, bob) = (game.Alice, game.Bob);
+        var dead = (Permanent)game.Place(bob, "Tenacious Dead");
+        dead.ChangeController(alice);
+        game.AddMana(alice, "{1}{B}");
+        game.Script(alice).QueueYesNo(true);
+
+        await Die(game, dead);
+
+        Assert.Contains(dead, bob.Zones.Battlefield.GetCards());
+        Assert.DoesNotContain(dead, alice.Zones.Battlefield.GetCards());
+        Assert.True(dead.IsTapped);
+        Assert.Equal(0, alice.ManaPool.Total);
+    }
+
+    // Fake Your Own Death ruling of 2022-04-29: a token's death still triggers; the Treasure is made, the token stays
+    // gone (CR 111.7).
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ATokenStaysGoneButItsControllerGetsTheTreasure(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        await Cast(game, alice, "Raise the Alarm", "{1}{W}");
+        var token = alice.Zones.Battlefield.GetCards().OfType<Permanent>().First(p => p.IsToken);
+        await Cast(game, alice, "Fake Your Own Death", "{1}{B}", token);
+
+        await Die(game, token);
+
+        Assert.Single(alice.Zones.Battlefield.GetCards().OfType<Permanent>(), p => p.IsToken && p.IsEffectivelyCreature());
+        Assert.Equal(1, Treasures(alice));
+    }
+
+    // CR 400.7: the card left the graveyard before the trigger resolved, so the trigger finds nothing.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACardExiledInResponseStaysExiled(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var bears = (Permanent)game.Place(alice, "Grizzly Bears");
+        await Cast(game, alice, "Undying Malice", "{B}", bears);
+
+        game.Leave(bears, ZoneType.Graveyard);
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCard(bears, ZoneType.Graveyard, ZoneType.Exile, alice);
+        await game.ResolveAsync();
+
+        Assert.Contains(bears, alice.Zones.Exile.GetCards());
+        Assert.Empty(alice.Zones.Battlefield.GetCards());
+    }
+
+    // Verdant Rebirth ruling of 2017-09-29: with its target gone the spell doesn't resolve, so no card is drawn.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task VerdantRebirthDrawsNothingWithoutItsTarget(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var bears = (Permanent)game.Place(alice, "Grizzly Bears");
+        var drawn = game.Place(alice, "Forest", ZoneType.Library);
+        var rebirth = game.Place(alice, "Verdant Rebirth", ZoneType.Hand);
+        game.AddMana(alice, "{1}{G}");
+        Assert.True(await game.CastAsync(alice, rebirth, bears));
+
+        game.Leave(bears, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        Assert.Contains(drawn, alice.Zones.Library.GetCards());
+    }
+
+    // Commander Mustard ruling of 2024-02-02: two activations are two instances, and both trigger.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TwoActivationsOfCommanderMustardAreTwoTriggers(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var (alice, bob) = (game.Alice, game.Bob);
+        var mustard = Ready(game, alice, "Commander Mustard");
+        var soldier = Ready(game, alice, "Elite Vanguard");
+        for (var i = 0; i < 2; i++)
+        {
+            game.AddMana(alice, "{2}{R}{W}");
+            Assert.True(await game.ActivateAsync(alice, mustard.Abilities.OfType<ActivatedAbility>().Single()));
+            await game.ResolveAsync();
+        }
+
+        Assert.Equal(2, soldier.Abilities.OfType<TriggeredAbility>().Count());
+        game.Script(alice).QueueAttackers(new CombatPlan([new(soldier, bob)]));
+        await game.PlayOnAsync(alice, 1, 1);
+
+        // Two power and two triggers of 1.
+        Assert.Equal(16, bob.LifeTotal);
+    }
+
+    // CR 613.1f, 613.7: losing all abilities takes the one lent before it, and leaves one lent after it.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task LosingAllAbilitiesTakesOnlyWhatWasLentBefore(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var before = (Permanent)game.Place(alice, "Grizzly Bears");
+        var after = (Permanent)game.Place(alice, "Hill Giant");
+
+        await Cast(game, alice, "Feign Death", "{B}", before);
+        await Cast(game, alice, "Eaten by Piranhas", "{1}{U}", before);
+        await Cast(game, alice, "Eaten by Piranhas", "{1}{U}", after);
+        await Cast(game, alice, "Feign Death", "{B}", after);
+
+        Assert.Empty(before.Abilities.OfType<TriggeredAbility>());
+        Assert.Single(after.Abilities.OfType<TriggeredAbility>());
+        await Die(game, before);
+        await Die(game, after);
+        Assert.Contains(before, alice.Zones.Graveyard.GetCards());
+        Assert.Contains(after, alice.Zones.Battlefield.GetCards());
+    }
+
+    // CR 702.26d, 613.1b, 514.2: the lent ability stays through phasing and a change of control, and goes at cleanup.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheLentAbilityStaysThroughPhasingAndAChangeOfControl(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var (alice, bob) = (game.Alice, game.Bob);
+        var bears = Ready(game, alice, "Grizzly Bears");
+        var giant = game.Place(alice, "Hill Giant");
+        await Cast(game, alice, "Retraction Helix", "{U}", bears);
+
+        using (game.Game.EnterScope())
+        {
+            bears.SetPhasedStatus(new(alice.Id));
+            bears.SetPhasedStatus(null);
+        }
+
+        await Cast(game, bob, "Turn Against", "{4}{R}", bears);
+        var lent = Assert.Single(bears.Abilities.OfType<ActivatedAbility>());
+        Assert.True(await game.ActivateAsync(bob, lent, giant));
+        // The ability on the stack is its new controller's (CR 113.8).
+        Assert.Same(bob, game.Services.Stack.Top!.Controller);
+        await game.ResolveAsync();
+        Assert.Contains(giant, alice.Zones.Hand.GetCards());
+
+        await game.PlayOnAsync(alice, 1, 1);
+        Assert.Empty(bears.Abilities.OfType<ActivatedAbility>());
+    }
+
+    // CR 120.8: "that many" is the damage dealt, after prevention.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task HuntersProwessDrawsOnlyWhatWasDealt(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var (alice, bob) = (game.Alice, game.Bob);
+        for (var i = 0; i < 7; i++) game.Place(alice, "Forest", ZoneType.Library);
+        var giant = Ready(game, alice, "Hill Giant");
+        await Cast(game, alice, "Hunter's Prowess", "{4}{G}", giant);
+        var healer = Ready(game, bob, "Samite Healer");
+        Assert.True(await game.ActivateAsync(bob, healer.Abilities.OfType<ActivatedAbility>().Single(), bob));
+        await game.ResolveAsync();
+
+        game.Script(alice).QueueAttackers(new CombatPlan([new(giant, bob)]));
+        await game.PlayOnAsync(alice, 1, 1);
+
+        // Six power, one prevented: five cards drawn of seven.
+        Assert.Equal(15, bob.LifeTotal);
+        Assert.Equal(2, alice.Zones.Library.GetCards().Count());
+    }
+
+    // CR 702.4b: two combat damage steps are two triggers.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DoubleStrikeDrawsTwice(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var (alice, bob) = (game.Alice, game.Bob);
+        for (var i = 0; i < 4; i++) game.Place(alice, "Forest", ZoneType.Library);
+        var ace = Ready(game, alice, "Fencing Ace");
+        game.Script(alice).QueueTargets([ace]);
+        await Cast(game, alice, "Warriors' Lesson", "{G}");
+
+        game.Script(alice).QueueAttackers(new CombatPlan([new(ace, bob)]));
+        await game.PlayOnAsync(alice, 1, 1);
+
+        Assert.Equal(2, alice.Zones.Library.GetCards().Count());
+    }
+
     private static async Task Cast(TestGame game, Player caster, string card, string price, params object[] targets)
     {
         var spell = game.Place(caster, card, ZoneType.Hand);
