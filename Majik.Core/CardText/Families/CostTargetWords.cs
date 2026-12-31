@@ -1,6 +1,7 @@
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
@@ -8,6 +9,15 @@ namespace Majik.Core.CardText.Families;
 /// <summary>Target nouns shared by the spell's own price and battlefield prices (CR 109.5, 601.2f).</summary>
 internal static class CostTargetWords
 {
+    internal static bool PreservesPrice(ManaCost price, string printed, bool targets)
+    {
+        var canonical = price.ToBraceString();
+        // The price readers admit plain pips and a leading generic amount. The same
+        // pips can appear in a different order in a target price (e.g. {R}{W}).
+        return canonical == printed || targets && canonical.Length == printed.Length
+            && canonical.Order().SequenceEqual(printed.Order());
+    }
+
     internal static CostTargetPrice? Read(string words, CardEntity? card = null)
     {
         if (words is "this creature" or "this permanent" or "~") return new(SourceOnly: true);

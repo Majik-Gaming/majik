@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "BuryInBooks", "name": "Bury in Books",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "targets": {"predicate": {
+        "description": "target attacking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }}
+    }],
+    "spell": {
+      "effect": {"$type": "PutIntoLibrary",
+        "who": {"$type": "Target", "slot": 0},
+        "where": {"position": "Ordinal", "depth": 2}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

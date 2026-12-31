@@ -757,7 +757,7 @@ public sealed partial class CharacteristicsInAGameTests
     private static bool NeedsCombatTarget(Printed printed) =>
         NeedsBlocker(printed)
         || Repo.GetByName(printed.Name)?.OracleText is { } text
-            && (!printed.IsPermanent && text.Contains("damage to target attacking or blocking creature.", StringComparison.Ordinal)
+            && (!printed.IsPermanent && text.Contains("damage to target attacking or blocking creature", StringComparison.Ordinal)
                 || !printed.IsPermanent && CountDamageWords.Read(text) is
                     { Recipient: "target attacking creature" or "target attacking or blocking creature" }
                 || RemovalTargetWords(printed.Name)?.Contains("attacking", StringComparison.Ordinal) == true
@@ -912,6 +912,10 @@ public sealed partial class CharacteristicsInAGameTests
         string[] own = ownGraveyardTarget || card is not null
             && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
+        if (own.Length > 0 && NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities
+            .OfType<CostModifierDef>().Any(price => price is
+            { Operation: CostOperation.Reduce, Targets.Predicate.Filter: ZoneSelector { Zone: ZoneType.Graveyard } }) == true)
+            own = ["Hill Giant"];
         // CR 704.5f. Broodstar is as large as its caster's artifacts.
         var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" }
             : text.Contains("the total mana value of other creatures you control", StringComparison.Ordinal)

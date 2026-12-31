@@ -1,0 +1,5 @@
+card	line	proved by	text
+Charix, the Raging Isle	hash	fa48650a6e6bd4cd	
+Charix, the Raging Isle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Legendary Creature — Leviathan Crab 0/17
+Charix, the Raging Isle	1	family:battlefield-spell-price(Spells your opponents cast that target ~ cost {2} more to cast.)	Spells your opponents cast that target Charix cost {2} more to cast.
+Charix, the Raging Isle	2	family:simple-activation(turn-change;{3}: Charix gets +X/-X until end of turn%2C where X is the number of Islands you control.)	{3}: Charix gets +X/-X until end of turn, where X is the number of Islands you control.

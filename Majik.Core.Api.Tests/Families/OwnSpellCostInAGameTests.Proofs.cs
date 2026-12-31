@@ -102,7 +102,7 @@ public sealed partial class OwnSpellCostInAGameTests
         ["Assassin's Ink", "Avatar of Fury", "Avatar of Will", "Demilich", "Discontinuity", "Hollow One", "Huskburster Swarm", "Khalni Hydra", "Oakhame Adversary", "Prehistoric Turtlesaurus", "Stormwing Entity"];
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
-        TargetSpellPriceInAGameTests.CoversOwnPrice(card.Name)
+        TargetSpellPriceInAGameTests.CoversOwnPrice(card.Name) || TargetPriceReleaseGames.Covers(card.Name)
         || Boards.ContainsKey(card.Name) || History.ContainsKey(card.Name) || Attacks.ContainsKey(card.Name) || Special.Contains(card.Name)
         || HasPrintedFact(card, line) || LifeReduction(card, line) is not null
         || ControlledSubtypePresenceReductionInAGameTests.Plays(card, line)
@@ -116,6 +116,8 @@ public sealed partial class OwnSpellCostInAGameTests
     public static IPlaysLine LineGame => new CardLineGame((card, lines) =>
         TargetSpellPriceInAGameTests.CoversOwnPrice(card)
             ? TargetSpellPriceInAGameTests.OwnPrice(card)
+            : TargetPriceReleaseGames.Covers(card)
+            ? TargetPriceReleaseGames.Play(card, 2)
             : AttackedOpponentsReductionLineGames.LineGame.CanPlay(card)
             ? AttackedOpponentsReductionLineGames.LineGame.Play(card, lines)
             : Boards.ContainsKey(card) || History.ContainsKey(card) || Attacks.ContainsKey(card) || Special.Contains(card)

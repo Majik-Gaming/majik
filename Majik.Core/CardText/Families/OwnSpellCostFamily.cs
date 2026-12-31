@@ -124,7 +124,7 @@ public sealed partial class OwnSpellCostFamily : WholeLineFamily, IAbilitySource
         if (mana.Length == 0 || char.IsAsciiDigit(mana[1])
             && !int.TryParse(mana.AsSpan(1, mana.IndexOf('}', StringComparison.Ordinal) - 1), out _)) return null;
         var symbols = ManaCost.Parse(mana);
-        if (symbols.TotalValue == 0 || targets is null && symbols.ToBraceString() != mana) return null;
+        if (symbols.TotalValue == 0 || !CostTargetWords.PreservesPrice(symbols, mana, targets is not null)) return null;
         return new(ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always,
             match.Groups["direction"].Value == "less" ? CostOperation.Reduce : CostOperation.Increase, symbols.Generic)
         {

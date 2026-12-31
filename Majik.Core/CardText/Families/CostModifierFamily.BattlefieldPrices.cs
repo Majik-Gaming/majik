@@ -102,7 +102,7 @@ public sealed partial class CostModifierFamily
                 || (targets = CostTargetWords.Read(subject[(targetAt + aiming.Length)..], card)) is null) return null;
             subject = subject[..targetAt];
         }
-        if (targets is null && price.ToBraceString() != mana) return null;
+        if (!CostTargetWords.PreservesPrice(price, mana, targets is not null)) return null;
         var plural = BattlefieldSubject().Match(subject);
         var ordinal = BattlefieldOrdinal().Match(subject);
         if (!plural.Success && !ordinal.Success) return null;

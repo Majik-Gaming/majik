@@ -82,13 +82,24 @@ internal sealed class ChooseTargets : ICastStage
         CastProposal proposal, CastStageContext context, IReadOnlyList<TargetRequest?> requests)
     {
         if (requests.Count == 0 || proposal.Payment is null || proposal.Card is not Card card) return default;
-        var kind = TargetPricedCost.For(card, proposal.Caster, context.Game);
+        var kind = TargetPricedCost.For(card, proposal.Caster, context.Game, out var single);
         if (kind == TargetPricedCost.Kind.None) return default;
         var mana = new ManaAvailability(proposal.Payment.Context);
         var dry = new CastDryContext(context.Game, mana, Face: null);
+        var independent = TargetPricedCost.ForIndependentSlots(single, requests);
+        Dictionary<(int Slots, bool Matched), int?>? cached = independent is null ? null : [];
+        var departures = proposal.Caster.Game?.DepartureCount;
         return (CanComplete, mana, kind == TargetPricedCost.Kind.CountIncrease && requests.Count == 1);
 
         int? CanComplete(IReadOnlyList<IReadOnlyList<object>> slots)
+        {
+            if (cached is null || proposal.Caster.Game?.DepartureCount != departures) return Price(slots, null);
+            var key = (slots.Count, slots.SelectMany(slot => slot).Any(independent!.Value.Matches));
+            if (!cached.TryGetValue(key, out var price)) cached.Add(key, price = Price(slots, independent));
+            return price;
+        }
+
+        int? Price(IReadOnlyList<IReadOnlyList<object>> slots, TargetPricedCost.PriceTest? gate)
         {
             TotalCost Read() => DetermineTotalCost.TotalOf(proposal, context.Game, face: null);
             if (slots.Count == requests.Count)
@@ -97,7 +108,7 @@ internal sealed class ChooseTargets : ICastStage
                 return ActivateManaAbilities.CanPay(proposal, dry, exact) ? exact.Mana.CheapestTotal : null;
             }
             int? cheapest = null;
-            foreach (var total in TargetPricedCost.Trials(proposal, context.Game, requests, slots, Read))
+            foreach (var total in TargetPricedCost.Trials(proposal, context.Game, requests, slots, Read, gate))
             {
                 var price = total.Mana.CheapestTotal;
                 if ((cheapest is null || price < cheapest) && ActivateManaAbilities.CanPay(proposal, dry, total))

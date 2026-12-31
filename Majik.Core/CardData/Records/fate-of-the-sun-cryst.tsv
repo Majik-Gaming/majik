@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fate of the Sun-Cryst	hash	a2606488195ff103	
+Fate of the Sun-Cryst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Instant
+Fate of the Sun-Cryst	1	family:own-spell-cost(This spell costs {2} less to cast if it targets a tapped creature.)	This spell costs {2} less to cast if it targets a tapped creature.
+Fate of the Sun-Cryst	2	family:destroy-target(artifact or battle or creature or enchantment or planeswalker)	Destroy target nonland permanent.

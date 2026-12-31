@@ -31,7 +31,7 @@ public sealed record CostTargetPrice(TargetSpec? Predicate = null, int? Beyond =
         return 0;
     }
 
-    private bool Matches(object target, ICard source, Player you)
+    internal bool Matches(object target, ICard source, Player you)
     {
         if (SourceOnly) return ReferenceEquals(target, source);
         return Predicate?.Filter switch

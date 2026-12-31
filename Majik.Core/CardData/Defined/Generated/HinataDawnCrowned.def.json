@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "HinataDawnCrowned", "name": "Hinata, Dawn-Crowned",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}{W}", "types": ["Creature"], "subtypes": ["Kirin", "Spirit"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "targets": {"beyond": 0}
+      },
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Opponents", "condition": "Always",
+        "operation": "Increase", "generic": 1,
+        "targets": {"beyond": 0}
+      }
+    ]
+  }]}
+}

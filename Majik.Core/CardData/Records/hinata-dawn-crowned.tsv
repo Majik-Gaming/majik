@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hinata, Dawn-Crowned	hash	6ac4e4d705fae7e7	
+Hinata, Dawn-Crowned	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R}{W} Legendary Creature — Kirin Spirit 4/4
+Hinata, Dawn-Crowned	1	family:combat-keyword(flying;trample)	Flying, trample
+Hinata, Dawn-Crowned	2	family:battlefield-spell-price(Spells you cast cost {1} less to cast for each target.)	Spells you cast cost {1} less to cast for each target.
+Hinata, Dawn-Crowned	3	family:battlefield-spell-price(Spells your opponents cast cost {1} more to cast for each target.)	Spells your opponents cast cost {1} more to cast for each target.

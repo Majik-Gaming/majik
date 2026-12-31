@@ -14,19 +14,23 @@ internal static class TargetPricedCost
 {
     internal enum Kind { None, CountIncrease, Conditional }
 
-    internal static Kind For(ICard card, Player caster, GameContext game, SpellFace? face = null)
+    internal readonly record struct PriceTest(CostTargetPrice Rule, ICard Source, Player Controller)
+    {
+        internal bool Matches(object target) => Rule.Matches(target, Source, Controller);
+    }
+
+    internal static Kind For(ICard card, Player caster, GameContext game, out PriceTest? single, SpellFace? face = null)
     {
         using var readFace = card is Card concrete && face is not null ? concrete.ReadAsFace(face) : null;
         var kind = Kind.None;
+        PriceTest? condition = null;
         var own = card.Abilities;
         for (var i = 0; i < own.Count; i++)
         {
-            if (own[i] is CostReductionAbility { ReadsTargets: true }) return Kind.Conditional;
+            if (own[i] is CostReductionAbility { ReadsTargets: true }) Record(Kind.Conditional, null);
             if (own[i] is CostModifierAbility { Definition: { Lifetime: ModifierLifetime.ThisSpell, Targets: { } aims } rule })
-            {
-                if (aims.Beyond is null || rule.Operation == CostOperation.Reduce) return Kind.Conditional;
-                kind = Kind.CountIncrease;
-            }
+                Record(aims.Beyond is null || rule.Operation == CostOperation.Reduce ? Kind.Conditional : Kind.CountIncrease,
+                    aims.Beyond is null ? new(aims, card, caster) : null);
         }
         var players = game.AllPlayers;
         for (var seat = 0; seat < players.Count; seat++)
@@ -41,13 +45,27 @@ internal static class TargetPricedCost
                     if (abilities[j] is not CostModifierAbility { Definition: { Lifetime: ModifierLifetime.Battlefield, Targets: not null } rule }) continue;
                     IReadOnlySet<ValueObjects.ManaColor>? colors = null;
                     if (!rule.Applies(new(card, caster, source, game.ActivePlayer), ref colors)) continue;
-                    if (rule.Targets.Beyond is null || rule.Operation == CostOperation.Reduce) return Kind.Conditional;
-                    kind = Kind.CountIncrease;
+                    Record(rule.Targets.Beyond is null || rule.Operation == CostOperation.Reduce ? Kind.Conditional : Kind.CountIncrease,
+                        rule.Targets.Beyond is null ? new(rule.Targets, source, source.Controller ?? caster) : null);
                 }
             }
         }
+        single = condition;
         return kind;
+
+        void Record(Kind next, PriceTest? test)
+        {
+            condition = kind == Kind.None ? test : null;
+            if (next > kind) kind = next;
+        }
     }
+
+    internal static PriceTest? ForIndependentSlots(PriceTest? single, IReadOnlyList<TargetRequest?> requests) =>
+        single is not null && requests.Count != 0 && requests.All(request => request is
+        {
+            MinTargets: 1, MaxTargets: 1, ReadsAnnouncedX: false, MaximumQuantity: null,
+            DistinctFromRequest: null, ControlledByRequest: null,
+        }) ? single : null;
 
     internal static TotalCost Quote(Card card, IReadOnlyList<IReadOnlyList<object>> targets, Func<TotalCost> read)
     {
@@ -69,14 +87,14 @@ internal static class TargetPricedCost
         var (requests, _) = ModalTargetLayout.ChosenRequirements(proposal.Definition.Modes.Count,
             proposal.Definition.TargetRequests, proposal.Modes);
         if (requests.Count == 0 || proposal.Card is not Card card) return read();
-        var kind = For(card, proposal.Caster, context.Game, context.Face);
+        var kind = For(card, proposal.Caster, context.Game, out var single, context.Face);
         if (kind == Kind.None) return read();
 
         if (TargetSeatLayout.Bind(requests, context.Game, proposal.Caster) is { } seats)
             requests = seats.Expand(requests);
         TotalCost? best = null;
         var bestPayable = false;
-        foreach (var price in Trials(proposal, context.Game, requests, [], read))
+        foreach (var price in Trials(proposal, context.Game, requests, [], read, ForIndependentSlots(single, requests)))
         {
             if (kind == Kind.CountIncrease && requests.Count == 1) return price;
             var payable = ActivateManaAbilities.CanPay(proposal, context, price);
@@ -94,7 +112,8 @@ internal static class TargetPricedCost
     // selected set when extra targets improve the quote (e.g. a cost reduction
     // per target), without enumerating subsets.
     internal static IEnumerable<TotalCost> Trials(CastProposal proposal, GameContext game,
-        IReadOnlyList<TargetRequest?> requests, IReadOnlyList<IReadOnlyList<object>> fixedSlots, Func<TotalCost> read)
+        IReadOnlyList<TargetRequest?> requests, IReadOnlyList<IReadOnlyList<object>> fixedSlots, Func<TotalCost> read,
+        PriceTest? independent = null)
     {
         var card = (Card)proposal.Card;
         var chooser = new TargetChooser(proposal.Caster, card, SourceIsSpell: true, X: proposal.X);
@@ -120,13 +139,58 @@ internal static class TargetPricedCost
             minima[i] = req.MinTargets;
         }
 
+        if (independent is { } test)
+        {
+            // With one existential condition and independent single picks the
+            // total has two outcomes. One witness of each outcome is enough.
+            if (!Fill(fixedSlots.Count)) yield break;
+            var baseMatch = slots.SelectMany(slot => slot).Any(test.Matches);
+            yield return Quote(card, slots, read);
+            if (fixedSlots.SelectMany(slot => slot).Any(test.Matches)) yield break;
+            for (var i = fixedSlots.Count; i < pools.Length; i++)
+            {
+                if (pools[i].FirstOrDefault(test.Matches) is not { } matched) continue;
+                if (!baseMatch)
+                {
+                    slots[i] = [matched];
+                    yield return Quote(card, slots, read);
+                }
+                break;
+            }
+            if (baseMatch)
+            {
+                for (var i = fixedSlots.Count; i < pools.Length; i++)
+                {
+                    if (pools[i].FirstOrDefault(item => !test.Matches(item)) is not { } unmatched) yield break;
+                    slots[i] = [unmatched];
+                }
+                yield return Quote(card, slots, read);
+            }
+            yield break;
+        }
+
         if (Fill(fixedSlots.Count)) yield return Quote(card, slots, read);
         for (var i = fixedSlots.Count; i < requests.Count; i++)
         {
             if (requests[i] is not { MaxTargets: > 0 } req || pools[i].Count == 0) continue;
             if (!Fill(fixedSlots.Count, stop: i)) continue;
-            var earlier = req.DistinctFromRequest is { } prior ? slots[prior] : [];
-            var permitted = pools[i].Where(item => !earlier.Contains(item)).ToArray();
+            if (req.ControlledByRequest == i - 1 && i - 1 >= fixedSlots.Count && minima[i - 1] == 1 && minima[i] == 1
+                && requests[i - 1] is { ControlledByRequest: null, DistinctFromRequest: null }
+                && req.DistinctFromRequest is null)
+            {
+                // A cheap creature in the later slot can require changing the
+                // earlier controller choice. Index the earlier slot once.
+                var earlier = pools[i - 1].ToLookup(TargetCollection.ControllerNamedBy);
+                foreach (var candidate in pools[i])
+                {
+                    if (earlier[TargetCollection.ControllerNamedBy(candidate)].FirstOrDefault() is not { } owner) continue;
+                    slots[i - 1] = [owner];
+                    slots[i] = [candidate];
+                    if (Fill(i + 1)) yield return Quote(card, slots, read);
+                }
+                if (!Fill(fixedSlots.Count, stop: i)) continue;
+            }
+            var permitted = Permitted(i).ToArray();
             var count = Math.Max(1, minima[i]);
             if (permitted.Length < count) continue;
 
@@ -155,16 +219,21 @@ internal static class TargetPricedCost
             {
                 slots[j] = [];
                 if (minima[j] == 0) continue;
-                var req = requests[j]!;
-                IEnumerable<object> available = pools[j];
-                if (req.DistinctFromRequest is { } other) available = available.Where(o => !slots[other].Contains(o));
-                if (req.ControlledByRequest is { } controller)
-                    available = available.Where(o => slots[controller].Select(TargetCollection.ControllerNamedBy)
-                        .Any(p => ReferenceEquals(p, TargetCollection.ControllerNamedBy(o))));
-                slots[j] = available.Take(minima[j]).ToArray();
+                slots[j] = Permitted(j).Take(minima[j]).ToArray();
                 if (slots[j].Count < minima[j]) return false;
             }
             return true;
+        }
+
+        IEnumerable<object> Permitted(int index)
+        {
+            var req = requests[index]!;
+            IEnumerable<object> available = pools[index];
+            if (req.DistinctFromRequest is { } other) available = available.Where(o => !slots[other].Contains(o));
+            if (req.ControlledByRequest is { } controller)
+                available = available.Where(o => slots[controller].Select(TargetCollection.ControllerNamedBy)
+                    .Any(p => ReferenceEquals(p, TargetCollection.ControllerNamedBy(o))));
+            return available;
         }
     }
 }

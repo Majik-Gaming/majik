@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ephara's Dispersal	hash	f068819c2305ef31	
+Ephara's Dispersal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Ephara's Dispersal	1	family:own-spell-cost(This spell costs {2} less to cast if it targets an attacking creature.)	This spell costs {2} less to cast if it targets an attacking creature.
+Ephara's Dispersal	2	family:ordered-steps-spell(return target creature to its owner's hand. Surveil 2)	Return target creature to its owner's hand. Surveil 2.
