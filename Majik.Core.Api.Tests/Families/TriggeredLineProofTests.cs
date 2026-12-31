@@ -32,11 +32,6 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     private const string KickedSweep = "kicked-sweep";
     private const string Incubator = "incubator";
 
-    private static bool IsIncubatorFixture(string text) =>
-        text.Contains("incubate X", StringComparison.Ordinal)
-        || text.Contains("another Phyrexian you control enters, incubate", StringComparison.Ordinal)
-        || text.EndsWith("you gain 5 life and incubate 5.", StringComparison.Ordinal);
-
     /// <summary>The line of a reading with the source as "~", which is how the games read it.</summary>
     internal static string Line(LineReading node) =>
         node.Parameters[(node.Parameters.IndexOf(';') + 1)..].Replace('^', ',');
@@ -85,7 +80,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        if (IsIncubatorFixture(Line(node)))
+        if (RoleAndIncubateInstructionInAGameTests.IsIncubationFixture(Line(node)))
         {
             scene.Facts[Incubator] = Line(node);
             return;

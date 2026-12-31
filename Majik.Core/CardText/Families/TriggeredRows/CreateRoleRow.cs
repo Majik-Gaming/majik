@@ -25,7 +25,8 @@ internal sealed class CreateRoleRow : TriggerInstructionRow
 
     internal override bool MatchesJoined(EffectDef effect) => Matches(effect);
     internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
-        InstructionRows.Read(phrase, grammar, host, TriggerOffer.Source);
+        InstructionRows.Starts(phrase.Text, Lead) && phrase.Text.Contains(Joint, StringComparison.Ordinal)
+            ? InstructionRows.Read(phrase, grammar, host, TriggerOffer.Source) : null;
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.CreateRole;
 

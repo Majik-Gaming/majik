@@ -42,7 +42,13 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
         Assert.Equal(3, incubator.Counters.Count(CounterType.PlusOnePlusOne));
     }
 
-    internal static async Task IncubationFixture(TestGame game, string printed, TriggeredAbilityDef? trigger)
+    internal static bool IsIncubationFixture(string text) =>
+        text.Contains("incubate X", StringComparison.Ordinal)
+        || text.Contains("another Phyrexian you control enters, incubate", StringComparison.Ordinal)
+        || text.EndsWith("you gain 5 life and incubate 5.", StringComparison.Ordinal);
+
+    internal static async Task IncubationFixture(TestGame game, string printed, TriggeredAbilityDef? trigger,
+        bool doubled = false, bool sourceLeaves = false, bool deathReplaced = false)
     {
         var body = CardDefinition.Creature("Incubation fixture", "{2}", 2, 2);
         if (trigger is not null) body.WithAbility(trigger);
@@ -50,12 +56,16 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
         game.SetTurn(game.Alice);
         var life = game.Alice.LifeTotal;
         var count = 1;
+        var copies = doubled ? 2 : 1;
         int amount;
         if (printed.Contains(" dies,", StringComparison.Ordinal))
         {
+            if (deathReplaced) await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
             CountersService.Add(source, CounterType.PlusOnePlusOne);
             game.Leave(source, ZoneType.Graveyard);
-            amount = 3;
+            Assert.Equal(deathReplaced ? ZoneType.Exile : ZoneType.Graveyard, source.Zone);
+            count = deathReplaced ? 0 : 1;
+            amount = 2 + copies;
         }
         else if (printed.Contains("cast a noncreature spell", StringComparison.Ordinal))
         {
@@ -66,7 +76,11 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
         else if (printed.Contains("another Phyrexian", StringComparison.Ordinal))
         {
             game.Enter(game.Alice, "Grizzly Bears");
+            await game.ResolveAsync();
+            Assert.Equal(copies, Tokens(game, "Incubator Token").Length);
             game.Enter(game.Bob, "Ichor Drinker");
+            await game.ResolveAsync();
+            Assert.Equal(copies, Tokens(game, "Incubator Token").Length);
             game.Enter(game.Alice, "Ichor Drinker");
             count = 2;
             amount = 2;
@@ -75,10 +89,11 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
         {
             amount = 5;
         }
+        if (sourceLeaves && source.IsPresentOnBattlefield) game.Leave(source, ZoneType.Exile);
         await game.ResolveAsync();
         var incubators = Tokens(game, "Incubator Token");
-        Assert.Equal(count, incubators.Length);
-        Assert.All(incubators, token => Assert.Equal(amount, token.Counters.Count(CounterType.PlusOnePlusOne)));
+        Assert.Equal(count * copies, incubators.Length);
+        Assert.All(incubators, token => Assert.Equal(amount * copies, token.Counters.Count(CounterType.PlusOnePlusOne)));
         if (amount == 5) Assert.Equal(life + 5, game.Alice.LifeTotal);
     }
 
