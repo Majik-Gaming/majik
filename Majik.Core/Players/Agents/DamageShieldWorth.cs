@@ -7,6 +7,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Mana;
+using Majik.Core.Payments;
 using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Rules;
 using Majik.Core.Stack;
@@ -22,45 +23,40 @@ internal static class DamageShieldWorth
         Loss(first) >= Loss(later) ? maximum : minimum;
 
     internal static int For(GameContext game, EffectDef.PreventDamage shield, object recipient) =>
-        For(game, shield, recipient, 1);
+        For(game, shield, recipient, activation: null);
 
     internal static int ForActivation(GameContext game, EffectDef.PreventDamage shield, object recipient,
-        ActivatedAbility activation) => For(game, shield, recipient, AffordableUses(game, activation));
+        ActivatedAbility activation) => For(game, shield, recipient, activation);
 
-    // Each resolution adds another pool (CR 615.7). For a repeatable mana-only ability, look at
-    // the pools already payable with floating mana before ruling out saving the recipient.
-    private static int AffordableUses(GameContext game, ActivatedAbility activation)
+    // Each resolution adds another pool (CR 615.7). Forecast repeated payments from floating
+    // mana alone, using the same default payment as a single activation.
+    private static bool CanAffordRepeats(GameContext game, ActivatedAbility activation, int uses)
     {
-        if (activation.OnceEachTurn || activation.Costs is not [ManaCostCost mana] || mana.ReadsTargets)
-            return 1;
+        const int mostForecastUses = 8;
+        if (uses > mostForecastUses || activation.OnceEachTurn
+            || activation.Costs is not [ManaCostCost mana] || mana.ReadsTargets)
+            return false;
+
         var spend = ManaSpendContext.ForAbilityCost(activation.Source as ICard);
         var cost = mana.CostFor(game.Self, spend);
-        if (cost.HasX || cost.HybridPips.Count > 0 || cost.PhyrexianPips.Count > 0 || cost.Snow > 0
-            || cost.HasSpendColors || cost.TotalValue == 0)
-            return 1;
-        var available = game.Self.ManaPool.CountsFor(spend);
-        var uses = available.Total / cost.TotalValue;
-        Limit(available.White, cost.White);
-        Limit(available.Blue, cost.Blue);
-        Limit(available.Black, cost.Black);
-        Limit(available.Red, cost.Red);
-        Limit(available.Green, cost.Green);
-        Limit(available.Colorless, cost.Colorless);
-        return Math.Max(1, uses);
+        if (cost.HasX || cost.IsZero) return false;
 
-        void Limit(int have, int need)
+        var payment = TotalCost.OfMana(cost.PayPhyrexian([]).ForPaymentBy(game.Self), spend);
+        var pool = game.Self.ManaPool;
+        for (var use = 0; use < uses; use++)
         {
-            if (need > 0) uses = Math.Min(uses, have / need);
+            if (Payment.PoolAfterPayment(pool, payment) is not { } after) return false;
+            pool = after;
         }
+        return true;
     }
 
-    private static int For(GameContext game, EffectDef.PreventDamage shield, object recipient, int uses)
+    private static int For(GameContext game, EffectDef.PreventDamage shield, object recipient, ActivatedAbility? activation)
     {
         if (recipient is Player player && player != game.Self
             || recipient is Permanent permanent && permanent.Controller != game.Self) return 0;
         var pool = AmountForecast.For(shield.Amount, game.Self, null, null) ?? 0;
         if (pool <= 0) return 0;
-        var affordablePool = (long)pool * uses;
 
         var preview = game.Self.Replacements?.PreviewDamageSequence(greatest: false);
         var life = 0;
@@ -92,7 +88,7 @@ internal static class DamageShieldWorth
             var poisonNeeded = poison > 0 ? poison + you.PoisonCounters - Player.LethalPoisonCounters + 1 : 0;
             var lifeNeeded = life > 0 ? life - you.LifeTotal + 1 : 0;
             var needed = Math.Max(0, poisonNeeded) + Math.Max(0, lifeNeeded);
-            return needed > affordablePool ? 0 : needed > 0 ? SacrificeGain.Win : Math.Min(pool, life + poison);
+            return !CanPrevent(needed) ? 0 : needed > 0 ? SacrificeGain.Win : Math.Min(pool, life + poison);
         }
         if (recipient is not Permanent target) return 0;
 
@@ -101,8 +97,11 @@ internal static class DamageShieldWorth
         if (!target.IsEffectivelyCreature()) return Math.Min(pool, life + poison);
         var damage = life + poison;
         var remaining = target.GetEffectiveToughness() - target.MarkedDamage;
-        if (deathtouchDamage == 0 && damage < remaining) return 0;
-        return deathtouchDamage <= affordablePool && damage - affordablePool < remaining ? SacrificeTradePolicy.Value(target) + 1 : 0;
+        var neededToSave = Math.Max(deathtouchDamage, damage - remaining + 1);
+        return neededToSave > 0 && CanPrevent(neededToSave) ? SacrificeTradePolicy.Value(target) + 1 : 0;
+
+        bool CanPrevent(int needed) => needed <= pool
+            || activation is not null && CanAffordRepeats(game, activation, 1 + (needed - 1) / pool);
 
         void Add(Card source, int amount, bool combat)
         {

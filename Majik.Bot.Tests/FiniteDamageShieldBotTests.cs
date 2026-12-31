@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
@@ -84,6 +85,52 @@ public sealed class FiniteDamageShieldBotTests
         Assert.Equal(1, game.Alice.LifeTotal);
         Assert.Equal(ZoneType.Battlefield, shield.Zone);
         Assert.Equal(protectsSelf ? 1 : 0, shield.MarkedDamage);
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 1)]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    public async Task TwoHybridPaymentsCanSaveTheBotWhenItHasOnlyTwoMatchingMana(bool client, int life)
+    {
+        var seat = new TestSeat(Deck: ["Plains", "Mountain"]);
+        using var game = new TestGame(seat with { Life = life }, seat, seed: 1);
+        var bot = client
+            ? (IPlayerAgent)new BotPlayerAgent(game.Alice, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false))
+            : new HeuristicBotAgent();
+        var effect = new EffectDef.PreventDamage(null, QuantityDef.Of(1), DamagedPlayers.You);
+        var ability = new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{W/U}")), default, effect, TimingDef.AnyTime);
+        var definition = CardDefinition.Artifact("Hybrid shield", "").WithAbility(ability).Build();
+        game.Place(game.Alice, (Card)DefinitionBuild.Build(definition, game.Alice));
+        game.SetTurn(game.Bob, turn: 8);
+        game.AddMana(game.Alice, "WUCCCCCC");
+        var bolt = game.Place(game.Bob, "Lightning Bolt", ZoneType.Hand);
+        game.AddMana(game.Bob, "R");
+        Assert.True(await game.CastAsync(game.Bob, bolt, game.Alice));
+
+        var response = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+        if (life == 1)
+        {
+            Assert.Equal(PriorityAction.Pass, response);
+            Assert.Equal(8, game.Alice.ManaPool.Total);
+            return;
+        }
+
+        game.SetAgent(game.Alice, bot);
+        for (var use = 0; use < 2; use++)
+        {
+            Assert.IsType<PriorityAction.ActivateAbility>(response);
+            Assert.True(await game.ActAsync(game.Alice, response));
+            using var scope = game.Game.EnterScope();
+            await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(game.Alice));
+            game.CheckStateBasedActions();
+            response = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+        }
+        Assert.Equal(PriorityAction.Pass, response);
+        Assert.Equal(4, game.Alice.ManaPool.Total);
+        await game.ResolveAsync();
+        Assert.Equal(1, game.Alice.LifeTotal);
     }
 
     [Theory]
