@@ -8,7 +8,8 @@
       Markdown table. It also reads the last 20 completed pull request runs, which
       take longer: a leg over 70% on 3 or more branches is over too, whether it
       passed or was cut at its limit. Both samples exclude runs older than three
-      days. The report exits 1 when a leg is over 70%.
+      days. The report exits 1 when a leg is over 70%, and ends with "not measured" when
+      no leg is over and a sample has no run left.
       --dry-run prints the same report and exits 0 even when a leg is over budget.
   ci-slow-legs.py --self-test
       the limits read from ci.yml, the table and report outcomes on canned data.
@@ -340,12 +341,17 @@ def report(repo, runs_wanted, dry_run, now=None):
                                 (len(pulls), PR_RUNS, "completed pull request")):
         if count < wanted:
             print(f"Found {count} of {wanted} requested {kind} runs in the last three days.")
-    if not runs and not pulls:
-        print("Legs over 70% of their limit: not measured.")
-        return 0
     markdown, over = table(slowest(runs, limits), repo, len(runs))
     slow = slow_on_branches(pulls, limits)
     over = sorted(set(over) | set(slow))
+    if not over and not (runs and pulls):
+        # A sample with no run cannot say "none". The watcher reads a recovery only from a log with both
+        # tables (tools/pr-shepherd-scheduled.py, slow_jobs), so the branch table is left out.
+        if runs:
+            print(markdown)
+            print()
+        print("Legs over 70% of their limit: not measured.")
+        return 0
     print(markdown)
     print()
     print(branch_table(slow, repo, len(pulls)))
@@ -540,8 +546,11 @@ def self_test():
             errors.append("the report did not say how many pull request runs were too few")
         if duration is None and "Found 0 of 1 requested green merge queue runs" not in output:
             errors.append("the report did not say the merge queue sample was empty")
-        if output.endswith("not measured.") != (duration is None and branches == 0):
-            errors.append("the report must say 'not measured' exactly when both samples are empty")
+        unmeasured = duration != limit and branches < PR_BRANCHES and (duration is None or branches == 0)
+        if output.endswith("not measured.") != unmeasured:
+            errors.append("the report must say 'not measured' exactly when a sample is empty and no leg is over")
+        if ("Legs over 70% on " in output) == unmeasured:
+            errors.append("a report that is not measured must leave the watcher no recovery to read")
     print("\n".join(errors) if errors else "ci-slow-legs: limits, table and read-only reports ok")
     return 1 if errors else 0
 

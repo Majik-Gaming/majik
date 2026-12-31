@@ -121,12 +121,12 @@ function Invoke-CaseProcess {
                 $lines.Dispose()
                 return
             }
-            if (-not $process.HasExited) {
-                try { $process.Kill($true) } catch [InvalidOperationException] {
-                    if (-not $process.HasExited) { throw }
-                }
-                if (-not $process.WaitForExit(10000)) { throw "${Case}: could not stop process $($process.Id)" }
+            # Also when it has exited: a child that still holds one of its streams
+            # is left running, and the walk of the tree finds it by its parent's id.
+            try { $process.Kill($true) } catch [InvalidOperationException] {
+                if (-not $process.HasExited) { throw }
             }
+            if (-not $process.WaitForExit(10000)) { throw "${Case}: could not stop process $($process.Id)" }
         } finally {
             $process.Dispose()
         }
@@ -247,24 +247,29 @@ if (-not $CompilerOnly -and $Part -ne '2') {   # part 1: CI leg windows-slots-1
     Write-Host 'A stalled case is stopped and retried once'
     $stallScript = Join-Path $work 'stall.ps1'
     Set-Content $stallScript @'
-param([string] $Record, [int] $Stalls)
+param([string] $Record, [int] $Stalls, [int] $Leave)
 $attempt = @(Get-Content -LiteralPath $Record -ErrorAction SilentlyContinue).Count + 1
 if ($attempt -le $Stalls) {
-    $child = Start-Process (Get-Process -Id $PID).Path -PassThru -WindowStyle Hidden -ArgumentList `
+    # With -Leave this process exits and its child keeps the output open.
+    $how = if ($Leave) { @{ NoNewWindow = $true } } else { @{ WindowStyle = 'Hidden' } }
+    $child = Start-Process (Get-Process -Id $PID).Path -PassThru @how -ArgumentList `
         '-NoProfile -Command Start-Sleep -Seconds 90'
     Add-Content -LiteralPath $Record "$PID,$($child.Id)"
-    Start-Sleep -Seconds 90
+    if (-not $Leave) { Start-Sleep -Seconds 90 }
 } else {
     Add-Content -LiteralPath $Record "$PID,0"
 }
 '@
-    foreach ($stalls in 1..2) {
+    foreach ($standIn in @(@{ Stalls = 1; Leave = 0 }, @{ Stalls = 2; Leave = 0 }, @{ Stalls = 2; Leave = 1 })) {
+        $stalls = $standIn.Stalls
+        $leave = $standIn.Leave
         $caseName = "stand-in that stalls $stalls time(s)"
-        $record = Join-Path $work "stall-$stalls.txt"
+        if ($leave) { $caseName = 'stand-in that exits and leaves a child on its output' }
+        $record = Join-Path $work "stall-$stalls-$leave.txt"
         $retryInformation = $null
         $failure = $null
         try {
-            Invoke-CaseProcess $caseName $shell @('-NoProfile', '-File', $stallScript, $record, $stalls) `
+            Invoke-CaseProcess $caseName $shell @('-NoProfile', '-File', $stallScript, $record, $stalls, $leave) `
                 -Seconds 5 -InformationVariable retryInformation | Out-Null
         } catch {
             $failure = "$_"

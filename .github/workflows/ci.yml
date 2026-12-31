@@ -888,10 +888,9 @@ jobs:
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard deck-whole-cards,whole-card-games
-          # Mutation lane 1 and kicked spell proofs accounted for 28–32% of
-          # summed audit test time in green queue runs 53036450415, 53037879385
-          # and 53039187016 (2026-12-31 ET). The remaining audit leg is
-          # estimated at 6m24s–9m32s including build, down from 8m03s–12m37s.
+          # Without mutation lane 1 and the kicked spell proofs this leg took
+          # 7m05s in run 53046149955; with them it took 8m03s–12m43s in five
+          # green queue runs (2026-12-31 ET).
           - leg: guards-api-families-audit
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
@@ -903,16 +902,18 @@ jobs:
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard families-products
-          # Watched death and targeted damage took 61–62% of summed trigger
-          # proof time in those three runs (2026-12-31 ET). Including the
-          # build, this leg is estimated at 6m54s–9m35s.
+          # Classes run side by side, so a leg lasts at least as long as its
+          # longest one. Watched death alone was 96–97% of the old leg's test
+          # time in five green queue runs (7m26s–11m28s, 2026-12-31 ET). This
+          # leg took 10m36s in run 53046149955: only dividing that class
+          # would shorten it much.
           - leg: guards-api-families-trigger-lines
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard families-trigger-lines
-          # Instruction rows and triggered lines took the other 38–39%.
-          # With the two audit classes and the build, the three runs on
-          # 2026-12-31 ET estimate 7m03s–9m12s for this leg.
+          # Instruction rows and triggered lines from the leg above, and
+          # mutation lane 1 and the kicked spell proofs from audit. With the
+          # build it took 6m28s in run 53046149955 (2026-12-31 ET).
           - leg: guards-api-families-instruction-proofs
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
