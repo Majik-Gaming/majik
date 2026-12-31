@@ -3,9 +3,9 @@
   "definition": {"faces": [{
     "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
     "spell": {
-      "effect": {"$type": "ReorderLibraryTop", "count": 1, "leaveOrder": true,
+      "effect": {"$type": "ReorderLibraryTop", "count": 1,
         "owner": {"$type": "Target", "slot": 0},
-        "placement": "MayToGraveyard"
+        "pick": {"to": "Graveyard", "may": true}
       },
       "targets": [{"description": "target player"}]
     }

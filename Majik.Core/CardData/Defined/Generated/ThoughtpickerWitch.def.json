@@ -12,9 +12,9 @@
           "count": 1, "noun": "a creature"
         }
       ],
-      "effect": {"$type": "ReorderLibraryTop", "count": 2, "leaveOrder": true,
+      "effect": {"$type": "ReorderLibraryTop", "count": 2,
         "owner": {"$type": "Target", "slot": 0},
-        "placement": "Exile"
+        "pick": {"to": "Exile"}
       },
       "targets": [{"description": "target opponent"}]
     }]

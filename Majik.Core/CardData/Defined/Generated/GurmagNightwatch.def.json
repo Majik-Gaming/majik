@@ -7,8 +7,8 @@
     },
     "abilities": [{"$type": "TriggeredAbilityDef",
       "when": {"$type": "EntersSelf", "printedReference": "this creature"},
-      "effect": {"$type": "ReorderLibraryTop", "count": 3, "leaveOrder": true,
-        "placement": "KeepOneThenGraveyard"
+      "effect": {"$type": "ReorderLibraryTop", "count": 3,
+        "pick": {"to": "Top", "rest": "ToGraveyard", "may": true}
       }
     }]
   }]}

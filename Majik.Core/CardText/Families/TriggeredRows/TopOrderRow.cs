@@ -1,7 +1,8 @@
 using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
-using static Majik.Core.Definitions.EffectDef.TopCardPlacement;
+using static Majik.Core.Definitions.EffectDef.LookDestination;
+using static Majik.Core.Definitions.EffectDef.LookRemainder;
 
 namespace Majik.Core.CardText.Families;
 
@@ -42,7 +43,6 @@ internal static class TopOrderPhrase
     private const string ShuffleOwn = ". You may shuffle";
     private const string ShuffleTarget = ". You may have that player shuffle";
     private const string Where = ", where X is ";
-    private const string KeepExile = " of your library. You may put one of those cards back on top of your library. Exile the rest";
     private const string ThenShuffleTarget = ". You may then have that player shuffle that library";
 
     internal static EffectDef.ReorderLibraryTop? Read(string words, IGrammar grammar)
@@ -81,19 +81,17 @@ internal static class TopOrderPhrase
 
         var leaves = !tail.StartsWith(Order, StringComparison.Ordinal);
         if (!leaves) tail = tail[Order.Length..];
-        var placement = leaves ? PlacementOf(tail) : Leave;
-        if (placement != Leave) tail = default;
+        var pick = leaves ? PickOf(tail) : null;
+        if (pick is not null) tail = default;
         var shuffle = !tail.IsEmpty;
-        var then = tail is ThenShuffleTarget;
         if (shuffle && (target is not null
-                ? leaves ? !then : tail is not ShuffleTarget
+                ? leaves ? tail is not ThenShuffleTarget : tail is not ShuffleTarget
                 : owner is not "your" || leaves || tail is not ShuffleOwn)) return null;
 
         Drawers? who = owner is "each player's" ? new Drawers.Each(DamagedPlayers.Each)
             : target is null ? null : new Drawers.Target(grammar.Targets.Count);
         var effect = new EffectDef.ReorderLibraryTop(count.Value, shuffle)
-            { Owner = who, LeaveOrder = leaves, ThenShuffle = then, Placement = placement, Amount = amount };
-        if (placement == ToGraveyardThenOrder && target != TargetSpec.Opponent()) return null;
+            { Owner = who, LeaveOrder = leaves && pick is null, Pick = pick, Amount = amount };
         if (!Valid(effect)) return null;
         if (target is not null) grammar.DeclareTarget(target);
         return effect;
@@ -103,15 +101,15 @@ internal static class TopOrderPhrase
         (look.Amount is not null ? look.Count == 0 && look.Owner is null
             && (look.Amount == QuantityDef.AnnouncedX || CountQuantityFamily.IsCounted(look.Amount))
             : CountWords(look.Count) is not null)
-        && (look.LeaveOrder || look.Count >= 2 || look.Amount is not null)
-        && (look.Placement == Leave || look.LeaveOrder && !look.MayShuffle && ValidPlacement(look))
-        && (look.Owner switch
+        && (look.Pick is null ? look.LeaveOrder || look.Count >= 2 || look.Amount is not null
+            : !look.LeaveOrder && !look.MayShuffle && PickWords(look) is not null)
+        && look.Owner switch
         {
-            null => !look.ThenShuffle && (!look.MayShuffle || !look.LeaveOrder),
-            Drawers.Target => look.ThenShuffle == (look.LeaveOrder && look.MayShuffle),
-            Drawers.Each { Group: DamagedPlayers.Each } => look.LeaveOrder && !look.MayShuffle && !look.ThenShuffle,
+            null => !look.MayShuffle || !look.LeaveOrder,
+            Drawers.Target => true,
+            Drawers.Each { Group: DamagedPlayers.Each } => look.LeaveOrder && !look.MayShuffle,
             _ => false,
-        });
+        };
 
     internal static string? Print(EffectDef.ReorderLibraryTop look, IRenderer renderer)
     {
@@ -125,53 +123,46 @@ internal static class TopOrderPhrase
             _ => null,
         };
         var amount = look.Amount is null || look.Amount == QuantityDef.AnnouncedX ? "" : Where + CountQuantityFamily.CountedWords(look.Amount);
-        return owner is null || look.Placement == ToGraveyardThenOrder && owner != "target opponent's" ? null
+        return owner is null ? null
             : Start + (look.Amount is null ? CountWords(look.Count) : "X cards") + " of " + owner + Library + amount
-                + (look.LeaveOrder ? PlacementWords(look.Placement) : Order)
-                + (look.MayShuffle ? look.Owner is null ? ShuffleOwn : look.ThenShuffle ? ThenShuffleTarget : ShuffleTarget : "");
+                + (look.Pick is not null ? PickWords(look) : look.LeaveOrder ? "" : Order)
+                + (!look.MayShuffle ? "" : look.Owner is null ? ShuffleOwn : look.LeaveOrder ? ThenShuffleTarget : ShuffleTarget);
     }
 
-    private static bool ValidPlacement(EffectDef.ReorderLibraryTop look) => look.Placement switch
-    {
-        MayToGraveyard or MayToOwnersGraveyard or MayToBottom => look.Owner is Drawers.Target && look.Count == 1,
-        ToGraveyard or Exile or ToGraveyardThenOrder => look.Owner is Drawers.Target && look.Count >= 2,
-        KeepOneThenGraveyard or KeepOneThenRandomBottom or ToHandThenOrder => look.Owner is null,
-        _ => false,
-    };
+    // The sentence says whose library it was ("your", else the target's) and whether one card was looked at.
+    private static bool Fits(string words, EffectDef.ReorderLibraryTop look) =>
+        look.Owner is null == words.Contains(" your ", StringComparison.Ordinal)
+        && look.Count == 1 == words.Contains("that card", StringComparison.Ordinal)
+        && look.Owner is null or Drawers.Target;
 
-    private static EffectDef.TopCardPlacement PlacementOf(ReadOnlySpan<char> tail)
+    private static string? PickWords(EffectDef.ReorderLibraryTop look)
     {
-        foreach (var placement in Enum.GetValues<EffectDef.TopCardPlacement>())
-            if (placement != Leave && tail.SequenceEqual(PlacementWords(placement))) return placement;
-        return Leave;
+        foreach (var (pick, words) in Picks)
+            if (pick == look.Pick) return Fits(words, look) ? words : null;
+        return null;
     }
 
-    private static string PlacementWords(EffectDef.TopCardPlacement placement) => placement switch
+    private static EffectDef.TopPick? PickOf(ReadOnlySpan<char> tail)
     {
-        MayToGraveyard => ". You may put that card into their graveyard",
-        MayToOwnersGraveyard => ". You may put that card into that player's graveyard",
-        ToGraveyard => ". Put one of them into their graveyard",
-        Exile => ", then exile one of them",
-        KeepOneThenGraveyard => ". You may put one of those cards back on top of your library. Put the rest into your graveyard",
-        ToGraveyardThenOrder => ". Put one of those cards into that player's graveyard and the rest on top of their library in any order",
-        ToHandThenOrder => ". Put one of them into your hand and the rest on top of your library in any order",
-        MayToBottom => ". If you do, you may put that card on the bottom of that player's library",
-        KeepOneThenRandomBottom => ". You may put one of those cards on top of your library. Put the rest on the bottom of your library in a random order",
-        _ => "",
-    };
+        foreach (var (pick, words) in Picks)
+            if (tail.SequenceEqual(words)) return pick;
+        return null;
+    }
 
-    internal static EffectDef.LookAndDistribute? ReadKeepExile(string words) =>
-        words.StartsWith(Start, StringComparison.Ordinal) && words.EndsWith(KeepExile, StringComparison.Ordinal)
-            && words.Length > Start.Length + KeepExile.Length
-            && ReadCount(words.AsSpan(Start.Length, words.Length - Start.Length - KeepExile.Length)) is > 1 and var count
-            ? KeepExileEffect(count) : null;
-
-    internal static string? PrintKeepExile(EffectDef.LookAndDistribute look) =>
-        look.Count > 1 && CountWords(look.Count) is { } count && look == KeepExileEffect(look.Count)
-            ? Start + count + KeepExile : null;
-
-    private static EffectDef.LookAndDistribute KeepExileEffect(int count) =>
-        new(count, Seq.Of(EffectDef.LookDestination.Top)) { Remainder = EffectDef.LookRemainder.Exile, MayDecline = true };
+    // One row for each printed sentence.
+    private static readonly (EffectDef.TopPick Pick, string Words)[] Picks =
+    [
+        (new(Graveyard, May: true), ". You may put that card into their graveyard"),
+        (new(Graveyard, May: true) { SaysThatPlayers = true }, ". You may put that card into that player's graveyard"),
+        (new(Graveyard), ". Put one of them into their graveyard"),
+        (new(Graveyard, ChosenTop), ". Put one of those cards into that player's graveyard and the rest on top of their library in any order"),
+        (new(EffectDef.LookDestination.Exile), ", then exile one of them"),
+        (new(Hand, ChosenTop), ". Put one of them into your hand and the rest on top of your library in any order"),
+        (new(Bottom, May: true), ". If you do, you may put that card on the bottom of that player's library"),
+        (new(Top, ToGraveyard, May: true), ". You may put one of those cards back on top of your library. Put the rest into your graveyard"),
+        (new(Top, RandomBottom, May: true), ". You may put one of those cards on top of your library. Put the rest on the bottom of your library in a random order"),
+        (new(Top, EffectDef.LookRemainder.Exile, May: true), ". You may put one of those cards back on top of your library. Exile the rest"),
+    ];
 
     private static int? ReadCount(ReadOnlySpan<char> words) =>
         words is "card" ? 1 : CardCount.Read(words, extended: true);

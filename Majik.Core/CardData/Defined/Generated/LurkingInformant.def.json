@@ -7,9 +7,9 @@
     },
     "abilities": [{"$type": "ActivatedAbilityDef",
       "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
-      "effect": {"$type": "ReorderLibraryTop", "count": 1, "leaveOrder": true,
+      "effect": {"$type": "ReorderLibraryTop", "count": 1,
         "owner": {"$type": "Target", "slot": 0},
-        "placement": "MayToOwnersGraveyard"
+        "pick": {"to": "Graveyard", "may": true, "saysThatPlayers": true}
       },
       "targets": [{"description": "target player"}]
     }]

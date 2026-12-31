@@ -36,7 +36,8 @@ public sealed class ReorderOnlyEffectsGuardTests
 
         names.Where(name => NamedCardFactory.DeclaredDefinitionOf(name) is null).Should().Equal(Legacy);
         foreach (var name in names.Except(Legacy))
-            Reorders(NamedCardFactory.RequireDefinition(name)).Should().ContainSingle(name);
+            Reorders(NamedCardFactory.RequireDefinition(name)).Should().HaveCount(
+                Reorder.Matches(EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!).Count, name);
     }
 
     private static IEnumerable<EffectDef.ReorderLibraryTop> Reorders(CardDefinition definition)
@@ -44,7 +45,7 @@ public sealed class ReorderOnlyEffectsGuardTests
         return definition.Faces.SelectMany(face => face.Abilities.OfType<TriggeredAbilityDef>().Select(frame => frame.Effect)
             .Concat(face.Abilities.OfType<ActivatedAbilityDef>().Select(frame => frame.Effect))
             .Concat(face.Spell is { } spell ? [spell.Effect] : [])).SelectMany(Steps)
-            .OfType<EffectDef.ReorderLibraryTop>().Where(look => !look.LeaveOrder);
+            .OfType<EffectDef.ReorderLibraryTop>().Where(look => look is { LeaveOrder: false, Pick: null });
 
         static IEnumerable<EffectDef> Steps(EffectDef effect) => effect switch
         {

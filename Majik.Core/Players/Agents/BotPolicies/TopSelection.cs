@@ -28,29 +28,40 @@ internal static class TopSelection
             || !request.Candidates.All(item => item is ICard { Zone: Zones.ZoneType.Library } card && card.Owner == owner))
             return null;
 
-        var own = self == owner;
+        // Each draw brings one of the lands still missing.
+        if (self == owner) return Ranked(self, request.Candidates.OfType<ICard>(), LandsMissing(self, self));
         var needsLand = NeedsLand(self, owner);
-        var first = new List<object>();
-        var later = new List<object>();
-        foreach (var item in request.Candidates)
-        {
-            var good = CurrentCharacteristics.HasType((ICard)item, CardType.Land) == needsLand;
-            (good == own ? first : later).Add(item);
-        }
-        first.AddRange(later);
-        return first;
+        return [.. request.Candidates.Where(card => !Helps((ICard)card, needsLand)),
+            .. request.Candidates.Where(card => Helps((ICard)card, needsLand))];
     }
 
-    internal static bool ShouldShuffle(Player self, ICard? top)
+    internal static bool ShouldShuffle(Player self, ICard? top) =>
+        top?.Owner is { } owner && owner.Zones.Library.Count > 1
+            && Helps(top, NeedsLand(self, owner)) != (self == owner);
+
+    /// <summary>A pick that takes a card off the top of a library: an opponent loses the card that helps them most, the bot
+    /// its own that helps least. A "you may" is answered no when the move would do the opposite.</summary>
+    internal static bool TryTakeAway(GameContext? game, IReadOnlyList<ICard> cards, bool optional, out ICard? pick)
     {
-        if (top?.Owner is not { } owner || owner.Zones.Library.Count < 2) return false;
-        var good = CurrentCharacteristics.HasType(top, CardType.Land) == NeedsLand(self, owner);
-        return good != (self == owner);
+        pick = null;
+        if (game?.LibraryDistribution?.TakesAway != true || cards is not [{ Owner: { } owner }, ..]) return false;
+        var needsLand = NeedsLand(game.Self, owner);
+        var own = owner == game.Self;
+        pick = own ? cards.MinBy(Worth) : cards.MaxBy(Worth);
+        if (optional && Helps(pick!, needsLand) == own) pick = null;
+        return true;
+
+        (bool, int) Worth(ICard card) => (Helps(card, needsLand), SacrificeTradePolicy.CardValue(card));
     }
 
-    private static bool NeedsLand(Player self, Player controller) =>
-        controller.Zones.Battlefield.CardsView.Count(card => CurrentCharacteristics.HasType(card, CardType.Land)) < 3
-        && (self != controller || !self.Zones.Hand.CardsView.Any(card => CurrentCharacteristics.HasType(card, CardType.Land)));
+    // Only what every player can see counts for another player: their lands, not their hand.
+    private static int LandsMissing(Player self, Player player) => OutsideCardPolicy.ShortOfLands
+        - player.Zones.Battlefield.CardsView.Count(OutsideCardPolicy.IsLand)
+        - (self == player ? player.Zones.Hand.CardsView.Count(OutsideCardPolicy.IsLand) : 0);
+
+    private static bool NeedsLand(Player self, Player player) => LandsMissing(self, player) > 0;
+
+    private static bool Helps(ICard card, bool needsLand) => OutsideCardPolicy.IsLand(card) == needsLand;
 
     internal static int Gain(Player viewer, Player owner, EffectDef.ReorderLibraryTop look)
     {
@@ -59,9 +70,14 @@ internal static class TopSelection
         var amount = look.Amount is { } counted ? AmountForecast.For(counted, viewer) ?? 1 : look.Count;
         var count = Math.Min(amount, library.Count);
         if (count <= 0) return 0;
-        if (look.Placement == EffectDef.TopCardPlacement.Exile) return owner != viewer ? 1 : 0;
+        var takes = look.Pick is { TakesAway: true };
+        // Taking the best of an opponent's cards helps. Of its own the bot would lose one.
+        if (takes && owner == viewer) return -CreatureSacrificeActivationPolicy.PointsPerCard;
+        var needsLand = takes && NeedsLand(viewer, owner);
         for (var index = 0; index < count; index++)
-            if (!HiddenZoneReveals.KnowsLibraryOrder(library[index], viewer)) return 1;
+            if (!HiddenZoneReveals.KnowsLibraryOrder(library[index], viewer) || takes && Helps(library[index], needsLand))
+                // Its own next draws are worth more to the bot than what it learns about another player's.
+                return owner == viewer && !look.LeaveOrder ? 2 : 1;
         return 0;
     }
 
@@ -70,22 +86,19 @@ internal static class TopSelection
         if (game?.LibraryDistribution?.ToHandFromTop != true || request.Kind != ChoiceKind.PickN
             || request.Candidates is not { } eligible) return null;
 
-        var player = game.Self;
+        var needsLand = OutsideCardPolicy.NeedsLand(game.Self, game.Self.Zones.Battlefield.CardsView.Count(OutsideCardPolicy.IsLand));
+        return Ranked(game.Self, eligible.OfType<ICard>(), needsLand ? 1 : 0).Take(request.Max).ToArray();
+    }
+
+    // The most useful first, with so many lands before every spell. Equal cards keep their order.
+    private static ICard[] Ranked(Player player, IEnumerable<ICard> cards, int landsFirst)
+    {
         var (lands, colors) = OutsideCardPolicy.ManaFor(player);
-        var needsLand = OutsideCardPolicy.NeedsLand(player, lands);
         var ranks = new List<ICard>?[5];
-        foreach (var card in eligible.OfType<ICard>())
-        {
-            var rank = OutsideCardPolicy.Rank(player, card, lands, colors);
-            if (needsLand && OutsideCardPolicy.IsLand(card))
-            {
-                rank = ranks[4] is null ? 4 : rank;
-            }
-
-            (ranks[rank] ??= []).Add(card);
-        }
-
-        return ranks.Reverse().OfType<List<ICard>>().SelectMany(cards => cards).Take(request.Max).ToArray();
+        foreach (var card in cards)
+            (ranks[OutsideCardPolicy.IsLand(card) && landsFirst-- > 0 ? 4
+                : OutsideCardPolicy.Rank(player, card, lands, colors)] ??= []).Add(card);
+        return [.. ranks.Reverse().OfType<List<ICard>>().SelectMany(ranked => ranked)];
     }
 
     internal static int Gain(GameContext game, EffectDef.LookAssignments look, ICard source)
@@ -108,6 +121,9 @@ internal static class TopSelection
     {
         if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.ReorderLibraryTop order } } activation)
         {
+            // Until the look on the stack resolves, another shows nothing more.
+            if (game.Stack.GetAll().Any(waiting => waiting is ActivatedAbility pending && ReferenceEquals(pending.Source, ability.Source)))
+                return false;
             var orderGain = order.Owner is Drawers.Target ? InstructionWorth.OfActivation(activation, game)?.Value ?? 0
                 : Gain(game.Self, game.Self, order);
             if (orderGain == 0) return false;

@@ -13,10 +13,19 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    public enum TopCardPlacement
+    /// <summary>One card picked from the looked-at ones: where it goes, where the others go, and whether the player may
+    /// leave it out (CR 608.2c, 608.2d). A new printed sentence is a row of <see cref="TopOrderPhrase"/>, not a new kind of move.</summary>
+    public sealed record TopPick(LookDestination To, LookRemainder Rest = LookRemainder.Stay, bool May = false) : IDefinitionData
     {
-        Leave, MayToGraveyard, MayToOwnersGraveyard, ToGraveyard, Exile, KeepOneThenGraveyard,
-        ToGraveyardThenOrder, ToHandThenOrder, MayToBottom, KeepOneThenRandomBottom,
+        /// <summary>The card says "that player's graveyard" where others say "their graveyard". Wording only.</summary>
+        public bool SaysThatPlayers { get; init; }
+
+        /// <summary>The picked card is gone from the top of the library.</summary>
+        internal bool TakesAway => To is LookDestination.Graveyard or LookDestination.Exile or LookDestination.Bottom;
+
+        internal string Source() => $"new EffectDef.TopPick(EffectDef.LookDestination.{To}"
+            + (Rest == LookRemainder.Stay ? "" : $", EffectDef.LookRemainder.{Rest}") + (May ? ", May: true)" : ")")
+            + (SaysThatPlayers ? " { SaysThatPlayers = true }" : "");
     }
 
     /// <summary>Look privately at a bounded library prefix (CR 701.20e), optionally ordering it or
@@ -25,9 +34,13 @@ public abstract partial record EffectDef
     public sealed record ReorderLibraryTop(int Count, bool MayShuffle = false) : EffectDef
     {
         public Drawers? Owner { get; init; }
+
+        /// <summary>A bare look: the cards stay as they are.</summary>
         public bool LeaveOrder { get; init; }
-        public bool ThenShuffle { get; init; }
-        public TopCardPlacement Placement { get; init; }
+
+        /// <summary>One card is picked instead of ordering them all.</summary>
+        public TopPick? Pick { get; init; }
+
         public QuantityDef? Amount { get; init; }
 
         internal override TriggerOffer EventAmountNeeds => Amount?.EventAmountOffer ?? TriggerOffer.None;
@@ -59,8 +72,7 @@ public abstract partial record EffectDef
             var fields = new List<string>();
             if (owner is not null) fields.Add($"Owner = {owner}");
             if (LeaveOrder) fields.Add("LeaveOrder = true");
-            if (ThenShuffle) fields.Add("ThenShuffle = true");
-            if (Placement != TopCardPlacement.Leave) fields.Add($"Placement = EffectDef.TopCardPlacement.{Placement}");
+            if (Pick is not null) fields.Add($"Pick = {Pick.Source()}");
             if (Amount is not null)
             {
                 if (Amount.SourceIn(writer) is not { } amount) return null;
@@ -82,9 +94,11 @@ public abstract partial record EffectDef
 
         private async ValueTask ResolveLibrary(EffectContext context, Player viewer, Player owner, int count)
         {
-            if (Placement != TopCardPlacement.Leave)
+            if (Pick is { } pick)
             {
-                _ = await Selection(count).Resolve(context, owner, reportMoves: false).ConfigureAwait(false);
+                _ = await new LibrarySelection(count, null, false, pick.Rest, pick.May ? 0 : 1)
+                    { Destination = pick.To, RememberOrder = true }
+                    .Resolve(context, owner, reportMoves: false).ConfigureAwait(false);
                 return;
             }
             var resolution = context.Resolution;
@@ -121,26 +135,6 @@ public abstract partial record EffectDef
                 LibraryShuffle.ShuffleLibrary(owner, "look-reorder");
 
             bool StillPlaying() => viewer.IsInGame && owner.IsInGame && decisions.IsSeated(viewer);
-        }
-
-        // The stored placement names retain their printed wording. The same destination
-        // and remainder values drive every pick, regardless of how the line names them.
-        private LibrarySelection Selection(int count)
-        {
-            var (destination, rest, min) = Placement switch
-            {
-                TopCardPlacement.MayToGraveyard or TopCardPlacement.MayToOwnersGraveyard =>
-                    (LookDestination.Graveyard, LookRemainder.Stay, 0),
-                TopCardPlacement.ToGraveyard => (LookDestination.Graveyard, LookRemainder.Stay, 1),
-                TopCardPlacement.Exile => (LookDestination.Exile, LookRemainder.Stay, 1),
-                TopCardPlacement.KeepOneThenGraveyard => (LookDestination.Top, LookRemainder.ToGraveyard, 0),
-                TopCardPlacement.ToGraveyardThenOrder => (LookDestination.Graveyard, LookRemainder.ChosenTop, 1),
-                TopCardPlacement.ToHandThenOrder => (LookDestination.Hand, LookRemainder.ChosenTop, 1),
-                TopCardPlacement.MayToBottom => (LookDestination.Bottom, LookRemainder.Stay, 0),
-                TopCardPlacement.KeepOneThenRandomBottom => (LookDestination.Top, LookRemainder.RandomBottom, 0),
-                _ => throw new ArgumentOutOfRangeException(nameof(Placement)),
-            };
-            return new LibrarySelection(count, null, false, rest, min) { Destination = destination, RememberOrder = true };
         }
     }
 }

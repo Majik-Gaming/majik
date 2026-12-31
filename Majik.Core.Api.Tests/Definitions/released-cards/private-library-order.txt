@@ -1,5 +1,6 @@
 # Look privately at the top of a library and choose what happens to the cards.
 Architects of Will
+Aven Fateshaper
 Case the Joint
 Cruel Fate
 Crystal Seer

@@ -1535,6 +1535,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext? ctx, IReadOnlyList<ICard> candidates, string kindLabel, bool optional, CancellationToken ct = default)
         => Task.FromResult(ctx?.IsQualifiedSearchPick == true
             ? ModeJudge.PickQualifiedSearch(ctx.Self, candidates)
+            : TopSelection.TryTakeAway(ctx, candidates, optional, out var taken) ? taken
             : ctx?.LibraryDistribution?.ToHandFromTop == true
             ? BotPolicies.TopSelection.Pick(ctx.Self, candidates)
             : ctx?.LibraryDistribution?.ToBattlefield == true
