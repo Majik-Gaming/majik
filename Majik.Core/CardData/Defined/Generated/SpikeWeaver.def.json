@@ -32,7 +32,11 @@
             "count": 1, "printedReference": "this creature"
           }
         ],
-        "effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}
+        "effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+          "from": {"kind": "Any"},
+          "to": {"kind": "Any"},
+          "kind": "Combat"
+        }}
       }
     ]
   }]}
