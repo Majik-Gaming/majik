@@ -1136,9 +1136,9 @@ internal sealed partial class SimpleActivationGame
     /// or milled card to the graveyard, and nothing at another seat.</summary>
     private void CheckLibraries(int draws, int? seen = null, bool exiled = false, bool redirected = false)
     {
-        if (_topTake is not null || _topOrder is not null || _assignments is not null
-            || _observeInstruction is not null && (_printed.SharedInstruction?.LibraryMove is not null
-                || _printed.AttachedOperation?.Action is AttachedHostObservation.Shuffle or AttachedHostObservation.Third)) return;
+        if (_topTake is not null || _topOrder is not null || _assignments is not null) return;
+        if (_observeInstruction is not null && (_printed.SharedInstruction?.LibraryMove is not null
+            || _printed.AttachedOperation?.Action is AttachedHostObservation.Shuffle or AttachedHostObservation.Third)) return;
         if (_printed.Graveyard is { } graveyard)
         {
             var zone = graveyard.To switch

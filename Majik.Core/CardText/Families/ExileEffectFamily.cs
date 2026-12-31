@@ -34,8 +34,6 @@ public sealed class ExileEffectFamily : INodeFamily<EffectDef.Exile>
         var text = SliceInfo.Lower(phrase.Text);
         if (!text.StartsWith(Verb, StringComparison.Ordinal)) return null;
         var words = text[Verb.Length..];
-        if (words == "enchanted creature")
-            return new EffectDef.Exile(new Affected.AttachedHost(Attachment.Enchanted));
         if (words == ThatCreature)
             return phrase.Referent == Referent.TriggeringPermanent
                 ? new EffectDef.Exile(new Affected.TriggeringPermanent(ThatCreature)) : null;

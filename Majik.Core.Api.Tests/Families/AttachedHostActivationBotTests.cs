@@ -103,6 +103,33 @@ public sealed class AttachedHostActivationBotTests
 
     [Theory]
     [InlineData(false, 2), InlineData(true, 2), InlineData(false, 4), InlineData(true, 4)]
+    public async Task TheBotTapsAnAttackerOnlyWhileItHasPower(bool client, int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var attacker = (Permanent)game.Place(game.Bob, "Colossal Dreadmaw");
+        attacker.ClearSummoningSickness();
+        var secondWind = (Permanent)game.Place(game.Alice, "Second Wind");
+        secondWind.AttachTo(attacker);
+        game.SetTurn(game.Alice);
+        var transformation = await ScenarioKit.Cast(game, game.Alice, "Reprobation", "1W", attacker);
+        await game.ResolveAsync();
+        Assert.Equal(0, attacker.GetEffectivePower());
+
+        var bot = Bot(game, client);
+        game.SetTurn(game.Bob, StepStateType.BeginningOfCombat);
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+
+        ScenarioKit.Leave(game, transformation);
+        Assert.Equal(6, attacker.GetEffectivePower());
+        var tap = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        Assert.Same(secondWind, tap.Ability.Source);
+        Assert.True(await game.ActAsync(game.Alice, tap));
+        await game.ResolveAsync();
+        Assert.True(attacker.IsTapped);
+    }
+
+    [Theory]
+    [InlineData(false, 2), InlineData(true, 2), InlineData(false, 4), InlineData(true, 4)]
     public async Task AGameWithARepeatableManaUntapEnds(bool client, int seats)
     {
         using var game = Table.New(atLeast: seats);
