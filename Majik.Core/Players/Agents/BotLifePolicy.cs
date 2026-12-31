@@ -36,19 +36,41 @@ public static class BotLifePolicy
     /// counts mandatory damage from a known sacrifice and the Phyrexian pips the payment would pay with life
     /// (<see cref="PhyrexianLifeNeeded"/>, #3885), so a cast the payment
     /// would refuse is never chosen.</summary>
-    public static bool Refuses(PriorityAction action, Player self, IEnumerable<Player>? allPlayers = null, Player? activePlayer = null) =>
-        Rules.LifePayment.IsLethal(self, LifePaidBy(action, self) + action switch
+    public static bool Refuses(PriorityAction action, Player self, IEnumerable<Player>? allPlayers = null, Player? activePlayer = null)
+    {
+        var paid = LifePaidBy(action, self) + action switch
         {
             PriorityAction.CastSpell c => PhyrexianLifeNeeded(c, self, allPlayers, activePlayer),
-            PriorityAction.ActivateAbility a => PhyrexianLifeNeeded(a, self) + DepartureLoss(a, self),
+            PriorityAction.ActivateAbility a => PhyrexianLifeNeeded(a, self),
             _ => 0,
-        });
+        };
+        return Rules.LifePayment.IsLethal(self, paid)
+            || self.Game?.Services.Triggers is { HasWatchedDepartures: true } && LosesToFixedSacrifices(action, self, paid);
+    }
 
-    private static int DepartureLoss(PriorityAction.ActivateAbility action, Player self) =>
-        self.Game?.Services.Triggers is { HasWatchedDepartures: true } triggers
-        && action.Ability.Source is Permanent source && action.Ability.Costs.Any(cost => cost is SacrificeSelfCost
-            || cost is AdditionalCost { CostType: AdditionalCostType.Sacrifice, Permanent: var spent } && spent == source)
-            ? triggers.WatchedDeparture(source, self).LifeLost : 0;
+    private static bool LosesToFixedSacrifices(PriorityAction action, Player self, int paid)
+    {
+        IEnumerable<object>? costs = action switch
+        {
+            PriorityAction.ActivateAbility a => a.Ability.Costs,
+            PriorityAction.CastSpell c => c.AdditionalCosts,
+            _ => null,
+        };
+        if (costs is null) return false;
+        List<Permanent>? spent = null;
+        foreach (var cost in costs)
+        {
+            var leaving = cost switch
+            {
+                SacrificeSelfCost when action is PriorityAction.ActivateAbility a => a.Ability.Source as Permanent,
+                AdditionalCost { CostType: AdditionalCostType.Sacrifice } fixedCost => fixedCost.Permanent,
+                SacrificeCreatureCost fixedCreature => fixedCreature.Target,
+                _ => null,
+            };
+            if (leaving is not null) (spent ??= []).Add(leaving);
+        }
+        return spent is not null && DepartureWatchValue.SacrificeLoses(self, spent, paid);
+    }
 
     /// <summary><see cref="PhyrexianLifeNeeded(PriorityAction.CastSpell, Player, IEnumerable{Player}?)"/>
     /// for an activation cost (CR 107.4f, 602.2b).</summary>

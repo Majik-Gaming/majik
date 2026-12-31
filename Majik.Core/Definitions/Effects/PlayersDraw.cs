@@ -38,7 +38,7 @@ public abstract partial record EffectDef
                 Drawers.ObjectController => departure.Leaving.Controller,
                 Drawers.You => departure.Watcher,
                 _ => null,
-            }, departure.Amount(Count));
+            }, departure.Amount(Count), departure.Optional || MayDraw);
 
         internal override Payments.PaymentPreference? PaymentWish => Count.PaymentWish;
 

@@ -35,7 +35,8 @@ internal static class ReturningCreaturePolicy
         var death = new ZoneMoveIntent(creature, ZoneType.Battlefield, ZoneType.Graveyard);
         // A definition card's replacement is registered inside its face's wrapper, which says whether that face is up.
         foreach (var effect in replacements.Registered<ZoneMoveIntent>())
-            if ((effect is Definitions.FaceReplacement<ZoneMoveIntent> face ? face.Inner : effect) is GraveyardExileReplacement
+            if ((effect is Definitions.FaceReplacement<ZoneMoveIntent> face ? face.Inner : effect)
+                    is GraveyardExileReplacement or Keywords.UnearthExileReplacement
                 && effect.Applies(death, [])) return true;
         return false;
     }

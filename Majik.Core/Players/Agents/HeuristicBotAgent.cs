@@ -1261,7 +1261,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // CR 509.1b–c — settle restrictions and requirements across the entire declaration.
         var request = ctx.BlockDeclaration
             ?? new Majik.Core.Combat.BlockRequest(ctx.Self, attackersAll, eligibleBlockersAll);
-        return Task.FromResult(request.Check(plan) is null ? plan : request.Repair(plan));
+        return Task.FromResult(DepartureBlocks.KeepAlive(ctx, request, request.Check(plan) is null ? plan : request.Repair(plan)));
     }
 
     internal static BlockPlan ProposeBlocks(GameContext ctx, IReadOnlyList<Permanent> attackersAll,
@@ -1402,8 +1402,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             //    lethal this combat step.
             if (!atkMenace && (lethalIncoming || watched))
             {
-                var chumps = lethalIncoming ? able : able.Where(b => departures is not null
-                    && !Survives(b) && departures.WatchedDeparture(b, ctx.Self).Points >= Math.Max(1, Cmc(b)));
+                var chumps = lethalIncoming ? able : able.Where(b => !Survives(b) && DepartureWatchValue.WorthChumping(b, ctx.Self));
                 var chump = chumps
                     .OrderBy(CombatLoss)
                     .FirstOrDefault();

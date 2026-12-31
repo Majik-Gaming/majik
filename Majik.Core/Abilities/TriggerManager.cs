@@ -1064,7 +1064,8 @@ public class TriggerManager
             var first = Matches(leaving, ref destination);
             var watcherSurvives = source != leaving && source != simultaneous;
             if (first) effect.ProjectDepartureWorth(ref value, new(departure, leaving, watcher, optional, watcherSurvives));
-            if (simultaneous is not null && !(first && departure.OneOrMore) && Matches(simultaneous, ref secondDestination))
+            if (simultaneous is not null && !(first && (departure.OneOrMore || trigger.OnceEachTurnLine is not null))
+                && Matches(simultaneous, ref secondDestination))
                 effect.ProjectDepartureWorth(ref value, new(departure, simultaneous, watcher, optional, watcherSurvives));
 
             bool Matches(Permanent card, ref ZoneType? zone)
@@ -1073,6 +1074,46 @@ public class TriggerManager
                     departure.Host is null || source.AttachedTo == card)) return false;
                 zone ??= Players.Agents.ReturningCreaturePolicy.IsExiledInstead(card) ? ZoneType.Exile : ZoneType.Graveyard;
                 return departure.LeavesFor(zone.Value);
+            }
+        }
+        return value;
+    }
+
+    // The two combat damage steps announce separate batches, with the first batch's sources gone for the second.
+    internal Players.Agents.DepartureWatchValue WatchedDeparture(IReadOnlyList<Permanent> leaving, Player viewer, int secondBatchAt = 0)
+    {
+        if (leaving.Count == 1) return WatchedDeparture(leaving[0], viewer);
+        var value = new Players.Agents.DepartureWatchValue(viewer, null);
+        if (leaving.Count == 0 || !HasWatchedDepartures) return value;
+        Span<ZoneType?> zones = leaving.Count <= 64 ? stackalloc ZoneType?[leaving.Count] : new ZoneType?[leaving.Count];
+        zones.Clear();
+        foreach (var ability in _lookBackSnapshot ??= _lookBack.ToArray())
+        {
+            if (ability is not TriggeredAbility { Source: Permanent source, Definition:
+                { When: TriggerDef.ObjectLeaves departure, Effect: var effect, If: null, Optional: var optional } } trigger
+                || !TriggeredAbility.ActiveInSourceZone(trigger, source)
+                || !trigger.IsActiveFace() || source.Controller is not { } watcher
+                || trigger.OnceEachTurnLine is not null && UsedUp(trigger, source.TurnLedger)) continue;
+            var survives = !leaving.Contains(source);
+            var matchedBatch = false;
+            var sourceLeftInFirstBatch = false;
+            for (var i = 0; i < leaving.Count; i++)
+            {
+                if (i == secondBatchAt)
+                {
+                    if (sourceLeftInFirstBatch) break;
+                    matchedBatch = false;
+                }
+                var card = leaving[i];
+                sourceLeftInFirstBatch |= i < secondBatchAt && card == source;
+                if (matchedBatch && departure.OneOrMore) continue;
+                if (card.IsPhasedOut || !departure.NamesLeaving(card, source, card.Owner, card.Controller, watcher,
+                    departure.Host is null || source.AttachedTo == card)) continue;
+                zones[i] ??= Players.Agents.ReturningCreaturePolicy.IsExiledInstead(card) ? ZoneType.Exile : ZoneType.Graveyard;
+                if (!departure.LeavesFor(zones[i].GetValueOrDefault())) continue;
+                effect.ProjectDepartureWorth(ref value, new(departure, card, watcher, optional, survives));
+                matchedBatch = true;
+                if (trigger.OnceEachTurnLine is not null) break;
             }
         }
         return value;

@@ -1,6 +1,7 @@
 using Majik.Bot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -9,6 +10,7 @@ using Majik.Core.Tokens;
 using Majik.Core.Services;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -196,13 +198,185 @@ public sealed class WatchedDepartureControllerInAGameTests
             game.Place(game.Alice, "Forest", ZoneType.Library);
             if (watcher is not null) game.Place(game.Bob, watcher);
             var attacker = (Permanent)game.Place(game.Bob, "Hill Giant");
-            var scout = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(
-                CardDefinition.Creature("Fixture Scout", "{1}", 1, 1).Build(), game.Alice));
+            var scout = AddBody(game, game.Alice, 0, 1, token: true);
             game.SetTurn(game.Bob, StepStateType.DeclareBlockers);
             LiveAttack.Declare(game.Bob, game.Alice, attacker);
             var plan = await Bot(game, desktop).DeclareBlockersAsync(game.Context(game.Alice), [attacker], [scout]);
             Assert.Equal(block ? 1 : 0, plan.Blockers.Count);
         }
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsKeepAnEvenChumpAndAvoidTwoLethalChumps(int seats, bool desktop)
+    {
+        foreach (var batch in new[] { false, true })
+        {
+            using var game = BotTable(seats);
+            game.Alice.LifeTotal = batch ? 3 : 20;
+            for (var i = 0; i < 8; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
+            game.Place(game.Bob, "Fecundity");
+            Permanent[] attackers = batch
+                ? [AddBody(game, game.Bob, 1, 4), AddBody(game, game.Bob, 1, 4)]
+                : [(Permanent)game.Place(game.Bob, "Hill Giant")];
+            Permanent[] blockers = batch
+                ? [AddBody(game, game.Alice, 0, 1, token: true), AddBody(game, game.Alice, 0, 1, token: true)]
+                : [(Permanent)game.Place(game.Alice, "Grizzly Bears")];
+            if (batch)
+            {
+                game.Place(game.Bob, "Dingus Staff");
+                game.Place(game.Bob, "Fecundity");
+                game.Place(game.Bob, "Fecundity");
+            }
+            game.SetTurn(game.Bob, StepStateType.DeclareBlockers);
+            LiveAttack.Declare(game.Bob, game.Alice, attackers);
+            Assert.Empty((await Bot(game, desktop).DeclareBlockersAsync(game.Context(game.Alice), attackers, blockers)).Blockers);
+        }
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsCountADeathAndAnUnblockedHitTogether(int seats, bool desktop)
+    {
+        using var game = BotTable(seats);
+        game.Alice.LifeTotal = 4;
+        var large = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var small = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var blocker = AddBody(game, game.Alice, 3, 3, token: true);
+        game.Place(game.Bob, "Dingus Staff");
+        game.SetTurn(game.Bob, StepStateType.DeclareBlockers);
+        LiveAttack.Declare(game.Bob, game.Alice, large, small);
+        var block = Assert.Single((await Bot(game, desktop).DeclareBlockersAsync(game.Context(game.Alice),
+            [large, small], [blocker])).Blockers);
+        Assert.Same(small, block.Attacker);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsCountOneOrMoreDeathsOncePerCombatDamageStep(int seats, bool desktop)
+    {
+        using var game = BotTable(seats);
+        game.Alice.LifeTotal = 3;
+        var watcher = CardDefinition.Enchantment("Fixture Death Watcher", "").WithAbility(new TriggeredAbilityDef(
+            new TriggerDef.ObjectLeaves(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature), DepartureEvent.Dies,
+                OneOrMore: true),
+            new EffectDef.LoseLife(LifeLosers.You, QuantityDef.Of(2)))).Build();
+        game.Place(game.Alice, DefinitionBuild.Build(watcher, game.Alice));
+        for (var i = 0; i < 6; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
+        for (var i = 0; i < 3; i++) game.Place(game.Bob, "Fecundity");
+        Permanent[] attackers = [AddBody(game, game.Bob, 1, 4), AddBody(game, game.Bob, 1, 4)];
+        Permanent[] blockers = [AddBody(game, game.Alice, 0, 1, token: true), AddBody(game, game.Alice, 0, 1, token: true)];
+        game.SetTurn(game.Bob, StepStateType.DeclareBlockers);
+        LiveAttack.Declare(game.Bob, game.Alice, attackers);
+
+        var plan = await Bot(game, desktop).DeclareBlockersAsync(game.Context(game.Alice), attackers, blockers);
+        Assert.Equal(2, plan.Blockers.Count);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsDistinguishRequiredAndOptionalDrawFromAShortLibrary(int seats, bool desktop)
+    {
+        using var game = BotTable(seats);
+        var bigger = game.Place(game.Bob, "Craw Wurm");
+        var enchanted = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Place(game.Bob, "Fecundity");
+        var destroy = new TargetRequest("target creature", 1, 1, [bigger, enchanted])
+            { Effect = new EffectDef.Destroy(new Affected.Target(0)), Intent = BotIntent.Removal };
+        Assert.Same(bigger, Assert.Single(await Bot(game, desktop).ChooseTargetsAsync(game.Context(game.Alice), destroy)));
+        game.Place(game.Bob, "Forest", ZoneType.Library);
+        var aura = (Permanent)game.Place(game.Bob, "Bequeathal");
+        using (game.Game.EnterScope()) aura.AttachTo(enchanted);
+        Assert.Same(enchanted, Assert.Single(await Bot(game, desktop).ChooseTargetsAsync(game.Context(game.Alice), destroy)));
+    }
+
+    [Theory]
+    [InlineData(2, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(2, false, true)]
+    [InlineData(2, true, true)]
+    [InlineData(4, false, false)]
+    [InlineData(4, true, false)]
+    [InlineData(4, false, true)]
+    [InlineData(4, true, true)]
+    public async Task BothBotsRefuseLethalSacrificePricesAndCanSelectSafeFodder(int seats, bool desktop, bool spell)
+    {
+        foreach (var (safe, staff) in new[] { (false, true), (false, false), (true, true), (true, false) })
+        {
+            using var game = BotTable(seats);
+            game.Alice.LifeTotal = staff ? 2 : 1;
+            game.Place(game.Bob, staff ? "Dingus Staff" : "Liability");
+            var paper = AddBody(game, game.Alice, 0, 1);
+            var fodder = safe ? AddBody(game, game.Alice, 1, 1, token: !staff) : null;
+            if (safe && staff)
+                game.Services.Replacements.Register(new Majik.Core.Keywords.UnearthExileReplacement(fodder!));
+            game.Place(game.Bob, "Craw Wurm");
+            for (var i = 0; i < 6; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
+            var offered = game.Place(game.Alice, spell ? "Village Rites" : "Attrition",
+                spell ? ZoneType.Hand : ZoneType.Battlefield);
+            game.SetTurn(game.Alice);
+            game.AddMana(game.Alice, "B");
+            var bot = Bot(game, desktop);
+            var action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+            if (!safe)
+            {
+                Assert.IsType<PriorityAction.PassAction>(action);
+                continue;
+            }
+            if (spell) Assert.Same(offered, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+            else Assert.Same(offered, Assert.IsType<PriorityAction.ActivateAbility>(action).Ability.Source);
+            game.SetAgent(game.Alice, bot);
+            Assert.True(await game.ActAsync(game.Alice, action));
+            Assert.False(fodder!.IsPresentOnBattlefield);
+            if (staff) Assert.Equal(ZoneType.Exile, fodder.Zone);
+            Assert.True(paper.IsPresentOnBattlefield);
+        }
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsDeclineToSacrificeADoomedCreatureIntoALethalTrigger(int seats, bool desktop)
+    {
+        using var game = BotTable(seats);
+        game.Alice.LifeTotal = 2;
+        var doomed = game.Place(game.Alice, "Grizzly Bears");
+        var destroy = game.Place(game.Bob, "Murder", ZoneType.Hand);
+        game.Place(game.Bob, "Dingus Staff");
+        game.Place(game.Alice, "Village Rites", ZoneType.Hand);
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
+        game.SetTurn(game.Bob);
+        game.AddMana(game.Bob, "BBB");
+        game.AddMana(game.Alice, "B");
+        Assert.True(await game.CastAsync(game.Bob, destroy, doomed));
+        Assert.True(SacrificeSituation.IsDoomed((Permanent)doomed));
+
+        Assert.IsType<PriorityAction.PassAction>(await Bot(game, desktop).ChoosePriorityActionAsync(game.Context(game.Alice)));
+    }
+
+    private static TestGame BotTable(int seats) => new(bob: new(), carol: seats == 4 ? new() : null,
+        dave: seats == 4 ? new() : null, seed: 83);
+
+    private static Permanent AddBody(TestGame game, Majik.Core.Players.Player owner, int power, int toughness, bool token = false)
+    {
+        var body = (Permanent)DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture Scout", "", power, toughness).Build(), owner);
+        body.IsToken = token;
+        return (Permanent)game.Place(owner, body);
     }
 
     [Theory]

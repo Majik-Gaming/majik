@@ -1,5 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Zones;
@@ -12,6 +14,8 @@ internal sealed class WatchedDepartureEventGame : TriggerEventGame
 {
     private const string ReturnHead = "Whenever one or more noncreature permanents are returned to hand";
     private const string OpponentDeath = "Whenever a creature an opponent controls dies";
+    private sealed record SubjectsOfDeparture(List<Permanent> Cards, bool AddNoncopiableCounter);
+    private readonly PerGame<SubjectsOfDeparture> _subjects = new();
     internal override string Id => "departure";
 
     internal override IReadOnlyList<string> Heads => [
@@ -21,6 +25,13 @@ internal sealed class WatchedDepartureEventGame : TriggerEventGame
     ];
 
     internal static bool WatchesReturnsToHand(string head) => head == ReturnHead;
+
+    internal IReadOnlyList<Permanent> ObserveSubjects(TestGame game, bool testCopy = false)
+    {
+        var subjects = new SubjectsOfDeparture([], testCopy);
+        _subjects[game] = subjects;
+        return subjects.Cards;
+    }
 
     internal override bool NamesPlayer(string head) => head == OpponentDeath;
 
@@ -65,15 +76,28 @@ internal sealed class WatchedDepartureEventGame : TriggerEventGame
             return;
         }
         var happened = watch();
+        var subjects = _subjects.GetValueOrDefault(game);
         var actor = Actor(game, you, head);
         var other = actor == you ? game.Players.First(seat => seat != you) : you;
         for (var death = 0; death < 2; death++)
         {
-            DiesDrawProof.Kill(game, Creature(game, actor));
+            var stolen = death == 0 && subjects is not null;
+            var dying = Creature(game, stolen ? other : actor);
+            if (stolen)
+            {
+                using var scope = game.Game.EnterScope();
+                game.Services.Effects.Register(ControlEffects.Gain(dying, actor));
+                // Copies retain the printed size, without the counter the creature had when it left (CR 707.2).
+                if (subjects!.AddNoncopiableCounter) dying.Counters.Add(CounterType.PlusOnePlusOne, 1);
+            }
+            subjects?.Cards.Add(dying);
+            DiesDrawProof.Kill(game, dying);
             if (beforeResolution is null) await game.ResolveAsync();
         }
 
-        game.Leave(Creature(game, actor), ZoneType.Exile);
+        var exiled = Creature(game, actor);
+        if (!head.EndsWith("dies", StringComparison.Ordinal)) subjects?.Cards.Add(exiled);
+        game.Leave(exiled, ZoneType.Exile);
         if (beforeResolution is null) await game.ResolveAsync();
         DiesDrawProof.Kill(game, Creature(game, other));
         beforeResolution?.Invoke();

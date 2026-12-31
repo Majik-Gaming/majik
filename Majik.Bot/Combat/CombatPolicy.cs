@@ -58,6 +58,8 @@ public sealed class CombatPolicy
         plan = ctx.BlockDeclaration is null
             ? LegalBlocks.Ensure(plan, attackers, eligible)
             : LegalBlocks.Ensure(ctx, plan);
+        if (self.Game?.Services.Triggers.HasWatchedDepartures == true)
+            plan = DepartureBlocks.KeepAlive(ctx, ctx.BlockDeclaration ?? new(self, attackers, eligible), plan);
         EmitDecision(ctx, self, attackers, eligible, plan);
         return plan;
     }
@@ -94,7 +96,7 @@ public sealed class CombatPolicy
             blocker ??= ProfitableDeathTrade(defender, avail, att, attackerPayoff, incoming);
             if (blocker is null && watched)
                 blocker = legal.FirstOrDefault(candidate => KillsBlocker(att, candidate)
-                    && departures!.WatchedDeparture(candidate, defender).Points >= PermanentWorth.Points(candidate));
+                    && DepartureWatchValue.WorthChumping(candidate, defender));
             if (blocker == null)
             {
                 through += OpponentThreat.AttackDamage(att);
@@ -129,7 +131,8 @@ public sealed class CombatPolicy
             var payoff = TokenTriggerValue.DeathBatchPoints(blocker);
             if (payoff == 0 || incoming?.ContainsKey(blocker) == true || !BlockLegality.CanBlock(blocker, attacker, null)
                 || !KillsBlocker(attacker, blocker) || !KillsAttacker(blocker, attacker)
-                || StrikesFirst(blocker) != StrikesFirst(attacker) || DepartureWatchValue.BlockLoses(defender, blocker, attacker)) continue;
+                || StrikesFirst(blocker) != StrikesFirst(attacker) || DamageEventCombatRisk.BlockLoses(defender, blocker, attacker)
+                || DepartureWatchValue.BlockLoses(defender, blocker, attacker)) continue;
 
             var gain = PermanentWorth.Points(attacker) - attackerPayoff + payoff - PermanentWorth.Points(blocker);
             if (gain <= bestGain) continue;

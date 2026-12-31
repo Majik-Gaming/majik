@@ -60,6 +60,21 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData("Angelic Chorus", 1)]
+    [InlineData("Ankh of Mishra", 1)]
+    [InlineData("Kavu Lair", 1)]
+    [InlineData("Rampaging Ferocidon", 3)]
+    [InlineData("Zo-Zu the Punisher", 1)]
+    public void EntryLinesStayOutsideTheDepartureInstructionRows(string name, int number)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var line = PrintedLines.Of(card).Single(printed => printed.Number == number);
+        if (Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card, out _) is { } syntax)
+            Assert.False(TriggerProductGame.Allowed(syntax));
+        Assert.Null(new TriggeredLineFamily().Read(card, line));
+    }
+
+    [Theory]
     [InlineData("Whenever another creature you control leaves the battlefield without dying^ draw a card.",
         "without dying", "")]
     [InlineData("Whenever an artifact is put into an opponent's graveyard from the battlefield^ you may draw a card.",
@@ -216,7 +231,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             // A joined instruction's own check covers every seat's hand and life.
             if (discard is null && joined is null && observed is null)
                 you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws * firings, reading.Parameters);
-            if (joined is null && observed is null) you.LifeTotal.Should().Be(life + (words.Gains - words.YouLose) * firings, reading.Parameters);
+            var selfDamage = words.Dealt is { To: "you" } dealt ? dealt.Amount : 0;
+            if (joined is null && observed is null)
+                you.LifeTotal.Should().Be(life + (words.Gains - words.YouLose - selfDamage) * firings, reading.Parameters);
             if (counterTarget is not null && words.Counter is { } counter)
                 counterTarget.Counters.Count(counter).Should().Be(words.Counters * firings, reading.Parameters);
             source.Zone.Should().Be(ZoneType.Exile, reading.Parameters);
