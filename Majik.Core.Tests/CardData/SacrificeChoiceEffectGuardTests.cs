@@ -125,7 +125,8 @@ public sealed class SacrificeChoiceEffectGuardTests
             var problem = family.Read(row, instruction) is { } reading
                 && family.Define(reading) is [OptionalCastPriceDef printed]
                 ? MissingCastPriceChoice(definition, printed)
-                : HasForageSacrifice(definition) ? null : MissingChoice(definition);
+                : instruction.StartsWith("(To forage,", StringComparison.Ordinal) && HasForageSacrifice(definition)
+                    ? null : MissingChoice(definition);
             problem.Should().BeNull($"{name}: '{instruction}' requires a shared sacrifice choice (CR 701.21a)");
             NotThroughTheChoice.Should().NotContainKey(name);
             return;

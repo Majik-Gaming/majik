@@ -245,6 +245,8 @@ public sealed class ChooseCastPriceInAGameTests
         var cards = Enumerable.Range(0, 3).Select(_ => game.Place(player, "Forest", ZoneType.Graveyard)).ToArray();
         var context = game.Context(player);
         var definition = context.SpellDefinitions!(spell, player)!;
+        var price = Assert.IsType<OneOfAdditionalCost>(Assert.Single(definition.AdditionalCostsOrEmpty));
+        var forage = Assert.IsType<OneOfAdditionalCost>(Assert.Single(price.Options));
         var flow = new SpellCastFlow(game.Services.Stack, game.Services.Zones, game.Services.EventBus);
         var script = game.Script(player);
 
@@ -258,7 +260,9 @@ public sealed class ChooseCastPriceInAGameTests
         game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand);
         game.AddMana(player, "{1}{B}");
 
+        var firstPayment = Assert.IsAssignableFrom<IAdditionalCost>(forage.ChosenCost);
         Assert.Null(new OfferDryRun(context, game.Services.Effects).WhyNotCast(spell, null, null));
+        Assert.Same(firstPayment, forage.ChosenCost);
         await Cast(second);
         Assert.False(food.IsPresentOnBattlefield);
         await game.ResolveAsync();

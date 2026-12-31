@@ -533,7 +533,6 @@ Majik.Core/Combat/Declarations/**	Majik.Core.Api.Tests	class	AttackTaxInAGameTes
 Majik.Core/Combat/Declarations/**	Majik.Core.Tests	class	Combat.DeclarationStagesGuardTests	-	combat declaration stages follow rules order
 Majik.Core/Combat/CombatDeclarationRules.cs	Majik.Core.Tests	class	CardData.BuildTimeServiceCaptureGuardTests	-	#6295: captured-service scan also reads combat declaration lambdas
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.AutoPaySacrificeSourcesInAGameTests	0.875	#6171: focused behaviour or mixed scan and game
-Majik.Core/Costs/**	Majik.Core.Api.Tests	class	Families.ChooseCastPriceInAGameTests	-	CR 601.2b and 701.20a: branch payment and public reveal
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	OnePipRuleGuardTests	10.566	#6151: one pip per payer (10.6 s)
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	PaymentResultsAreReadGuardTests	7.028	mirror: a scan of that subsystem, left out of @always for its cost (7.028 s) or its game
 Majik.Core/Costs/**	Majik.Core.Tests	class	CardData.CostModifierInventoryTests	2.717	mirror: a scan of that subsystem

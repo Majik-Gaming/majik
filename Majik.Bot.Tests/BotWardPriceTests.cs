@@ -179,14 +179,13 @@ public sealed class BotWardPriceTests
     [InlineData(true)]
     public async Task TheBotKeepsManaForTheNextSpellWhenTheBaseCastIsFree(bool client)
     {
-        using var game = Table(swamps: 0);
+        using var game = Table(swamps: 5);
         var player = game.Alice;
         var target = game.Place(game.Bob, "Grizzly Bears");
         var axe = game.Place(player, "Lightning Axe", ZoneType.Exile);
         var next = game.Place(player, "Night's Whisper", ZoneType.Hand);
         var spare = game.Place(player, "Swamp", ZoneType.Hand);
         game.Services.LandDrops.RecordLandPlayed(player);
-        game.AddMana(player, "{B}{B}{B}{B}{B}");
         IPlayerAgent bot = client ? new BotPlayerAgent(player, new BotConfig("Default")) : new HeuristicBotAgent();
         var context = game.Context(player);
 
@@ -196,7 +195,7 @@ public sealed class BotWardPriceTests
             payment: CastPayment.InFlow(PaymentContext.For(player)), byEffect: EffectCast.WithoutPaying());
         spare.Zone.Should().Be(ZoneType.Graveyard);
         next.Zone.Should().Be(ZoneType.Hand);
-        player.ManaPool.Total.Should().Be(5);
+        player.Zones.Battlefield.CardsView.OfType<Permanent>().Should().OnlyContain(land => !land.IsTapped);
         await game.ResolveAsync();
         target.Zone.Should().Be(ZoneType.Graveyard);
     }
