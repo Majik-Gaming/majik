@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "JeditOjanenOfEfrava", "name": "Jedit Ojanen of Efrava",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Cat", "Warrior"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Forestwalk"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "Jedit Ojanen"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Green"], "subtypes": ["Cat", "Warrior"], "keywords": ["Forestwalk"]
+        }
+      }
+    ]
+  }]}
+}

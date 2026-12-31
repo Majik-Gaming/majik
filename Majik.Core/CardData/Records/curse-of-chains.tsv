@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curse of Chains	hash	cc4995a3c2df08bb	
+Curse of Chains	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W/U} Enchantment — Aura
+Curse of Chains	1	WatchedEventConditionsInAGameTests.AurasTapTheirHostAcrossAnUpkeep, family:enchant-creature(creature)	Enchant creature
+Curse of Chains	2	WatchedEventConditionsInAGameTests.AurasTapTheirHostAcrossAnUpkeep, family:triggered(watched-event;At the beginning of each upkeep^ tap enchanted creature.)	At the beginning of each upkeep, tap enchanted creature.

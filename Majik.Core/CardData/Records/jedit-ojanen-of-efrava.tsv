@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jedit Ojanen of Efrava	hash	740a909e24b7f8ba	
+Jedit Ojanen of Efrava	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G}{G} Legendary Creature — Cat Warrior 5/5
+Jedit Ojanen of Efrava	1	family:landwalk(forestwalk)	Forestwalk
+Jedit Ojanen of Efrava	2	WatchedEventConditionsInAGameTests.JeditGivesItsCatWarriorForestwalk, family:triggered(watched-event;Whenever ~ attacks or blocks^ create a 2/2 green Cat Warrior creature token with forestwalk.)	Whenever Jedit Ojanen attacks or blocks, create a 2/2 green Cat Warrior creature token with forestwalk.

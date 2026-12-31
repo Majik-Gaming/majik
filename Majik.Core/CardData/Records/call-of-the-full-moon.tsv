@@ -1,0 +1,6 @@
+card	line	proved by	text
+Call of the Full Moon	hash	9ac3e850785c1059	
+Call of the Full Moon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Call of the Full Moon	1	WatchedEventConditionsInAGameTests.TheAuraCountsTwoCastsByOnePlayerAndCountsItself, family:enchant-creature(creature)	Enchant creature
+Call of the Full Moon	2	WatchedEventConditionsInAGameTests.TheAuraCountsTwoCastsByOnePlayerAndCountsItself, family:static-bonus(enchanted +3/+2 trample)	Enchanted creature gets +3/+2 and has trample.
+Call of the Full Moon	3	WatchedEventConditionsInAGameTests.TheAuraCountsTwoCastsByOnePlayerAndCountsItself, family:triggered(watched-event;At the beginning of each upkeep^ if a player cast two or more spells last turn^ sacrifice ~.)	At the beginning of each upkeep, if a player cast two or more spells last turn, sacrifice this Aura.

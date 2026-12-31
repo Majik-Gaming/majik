@@ -204,17 +204,16 @@ public abstract partial record TriggerDef : IDefinitionData
     {
         public bool SaysWhen { get; init; }
         public bool OnlyBlocks { get; init; }
-        public Affected.AttachedHost? Host { get; init; }
 
         /// <summary>Checked at the declaration only (CR 508.3a, 509.3a, 603.2).</summary>
         public ConditionDef? While { get; init; }
 
         internal override string Words => OnlyBlocks ? "blocks" : "attacks or blocks";
 
-        internal override Referent Referent => Host is null ? Referent.Source : Referent.TriggeringPermanent;
+        internal override Referent Referent => Referent.Source;
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
-            Triggers.AttacksOrBlocksSelf(OnlyBlocks, While?.BindTriggerCheck(), Host is not null);
+            Triggers.AttacksOrBlocksSelf(OnlyBlocks, While?.BindTriggerCheck());
     }
 
     /// <summary>"When this creature enters or dies": one ability that triggers once for each of the two events

@@ -15,21 +15,12 @@ public sealed class AttacksOrBlocksSelfTriggerFamily() : SelfTriggerFamily<Trigg
                 && base.Read(phrase with { Text = phrase.Text[..whileAt] }, grammar) is { } self
                     ? self with { While = qualification } : null;
 
-        const string when = "When ";
-        const string eitherEvent = " attacks or blocks";
-        if (phrase.Text.StartsWith(when, StringComparison.Ordinal)
-            && phrase.Text.EndsWith(eitherEvent, StringComparison.Ordinal)
-            && AffectedAttachedFamily.ReadForSource(grammar, phrase, phrase.Text[when.Length..^eitherEvent.Length])
-                is { Attachment: Attachment.Enchanted, AnyPermanent: false } host)
-            return new() { SaysWhen = true, Host = host };
-
         if (ReadSelf(phrase, "When ", " attacks or blocks") is { } either) return new(either) { SaysWhen = true };
         return ReadSelf(phrase, "When ", " blocks") is { } blocker
             ? new(blocker) { SaysWhen = true, OnlyBlocks = true } : base.Read(phrase, grammar);
     }
 
     public override string Render(TriggerDef.AttacksOrBlocksSelf node, IRenderer renderer) =>
-        (node.Host is { } host ? $"When {renderer.Render(NodeKind.Filter, host)} {node.Words}"
-            : node.SaysWhen ? $"When {node.PrintedReference} {node.Words}" : base.Render(node, renderer))
+        (node.SaysWhen ? $"When {node.PrintedReference} {node.Words}" : base.Render(node, renderer))
         + ConditionPhrases.PrintWhile(node.While, renderer);
 }

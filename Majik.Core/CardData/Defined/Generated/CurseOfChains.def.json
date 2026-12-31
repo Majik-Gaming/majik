@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CurseOfChains", "name": "Curse of Chains",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W/U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef", "when": "EachUpkeep",
+        "effect": {"$type": "Tap", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}}
+      }
+    ]
+  }]}
+}

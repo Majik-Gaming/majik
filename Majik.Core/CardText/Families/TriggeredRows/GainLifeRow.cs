@@ -20,7 +20,6 @@ internal sealed class GainLifeRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.GainLife;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.GainLife
         { Who: null or Drawers.You or Drawers.ObjectController or Drawers.DefendingPlayer or Drawers.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: > 0 } }
-        || effect is EffectDef.GainLife { Who: null or Drawers.You, Amount: QuantityDef.Scaled { Inner: QuantityDef.InView } }
         || effect is EffectDef.GainLife { Amount: var amount }
             && (QuantityDef.TriggeringEventAmount.IsDamage(amount)
                 || amount is QuantityDef.TriggeringCreatureToughness or QuantityDef.TriggeringCreaturePower { SaysIts: true });
@@ -36,7 +35,6 @@ internal sealed class GainLifeRow : TriggerInstructionRow
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         effect.EventAmountNeeds | NamedPlayerWords.Needs((effect as EffectDef.GainLife)?.Who)
-        | (effect is EffectDef.GainLife gain && CountedSentence.NeedsSource(gain.Amount) ? TriggerOffer.Source : TriggerOffer.None)
         | (effect is EffectDef.GainLife { Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer } }
             ? TriggerOffer.Player : TriggerOffer.None);
 
@@ -53,8 +51,6 @@ internal sealed class GainLifeRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
-        if (CountedSentence.Life(phrase, session) is ("you gain", QuantityDef.Scaled { Inner: QuantityDef.InView } counted))
-            return new EffectDef.GainLife(counted);
         if (phrase.Text == "you gain life equal to that creature's toughness")
             return session.Read<EffectDef.GainLife>(NodeKind.Effect, phrase);
         if (QuantityDef.TriggeringEventAmount.DamageOf(phrase.EventAmount) is not { } amount)
@@ -86,7 +82,6 @@ internal sealed class GainLifeRow : TriggerInstructionRow
         effect is EffectDef.GainLife { Who: Drawers.Each { Group: DamagedPlayers.Opponents }, Amount: var amount }
             && QuantityDef.TriggeringEventAmount.IsDamage(amount) ? Opponents :
         effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness } ? renderer.Render(NodeKind.Effect, effect) :
-        effect is EffectDef.GainLife { Amount: QuantityDef.Scaled { Inner: QuantityDef.InView } } ? renderer.Render(NodeKind.Effect, effect) :
         MatchesExposed(effect)
             ? GainLifeEffectFamily.RenderFixed((EffectDef.GainLife)effect, renderer) : null;
 }

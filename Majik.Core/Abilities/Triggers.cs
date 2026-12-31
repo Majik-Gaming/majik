@@ -35,8 +35,8 @@ public static class Triggers
     /// or once for the declaration it blocks in, however many creatures it blocks. One put onto the
     /// battlefield attacking or blocking did neither. The firing names the creature itself.</summary>
     internal static ITriggerCondition AttacksOrBlocksSelf(bool onlyBlocks = false,
-        Func<TriggeredAbility, bool>? qualification = null, bool watchesHost = false) =>
-        qualification is not null || watchesHost ? new AttacksOrBlocks(onlyBlocks, qualification, watchesHost)
+        Func<TriggeredAbility, bool>? qualification = null) =>
+        qualification is not null ? new AttacksOrBlocks(onlyBlocks, qualification)
         : onlyBlocks ? AttacksOrBlocks.Blocks : AttacksOrBlocks.Instance;
 
     /// <summary>CR 509.3b — "whenever this creature blocks a creature": once for each attacker it is
@@ -74,8 +74,7 @@ public static class Triggers
     }
 
     // A condition over a marker two events share, which EventTriggerCondition<T> cannot name.
-    private sealed class AttacksOrBlocks(bool onlyBlocks,
-        Func<TriggeredAbility, bool>? qualification = null, bool watchesHost = false) : ITriggerCondition
+    private sealed class AttacksOrBlocks(bool onlyBlocks, Func<TriggeredAbility, bool>? qualification = null) : ITriggerCondition
     {
         internal static readonly AttacksOrBlocks Instance = new(false);
         internal static readonly AttacksOrBlocks Blocks = new(true);
@@ -85,9 +84,7 @@ public static class Triggers
         public Type EventType => typeof(IAttackOrBlockDeclaration);
 
         public bool Matches(GameEvent e, ITriggeredAbility ability) =>
-            ability is TriggeredAbility { Source: Permanent source } firing
-            && (watchesHost ? Affected.AttachedHost.Of(source) : source) is { } bearer
-            && e switch
+            ability is TriggeredAbility { Source: Permanent bearer } firing && e switch
             {
                 CreatureAttacksEvent attack => !_onlyBlocks && ReferenceEquals(attack.Attacker, bearer),
                 BlockersDeclaredEvent declared => declared.Combat.DeclaredAsBlocker(bearer.Ref),

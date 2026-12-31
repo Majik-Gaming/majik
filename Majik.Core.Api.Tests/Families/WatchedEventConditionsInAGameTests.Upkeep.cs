@@ -1,6 +1,7 @@
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -29,7 +30,7 @@ public sealed partial class WatchedEventConditionsInAGameTests
             var feast = (Permanent)game.Place(you, "Feast on the Fallen");
             var creature = Bear(game, you);
             game.Script(you).QueueTargets([creature]);
-            game.Script(opponent).QueuePriorityAt(StepStateType.EndStep, _ =>
+            game.Script(opponent).QueuePriorityAt(StepStateType.End, _ =>
             {
                 Assert.False(HasFired(game, response));
                 Assert.False(HasFired(game, feast));
@@ -83,9 +84,9 @@ public sealed partial class WatchedEventConditionsInAGameTests
             game.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
             {
                 game.AddMana(you, "{1}{R}");
-                return new PriorityAction.CastSpell(aura, []);
+                return new PriorityAction.CastSpell(aura, [bearer]);
             });
-            game.Script(caster).QueuePriorityAt(StepStateType.EndStep, _ =>
+            game.Script(caster).QueuePriorityAt(StepStateType.End, _ =>
             {
                 game.AddMana(caster, "{U}");
                 return new PriorityAction.CastSpell(spell, []);
@@ -120,5 +121,165 @@ public sealed partial class WatchedEventConditionsInAGameTests
         await game.BeginStepAsync(StepStateType.Upkeep);
         Assert.Equal(1, game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Count(p => p.IsToken));
         Assert.Same(game.Alice, source.Controller);
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Curse of Chains")]
+    [InlineData("Narcolepsy")]
+    [Validates("Curse of Chains", 1)]
+    [Validates("Curse of Chains", 2)]
+    [Validates("Narcolepsy", 1)]
+    [Validates("Narcolepsy", 2)]
+    public async Task AurasTapTheirHostAcrossAnUpkeep(string name)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        foreach (var alreadyTapped in new[] { false, true })
+        {
+            using var game = Seats(seats);
+            var opponent = game.Players[^1];
+            var host = Bear(game, opponent);
+            var neighbour = Bear(game, opponent);
+            var aura = await CastAura(game, name, host, "{1}{U}");
+            if (alreadyTapped) host.Tap();
+            game.SetTurn(opponent);
+            game.Script(opponent).QueuePriorityAt(StepStateType.Upkeep, _ =>
+            {
+                Assert.Equal(name == "Curse of Chains" || !alreadyTapped, HasFired(game, aura));
+                if (!alreadyTapped) game.Leave(aura, ZoneType.Exile);
+                return PriorityAction.Pass;
+            });
+            await game.BeginStepAsync(StepStateType.Upkeep);
+            Assert.True(host.IsTapped);
+            Assert.False(neighbour.IsTapped);
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates("Awakening", 1)]
+    public async Task AllCreaturesAndLandsUntapDuringSomeoneElsesUpkeep(int seats)
+    {
+        using var game = Seats(seats);
+        game.Place(game.Alice, "Awakening");
+        var boards = game.Players.Select(player => (Creature: Bear(game, player),
+            Land: (Permanent)game.Place(player, "Forest"), Rock: (Permanent)game.Place(player, "Sol Ring"))).ToArray();
+        foreach (var (creature, land, rock) in boards)
+        {
+            creature.Tap();
+            land.Tap();
+            rock.Tap();
+        }
+        game.SetTurn(game.Players[^1]);
+        await game.BeginStepAsync(StepStateType.Upkeep);
+        foreach (var (creature, land, rock) in boards)
+        {
+            Assert.False(creature.IsTapped);
+            Assert.False(land.IsTapped);
+            Assert.True(rock.IsTapped);
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates("Dreampod Druid", 1)]
+    public async Task AnAuraMustStillEnchantTheDruidAtResolution(int seats)
+    {
+        foreach (var remove in new[] { false, true })
+        {
+            using var game = Seats(seats);
+            var druid = (Permanent)game.Place(game.Alice, "Dreampod Druid");
+            var aura = await CastAura(game, "Curse of Chains", druid, "{1}{U}");
+            var opponent = game.Players[^1];
+            game.SetTurn(opponent);
+            game.Script(opponent).QueuePriorityAt(StepStateType.Upkeep, _ =>
+            {
+                Assert.True(HasFired(game, druid));
+                if (remove) game.Leave(aura, ZoneType.Exile);
+                return PriorityAction.Pass;
+            });
+            await game.BeginStepAsync(StepStateType.Upkeep);
+            var tokens = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(p => p.IsToken).ToArray();
+            Assert.Equal(remove ? 0 : 1, tokens.Length);
+            if (!remove) Assert.Contains(CardSubtype.Saproling, tokens[0].GetEffectiveSubtypes());
+        }
+    }
+
+    // Ephara's release ruling: the prior turn may belong to any player (CR 500.1, 603.4).
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates("Ephara, God of the Polis", 3)]
+    public async Task EpharaRemembersAVisitorThatLeftBeforeTheUpkeep(int seats)
+    {
+        foreach (var visits in new[] { false, true })
+        {
+            using var game = Seats(seats);
+            var you = game.Alice;
+            var opponent = game.Players[^1];
+            var ephara = (Permanent)game.Place(you, "Ephara, God of the Polis");
+            var visitor = (Permanent)game.Place(you, "Grizzly Bears", ZoneType.Hand);
+            game.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+            {
+                if (!visits) return PriorityAction.Pass;
+                game.AddMana(you, "{1}{G}");
+                return new PriorityAction.CastSpell(visitor, []);
+            });
+            game.Script(you).QueuePriorityAt(StepStateType.End, _ =>
+            {
+                if (visits)
+                {
+                    Assert.Equal(ZoneType.Battlefield, visitor.Zone);
+                    game.Leave(visitor, ZoneType.Exile);
+                }
+                return PriorityAction.Pass;
+            });
+            Assert.False(ephara.IsEffectivelyCreature());
+            await game.RunTurnAsync(you, 2);
+            var before = you.Zones.Hand.Count;
+            await game.RunTurnAsync(opponent, 3);
+            Assert.Equal(before + (visits ? 1 : 0), you.Zones.Hand.Count);
+        }
+    }
+
+    // The Conspiracy: Take the Crown ruling includes creatures that arrive after the ability has resolved (CR 611.2c).
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates("Keeper of Keys", 1)]
+    [Validates("Keeper of Keys", 2)]
+    public async Task KeeperMakesLaterArrivalsUnblockableOnItsControllersTurn(int seats)
+    {
+        using var game = Seats(seats);
+        var you = game.Alice;
+        var opponent = game.Players[^1];
+        var keeper = (Permanent)game.Place(you, "Keeper of Keys", ZoneType.Hand);
+        await Enter(game, you, keeper);
+        Assert.Same(you, game.Game.Monarch);
+        var blocker = Bear(game, opponent);
+        game.SetTurn(opponent);
+        await game.BeginStepAsync(StepStateType.Upkeep);
+        Assert.True(BlockLegality.CanBlock(blocker, keeper, out _));
+        game.SetTurn(you);
+        await game.BeginStepAsync(StepStateType.Upkeep);
+        var late = (Permanent)game.Place(you, "Grizzly Bears", ZoneType.Hand);
+        await Enter(game, you, late);
+        Assert.False(BlockLegality.CanBlock(blocker, keeper, out _));
+        Assert.False(BlockLegality.CanBlock(blocker, late, out _));
+        Assert.True(BlockLegality.CanBlock(keeper, blocker, out _));
+    }
+
+    private static async Task<Permanent> CastAura(TestGame game, string name, Permanent host, string mana)
+    {
+        game.SetTurn(game.Alice);
+        var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, mana);
+        game.Script(game.Alice).QueueTargets([host]);
+        Assert.True(await game.CastAsync(game.Alice, aura), CastRefusals(game));
+        await game.ResolveAsync();
+        Assert.Same(host, aura.Enchanted);
+        return aura;
     }
 }

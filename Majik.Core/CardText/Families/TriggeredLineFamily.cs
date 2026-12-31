@@ -98,7 +98,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
     internal static bool ProvedBefore(TriggeredAbilityDef frame)
     {
         if (frame.When is TriggerDef.EachUpkeep) return false;
-        if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness { PowerOnly: false })
+        if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
             return IsEachCombatDouble(frame);
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
         if (frame.When is TriggerDef.DamageReceivedSelf) return IsDamageReceivedDraw(frame);

@@ -192,8 +192,6 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})"
             + LongForm(t.SaysPutIntoAGraveyard),
         TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",
-        TriggerDef.AttacksOrBlocksSelf { Host: { } host } => host.SourceIn(writer) is { } writtenHost
-            ? $"new TriggerDef.AttacksOrBlocksSelf() {{ SaysWhen = true, Host = {writtenHost} }}" : null,
         TriggerDef.AttacksOrBlocksSelf { While: { } condition } t => writer.Condition(condition) is { } whileSelf
             ? $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)}) {{ While = {whileSelf} }}" : null,
         TriggerDef.AttacksOrBlocksSelf t => $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)})"

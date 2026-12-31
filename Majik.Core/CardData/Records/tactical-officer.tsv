@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tactical Officer	hash	008e9c5eacc94ecc	
+Tactical Officer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Officer 2/1
+Tactical Officer	1	WatchedEventConditionsInAGameTests.APrintedAttackRewardUsesTheBoardAtDeclaration, family:triggered(watched-event;Whenever you attack while creatures you control have total power 8 or greater^ put a +1/+1 counter on ~. Untap it.)	Whenever you attack while creatures you control have total power 8 or greater, put a +1/+1 counter on this creature. Untap it.

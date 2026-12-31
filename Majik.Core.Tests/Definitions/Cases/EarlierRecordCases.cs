@@ -94,6 +94,8 @@ internal static class EarlierRecordCases
     internal sealed class EffectDefTapCase : RecordCase<EffectDef.Tap>
     {
         protected override EffectDef.Tap Make() => new EffectDef.Tap(new Affected.Target(0));
+        internal override IEnumerable<object> Different() =>
+            [new EffectDef.Tap(new Affected.AttachedHost(Attachment.Enchanted)) { NamesHostAsIt = true }];
     }
 
     internal sealed class EffectDefUntapCase : RecordCase<EffectDef.Untap>
@@ -218,6 +220,7 @@ internal static class EarlierRecordCases
     internal sealed class ConditionDefHasAttachedCase : RecordCase<ConditionDef.HasAttached>
     {
         protected override ConditionDef.HasAttached Make() => new ConditionDef.HasAttached(CardSubtype.Aura);
+        internal override IEnumerable<object> Different() => [Make() with { SaysThisCreature = true }];
     }
 
     internal sealed class ConditionDefPowerIsCase : RecordCase<ConditionDef.PowerIs>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+First Response	hash	f0112e3bcafef3ba	
+First Response	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+First Response	1	WatchedEventConditionsInAGameTests.LastTurnRemembersWhoLostLifeEvenIfItWasRegained, family:triggered(watched-event;At the beginning of each upkeep^ if you lost life last turn^ create a 1/1 white Soldier creature token.)	At the beginning of each upkeep, if you lost life last turn, create a 1/1 white Soldier creature token.

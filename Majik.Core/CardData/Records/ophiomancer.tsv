@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ophiomancer	hash	2ab8ef2be8f2b678	
+Ophiomancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Shaman 2/2
+Ophiomancer	1	WatchedEventConditionsInAGameTests.ThePrintedSnakeWatchesAnotherPlayersUpkeep, family:triggered(watched-event;At the beginning of each upkeep^ if you control no Snakes^ create a 1/1 black Snake creature token with deathtouch.)	At the beginning of each upkeep, if you control no Snakes, create a 1/1 black Snake creature token with deathtouch.

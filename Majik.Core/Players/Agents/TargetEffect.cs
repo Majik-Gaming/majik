@@ -423,7 +423,8 @@ public readonly record struct TargetEffect(
                 return TargetPolarity.Harmful;
             if (ability is TriggeredAbilityDef
                 { When: TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep },
-                    Effect: EffectDef.PutCounters { Who: Affected.AttachedHost, Counter: Counters.CounterType.PlusOnePlusOne } })
+                    Effect: EffectDef.PutCounters { Who: Affected.AttachedHost } put }
+                && put.Counter == CounterType.PlusOnePlusOne)
                 return TargetPolarity.Beneficial;
         }
         return null;

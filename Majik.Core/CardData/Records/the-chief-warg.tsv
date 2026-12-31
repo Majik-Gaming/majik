@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Chief Warg	hash	068b404dcb5793ae	
+The Chief Warg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Legendary Creature — Wolf 3/3
+The Chief Warg	1	family:combat-keyword(menace)	Menace
+The Chief Warg	2	WatchedEventConditionsInAGameTests.APrintedAttackRewardUsesTheBoardAtDeclaration, family:triggered(watched-event;Ferocious — Whenever you attack while you control a creature with power 4 or greater^ you draw a card and lose 1 life.)	Ferocious — Whenever you attack while you control a creature with power 4 or greater, you draw a card and lose 1 life.
