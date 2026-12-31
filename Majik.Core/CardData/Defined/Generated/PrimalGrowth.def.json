@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "PrimalGrowth", "name": "Primal Growth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "Sacrifice a creature"}],
+    "spell": {
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefield", "saysCard": true
+      },
+      "kicked": {"effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefield", "count": 2, "upTo": true
+      }},
+      "wording": "InsteadBefore"
+    }
+  }]}
+}

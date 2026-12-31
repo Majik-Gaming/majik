@@ -395,19 +395,28 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (doubled) words = words with { Doubler = you };
         if (words.VariableTokenBatch is { Amount: null } || words.Together?.Creation.ReadsAnnouncedX == true)
             return VariableTokenBatchEffectGame.PlayEntryFixture(game, you, words, frame, sourceLeaves);
-        if (words.If == TriggeredIfWitness.Kicked)
+        if (TriggeredIfWitness.IsKicked(words.If))
         {
-            if (frame is not null)
-                Assert.Equal(new ConditionDef.SourceWasKicked(printed.Rest!), frame.If);
+            var kickedCondition = TriggeredLineFamily.Frame(printed)?.If as ConditionDef.SourceWasKicked;
+            if (frame is not null) Assert.Equal(kickedCondition, frame.If);
             var fixture = words.Own is TapHostEffectGame
                 ? CardDefinition.Enchantment(printed.Rest!, "{1}").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
                 : CardDefinition.Creature(printed.Rest!, "{1}", 3, 8);
-            fixture.WithAbility(new KickerDef("{1}"));
+            if (kickedCondition is { KickerIndex: 0, KickerPrice: { } first })
+                fixture.WithAbility(new KickerDef(first)).WithAbility(new KickerDef("{1}"));
+            else if (kickedCondition is { KickerIndex: 1, KickerPrice: { } second })
+                fixture.WithAbility(new KickerDef("{1}")).WithAbility(new KickerDef(second));
+            else
+            {
+                fixture.WithAbility(new KickerDef("{1}"));
+                if (kickedCondition is { ExactCount: 2 }) fixture.WithAbility(new KickerDef("{2}"));
+            }
             if (frame is not null) fixture.WithAbility(frame);
             var kicked = (Card)DefinitionBuild.Build(fixture.Build(), you);
             return TriggeredLineGames.Play(game, you, game.Bob, words, null, null, sourceLeaves,
-                castEntry: () => KickedConditionGame.Enter(game, you, game.Place(you, kicked, ZoneType.Hand)));
+                castEntry: () => KickedConditionGame.Enter(game, you, game.Place(you, kicked, ZoneType.Hand),
+                    condition: kickedCondition));
         }
 
         if (words.Trigger == SelfCyclingInAGameTests.Head)
@@ -849,14 +858,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
-                    if (words.If == TriggeredIfWitness.Kicked)
+                    if (TriggeredIfWitness.IsKicked(words.If))
                     {
                         // A token from a resolving spell copy can be kicked (CR 707.10, 608.3f).
                         var copied = at.Variant == Variant.Copy;
                         var caster = copied ? at.Foe : at.You;
                         await TriggeredLineGames.Play(game, at.You, at.Foe, words, null, null,
                             castEntry: () => KickedConditionGame.Enter(game, caster,
-                                (Card)game.Place(caster, card, ZoneType.Hand), copied ? at.You : null));
+                                (Card)game.Place(caster, card, ZoneType.Hand), copied ? at.You : null,
+                                TriggeredLineFamily.Frame(lines[i].Reading)?.If as ConditionDef.SourceWasKicked));
                     }
                     else if ((words.VariableTokenBatch is { Amount: null } || words.Together?.Creation.ReadsAnnouncedX == true)
                         && at.Variant != Variant.Copy)

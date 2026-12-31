@@ -51,9 +51,13 @@ internal static partial class TriggeredIfWitness
 
     internal const string Kicked = "it was kicked";
 
+    internal static bool IsKicked(string? condition) => condition == Kicked
+        || condition == Kicked + " twice"
+        || condition?.StartsWith(Kicked + " with its ", StringComparison.Ordinal) == true;
+
     public static bool Knows(string condition) =>
         NoManaSpentConditionGame.IsWording(condition) ||
-        condition is Kicked or EntrantNamesConditionGame.Text or JoinedConditionGame.Desert or OpponentLostLifeConditionGame.Text ||
+        IsKicked(condition) || condition is EntrantNamesConditionGame.Text or JoinedConditionGame.Desert or OpponentLostLifeConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest or NoTappedLands
         || condition is HasInitiativeConditionGame.Words or CompletedDungeonConditionGame.Words or LandEntered or CreatureDied
         || condition is GainedLife or LostLife or GainedAndLostLife or OlderSource or NoGrowthCounter or NoChargeCounters

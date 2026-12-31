@@ -274,7 +274,7 @@ internal static class CastCosts
         KickerAdditionalCost kicker => ReferenceEquals(kicker.Card, card)
             && kicker.KickerCost.Equals(PrintedCastCosts.Kicker(card)?.KickerCost),
         MultikickerAdditionalCost multikicker => ReferenceEquals(multikicker.Card, card)
-            && multikicker.PerKickCost.Equals(MultikickerAltCostProbe.DefaultLookup(card)),
+            && multikicker.PerKickCost.Equals(PrintedCastCosts.Multikicker(card)),
         // CR 702.175b — the printed source, instance and exact mana cost are linked.
         OffspringAdditionalCost offspring => ReferenceEquals(offspring.Card, card)
             && alternative is not IFaceCastCost

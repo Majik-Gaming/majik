@@ -483,15 +483,18 @@ public static partial class CastJudge
             && DoubleCountersPolicy.WorthKicker(printed, card, game) is { } doubling) return doubling;
 
         var hasKickedEntry = false;
+        var usefulEntry = false;
         foreach (var ability in card.Abilities)
         {
             if (ability is not TriggeredAbility { Program: TriggerProgram.FrameProgram
                 { Frame: { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked condition } frame } }
                 || !condition.Matches(kicks)) continue;
             hasKickedEntry = true;
-            if (WorthKickedEntry(game, card, frame)) return true;
+            var useful = WorthKickedEntry(game, card, frame);
+            if (!useful && condition.KickerIndex is not null) return false;
+            usefulEntry |= useful;
         }
-        return !hasKickedEntry;
+        return !hasKickedEntry || usefulEntry;
     }
 
     private static bool WorthKickedEntry(GameContext game, ICard card, TriggeredAbilityDef frame)
@@ -507,9 +510,12 @@ public static partial class CastJudge
         if (DoubleCountersPolicy.Worth(frame.Effect, slot => frame.Targets[slot], chooser, game) is { } doubled) return doubled;
         if (frame.Targets.Count == 0) return true;
         foreach (var spec in frame.Targets)
-            if (spec.Min > 0 && spec.Filter is ZoneSelector { Zone: not ZoneType.Battlefield }
+            if (spec.Min > 0
                 && TargetEvaluator.Candidates(spec, game, chooser).Take(spec.Min).Count() < spec.Min)
                 return false;
+
+        if (frame.Targets.All(spec => spec.Min == 0)
+            && !frame.Targets.Any(spec => TargetEvaluator.Candidates(spec, game, chooser).Any())) return false;
 
         var requests = frame.Targets.Select(spec => TargetRequest.For(spec, frame.Effect)).ToArray();
         return !OnlyReachesTheWrongSide(frame.Effect, requests, card, game);

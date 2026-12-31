@@ -1,0 +1,5 @@
+card	line	proved by	text
+Primal Growth	hash	3d88d5e83cd9d87b	
+Primal Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Primal Growth	1	family:kicker-keyword(Kicker—Sacrifice a creature.)	Kicker—Sacrifice a creature.
+Primal Growth	2	family:spell-instruction(kicked;search your library for a basic land card%2C put that card onto the battlefield%2C then shuffle. If this spell was kicked%2C instead search your library for up to two basic land cards%2C put them onto the battlefield%2C then shuffle)	Search your library for a basic land card, put that card onto the battlefield, then shuffle. If this spell was kicked, instead search your library for up to two basic land cards, put them onto the battlefield, then shuffle.

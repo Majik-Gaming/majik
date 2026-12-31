@@ -39,7 +39,7 @@ public sealed partial class KickedEntryCountersInAGameTests
         {
             var fields = line.Parameters.Split(';');
             foreach (var seats in new[] { 2, 4 })
-                await CastAndCheck(card, int.Parse(fields[0]), fields.Length == 2 ? fields[1] : null, seats);
+                await CastAndCheck(card, int.Parse(fields[0]), fields.Length == 2 ? fields[1] : null, seats, line.Reading.Rest);
         }
     });
 
@@ -70,7 +70,7 @@ public sealed partial class KickedEntryCountersInAGameTests
     public Task ACardEntersWithItsCountersAndKeywordOnlyWhenKicked(string name, int count, string? keyword, int seats) =>
         CastAndCheck(name, count, keyword, seats);
 
-    private static async Task CastAndCheck(string name, int count, string? keyword, int seats)
+    private static async Task CastAndCheck(string name, int count, string? keyword, int seats, string? linkedPrice = null)
     {
         using var floor = TestGame.AtLeastSeats(seats);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
@@ -79,15 +79,21 @@ public sealed partial class KickedEntryCountersInAGameTests
         {
             using var game = new TestGame();
             var card = (Card)game.Place(game.Alice, name, ZoneType.Hand);
-            var cost = row.ManaCost!;
-            var kicker = Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card));
-            game.AddMana(game.Alice, cost);
-            Offered(game, card).Should().BeFalse($"{name}: the kicker is not paid from the printed cost alone");
-            game.AddMana(game.Alice, kicker.KickerCost.ToBraceString());
-            Offered(game, card).Should().BeTrue($"{name}: the kicked cast is offered");
-            IAdditionalCost[] additional = kicked ? [kicker] : [];
-            Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AdditionalCosts: additional)));
-            game.Alice.ManaPool.Total.Should().Be(kicked ? 0 : kicker.KickerCost.TotalValue);
+            if (PrintedCastCosts.Kicker(card) is { } kicker)
+            {
+                game.AddMana(game.Alice, row.ManaCost!);
+                Offered(game, card).Should().BeFalse($"{name}: the kicker is not paid from the printed cost alone");
+                if (kicked) game.AddMana(game.Alice, kicker.KickerCost.ToBraceString());
+                IAdditionalCost[] additional = kicked ? [kicker] : [];
+                Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AdditionalCosts: additional)));
+                game.Alice.ManaPool.Total.Should().Be(0);
+            }
+            else
+            {
+                var second = linkedPrice is not null && card.PrintedKickers is [_, var other] && other.ManaText == linkedPrice;
+                await LinkedKickerInAGameTests.PayPrintedKickers(game, card,
+                    kicked ? second ? new(0, 1) : new(1) : default);
+            }
             await game.ResolveAsync();
 
             var body = Assert.IsAssignableFrom<Creature>(card);

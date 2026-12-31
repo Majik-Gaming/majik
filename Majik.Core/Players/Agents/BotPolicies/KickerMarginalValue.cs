@@ -25,11 +25,20 @@ internal sealed class KickerMarginalValue() : CastHold(94, 94)
             // A kicker adds one reward. Object costs use the same price estimate as other optional payments.
             score += 3 * paid.Times;
             foreach (var part in paid.Price.Costs)
-                score -= part.OptionalPaymentPoints(caster, paid.Times) ?? 3 * paid.Times;
+                score -= PaymentPoints(part, caster, paid.Times);
             score -= (paid.ManaAddedToTotal(caster, null)?.CheapestTotal ?? 0) * 0.25;
         }
         return score;
     }
+
+    private static int PaymentPoints(Definitions.CostDef part, Player caster, int times) => part.AsAdditionalCost() switch
+    {
+        SacrificeFilteredCost sacrifice => sacrifice.EligiblePermanents(caster).Take(sacrifice.SacrificeCount * times)
+            .Sum(SacrificeTradePolicy.CostOfGivingUp),
+        IRemovesPermanentCost and IChooseCardsCost returns => returns.EligibleCards(caster).OfType<Permanent>()
+            .Take(returns.CardCount * times).Sum(SacrificeTradePolicy.Value),
+        _ => part.OptionalPaymentPoints(caster, times) ?? 3 * times,
+    };
 
     internal override PriorityAction.CastSpell? PreferOffer(ICard card, IAlternativeCost? alternative, GameContext game)
     {

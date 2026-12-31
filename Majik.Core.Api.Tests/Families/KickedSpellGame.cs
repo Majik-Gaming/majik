@@ -371,8 +371,8 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         var way = ReferenceEquals(owner, caster) || card.Zone == ZoneType.Hand
             ? null
             : PlayPermissions.Casts(caster, game.Players, game.Alice, 1).Single(cast => cast.Card == card).Cost;
-        var kicker = kicked ? [Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card))]
-            : Array.Empty<IAdditionalCost>();
+        IAdditionalCost[] kicker = !kicked ? [] : PrintedCastCosts.Kicker(card) is { } mana
+            ? [mana] : [new KickerPayment(card.Ref, 0, Assert.Single(card.PrintedKickers))];
         return await game.ActAsync(caster, new PriorityAction.CastSpell(card, [], AlternativeCost: way, AdditionalCosts: kicker));
     }
 
@@ -382,7 +382,13 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         game.AddMana(caster, SpellLines.Mana(card.ManaCost));
         if (kicked)
         {
-            var price = Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card)).KickerCost.ToBraceString();
+            var printed = Assert.Single(card.PrintedKickers);
+            if (printed.Costs is [CostDef.Sacrifice { Noun: "a creature" }])
+            {
+                game.Place(caster, "Grizzly Bears");
+                return;
+            }
+            var price = printed.Mana!.ToBraceString();
             // CR 702.33a: what is paid is what the card prints.
             if (card.Name != Fixture) Assert.Contains($"Kicker {price}", EmbeddedCardRepository.Shared.GetByName(card.Name)!.OracleText);
             game.AddMana(caster, SpellLines.Mana(price));

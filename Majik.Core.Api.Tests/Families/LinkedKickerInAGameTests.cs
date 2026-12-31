@@ -3,6 +3,7 @@ using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game.Offering;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -74,6 +75,21 @@ public sealed class LinkedKickerInAGameTests
         Assert.Equal(1, Assert.IsType<Spell>(game.Services.Stack.Top).TimesKicked);
     }
 
+    [Fact]
+    public void TwoKickersCannotSpendTheSameCreature()
+    {
+        using var game = new TestGame();
+        var definition = CardDefinition.Creature("Overlapping Kicker Fixture", "{1}", 2, 2)
+            .WithAbility(new KickerDef("Sacrifice a creature"))
+            .WithAbility(new KickerDef("Return a creature you control to its owner's hand")).Build();
+        var card = game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
+        game.AddMana(game.Alice, "{1}");
+        game.Place(game.Alice, "Grizzly Bears");
+        Assert.Equal(["normal", "kicked-1", "kicked-2"], Offers(game, card));
+        game.Place(game.Alice, "Grizzly Bears");
+        Assert.Equal(["normal", "kicked-1", "kicked-2", "kicked-both"], Offers(game, card));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -96,8 +112,69 @@ public sealed class LinkedKickerInAGameTests
         Assert.Equal(times, Assert.IsAssignableFrom<Permanent>(card).Counters.Count(CounterType.PlusOnePlusOne));
     }
 
-    private static string[] Offers(TestGame game, ICard card) =>
-        PriorityLegalActions.Build(game.Context(game.Alice)).CastOptions!
+    [Fact]
+    public async Task ASpellCopyCarriesBothKickersOntoTheBattlefield()
+    {
+        using var game = new TestGame();
+        const string name = "Copied Kicker Fixture";
+        var definition = CardDefinition.Creature(name, "{1}", 2, 2)
+            .WithAbility(new KickerDef("{U}")).WithAbility(new KickerDef("{R}"))
+            .WithAbility(new KickedEntryCountersDef(1, "Flying", name) { KickerIndex = 0 })
+            .WithAbility(new KickedEntryCountersDef(2, "Haste", name) { KickerIndex = 1 }).Build();
+        var card = (Card)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
+        var copy = await KickedConditionGame.Enter(game, game.Alice, card, copyController: game.Bob,
+            condition: new ConditionDef.SourceWasKicked(name) { ExactCount = 2 });
+
+        Assert.Equal(2, copy.TimesKicked);
+        Assert.Equal(3, copy.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.True(copy.HasEffectiveKeyword("Flying"));
+        Assert.True(copy.HasEffectiveKeyword("Haste"));
+        Assert.Equal(ZoneType.Graveyard, card.Zone);
+    }
+
+    // The family proof games run this through the same offer and payment as the cast fixtures.
+    internal static async Task PayPrintedKickers(TestGame game, Card card, KickerChoices choices, Player? caster = null)
+    {
+        caster ??= game.Alice;
+        game.AddMana(caster, card.ManaCost);
+        var life = caster.LifeTotal;
+        ICard? returned = null;
+        for (var index = 0; index < card.PrintedKickers.Length; index++)
+        {
+            var times = choices.At(index);
+            if (times == 0) continue;
+            foreach (var part in card.PrintedKickers[index].Costs)
+                switch (part)
+                {
+                    case CostDef.Mana mana:
+                        for (var i = 0; i < times; i++) game.AddMana(caster, mana.Cost);
+                        break;
+                    case CostDef.Life cost:
+                        life -= cost.Amount;
+                        break;
+                    case CostDef.ReturnPermanents:
+                        returned = game.Place(caster, "Grizzly Bears");
+                        break;
+                    default:
+                        throw new InvalidOperationException($"Arrange {part} for this kicker's game.");
+                }
+        }
+
+        var repeatable = card.PrintedKickers is [{ Repeatable: true }];
+        if (repeatable && choices.Total > 0) game.Script(caster).QueueX(choices.Total);
+        var way = Assert.Single(CastOptions.Candidates(caster, game.Context(caster)),
+            option => option.Card == card && KickerChoices.Of(option.Additional) == (repeatable ? default : choices));
+        Assert.Contains(way.Id, Offers(game, card, caster));
+        Assert.True(await game.ActAsync(caster,
+            new PriorityAction.CastSpell(card, [], AlternativeCost: way.Alternative, AdditionalCosts: way.Additional)));
+        Assert.Equal(choices, Assert.IsType<Spell>(game.Services.Stack.Top).Kicks);
+        Assert.True(caster.ManaPool.IsEmpty);
+        Assert.Equal(life, caster.LifeTotal);
+        if (returned is not null) Assert.Equal(ZoneType.Hand, returned.Zone);
+    }
+
+    private static string[] Offers(TestGame game, ICard card, Player? caster = null) =>
+        PriorityLegalActions.Build(game.Context(caster ?? game.Alice)).CastOptions!
             .Where(option => option.CardInstanceId == card.InstanceId).Select(option => option.Id).ToArray();
 
     private static async Task Cast(TestGame game, ICard card, string id)

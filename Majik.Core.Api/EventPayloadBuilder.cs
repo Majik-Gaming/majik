@@ -171,7 +171,9 @@ public static class EventPayloadBuilder
             StackId: x.Spell.Id,
             ControllerId: x.Spell.Controller.Id,
             Kind: "Spell",
-            Description: DisplayName((x.Spell as ISpell)?.Card, viewer),
+            Description: x.Spell is ISpell castSpell
+                ? StateSnapshotter.SpellDescription(castSpell, DisplayName(castSpell.Card, viewer))
+                : DisplayName(null, viewer),
             CardId: Id((x.Spell as ISpell)?.Card, viewer),
             CardName: (x.Spell as ISpell)?.Card is { } cast ? DisplayName(cast, viewer) : null)),
         StackObjectAddedEvent x => SerializeStack(new StackObjectPayload(
@@ -863,7 +865,7 @@ public static class EventPayloadBuilder
 
     private static string StackDescription(IStackObject obj, Player? viewer) => obj switch
     {
-        ISpell spell => DisplayName(spell.Card, viewer),
+        ISpell spell => StateSnapshotter.SpellDescription(spell, DisplayName(spell.Card, viewer)),
         ITriggeredAbility t => DisplayName(t.Source as ICard, viewer) + " trigger",
         // C20 — the same description the stack snapshot shows.
         IActivatedAbility a => StateSnapshotter.IsFaceDownTo(a.Source as ICard, viewer)
