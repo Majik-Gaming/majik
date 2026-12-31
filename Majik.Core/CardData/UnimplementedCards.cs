@@ -281,7 +281,6 @@ public static class UnimplementedCards
         ["Bargain"] = CastKeywordsNeverOffered,
         ["Casualty"] = CastKeywordsNeverOffered,
         ["Conspire"] = CastKeywordsNeverOffered,
-        ["Multikicker"] = CastKeywordsNeverOffered,
     };
 
     /// <summary>#4868 — splice, refused until it is built (owner decision, 2026-12-07, #4860).</summary>

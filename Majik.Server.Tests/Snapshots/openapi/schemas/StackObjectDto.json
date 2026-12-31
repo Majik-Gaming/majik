@@ -44,6 +44,12 @@
       "default": false,
       "type": "boolean"
     },
+    "kickerAnnouncement": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
     "kind": {
       "type": "string"
     },

@@ -49,6 +49,12 @@ public abstract partial record CostDef
 
         internal override string? RequiredCastWords() => Count == 1 ? $"return {Object}" : null;
 
+        internal override int KickerPaymentPoints(Players.Player payer, int times) =>
+            Count == 1 && AsAdditionalCost() is IChooseCardsCost cost
+                ? cost.EligibleCards(payer).OfType<Cards.Permanent>()
+                    .Take(times).Sum(Players.Agents.SacrificeTradePolicy.Value)
+                : base.KickerPaymentPoints(payer, times);
+
         internal override IAdditionalCost AsAdditionalCost() => (Count, Noun) switch
         {
             (1, "a permanent") => new ReturnAPermanentAdditionalCost(),

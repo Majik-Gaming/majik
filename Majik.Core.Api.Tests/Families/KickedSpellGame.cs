@@ -389,22 +389,26 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         var way = ReferenceEquals(owner, caster) || card.Zone == ZoneType.Hand
             ? null
             : PlayPermissions.Casts(caster, game.Players, game.Alice, 1).Single(cast => cast.Card == card).Cost;
-        var kicker = kicked ? [Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card))]
-            : Array.Empty<IAdditionalCost>();
+        IAdditionalCost[] kicker = !kicked ? [] : PrintedCastCosts.Kicker(card) is { } mana
+            ? [mana] : [new KickerPayment(card.Ref, 0, Assert.Single(card.PrintedKickers))];
         return await game.ActAsync(caster, new PriorityAction.CastSpell(card, [], AlternativeCost: way, AdditionalCosts: kicker));
     }
 
     // The printed cost and the kicker go in apart: their digits do not add up as one string.
-    private static void Pay(TestGame game, Player caster, Card card, bool kicked)
+    private static ICard? Pay(TestGame game, Player caster, Card card, bool kicked)
     {
         game.AddMana(caster, SpellLines.Mana(card.ManaCost));
         if (kicked)
         {
-            var price = Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card)).KickerCost.ToBraceString();
+            var printed = Assert.Single(card.PrintedKickers);
+            if (printed.Costs is [CostDef.Sacrifice { Noun: "a creature" or "an artifact or creature" }])
+                return game.Place(caster, "Ornithopter");
+            var price = printed.Mana!.ToBraceString();
             // CR 702.33a: what is paid is what the card prints.
             if (card.Name != Fixture) Assert.Contains($"Kicker {price}", EmbeddedCardRepository.Shared.GetByName(card.Name)!.OracleText);
             game.AddMana(caster, SpellLines.Mana(price));
         }
+        return null;
     }
 
     private static CardDefinition FixtureOf(SpellDef? spell)

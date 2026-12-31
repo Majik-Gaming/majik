@@ -497,7 +497,8 @@ public static partial class CastJudge
     /// <summary>Whether the announced kicker has a useful instruction in the visible position.</summary>
     public static bool WorthKicking(GameContext game, ICard card, IReadOnlyList<IAdditionalCost>? additional)
     {
-        if (additional?.Any(cost => cost is KickerAdditionalCost) != true) return true;
+        var kicks = KickerChoices.Of(additional);
+        if (kicks.Total == 0) return true;
         if (card.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true
             && game.SpellDefinitions?.Invoke(card, game.Self) is { HasVariableX: true } spell
             && !AnnouncedTokenPolicy.WorthCasting(game, card, spell.AsAnnounced(additional), additional: additional)) return false;
@@ -508,14 +509,18 @@ public static partial class CastJudge
                 ?? KickedSpellWorth.Worth(game, card, printed, additional!)) is { } worth) return worth;
 
         var hasKickedEntry = false;
+        var usefulEntry = false;
         foreach (var ability in card.Abilities)
         {
             if (ability is not TriggeredAbility { Program: TriggerProgram.FrameProgram
-                { Frame: { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked } frame } }) continue;
+                { Frame: { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked condition } frame } }
+                || !condition.Matches(kicks)) continue;
             hasKickedEntry = true;
-            if (WorthKickedEntry(game, card, frame)) return true;
+            var useful = WorthKickedEntry(game, card, frame);
+            if (!useful && condition.KickerIndex is not null) return false;
+            usefulEntry |= useful;
         }
-        return !hasKickedEntry;
+        return !hasKickedEntry || usefulEntry;
     }
 
     private static bool WorthKickedEntry(GameContext game, ICard card, TriggeredAbilityDef frame)
@@ -529,11 +534,17 @@ public static partial class CastJudge
         if (!HandRedrawPolicy.WorthDoing(game, card, frame.Effect, frame.Targets, entering: true)) return false;
         var chooser = new TargetChooser(game.Self, card);
         if (DoubleCountersPolicy.Worth(frame.Effect, slot => frame.Targets[slot], chooser, game) is { } doubled) return doubled;
+        if (frame.Effect is EffectDef.PlayersDiscard { Who: Drawers.Target } discard
+            && !CardData.ContextOpponents.Of(game.AllPlayers, game.Self)
+                .Any(player => BotPolicies.DiscardWorth.For(game.Self, player, discard.EstimatedCount) > 0)) return false;
         if (frame.Targets.Count == 0) return true;
         foreach (var spec in frame.Targets)
-            if (spec.Min > 0 && spec.Filter is ZoneSelector { Zone: not ZoneType.Battlefield }
+            if (spec.Min > 0
                 && TargetEvaluator.Candidates(spec, game, chooser).Take(spec.Min).Count() < spec.Min)
                 return false;
+
+        if (frame.Targets.All(spec => spec.Min == 0)
+            && !frame.Targets.Any(spec => TargetEvaluator.Candidates(spec, game, chooser).Any())) return false;
 
         var requests = frame.Targets.Select(spec => TargetRequest.For(spec, frame.Effect)).ToArray();
         return !OnlyReachesTheWrongSide(frame.Effect, requests, card, game);
@@ -777,6 +788,7 @@ public static partial class CastJudge
     private static bool Worth(GameContext game, CastOption way, Func<GameContext, ICard, bool> wouldCast) =>
         As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional,
             view => WorthKicking(view, way.Card, way.Additional)
+                && !KickerMarginalValue.CostsMoreThanItAdds(view, way.Card, way.Additional)
                 && (!way.HasOptionalPrice || PaidModeChoice.Worth(view, way.Card, way.Alternative, way.Additional,
                     view.SpellDefinitions?.Invoke(way.Card, view.Self)))
                 && wouldCast(view, way.Card));

@@ -282,6 +282,15 @@ one frame for the full mana marker, the cast choice and its linked trigger
 the copied name for the life of the copy effect (CR 707.2). Its physical
 card keeps its own casting costs.
 
+Kicker adds the selected prices to the underlying cast, including a cast for
+an alternative cost or without paying its mana cost (CR 118.9d, 702.33).
+Each of two linked prices can be chosen separately or together. Multikicker
+uses the number prompt to announce how many times to pay its price. The
+chosen prices and counts appear in the public stack and cast event
+`KickerAnnouncement` field. The payment uses one total (CR 601.2b–h). A spell copy keeps the announced
+counts, and a resolving permanent uses them for its linked entry effects
+(CR 400.7d, 702.33e–f, 707.10).
+
 Squad announces one count per printed instance (CR 601.2b, 702.157b). The
 number prompt checks the whole tentative bill, including earlier choices,
 before the cast locks its total (CR 601.2f). A fixed positive mana price

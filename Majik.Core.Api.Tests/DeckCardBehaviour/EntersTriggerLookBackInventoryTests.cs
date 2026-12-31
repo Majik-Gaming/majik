@@ -118,7 +118,8 @@ public sealed class EntersTriggerLookBackInventoryTests
     private static readonly Regex EntersSelf = new(
         @"^When(?:ever)?\s+(?:~|this\s+[a-z]+(?:\s+[a-z]+)?)\s+enters\b", RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
-    private static readonly Regex KickedEntry = new(EntersSelf + ", if it was kicked,", EntersSelf.Options);
+    private static readonly Regex KickedEntry = new(EntersSelf +
+        @", if it was kicked(?: twice| with its (?:\{[^}]+\})+ kicker)?,", EntersSelf.Options);
     private static readonly Regex EntryTapsGroup = new(EntersSelf + @"[^\r\n]*\btap (?:all|each) ", EntersSelf.Options);
     private static readonly Regex EntryTapsHost = new(EntersSelf + @",(?: if [^,\r\n]+,)? tap enchanted (?:creature|permanent)(?:\.|, then )", EntersSelf.Options);
     private static readonly Regex EntryDestroysFlier = new(EntersSelf + @", destroy target creature with flying\.", EntersSelf.Options);
@@ -385,7 +386,13 @@ public sealed class EntersTriggerLookBackInventoryTests
         t.SurveilToGraveyard = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.Any(ability => ability is
             TriggeredAbilityDef { When: TriggerDef.EntersSelf, Effect: EffectDef.LibraryLook { Operation: LibraryOperation.Surveil } }) == true;
         var card = t.In(t.Alice, ZoneType.Hand, name);
-        var kicked = printedKickedEntry && card is Card { PrintedKickerCost: not null };
+        var kickedWay = printedKickedEntry && card is Card source ? source.PrintedKickers switch
+        {
+            [{ Repeatable: false }] => CastOptions.KickedId,
+            [_, _] => KickerVariants.BothId,
+            _ => null,
+        } : null;
+        var kicked = kickedWay is not null;
         var trackCreatureState = kicked || pumpsAndGrants || damageByPower || damagesGroup || bonusByPower || targetsOutsideHost;
         // The host's static bonus leaves with the Aura. Compare the separate target of its entry trigger.
         var auraHost = targetsOutsideHost ? (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears") : null;
@@ -474,7 +481,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                         ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
                 before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, auraHost, privateLooks);
                 exileBefore.UnionWith(Exiled());
-                return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null };
+                return LiveTable.Cast(card) with { CastOptionId = kickedWay };
             },
             () =>
             {

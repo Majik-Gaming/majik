@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thunderscape Battlemage	hash	88a313556bc7cd05	
+Thunderscape Battlemage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Wizard 2/2
+Thunderscape Battlemage	1	family:kicker-keyword(Kicker {1}{B} and/or {G})	Kicker {1}{B} and/or {G}
+Thunderscape Battlemage	2	family:triggered(watched-event;When ~ enters^ if it was kicked with its {1}{B} kicker^ target player discards two cards.)	When this creature enters, if it was kicked with its {1}{B} kicker, target player discards two cards.
+Thunderscape Battlemage	3	family:triggered(watched-event;When ~ enters^ if it was kicked with its {G} kicker^ destroy target enchantment.)	When this creature enters, if it was kicked with its {G} kicker, destroy target enchantment.

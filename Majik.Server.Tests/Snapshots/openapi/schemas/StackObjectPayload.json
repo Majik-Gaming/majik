@@ -20,6 +20,12 @@
     "description": {
       "type": "string"
     },
+    "kickerAnnouncement": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
     "kind": {
       "type": "string"
     },

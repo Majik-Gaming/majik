@@ -11,21 +11,18 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Values both announced forms of a spell on the same public board (CR 601.2b–c, 702.33g).</summary>
 internal static class KickedSpellWorth
 {
+    /// <summary>What the kicked form does more than the plain one, in cards, before anything is paid; null when an
+    /// instruction has no estimate. A kicked form that does nothing here gains nothing.</summary>
+    internal static double? Gain(GameContext game, ICard card, IReadOnlyList<IAdditionalCost> additional) =>
+        game.SpellDefinitions?.Invoke(card, game.Self) is { Kicked: not null } printed
+            ? Gain(game, card, printed, additional) : null;
+
+    /// <summary>Whether the gain is worth the mana of a mana kicker. <see cref="KickerMarginalValue"/> weighs the price of
+    /// every other kicker.</summary>
     internal static bool? Worth(GameContext game, ICard card, SpellDefinition printed,
-        IReadOnlyList<IAdditionalCost> additional)
-    {
-        var kicked = printed.AsAnnounced(additional);
-        if (printed.HasVariableX || kicked.Modes.Count > 0 || printed.Effect is not { } plainEffect
-            || kicked.Effect is not { } paidEffect) return null;
-        if (!TargetFeasibility.HasLegalTargets(kicked, game, card)) return false;
-
-        var plain = Value(game, card, printed, plainEffect);
-        var paid = Value(game, card, kicked, paidEffect);
-        if (plain is null || paid is null) return null;
-
-        var extraMana = additional.OfType<KickerAdditionalCost>().Sum(cost => cost.KickerCost.CheapestTotal);
-        return paid > 0 && paid - plain > extraMana * 0.25;
-    }
+        IReadOnlyList<IAdditionalCost> additional) =>
+        Gain(game, card, printed, additional) is { } cards
+            ? cards > additional.OfType<KickerAdditionalCost>().Sum(cost => cost.KickerCost.CheapestTotal) * 0.25 : null;
 
     internal static IReadOnlyList<IAdditionalCost>? Payable(ICard card, IAlternativeCost? alternative, GameContext game)
     {
@@ -37,6 +34,20 @@ internal static class KickedSpellWorth
             || (DoubleCountersPolicy.WorthKicker(printed, card, game) ?? Worth(game, card, printed, costs)) != true)
             return null;
         return new OfferDryRun(game, game.Self.Game?.Services.Effects).Offer(way)?.Additional;
+    }
+
+    private static double? Gain(GameContext game, ICard card, SpellDefinition printed,
+        IReadOnlyList<IAdditionalCost> additional)
+    {
+        var kicked = printed.AsAnnounced(additional);
+        if (printed.HasVariableX || kicked.Modes.Count > 0 || printed.Effect is not { } plainEffect
+            || kicked.Effect is not { } paidEffect) return null;
+        if (!TargetFeasibility.HasLegalTargets(kicked, game, card)) return 0;
+
+        var plain = Value(game, card, printed, plainEffect);
+        var paid = Value(game, card, kicked, paidEffect);
+        // An unwanted plain form is not cast at all, so the kicked one is measured against doing nothing.
+        return plain is null || paid is null ? null : paid > 0 ? paid - Math.Max(0, plain.Value) : 0;
     }
 
     private static double? Value(GameContext game, ICard card, SpellDefinition form, EffectDef effect)

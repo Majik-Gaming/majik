@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "QuagVampires", "name": "Quag Vampires",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Vampire", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{1}{B}", "repeatable": true},
+      {"$type": "Keyword", "name": "Swampwalk"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "CastCount", "fact": "Kicks", "linkedCardName": "Quag Vampires"},
+          "multiplier": 1
+        }
+      }
+    ]
+  }]}
+}

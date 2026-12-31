@@ -49,17 +49,8 @@ public sealed class OptionalCastPriceFamily : WholeLineFamily, IAbilitySourceWri
             catch (Exception e) when (e is ArgumentException or FormatException) { return null; }
         }
         if (!clause.EndsWith('.')) return null;
-        var parts = clause[..^1].Split(", ", StringSplitOptions.None);
-        var costs = new List<CostDef>(parts.Length);
-        foreach (var part in parts)
-        {
-            if (part.Length == 0 || CastCostRows.ReadPart(char.ToLowerInvariant(part[0]) + part[1..]) is not { } cost
-                // An optional price does not announce an X (CR 107.3a).
-                || cost is CostDef.LifeX)
-                return null;
-            costs.Add(cost);
-        }
-        return new(kind, new(costs));
+        var costs = CastCostRows.ReadPriceParts(clause[..^1]);
+        return costs.Count == 0 || costs.Any(cost => cost is CostDef.Mana) ? null : new(kind, costs);
     }
 
     internal static string Print(OptionalCastPriceDef price) => price.Costs is [CostDef.Mana mana]
