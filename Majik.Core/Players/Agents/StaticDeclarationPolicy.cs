@@ -40,8 +40,8 @@ internal static class StaticDeclarationPolicy
                     RuleChange.CantBlock when alreadyAttached || !effects.HasRestriction(bearer, CombatRestriction.CannotBlock) =>
                         -(2 + 2 * power + toughness),
                     RuleChange.CantBeBlocked or RuleChange.ForbidsBlock { Affected: BlockSide.Attacker } when canAttack => 2 + power,
-                    RuleChange.AttacksAsThoughNoDefender when alreadyAttached ? CombatAbilities.HasDefender(bearer)
-                        : BlockLegality.DefenderStopsAttack(bearer, effects) => 2 + 2 * power,
+                    RuleChange.AttacksAsThoughNoDefender when (alreadyAttached ? CombatAbilities.HasDefender(bearer)
+                        : BlockLegality.DefenderStopsAttack(bearer, effects)) => 2 + 2 * power,
                     RuleChange.MustAttack when canAttack && (alreadyAttached || effects.UndirectedAttacksObeyed(bearer) == 0) =>
                         AvoidableDeath(bearer, controller, caster, effects, power + powerBonus,
                             alreadyAttached ? 0 : toughnessBonus) ? -18 - power : 0,
