@@ -6,6 +6,13 @@ using Xunit;
 
 namespace Majik.Core.Tests.TestSupportGuards;
 
+/// <summary>
+/// An asserting subscriber hangs on a bus the harness watches. This reads one file at a time, so it
+/// doesn't see: a bus a helper returns or that is a parameter, a property or assigned after its
+/// declaration (<c>GameBuilder.BuildDetached()</c> included); a handler that asserts through a further
+/// method, in another file or in a delegate variable; and a <c>throw</c> without an assertion. A
+/// <c>TestGame</c>, its forks and a <c>GameFacade</c> need no guard: they report whatever is thrown.
+/// </summary>
 [Trait("Category", "Guard")]
 public sealed class SubscriberAssertionGuardTests
 {

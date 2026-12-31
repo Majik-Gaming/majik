@@ -34,6 +34,18 @@ public static class TestBus
         new SubscriberFailures().Attach(bus, includeForks: false);
         return bus;
     }
+
+    /// <summary>The sink a test project gives <c>GameFacade.OnEventHandlerError</c>. Without one
+    /// a Release build, which is what CI tests, drops what a subscriber on a facade's bus throws.</summary>
+    public static void Report(Exception error, GameEvent _)
+    {
+        if (SubscriberFailures.RecordForCurrentTest(error)) return;
+#if DEBUG
+        // No test started this flow. Fail as loudly as a facade without a sink does.
+        var captured = ExceptionDispatchInfo.Capture(error);
+        ThreadPool.QueueUserWorkItem(_ => captured.Throw());
+#endif
+    }
 }
 
 internal sealed class SubscriberFailures
@@ -41,6 +53,9 @@ internal sealed class SubscriberFailures
     private sealed class TestScope(TestScope? outer, Action? checkContainedFaults)
     {
         internal TestScope? Outer { get; } = outer;
+        /// <summary>True for a table or bus made before the test's own hook ran: in the test class's
+        /// constructor, a field initializer or a fixture. The first test to end reports for it.</summary>
+        internal bool BeforeTest { get; init; }
         internal Action? CheckContainedFaults { get; set; } = checkContainedFaults;
         internal ConcurrentQueue<(SubscriberFailures Bus, List<ExceptionDispatchInfo> Batch)> FailedBatches { get; } = new();
     }
@@ -48,7 +63,7 @@ internal sealed class SubscriberFailures
     private static readonly AsyncLocal<TestScope?> CurrentTest = new();
     private static readonly ConditionalWeakTable<EventBus, SubscriberFailures> ByBus = new();
 
-    private readonly TestScope? _test = CurrentTest.Value;
+    private readonly TestScope _test = CurrentTest.Value ??= new(null, null) { BeforeTest = true };
     private readonly object _gate = new();
     private List<ExceptionDispatchInfo>? _pending;
 
@@ -60,8 +75,8 @@ internal sealed class SubscriberFailures
         if (test is null) return;
         CurrentTest.Value = test.Outer;
         List<ExceptionDispatchInfo>? failures = null;
-        while (test.FailedBatches.TryDequeue(out var entry))
-            if (entry.Bus.Take(entry.Batch) is { } pending) (failures ??= []).AddRange(pending);
+        if (test.Outer is { BeforeTest: true } before) Collect(before);
+        Collect(test);
         if (test.CheckContainedFaults is not { } checkContained) { Throw(failures); return; }
         test.CheckContainedFaults = null;
         if (failures is null) { checkContained(); return; }
@@ -70,6 +85,20 @@ internal sealed class SubscriberFailures
         checks.Run(() => Throw(failures));
         checks.Run(checkContained);
         if (checks.ToException() is { } error) ExceptionDispatchInfo.Throw(error);
+        return;
+
+        void Collect(TestScope scope)
+        {
+            while (scope.FailedBatches.TryDequeue(out var entry))
+                if (entry.Bus.Take(entry.Batch) is { } pending) (failures ??= []).AddRange(pending);
+        }
+    }
+
+    internal static bool RecordForCurrentTest(Exception error)
+    {
+        if (CurrentTest.Value is null) return false;
+        new SubscriberFailures().Record(error);
+        return true;
     }
 
     internal void Attach(EventBus bus, bool includeForks)
@@ -96,7 +125,8 @@ internal sealed class SubscriberFailures
             if (_pending is null)
             {
                 _pending = [];
-                (_test ?? CurrentTest.Value)?.FailedBatches.Enqueue((this, _pending));
+                // The test that is running, not the one that made a table several tests share.
+                (CurrentTest.Value ?? _test).FailedBatches.Enqueue((this, _pending));
             }
             _pending.Add(ExceptionDispatchInfo.Capture(error));
         }

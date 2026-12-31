@@ -6,3 +6,4 @@ Majik.TestSupport/SubscriberFailures.cs	Majik.Core.Tests	class	TestSupport.TestG
 Majik.TestSupport/SubscriberFailures.cs	Majik.Core.Tests	class	TestSupportGuards.SubscriberAssertionGuardTests	-	Assertions on standalone buses need the subscriber error sink
 Majik.TestSupport/SubscriberFailures.cs	Majik.Core.Api.Tests	class	Families.AllCreatureTypesAllocationTests	-	The API fault check adds no ambient slot to the measured game
 Majik.TestSupport/TestGame.cs	Majik.Core.Tests	class	TestSupport.TestGameSubscriberTests	-	Awaiting a step or disposing the table checks its subscriber failures
+Majik.TestSupport/SubscriberFailures.cs	Majik.Core.Api.Tests	class	FacadeSubscriberFailureTests	-	A facade subscriber that throws fails its test in Release too

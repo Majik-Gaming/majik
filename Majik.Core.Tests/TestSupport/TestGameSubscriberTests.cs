@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
@@ -32,6 +33,33 @@ public class TestGameSubscriberTests
         game.Services.EventBus.Subscribe<StepStartedEvent>(FailInsideSubscriber);
 
         await Assert.ThrowsAsync<FailException>(() => game.BeginStepAsync(StepStateType.Upkeep));
+    }
+
+    /// <summary>Each way a test waits for the game reports before it gives the result back.</summary>
+    public static TheoryData<string, Func<TestGame, Task>> Boundaries => new()
+    {
+        { nameof(TestGame.EnterAsync), game => game.EnterAsync(game.Alice, "Forest") },
+        { nameof(TestGame.ActAsync), game => game.ActAsync(game.Alice, PriorityAction.Pass) },
+        { nameof(TestGame.ResolveAsync), game => game.ResolveAsync() },
+        { nameof(TestGame.BeginStepAsync), game => game.BeginStepAsync(StepStateType.Upkeep) },
+        { nameof(TestGame.RunTurnAsync), game => game.RunTurnAsync(game.Alice) },
+        { nameof(TestGame.PlayFromStartAsync), game => game.PlayFromStartAsync(turns: 0) },
+        { nameof(TestGame.PlayOnAsync), game => game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2) },
+        { nameof(TestGame.CheckStateBasedActions), game => { game.CheckStateBasedActions(); return Task.CompletedTask; } },
+    };
+
+    [Theory]
+    [MemberData(nameof(Boundaries), DisableDiscoveryEnumeration = true)]
+    public async Task EveryBoundaryOfTheTableReports(string boundary, Func<TestGame, Task> wait)
+    {
+        var deck = Enumerable.Repeat("Plains", 9).ToArray();
+        using var game = new TestGame(alice: new(Deck: deck), bob: new(Deck: deck));
+        game.Services.EventBus.Subscribe<GameStartedEvent>(FailInsideSubscriber);
+        game.Services.EventBus.Publish(new GameStartedEvent());
+
+        var failure = await Assert.ThrowsAnyAsync<Exception>(() => wait(game));
+        Assert.True((failure.InnerException ?? failure) is FailException, $"{boundary}: {failure}");
+        await game.ResolveAsync();
     }
 
     [Fact]
@@ -119,6 +147,63 @@ public class TestGameSubscriberTests
         Assert.Contains("first unchecked subscriber", failure.Message);
         Assert.Contains("Additional subscriber failures: 1.", failure.Message);
         game.Dispose();
+    }
+
+    [Fact]
+    public async Task DisposalDuringAnAsyncUnwindPreservesTheTestException()
+    {
+        var original = new ArgumentException("test body");
+        var hook = new CheckSubscriberFailuresAttribute();
+        var method = typeof(TestGameSubscriberTests).GetMethod(nameof(DisposalDuringAnAsyncUnwindPreservesTheTestException))!;
+        hook.Before(method);
+
+        Assert.Same(original, await Assert.ThrowsAsync<ArgumentException>(async () =>
+        {
+            using var game = new TestGame();
+            game.Services.EventBus.Subscribe<GameStartedEvent>(FailInsideSubscriber);
+            await Task.Yield();
+            game.Services.EventBus.Publish(new GameStartedEvent());
+            throw original;
+        }));
+        Assert.Throws<FailException>(() => hook.After(method));
+    }
+
+    // xUnit makes the test class, and with it a table in a field, before it calls the hook.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATableMadeBeforeTheHookReportsInTheTestThatIsRunning(bool failsBeforeTheHook)
+    {
+        var hook = new CheckSubscriberFailuresAttribute();
+        var method = (MethodInfo)MethodBase.GetCurrentMethod()!;
+        OutsideAnyTest.Run(() =>
+        {
+            var game = new TestGame();
+            game.Services.EventBus.Subscribe<GameStartedEvent>(FailInsideSubscriber);
+            if (failsBeforeTheHook) game.Services.EventBus.Publish(new GameStartedEvent());
+            hook.Before(method);
+            game.Services.EventBus.Publish(new GameStartedEvent());
+            Assert.ThrowsAny<Exception>(() => hook.After(method));
+            hook.Before(method);
+            hook.After(method);
+            return true;
+        });
+    }
+
+    [Fact]
+    public void ATableSharedByTestsReportsInTheTestThatIsRunning()
+    {
+        var hook = new CheckSubscriberFailuresAttribute();
+        var method = (MethodInfo)MethodBase.GetCurrentMethod()!;
+        hook.Before(method);
+        var shared = new TestGame();
+        shared.Services.EventBus.Subscribe<GameStartedEvent>(FailInsideSubscriber);
+        hook.After(method);
+
+        hook.Before(method);
+        shared.Services.EventBus.Publish(new GameStartedEvent());
+        Assert.Throws<FailException>(() => hook.After(method));
+        shared.Dispose();
     }
 
     [Fact]

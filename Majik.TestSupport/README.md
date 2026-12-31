@@ -78,7 +78,9 @@ awaits a game action, checks state-based actions, or disposes the table. The
 test assembly's `CheckSubscriberFailures` hook also checks tables the test
 didn't dispose and reports pending failures during exception unwinding. Use
 `TestBus.Create()` in a test that needs a standalone bus with the same final
-check. To test the bus's error isolation, use a bare bus and state the intended
+check. A `GameFacade` table reports at the end of its test through
+`TestBus.Report`, which the API and bot test projects set as its error sink. To
+test the bus's error isolation, use a bare bus and state the intended
 failure in the test.
 For assertions after an async subscriber yields, use an awaited publication.
 
