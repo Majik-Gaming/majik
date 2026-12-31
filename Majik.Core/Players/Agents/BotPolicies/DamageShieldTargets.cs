@@ -1,3 +1,4 @@
+using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 
@@ -33,7 +34,16 @@ internal sealed class DamageShieldTargets() : TargetChoice(79, 67, 67)
     {
         var ranked = request.LegalCandidates.Select(candidate => (Candidate: candidate, Score: shield.InstructionTargetValue(game, candidate) ?? 0))
             .OrderByDescending(pick => pick.Score).Take(request.MaxTargets).ToArray();
-        if (ranked is not [{ Score: > 0 }, ..]) return request.MinTargets == 0 ? [] : null;
+        if (ranked is not [{ Score: > 0 }, ..])
+        {
+            if (request.MinTargets == 0) return [];
+            // A trigger has to name something: the bot's own creature to shield, an opposing one to hold off.
+            if (shield.Damage is { EitherEnd: true } or { From.Kind: DamageEndpointKind.FilteredExceptTarget }) return null;
+            var shields = shield.Damage.To.Kind == DamageEndpointKind.Target;
+            var idle = request.LegalCandidates.OfType<Permanent>().Where(permanent => permanent.Controller == game.Self == shields)
+                .OrderByDescending(SacrificeTradePolicy.GiveUpValue).Take(request.MinTargets).ToArray<object>();
+            return idle.Length == request.MinTargets ? idle : null;
+        }
         var count = Math.Max(request.MinTargets, ranked.Count(pick => pick.Score > 0));
         return ranked.Take(count).Select(pick => pick.Candidate).ToArray();
     }

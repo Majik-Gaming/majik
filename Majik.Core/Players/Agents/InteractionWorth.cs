@@ -72,9 +72,13 @@ internal static class InteractionWorth
             .ToDictionary(permanent => permanent.Ref);
         var blockers = combat.BlockRecords.ToLookup(block => block.Attacker);
         var players = game.AllPlayers.ToDictionary(player => player.Id);
-        return Loss(withShield: false) - Loss(withShield: true);
+        var open = Loss(withShield: false);
+        var shielded = Loss(withShield: true);
+        // One of several lethal attackers stopped: the next shield can finish the work, and a player who dies keeps nothing.
+        var onTheWay = open.Lethal && shielded.Lethal && shielded.Harm < open.Harm ? 1_000 : 0;
+        return open.Value - shielded.Value + onTheWay;
 
-        int Loss(bool withShield)
+        (int Value, int Harm, bool Lethal) Loss(bool withShield)
         {
             var dead = new HashSet<ObjectRef>();
             var marked = new Dictionary<Permanent, (int Amount, bool Deadly)>();
@@ -87,7 +91,8 @@ internal static class InteractionWorth
             Strike(creature => CombatAbilities.HasDoubleStrike(creature)
                 || !(combat.FirstStrikers?.Contains(creature.Ref) ?? CombatAbilities.HasFirstOrDoubleStrike(creature)));
             var lethal = ownHarm.Kills(self) || struck.Any(hit => OpponentThreat.CommanderKills(self, hit.Key, hit.Value));
-            return ownHarm.Life + ownHarm.Poison + spent - enemyDamage + (lethal ? 10_000 : 0);
+            var harm = ownHarm.Life + ownHarm.Poison;
+            return (harm + spent - enemyDamage + (lethal ? 10_000 : 0), harm, lethal);
 
             void Strike(Func<Permanent, bool> deals)
             {

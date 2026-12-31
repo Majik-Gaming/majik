@@ -12,15 +12,13 @@ public sealed class TurnDamageShield : IDamagePrevention, IEndOfTurnExpirable
     private static readonly DamageMatch AllCombat = new(DamageEndpoint.Any, DamageEndpoint.Any, DamageKind.Combat);
     private readonly DamageMatch _match;
     private readonly DamageMatchBindings _bindings;
-    private readonly int? _combatNumber;
 
     public TurnDamageShield() : this(AllCombat, default) { }
 
-    internal TurnDamageShield(DamageMatch match, DamageMatchBindings bindings, int? combatNumber = null)
+    internal TurnDamageShield(DamageMatch match, DamageMatchBindings bindings)
     {
         _match = match;
         _bindings = bindings;
-        _combatNumber = combatNumber;
     }
 
     internal static TurnDamageShield CombatToPlayers() =>
@@ -43,10 +41,6 @@ public sealed class TurnDamageShield : IDamagePrevention, IEndOfTurnExpirable
     public bool ExpiresAtEndOfTurn => true;
 
     internal DamageSourceChoice? ChosenSource => _bindings.Chosen;
-
-    internal bool WasPlayedForCombat(Player player, int? combatNumber) =>
-        _bindings.You == player && _match.Kind != DamageKind.Noncombat
-        && _combatNumber is not null && _combatNumber == combatNumber;
 
     public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
         intent.Amount > 0 && _match.Matches(intent, _bindings);

@@ -114,9 +114,8 @@ public abstract partial record EffectDef
             var recipients = Damage.EitherEnd ? sources : Bind(Damage.To);
             if (sources is { Count: 0 } || recipients is { Count: 0 }) return;
             var self = context.Resolution.SourceObject ?? context.SourceCard?.Ref;
-            var turn = ResolvingGame.Services(context.Resolution)?.TurnState ?? context.Controller.Game?.Services.TurnState;
             bus.Register(new TurnDamageShield(Damage,
-                new(context.Controller, self, context.Source, sources, recipients, chosen), turn?.CombatPhasesThisTurn));
+                new(context.Controller, self, context.Source, sources, recipients, chosen)));
 
             ImmutableHashSet<DamageObject>? Bind(DamageEndpoint endpoint) =>
                 TakesSlot(endpoint) ? context.Targets(endpoint.Slot).Select(DamageObjectOf).ToImmutableHashSet() : null;
