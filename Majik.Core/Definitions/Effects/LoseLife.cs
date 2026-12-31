@@ -40,6 +40,10 @@ public abstract partial record EffectDef
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
+        internal override int WatchedDamageLifeCost(Player player, Player controller, Player? namedController,
+            Player? namedPlayer, int damage) => Amount is QuantityDef.TriggeringEventAmount
+            && Who is LifeLosers.ItsController or LifeLosers.ThatCreaturesController && player == namedController ? damage : 0;
+
 
         internal override bool HasInstructionValue => Amount is QuantityDef.Fixed;
 

@@ -28,24 +28,8 @@ internal static class WatchedDamageValue
                 || hit.Amount < rule.Minimum || !rule.Matches(packet, source, controller, ref dealers, ref recipients)) continue;
 
             var named = rule.Receiving || rule.Frequency == DamageFrequency.Recipient ? target : hit.Source;
-            var namedController = (named as Permanent)?.Controller;
-            var affected = frame.Effect switch
-            {
-                EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController } => namedController,
-                EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer } =>
-                    rule.NamesPlayer ? target as Player : hit.SourceController,
-                EffectDef.LoseLife { Who: LifeLosers.ItsController or LifeLosers.ThatCreaturesController } => namedController,
-                EffectDef.GainLife { Who: Drawers.ObjectController } => namedController,
-                EffectDef.GainLife => controller,
-                _ => null
-            };
-            life += frame.Effect switch
-            {
-                EffectDef.GainLife { Amount: QuantityDef.TriggeringEventAmount } when affected == actor => -hit.Amount,
-                EffectDef.DealDamage { Amount: QuantityDef.TriggeringEventAmount } when affected == actor => hit.Amount,
-                EffectDef.LoseLife { Amount: QuantityDef.TriggeringEventAmount } when affected == actor => hit.Amount,
-                _ => 0
-            };
+            var namedPlayer = rule.NamesPlayer ? target as Player : rule.NamesDealerController ? hit.SourceController : null;
+            life += frame.Effect.WatchedDamageLifeCost(actor, controller, (named as Permanent)?.Controller, namedPlayer, hit.Amount);
             destroys |= named == hit.Source && frame.Effect is EffectDef.Destroy { Who: Affected.TriggeringPermanent };
         }
         return new(life, destroys);

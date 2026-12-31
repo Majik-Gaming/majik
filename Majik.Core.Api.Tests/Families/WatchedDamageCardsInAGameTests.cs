@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
@@ -10,6 +11,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("Simultaneous hits, prevention, moved attachments, and other cards change which printed damage watchers fire.")]
 public sealed class WatchedDamageCardsInAGameTests
 {
     // CR 120.4b and 603.2c: the creature has one damage receipt and two damage dealers.

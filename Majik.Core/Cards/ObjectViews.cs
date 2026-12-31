@@ -89,7 +89,7 @@ public sealed class ObjectSnapshot : IObjectView
     /// <summary>CR 608.2h. Power as a spell on the stack, captured for a firing that reads it.</summary>
     internal int? CastSpellPower { get; }
 
-    private bool WasPermanent => Zone == ZoneType.Battlefield;
+    internal bool WasPermanent => Zone == ZoneType.Battlefield;
 
     public int Power => Status.Power ?? (WasPermanent ? 0 : CurrentObjectView.PowerOf(_card));
 

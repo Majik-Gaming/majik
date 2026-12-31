@@ -29,6 +29,15 @@ public abstract partial record EffectDef
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
 
+        internal override int WatchedDamageLifeCost(Player player, Player controller, Player? namedController,
+            Player? namedPlayer, int damage) => Amount is QuantityDef.TriggeringEventAmount && (Who switch
+            {
+                null or Drawers.You => player == controller,
+                Drawers.ObjectController => player == namedController,
+                Drawers.TriggeringPlayer => player == namedPlayer,
+                _ => false,
+            }) ? -damage : 0;
+
         internal override BotIntent Intent => BotIntent.Heal;
 
         internal override double ModeWorth(ModeJudge.View view) => Who is null or Drawers.You

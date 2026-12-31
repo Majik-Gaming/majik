@@ -173,6 +173,7 @@ internal static class GeneratedDataReview
         (TriggerDef.Reflexive, nameof(TriggerDef.Reflexive.Instruction)) =>
             PrintedLines.Of(row).Any(line => line.Text.Contains(text, StringComparison.Ordinal)),
         (TriggerDef.BecomesTapped, nameof(TriggerDef.BecomesTapped.Attached)) => IsHostReference(text),
+        (DamageSubject { Kind: DamageSubjectKind.Self }, nameof(DamageSubject.Self)) => Source(row, text, scope, token),
         (CostDef.PutCounters { Recipient: CounterRecipient.ControlledCreature } put, "PrintedReference") =>
             AdditionalCostSentence.Find(row.OracleText) is { } clause && CastCostRows.ReadRequired(clause)
                 .SelectMany(cost => cost is CostDef.CastChoice choice ? choice.Options : Seq.Of(cost)).Contains(put)

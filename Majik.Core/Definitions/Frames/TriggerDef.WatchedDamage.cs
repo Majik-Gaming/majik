@@ -78,7 +78,7 @@ public abstract partial record TriggerDef
                 DamageSubjectKind.Any or DamageSubjectKind.PermanentsAndPlayers => true,
                 DamageSubjectKind.Player => operand is Player,
                 DamageSubjectKind.Self => ReferenceEquals(watcher, operand) && isCurrent,
-                DamageSubjectKind.Permanent => subject.Host is null && lastKnown is { Zone: ZoneType.Battlefield }
+                DamageSubjectKind.Permanent => subject.Host is null && lastKnown is { WasPermanent: true }
                     && (subject.What is null || lastKnown.DamageCharacteristics is { } old && PreviouslyMatched(subject.What, old)),
                 DamageSubjectKind.Source => operand is ICard or Emblem &&
                     (subject.What is null || lastKnown?.DamageCharacteristics is { } sourceOld && PreviouslyMatched(subject.What, sourceOld)
@@ -86,7 +86,7 @@ public abstract partial record TriggerDef
                             new LiveScope(watcher, you, (card as Permanent)?.ActiveEffects), card)),
                 DamageSubjectKind.NoncreatureSource => operand is ICard or Emblem && (lastKnown is null
                     ? operand is not Permanent { IsPresentOnBattlefield: true } creature || !creature.IsEffectivelyCreature()
-                    : lastKnown.Zone != ZoneType.Battlefield
+                    : !lastKnown.WasPermanent
                         || lastKnown.DamageCharacteristics is { } old && !old.Types.Contains(CardType.Creature)),
                 DamageSubjectKind.Spell => isSpell,
                 DamageSubjectKind.InstantOrSorcery => isSpell && (lastKnown is null

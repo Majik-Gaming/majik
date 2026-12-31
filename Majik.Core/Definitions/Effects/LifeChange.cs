@@ -13,6 +13,10 @@ public abstract partial record EffectDef
     /// left out, a loss that might is counted. Gain instructions include their standing life replacements.</summary>
     public virtual int LifeChange(LibraryTakeProbe probe, Player player) => 0;
 
+    /// <summary>The life cost to a player of an unconditional watched-damage instruction.</summary>
+    internal virtual int WatchedDamageLifeCost(Player player, Player controller, Player? namedController,
+        Player? namedPlayer, int damage) => 0;
+
     /// <summary>Whether this instruction only offers a life gain that has no value to the deciding player.</summary>
     internal virtual bool OnlyGainsInVain(Player self, EffectContext? resolving) => false;
 
