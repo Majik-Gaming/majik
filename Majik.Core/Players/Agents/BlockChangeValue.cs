@@ -37,12 +37,15 @@ internal sealed class BlockChangeValue : CombatForecastRule
     {
         var actor = ctx.Self;
         if (actor.Game?.Services.Triggers is not { HasBlockChangeListeners: true } manager
-            || plan.Blockers.Count == 0) return plan;
+            || request.Eligible.Count == 0) return plan;
         var watchers = manager.CombatForecastTriggers.Where(trigger => trigger.Definition is
             { When: TriggerDef.BlockChange, If: null }
             && trigger.Source is Permanent { IsPresentOnBattlefield: true } source
             && trigger.IsActiveFace() && source.EffectiveAbilities.Contains(trigger)).ToArray();
         if (watchers.Length == 0) return plan;
+
+        plan = AddProfitablePumpBlocks(plan);
+        if (plan.Blockers.Count == 0) return plan;
 
         var initial = Score(plan);
         if (initial.TriggerCost <= 0) return plan;
@@ -61,6 +64,48 @@ internal sealed class BlockChangeValue : CombatForecastRule
         if (bestScore.LifeCost >= actor.LifeTotal && request.Check(BlockPlan.None) is null
             && Score(BlockPlan.None).LifeCost < actor.LifeTotal) return BlockPlan.None;
         return best;
+
+        BlockPlan AddProfitablePumpBlocks(BlockPlan current)
+        {
+            var pumps = watchers.Where(trigger => !trigger.Definition!.Optional && trigger.Definition.Effect is EffectDef.ModifyPt
+                { Who: Affected.ThisObject or Affected.TriggeringPermanent, Toughness: QuantityDef.Fixed }).ToArray();
+            if (pumps.Length == 0) return current;
+
+            foreach (var attacker in request.Attackers)
+            {
+                if (current.Blockers.Any(pair => pair.Attacker == attacker) || ctx.Combat?.IsBlocked(attacker) == true
+                    || CombatAbilities.HasDeathtouch(attacker)) continue;
+                var incoming = attacker.CombatDamagePower() * (CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1);
+                foreach (var blocker in request.Eligible)
+                {
+                    if (current.Blockers.Any(pair => pair.Blocker == blocker) || !BlockLegality.CanBlock(blocker, attacker, request.Effects)
+                        || DamageEventCombatRisk.BlockLoses(actor, blocker, attacker)) continue;
+                    var toughness = BlockKeywordForecast.BlockerToughness(blocker, attacker) - blocker.MarkedDamage;
+                    if (toughness > incoming) continue;
+                    var change = 0;
+                    foreach (var trigger in pumps)
+                    {
+                        var frame = trigger.Definition!;
+                        var words = (TriggerDef.BlockChange)frame.When;
+                        var source = (Permanent)trigger.Source;
+                        var pump = (EffectDef.ModifyPt)frame.Effect;
+                        var named = pump.Who is Affected.ThisObject ? source
+                            : words.PrintedReference is not null && words.PerPair ? attacker : blocker;
+                        if (named != blocker || !words.Includes(Kind.Blocks) || !words.IncludesSubject(blocker, source, trigger.Controller)
+                            || !words.Subject.MatchesFilter(blocker, source, trigger.Controller, atDeclaration: true)
+                            || !words.MatchesOpposite(attacker, source, trigger.Controller)) continue;
+                        change += ((QuantityDef.Fixed)pump.Toughness).Value;
+                    }
+                    if (toughness + change <= incoming) continue;
+                    var candidate = new BlockPlan([.. current.Blockers, new(blocker, attacker)]);
+                    if (request.Check(candidate) is not null || request.CostOf(candidate)?.Generic != request.CostOf(current)?.Generic
+                        || Score(candidate).LifeCost >= actor.LifeTotal) continue;
+                    current = candidate;
+                    break;
+                }
+            }
+            return current;
+        }
 
         (int LifeCost, int TriggerCost) Score(BlockPlan current)
         {

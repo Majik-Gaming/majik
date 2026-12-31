@@ -55,6 +55,38 @@ public sealed class BlockChangeBotInAGameTests
     [InlineData(2, true)]
     [InlineData(4, false)]
     [InlineData(4, true)]
+    public async Task TheBotCastsRoyalTrooperThenBlocksWithItsPump(int seats, bool shipped)
+    {
+        using var game = Seats(seats);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var trooper = (Permanent)game.Place(you, "Royal Trooper", ZoneType.Hand);
+        var attacker = game.Place(foe, new Creature("Fixture attacker", "", 3, 3));
+        game.SetTurn(you, StepStateType.PreCombatMain);
+        for (var i = 0; i < 3; i++) game.Place(you, "Plains");
+        IPlayerAgent bot = shipped ? BotSeat.Create(you, "Midrange", seed: 7562, strategy: "heuristic") : new HeuristicBotAgent();
+        game.SetAgent(you, bot);
+
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(trooper, cast.Card);
+        Assert.True(await game.ActAsync(you, cast));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, trooper.Zone);
+
+        await Declare(game, foe, (attacker, you));
+        var plan = await bot.DeclareBlockersAsync(game.Context(you), [attacker], [trooper]);
+        Assert.Equal(new BlockerDeclaration(trooper, attacker), Assert.Single(plan.Blockers));
+        game.Game.Combat!.DeclareBlockers(plan.Blockers);
+        await DefendingPlayerDamageInAGameTests.Announce(game, foe);
+        await game.ResolveAsync();
+        Assert.Equal((4, 4), (trooper.GetEffectivePower(), trooper.GetEffectiveToughness()));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
     public async Task TheBotCastsSinisterPossessionOnAnOpposingBlocker(int seats, bool shipped)
     {
         using var game = Seats(seats);

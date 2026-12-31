@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -30,6 +31,22 @@ internal static class BlockChangePrintedGame
         if (frame is not null) fixture.WithAbility(frame);
         var source = (Permanent)game.Place(you, DefinitionBuild.Build(fixture.Build(), you));
         return Play(game, source, line, sourceLeaves);
+    }
+
+    internal static async Task<bool?> Asked(CardEntity card, string line)
+    {
+        if (!line.Contains(", you may ", StringComparison.Ordinal)
+            || NamedCardFactory.DeclaredDefinitionOf(card.Name) is null
+            || new TriggeredLineFamily().Read(card, line) is not { } reading
+            || TriggeredLineFamily.FrameOn(card, reading) is not { Optional: true, When: TriggerDef.BlockChange }) return null;
+
+        var lines = new TriggeredLineFamily().LinesOf(card.Name);
+        if (lines.FirstOrDefault(item => item.Reading == reading) is not { } selected) return null;
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var table = Table.Of(game);
+        TriggeredLineProofTests.IsolatePrintedTrigger(game, selected, lines);
+        await PlayCard(game, table, card.Name, TriggeredLineProof.Line(reading));
+        return game.Script(table.You).YesNoAsked.Count > 0;
     }
 
     internal static Task PlayCard(TestGame game, Table table, string card, string line)

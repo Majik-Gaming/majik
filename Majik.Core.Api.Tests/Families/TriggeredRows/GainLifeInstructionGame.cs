@@ -42,13 +42,7 @@ internal sealed class GainLifeInstructionGame : TriggerInstructionGame
         var found = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card.Name);
         if (found.FirstOrDefault(item => item.Reading == reading) is not { } selected) return null;
         TriggeredLineProofTests.IsolatePrintedTrigger(game, selected, found);
-        var printed = TriggeredLineProof.Line(reading);
-        if (frame.When is TriggerDef.BlockChange)
-        {
-            await BlockChangePrintedGame.Play(game, table.Put(card.Name), printed);
-            return game.Script(table.You).YesNoAsked.Count > 0;
-        }
-        var words = TriggeredWords.Of(printed);
+        var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
         if (frame.When is TriggerDef.SelfCycles)
             await TriggeredLineGames.PlayCycling(game, table.You, table.Foe, words,
                 (Card)game.Place(table.You, card.Name, ZoneType.Hand));

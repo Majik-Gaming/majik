@@ -673,7 +673,8 @@ public sealed class TriggeredMayInventoryTests
                 return (name, line, verdict: "asks", drive: Drive.Battlefield, problems: "");
             }
             var card = repo.GetByName(name)!;
-            var optionalObservation = await GainLifeInstructionGame.Asked(card, line)
+            var optionalObservation = await BlockChangePrintedGame.Asked(card, line)
+                ?? await GainLifeInstructionGame.Asked(card, line)
                 ?? await EventCounterGames.Asked(card, line)
                 ?? await WatchedDeathInAGameTests.AskedWithSelfDamage(card, line)
                 ?? await AttachSourceInstructionGame.Asked(card, line)
