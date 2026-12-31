@@ -50,10 +50,11 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         new(typeof(EffectDef.WhereX), InstructionHost.Spell | InstructionHost.Activation, [],
             OtherRecords: [typeof(EffectDef.DealDamage)]) { CountedCandidate = IsExposedDamageText };
 
-    internal override bool MatchesExposed(EffectDef effect) => effect.CountedDamage() is not null || IsFixedGroup(effect);
+    internal override bool MatchesExposed(EffectDef effect) =>
+        effect.CountedDamage() is not null || IsFixedGroup(effect) || IsAnnouncedGroup(effect);
 
     internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
-        IsFixedGroup(effect) ? host == InstructionHost.Activation
+        IsFixedGroup(effect) || IsAnnouncedGroup(effect) ? host == InstructionHost.Activation
             : host == InstructionHost.Spell
             ? effect.CountedDamage()?.PrintedSource is not ("it" or "he" or "she")
             : effect is EffectDef.WhereX { Domain: false, Then: EffectDef.DealDamage, Amount: not QuantityDef.SacrificedPower };
@@ -65,8 +66,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         if (phrase.Text.StartsWith("This ", StringComparison.Ordinal) || phrase.Text.StartsWith("It ", StringComparison.Ordinal))
             phrase = phrase with { Text = SliceInfo.Lower(phrase.Text) };
         if (IsCountedDamageText(phrase.Text)) return ReadCounted(phrase, session, readsObjectAmount: true);
-        return IsGroupDamageText(phrase.Text) && ReadDamage(phrase, session) is { } damage && IsFixedGroup(damage)
-            ? damage : null;
+        return IsGroupDamageText(phrase.Text) && ReadDamage(phrase, session) is { } damage
+            && (IsFixedGroup(damage) || IsAnnouncedGroup(damage)) ? damage : null;
     }
 
     internal override TriggerOffer Needs(EffectDef effect)
@@ -227,7 +228,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
 
         if (!have && counted && recipient == "each opponent")
             return new EffectDef.DealDamage(DamagedPlayers.Opponents, amount) { PrintedSource = source };
-        if ((counted ? !have : amount is QuantityDef.Fixed) && ReadGroup(source, amount, recipient) is { } groupDamage)
+        if ((counted ? !have : amount is QuantityDef.Fixed || amount == QuantityDef.AnnouncedX) && ReadGroup(source, amount, recipient) is { } groupDamage)
             return groupDamage;
         // CR 603.2: "that player" of a fixed number is the player the event named.
         if (!have && recipient == ThatPlayersCreatures && amount is QuantityDef.Fixed)

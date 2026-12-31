@@ -30,6 +30,14 @@ internal sealed partial class DamageRow
     } damage && damage.PrintedSource != SelfReference.Mark
         && GroupWords(group, damage) is not null;
 
+    // An activation that pays {X}: the X announced for it is dealt to the whole group (CR 107.3a, 602.2b).
+    private static bool IsAnnouncedGroup(EffectDef effect) => effect is EffectDef.DealDamage
+    {
+        PrintedSource.Length: > 0, Dealer: null, TrampleExcessToController: false,
+        Recipient: Affected.Each { OfDefendingPlayer: false } group,
+    } damage && damage.Amount == QuantityDef.AnnouncedX && damage.PrintedSource != SelfReference.Mark
+        && GroupWords(group, damage) is not null;
+
     // The printed words of the group and its players, in the order the line says them.
     internal static string? GroupWords(Affected.Each group, EffectDef.DealDamage damage, bool splitTypes = true)
     {
