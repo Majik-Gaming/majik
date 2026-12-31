@@ -673,7 +673,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             TriggerDef.DamageReceivedSelf or TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf =>
                 "Whenever this creature " + frame.When.Words,
             TriggerDef.AttacksOrBlocksSelf { SaysWhen: false } => "Whenever this creature attacks or blocks",
-            _ => line[..at].Replace("~", reading.Self == "this Aura" ? "this Aura" : "this creature", StringComparison.Ordinal),
+            TriggerDef.EntersSelf when reading.Self == "this Aura" => line[..at].Replace("~", "this Aura", StringComparison.Ordinal),
+            _ => line[..at].Replace("~", "this creature", StringComparison.Ordinal),
         };
         if (frame.Word is { } word && head.StartsWith(word + " — ", StringComparison.Ordinal))
             head = head[(word.Length + " — ".Length)..];

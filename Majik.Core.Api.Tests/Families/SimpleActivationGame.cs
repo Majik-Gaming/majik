@@ -542,6 +542,7 @@ internal sealed partial class SimpleActivationGame
         {
             FixedGroupDamageWords.Read(instruction.Words)?.Arrange(_game, _you);
             instruction.Keyword?.Arrange(_game, _you);
+            if (instruction.Keyword?.Game is GoadKeywordGame) _game.Place(_you, "Grizzly Bears");
             if (instruction.Discarding is not null) DiscardInstructionGame.FillHands(_game);
             if (QualifiedLibrarySearchObserver.Reads(instruction.Words))
             {
@@ -964,6 +965,11 @@ internal sealed partial class SimpleActivationGame
             ObserveTurnChangeNow();
         }
         ReadBatchSize();
+        if (_activated && _printed.SharedInstruction?.Keyword is { Game: GoadKeywordGame, Target: "creature" or "creature an opponent controls" } goad)
+        {
+            var offered = _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates;
+            offered.OfType<Permanent>().Any(card => card.Controller == _you).Should().Be(goad.Target == "creature", _line);
+        }
         if (_activated && _printed.SharedInstruction is { TargetsPlayer: true } instruction)
         {
             var request = _game.Script(_you).TargetRequestsSeen[^1];
