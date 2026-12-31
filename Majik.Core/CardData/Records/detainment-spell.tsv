@@ -1,0 +1,6 @@
+card	line	proved by	text
+Detainment Spell	hash	73a1aab79d61027a	
+Detainment Spell	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Detainment Spell	1	family:enchant-creature(creature)	Enchant creature
+Detainment Spell	2	family:static-combat-restriction(declaration Enchanted creature's activated abilities can't be activated.)	Enchanted creature's activated abilities can't be activated.
+Detainment Spell	3	family:simple-activation(attach-source;{1}{W}: Attach this Aura to target creature.)	{1}{W}: Attach this Aura to target creature.

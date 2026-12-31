@@ -583,21 +583,13 @@ public static class TokenFactory
         {
             var gift = stamp;
             var kicked = spell.WasKicked;
-            var times = spell.TimesKicked;
             // CR 614.1c, 707.10: "if it was kicked, it enters with" asks the object that is entering.
             if (kicked && entry.Token is Card entering)
-            {
-                entering.SetTimesKicked(times);
-                entering.SetWasKicked(true);
-            }
+                entering.SetKicks(spell.Kicks);
             // CR 400.7d, 707.10. The copied spell's paid costs belong to this new permanent.
             stamp = (entrant, reference) =>
             {
-                if (kicked)
-                {
-                    entrant.SetTimesKicked(times);
-                    entrant.SetWasKicked(true);
-                }
+                if (kicked) entrant.SetKicks(spell.Kicks);
                 if (entrant is Permanent permanent)
                 {
                     if (evoked) permanent.EvokeWasPaid = true;

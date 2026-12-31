@@ -1,0 +1,7 @@
+card	line	proved by	text
+Singing Bell Strike	hash	c50ca25eaa874b2c	
+Singing Bell Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Singing Bell Strike	1	family:enchant-creature(creature)	Enchant creature
+Singing Bell Strike	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Singing Bell Strike	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
+Singing Bell Strike	4	family:static-grant(Enchanted creature;;;{6}: Untap this creature.)	Enchanted creature has "{6}: Untap this creature."

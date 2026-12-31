@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sunscape Battlemage	hash	a1ed6200339dbc1d	
+Sunscape Battlemage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Wizard 2/2
+Sunscape Battlemage	1	family:kicker-keyword(Kicker {1}{G} and/or {2}{U})	Kicker {1}{G} and/or {2}{U}
+Sunscape Battlemage	2	family:triggered(watched-event;When ~ enters^ if it was kicked with its {1}{G} kicker^ destroy target creature with flying.)	When this creature enters, if it was kicked with its {1}{G} kicker, destroy target creature with flying.
+Sunscape Battlemage	3	family:triggered(watched-event;When ~ enters^ if it was kicked with its {2}{U} kicker^ draw two cards.)	When this creature enters, if it was kicked with its {2}{U} kicker, draw two cards.

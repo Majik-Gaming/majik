@@ -7,6 +7,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -161,11 +162,16 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
         {
             Majik.Core.Game.SpellDefinition? def = null;
             try { def = spells?.Invoke(card, caster, null); } catch { /* not bound here: seen by the cast tests */ }
-            if (def != null) Interlocked.Increment(ref _spellsBound);
-            foreach (var r in def?.TargetRequests ?? Array.Empty<TargetRequest>()) yield return (r, def!.Modes.Count > 0);
-            foreach (var frame in DefinitionReflexiveFrames.In(def?.Effect))
-                foreach (var target in frame.Targets)
-                    yield return (TargetRequest.For(target, frame.Effect), false);
+            if (def is null) yield break;
+            Interlocked.Increment(ref _spellsBound);
+            // A kicked cast can replace the targets of the ordinary spell (CR 702.33g).
+            foreach (var form in new[] { def, def.Kicked }.OfType<SpellDefinition>())
+            {
+                foreach (var request in form.TargetRequests) yield return (request, form.Modes.Count > 0);
+                foreach (var frame in DefinitionReflexiveFrames.In(form.Effect))
+                    foreach (var target in frame.Targets)
+                        yield return (TargetRequest.For(target, frame.Effect), false);
+            }
         }
     }
 

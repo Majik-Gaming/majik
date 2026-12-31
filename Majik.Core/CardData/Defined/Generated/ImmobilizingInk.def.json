@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ImmobilizingInk", "name": "Immobilizing Ink",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{1}"}, {"$type": "Discard", "count": 1}],
+          "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

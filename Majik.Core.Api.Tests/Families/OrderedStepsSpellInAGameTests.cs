@@ -284,6 +284,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await GrantsToEarlierCreature(name, seats, earlier);
             return;
         }
+        if (ReturnsTwoThenExilesItself(Family.LinesOf(name)[0].Text))
+        {
+            foreach (var seats in new[] { 2, 4 })
+                await ReturnTwoThenExile(seats, game => (Card)game.Place(game.Alice, name, ZoneType.Hand));
+            return;
+        }
         if (OptionalCreatureBoost().Match(printed) is { Success: true } optionalBoost)
         {
             foreach (var seats in new[] { 2, 4 }) await BoostsAndFinishesWithAnyLegalTarget(name, seats, optionalBoost);
@@ -549,6 +555,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                     await SearchThenInvestigate(row.Name, seats, parsed);
                     continue;
                 }
+                if (ReturnsTwoThenExilesItself(printed.Text))
+                {
+                    await ReturnTwoThenExile(seats, game => PrintedInstructionFixture(game, row, printed));
+                    continue;
+                }
                 if (AnnouncedTokenBatchesInAGameTests.PlaysJoined(row.Name))
                 {
                     await AnnouncedTokenBatchesInAGameTests.PlayJoined(row.Name, seats);
@@ -607,6 +618,32 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 countered.Select(e => e.CounteredSpell).Should().Equal(offered is null ? [] : new Majik.Core.Spells.ISpell[] { offered }, line);
                 await CheckLiveHold(untap);
             }
+    }
+
+    private static bool ReturnsTwoThenExilesItself(string line) =>
+        line.StartsWith("Return two target cards from your graveyard to your hand. Exile ", StringComparison.Ordinal);
+
+    private static async Task ReturnTwoThenExile(int seats, Func<TestGame, Card> place)
+    {
+        using var game = NewGame(seats);
+        var caster = game.Alice;
+        var first = game.Place(caster, "Grizzly Bears", ZoneType.Graveyard);
+        var second = game.Place(caster, "Lightning Bolt", ZoneType.Graveyard);
+        var other = game.Place(caster, "Forest", ZoneType.Graveyard);
+        var spell = place(game);
+        game.AddMana(caster, Mana);
+        game.Script(caster).QueueTargets([first, second]);
+        Assert.True(await game.CastAsync(caster, spell));
+
+        var moves = game.Record<CardMovedEvent>();
+        await game.ResolveAsync();
+
+        var watched = moves.Where(move => move.Card == first || move.Card == second || move.Card == spell)
+            .Select(move => (move.Card.Name, move.ToZone)).ToArray();
+        Assert.Equal(3, watched.Length);
+        watched.Take(2).Should().BeEquivalentTo(new[] { (first.Name, ZoneType.Hand), (second.Name, ZoneType.Hand) });
+        Assert.Equal((spell.Name, ZoneType.Exile), watched[2]);
+        Assert.Equal(ZoneType.Graveyard, other.Zone);
     }
 
     private static Card PrintedInstructionFixture(TestGame game, CardEntity row, PrintedLine printed)

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "QuicksilverDagger", "name": "Quicksilver Dagger",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+          "effect": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "DealDamage", "amount": 1,
+              "recipient": {"$type": "Target", "slot": 0},
+              "printedSource": "this creature"
+            }},
+            {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence", "subject": "Named"}
+          ]},
+          "targets": [{"description": "target player or planeswalker"}]
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dragon Mantle	hash	87818237c897d354	
+Dragon Mantle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Dragon Mantle	1	family:enchant-creature(creature)	Enchant creature
+Dragon Mantle	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Dragon Mantle	3	family:static-grant(Enchanted creature;;;{R}: This creature gets +1/+0 until end of turn.)	Enchanted creature has "{R}: This creature gets +1/+0 until end of turn."

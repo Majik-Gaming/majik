@@ -1,0 +1,6 @@
+card	line	proved by	text
+Secure Detention	hash	9ab1bddef669b48e	
+Secure Detention	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Secure Detention	1	family:enchant-creature(artifact or creature)	Enchant artifact or creature
+Secure Detention	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Soldier creature token.)	When this Aura enters, create a 1/1 white Soldier creature token.
+Secure Detention	3	family:static-combat-restriction(declaration Enchanted permanent can't attack or block%2C and its activated abilities can't be activated.)	Enchanted permanent can't attack or block, and its activated abilities can't be activated.

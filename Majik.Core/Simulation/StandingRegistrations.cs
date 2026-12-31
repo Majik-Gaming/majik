@@ -59,6 +59,7 @@ internal static class StandingRegistrations
 
         // #5824 — the rule registries: locks, taxes, grants, permissions, skips.
         source?.Registries.CarryInto(copy.Registries, rebinder, wiring);
+        source?.ExtraTurns.CarrySkipsInto(copy.ExtraTurns);
 
         // The cards' own entries last: their undo refers to the objects just carried.
         foreach (var (card, entry) in state.PendingRegistrations)

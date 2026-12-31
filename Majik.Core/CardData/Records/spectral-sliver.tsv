@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spectral Sliver	hash	16fe8886580bbb2e	
+Spectral Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Sliver Spirit 2/2
+Spectral Sliver	1	family:static-grant(All Sliver creatures;;;{2}: This creature gets +1/+1 until end of turn.)	All Sliver creatures have "{2}: This creature gets +1/+1 until end of turn."

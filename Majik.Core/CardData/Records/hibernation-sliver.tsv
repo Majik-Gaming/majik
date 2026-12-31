@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hibernation Sliver	hash	32e63974b4adb954	
+Hibernation Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Creature — Sliver 2/2
+Hibernation Sliver	1	family:static-grant(All Slivers;;;Pay 2 life: Return this permanent to its owner's hand.)	All Slivers have "Pay 2 life: Return this permanent to its owner's hand."

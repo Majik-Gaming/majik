@@ -1,0 +1,4 @@
+card	line	proved by	text
+Poultice Sliver	hash	82ee06cddf64759d	
+Poultice Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Sliver 2/2
+Poultice Sliver	1	family:static-grant(All Slivers;;;{2}%2C {T}: Regenerate target Sliver.)	All Slivers have "{2}, {T}: Regenerate target Sliver."

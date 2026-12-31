@@ -1,0 +1,4 @@
+# Spells can return exactly two cards from your graveyard, and a kicked spell can give its creature lifelink.
+Death's Duet
+Restock
+Vampire's Bite

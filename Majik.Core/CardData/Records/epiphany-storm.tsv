@@ -1,0 +1,5 @@
+card	line	proved by	text
+Epiphany Storm	hash	12caa72e96f0c9f2	
+Epiphany Storm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Epiphany Storm	1	family:enchant-creature(creature)	Enchant creature
+Epiphany Storm	2	family:static-grant(Enchanted creature;;;{R}%2C {T}%2C Discard a card: Draw a card.)	Enchanted creature has "{R}, {T}, Discard a card: Draw a card."

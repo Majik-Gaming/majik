@@ -43,7 +43,7 @@ public sealed class GraveyardReturnSpellProof : WholeLineProof<GraveyardReturnSp
         var (_, words) = GraveyardReturnSpellGame.Parts(node);
         var definition = CardDefinition.Instant(Fixture, omitLine ? "{0}" : CostOf(node));
         var spell = Family.DefineSpell(node) ?? throw new NotSupportedException("The reading has no definition.");
-        if (!omitLine) definition.Spell(targets => targets.Target(spell.Targets[0]), spell.Effect);
+        if (!omitLine) definition.WithSpell(spell);
         var card = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
         game.Script(you).OtherTargets = request =>
         {

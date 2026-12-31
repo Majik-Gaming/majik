@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mindwhip Sliver	hash	fa452eb59c0786b9	
+Mindwhip Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Sliver 2/2
+Mindwhip Sliver	1	family:static-grant(All Slivers;;;{2}%2C Sacrifice this permanent: Target player discards a card at random. Activate only as a sorcery.)	All Slivers have "{2}, Sacrifice this permanent: Target player discards a card at random. Activate only as a sorcery."

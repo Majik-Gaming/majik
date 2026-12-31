@@ -1,0 +1,5 @@
+card	line	proved by	text
+Petrify	hash	7c725778dc873f2e	
+Petrify	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Petrify	1	family:enchant-creature(artifact or creature)	Enchant artifact or creature
+Petrify	2	family:static-combat-restriction(declaration Enchanted permanent can't attack or block%2C and its activated abilities can't be activated.)	Enchanted permanent can't attack or block, and its activated abilities can't be activated.

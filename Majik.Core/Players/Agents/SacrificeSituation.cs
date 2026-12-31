@@ -205,21 +205,25 @@ public static class SacrificeSituation
         : combat.IsBlocking(creature) ? combat.AttackersBlockedBy(creature)
         : Array.Empty<Permanent>();
 
-    // A spell does what its card says. A permanent can print other abilities, so an ability is read by its own
-    // effects, else by the one line of the card that targets.
+    // A spell does what its card says. A permanent can print other abilities, or have one that another card gave it, so an
+    // ability is read by its own effects, then by its own words, else by the one line of the card that targets.
     private static (string Text, IEnumerable<object> Targets) TextAndTargets(object entry) => entry switch
     {
         Majik.Core.Spells.Spell spell => (OracleOf(spell.Card), spell.ChosenTargets),
+        ActivatedAbility { Label: { } words } ability when words.Contains("target", StringComparison.OrdinalIgnoreCase) =>
+            (TextOf(null, ability.Effects) is var own && Takes(own) ? own : words, Objects(ability.Targets)),
         ActivatedAbility ability => (TextOf(ability.Source, ability.Effects), Objects(ability.Targets)),
         TriggeredAbility ability => (TextOf(ability.Source, ability.Effects), Objects(ability.Targets)),
         _ => ("", Array.Empty<object>()),
     };
 
-    private static string TextOf(object source, IReadOnlyList<IEffect> effects)
+    private static bool Takes(string text) => Removal.IsMatch(text) || Damage.IsMatch(text) || Sweeper.IsMatch(text)
+        || SacrificeGain.MinusCounter.IsMatch(text) || SacrificeGain.TargetShrink.IsMatch(text);
+
+    private static string TextOf(object? source, IReadOnlyList<IEffect> effects)
     {
         var own = string.Join(" ", effects.Select(e => e.Description + "."));
-        if (source is not ICard card || Removal.IsMatch(own) || Damage.IsMatch(own) || Sweeper.IsMatch(own)
-            || SacrificeGain.MinusCounter.IsMatch(own) || SacrificeGain.TargetShrink.IsMatch(own)) return own;
+        if (source is not ICard card || Takes(own)) return own;
         var targeting = OracleOf(card).Split('\n')
             .Where(line => line.Contains("target", StringComparison.OrdinalIgnoreCase)).ToList();
         return targeting.Count == 1 ? targeting[0] : own;

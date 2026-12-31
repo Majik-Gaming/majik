@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SpawningGrounds", "name": "Spawning Grounds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{G}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5,
+            "colors": ["Green"], "subtypes": ["Beast"], "keywords": ["Trample"]
+          }
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

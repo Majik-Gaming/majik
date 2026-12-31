@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -22,9 +23,21 @@ internal sealed class KickedConditionGame : TriggerConditionGame
         throw new NotSupportedException("The kick is paid on the cast that causes the entry.");
 
     // Resolve one spell through the game's resolver, leaving its triggered abilities waiting (CR 603.3).
-    internal static async Task<Permanent> Enter(TestGame game, Player caster, Card card, Player? copyController = null)
+    internal static async Task<Permanent> Enter(TestGame game, Player caster, Card card, Player? copyController = null,
+        ConditionDef.SourceWasKicked? condition = null)
     {
-        await Cast(game, caster, card, kicked: true);
+        if (card.PrintedKickers.Length == 2)
+        {
+            game.SetTurn(caster);
+            var kicks = condition switch
+            {
+                { ExactCount: 2 } => new KickerChoices(1, 1),
+                { KickerIndex: 1 } => new KickerChoices(0, 1),
+                _ => new KickerChoices(1),
+            };
+            await LinkedKickerInAGameTests.PayPrintedKickers(game, card, kicks, caster);
+        }
+        else await Cast(game, caster, card, kicked: true);
         using (game.Game.EnterScope())
         {
             if (copyController is not null)

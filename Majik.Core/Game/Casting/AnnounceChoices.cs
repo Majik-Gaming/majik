@@ -135,6 +135,11 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             Modes = modes,
             X = x,
         };
+        if (AnnounceMultikicker.AppliesTo(announced601))
+        {
+            announced601 = await AnnounceMultikicker.ChooseAsync(announced601, context, ct).ConfigureAwait(false);
+            if (inProgress is not null) inProgress.Definition = announced601.Definition;
+        }
         if (AnnounceSquad.AppliesTo(announced601))
             announced601 = await AnnounceSquad.ChooseAsync(announced601, context, ct).ConfigureAwait(false);
         // An X that crosses a mana-value threshold can turn on a colored discount.
@@ -260,12 +265,16 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
     private static List<IAdditionalCost> EveryAdditionalCost(
         SpellDefinition definition, IReadOnlyList<IAdditionalCost> offered)
     {
-        if (definition.OptionalPrice is null) return [.. definition.AdditionalCostsOrEmpty, .. offered];
+        if (definition.OptionalPrice is null && !offered.Any(cost => cost is KickerPayment))
+            return [.. definition.AdditionalCostsOrEmpty, .. offered];
         List<IAdditionalCost> additional = [.. definition.AdditionalCostsOrEmpty];
         foreach (var cost in offered)
         {
             additional.Add(cost);
             if (cost is OptionalCastPayment payment) payment.AddParts(additional);
+            if (cost is KickerPayment kicker)
+                foreach (var part in kicker.Price.Costs)
+                    if (part is not CostDef.Mana) additional.Add(part.AsAdditionalCost());
         }
         return additional;
     }

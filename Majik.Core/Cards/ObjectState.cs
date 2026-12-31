@@ -202,8 +202,9 @@ internal sealed class CastStamps
     public IReadOnlyDictionary<ManaColor, int>? PendingCastColorCounts;
     public ManaSpent ManaSpent = ManaSpent.None;
     public int? PendingDelveExiledCount;
-    public bool WasKicked;
-    public int TimesKicked;
+    public KickerChoices Kicks;
+    public bool WasKicked => Kicks.Total > 0;
+    public int TimesKicked => Kicks.Total;
     public bool WasBargained;
     public ImmutableArray<SquadPayment> SquadPaid = [];
     public ImmutableArray<OffspringPayment> OffspringPaid = [];

@@ -5,25 +5,23 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// "B. If this spell was kicked, K." and its two "instead" forms (CR 702.33e, 702.33g): the spell as it reads unkicked and,
-/// as <see cref="SpellDef.Kicked"/>, as it reads kicked. Each of B and K is read by the family that already reads it as a
-/// line of its own, so it keeps that proof and no instruction has a second reader. An extra K is done after B and its
-/// targets follow B's (CR 601.2c, 608.2c); a replacing K is the whole kicked spell.
+/// The optional sentence of a kicked spell (CR 702.33e, 702.33g). The ordinary readers bind its objects and
+/// targets in the spell's printed order. Only the chosen form is announced and resolved (CR 601.2c, 608.2c).
 /// </summary>
 internal sealed class KickedSpellRow : SpellInstructionRow
 {
+    private const string IfKicked = "if this spell was kicked, ";
     private const string Clause = ". If this spell was kicked, ";
-
     private const string ItClause = ". If it was kicked, ";
 
     internal override string Id => RowId;
-
     internal const string RowId = "kicked";
-
     internal override bool ReadsKicked => true;
-
     internal override bool Candidate(string paragraph) =>
-        paragraph.Contains(Clause, StringComparison.Ordinal) || paragraph.Contains(ItClause, StringComparison.Ordinal);
+        paragraph.StartsWith(IfKicked, StringComparison.OrdinalIgnoreCase)
+        || paragraph.Contains(Clause, StringComparison.Ordinal) || paragraph.Contains(ItClause, StringComparison.Ordinal);
+
+    internal override bool ReadsLeaning(string paragraph) => Candidate(paragraph);
 
     internal override EffectDef? Read(Phrase words, IGrammar grammar) => null;
 
@@ -31,50 +29,122 @@ internal sealed class KickedSpellRow : SpellInstructionRow
     {
         var clause = words.Contains(Clause, StringComparison.Ordinal) ? Clause : ItClause;
         var at = words.IndexOf(clause, StringComparison.Ordinal);
-        if (at < 0 || words.IndexOf(clause, at + 1, StringComparison.Ordinal) >= 0) return null;
-        var rest = words[(at + clause.Length)..];
-        var wording = KickedWording.Extra;
-        if (rest.StartsWith("instead ", StringComparison.Ordinal))
-            (wording, rest) = (KickedWording.InsteadBefore, rest["instead ".Length..]);
-        else if (rest.EndsWith(" instead", StringComparison.Ordinal))
-            (wording, rest) = (KickedWording.InsteadAfter, rest[..^" instead".Length]);
-
-        if (OneLineSpell.Read(words[..at], face) is not { } printed) return null;
-        if (wording != KickedWording.Extra
-            && KickedAmountForms.Read(printed.Spell, words[..at], rest, face) is { } changed)
+        var leading = words.StartsWith(IfKicked, StringComparison.Ordinal);
+        if (leading)
         {
-            // "It" names the spell only in the self-damage form, never a permanent mentioned in B.
-            if (clause == ItClause && printed.Spell.Effect is not EffectDef.DealDamage { Recipient: Affected.Each }) return null;
-            var name = printed.Reading.Self ?? (printed.Spell.Effect is EffectDef.DealDamage ? face.Name : null);
-            return (new SpellDef(printed.Spell.Targets, printed.Spell.Effect, changed, wording), name);
+            var end = words.IndexOf(". ", IfKicked.Length, StringComparison.Ordinal);
+            if (at >= 0 || end < 0)
+                return null;
+            return Build(words[(end + 2)..], words[IfKicked.Length..end], face, leading: true, shortCondition: false);
         }
 
-        if (clause == ItClause || OneLineSpell.Read(rest, face) is not { } kicked) return null;
-        // The name the paragraph calls its card by (CR 201.5), which an effect need not keep.
-        var self = printed.Reading.Self ?? kicked.Reading.Self;
-        if (kicked.Reading.Self is { } other && other != self) return null;
-        var whole = wording == KickedWording.Extra ? Both(face, printed, kicked) : kicked.Spell;
-        return whole is null ? null : (new SpellDef(printed.Spell.Targets, printed.Spell.Effect, whole, wording), self);
+        return at < 0 || words.IndexOf(clause, at + 1, StringComparison.Ordinal) >= 0 ? null
+            : Build(words[..at], words[(at + clause.Length)..], face, leading: false, shortCondition: clause == ItClause);
     }
 
-    // B then K, two sentences of one paragraph (CR 608.2c). A K with targets reads again after B's (CR 601.2c); one with
-    // none leaves B's targets as they are, whatever family read them.
+    private static (SpellDef Spell, string? Self)? Build(
+        string first, string rest, CardEntity face, bool leading, bool shortCondition)
+    {
+        var wording = KickedWording.Extra;
+        if (!leading && rest.StartsWith("instead ", StringComparison.Ordinal))
+            (wording, rest) = (KickedWording.InsteadBefore, rest["instead ".Length..]);
+        else if (!leading && rest.EndsWith(" instead", StringComparison.Ordinal))
+            (wording, rest) = (KickedWording.InsteadAfter, rest[..^" instead".Length]);
+
+        if (OneLineSpell.Read(first, face) is not { } printed) return null;
+        var basis = printed.Spell;
+        if (shortCondition && (wording == KickedWording.Extra
+                || basis.Effect is not EffectDef.DealDamage { Recipient: Affected.Each })) return null;
+        if (wording != KickedWording.Extra && KickedReferences.ThoseTokens(basis, rest) is { } tokens)
+            return (new SpellDef(basis.Targets, basis.Effect, tokens, wording), printed.Reading.Self);
+        if (KickedReferences.Expand(first, basis, rest, face) is not { } expanded
+            || leading && (expanded.NamesSource || expanded.ReusesTargets || expanded.SharesGroup || expanded.AnotherTarget)
+            || wording != KickedWording.Extra && expanded.AnotherTarget
+            || wording == KickedWording.Extra && expanded.NamesSource && rest.EndsWith(" damage", StringComparison.Ordinal))
+            return null;
+
+        var kickedWords = SliceInfo.Lower(expanded.Words);
+        // A shared player slot is already narrowed by its own target. The damage reader can read the
+        // general recipient and the resulting instruction still uses that same slot (CR 608.2b).
+        var damageToPlayer = expanded.ReusesTargets && expanded.NamesSource
+            && kickedWords.EndsWith(" damage to target player", StringComparison.Ordinal);
+        var readWords = damageToPlayer ? expanded.Words[..^"target player".Length] + "any target" : expanded.Words;
+        if (OneLineSpell.Read(readWords, face) is not { } kicked)
+        {
+            if (!expanded.ReusesTargets || wording != KickedWording.Extra) return null;
+            // Some instructions are read as steps only. They still have to declare the same slot as the first one.
+            var grammar = Grammar.Engine.Start(face);
+            var reader = new SpellStepReader(face.Name, basis.Targets);
+            var step = reader.Read(new Phrase(readWords, face) { AsStep = true }, grammar);
+            if (step is null || basis.Targets != new Seq<TargetSpec>(grammar.Targets)) return null;
+            return (new SpellDef(basis.Targets, basis.Effect, Sentences(basis.Targets, basis.Effect, step)),
+                printed.Reading.Self);
+        }
+        var self = printed.Reading.Self ?? kicked.Reading.Self;
+        if (self is null && expanded.NamesSource && first.StartsWith(face.Name + " deals ", StringComparison.Ordinal))
+            self = face.Name;
+        if (kicked.Reading.Self is { } other && other != self) return null;
+
+        var addition = kicked.Spell;
+        if (damageToPlayer) addition = new SpellDef(basis.Targets, addition.Effect);
+        if (shortCondition && (basis.Effect is not EffectDef.DealDamage damage
+                || addition.Effect is not EffectDef.DealDamage changed
+                || changed.Recipient != damage.Recipient || changed.Players != damage.Players))
+            return null;
+        if (expanded.ReusesTargets && addition.Targets != basis.Targets
+            || expanded.SharesGroup && (TurnChangeRows.Of(addition.Effect)?.Who is not Affected.Each group
+                || group != TurnChangeRows.Of(basis.Effect)?.Who)) return null;
+
+        var whole = wording != KickedWording.Extra ? Instead(basis, addition, expanded.ReusesTargets)
+            : expanded.ReusesTargets || expanded.SharesGroup
+                ? Sentences(basis.Targets, basis.Effect, addition.Effect, shareGroup: expanded.SharesGroup)
+            : expanded.AnotherTarget ? Another(face, basis, addition)
+            : leading ? Both(face, kicked, printed)
+            : Both(face, printed, kicked);
+        return whole is null ? null : (new SpellDef(basis.Targets, basis.Effect, whole, wording), self);
+    }
+
+    // A shortened replacement can replace the last instruction without undoing the earlier instructions
+    // about the same target (CR 608.2c). Match the replaced instruction in the existing sequence.
+    private static SpellDef? Instead(SpellDef basis, SpellDef replacement, bool reusesTargets)
+    {
+        if (!reusesTargets || basis.Effect is not EffectDef.Instructions ordered) return replacement;
+        if (ordered.Steps[^1].GetType() != replacement.Effect.GetType()) return null;
+        var effect = new EffectDef.Instructions(new Seq<EffectDef>(ordered.Steps.SkipLast(1).Append(replacement.Effect)))
+        {
+            Joins = ordered.Joins,
+            Subjects = ordered.Subjects,
+        };
+        return new SpellDef(basis.Targets, effect);
+    }
+
+    private static SpellDef? Another(CardEntity face, SpellDef basis, SpellDef rider)
+    {
+        if (basis.Targets is not [var first] || rider.Targets is not [var next] || next.Rules.NotItsSource) return null;
+        var grammar = Grammar.Engine.Start(face);
+        grammar.DeclareTarget(first);
+        var effect = JoinedTargets.Append(rider.Effect,
+            next with { Description = "another " + next.Description, Rules = next.Rules with { NotItsSource = true } }, grammar);
+        return effect is not null && JoinedTargets.BindOther(grammar, 1)
+            ? Sentences(new Seq<TargetSpec>(grammar.Targets), basis.Effect, effect) : null;
+    }
+
     private static SpellDef? Both(
         CardEntity face, (LineReading Reading, SpellDef Spell) printed, (LineReading Reading, SpellDef Spell) kicked)
     {
         var (first, extra) = (printed.Spell, kicked.Spell);
-        if (first.Effect is EffectDef.Sequence || extra.Effect is EffectDef.Sequence) return null;
         if (extra.Targets.Count == 0) return Sentences(first.Targets, first.Effect, extra.Effect);
+        if (first.Targets.Count == 0) return Sentences(extra.Targets, first.Effect, extra.Effect);
         return SpellParagraphs.Compose(face, [printed, kicked], DefinitionGenerator.Readers) is
-            { Effect: EffectDef.Instructions steps } composed
-                ? Sentences(composed.Targets, [.. steps.Steps])
+            { Effect: EffectDef.Instructions { Steps: [var a, var b] } } composed
+                ? Sentences(composed.Targets, a, b)
                 : null;
     }
 
-    private static SpellDef Sentences(Seq<TargetSpec> targets, params EffectDef[] steps) => new(targets,
-        new EffectDef.Instructions(new Seq<EffectDef>(steps))
+    private static SpellDef Sentences(Seq<TargetSpec> targets, EffectDef first, EffectDef next, bool shareGroup = false) =>
+        new(targets, new EffectDef.Instructions(Seq.Of(first, next))
         {
-            Joins = Seq.Of(EffectDef.StepJoin.Sentence),
+            Joins = Seq.Of(shareGroup ? EffectDef.StepJoin.And : EffectDef.StepJoin.Sentence),
         });
 
     internal override bool Accepts(SpellDef spell) => spell.Kicked is not null;

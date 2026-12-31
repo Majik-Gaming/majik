@@ -404,7 +404,7 @@ internal static class ConstructedTriggers
                         Marker(name, value);
                         if (!definitions.OfType<EquipDef>().Any()) Report("Equip has no typed cost");
                     }
-                    else if (name == KickerAbilityDetector.KickerKeyword) KickerMana();
+                    else if (name is KickerAbilityDetector.KickerKeyword or KickerAbilityDetector.MultikickerKeyword) Kickers();
                     else if (name == OffspringAbility.Keyword) OffspringMana();
                     else if (name == PrintedSquadDef.NameOfKeyword) SquadMana(PrintedKeywordLines.Parse(line.Text).SingleOrDefault(k => k.Name == name)?.Parameter);
                     else if (name == SuspendAbility.Keyword) SuspendCostAndTriggers();
@@ -491,21 +491,20 @@ internal static class ConstructedTriggers
             }
 
             // CR 702.33a: the cast option must carry the same cost as its own printed marker.
-            void KickerMana()
+            void Kickers()
             {
-                if (keywords.Count != 1 || definitions.OfType<KickerDef>().SingleOrDefault() is not { } printed)
+                var printed = definitions.OfType<KickerDef>().ToArray();
+                if (keywords.Count != 1 || printed.Length == 0)
                 {
                     Report("Kicker has no supported typed cost to compare");
                     return;
                 }
 
-                Marker(KickerAbilityDetector.KickerKeyword, null, printed.ManaText);
-                var actual = PrintedCastCosts.Kicker(card);
-                if (actual is not null && ReferenceEquals(actual.Card, card)
-                    && LiveBinding.SameMana(ManaCost.Parse(printed.ManaText), actual.KickerCost))
-                    Count(found.Compared, "kicker mana");
+                foreach (var kicker in printed) Marker(kicker.KeywordName, null, kicker.ManaText);
+                if (card is Card source && source.PrintedKickers.SequenceEqual(printed))
+                    Count(found.Compared, "kicker prices");
                 else
-                    Report($"expected Kicker {printed.ManaText}, found {actual?.KickerCost.ToBraceString() ?? "no installed cost"}");
+                    Report("The installed kicker prices differ from the definition.");
             }
 
             // CR 702.62a: one special action from hand and two distinct triggered abilities in exile.

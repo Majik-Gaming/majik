@@ -1,0 +1,5 @@
+card	line	proved by	text
+Debtor's Pulpit	hash	5e980aa4845b596e	
+Debtor's Pulpit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Enchantment — Aura
+Debtor's Pulpit	1	family:enchant-creature(land)	Enchant land
+Debtor's Pulpit	2	family:static-grant(Enchanted land;;;{T}: Tap target creature.)	Enchanted land has "{T}: Tap target creature."

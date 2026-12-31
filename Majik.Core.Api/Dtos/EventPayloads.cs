@@ -186,6 +186,9 @@ public sealed record StackObjectPayload(
     string? CardName = null)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string? KickerAnnouncement { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool SourceIsToken { get; init; }
 }
 

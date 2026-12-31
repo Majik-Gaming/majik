@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+static-grant	instruction-activation	Baseline	passed	StaticGrantProofTests.Baseline_EachQuotedInstructionIsAnAbilityOfTheBearer	-
+static-grant	instruction-activation	ControlChange	passed	StaticGrantProofTests.ControlChange_EveryGrantedInstructionCard	-
+static-grant	instruction-activation	LastKnownInformation	passed	StaticGrantProofTests.AStolenSliverPaysItsOwnCostAndDealsDamageAfterBothCardsLeave	-
+static-grant	instruction-activation	ThreeSeats	passed	StaticGrantProofTests.ThreeSeats_EveryGrantedInstructionCard	-
+static-grant	instruction-activation	Replacement	excluded	-	CR 611.3a, 614.1: a static change of power, toughness or abilities is not an event; no replacement effect applies to it
+static-grant	instruction-activation	Copy	passed	StaticGrantProofTests.Copy_EveryGrantedInstructionCard	-

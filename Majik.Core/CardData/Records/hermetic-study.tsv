@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hermetic Study	hash	bb2a92109d722813	
+Hermetic Study	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Hermetic Study	1	family:enchant-creature(creature)	Enchant creature
+Hermetic Study	2	family:static-grant(Enchanted creature;;;{T}: This creature deals 1 damage to any target.)	Enchanted creature has "{T}: This creature deals 1 damage to any target."

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Suppression Bonds	hash	ac1e6cee3df6555a	
+Suppression Bonds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Suppression Bonds	1	family:enchant-creature(nonland permanent)	Enchant nonland permanent
+Suppression Bonds	2	family:static-combat-restriction(declaration Enchanted permanent can't attack or block%2C and its activated abilities can't be activated.)	Enchanted permanent can't attack or block, and its activated abilities can't be activated.

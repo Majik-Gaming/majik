@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "StupefyingTouch", "name": "Stupefying Touch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": [{"$type": "CantActivate", "excludesManaAbilities": false}]
+      }
+    ]
+  }]}
+}

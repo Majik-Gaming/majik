@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arrest	hash	db71aa350831d939	
+Arrest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Arrest	1	family:enchant-creature(creature)	Enchant creature
+Arrest	2	family:static-combat-restriction(declaration Enchanted creature can't attack or block%2C and its activated abilities can't be activated.)	Enchanted creature can't attack or block, and its activated abilities can't be activated.

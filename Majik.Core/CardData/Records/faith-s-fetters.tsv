@@ -1,0 +1,6 @@
+card	line	proved by	text
+Faith's Fetters	hash	a6bc4881bd1ed3e9	
+Faith's Fetters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Faith's Fetters	1	family:enchant-creature(permanent)	Enchant permanent
+Faith's Fetters	2	family:enters-gain-life(4)	When this Aura enters, you gain 4 life.
+Faith's Fetters	3	family:static-combat-restriction(declaration Enchanted permanent can't attack or block%2C and its activated abilities can't be activated unless they're mana abilities.)	Enchanted permanent can't attack or block, and its activated abilities can't be activated unless they're mana abilities.

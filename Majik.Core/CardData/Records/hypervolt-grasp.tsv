@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hypervolt Grasp	hash	6e766563712c6d7b	
+Hypervolt Grasp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Hypervolt Grasp	1	family:enchant-creature(creature)	Enchant creature
+Hypervolt Grasp	2	family:static-grant(Enchanted creature;;;{T}: This creature deals 1 damage to any target.)	Enchanted creature has "{T}: This creature deals 1 damage to any target."
+Hypervolt Grasp	3	family:simple-activation(return-self;{1}{U}: Return this Aura to its owner's hand.)	{1}{U}: Return this Aura to its owner's hand.

@@ -500,7 +500,9 @@ public sealed partial class SpellParagraphsInAGameTests
     internal static Task Plays(string name, Variant variant)
     {
         // CR 707.10, 115.1: a third seat can be a legal opponent of both the caster and the copy's controller.
-        var seats = variant == Variant.Copy && Lines(name)[0].Text.StartsWith("Target opponent", StringComparison.Ordinal) ? 3 : 2;
+        var first = Lines(name)[0].Text;
+        var seats = variant == Variant.Copy
+            && (first.StartsWith("Target opponent", StringComparison.Ordinal) || PermanentBanGame.IsDetain(first)) ? 3 : 2;
         return ActsThenDraws(name, Table.New(variant, ScenarioKit.Library, atLeast: seats), variant);
     }
 

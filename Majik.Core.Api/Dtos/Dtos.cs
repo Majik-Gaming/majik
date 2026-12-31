@@ -476,6 +476,10 @@ public sealed record StackObjectDto(
     /// <summary>The X announced for an activated or loyalty ability (CR 602.2b), if any.</summary>
     public int? ChosenX { get; init; }
 
+    /// <summary>The kicker prices announced for a visible spell, when any were paid (CR 702.33).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string? KickerAnnouncement { get; init; }
+
     /// <summary>True when the ability's visible source is a token.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool SourceIsToken { get; init; }

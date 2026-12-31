@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ephara's Radiance	hash	8df7716fa623ecd6	
+Ephara's Radiance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Ephara's Radiance	1	family:enchant-creature(creature)	Enchant creature
+Ephara's Radiance	2	family:static-grant(Enchanted creature;;;{1}{W}%2C {T}: You gain 3 life.)	Enchanted creature has "{1}{W}, {T}: You gain 3 life."

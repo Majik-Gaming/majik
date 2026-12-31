@@ -49,4 +49,7 @@ public abstract partial record CostDef : IDefinitionData
 
     /// <summary>The resources given up for an optional cast payment, or null when the bot should keep them.</summary>
     internal virtual int? OptionalPaymentPoints(Players.Player payer, int times) => 0;
+
+    internal virtual int KickerPaymentPoints(Players.Player payer, int times) =>
+        OptionalPaymentPoints(payer, times) ?? 3 * times;
 }
