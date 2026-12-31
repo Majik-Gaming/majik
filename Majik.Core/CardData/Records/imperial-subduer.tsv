@@ -1,0 +1,4 @@
+card	line	proved by	text
+Imperial Subduer	hash	721ab964f3b1be4a	
+Imperial Subduer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Samurai 3/2
+Imperial Subduer	1	family:triggered(watched-event;Whenever a Samurai or Warrior you control attacks alone^ tap target creature you don't control.)	Whenever a Samurai or Warrior you control attacks alone, tap target creature you don't control.

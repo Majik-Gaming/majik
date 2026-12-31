@@ -1,3 +1,6 @@
+using Majik.Core.Cards;
+using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.CardText;
@@ -93,9 +96,21 @@ public abstract partial record EffectDef
                 + (Domain ? ", Domain = true" : "") + (SweepSubject ? ", SweepSubject = true" : "") + " }")
             : "";
 
+        // "It gets +1/+1 for each other creature" excludes the recipient the trigger named (CR 608.2h).
+        internal int? BattlefieldAmount(LiveScope scope, Permanent? recipient)
+        {
+            if (Amount.AsCounted is not { Expression: Layers.Quantity.CountOf { Selector: ZoneSelector } count } counted)
+                return null;
+            if (Then is ModifyPt { Who: Affected.TriggeringPermanent }
+                && count.Selector is ZoneSelector { Filter: ObjectFilter.And(_, ObjectFilter.NotTheSource) })
+                scope = new LiveScope(recipient, scope.You, scope.Effects);
+            return (counted.Each ?? 1) * LiveDefinition.Evaluate(count, scope);
+        }
+
         internal override ValueTask Resolve(EffectContext context)
         {
-            var amount = Math.Max(0, Amount.Evaluate(context));
+            var amount = Math.Max(0, BattlefieldAmount(context.PermanentScope, context.Resolution.TriggeringObject?.OnTheBattlefield)
+                ?? Amount.Evaluate(context));
             return Then.Resolve(context.WithX(amount));
         }
     }

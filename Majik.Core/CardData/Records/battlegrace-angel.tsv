@@ -1,0 +1,6 @@
+card	line	proved by	text
+Battlegrace Angel	hash	396b36449f8ed037	
+Battlegrace Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Angel 4/4
+Battlegrace Angel	1	family:combat-keyword(flying)	Flying
+Battlegrace Angel	2	family:exalted(1)	Exalted
+Battlegrace Angel	3	family:triggered(watched-event;Whenever a creature you control attacks alone^ it gains lifelink until end of turn.)	Whenever a creature you control attacks alone, it gains lifelink until end of turn.

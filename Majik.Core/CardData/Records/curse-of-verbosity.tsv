@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curse of Verbosity	hash	2f30cb3526addb7d	
+Curse of Verbosity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura Curse
+Curse of Verbosity	1	DeclaredAttackGroupsInAGameTests.AuraControllerAndAttackingOpponentsEachGetOneReward, family:enchant-creature(player)	Enchant player
+Curse of Verbosity	2	family:triggered(watched-event;Whenever enchanted player is attacked^ you draw a card. Each opponent attacking that player does the same.)	Whenever enchanted player is attacked, you draw a card. Each opponent attacking that player does the same.

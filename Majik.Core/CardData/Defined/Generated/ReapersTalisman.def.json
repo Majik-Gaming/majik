@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "ReapersTalisman", "name": "Reaper's Talisman",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Equipped"}
+        },
+        "effect": {"$type": "GrantKeywords", "who": "TriggeringPermanent",
+          "keywords": [{"name": "Deathtouch"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksAlone", "subject": {
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Equipped"}
+        }},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "DefendingPlayer", "amount": 2}},
+          {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+        ]}
+      },
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

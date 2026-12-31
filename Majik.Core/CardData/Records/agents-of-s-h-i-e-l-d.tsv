@@ -1,0 +1,4 @@
+card	line	proved by	text
+Agents of S.H.I.E.L.D.	hash	b045edad39914b0b	
+Agents of S.H.I.E.L.D.	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Spy Hero 2/4
+Agents of S.H.I.E.L.D.	1	family:triggered(watched-event;Whenever a creature you control attacks alone^ that creature gets +1/+1 until end of turn.)	Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.

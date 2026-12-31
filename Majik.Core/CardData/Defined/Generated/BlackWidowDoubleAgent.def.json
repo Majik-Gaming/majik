@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BlackWidowDoubleAgent", "name": "Black Widow, Double Agent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{B}", "types": ["Creature"], "subtypes": ["Human", "Hero", "Villain"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksAlone", "subject": {"what": {"$type": "HasCardType", "type": "Creature"}}},
+        "effect": {"$type": "GrantKeywords", "who": "TriggeringPermanent",
+          "keywords": [{"name": "First strike"}, {"name": "Menace"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

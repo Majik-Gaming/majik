@@ -19,8 +19,10 @@ internal sealed class AttackedPlayerRewardsRow : TriggerInstructionRow
         var body = phrase with { Text = phrase.Text[..^Tail.Length] };
         var creation = (EffectDef?)session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, body)
             ?? session.Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, body)
-            ?? (EffectDef?)session.Read<EffectDef.Draw>(NodeKind.Effect, body)
-            ?? session.Read<EffectDef.GainLife>(NodeKind.Effect, body);
+            ?? (EffectDef?)session.Read<EffectDef.GainLife>(NodeKind.Effect, body)
+            ?? (body.Text.StartsWith("you draw ", StringComparison.Ordinal)
+                && session.Read<EffectDef.Draw>(NodeKind.Effect, body with { Text = body.Text[4..] }) is { } draw
+                    ? draw with { NamesYou = true } : null);
         return creation is not null && EffectDef.AttackedPlayerRewards.CanRepeat(creation) ? new EffectDef.AttackedPlayerRewards(creation) : null;
     }
 

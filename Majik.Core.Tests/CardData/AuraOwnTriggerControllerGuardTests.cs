@@ -47,6 +47,8 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // AttackedPlayerRewardsInAGameTests copies firings and changes control before they resolve.
         ["Curse of Disturbance"] = "the Aura's controller, then their opponents still attacking the enchanted player",
         ["Curse of Opulence"] = "the Aura's controller, then their opponents still attacking the enchanted player",
+        ["Curse of Verbosity"] = "the Aura's controller, then their opponents still attacking the enchanted player",
+        ["Curse of Vitality"] = "the Aura's controller, then their opponents still attacking the enchanted player",
         // EventAmountTokensInAGameTests casts it on another player's creature and changes control after the hit.
         ["Pollenbright Wings"] = "the Aura's controller",
         // "you" / "an opponent": Curiosity's controller (CuriosityTests

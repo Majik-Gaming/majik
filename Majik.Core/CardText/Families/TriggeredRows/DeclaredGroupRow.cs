@@ -56,7 +56,7 @@ public sealed class DeclaredGroupTriggerFamily : INodeFamily<TriggerDef.Declared
         if (text.StartsWith(OneOrMore, StringComparison.Ordinal) && text.EndsWith(AttackPlayer, StringComparison.Ordinal)
             && text.Length > OneOrMore.Length + AttackPlayer.Length
             && PermanentPhrase.Read(text[OneOrMore.Length..^AttackPlayer.Length].ToString(), phrase.Card,
-                plural: true, atAttack: true) is { Whose: TriggerPlayer.You } subject)
+                plural: true, atAttack: true) is { Whose: TriggerPlayer.You, Another: false } subject)
             return new(YourCreaturesAttackPlayer, subject.What);
 
         if (text.StartsWith(AttackWith, StringComparison.Ordinal) && text.EndsWith(OrMore, StringComparison.Ordinal))

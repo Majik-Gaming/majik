@@ -12,10 +12,12 @@ public abstract partial record EffectDef
 {
     internal virtual bool CanRepeatForAttackers => false;
 
+    internal virtual int RepeatedAttackRewardValue => 1;
+
     internal virtual ValueTask CreateForAttackers(ResolutionContext resolution, IEnumerable<Player> creators) =>
         ValueTask.CompletedTask;
 
-    /// <summary>Creates the controller's batch first, then repeats it for each opponent still attacking the
+    /// <summary>Gives the controller the reward first, then repeats it for each opponent still attacking the
     /// recorded defender (CR 508.6, 608.2c/e). Each player applies their own replacements (CR 111.2, 614.16).</summary>
     public sealed record AttackedPlayerRewards(EffectDef Creation) : EffectDef
     {
@@ -27,7 +29,7 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<EffectDef> InnerEffects => [Creation];
 
-        internal override BotIntent Intent => BotIntent.Token;
+        internal override BotIntent Intent => Creation is Draw ? BotIntent.Draw : Creation is GainLife ? BotIntent.Heal : BotIntent.Token;
         internal override TriggerOffer EventAmountNeeds => Creation.EventAmountNeeds;
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>

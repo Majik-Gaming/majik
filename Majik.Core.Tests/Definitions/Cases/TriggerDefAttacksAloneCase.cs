@@ -9,5 +9,5 @@ internal sealed class TriggerDefAttacksAloneCase : RecordCase<TriggerDef.Attacks
     protected override TriggerDef.AttacksAlone Make() =>
         new(new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardType.Creature)));
 
-    protected override IEnumerable<TriggerDef.AttacksAlone> Different() => [Make() with { DirectPlayer = true }];
+    internal override IEnumerable<object> Different() => [Make() with { DirectPlayer = true }];
 }

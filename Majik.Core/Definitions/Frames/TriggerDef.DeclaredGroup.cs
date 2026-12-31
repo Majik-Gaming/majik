@@ -24,6 +24,8 @@ public abstract partial record TriggerDef
     /// <summary>A whole declaration or one of its attacked targets (CR 508.3b, 508.3d–e).</summary>
     public sealed record DeclaredGroup(DeclaredGroupForm Form, ObjectFilter? With = null, int AtLeast = 1) : TriggerDef
     {
+        internal override Players.Agents.CombatForecastRule CombatForecast => Players.Agents.DeclaredGroupValue.Instance;
+
         internal override string Words => CardText.Families.DeclaredGroupTriggerFamily.Body(this);
 
         internal bool NamesPlayer => Form is DeclaredGroupForm.YouAttackPlayer or DeclaredGroupForm.YourCreaturesAttackPlayer

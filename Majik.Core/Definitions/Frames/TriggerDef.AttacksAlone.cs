@@ -13,6 +13,8 @@ public abstract partial record TriggerDef
     {
         internal override Referent Referent => Referent.TriggeringPermanent;
 
+        internal override Players.Agents.CombatForecastRule CombatForecast => Players.Agents.DeclaredGroupValue.Instance;
+
         internal override string Words => AttacksAloneTriggerFamily.Body(this);
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>

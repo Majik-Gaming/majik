@@ -34,6 +34,7 @@ internal static partial class CountNoun
     private const string OtherBearer = "other creature you control with ";
     private const string AnotherBearer = "another creature with ";
 
+    private static readonly ObjectFilter AttackingCreature = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Attacking;
     private static readonly ObjectFilter OtherCreature = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other;
 
     private static readonly Quantity Domain = Quantity.BasicLandTypesAmong(
@@ -107,6 +108,8 @@ internal static partial class CountNoun
 
     private static Quantity? Parse(string words, bool plural, bool asItResolves)
     {
+        if (asItResolves && words == (plural ? "attacking creatures" : "attacking creature"))
+            return Quantity.Count(Selector.Permanents(AttackingCreature));
         if (words == PartyWords(plural)) return Quantity.YourParty;
         var colors = ColorWords(plural);
         if (!asItResolves && words.StartsWith(colors, StringComparison.Ordinal))
@@ -162,10 +165,7 @@ internal static partial class CountNoun
 
     private static bool Counts(Affected.Each group, bool asItResolves) =>
         group.Filter is ZoneSelector { Zone: ZoneType.Battlefield } zone
-        && (asItResolves ? NoGamesYet(zone.Filter) is false
-            || zone.Filter is ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.IsAttackingNow)
-                or ObjectFilter.And(ObjectFilter.IsAttackingNow, ObjectFilter.HasCardType { Type: CardType.Creature })
-            : CanCount(zone.Filter));
+        && (asItResolves ? NoGamesYet(zone.Filter) is false : CanCount(zone.Filter));
 
     // An attack no game arranges: "for each attacking Elf" waits for one.
     private static bool NoGamesYet(ObjectFilter filter) => filter switch
@@ -238,6 +238,8 @@ internal static partial class CountNoun
 
     private static string? PrintBattlefield(ZoneSelector zone, bool plural, bool asItResolves)
     {
+        if (asItResolves && zone == Selector.Permanents(AttackingCreature))
+            return plural ? "attacking creatures" : "attacking creature";
         if (asItResolves && zone.Filter is ObjectFilter.And(var bearer, ObjectFilter.ControlledByYou)
             && PrintOtherBearer(bearer, plural ? OtherBearers : OtherBearer, plural) is { } attachedCreature)
             return attachedCreature;

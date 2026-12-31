@@ -1,0 +1,5 @@
+card	line	proved by	text
+HYDRA Infiltration	hash	d5748e8dd829b8f3	
+HYDRA Infiltration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment
+HYDRA Infiltration	1	family:triggered(watched-event;When ~ enters^ target opponent discards two cards.)	When this enchantment enters, target opponent discards two cards.
+HYDRA Infiltration	2	family:triggered(watched-event;Whenever a creature you control attacks alone^ target opponent loses 1 life and you gain 1 life.)	Whenever a creature you control attacks alone, target opponent loses 1 life and you gain 1 life.

@@ -1,0 +1,3 @@
+Majik.Core/Definitions/Frames/TriggerDef.AttacksAlone.cs	Majik.Core.Api.Tests	class	Families.AttackingAloneInAGameTests	-	An attacker declared alone and a survivor of a larger declaration differ.
+Majik.Core/CardText/Families/TriggeredRows/DeclaredGroupRow.cs	Majik.Core.Api.Tests	class	Families.DeclaredAttackGroupsInAGameTests	-	Play the printed group and lone attacker abilities with actual declarations.
+Majik.Core/Players/Agents/DeclaredGroupValue.cs	Majik.Bot.Tests	class	DeclaredGroupBotTests	-	Both bots evaluate the reward for declaring one attacker.
