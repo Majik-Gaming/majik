@@ -301,6 +301,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await TurnProhibitionsInAGameTests.PlayDamageSpell(name, seats, bounce: false);
             return;
         }
+        if (SelfDamageSpellAndDamageWatcherGames.Plays(printed) is { Success: true } selfDamage)
+        {
+            foreach (var seats in new[] { 2, 4 }) await SelfDamageSpellAndDamageWatcherGames.Play(name, selfDamage, seats);
+            return;
+        }
         if (DungeonRulesInAGameTests.HasSpellRider(printed))
         {
             foreach (var seats in new[] { 2, 4 }) await DungeonRulesInAGameTests.PlaySpellRider(name, printed, seats);

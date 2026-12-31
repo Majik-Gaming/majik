@@ -1115,6 +1115,7 @@ Vorinclex, Monstrous Raider	3	an opponent	ThreeSeatAnOpponentTests.Vorinclex_Hal
 Wail of War	1	target opponent	ThreeSeatTargetOpponentTests.WailOfWar_TheTargetedOpponentsCreaturesShrink	Choose one — • Creatures target opponent controls get -1/-1 until end of turn. • Return up to two target creature cards from your graveyard to your hand.
 Wail of the Nim	1	each player	PaidSpellsThreeSeatTests.ThePaidSpellDamagesAllThreePlayers	Choose one — • Regenerate each creature you control. • Wail of the Nim deals 1 damage to each creature and each player.
 Waker of Waves	1	an opponent	ThreeSeatAnOpponentControlsTests.WakerOfWaves_WeakensTheCreaturesOfBothOpponents	Creatures your opponents control get -1/-0.
+Wall of Souls	2	target opponent	CapturedDamageAndLifeThreeSeatTests.CombatDamageToAWallIsDealtToTheChosenOpponent	Whenever this creature is dealt combat damage, it deals that much damage to target opponent or planeswalker.
 Wanderbrine Trapper	1	an opponent	OpposingCreaturesThreeSeatTests.TapAnotherCreatureToTapAnOpposingCreature	{1}, {T}, Tap another untapped creature you control: Tap target creature an opponent controls.
 Wanderwine Distracter	1	an opponent	BecomesTappedThreeSeatTests.ACreatureOfEitherOpponentIsLegalAndOnlyTheChosenOneChanges	Whenever this creature becomes tapped, target creature an opponent controls gets -3/-0 until end of turn.
 War Squeak	2	an opponent	CreatureAuraOpponentTargetTests.TheEntryStopsOnlyTheChosenOpponentsCreatureFromBlocking	When this Aura enters, target creature an opponent controls can't block this turn.

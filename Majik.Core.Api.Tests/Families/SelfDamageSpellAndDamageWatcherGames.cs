@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Majik.Bot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
@@ -16,9 +17,47 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>A spell that damages its controller after its first instruction (CR 120.3a, 608.2b–c), and creatures that
 /// answer with the damage they were dealt (CR 603.2, 120.3e).</summary>
 [OwnCardRows("each spell's damage to its controller is played with its target there, gone, and at a fatal life total")]
-public sealed class SelfDamageSpellAndDamageWatcherGames
+public sealed partial class SelfDamageSpellAndDamageWatcherGames
 {
-    private static TestGame Four() => new(carol: new(), dave: new(), playersGame: true);
+    private static TestGame Four() => At(4);
+
+    private static TestGame At(int seats) => seats == 2 ? new(playersGame: true) : new(carol: new(), dave: new(), playersGame: true);
+
+    [GeneratedRegex(@"^(?:(?<all>Destroy|Exile) (?<two>two )?target [^.]+|.+ deals (?<hit>\d+) damage to any target)\. (?<none>If you control no Dragons, )?.+ deals (?<self>\d+) damage to you\.$")]
+    private static partial Regex Spell();
+
+    /// <summary>A removal or damage spell that then damages its controller: the words the family's own game plays.</summary>
+    internal static Match Plays(string printed) => Spell().Match(printed);
+
+    internal static async Task Play(string name, Match words, int seats)
+    {
+        foreach (var dragon in words.Groups["none"].Success ? new[] { false, true } : [false])
+        {
+            using var game = At(seats);
+            var (you, foe) = (game.Alice, game.Players[^1]);
+            Permanent[] targets = [.. Enumerable.Range(0, words.Groups["two"].Success ? 2 : 1)
+                .Select(_ => (Permanent)game.Place(foe, "Hill Giant"))];
+            var other = (Permanent)game.Place(foe, "Hill Giant");
+            if (dragon) game.Place(you, "Shivan Dragon");
+            var hits = game.Record<DamageDealtEvent>();
+            game.SetTurn(you);
+            game.Script(you).QueueTargets([.. targets]);
+            game.AddMana(you, "4BBBRRR");
+            Assert.True(await game.CastAsync(you, game.Place(you, name, ZoneType.Hand)));
+            await game.ResolveAsync();
+
+            var zone = words.Groups["all"].Value == "Exile" ? ZoneType.Exile : ZoneType.Graveyard;
+            Assert.All(targets, target => Assert.Equal(zone, target.Zone));
+            Assert.Equal(ZoneType.Battlefield, other.Zone);
+            // CR 608.2c: what the spell does to its target comes first, then the damage to its controller.
+            List<int> expected = [];
+            if (words.Groups["hit"].Success) expected.Add(int.Parse(words.Groups["hit"].Value));
+            if (!dragon) expected.Add(int.Parse(words.Groups["self"].Value));
+            Assert.Equal(expected, hits.Select(hit => hit.Amount));
+            Assert.Equal(20 - (dragon ? 0 : expected[^1]), you.LifeTotal);
+            Assert.All(game.Players.Skip(1), seat => Assert.Equal(20, seat.LifeTotal));
+        }
+    }
 
     private static IPlayerAgent Bot(Player p, bool client) =>
         client ? BotSeat.Create(p, "Default", 5, "heuristic") : new HeuristicBotAgent();
@@ -59,8 +98,7 @@ public sealed class SelfDamageSpellAndDamageWatcherGames
     [InlineData(4)]
     public async Task ADragonThatDiesOfTheRageIsStillThereForItsQuestion(int seats)
     {
-        using var table = TestGame.AtLeastSeats(seats);
-        using var game = new TestGame(playersGame: true);
+        using var game = At(seats);
         var you = game.Alice;
         var dragon = (Permanent)game.Place(you, "Shivan Dragon");
         game.SetTurn(you);
@@ -101,8 +139,7 @@ public sealed class SelfDamageSpellAndDamageWatcherGames
     [InlineData(4)]
     public async Task TheCaptainMentorsAndAnswersAnyDamageWithAsMuch(int seats)
     {
-        using var table = TestGame.AtLeastSeats(seats);
-        using var game = new TestGame(playersGame: true);
+        using var game = At(seats);
         var (you, foe) = (game.Alice, game.Players[^1]);
         var captain = (Permanent)game.Place(you, "Truefire Captain");
         var bear = (Permanent)game.Place(you, "Grizzly Bears");
@@ -132,8 +169,7 @@ public sealed class SelfDamageSpellAndDamageWatcherGames
     [InlineData("Wall of Souls", 4)]
     public async Task TheWallsAnswerCombatDamageOnceAndNoOtherDamage(string name, int seats)
     {
-        using var table = TestGame.AtLeastSeats(seats);
-        using var game = new TestGame(playersGame: true);
+        using var game = At(seats);
         var (you, foe) = (game.Alice, game.Players[^1]);
         var wall = (Permanent)game.Place(you, name);
         Assert.True(wall.HasEffectiveKeyword("Defender"));
