@@ -1,0 +1,5 @@
+card	line	proved by	text
+Battle-Scarred Survivalist	hash	ce295eb774ec10c4	
+Battle-Scarred Survivalist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Klingon Scout 1/1
+Battle-Scarred Survivalist	1	family:combat-keyword(menace)	Menace
+Battle-Scarred Survivalist	2	family:triggered(watched-event;Whenever another creature dies^ put a +1/+1 counter on ~. This ability triggers only once each turn.)	Whenever another creature dies, put a +1/+1 counter on this creature. This ability triggers only once each turn.

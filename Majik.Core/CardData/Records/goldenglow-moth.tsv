@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goldenglow Moth	hash	abdf989d39050062	
+Goldenglow Moth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Insect 0/1
+Goldenglow Moth	1	family:combat-keyword(flying)	Flying
+Goldenglow Moth	2	family:triggered(watched-event;Whenever ~ blocks^ you may gain 4 life.)	Whenever this creature blocks, you may gain 4 life.

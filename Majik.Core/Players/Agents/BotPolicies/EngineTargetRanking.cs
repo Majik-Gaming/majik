@@ -211,6 +211,7 @@ internal static class EngineTargetRanking
             if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
             double score = Score(c, self, opponent, preferSelf, label, intent)
                 + CastJudge.CastTargetReward(helpfulCast, self, request, c);
+            if (c is Permanent permanent) score += DepartureWatchValue.RemovalPoints(permanent, self, aimed);
             if (request is not null && OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed))
                 return (aimed.Damage > 0 ? 1000 : 0) + Score(c, self, opponent, false, label, intent);
             var aimedDamage = request?.PreviewedDamage is null ? damage : reaches;

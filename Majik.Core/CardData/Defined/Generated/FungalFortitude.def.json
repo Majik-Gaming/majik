@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "FungalFortitude", "name": "Fungal Fortitude",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies",
+          "host": {"attachment": "Enchanted"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "ArrivedAfterDeparture", "saysIt": true},
+          "to": {"$type": "Battlefield", "tapped": true, "underOwnersControl": true}
+        }
+      }
+    ]
+  }]}
+}

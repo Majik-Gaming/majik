@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Fecundity", "name": "Fecundity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies"
+      },
+      "effect": {"$type": "PlayersDraw",
+        "who": {"$type": "ObjectController", "saysThatCreature": true},
+        "count": 1, "mayDraw": true
+      }
+    }]
+  }]}
+}

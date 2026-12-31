@@ -1,0 +1,165 @@
+using Majik.Core.Cards;
+using Majik.Core.Combat;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>Projects the default damage assignment after public block size changes and applies each damage replacement
+/// to its assigned packet once (CR 509.3, 510.1–510.4, 615.7).</summary>
+internal static class CombatExchangeForecast
+{
+    internal readonly record struct Hit(Permanent Source, object Recipient, int Amount, bool FirstStrike);
+    internal sealed record Outcome(List<Hit> Hits, List<Permanent> Departures, int EarlyDeaths, int BlockLifeCost);
+
+    internal static Outcome Play(Player defender, IReadOnlyList<Permanent> attackers, BlockPlan plan, object? defending = null,
+        AttackChange attackChange = default, bool priceBlocks = false)
+    {
+        var blocks = plan.Blockers.ToLookup(block => block.Attacker, block => block.Blocker);
+        var blockedBy = plan.Blockers.ToLookup(block => block.Blocker, block => block.Attacker);
+        var dead = new HashSet<Permanent>();
+        var arrival = StandingDamageForecast.Preview(defender, card => card is Permanent permanent && dead.Contains(permanent),
+            includeBlockTriggers: priceBlocks || plan.Blockers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(plan.Blockers[0].Attacker));
+        var price = priceBlocks ? BlockChangeValue.LifeCostOf(defender, plan.Blockers, attackers, arrival) : 0;
+        var changes = BlockKeywordForecast.ForPlan(plan.Blockers, arrival);
+        var combatants = new Dictionary<Permanent, (int Power, int Toughness)>();
+        HashSet<Permanent>? regenerated = null;
+        var departures = new List<Permanent>();
+        var damage = new Dictionary<Permanent, (int Amount, int Counters, bool Deathtouch)>();
+        var assigned = new Dictionary<Permanent, int>();
+        Dictionary<Permanent, int>? lostLoyalty = null;
+        var hits = new List<Hit>();
+        foreach (var attacker in attackers) Add(attacker);
+        foreach (var group in blockedBy) Add(group.Key);
+        RecordDeaths();
+        if (attackChange.DoubleStrike || combatants.Keys.Any(creature => FirstStrike(creature) || CombatAbilities.HasDoubleStrike(creature)))
+        {
+            AssignStep(first: true);
+            RecordDeaths();
+        }
+        var earlyDeaths = departures.Count;
+        AssignStep(first: false);
+        RecordDeaths();
+        return new(hits, departures, earlyDeaths, price);
+
+        void Add(Permanent creature)
+        {
+            var attack = DeclarationChange(creature);
+            var change = (changes?.GetValueOrDefault(creature) ?? default) + new BlockKeywordForecast.Size(attack.Power, attack.Toughness);
+            var size = change with { Counters = 0 };
+            combatants.Add(creature, (size.CombatDamage(creature), creature.GetEffectiveToughness() + change.Toughness));
+            if (change.Marked != 0 || change.Counters != 0 || change.Deathtouch)
+                damage[creature] = (change.Marked, change.Counters, change.Deathtouch);
+        }
+
+        void AssignStep(bool first)
+        {
+            assigned.Clear();
+            var firstHit = hits.Count;
+            foreach (var attacker in attackers)
+            {
+                if (!Deals(attacker)) continue;
+                var state = CombatStatus.Of(attacker);
+                var attacked = state?.IsAttacking(attacker) == true ? state.DefenderOf(attacker) : defending ?? defender;
+                if (attacked is Permanent permanent && dead.Contains(permanent)) attacked = null;
+                var wasBlocked = blocks.Contains(attacker) || state?.IsBlocked(attacker) == true;
+                var spill = !wasBlocked || changes?.GetValueOrDefault(attacker).Trample == true
+                    || CombatAbilities.HasTrample(attacker) ? attacked : null;
+                Assign(attacker, blocks[attacker], spill, first, attacking: true);
+            }
+            foreach (var group in blockedBy)
+                if (Deals(group.Key)) Assign(group.Key, group, null, first, attacking: false);
+
+            // CR 510.2: damage is simultaneous. Counters cannot shrink a source before
+            // it assigns its own damage in this step.
+            for (var i = firstHit; i < hits.Count; i++) Mark(hits[i]);
+
+            bool Deals(Permanent creature)
+            {
+                var attack = DeclarationChange(creature);
+                return InCombat(creature) && (attack.DoubleStrike || CombatAbilities.HasDoubleStrike(creature)
+                    || FirstStrike(creature) == first);
+            }
+        }
+
+        void Assign(Permanent source, IEnumerable<Permanent> targets, object? spill, bool first, bool attacking)
+        {
+            var left = Math.Max(0, combatants[source].Power - damage.GetValueOrDefault(source).Counters);
+            if (left == 0) return;
+            var touch = CombatAbilities.HasDeathtouch(source);
+            var targetsInOrder = targets.Where(InCombat).ToArray();
+            for (var i = 0; i < targetsInOrder.Length && left > 0; i++)
+            {
+                var target = targetsInOrder[i];
+                var prior = damage.GetValueOrDefault(target);
+                var lethal = Math.Max(0, combatants[target].Toughness - target.MarkedDamage - prior.Amount - prior.Counters);
+                var earlier = assigned.GetValueOrDefault(target);
+                var needed = Math.Max(0, lethal - earlier);
+                if (touch && needed > 0) needed = 1;
+                var amount = spill is null && i == targetsInOrder.Length - 1 ? left : Math.Min(needed, left);
+                if (amount == 0) continue;
+                assigned[target] = touch ? lethal : earlier + amount;
+                Receive(source, target, amount, attacking ? source : target, attacking ? target : source, first);
+                left -= amount;
+            }
+            if (left > 0 && spill is not null)
+                Receive(source, spill, left, source, null, first);
+        }
+
+        void Receive(Permanent source, object recipient, int amount, Permanent attacker, Permanent? blocker, bool first)
+        {
+            var actual = arrival?.Invoke(source, recipient, amount, attacker, blocker)
+                ?? StandingDamageForecast.Combat(attacker, blocker, recipient, amount);
+            if (actual <= 0) return;
+            hits.Add(new(source, recipient, actual, first));
+        }
+
+        void Mark(Hit hit)
+        {
+            if (hit.Recipient is not Permanent target) return;
+            if (target.IsEffectivePlaneswalker())
+            {
+                lostLoyalty ??= [];
+                lostLoyalty[target] = lostLoyalty.GetValueOrDefault(target) + hit.Amount;
+            }
+            if (!combatants.ContainsKey(target)) return;
+            var prior = damage.GetValueOrDefault(target);
+            var counters = CombatAbilities.HasInfect(hit.Source) || CombatAbilities.HasKeyword(hit.Source, "Wither");
+            damage[target] = (prior.Amount + (counters ? 0 : hit.Amount), prior.Counters + (counters ? hit.Amount : 0),
+                prior.Deathtouch || CombatAbilities.HasDeathtouch(hit.Source));
+        }
+
+        AttackChange DeclarationChange(Permanent creature) =>
+            attackChange != default && attackers.Count == 1 && attackers[0] == creature ? attackChange : default;
+
+        bool FirstStrike(Permanent creature) => DeclarationChange(creature).FirstStrike
+            || changes?.GetValueOrDefault(creature).FirstStrike == true || CombatAbilities.HasFirstStrike(creature);
+
+        bool InCombat(Permanent creature) => !dead.Contains(creature) && regenerated?.Contains(creature) != true;
+
+        void RecordDeaths()
+        {
+            foreach (var (creature, stats) in combatants)
+            {
+                if (!InCombat(creature)) continue;
+                var marked = damage.GetValueOrDefault(creature);
+                var toughness = stats.Toughness - marked.Counters;
+                if (toughness > 0)
+                {
+                    if (DeclarationChange(creature).Indestructible || CombatAbilities.HasIndestructible(creature)
+                        || (!marked.Deathtouch && creature.MarkedDamage + marked.Amount < toughness)) continue;
+                    // CR 701.19a: regeneration keeps the permanent and its effects on the battlefield.
+                    if (creature.HasRegenerationShield)
+                    {
+                        (regenerated ??= []).Add(creature);
+                        continue;
+                    }
+                }
+                dead.Add(creature);
+                departures.Add(creature);
+            }
+            if (lostLoyalty is null) return;
+            // CR 704.5i, 506.4c: a planeswalker with no loyalty leaves before the next strike.
+            foreach (var (walker, loss) in lostLoyalty)
+                if (walker.GetEffectiveLoyalty() <= loss && dead.Add(walker)) departures.Add(walker);
+        }
+    }
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CloseQuarters", "name": "Close Quarters",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "whose": "You"
+      },
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this enchantment"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

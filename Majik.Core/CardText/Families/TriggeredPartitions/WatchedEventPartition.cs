@@ -69,6 +69,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     internal static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? Read(
         Phrase phrase, Grammar.Session session, TriggerDef trigger, string effect, string? word, ConditionDef? condition = null)
     {
+        trigger = WatchedDepartureRow.WithSourceZone(trigger, condition);
         // A "you may" that is part of an instruction's record leaves the frame's own slot empty.
         var own = effect.StartsWith(MayWords, StringComparison.Ordinal)
             ? TriggerProduct.ReadOwnMay(TriggerProduct.EffectWords(effect, phrase.Card, trigger, condition), session) : null;

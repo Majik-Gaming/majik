@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FolkOfAnHavva", "name": "Folk of An-Havva",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Blocks",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

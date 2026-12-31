@@ -1,0 +1,6 @@
+card	line	proved by	text
+Minion's Return	hash	fc924811d6fa0e7c	
+Minion's Return	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Minion's Return	1	family:flash(this)	Flash
+Minion's Return	2	family:enchant-creature(creature)	Enchant creature
+Minion's Return	3	family:triggered(watched-event;When enchanted creature dies^ return that card to the battlefield under your control.)	When enchanted creature dies, return that card to the battlefield under your control.

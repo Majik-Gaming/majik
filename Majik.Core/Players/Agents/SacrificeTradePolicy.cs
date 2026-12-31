@@ -62,7 +62,8 @@ public static class SacrificeTradePolicy
         eligible
             .Select(p => (Permanent: p, Doomed: SacrificeSituation.IsDoomed(p)))
             .Select(x => (x.Permanent, x.Doomed, Cost: CostOfGivingUp(x.Permanent, x.Doomed)))
-            .OrderBy(x => ReferenceEquals(x.Permanent, source) && !x.Doomed)
+            .OrderBy(x => DepartureWatchValue.DeathLoses(x.Permanent))
+            .ThenBy(x => ReferenceEquals(x.Permanent, source) && !x.Doomed)
             .ThenBy(x => !x.Doomed)
             // #4145 — a creature that comes back (undying, persist) costs
             // nothing to give up, so it goes first.

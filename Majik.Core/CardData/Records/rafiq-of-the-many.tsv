@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rafiq of the Many	hash	3ec56dbfea23ccdb	
+Rafiq of the Many	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W}{U} Legendary Creature — Human Knight 3/3
+Rafiq of the Many	1	family:exalted(1)	Exalted
+Rafiq of the Many	2	family:triggered(watched-event;Whenever a creature you control attacks alone^ it gains double strike until end of turn.)	Whenever a creature you control attacks alone, it gains double strike until end of turn.

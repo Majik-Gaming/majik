@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "MerchantShip", "name": "Merchant Ship",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human"], "power": 0, "toughness": 2},
+    "abilities": [
+      {"$type": "RuleEffects.StaticAttackRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Any",
+          "when": {"$type": "Not", "a": {"$type": "ReadAs", "who": "DefendingPlayer",
+            "condition": {"$type": "YouControlOne", "matching": {"$type": "HasCardSubtype",
+              "subtype": "Island"
+            }}
+          }}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Unblocked",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "printedReference": "this creature"
+        },
+        "effect": {"$type": "GainLife", "amount": 2}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ControlState", "condition": {"$type": "YouControlNone", "filter": {
+          "$type": "HasCardSubtype", "subtype": "Island"
+        }}},
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}

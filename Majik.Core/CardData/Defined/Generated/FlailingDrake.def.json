@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "FlailingDrake", "name": "Flailing Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Either",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "printedReference": "this creature",
+          "opposite": {"$type": "HasCardType", "type": "Creature"},
+          "perPair": true
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

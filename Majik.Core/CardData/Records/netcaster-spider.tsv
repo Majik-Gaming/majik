@@ -1,0 +1,5 @@
+card	line	proved by	text
+Netcaster Spider	hash	e95888c54aa8665d	
+Netcaster Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Spider 2/3
+Netcaster Spider	1	family:combat-keyword(reach)	Reach
+Netcaster Spider	2	family:triggered(watched-event;Whenever ~ blocks a creature with flying^ ~ gets +2/+0 until end of turn.)	Whenever this creature blocks a creature with flying, this creature gets +2/+0 until end of turn.

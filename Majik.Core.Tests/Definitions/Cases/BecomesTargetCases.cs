@@ -24,4 +24,7 @@ internal sealed class TriggeringPlayerCase : RecordCase<Affected.TriggeringPlaye
 internal sealed class TriggeringPermanentControllerCase : RecordCase<Affected.TriggeringPermanentController>
 {
     protected override Affected.TriggeringPermanentController Make() => new();
+
+    internal override IEnumerable<object> Different() =>
+        [new Affected.TriggeringPermanentController { PrintedReference = "that artifact's controller" }];
 }

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "IchorclawMyr", "name": "Ichorclaw Myr",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Myr"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Infect"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "printedReference": "this creature"
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

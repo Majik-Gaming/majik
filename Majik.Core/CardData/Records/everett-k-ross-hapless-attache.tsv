@@ -1,0 +1,5 @@
+card	line	proved by	text
+Everett K. Ross, Hapless Attaché	hash	9c6ad5a8e5cadbbc	
+Everett K. Ross, Hapless Attaché	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Advisor 1/3
+Everett K. Ross, Hapless Attaché	1	family:static-bonus(group-clause Commander creatures you control get +1/+1 and have lifelink.)	Commander creatures you control get +1/+1 and have lifelink.
+Everett K. Ross, Hapless Attaché	2	family:triggered(watched-event;Whenever an opponent attacks you with two or more creatures^ draw a card.)	Whenever an opponent attacks you with two or more creatures, draw a card.

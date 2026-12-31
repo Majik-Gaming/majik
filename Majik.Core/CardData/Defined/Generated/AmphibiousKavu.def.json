@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "AmphibiousKavu", "name": "Amphibious Kavu",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Either",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature",
+        "opposite": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Or", "operands": [
+            {"$type": "HasColor", "color": "Blue"},
+            {"$type": "HasColor", "color": "Black"}
+          ]}
+        ]}
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

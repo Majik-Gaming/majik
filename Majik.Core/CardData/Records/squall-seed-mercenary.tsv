@@ -1,0 +1,5 @@
+card	line	proved by	text
+Squall, SeeD Mercenary	hash	a0790bfb1ca26557	
+Squall, SeeD Mercenary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{B} Legendary Creature — Human Knight Mercenary 3/4
+Squall, SeeD Mercenary	1	family:triggered(watched-event;Rough Divide — Whenever a creature you control attacks alone^ it gains double strike until end of turn.)	Rough Divide — Whenever a creature you control attacks alone, it gains double strike until end of turn.
+Squall, SeeD Mercenary	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ return target permanent card with mana value 3 or less from your graveyard to the battlefield.)	Whenever Squall deals combat damage to a player, return target permanent card with mana value 3 or less from your graveyard to the battlefield.

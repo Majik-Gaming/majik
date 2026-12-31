@@ -36,6 +36,8 @@ public class CreatureAttacksEvent : GameEvent, IAttackOrBlockDeclaration
     internal bool MatchesSubject(WatchedSubject subject, Permanent? source, Player you) =>
         _matches.For(subject, Attacker, source, you, atDeclaration: true);
 
+    internal int DeclaredCount { get; init; }
+
     internal bool FirstDeclarationOfTurn { get; init; }
 
     /// <summary>The total power of the creatures declared as attackers with this one, as the declaration stood (CR 508.1k-m,

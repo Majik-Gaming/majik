@@ -191,6 +191,9 @@ internal static class TriggerProductGame
     // Additional printed variations of the shared rows. Keep these in the product's normal proof scenarios.
     internal static IReadOnlyList<(string Event, string Head, string Instruction, string Words)> ObjectAmountPairs { get; } =
     [
+        ("attacks-alone", AttacksAloneEventGame.Head, "draw", "draw a card"),
+        ("declared-attack-group", DeclaredGroupEventGame.Head, "draw", "draw a card"),
+        ("declared-attack-group", DeclaredGroupEventGame.Head, "declared-attackers-change", DeclaredAttackersChangeInstructionGame.WordsInGame),
         ("entry", WatchedEntryEventGame.TokenBatch, "draw", "draw a card"),
         ("entry", WatchedEntryEventGame.AnotherDemon, "damage", "it deals damage equal to its power to any target"),
         ("self-attack", "Whenever this creature attacks", "turn-change-group",

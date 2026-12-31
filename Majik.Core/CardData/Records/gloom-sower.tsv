@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gloom Sower	hash	9095030cf6a730fa	
+Gloom Sower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Creature — Horror 8/6
+Gloom Sower	1	family:triggered(watched-event;Whenever ~ becomes blocked by a creature^ that creature's controller loses 2 life and you gain 2 life.)	Whenever this creature becomes blocked by a creature, that creature's controller loses 2 life and you gain 2 life.

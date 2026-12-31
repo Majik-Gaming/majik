@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flailing Drake	hash	8cf75e9e7851fa80	
+Flailing Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Drake 2/3
+Flailing Drake	1	family:combat-keyword(flying)	Flying
+Flailing Drake	2	family:triggered(watched-event;Whenever ~ blocks or becomes blocked by a creature^ that creature gets +1/+1 until end of turn.)	Whenever this creature blocks or becomes blocked by a creature, that creature gets +1/+1 until end of turn.

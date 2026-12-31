@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fortress Cyclops	hash	56c91e1ab0321f15	
+Fortress Cyclops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Creature — Cyclops Soldier 3/3
+Fortress Cyclops	1	family:triggered(attacks;Whenever ~ attacks^ it gets +3/+0 until end of turn.)	Whenever this creature attacks, it gets +3/+0 until end of turn.
+Fortress Cyclops	2	family:triggered(watched-event;Whenever ~ blocks^ it gets +0/+3 until end of turn.)	Whenever this creature blocks, it gets +0/+3 until end of turn.

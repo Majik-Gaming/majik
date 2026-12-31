@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "SpinedSliver", "name": "Spined Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardSubtype", "subtype": "Sliver"}
+      },
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "CreaturesBlockingIt", "fromEvent": true},
+          "multiplier": 1
+        },
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "that Sliver"},
+          "power": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+          "toughness": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "AfterInstruction"
+      }
+    }]
+  }]}
+}

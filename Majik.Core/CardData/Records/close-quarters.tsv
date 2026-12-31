@@ -1,0 +1,4 @@
+card	line	proved by	text
+Close Quarters	hash	e95f00db89c33772	
+Close Quarters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Enchantment
+Close Quarters	1	family:triggered(watched-event;Whenever a creature you control becomes blocked^ ~ deals 1 damage to any target.)	Whenever a creature you control becomes blocked, this enchantment deals 1 damage to any target.

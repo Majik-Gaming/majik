@@ -1,0 +1,4 @@
+card	line	proved by	text
+Johtull Wurm	hash	50553d11f1a18a5b	
+Johtull Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Wurm 6/6
+Johtull Wurm	1	family:triggered(watched-event;Whenever ~ becomes blocked^ it gets -2/-1 until end of turn for each creature blocking it beyond the first.)	Whenever this creature becomes blocked, it gets -2/-1 until end of turn for each creature blocking it beyond the first.

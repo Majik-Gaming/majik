@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PowerstoneMinefield", "name": "Powerstone Minefield",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "AttacksOrBlocks",
+        "what": {"$type": "HasCardType", "type": "Creature"}
+      },
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "TriggeringPermanent", "printedReference": "it"},
+        "printedSource": "this enchantment"
+      }
+    }]
+  }]}
+}

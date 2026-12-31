@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soulcatcher	hash	1fb9349570818bd6	
+Soulcatcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Bird Soldier 1/1
+Soulcatcher	1	family:combat-keyword(flying)	Flying
+Soulcatcher	2	family:triggered(watched-event;Whenever a creature with flying dies^ put a +1/+1 counter on ~.)	Whenever a creature with flying dies, put a +1/+1 counter on this creature.

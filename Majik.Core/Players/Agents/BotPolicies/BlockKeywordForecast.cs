@@ -6,7 +6,7 @@ namespace Majik.Core.Players.Agents;
 
 /// <summary>Forecasts the public power and toughness changes that a block can put on the stack
 /// before combat damage (CR 702.23, 702.25).</summary>
-internal static class BlockKeywordForecast
+internal static partial class BlockKeywordForecast
 {
     internal static int FlankingLoss(Permanent attacker, Permanent blocker)
     {
@@ -20,14 +20,22 @@ internal static class BlockKeywordForecast
             : 0;
 
     internal static int BlockerToughness(Permanent blocker, Permanent attacker) =>
-        blocker.GetEffectiveToughness() - FlankingLoss(attacker, blocker);
+        ForPair(attacker, blocker).BlockToughness(blocker);
 
-    internal static int BlockerDamage(Permanent blocker, Permanent attacker)
-    {
-        var loss = FlankingLoss(attacker, blocker);
-        return loss > 0 && blocker.GetEffectiveToughness() <= loss ? 0 : Math.Max(0, blocker.CombatDamagePower() - loss);
-    }
+    internal static int BlockerDamage(Permanent blocker, Permanent attacker) =>
+        ForPair(attacker, blocker).BlockDamage(blocker);
 
     internal static bool CanChangeCombat(Permanent attacker) =>
-        Flanking.InstancesOn(attacker) > 0 || CombatAbilities.KeywordInstances(attacker, Rampage.Keyword) > 0;
+        HasPrintedChanges(attacker) || Flanking.InstancesOn(attacker) > 0 || HasRampage(attacker);
+
+    internal static bool CanChangeCombat(IReadOnlyList<Permanent> attackers)
+    {
+        if (attackers.Count == 0) return false;
+        if (HasPrintedChanges(attackers[0])) return true;
+        for (var i = 0; i < attackers.Count; i++)
+            if (Flanking.InstancesOn(attackers[i]) > 0 || HasRampage(attackers[i])) return true;
+        return false;
+    }
+
+    private static bool HasRampage(Permanent attacker) => CombatAbilities.KeywordInstances(attacker, Rampage.Keyword) > 0;
 }

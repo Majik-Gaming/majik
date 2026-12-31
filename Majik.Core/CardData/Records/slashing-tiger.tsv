@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slashing Tiger	hash	98c40b5e76460869	
+Slashing Tiger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Cat 3/3
+Slashing Tiger	1	family:triggered(watched-event;Whenever ~ becomes blocked^ it gets +2/+2 until end of turn.)	Whenever this creature becomes blocked, it gets +2/+2 until end of turn.

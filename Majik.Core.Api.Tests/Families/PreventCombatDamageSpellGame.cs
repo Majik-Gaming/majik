@@ -30,7 +30,7 @@ internal sealed class PreventCombatDamageSpellGame : BoardSpellGame
 
     internal static Board ArrangeDamage(TestGame game, IReadOnlyList<Player> casters, Player foe, string words,
         Permanent? self = null, Func<bool>? resolved = null, Func<Permanent?>? liveSource = null,
-        bool preview = false)
+        bool preview = false, IReadOnlyCollection<Permanent>? combatants = null)
     {
         var me = casters[0];
         var grammar = Grammar.Engine.Start();
@@ -50,7 +50,8 @@ internal sealed class PreventCombatDamageSpellGame : BoardSpellGame
                 creatures.Add((Permanent)Put(game, player, "Isamaru, Hound of Konda"));
         }
         if (self?.IsEffectivelyCreature() == true) creatures.Add(self);
-        if (words.Contains("attacking", StringComparison.Ordinal)
+        if (combatants is not null) creatures.AddRange(combatants);
+        else if (words.Contains("attacking", StringComparison.Ordinal)
             || words.Contains("blocked creature", StringComparison.Ordinal))
         {
             var attack = creatures.Where(c => c.Controller == foe && c.Name is "Hill Giant" or "Wind Drake").ToArray();

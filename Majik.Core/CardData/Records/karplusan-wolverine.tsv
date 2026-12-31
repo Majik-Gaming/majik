@@ -1,0 +1,4 @@
+card	line	proved by	text
+Karplusan Wolverine	hash	94b45533df70671d	
+Karplusan Wolverine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Snow Creature — Wolverine Beast 1/1
+Karplusan Wolverine	1	family:triggered(watched-event;Whenever ~ becomes blocked^ you may have it deal 1 damage to any target.)	Whenever this creature becomes blocked, you may have it deal 1 damage to any target.

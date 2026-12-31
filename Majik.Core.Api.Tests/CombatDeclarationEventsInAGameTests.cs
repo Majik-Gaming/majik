@@ -147,6 +147,8 @@ public sealed class CombatDeclarationEventsInAGameTests
 
         myr.Zone.Should().Be(ZoneType.Battlefield, "a 3/3 survives 2 damage");
         bears.Zone.Should().Be(ZoneType.Graveyard, "three -1/-1 counters on a 2/2");
+        myr.GetEffectivePower().Should().Be(1, "the pump expires in cleanup");
+        myr.GetEffectiveToughness().Should().Be(1, "the pump expires in cleanup");
         bob.LifeTotal.Should().Be(20);
     }
 
@@ -158,13 +160,15 @@ public sealed class CombatDeclarationEventsInAGameTests
         using var game = NewGame();
         var (alice, bob) = (game.Alice, game.Bob);
         var myr = (Permanent)game.Place(alice, "Ichorclaw Myr");
-        game.Place(bob, "Grizzly Bears");
-        game.Script(alice).QueueAttackers(Attack(bob, myr));
+        var other = (Permanent)game.Place(alice, "Grizzly Bears");
+        var blocker = (Permanent)game.Place(bob, "Grizzly Bears");
+        game.Script(alice).QueueAttackers(Attack(bob, myr, other));
+        game.Script(bob).QueueBlockers(new BlockPlan([new BlockerDeclaration(blocker, other)]));
         var blocks = game.Record<BlockersDeclaredEvent>();
 
         await game.RunTurnAsync(alice);
 
-        blocks.Should().ContainSingle("blockers were declared: none");
+        blocks.Should().ContainSingle("blockers were declared for the other attacker");
         bob.PoisonCounters.Should().Be(1, "1 infect damage, not 3");
         bob.LifeTotal.Should().Be(20);
     }

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SustainerOfTheRealm", "name": "Sustainer of the Realm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Blocks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "printedReference": "this creature"
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": 0, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

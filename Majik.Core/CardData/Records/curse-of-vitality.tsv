@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curse of Vitality	hash	bf2ee93741f77902	
+Curse of Vitality	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura Curse
+Curse of Vitality	1	DeclaredAttackGroupsInAGameTests.AuraControllerAndAttackingOpponentsEachGetOneReward, family:enchant-creature(player)	Enchant player
+Curse of Vitality	2	family:triggered(watched-event;Whenever enchanted player is attacked^ you gain 2 life. Each opponent attacking that player does the same.)	Whenever enchanted player is attacked, you gain 2 life. Each opponent attacking that player does the same.

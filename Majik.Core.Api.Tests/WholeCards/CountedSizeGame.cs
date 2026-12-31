@@ -450,7 +450,7 @@ internal static class CountedSizeGame
     internal static (int Power, int Toughness) NewTokenBonus(Permanent source, IEnumerable<Permanent> newTokens)
     {
         if (EmbeddedCardRepository.Shared.GetByName(CardNames.Current(source).Display) is not { } row
-            || row.OracleText?.Contains("token you control", StringComparison.Ordinal) != true) return default;
+            || row.OracleText?.Contains("for each ", StringComparison.Ordinal) != true) return default;
         var family = new Majik.Core.CardText.Families.SelfCountBonusFamily();
         var tokens = newTokens.Select(token => new Put(token, new CardEntity
         {
@@ -463,10 +463,13 @@ internal static class CountedSizeGame
         {
             if (family.Read(row, line) is not { } reading || family.Define(reading) is not { } abilities) continue;
             var (p, t) = Quantities(abilities.Single());
-            if (p.Value is { } pValue && FilterContains<ObjectFilter.IsAToken>(pValue)) power += p.Each * Count(pValue, tokens, source.Controller);
-            if (t.Value is { } tValue && FilterContains<ObjectFilter.IsAToken>(tValue)) toughness += t.Each * Count(tValue, tokens, source.Controller);
+            if (p.Value is { } pValue && CountsTokenOrSubtype(pValue)) power += p.Each * Count(pValue, tokens, source.Controller);
+            if (t.Value is { } tValue && CountsTokenOrSubtype(tValue)) toughness += t.Each * Count(tValue, tokens, source.Controller);
         }
         return (power, toughness);
+
+        static bool CountsTokenOrSubtype(Quantity amount) => FilterContains<ObjectFilter.IsAToken>(amount)
+            || FilterContains<ObjectFilter.HasCardSubtype>(amount);
     }
 
     private static ((Quantity? Value, int Each) Power, (Quantity? Value, int Each) Toughness) Quantities(AbilityDef ability)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Black Panther, Claws of Bast	hash	96bd0bf1286c1dfe	
+Black Panther, Claws of Bast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Warrior Hero 3/3
+Black Panther, Claws of Bast	1	family:combat-keyword(lifelink)	Lifelink
+Black Panther, Claws of Bast	2	family:triggered(watched-event;Whenever a creature you control attacks alone^ put a +1/+1 counter on it.)	Whenever a creature you control attacks alone, put a +1/+1 counter on it.

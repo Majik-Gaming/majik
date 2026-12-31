@@ -623,6 +623,8 @@ public sealed partial class CombatKeywordLinesInAGameTests
     {
         var name = subject.Shown;
         using var g = NewGame(subject.Variant);
+        g.Services.Triggers.AddAbilitySuppression(g, ability => ability is TriggeredAbility
+            { Definition.When: TriggerDef.AttacksAlone });
         var card = subject.Put(g);
         Strengthen(g, card, atLeast: 1);
         var power = card.GetEffectivePower() < 1 ? card.GetEffectivePower() + 3 : card.GetEffectivePower();

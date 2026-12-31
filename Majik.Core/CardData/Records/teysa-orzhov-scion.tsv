@@ -1,0 +1,5 @@
+card	line	proved by	text
+Teysa, Orzhov Scion	hash	b6aaa6b437c58553	
+Teysa, Orzhov Scion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Legendary Creature — Human Advisor 2/3
+Teysa, Orzhov Scion	1	family:targeted-removal-activation(exile;Sacrifice three white creatures: Exile target creature.)	Sacrifice three white creatures: Exile target creature.
+Teysa, Orzhov Scion	2	family:triggered(watched-event;Whenever another black creature you control dies^ create a 1/1 white Spirit creature token with flying.)	Whenever another black creature you control dies, create a 1/1 white Spirit creature token with flying.

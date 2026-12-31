@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dour Port-Mage	hash	23a0b533fa8dd8c8	
+Dour Port-Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Frog Wizard 1/3
+Dour Port-Mage	1	family:triggered(watched-event;Whenever one or more other creatures you control leave the battlefield without dying^ draw a card.)	Whenever one or more other creatures you control leave the battlefield without dying, draw a card.
+Dour Port-Mage	2	family:simple-activation(return-target;{1}{U}%2C {T}: Return another target creature you control to its owner's hand.)	{1}{U}, {T}: Return another target creature you control to its owner's hand.

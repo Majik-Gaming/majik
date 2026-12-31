@@ -110,9 +110,10 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
                         mismatches.Add($"{face} / {scenario}: expected a {watcher.Condition.ZoneTiming} watcher only in {expectedZone}, got {string.Join(", ", watcher.ActiveZones)}");
                 }
 
-                // Give the printed control the same token characteristics as the copy.
+                // Give the printed control the same token characteristics and owner as the copy (CR 111.2).
                 // Check both against the scenario's expectation, including zero.
                 donor.IsToken = true;
+                donor.ChangeOwner(game.Alice);
                 if (expectation.GraveyardCard is { } card) game.Place(game.Alice, card, ZoneType.Graveyard);
                 game.Place(game.Alice, donor);
                 var (departure, printed) = await ReadDeparture(game, donor, destination, sacrifice);

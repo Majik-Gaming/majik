@@ -22,6 +22,22 @@ internal sealed class WatchedCombatForecast(
         return entries is null ? null : new(actor, entries);
     }
 
+    internal CombatForecastTally Declaration(IReadOnlyList<AttackerDeclaration> attacks,
+        out Dictionary<Permanent, AttackChange>? changes)
+    {
+        changes = null;
+        var tally = new CombatForecastTally();
+        if (attacks.Count == 0) return tally;
+        var targets = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
+        foreach (var attack in attacks)
+            targets[attack.DefendingPlayerOrPlaneswalker] = targets.GetValueOrDefault(attack.DefendingPlayerOrPlaneswalker) + 1;
+        foreach (var (trigger, rule) in entries)
+            rule.AddDeclaration(trigger, actor, attacks, targets, ref tally, ref changes);
+        return tally;
+    }
+
+    internal bool ValuesDeclaration => entries.Any(entry => entry.Rule.ValuesDeclaration);
+
     internal CombatForecastTally ForAttack(Permanent attacker, object attacked)
     {
         var key = (attacker, attacked);

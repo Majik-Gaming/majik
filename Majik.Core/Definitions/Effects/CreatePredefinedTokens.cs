@@ -29,6 +29,9 @@ public abstract partial record EffectDef
     {
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
+        internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure) =>
+            worth.Benefit(departure.Watcher, 2);
+
         internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
             Creator is null && Count is QuantityDef.Fixed { Value: > 0 } count
                 ? worth.ForController(PredefinedTokensWorth.Of(Token, count.Value, worth.Controller.Zones.Library.Count, givesUp: null)) : 0;

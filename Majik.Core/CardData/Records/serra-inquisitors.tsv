@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serra Inquisitors	hash	1262130f4021a9a1	
+Serra Inquisitors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Cleric 3/3
+Serra Inquisitors	1	family:triggered(watched-event;Whenever ~ blocks or becomes blocked by one or more black creatures^ ~ gets +2/+0 until end of turn.)	Whenever this creature blocks or becomes blocked by one or more black creatures, this creature gets +2/+0 until end of turn.

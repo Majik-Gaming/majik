@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DeepwoodTantiv", "name": "Deepwood Tantiv",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "GainLife", "amount": 2}
+    }]
+  }]}
+}

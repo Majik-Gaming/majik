@@ -109,7 +109,8 @@ internal static partial class RouteComparison
         var needsCombatDamage = after.Faces.SelectMany(face => face.Abilities).OfType<ActivatedAbilityDef>()
             .Any(ability => ability.Targets.Any(target => target.Filter is CombatDamagedPlayerSelector));
         var creatureCombat = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
-            .Select(ability => ability.When).FirstOrDefault(when => when is TriggerDef.BlocksCreatureSelf or TriggerDef.HitsCreatureSelf);
+            .Select(ability => ability.When).FirstOrDefault(when => when is TriggerDef.BlocksCreatureSelf or TriggerDef.HitsCreatureSelf
+                or TriggerDef.BlockChange { Kind: TriggerDef.BlockEventKind.BecomesBlocked, PrintedReference: not null });
         var events = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
             .Select(ability => ability.When).ToArray();
         var castWithSelfPayment = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
@@ -461,7 +462,7 @@ internal static partial class RouteComparison
         // A 1/4 survives a 2/3 animated land. Drive the animation with snow mana inside the turn.
         var other = (Permanent)game.Place(game.Bob, "Horned Turtle");
         other.ClearSummoningSickness();
-        var attacking = trigger is TriggerDef.HitsCreatureSelf;
+        var attacking = trigger is TriggerDef.HitsCreatureSelf or TriggerDef.BlockChange;
         var (attacker, blocker) = attacking ? (source, other) : (other, source);
         var (offense, defense) = attacking ? (game.Alice, game.Bob) : (game.Bob, game.Alice);
         if (attacking && !source.IsEffectivelyCreature())

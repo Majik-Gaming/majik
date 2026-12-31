@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skystinger	hash	2001a8dbf494bf95	
+Skystinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect Warrior 3/3
+Skystinger	1	family:combat-keyword(reach)	Reach
+Skystinger	2	family:triggered(watched-event;Whenever ~ blocks a creature with flying^ ~ gets +5/+0 until end of turn.)	Whenever this creature blocks a creature with flying, this creature gets +5/+0 until end of turn.
