@@ -8,6 +8,7 @@ using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -66,6 +67,8 @@ public sealed partial class GroupDamageSentencesInAGameTests
         Assert.Equal(30, walker.Counters.Count(CounterType.Loyalty));
     }
 
+    /// <summary>Swathcutter Giant ruling of 2018-10-05: the controller of an attacked planeswalker is the defending
+    /// player.</summary>
     [Theory]
     [InlineData(2, false)]
     [InlineData(4, false)]
@@ -89,7 +92,36 @@ public sealed partial class GroupDamageSentencesInAGameTests
         Assert.Equal(atAPlaneswalker ? (20, 25) : (15, 30), (foe.LifeTotal, walker.Counters.Count(CounterType.Loyalty)));
     }
 
-    /// <summary>CR 603.4: the graveyard is asked when the creature attacks and again as the ability resolves.</summary>
+    /// <summary>CR 800.4a, 608.2h: a player who left the game has no creatures, and nobody stands in for them.</summary>
+    [Theory]
+    [InlineData("Swathcutter Giant", StepStateType.DeclareAttackers)]
+    [InlineData("Shockmaw Dragon", StepStateType.CombatDamage)]
+    public async Task APlayerWhoLeftTheGameHasNoGroup(string name, StepStateType step)
+    {
+        using var game = Table(4);
+        var attacker = Attacker(game, name);
+        var foe = game.Players[^1];
+        var creatures = OneEach(game);
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, foe)]));
+        var left = false;
+        game.Script(game.Alice).QueuePriorityAt(step, _ =>
+        {
+            left = true;
+            _ = game.Game.ConcedeWhenNextChecked(foe);
+            return PriorityAction.Pass;
+        });
+        var hits = game.Record<DamageDealtEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.True(left);
+        Assert.True(foe.HasLost);
+        Assert.DoesNotContain(hits, hit => hit.DamageType == DamageType.Ability);
+        Assert.All(creatures.Take(3), creature => Assert.Equal(0, Dealt(hits, creature)));
+    }
+
+    /// <summary>CR 603.4: the graveyard is asked when the creature attacks and again as the ability resolves (Gouged
+    /// Zealot ruling of 2021-06-18).</summary>
     [Theory]
     [InlineData(2, 4, false)]
     [InlineData(4, 4, false)]
@@ -152,7 +184,7 @@ public sealed partial class GroupDamageSentencesInAGameTests
     [InlineData(4, true)]
     [InlineData(2, false)]
     [InlineData(4, false)]
-    public async Task ScaldingSalamanderSparesFlyers(int seats, bool accepts)
+    public async Task ScaldingSalamanderSparesFlyersAndResolvesBeforeBlockers(int seats, bool accepts)
     {
         using var game = Table(seats);
         var salamander = Attacker(game, "Scalding Salamander");
@@ -162,6 +194,10 @@ public sealed partial class GroupDamageSentencesInAGameTests
         game.Script(game.Alice).QueueYesNo(accepts);
         game.Script(game.Alice).QueueAttackers(new CombatPlan([new(salamander, foe)]));
         var hits = game.Record<DamageDealtEvent>();
+        // Salamander ruling of 2004-10-04.
+        var step = StepStateType.Untap;
+        game.Services.EventBus.Subscribe<StepStartedEvent>(started => step = started.StepType);
+        game.Services.EventBus.Subscribe<DamageDealtEvent>(hit => Assert.Equal(StepStateType.DeclareAttackers, step));
 
         await game.RunTurnAsync(game.Alice);
 
@@ -191,6 +227,36 @@ public sealed partial class GroupDamageSentencesInAGameTests
         Assert.Equal((ZoneType.Graveyard, ZoneType.Hand), (slice.Zone, top.Zone));
         Assert.Equal(accepts ? seats : 0, hits.Count);
         Assert.All(creatures, creature => Assert.Equal(accepts ? 1 : 0, creature.MarkedDamage));
+    }
+
+    /// <summary>Slice and Dice ruling of 2022-12-08: the trigger is apart from the cycling ability, so countering it
+    /// leaves the draw (CR 702.29c).</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SliceAndDiceWithItsTriggerCounteredStillDraws(int seats)
+    {
+        using var game = Table(seats);
+        var slice = Generated(game, "Slice and Dice", game.Alice);
+        var top = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var stifle = game.Place(game.Bob, "Stifle", ZoneType.Hand);
+        game.Place(game.Bob, "Island");
+        var creatures = OneEach(game);
+        game.Script(game.Bob).QueuePriorityAt(StepStateType.PreCombatMain, context =>
+        {
+            game.Script(game.Bob).QueueTargets([context.Stack.Top!]);
+            return new PriorityAction.CastSpell(stifle, []);
+        });
+        var hits = game.Record<DamageDealtEvent>();
+
+        game.AddMana(game.Alice, "RRR");
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(slice.Abilities.OfType<ActivatedAbility>(),
+            ability => ability.Costs.OfType<DiscardSelfCost>().Any(cost => cost.Cycling))));
+        await game.ResolveAsync();
+
+        Assert.Equal((ZoneType.Graveyard, ZoneType.Hand), (stifle.Zone, top.Zone));
+        Assert.Empty(hits);
+        Assert.All(creatures, creature => Assert.Equal(0, creature.MarkedDamage));
     }
 
     [Theory]

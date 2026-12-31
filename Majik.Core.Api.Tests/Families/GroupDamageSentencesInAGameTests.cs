@@ -9,6 +9,8 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -73,7 +75,8 @@ public sealed partial class GroupDamageSentencesInAGameTests
         Assert.All(game.Players, player => Assert.Equal(20, player.LifeTotal));
     }
 
-    /// <summary>CR 608.2b: the only target is gone, so nothing of the spell happens.</summary>
+    /// <summary>CR 608.2b: the only target is gone, so nothing of the spell happens (Scorch the Fields ruling of
+    /// 2011-01-22, Sagittars' Volley ruling of 2019-01-25).</summary>
     [Theory]
     [InlineData("Star of Extinction", "RRRRRRR", 2)]
     [InlineData("Star of Extinction", "RRRRRRR", 4)]
@@ -81,17 +84,22 @@ public sealed partial class GroupDamageSentencesInAGameTests
     [InlineData("Devastate", "RRRRR", 4)]
     [InlineData("Scorch the Fields", "RRRRR", 2)]
     [InlineData("Scorch the Fields", "RRRRR", 4)]
+    [InlineData("Sagittars' Volley", "GGGG", 2)]
+    [InlineData("Sagittars' Volley", "GGGG", 4)]
     public async Task AGoneTargetStopsTheDamageToo(string name, string mana, int seats)
     {
         using var game = Table(seats);
         var spell = Generated(game, name, game.Alice);
-        var land = game.Place(game.Bob, "Forest");
-        var creature = Fixture(game, game.Bob, CardDefinition.Creature("Fixture Soldier", "", 1, 30).WithSubtype(CardSubtype.Human));
+        var creature = Fixture(game, game.Bob, CardDefinition.Creature("Fixture Soldier", "", 1, 30).WithSubtype(CardSubtype.Human)
+            .WithKeyword("Flying"));
+        var target = name == "Sagittars' Volley"
+            ? Fixture(game, game.Bob, CardDefinition.Creature("Fixture Victim", "", 1, 30).WithKeyword("Flying"))
+            : game.Place(game.Bob, "Forest");
         var hits = game.Record<DamageDealtEvent>();
 
         game.AddMana(game.Alice, mana);
-        Assert.True(await game.CastAsync(game.Alice, spell, land));
-        game.Leave(land, ZoneType.Exile);
+        Assert.True(await game.CastAsync(game.Alice, spell, target));
+        game.Leave(target, ZoneType.Exile);
         await game.ResolveAsync();
 
         Assert.Empty(hits);
@@ -177,6 +185,26 @@ public sealed partial class GroupDamageSentencesInAGameTests
         Assert.All(game.Players, player => Assert.Equal(20, player.LifeTotal));
     }
 
+    /// <summary>Scorch the Fields ruling of 2011-01-22: it targets no Human and can be cast with none there.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ScorchTheFieldsDestroysTheLandWithNoHumanThere(int seats)
+    {
+        using var game = Table(seats);
+        var spell = Generated(game, "Scorch the Fields", game.Alice);
+        var land = (Permanent)game.Place(game.Bob, "Forest");
+        var other = Sturdy(game, game.Bob);
+        var hits = game.Record<DamageDealtEvent>();
+
+        game.AddMana(game.Alice, "RRRRR");
+        Assert.True(await game.CastAsync(game.Alice, spell, land));
+        await game.ResolveAsync();
+
+        Assert.Equal((ZoneType.Graveyard, 0), (land.Zone, other.MarkedDamage));
+        Assert.Empty(hits);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -201,7 +229,8 @@ public sealed partial class GroupDamageSentencesInAGameTests
         Assert.All(game.Players, player => Assert.Equal(20, player.LifeTotal));
     }
 
-    /// <summary>No target: the damage is dealt, also with nobody hit, and scry or the token follows (CR 608.2c).</summary>
+    /// <summary>No target: the damage is dealt, also with nobody hit, and scry or the token follows (CR 608.2c; Scouring
+    /// Sands ruling of 2013-09-15, the actions happen in the order written).</summary>
     [Theory]
     [InlineData(2, true)]
     [InlineData(4, true)]
@@ -218,6 +247,7 @@ public sealed partial class GroupDamageSentencesInAGameTests
             : [];
         var hits = game.Record<DamageDealtEvent>();
         var looked = game.Record<KeywordActionEvent>();
+        game.Services.EventBus.Subscribe<KeywordActionEvent>(_ => Assert.Equal(theirs.Length, hits.Count));
 
         game.AddMana(game.Alice, "RRR");
         Assert.True(await game.CastAsync(game.Alice, spell));
@@ -281,6 +311,38 @@ public sealed partial class GroupDamageSentencesInAGameTests
         Assert.Equal(30, walker.Counters.Count(CounterType.Loyalty));
         Assert.Equal(0, ((Permanent)ship).MarkedDamage);
         Assert.All(game.Players, player => Assert.Equal(20, player.LifeTotal));
+    }
+
+    /// <summary>Extinguisher Battleship ruling of 2025-07-25: with its target gone, no creature is dealt damage
+    /// (CR 608.2b).</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ExtinguisherBattleshipWithItsTargetGoneDealsNoDamage(int seats)
+    {
+        using var game = Table(seats);
+        var ship = Generated(game, "Extinguisher Battleship", game.Alice);
+        var rock = (Permanent)game.Place(game.Bob, "Sol Ring");
+        var creature = Sturdy(game, game.Bob);
+        var hits = game.Record<DamageDealtEvent>();
+
+        game.AddMana(game.Alice, "RRRRRRRR");
+        Assert.True(await game.CastAsync(game.Alice, ship));
+        // The ship resolves; its trigger is aimed at the rock, which then leaves before the trigger resolves.
+        game.Script(game.Alice).QueueTargets([rock]);
+        game.Services.EventBus.Subscribe<StackObjectAddedEvent>(added =>
+        {
+            if (Majik.Core.Stack.StackEntry.Unwrap(added.StackObject) is ITriggeredAbility)
+                game.Script(game.Bob).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+                {
+                    game.Leave(rock, ZoneType.Exile);
+                    return PriorityAction.Pass;
+                });
+        });
+        await game.ResolveAsync();
+
+        Assert.Empty(hits);
+        Assert.Equal((ZoneType.Exile, 0), (rock.Zone, creature.MarkedDamage));
     }
 
     [Theory]
