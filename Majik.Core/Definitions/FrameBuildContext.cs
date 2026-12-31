@@ -560,14 +560,14 @@ public sealed class FrameBuildContext
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
                         && !(grantsToOthers && (a is TriggeredAbilityDef or NoMaximumHandSizeDef || IsGrantableTriggeredKeyword(a)
                             || a is ActivatedAbilityDef activation && QuotedAbility.IsBattlefieldActivation(activation)))
-                        && !(ability.Effect.Affects == Selector.AttachedTo && IsAttachedObject(a))
+                        && !(!changesType && (grantsToOthers || onItself) && IsTypedStaticGrant(a))
                         && !(onItself && (changesType ? a is ActivatedAbilityDef : a is TriggeredAbilityDef)))
                     || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef or NoMaximumHandSizeDef
                         || IsGrantableTriggeredKeyword(a)) > (grantsToOthers && ability.Effect.Affects is AttachedToSelector ? 2 : 1)
                     || add.Added.Count(a => a is TriggeredAbilityDef) > 1
                     || add.Added.Any(a => a is TriggeredAbilityDef { NamesGranter: true })
                         && add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef or NoMaximumHandSizeDef
-                            || IsGrantableTriggeredKeyword(a) || IsAttachedObject(a)) > 1)
+                            || IsGrantableTriggeredKeyword(a) || IsTypedStaticGrant(a)) > 1)
                     throw new NotSupportedException(
                         animatesGroup
                             ? $"{_card.Name}: a static animation can grant keyword markers and one fixed combat-damage draw trigger (CR 613.1f)."
@@ -626,8 +626,8 @@ public sealed class FrameBuildContext
         || ability is AbilityDef.Keyword { Value: null } keyword
             && keyword.Name.Equals("Exalted", StringComparison.OrdinalIgnoreCase);
 
-    // Ward and protection given to the permanent an attachment is on: an object of its own beside the view's words.
-    private static bool IsAttachedObject(AbilityDef ability) => ability is ProtectionGrantDef
+    // Ward and protection need their own ability objects on the bearer.
+    private static bool IsTypedStaticGrant(AbilityDef ability) => ability is ProtectionGrantDef
         or AbilityDef.Keyword { Name: PrintedManaWardDef.WardKeyword, Value: > 0 };
 
     // Registers the effects together and removes them together, each needing the ability when one is given.

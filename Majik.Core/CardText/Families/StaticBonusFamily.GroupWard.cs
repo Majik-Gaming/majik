@@ -1,18 +1,19 @@
-using System.Globalization;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
 public sealed partial class StaticBonusFamily
 {
-    // CR 702.21a, 122.1. The set is live: any kind of counter qualifies, and ward triggers when a spell targets.
-    internal static StaticWardGrantDef? ReadCounterGroupWard(string text)
-    {
-        const string prefix = "Permanents you control with counters on them have ";
-        if (!text.StartsWith(prefix, StringComparison.Ordinal) || !text.EndsWith('.')) return null;
-        var ward = WardItem().Match(text[prefix.Length..^1]);
-        return ward.Success && int.TryParse(ward.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var price)
-            ? new(ObjectFilter.HasCounters() & ObjectFilter.YouControl, price) : null;
-    }
+    // CR 717.2a. Class levels retain their section frame and use the same live group and ward reading.
+    internal static StaticWardGrantDef? ReadSectionWard(string text) =>
+        StaticClause.ReadGroupBonus(text) is { Size: null, Condition: null, Keywords: [var item] } bonus
+        && Given(item) is AbilityDef.Keyword { Name: Ward, Value: int price }
+            ? new(GroupInSection(bonus.Members.Filter), price) : null;
+
+    // Preserve the shape of the existing Class definition.
+    private static ObjectFilter GroupInSection(ObjectFilter group) =>
+        group is ObjectFilter.And(ObjectFilter.And(ObjectFilter.AnyObject, ObjectFilter.ControlledByYou), ObjectFilter.WithCounters counter)
+            ? counter & ObjectFilter.YouControl : group;
 }

@@ -290,9 +290,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         var change = written.Change is { } c
             ? $"\n            new LayerPart.PtModify(PtFormula.Of({DefinitionLiterals.Number(c.Power)}, {DefinitionLiterals.Number(c.Toughness)})),"
             : "";
-        var abilities = written.Keywords.Any(NeedsItsOwnRecord)
-            ? $"Add({string.Join(", ", written.Keywords.Select(GivenSource))})"
-            : $"AddKeywords({string.Join(", ", written.Keywords.Select(DefinitionLiterals.Literal))})";
+        var abilities = AbilityAdditionSource(written.Keywords);
         return AbilitySourceCall.Needing(
             "WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo,"
             + change

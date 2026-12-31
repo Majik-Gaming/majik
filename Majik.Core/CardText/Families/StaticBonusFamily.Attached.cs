@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.RegularExpressions;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
@@ -14,10 +15,10 @@ public sealed partial class StaticBonusFamily
     [GeneratedRegex(@"^[Ww]ard \{([1-9]\d?)\}$", RegexOptions.CultureInvariant)]
     private static partial Regex WardItem();
 
-    private static bool IsGroupKeyword(string item) => item == ExaltedKeyword || IsReadKeyword(item);
+    internal static bool IsGroupKeyword(string item) => item == ExaltedKeyword || IsAttachedKeyword(item);
 
     // An item of an attached line: the printed words, in the case the middle of a sentence gives them.
-    private static bool IsAttachedKeyword(string item) =>
+    internal static bool IsAttachedKeyword(string item) =>
         IsReadKeyword(item) || WardItem().IsMatch(item) || ProtectionItem(item) is not null;
 
     private static ProtectionGrantDef? ProtectionItem(string item) =>
@@ -37,6 +38,11 @@ public sealed partial class StaticBonusFamily
             : ProtectionItem(item) is { } protection
                 ? $"new ProtectionGrantDef({DefinitionLiterals.Literal(protection.Text)})"
                 : $"new AbilityDef.Keyword({DefinitionLiterals.Literal(item)})";
+
+    private static string AbilityAdditionSource(ImmutableArray<string> items) =>
+        items.Any(NeedsItsOwnRecord)
+            ? $"Add({string.Join(", ", items.Select(GivenSource))})"
+            : $"AddKeywords({string.Join(", ", items.Select(DefinitionLiterals.Literal))})";
 
     // The item a given ability reads as, or null for one no line of this family gives.
     private static string? ItemOf(AbilityDef ability) => ability switch
