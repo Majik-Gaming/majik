@@ -40,30 +40,31 @@ internal static class DamageEventCombatRisk
         IReadOnlyList<Permanent> defenders, Player? defending = null)
     {
         if (!CanMatter(you)) return false;
-        if (defending is not null && Dealt(you, attacker, defending, attacker.CombatDamagePower()) is { } open
+        if (defending is not null && you.Game?.Services.Triggers.HasWatchedDamage == true
+            && Dealt(you, attacker, defending, attacker.CombatDamagePower()) is { } open
             && WatchedDamageValue.For(you, open).DestroysDealer
             && !CombatAbilities.HasIndestructible(attacker) && !IndestructibleGrantRegistry.HasGrantedIndestructible(attacker)) return true;
-        var loss = MostDealt(attacker);
-        foreach (var other in sent) loss += MostDealt(other);
+        var loss = MostDealt(you, attacker, defenders, defending);
+        foreach (var other in sent) loss += MostDealt(you, other, defenders, defending);
         foreach (var blocker in defenders)
         {
-            var most = MostTaken(blocker, attacker);
-            foreach (var other in sent) most = Math.Max(most, MostTaken(blocker, other));
+            var most = MostTaken(you, blocker, attacker);
+            foreach (var other in sent) most = Math.Max(most, MostTaken(you, blocker, other));
             loss += most;
         }
         return loss >= you.LifeTotal;
 
-        int MostDealt(Permanent dealer)
+        static int MostDealt(Player seat, Permanent dealer, IReadOnlyList<Permanent> blockers, Player? defender)
         {
             var dealt = dealer.CombatDamagePower();
-            var most = OnOpenAttack(you, dealer, dealt, defending);
-            foreach (var blocker in defenders)
-                if (BlockLegality.CanBlock(blocker, dealer, null)) most = Math.Max(most, ForHit(you, dealer, blocker, dealt));
+            var most = OnOpenAttack(seat, dealer, dealt, defender);
+            foreach (var blocker in blockers)
+                if (BlockLegality.CanBlock(blocker, dealer, null)) most = Math.Max(most, ForHit(seat, dealer, blocker, dealt));
             return most;
         }
 
-        int MostTaken(Permanent blocker, Permanent blocked) => BlockLegality.CanBlock(blocker, blocked, null)
-            ? ForHit(you, blocker, blocked, BlockKeywordForecast.BlockerDamage(blocker, blocked)) : 0;
+        static int MostTaken(Player seat, Permanent blocker, Permanent blocked) => BlockLegality.CanBlock(blocker, blocked, null)
+            ? ForHit(seat, blocker, blocked, BlockKeywordForecast.BlockerDamage(blocker, blocked)) : 0;
     }
 
     /// <summary>The triggers of this block would take the last life, or draw more cards than the library holds (CR 704.5a–b).</summary>
@@ -112,7 +113,8 @@ internal static class DamageEventCombatRisk
     {
         if (assigned <= 0 || !CanMatter(you)) return 0;
         var life = Loss(you, source, assigned, receiving: false);
-        return defending is not null && Dealt(you, source, defending, assigned) is { } dealt
+        return defending is not null && you.Game?.Services.Triggers.HasWatchedDamage == true
+            && Dealt(you, source, defending, assigned) is { } dealt
             ? life + WatchedDamageValue.For(you, dealt).Life : life;
     }
 

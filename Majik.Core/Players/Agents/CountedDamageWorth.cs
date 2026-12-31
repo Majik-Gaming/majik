@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Rules;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
@@ -42,7 +43,7 @@ internal static class CountedDamageWorth
             var (rank, value) = Value(self, reached, result.Amount, result.SourceInfo?.Deathtouch == true, price);
             if (rank is not (Priority.Win or Priority.None) && WatchedDamageValue.For(self, result).Life is > 0 and var loss)
             {
-                if (loss >= self.LifeTotal) continue;
+                if (LifePayment.IsLethal(self, loss)) continue;
                 value -= loss;
             }
             if (rank == Priority.None || rank < best.Rank || rank == best.Rank
