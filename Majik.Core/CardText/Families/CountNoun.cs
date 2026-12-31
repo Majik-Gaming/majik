@@ -35,6 +35,7 @@ internal static partial class CountNoun
     private const string AnotherBearer = "another creature with ";
 
     private static readonly ObjectFilter AttackingCreature = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Attacking;
+    internal static Quantity CurrentAttackers { get; } = Quantity.Count(Selector.Permanents(AttackingCreature));
     private static readonly ObjectFilter OtherCreature = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other;
 
     private static readonly Quantity Domain = Quantity.BasicLandTypesAmong(
@@ -108,8 +109,6 @@ internal static partial class CountNoun
 
     private static Quantity? Parse(string words, bool plural, bool asItResolves)
     {
-        if (asItResolves && words == (plural ? "attacking creatures" : "attacking creature"))
-            return Quantity.Count(Selector.Permanents(AttackingCreature));
         if (words == PartyWords(plural)) return Quantity.YourParty;
         var colors = ColorWords(plural);
         if (!asItResolves && words.StartsWith(colors, StringComparison.Ordinal))

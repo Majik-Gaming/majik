@@ -39,6 +39,8 @@ internal static class DeclaredAttackReadingGame
         var layout = WatchedCreatureFixtures.For(head).First(example => example.Fits).Body;
         if (head.Contains("Merfolk", StringComparison.Ordinal)) layout = layout with { Type = CardSubtype.Merfolk };
         if (head.Contains("Halflings", StringComparison.Ordinal)) layout = layout with { Type = CardSubtype.Halfling };
+        if (head.Contains("Demons", StringComparison.Ordinal)) layout = layout with { Type = CardSubtype.Demon };
+        if (head.Contains("Elves", StringComparison.Ordinal)) layout = layout with { Type = CardSubtype.Elf };
         var attacker = layout.Place(game, actor);
         var count = printed.When switch
         {
@@ -53,17 +55,32 @@ internal static class DeclaredAttackReadingGame
         if (head.StartsWith("Whenever equipped creature", StringComparison.Ordinal)) source.AttachTo(attacker);
         if (head == "Whenever enchanted player is attacked") source.AttachAura(foe);
         var tap = Bear(game, foe);
-        game.Script(you).OtherTargets = request => request.LegalCandidates.Where(value => ReferenceEquals(value, tap) || ReferenceEquals(value, foe)).Take(1).ToArray();
+        var land = game.Place(foe, "Forest");
+        game.Script(you).OtherTargets = request =>
+        {
+            if (words.Contains("tap target creature", StringComparison.Ordinal)) Assert.DoesNotContain(land, request.LegalCandidates);
+            return request.LegalCandidates.Where(value => ReferenceEquals(value, tap) || ReferenceEquals(value, foe)).Take(1).ToArray();
+        };
         game.Script(you).QueueYesNo(true);
         var hand = you.Zones.Hand.Count;
         var life = you.LifeTotal;
         var enemyLife = foe.LifeTotal;
         var clues = Tokens(CardSubtype.Clue);
         var food = Tokens(CardSubtype.Food);
+        var landers = Tokens(CardSubtype.Lander);
         var counters = attacker.Counters.Count(CounterType.PlusOnePlusOne);
         var changes = TurnChangeWords.Of(words);
         var check = attacking.Select(changes.Watch).ToArray();
         var power = attacker.GetEffectivePower();
+        var toughness = attacker.GetEffectiveToughness();
+        var countsCardTypes = words.Contains("number of card types among cards in all graveyards", StringComparison.Ordinal);
+        if (countsCardTypes)
+        {
+            game.Place(you, "Forest", ZoneType.Graveyard);
+            game.Place(foe, "Forest", ZoneType.Graveyard);
+            game.Place(foe, "Grizzly Bears", ZoneType.Graveyard);
+            game.Place(foe, "Lightning Bolt", ZoneType.Graveyard);
+        }
         var controlled = you.Zones.Battlefield.CardsView.Creatures().Count();
         var livingSource = source.IsEffectivelyCreature();
         await Declare(game, actor, attacking.Select(creature => (creature, target)).ToArray());
@@ -81,8 +98,17 @@ internal static class DeclaredAttackReadingGame
             Assert.Equal(clues + (doubled ? 2 : 1), Tokens(CardSubtype.Clue));
         else if (words.Contains("Food token", StringComparison.Ordinal))
             Assert.Equal(food + (doubled ? 2 : 1), Tokens(CardSubtype.Food));
+        else if (words.Contains("Lander token", StringComparison.Ordinal))
+            Assert.Equal(landers + (doubled ? 2 : 1), Tokens(CardSubtype.Lander));
         else if (words.Contains("draw a card", StringComparison.Ordinal))
+        {
             Assert.Equal(hand + 1, you.Zones.Hand.Count);
+            if (words.Contains("lose 1 life", StringComparison.Ordinal))
+            {
+                Assert.Equal(life - 1, you.LifeTotal);
+                Assert.Equal(enemyLife, foe.LifeTotal);
+            }
+        }
         else if (words.Contains("+1/+1 counter", StringComparison.Ordinal))
             Assert.Equal(counters + (doubled ? 2 : 1), attacker.Counters.Count(CounterType.PlusOnePlusOne));
         else if (words.Contains("for each attacking creature", StringComparison.Ordinal)
@@ -99,6 +125,11 @@ internal static class DeclaredAttackReadingGame
             Assert.Equal(power + controlled - (sourceLeaves && livingSource ? 1 : 0), attacker.GetEffectivePower());
         else if (words.Contains("for each other creature you control", StringComparison.Ordinal))
             Assert.Equal(power + controlled - 1, attacker.GetEffectivePower());
+        else if (countsCardTypes)
+        {
+            Assert.Equal(power + 3, attacker.GetEffectivePower());
+            Assert.Equal(toughness + 3, attacker.GetEffectiveToughness());
+        }
         else
         {
             Assert.True(changes.Power != 0 || changes.Toughness != 0 || changes.Keywords.Length > 0, line);

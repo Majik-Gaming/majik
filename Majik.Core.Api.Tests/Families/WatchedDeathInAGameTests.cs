@@ -57,6 +57,20 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             Assert.True(await runner.Kills(reading, mutation), mutation.Parameters);
     }
 
+    public static TheoryData<LineReading> DeclaredAttackReadings()
+    {
+        var data = new TheoryData<LineReading>();
+        foreach (var reading in Readings())
+            if (DeclaredAttackReadingGame.Plays(TriggeredLineFamily.Frame(reading)))
+                data.Add(reading);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(DeclaredAttackReadings))]
+    public Task DeclaredAttackReadingsDistinguishTheirPrintedWords(LineReading reading) =>
+        EveryReadingTriggersOnTheDeathsItsWordsName(reading);
+
     [Fact]
     public Task AnExploreFiringDistinguishesYourCreatureFromAnOpponents() =>
         EveryReadingTriggersOnTheDeathsItsWordsName(new LineReading(TriggeredLineFamily.FamilyName,
