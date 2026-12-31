@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gloom Stalker	hash	6e5a38e1dbaeef05	
+Gloom Stalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Dwarf Ranger 2/3
+Gloom Stalker	1	family:conditional-self-static(first;;double strike;you've completed a dungeon;)	As long as you've completed a dungeon, this creature has double strike.

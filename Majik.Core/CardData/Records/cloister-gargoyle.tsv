@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloister Gargoyle	hash	6da16c5d769ffd36	
+Cloister Gargoyle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact Creature — Gargoyle 0/4
+Cloister Gargoyle	1	family:triggered(watched-event;When ~ enters^ venture into the dungeon.)	When this creature enters, venture into the dungeon.
+Cloister Gargoyle	2	family:conditional-self-static(first;+3/+0;flying;you've completed a dungeon;)	As long as you've completed a dungeon, this creature gets +3/+0 and has flying.

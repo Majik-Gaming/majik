@@ -19,11 +19,14 @@ internal readonly record struct DamageToDeal(object Recipient, int Amount, objec
 internal sealed record DamageValidity(Func<int, bool> Includes, Action Freeze)
 {
     // CR 800.4a. A spell or ability that leaves the stack while a replacement asks cannot deal its batch.
-    internal static DamageValidity ForResolution(ResolutionContext context)
+    internal static DamageValidity? ForResolution(ResolutionContext context)
     {
+        // A controller-free effect cannot lose its controller. Protection alone never suspends damage.
+        if (context.Controller is not { } controller || controller.Replacements?.Has<DamageIntent>() != true)
+            return null;
         var stack = ResolvingGame.Stack(context, built: null);
         var resolving = stack?.ResolvingStillOnStack;
-        return new(_ => context.Controller is not { HasLost: true }
+        return new(_ => !controller.HasLost
             && (resolving is null || ReferenceEquals(resolving, stack!.ResolvingStillOnStack)), static () => { });
     }
 }
@@ -80,14 +83,15 @@ public static class DamageFunnel
         private readonly List<(Player Controller, object Source, ObjectRef? Object, int Amount)> _gains = new();
         private readonly List<(IEventBus Bus, Player Controller, Player Damaged, List<Permanent> Creatures,
             List<CreatureCombatHit> Hits)> _combatHits = [];
-        private List<Receipt>? _receipts;
+        private OrderedDictionary<ReceiptKey, Receipt>? _receipts;
         private bool _closed;
         private ContinuousEffectsService.SimultaneousChange? _change;
 
         public void Include(object target) => _change ??= Primitives.Fx.ChangeTogether(target);
 
-        public void Receive(object target, RecipientKinds kinds, int amount, IEventBus? events) =>
-            RecordReceipt(ref _receipts, target, kinds, amount, events);
+        public void Observe(object target, RecipientKinds kinds, object? source, DamageSourceInfo? info,
+            int amount, bool combat, IEventBus? events) =>
+            ObserveDamage(ref _receipts, target, kinds, source, info, amount, combat, events);
 
         public void RecordHit(IEventBus bus, Player controller, Player damaged, Permanent creature, CreatureCombatHit hit)
         {
@@ -134,36 +138,43 @@ public static class DamageFunnel
         }
     }
 
-    private readonly record struct Receipt(TriggerManager Triggers, ObjectRef Object, List<TriggerMatch> Matches, int Amount);
+    private readonly record struct ReceiptKey(TriggerManager Triggers, ObjectRef Object, bool Receiving, bool Combat);
+    private readonly record struct Receipt(List<TriggerMatch> Matches, int Amount);
 
     // Replacements have set the amount and recipient. Capture the instance and its abilities before applying the
     // damage result, which can itself publish events (for example, the counters from wither; CR 120.4, 702.80a).
-    private static void RecordReceipt(
-        ref List<Receipt>? receipts, object target, RecipientKinds kinds, int amount, IEventBus? events)
+    private static void ObserveDamage(ref OrderedDictionary<ReceiptKey, Receipt>? receipts, object target, RecipientKinds kinds,
+        object? source, DamageSourceInfo? info, int amount, bool combat, IEventBus? events)
     {
-        if (kinds == RecipientKinds.None || amount <= 0 || target is not Permanent card) return;
-        var triggers = (events as EventBus)?.ZoneTriggers ?? PlayerAffected(card)?.Game?.Services.Triggers;
-        if (triggers is null || receipts is null && !triggers.HasDamageReceivedListeners) return;
+        if (!CanBeDealt(target, amount) || kinds == RecipientKinds.None && target is not Player) return;
+        var triggers = (events as EventBus)?.ZoneTriggers ?? PlayerAffected(target)?.Game?.Services.Triggers;
+        if (triggers is null) return;
 
-        var recipient = card.Ref;
-        if (receipts is not null)
-            for (var i = 0; i < receipts.Count; i++)
-            {
-                var previous = receipts[i];
-                if (previous.Triggers != triggers || previous.Object != recipient) continue;
-                receipts[i] = previous with { Amount = previous.Amount + amount };
-                return;
-            }
-
-        if (triggers.HasDamageReceivedListeners && triggers.CaptureDamageReceived(card, recipient) is { } matches)
-            (receipts ??= []).Add(new Receipt(triggers, recipient, matches, amount));
+        if (triggers.HasDamageReceivedListeners && target is Permanent recipient)
+            RecordReceipt(ref receipts, triggers, recipient, recipient.Ref, receiving: true, combat, amount);
+        if (triggers.HasDamageDealtListeners && source is Permanent dealer
+            && dealer.IsPresentOnBattlefield && (info?.Object is not { } instance || instance == dealer.Ref))
+            RecordReceipt(ref receipts, triggers, dealer, dealer.Ref, receiving: false, combat, amount);
     }
 
-    private static void PublishReceipts(List<Receipt>? receipts)
+    private static void RecordReceipt(ref OrderedDictionary<ReceiptKey, Receipt>? receipts, TriggerManager triggers, Permanent bearer,
+        ObjectRef instance, bool receiving, bool combat, int amount)
+    {
+        var key = new ReceiptKey(triggers, instance, receiving, combat);
+        if (receipts is not null && receipts.TryGetValue(key, out var previous))
+        {
+            receipts[key] = previous with { Amount = previous.Amount + amount };
+            return;
+        }
+        if (triggers.CaptureDamage(bearer, instance, receiving, combat) is { } matches)
+            (receipts ??= new()).Add(key, new Receipt(matches, amount));
+    }
+
+    private static void PublishReceipts(OrderedDictionary<ReceiptKey, Receipt>? receipts)
     {
         if (receipts is null) return;
-        foreach (var (triggers, _, matches, amount) in receipts)
-            triggers.PublishDamageReceived(matches, amount);
+        foreach (var (key, receipt) in receipts)
+            key.Triggers.PublishDamageAmount(receipt.Matches, receipt.Amount);
     }
 
     /// <summary>Deal <paramref name="amount"/> damage to
@@ -216,6 +227,7 @@ public static class DamageFunnel
                 var intent = IntentFor(target, amount, source, combat, info!);
                 if (intent is not null)
                 {
+                    if (bus.PreparingDamage is { } enclosing) intent = intent with { Enclosing = enclosing };
                     var replaced = bus.Apply(intent);
                     if (replaced is null || replaced.Amount <= 0) return default;
                     amount = replaced.Amount;
@@ -354,26 +366,29 @@ public static class DamageFunnel
         var judged = new DamageGroup(validity);
         var ready = new List<Hit>(hits.Count);
         var ordered = InApnapOrder(hits, context);
-        for (var order = 0; order < ordered.Count;)
+        using (judged.EnterPreparation(replacements ?? BusFor(context.Controller)))
         {
-            var hit = ordered[order];
-            // Whoever was asked took time: the recipient may be gone (CR 800.4a, 400.7).
-            if (hit.CanStillBeDealt && judged.Includes(hit.Index))
+            for (var order = 0; order < ordered.Count;)
             {
-                judged.Begin(hit.Index, order, ready.Count, hit.Recipient);
-                if (await PrepareHitAsync(hit, judged, context, replacements, combat).ConfigureAwait(false) is { } next
-                    && judged.Includes(hit.Index))
+                var hit = ordered[order];
+                // Whoever was asked took time: the recipient may be gone (CR 800.4a, 400.7).
+                if (hit.CanStillBeDealt && judged.Includes(hit.Index))
                 {
-                    judged.Expect(next.Recipient, next.Amount, next.Info);
-                    ready.Add(next);
+                    judged.Begin(hit.Index, order, ready.Count, hit.Recipient);
+                    if (await PrepareHitAsync(hit, judged, context, replacements, combat).ConfigureAwait(false) is { } next
+                        && judged.Includes(hit.Index))
+                    {
+                        judged.Expect(next.Recipient, next.Amount, next.Info);
+                        ready.Add(next);
+                    }
                 }
+                if (judged.Rewind() is { } rewind)
+                {
+                    ready.RemoveRange(rewind.ReadyCount, ready.Count - rewind.ReadyCount);
+                    order = rewind.Order;
+                }
+                else order++;
             }
-            if (judged.Rewind() is { } rewind)
-            {
-                ready.RemoveRange(rewind.ReadyCount, ready.Count - rewind.ReadyCount);
-                order = rewind.Order;
-            }
-            else order++;
         }
 
         if (combat)
@@ -466,11 +481,11 @@ public static class DamageFunnel
         var lifeChanges = new List<LifeChangedEvent>();
         var dealt = new int[ready.Count];
         // Each instruction has its own recipient totals, even inside another damage scope.
-        List<Receipt>? receipts = null;
+        OrderedDictionary<ReceiptKey, Receipt>? receipts = null;
         for (var i = 0; i < ready.Count; i++)
         {
             var hit = ready[i];
-            RecordReceipt(ref receipts, hit.Recipient, kinds[i], hit.Amount, events);
+            ObserveDamage(ref receipts, hit.Recipient, kinds[i], hit.Source, hit.Info, hit.Amount, combat, events);
             dealt[i] = Mark(hit.Recipient, kinds[i], hit.Amount, hit.Source, combat, hit.Info, lifeChanges);
         }
         // CR 608.2h — the turn's history of damage has all of it before anything is announced.
@@ -512,9 +527,9 @@ public static class DamageFunnel
     {
         var lifeChanges = new List<LifeChangedEvent>(2);
         var kinds = target is Permanent permanent ? RecipientKindsOf(permanent) : RecipientKinds.None;
-        List<Receipt>? receipt = null;
-        if (Open.Value is { } group) group.Receive(target, kinds, amount, events);
-        else RecordReceipt(ref receipt, target, kinds, amount, events);
+        OrderedDictionary<ReceiptKey, Receipt>? receipt = null;
+        if (Open.Value is { } group) group.Observe(target, kinds, source, info, amount, combat, events);
+        else ObserveDamage(ref receipt, target, kinds, source, info, amount, combat, events);
         var dealt = Mark(target, kinds, amount, source, combat, info, lifeChanges);
 
         // #5774 — and before it, so whatever reads the event finds it in the turn's history.
@@ -769,7 +784,7 @@ public static class DamageFunnel
         bus?.RegisterSuppressor(new DamageCantBePreventedThisTurn());
     }
 
-    private static ReplacementBus? BusFor(object target)
+    private static ReplacementBus? BusFor(object? target)
     {
         var player = target switch
         {

@@ -1,0 +1,146 @@
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Game;
+using Majik.Core.Mana;
+using Majik.Core.Payments;
+using Majik.Core.ValueObjects;
+using Majik.Core.Rules;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>Public board value of fixed group damage (CR 120.4, 704.5a, 704.5g). Every member is tested once.
+/// If one profitable activation is waiting, recheck the actual board after it resolves before paying again.
+/// An ability that costs only mana may need several activations, such as three to finish a player at 3 life.</summary>
+internal static class GroupDamageWorth
+{
+    private const int MostActivations = 20;
+
+    internal static EffectDef.DealDamage? ShapeOf(EffectDef? effect) => effect is EffectDef.DealDamage
+    {
+        Amount: QuantityDef.Fixed { Value: > 0 }, Dealer: null, TrampleExcessToController: false,
+        Recipient: Affected.Each, Players: DamagedPlayers.Each or DamagedPlayers.Opponents or DamagedPlayers.None,
+    } damage ? damage : null;
+
+    internal static int ForActivation(ActivatedAbility ability, GameContext game, EffectDef.DealDamage damage,
+        Func<Permanent, bool>? choosesSacrifice = null)
+    {
+        if (ability is not { Source: Permanent source, Definition: ActivatedAbilityDef frame }) return 0;
+        if (game.Stack.GetAll().OfType<ActivatedAbility>().Any(waiting =>
+            waiting.SourceObject == source.Ref && waiting.Definition == frame)) return 0;
+
+        var sacrificesSource = frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.ExileSelf);
+        var price = frame.Costs.Sum(cost => cost.PointsGivenUp(source));
+        var group = (Affected.Each)damage.Recipient!;
+        var board = group.Foreseen(ability, game);
+        var repeatPrice = !ability.OnceEachTurn && frame.Costs is [CostDef.Mana mana] ? mana.Cost : null;
+        return For(damage, game, source, board, price, repeatPrice,
+            permanent => permanent == source && sacrificesSource || choosesSacrifice?.Invoke(permanent) == true);
+    }
+
+    /// <summary>The damage a permanent deals now as part of a resolving ability, for a payment offered for it.</summary>
+    internal static int ForResolution(EffectDef.DealDamage damage, GameContext game, ICard source)
+    {
+        var group = (Affected.Each)damage.Recipient!;
+        return For(damage, game, source, game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
+            .Where(permanent => group.Includes(permanent, game.Self, source as Permanent)), price: 0, repeatPrice: null);
+    }
+
+    internal static int ForCast(EffectDef.DealDamage damage, GameContext game, ICard source, bool enters = false)
+    {
+        var group = (Affected.Each)damage.Recipient!;
+        var entrant = enters ? source as Permanent : null;
+        IEnumerable<Permanent> board = game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
+            .Where(permanent => group.Includes(permanent, game.Self, entrant));
+        if (entrant is not null && group.IncludesItsSource(entrant, game.Self))
+            board = board.Append(entrant);
+        var entryValue = entrant is null ? 0 : SacrificeTradePolicy.Value(entrant);
+        return For(damage, game, source, board, price: -entryValue, repeatPrice: null, entrant: entrant);
+    }
+
+    private static int For(EffectDef.DealDamage damage, GameContext game, ICard source, IEnumerable<Permanent> board,
+        int price, string? repeatPrice, Func<Permanent, bool>? givesUp = null, Permanent? entrant = null)
+    {
+        var you = game.Self;
+        var amount = ((QuantityDef.Fixed)damage.Amount).Value;
+        var info = DamageSourceInfo.Of(source) with { Controller = you };
+        var replacements = you.Game?.Services.Replacements;
+        var preview = replacements?.Has<DamageIntent>() == true ? replacements.PreviewDamageSequence(greatest: false) : null;
+        var hits = new Dictionary<object, int>();
+        foreach (var permanent in board)
+            if (givesUp?.Invoke(permanent) != true && !SacrificeSituation.IsDoomed(permanent)) Add(permanent);
+        foreach (var seat in game.AllPlayers)
+            if (!seat.HasLost && (damage.Players == DamagedPlayers.Each
+                || damage.Players == DamagedPlayers.Opponents && ContextOpponents.AreOpposed(you, seat))) Add(seat);
+
+        var worth = Score(1);
+        if (worth > 0 || repeatPrice is null || preview is not null || source is not Permanent origin) return worth;
+        // Look for the fewest activations that gain something. Each one but the last must leave the dealer in play,
+        // and all of them must be payable now.
+        var most = Math.Min(MostActivations, you.ManaPool.Total
+            + you.Zones.Battlefield.CardsView.Count(static card => card is Permanent { IsTapped: false }));
+        for (var times = 2; times <= most && StaysAfter(origin, times - 1); times++)
+        {
+            var together = Score(times);
+            if (together <= 0) continue;
+            var mana = new ManaAvailability(PaymentContext.For(you), BotManaPolicy.MayTapOrSpend);
+            var total = ManaCost.Parse(string.Concat(Enumerable.Repeat(repeatPrice, times)));
+            return mana.CanPayWithAnySource(total, ManaSpendContext.ForAbilityCost(origin), origin) == ManaAffordability.Payable
+                ? together : worth;
+        }
+        return worth;
+
+        bool StaysAfter(Permanent origin, int times) => !hits.TryGetValue(origin, out var hit)
+            || !Fells(origin, hit * times, info.Deathtouch) || times == 1 && origin.HasRegenerationShield;
+
+        void Add(object target)
+        {
+            if (DamageFunnel.IntentFor(target, amount, source, combat: false, info) is not { } hit) return;
+            if (preview is null && Protection.IsProtectedFrom(target, source)
+                && replacements?.CantBePrevented(hit) != true) return;
+            var result = preview is null ? hit : preview(hit);
+            if (result is { Amount: > 0, Target: { } reached })
+                hits[reached] = hits.GetValueOrDefault(reached) + result.Amount;
+        }
+
+        int Score(int times)
+        {
+            var value = -price;
+            var gain = info.Lifelink ? you.PreviewLifeGain(hits.Values.Sum() * times) : 0;
+            foreach (var (target, oneHit) in hits)
+            {
+                var points = times * oneHit;
+                if (target is Player seat)
+                {
+                    var own = !ContextOpponents.AreOpposed(you, seat);
+                    var lifeLost = info.PoisonToPlayers || seat.Replacements?.Prohibits(new LifeLossIntent(seat, points)) == true
+                        ? 0 : points;
+                    var poison = info.PoisonToPlayers ? points : 0;
+                    var lethal = new OpponentThreat.Harm(lifeLost - (seat == you ? gain : 0), poison).Kills(seat);
+                    if (lethal && own) return int.MinValue;
+                    if (lethal) value += SacrificeGain.Win;
+                }
+                else if (target is Permanent permanent && Fells(permanent, points, info.Deathtouch))
+                {
+                    var controller = permanent == entrant ? you : permanent.Controller;
+                    var opposes = controller is not null && ContextOpponents.AreOpposed(you, controller);
+                    var permanentValue = SacrificeTradePolicy.Value(permanent);
+                    // Using a visible regeneration shield makes progress. It leaves the permanent on the board.
+                    if (permanent.HasRegenerationShield && permanent.IsEffectivelyCreature())
+                        permanentValue = 1;
+                    value += opposes ? permanentValue : -permanentValue;
+                }
+            }
+            return value;
+        }
+    }
+
+    private static bool Fells(Permanent permanent, int amount, bool deathtouch) =>
+        TargetedDamageActivationPolicy.Fells(permanent, amount, deathtouch)
+        || permanent.IsEffectivelyCreature() && CurrentCharacteristics.HasType(permanent, CardType.Planeswalker)
+            && !Combat.CombatAbilities.HasIndestructible(permanent)
+            && (deathtouch || permanent.GetEffectiveToughness() - permanent.MarkedDamage <= amount);
+}

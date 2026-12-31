@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mordant Dragon	hash	379b3e8e98edba82	
+Mordant Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R}{R} Creature — Dragon 5/5
+Mordant Dragon	1	family:combat-keyword(flying)	Flying
+Mordant Dragon	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{R})	{1}{R}: This creature gets +1/+0 until end of turn.
+Mordant Dragon	3	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may have it deal that much damage to target creature that player controls.)	Whenever this creature deals combat damage to a player, you may have it deal that much damage to target creature that player controls.

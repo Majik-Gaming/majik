@@ -15,8 +15,8 @@ public abstract partial record EffectDef
         internal override string? SelfWords => First.SelfWords;
         internal override BotIntent Intent => BotIntent.Burn;
         internal override TriggerOffer EventAmountNeeds => First.EventAmountNeeds | Second.EventAmountNeeds;
-        internal override bool DealsDamageTo(Func<Affected, bool> includes) =>
-            First.DealsDamageTo(includes) || Second.DealsDamageTo(includes);
+        internal override bool IncludesDamage(Func<DealDamage, bool> includes) =>
+            First.IncludesDamage(includes) || Second.IncludesDamage(includes);
 
         public override bool TakesLife() => First.TakesLife() || Second.TakesLife();
 

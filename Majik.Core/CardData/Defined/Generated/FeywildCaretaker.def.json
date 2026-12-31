@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "FeywildCaretaker", "name": "Feywild Caretaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Orc", "Wizard"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "TakeInitiative"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Blue"], "subtypes": ["Faerie", "Dragon"], "keywords": ["Flying"]
+        },
+        "if": "HasInitiative"
+      }
+    ]
+  }]}
+}

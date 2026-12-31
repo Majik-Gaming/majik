@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pestilence Demon	hash	9fe70145d386998a	
+Pestilence Demon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B}{B} Creature — Demon 7/6
+Pestilence Demon	1	family:combat-keyword(flying)	Flying
+Pestilence Demon	2	family:simple-activation(damage;{B}: This creature deals 1 damage to each creature and each player.)	{B}: This creature deals 1 damage to each creature and each player.

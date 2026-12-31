@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SaberAnts", "name": "Saber Ants",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens",
+        "count": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
+        "power": 1, "toughness": 1, "colors": ["Green"], "subtypes": ["Insect"], "keywords": []
+      },
+      "optional": true
+    }]
+  }]}
+}

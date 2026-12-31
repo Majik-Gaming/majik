@@ -63,7 +63,7 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
     private static readonly string[] BoardPermanents =
         ["Grizzly Bears", "Centaur Courser", "Ornithopter", "Forest", "Swamp", "Pithing Needle", "Oblivion Ring", "Jace Beleren", "Walking Corpse"];
     private static readonly string[] BoardGraveyard =
-        ["Grizzly Bears", "Lightning Bolt", "Forest", "Pithing Needle", "Oblivion Ring", "Divination", "Ant-Man, Scott Lang"];
+        ["Grizzly Bears", "Lightning Bolt", "Forest", "Pithing Needle", "Oblivion Ring", "Divination", "Ant-Man, Scott Lang", "Watchwolf"];
     private static readonly string[] BoardHand = ["Lightning Bolt", "Grizzly Bears", "Memnite"];
 
     private enum Kind { Spell, Activated, Loyalty, Triggered }
@@ -199,6 +199,8 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
     private static async Task<Outcome> RunAsync(Case c, bool turnUnderWay)
     {
         var t = TableWith(c.Card, out var card, turnUnderWay);
+        // An independent venture can proceed without asking what to do to any declined target.
+        t.Alice.Venture.SetOutsideTheGame([Families.DungeonGameBoard.Halls(false), Families.DungeonGameBoard.Halls(true)]);
         var ctx = ContextOf(t);
         var agent = new DeterministicBotAgent();
         var def = c.Kind == Kind.Spell ? DefinitionOf(card, t.Alice) : null;

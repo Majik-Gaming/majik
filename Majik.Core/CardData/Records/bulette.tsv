@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bulette	hash	10b4d7ab35ccd6b7	
+Bulette	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Beast 3/3
+Bulette	1	family:triggered(watched-event;At the beginning of your end step^ if a creature died this turn^ put a +1/+1 counter on ~.)	At the beginning of your end step, if a creature died this turn, put a +1/+1 counter on this creature.

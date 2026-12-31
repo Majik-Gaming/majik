@@ -603,19 +603,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (groupTapOnly)
             abilities = abilities.Where(static a => a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
                 && GroupTapPolicy.IsGroup(frame.Effect));
+        var checks = CoreBotPolicies.ActivationCheckList.Engine;
         var candidates = abilities
-            // Once a turn, but a sacrifice that wins is repeated until it has, and station while it is paid.
-            .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
-                || _station.Allows(a, self)
-                || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
-            .Where(a => ActivationCheck.AllAllow(CoreBotPolicies.ActivationCheckList.Engine, ctx, self, a))
+            .Where(a => !_abilityFiredThisTurn.Contains(a.Id) || _station.Allows(a, self)
+                || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers) || ActivationCheck.MayRepeat(checks, a))
+            .Where(a => ActivationCheck.AllAllow(checks, ctx, self, a))
             .ToList();
-        // Prefer abilities whose TargetRequests resolve cleanly (we have
-        // an opponent / creature / etc. to point at). Simple "first
-        // affordable" works at v1; better scoring (Walking Ballista
-        // damage first, draw second, etc.) is future work.
-        return candidates.FirstOrDefault(a => CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
-            ?? candidates.FirstOrDefault();
+        // Take an immediate winning activation before another otherwise legal and useful one.
+        return candidates.FirstOrDefault(a => CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers)
+            || ActivationCheck.AnyUrgent(checks, ctx, a)) ?? candidates.FirstOrDefault();
     }
 
     /// <summary>
@@ -1113,11 +1109,17 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             }
         }
 
+        // CR 510.3a: the last opponent loses before any damage trigger can resolve.
+        var winsBeforeDamageTriggers = reach && DamageEventCombatRisk.CanMatter(ctx.Self)
+            && DamageEventCombatRisk.WinsThroughBlocks(ctx.Self, defender, eligibleAttackers
+                .Where(attacker => !holdBack.Contains(attacker) && AimOf(attacker) == defender), defenderCreatures);
+        List<Permanent> sent = [];
         var attacks = new List<AttackerDeclaration>();
         HashSet<ICard>? reservedReturns = null;
         foreach (var atk in eligibleAttackers)
         {
             if (holdBack.Contains(atk)) continue;
+            if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
 
             // Suicidal-attack guard: if every defender creature can
             // profitably kill the attacker (and attacker doesn't trade or
@@ -1129,6 +1131,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     IsSuicidalAttack(atk, defenderCreatures) && !BriefTokenPolicy.LeavesThisTurn(atk), ref reservedReturns)) continue;
 
             attacks.Add(new AttackerDeclaration(atk, AimOf(atk)));
+            sent.Add(atk);
         }
 
         // Swing animated manlands. They cost no card to lose (a tapped land), so attack with
@@ -1260,7 +1263,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
             // CR 509.1b — only creatures that may legally block this attacker
             // (flying and reach, protection, "can't be blocked" effects, …).
-            var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, null)).ToList();
+            var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, null)
+                && !DamageEventCombatRisk.BlockLoses(ctx.Self, b, atk)).ToList();
             var projected = DamageReceivedWorth.CanMatter(ctx.Self)
                 ? able.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, atk))
                 : null;

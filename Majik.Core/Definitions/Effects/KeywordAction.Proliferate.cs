@@ -17,6 +17,7 @@ internal sealed class ProliferateKeywordCase : KeywordActionCase<KeywordActionKi
     internal override string Id => KeywordActionFamilies.Proliferate;
     internal override string Prefix => "proliferate";
     internal override InstructionHost Hosts => InstructionHost.Spell | InstructionHost.Activation | InstructionHost.Trigger;
+    internal override bool UsesControllerAlone => true;
 
     internal override EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session) =>
         phrase.Text.Equals(Prefix, StringComparison.OrdinalIgnoreCase) ? new(new KeywordActionKind.Proliferate()) : null;

@@ -9,6 +9,7 @@ internal sealed class AffordableActivation() : ActivationCheck(70)
         => TapCostPolicy.HasCountedTap(ability) || GraveyardReturnPolicy.Judges(ability)
             || GraveyardDrawActivation.Judges(ability)
             || LifeGainRiderPolicy.JudgesProhibition(ability)
+            || GroupDamageActivation.Judges(ability)
             || ability is ActivatedAbility
                 {
                     Definition: Definitions.ActivatedAbilityDef

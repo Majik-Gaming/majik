@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "UlvenwaldBear", "name": "Ulvenwald Bear",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Bear"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0},
+        "counter": {"name": "+1/+1"},
+        "count": 2
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "if": {"$type": "CountAtLeast",
+        "count": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+        "minimum": 1
+      },
+      "word": "Morbid"
+    }]
+  }]}
+}

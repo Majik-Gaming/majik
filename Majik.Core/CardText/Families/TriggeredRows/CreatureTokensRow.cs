@@ -50,7 +50,8 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         && WatchedEventPartition.Matches(frame);
 
     internal override bool MayBeOptional(EffectDef effect) =>
-        effect is EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] };
+        effect is EffectDef.CreateCreatureTokens
+        { Abilities: [QuotedAbilityDef] } or EffectDef.CreateCreatureTokens { Count: QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived } };
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         (effect is EffectDef.CreateCreatureTokens { ExtraTypes.Count: 0, Count: QuantityDef.Fixed }

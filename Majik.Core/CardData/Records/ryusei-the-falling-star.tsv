@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ryusei, the Falling Star	hash	ca370de919390bcb	
+Ryusei, the Falling Star	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Legendary Creature — Dragon Spirit 5/5
+Ryusei, the Falling Star	1	family:combat-keyword(flying)	Flying
+Ryusei, the Falling Star	2	family:triggered(watched-event;When ~ dies^ it deals 5 damage to each creature without flying.)	When Ryusei dies, it deals 5 damage to each creature without flying.

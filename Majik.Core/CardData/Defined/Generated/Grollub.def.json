@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Grollub", "name": "Grollub",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainLife",
+        "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
+        "who": {"$type": "Each", "group": "Opponents"}
+      }
+    }]
+  }]}
+}

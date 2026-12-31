@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodfire Kavu	hash	5bf82bc9f9468b94	
+Bloodfire Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Kavu 2/2
+Bloodfire Kavu	1	family:simple-activation(damage;{R}%2C Sacrifice this creature: It deals 2 damage to each creature.)	{R}, Sacrifice this creature: It deals 2 damage to each creature.

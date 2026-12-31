@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fire Ants	hash	28c51e7ad2254571	
+Fire Ants	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Insect 2/1
+Fire Ants	1	family:simple-activation(damage;{T}: This creature deals 1 damage to each other creature without flying.)	{T}: This creature deals 1 damage to each other creature without flying.

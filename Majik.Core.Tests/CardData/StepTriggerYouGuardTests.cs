@@ -53,8 +53,8 @@ public sealed class StepTriggerYouGuardTests(ITestOutputHelper output)
         foreach (var s in sites) output.WriteLine($"{s.File}: {s.Player}{(s.UsesIt ? "  USES IT in: " + s.Why : "")}");
 
         // Echo, Rotting Regisaur, Hulking Raptor, Lunar Convocation's two end-step triggers and Emeria's upkeep use shared
-        // step frames and no longer have legacy closures. Innkeeper's Talent joined them (verified below).
-        sites.Count.Should().BeGreaterThanOrEqualTo(34, "the inventory finds the remaining legacy step triggers");
+        // step frames and no longer have legacy closures. Innkeeper's Talent (verified below), Cackling Prowler and Lord Skitter joined them.
+        sites.Count.Should().BeGreaterThanOrEqualTo(32, "the inventory finds the remaining legacy step triggers");
         var offenders = sites.Where(s => s.UsesIt).Select(s => s.File).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList();
         offenders.Except(Known.Keys).Should().BeEmpty(
             "a \"your <step>\" trigger's effects read \"you\" from the resolution (rc.Controller, CR 603.3a), not the player it was built for");

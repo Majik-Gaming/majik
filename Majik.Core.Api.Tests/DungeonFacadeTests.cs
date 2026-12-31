@@ -25,33 +25,36 @@ public sealed class DungeonFacadeTests
 {
     private const int Seed = 5780;
 
-    [Fact]
-    public async Task APersonAnswersBothQuestionsAndASaveRestoresTheDungeon()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task APersonAnswersBothQuestionsAndASaveRestoresTheDungeon(int seats)
     {
-        using var game = VentureTable(seat: 0);
+        using var game = VentureTable(seat: 0, seats);
         using var play = new Play(game);
         await play.Start();
 
         var dungeon = await play.Until(p => p.ModeOptions is not null);
         Assert.Equal(game.Alice.Id, dungeon.PlayerId);
-        Assert.Equal(["Test Halls", "Test Crypt"], dungeon.ModeOptions!.Select(o => o.Text));
+        string[] entrances = ["Test Halls — Entrance: You gain 1 life.", "Test Crypt — Door: You gain 7 life."];
+        Assert.Equal(entrances, dungeon.ModeOptions!.Select(o => o.Text));
 
-        using (var asked = await GameFacade.FromSnapshot(Save(game), () => VentureTable(seat: 0)).WaitAsync(HangGuard.Bound))
-            Assert.Equal(["Test Halls", "Test Crypt"],
+        using (var asked = await GameFacade.FromSnapshot(Save(game), () => VentureTable(seat: 0, seats)).WaitAsync(HangGuard.Bound))
+            Assert.Equal(entrances,
                 asked.AliceAgent().PendingPayload!.ModeOptions!.Select(o => o.Text));
 
         await play.Answer(dungeon, new ChooseModeCommand(0));
         var room = await play.Until(p => p.ModeOptions is not null);
         Assert.Equal(game.Alice.Id, room.PlayerId);
         Assert.Collection(room.ModeOptions!,
-            o => Assert.StartsWith("Left", o.Text),
-            o => Assert.StartsWith("Right", o.Text));
+            o => Assert.Equal("Left — You gain 3 life.", o.Text),
+            o => Assert.Equal("Right — You gain 4 life.", o.Text));
         await play.Answer(room, new ChooseModeCommand(1));
         await play.Until(p => p.ExpectedKinds.Contains(nameof(PassPriorityCommand))
             && game.Alice.Venture.Current?.Room == 3 && game.GetState().Stack.Count == 0);
 
         Assert.Equal(3, game.Alice.Venture.VenturesThisTurn);
-        using var copy = await GameFacade.FromSnapshot(Save(game), () => VentureTable(seat: 0)).WaitAsync(HangGuard.Bound);
+        using var copy = await GameFacade.FromSnapshot(Save(game), () => VentureTable(seat: 0, seats)).WaitAsync(HangGuard.Bound);
         var restored = Assert.IsType<Dungeon>(copy.Alice.Venture.Current);
         Assert.Equal("Test Halls", restored.Definition.Name);
         Assert.Equal(3, restored.Room);
@@ -77,10 +80,8 @@ public sealed class DungeonFacadeTests
 
         await play.Until(p => game.Alice.Venture.VenturesThisTurn == 3 && game.GetState().Stack.Count == 0);
 
-        // Which dungeon and which room the bot likes is its own business; the answers are legal.
         Assert.Equal(2, asked.Count);
-        Assert.Collection(moved, room => Assert.Equal(0, room), room => Assert.Equal(1, room),
-            room => Assert.InRange(room, 2, 3));
+        Assert.Equal([0, 1, 3], moved);
         Assert.Equal(0, game.Game.Services.Decisions.FallbacksTaken);
         Assert.Equal(0, game.Game.Services.Decisions.IllegalAnswers(SeatKind.Bot));
     }
@@ -111,9 +112,14 @@ public sealed class DungeonFacadeTests
 
     /// <summary>Three seats; a creature of seat <paramref name="seat"/> has its controller venture in
     /// each of Alice's upkeep, first main phase and end step.</summary>
-    private static GameFacade VentureTable(int seat)
+    private static GameFacade VentureTable(int seat, int seats = 3)
     {
-        var table = LiveTable.Create(new Seat(), new Seat(), new Seat());
+        var table = seats switch
+        {
+            2 => LiveTable.Create(new Seat(), new Seat()),
+            4 => LiveTable.Create(new Seat(), new Seat(), new Seat(), new Seat()),
+            _ => LiveTable.Create(new Seat(), new Seat(), new Seat()),
+        };
         var player = table.Facade.Seats[seat];
         player.Venture.SetOutsideTheGame([Halls(), Crypt()]);
         var observer = new Creature("Venturer", "{1}", 1, 3);
@@ -150,7 +156,7 @@ public sealed class DungeonFacadeTests
         {
             Fx.GainLife(context.Controller, life);
             return ValueTask.CompletedTask;
-        });
+        }) { Reward = DungeonReward.Life, RewardValue = life == 7 ? 0 : life };
 
     private static GameSnapshot Save(GameFacade game) =>
         JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(game.SaveSnapshot()))!;
