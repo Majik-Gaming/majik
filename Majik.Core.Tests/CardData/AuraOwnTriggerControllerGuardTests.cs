@@ -53,6 +53,14 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // .OnAnOpponentsCreature_YouAndAnOpponentAreCuriositysController, and
         // the real-game AuraSpellsInAGameTests Curiosity tests).
         ["Curiosity"] = "the Aura's controller",
+        // Watched damage, tap and death triggers take "you" from the Aura (CR 109.5, 603.3a).
+        ["Bequeathal"] = "the Aura's controller",
+        ["Betrayal"] = "the Aura's controller",
+        ["Keen Sense"] = "the Aura's controller",
+        ["Necromantic Thirst"] = "the Aura's controller",
+        ["Ophidian Eye"] = "the Aura's controller",
+        ["Sleeper's Robe"] = "the Aura's controller",
+        ["Elder Mastery"] = "the player dealt damage by the enchanted creature",
         // The departure games change the Aura's controller and leave the host's controller in place.
         ["Dying Wail"] = "the player chosen by the Aura's controller",
         ["Elephant Guide"] = "the Aura's controller",
@@ -73,6 +81,7 @@ public sealed class AuraOwnTriggerControllerGuardTests
         ["Spectral Prison"] = "the Aura's controller",
         // "its controller adds": the land's controller, as printed (#4240).
         ["Fertile Ground"] = "the enchanted land's controller",
+        ["Dawn's Reflection"] = "the enchanted land's controller",
         ["Market Festival"] = "the enchanted land's controller",
         ["Overgrowth"] = "the enchanted land's controller",
         ["Utopia Sprawl"] = "the enchanted land's controller",

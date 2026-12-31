@@ -11,9 +11,11 @@ using Xunit;
 namespace Majik.Core.Api.Tests.WholeCards;
 
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("NotAGuard", "Plays seeded games with both bots at two and four seats.")]
 public sealed class ReleasedPermanentBotGames
 {
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [InlineData("Blightbelly Rat", 2, 17)]
     [InlineData("Blightbelly Rat", 4, 19)]
     [InlineData("Blood Petal Celebrant", 2, 23)]
