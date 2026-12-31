@@ -27,7 +27,16 @@ public abstract partial record Affected
             $"new Affected.AttachedHost(Attachment.{Attachment})" + (AnyPermanent ? " { AnyPermanent = true }" : "");
 
         internal override IEnumerable<Cards.Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game) =>
-            activation.Source is Cards.Permanent { AttachedTo: { IsPresentOnBattlefield: true } permanent } ? [permanent] : [];
+            Of(activation) is { } permanent ? [permanent] : [];
+
+        internal static Cards.Permanent? Of(Cards.ICard source) =>
+            source is Cards.Permanent { IsPresentOnBattlefield: true, AttachedTo.IsPresentOnBattlefield: true } attachment
+                ? attachment.AttachedTo : null;
+
+        internal static Cards.Permanent? Of(Abilities.ActivatedAbility ability) => ability.Source is Cards.Card source
+            ? ability.SourceObject is { } reference && reference != source.Ref
+                ? Cards.ObjectViews.Of(source, reference).Status.CurrentHost : Of(source)
+            : null;
 
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
             context.SourceView.Status.CurrentHost is { } host ? [host] : [];

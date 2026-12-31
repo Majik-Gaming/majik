@@ -32,6 +32,9 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     private static readonly ObjectFilter AuraCreatures = ObjectFilter.AttachedHost
         | (ObjectFilter.Is(CardType.Creature) & ObjectFilter.SharesCreatureTypeWithAttachedHost);
 
+    internal static bool IsAuraGroup(Affected? who) =>
+        who is Affected.Each { Filter: ZoneSelector { Filter: var filter } } && filter == AuraCreatures;
+
     private const string AndNamesakes = " and each other creature with the same name as it";
 
     private static readonly ObjectFilter Creature = ObjectFilter.Is(CardType.Creature);

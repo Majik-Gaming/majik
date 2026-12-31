@@ -50,11 +50,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var line = Line(original);
         // The source is every kind of permanent the line may call itself.
         var name = Host(original).Name;
-        var builder = line.Contains("Equipped creature phases out", StringComparison.Ordinal)
+        var attached = PrintedActivation.Of(line).AttachedOperation;
+        var builder = attached is { Equipment: true } || line.Contains("Equipped creature phases out", StringComparison.Ordinal)
             ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
             : line.Contains(": Attach this Equipment ", StringComparison.Ordinal)
                 ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
-            : line.Contains(": Enchanted creature ", StringComparison.Ordinal)
+            : attached is { Equipment: false } || line.Contains(": Enchanted creature ", StringComparison.Ordinal)
                 || line.Contains(": Attach this Aura ", StringComparison.Ordinal)
                 ? CardDefinition.Enchantment(name, "{1}").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())

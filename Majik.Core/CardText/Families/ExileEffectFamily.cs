@@ -56,7 +56,8 @@ public sealed class ExileEffectFamily : INodeFamily<EffectDef.Exile>
                 : AffectedGroupFamily.ReadSweepGroup(words, phrase.Card)
             : source is not null && words == TargetSpec.CreatureDefendingPlayerControls.Description
                 ? new Affected.Target(grammar.DeclareTarget(TargetSpec.CreatureDefendingPlayerControls))
-                : RemovalPhrase.Read(phrase, words, grammar, exactX: true);
+                : source is null && AffectedAttachedFamily.ReadForSource(grammar, phrase, words) is { } attached
+                    ? attached : RemovalPhrase.Read(phrase, words, grammar, exactX: true);
         return who is null ? null : new EffectDef.Exile(who) { UntilSourceLeaves = source };
     }
 
@@ -66,6 +67,7 @@ public sealed class ExileEffectFamily : INodeFamily<EffectDef.Exile>
     private static string WhoWords(EffectDef.Exile node, IRenderer renderer) =>
         node.Who is Affected.Each group ? GroupWords(group, node)
         : node.Who is Affected.TriggeringPermanent { PrintedReference: ThatCreature } ? ThatCreature
+        : node.Who is Affected.AttachedHost host ? renderer.Render(NodeKind.Filter, host)
         : RemovalPhrase.Write(node.Who, renderer).Text;
 
     private static string GroupWords(Affected.Each group, EffectDef.Exile node) =>

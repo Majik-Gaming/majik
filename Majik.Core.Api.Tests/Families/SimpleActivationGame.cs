@@ -195,6 +195,7 @@ internal sealed partial record PrintedActivation(
     internal CopyWords? Copies { get; init; }
 
     internal InstructionGame? SharedInstruction { get; init; }
+    internal (AttachedHostObservation Action, bool Equipment)? AttachedOperation { get; init; }
     internal InteractionInstructionGame? Interaction { get; init; }
 
     internal ExileGraveyardActivation? Exiling { get; init; }
@@ -218,18 +219,19 @@ internal sealed partial record PrintedActivation(
         var milling = Milling().Match(instruction);
         var mill = milling.Success ? Word(milling.Groups["n"].Value) : 0;
         var graveyard = FromGraveyard().Match(instruction);
-        var returning = Returning().Match(instruction);
+        var attached = AttachedHostObservations.Read(instruction);
+        var returning = Returning().Match(attached is null ? instruction : "");
         var target = returning.Success ? Target().Match(returning.Groups["what"].Value) : null;
         var removing = Removing().Match(instruction);
         var exiling = ExileGraveyardActivation.Of(effect);
         var removal = exiling is null && removing.Success
             ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
-        var shared = exiling is not null ? null : InstructionGame.ReadActivation(instruction)
+        var shared = exiling is not null || attached is not null ? null : InstructionGame.ReadActivation(instruction)
             ?? (DiscardInstructionGame.Read(instruction) is not null
                 || !graveyard.Success && LibraryMoveObserver.Read(instruction) is not null ? new InstructionGame(instruction) : null);
         var interaction = InteractionInstructionGame.Read(instruction);
-        var taps = instruction.StartsWith("Tap ", StringComparison.Ordinal)
-            || instruction.StartsWith("Untap ", StringComparison.Ordinal) && shared?.UntapsSource != true
+        var taps = attached is null && (instruction.StartsWith("Tap ", StringComparison.Ordinal)
+            || instruction.StartsWith("Untap ", StringComparison.Ordinal) && shared?.UntapsSource != true)
             ? TapWordsRead.Of(instruction) : null;
         var phaseOut = instruction.EndsWith(" phases out", StringComparison.Ordinal)
             || instruction.EndsWith(" phase out", StringComparison.Ordinal);
@@ -257,7 +259,7 @@ internal sealed partial record PrintedActivation(
         if (draws + life + scry + surveil + mill == 0 && shared is null && exiling is null && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
             && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut
-            && interaction is null && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
+            && attached is null && interaction is null && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -318,6 +320,7 @@ internal sealed partial record PrintedActivation(
             Reduction = ReadReduction(effect),
             EachPlayerDraws = draws > 0 && instruction.StartsWith("Each player draws ", StringComparison.Ordinal),
             SharedInstruction = shared,
+            AttachedOperation = attached,
             Interaction = interaction,
             Exiling = exiling,
         };
@@ -374,6 +377,7 @@ internal sealed partial class SimpleActivationGame
     private Permanent? _decoy;
     private Permanent[] _taps = [];
     private Permanent? _phasingHost;
+    private Permanent? _activationHost;
     private ZoneType? _sourceZone;
     private bool _sourceWasToken;
     private Dictionary<Player, ICard[]> _libraries = [];
@@ -459,6 +463,13 @@ internal sealed partial class SimpleActivationGame
         // An Aura attached to nothing is put into the graveyard (CR 704.5m).
         if (_source.HasSubtype(CardSubtype.Aura) && _source.AttachedTo is null)
             _source.AttachTo((Permanent)_game.Place(_you, "Hill Giant"));
+        if (_printed.AttachedOperation is { } attached)
+        {
+            _activationHost = _source.AttachedTo ?? (Permanent)_game.Place(_you, "Hill Giant");
+            if (_source.AttachedTo is null) _source.AttachTo(_activationHost);
+            if (attached.Action == AttachedHostObservation.Untap) _activationHost.Tap();
+            if (attached.Action == AttachedHostObservation.Tap && _activationHost.IsTapped) _activationHost.Untap();
+        }
         if (_printed.PhasesAttachment)
         {
             _phasingHost = _source.AttachedTo ?? (Permanent)_game.Place(_you, "Grizzly Bears");
@@ -652,10 +663,10 @@ internal sealed partial class SimpleActivationGame
                 { Effect: EffectDef.ExileFromGraveyards or EffectDef.ExileTargetThenByType } frame && Render(frame) == _line);
         if (_printed.Interaction is not null)
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame && Render(frame) == _line);
-        if (_printed.SharedInstruction is { AddsABlock: false })
+        if (_printed.SharedInstruction is { AddsABlock: false } || _printed.AttachedOperation is not null)
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame
                 && InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation,
-                    TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It) is not null
+                    TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It | TriggerOffer.Host) is not null
                 && Render(frame) == _line);
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
@@ -854,6 +865,8 @@ internal sealed partial class SimpleActivationGame
             _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates.Should().BeEquivalentTo(legal, _line);
         if (_activated && _printed.SharedInstruction is { UntapsSource: true } untap)
             _observeInstruction = untap.Watch(_game, _you, _source, null);
+        if (_activated && _printed.AttachedOperation is { } attached && _activationHost is { } host)
+            _observeInstruction = AttachedHostObservations.Watch(attached.Action, _game, _source, host);
         if (_activated && _instructionTarget is ActivationTurnChangeBoard turnChange)
         {
             if (turnChange.HasTargets)
@@ -1056,7 +1069,9 @@ internal sealed partial class SimpleActivationGame
     // to exist (CR 111.7, 704.5d).
     private int Returned(Player seat) =>
         (_printed.Returns is not null && _chosen is { IsToken: false } && ReferenceEquals(_chosen.Owner, seat) ? 1 : 0)
-        + (_printed.ReturnsSelf && !_sourceWasToken && ReferenceEquals(_source.Owner, seat) ? 1 : 0);
+        + (_printed.ReturnsSelf && !_sourceWasToken && ReferenceEquals(_source.Owner, seat) ? 1 : 0)
+        + (_activationHost is { } host && _printed.AttachedOperation is { } attached
+            ? AttachedHostObservations.AddsToHand(attached.Action, seat, host, _source) : 0);
 
     private void CheckReturned(ZoneType to, bool sourceLeft)
     {
@@ -1074,7 +1089,8 @@ internal sealed partial class SimpleActivationGame
     /// or milled card to the graveyard, and nothing at another seat.</summary>
     private void CheckLibraries(int draws, int? seen = null, bool exiled = false, bool redirected = false)
     {
-        if (_topTake is not null || _observeInstruction is not null && _printed.SharedInstruction?.LibraryMove is not null) return;
+        if (_topTake is not null || _observeInstruction is not null && (_printed.SharedInstruction?.LibraryMove is not null
+            || _printed.AttachedOperation?.Action is AttachedHostObservation.Shuffle or AttachedHostObservation.Third)) return;
         if (_printed.Graveyard is { } graveyard)
         {
             var zone = graveyard.To switch

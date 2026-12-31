@@ -26,8 +26,7 @@ public abstract partial record EffectDef
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             Who is Affected.Each each ? RegenerationWorth.ForGroup(game, each, givesUp)
-            : Who is Affected.ThisObject && source is Permanent permanent && givesUp?.Invoke(permanent) != true
-                ? RegenerationWorth.For(game, permanent) : 0;
+            : RegenerationWorth.ForSource(game, Who, source, givesUp);
 
         internal override ValueTask Resolve(EffectContext context)
         {

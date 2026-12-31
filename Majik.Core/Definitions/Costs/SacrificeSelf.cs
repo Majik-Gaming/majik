@@ -12,6 +12,7 @@ public abstract partial record CostDef
         internal static SacrificeSelf ThisArtifact { get; } = new("this artifact");
 
         internal static SacrificeSelf ThisEnchantment { get; } = new("this enchantment");
+        internal static SacrificeSelf ThisAura { get; } = new("this Aura");
 
         /// <summary>"Sacrifice this creature", named for the same reason (#6234).</summary>
         internal static SacrificeSelf ThisCreature { get; } = new("this creature");

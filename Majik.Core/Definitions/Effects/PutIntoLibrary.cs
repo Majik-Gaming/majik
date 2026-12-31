@@ -25,9 +25,16 @@ public abstract partial record EffectDef
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
             candidate is ICard card ? LibraryMoveWorth.For(game, card, Where.Position) : null;
 
-        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
-            Who is Affected.ThisObject && source is Permanent permanent && givesUp?.Invoke(permanent) != true
-                ? LibraryMoveWorth.For(game, permanent, Where.Position) : 0;
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp)
+        {
+            var permanent = Who switch
+            {
+                Affected.ThisObject => source as Permanent,
+                Affected.AttachedHost => Affected.AttachedHost.Of(source),
+                _ => null,
+            };
+            return permanent is not null && givesUp?.Invoke(permanent) != true ? LibraryMoveWorth.For(game, permanent, Where.Position) : 0;
+        }
 
         internal override (ObjectFilter Filter, int Count)? MustReturn(IReadOnlyList<TargetSpec> targets) =>
             Who is Affected.Target && targets is [{ Min: > 0, Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield } aimed } spec]
