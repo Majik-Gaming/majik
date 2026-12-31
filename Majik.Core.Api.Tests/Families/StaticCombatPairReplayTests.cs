@@ -106,6 +106,8 @@ public sealed class StaticCombatPairReplayTests
         CheckAttack(game, 3);
         var saved = Save(game);
         var afterFingerprint = Fingerprint(game);
+        var noBlocks = new DeclareBlockersCommand([]) { PlayerId = game.Bob.Id };
+        await game.SubmitAsync(noBlocks).WaitAsync(HangGuard.Bound);
         await Advance(game, queue.Reader, _ => game.CurrentPhase == StepStateType.PostCombatMain);
         Assert.Equal(17, game.Bob.LifeTotal);
 
@@ -114,6 +116,8 @@ public sealed class StaticCombatPairReplayTests
             rebuilt => rebuilt.SubscribePrompts(p => replayQueue.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
         CheckAttack(replay, 3);
         Assert.Equal(afterFingerprint, Fingerprint(replay));
+        await Advance(replay, replayQueue.Reader, p => p.BlockOptions is not null);
+        await replay.SubmitAsync(noBlocks).WaitAsync(HangGuard.Bound);
         await Advance(replay, replayQueue.Reader, _ => replay.CurrentPhase == StepStateType.PostCombatMain);
         Assert.Equal(Fingerprint(game), Fingerprint(replay));
 
