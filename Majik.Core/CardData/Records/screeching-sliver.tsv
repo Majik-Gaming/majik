@@ -1,0 +1,4 @@
+card	line	proved by	text
+Screeching Sliver	hash	2940c52f7d46bff6	
+Screeching Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Sliver 1/1
+Screeching Sliver	1	family:static-grant(All Slivers;;;{T}: Target player mills a card.)	All Slivers have "{T}: Target player mills a card."

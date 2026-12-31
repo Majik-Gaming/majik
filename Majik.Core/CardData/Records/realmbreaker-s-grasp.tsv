@@ -1,0 +1,5 @@
+card	line	proved by	text
+Realmbreaker's Grasp	hash	4a190daf0450b059	
+Realmbreaker's Grasp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Realmbreaker's Grasp	1	family:enchant-creature(artifact or creature)	Enchant artifact or creature
+Realmbreaker's Grasp	2	family:static-combat-restriction(declaration Enchanted permanent can't attack or block%2C and its activated abilities can't be activated unless they're mana abilities.)	Enchanted permanent can't attack or block, and its activated abilities can't be activated unless they're mana abilities.

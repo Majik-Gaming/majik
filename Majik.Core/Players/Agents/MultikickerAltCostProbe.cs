@@ -85,19 +85,9 @@ public sealed class MultikickerAltCostProbe : IAlternativeCostProbe
         return cost is null ? null : new MultikickerAdditionalCost(card, cost, times);
     }
 
-    /// <summary>
-    /// Built-in name-based lookup of shipped Multikicker cards. Everflowing
-    /// Chalice ({2} per kick) is the canonical ship-list entry; further
-    /// Multikicker cards get added here as their factories ship. Returns the
-    /// printed per-kick mana cost on match; <c>null</c> otherwise.
-    /// </summary>
-    public static ManaCost? DefaultLookup(ICard card)
-    {
-        if (card == null) return null;
-        return card.Name switch
-        {
-            "Everflowing Chalice" => ManaCost.Parse("{2}"),
-            _ => null,
-        };
-    }
+    /// <summary>The printed single mana price, for legacy callers that construct a cost directly.</summary>
+    public static ManaCost? DefaultLookup(ICard card) => card is null ? null
+        : PrintedCastCosts.Multikicker(card)
+            ?? PrintedCastCosts.OracleKickers(CardData.EmbeddedCardRepository.Shared.GetByName(card.Name))
+                .FirstOrDefault(kicker => kicker.Repeatable == true)?.Mana;
 }

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "JointExploration", "name": "Joint Exploration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{G}"}],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "CommaThen"}
+      ]},
+      "kicked": {"effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "CommaThen"}
+        ]}},
+        {
+          "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Land"}},
+          "join": "Sentence"
+        }
+      ]}}
+    }
+  }]}
+}

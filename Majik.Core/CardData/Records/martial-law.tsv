@@ -1,0 +1,4 @@
+card	line	proved by	text
+Martial Law	hash	0d4a80b98edbf44a	
+Martial Law	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment
+Martial Law	1	family:triggered(watched-event;At the beginning of your upkeep^ detain target creature an opponent controls.)	At the beginning of your upkeep, detain target creature an opponent controls.

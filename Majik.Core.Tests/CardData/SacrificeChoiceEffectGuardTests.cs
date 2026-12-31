@@ -122,7 +122,10 @@ public sealed class SacrificeChoiceEffectGuardTests
             var row = Repo.GetByName(name)!;
             var instruction = Instruction(row.OracleText)!;
             var family = new OptionalCastPriceFamily();
-            var problem = family.Read(row, instruction) is { } reading
+            var kicker = new KickerKeywordFamily();
+            var problem = kicker.Read(row, instruction) is { } kick && kicker.Define(kick) is [KickerDef printedKicker]
+                ? MissingKickerPriceChoice(definition, printedKicker)
+                : family.Read(row, instruction) is { } reading
                 && family.Define(reading) is [OptionalCastPriceDef printed]
                 ? MissingCastPriceChoice(definition, printed)
                 : instruction.StartsWith("(To forage,", StringComparison.Ordinal) && HasForageSacrifice(definition)
@@ -215,6 +218,11 @@ public sealed class SacrificeChoiceEffectGuardTests
         CostDef.CastChoice choice => choice.Options.Any(ForagesThroughSharedChoice),
         _ => false,
     };
+
+    private static string? MissingKickerPriceChoice(IDefinitionData definition, KickerDef printed) =>
+        StoredDefinitionRecords.OfType<KickerDef>(definition).Any(price => price == printed
+            && price.Costs.OfType<CostDef.Sacrifice>().Any(cost => cost.AsAdditionalCost() is ISacrificeChoiceCost))
+            ? null : "the kicker has no matching cost on the shared sacrifice choice path";
 
     private static string? MissingCastPriceChoice(IDefinitionData definition, OptionalCastPriceDef printed)
     {

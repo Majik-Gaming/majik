@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ClaimOfErebos", "name": "Claim of Erebos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{1}{B}"}, "TapSelf"],
+          "effect": {"$type": "LoseLife", "who": "Target", "amount": 2},
+          "targets": [{"description": "target player"}]
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

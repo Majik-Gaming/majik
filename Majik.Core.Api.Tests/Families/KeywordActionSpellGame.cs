@@ -4,6 +4,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Events;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -18,9 +19,31 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
     internal override IEnumerable<string> OtherWords =>
         ["target creature an opponent controls explores", "target creature you control explores twice", "bolster 2", "blight 2"];
     internal override bool SharesItsBoardWithMutants => true;
+    internal override Task PlayCard(string name, Variant variant, int seats = 2) =>
+        base.PlayCard(name, variant, variant == Variant.Copy
+            && PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!).Any(line => PermanentBanGame.IsDetain(line.Text))
+                ? Math.Max(3, seats) : seats);
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
+        if (words.StartsWith("detain ", StringComparison.Ordinal))
+        {
+            foe = game.Players.FirstOrDefault(seat => !casters.Contains(seat)) ?? foe;
+            var first = PermanentBanGame.Druid(game, foe);
+            var second = PermanentBanGame.Druid(game, foe);
+            var chosen = words.Contains("up to two", StringComparison.Ordinal) ? new[] { first, second } : [first];
+            var receipts = game.Record<KeywordActionEvent>();
+            var effects = game.Services.Effects;
+            return new(() => string.Join("|", receipts.Where(receipt => receipt.Action == KeywordActionFamilies.Detain)
+                    .Select(receipt => chosen.All(target => receipt.Objects.Contains(target)
+                        && effects.HasActivationRestriction(target)) ? receipt.Player.Name : "wrong detain")
+                    .Order(StringComparer.Ordinal)),
+                string.Join("|", casters.Select(seat => seat.Name).Order(StringComparer.Ordinal)))
+            {
+                Chosen = chosen,
+                CheckAtResolution = () => chosen.All(target => effects.HasActivationRestriction(target)),
+            };
+        }
         var action = FixedKeywordWords.Read(words)!;
         var target = action.Target is null ? null
             : (Permanent)Put(game, casters[0], action.Target == "land you control" ? "Forest" : "Grizzly Bears");

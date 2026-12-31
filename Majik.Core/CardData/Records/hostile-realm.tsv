@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hostile Realm	hash	e40b53e32b330a48	
+Hostile Realm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Hostile Realm	1	family:enchant-creature(land)	Enchant land
+Hostile Realm	2	family:static-grant(Enchanted land;;;{T}: Target creature can't block this turn.)	Enchanted land has "{T}: Target creature can't block this turn."

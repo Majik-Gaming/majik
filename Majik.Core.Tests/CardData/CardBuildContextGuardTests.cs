@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -167,8 +168,14 @@ public sealed class CardBuildContextGuardTests
             .Should().Equal("prowess");
     }
 
-    private static IReadOnlyList<string> PrintedKeywords(CardEntity entity) =>
-        PrintedKeywordLines.Parse(entity.OracleText).Select(k => k.Name.ToLowerInvariant()).ToList();
+    private static IReadOnlyList<string> PrintedKeywords(CardEntity entity)
+    {
+        var keywords = PrintedKeywordLines.Parse(entity.OracleText).Select(k => k.Name.ToLowerInvariant()).ToList();
+        // CR 702.33b: the two prices joined by “and/or” are separate instances on one printed line.
+        if (PrintedCastCosts.OracleKickers(entity).Count() == 2)
+            return [.. keywords.Where(keyword => keyword != "kicker"), "kicker", "kicker"];
+        return keywords;
+    }
 
     private static IEnumerable<string> WrongKeywordCounts(
         IReadOnlyList<string> built, IReadOnlyList<string> required, IReadOnlyList<string> printed)

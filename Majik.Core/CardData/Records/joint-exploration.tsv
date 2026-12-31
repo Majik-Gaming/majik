@@ -1,0 +1,5 @@
+card	line	proved by	text
+Joint Exploration	hash	2fea5eeb6fcb4a7a	
+Joint Exploration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Joint Exploration	1	family:kicker-keyword({G})	Kicker {G}
+Joint Exploration	2	family:spell-instruction(kicked;scry 2%2C then draw a card. If this spell was kicked%2C you may put a land card from your hand onto the battlefield)	Scry 2, then draw a card. If this spell was kicked, you may put a land card from your hand onto the battlefield.

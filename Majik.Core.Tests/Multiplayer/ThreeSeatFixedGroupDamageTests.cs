@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -78,6 +79,29 @@ public sealed class ThreeSeatFixedGroupDamageTests
         AssertPlayers(game, damage, amount);
         AssertGroup(damage, ground, true, amount);
         AssertGroup(damage, flyers, true, amount);
+    }
+
+    [Fact, ThreeSeatProof("Noxious Field", 2, Each)]
+    [Trait("ReleaseCohort", "check")]
+    public async Task NoxiousFieldLetsTheEnchantedLandDamageEverySeatAndCreature()
+    {
+        using var game = new TestGame(carol: new());
+        var (ground, flyers) = Board(game);
+        var land = (Permanent)game.Place(game.Bob, "Swamp");
+        var aura = game.Place(game.Alice, "Noxious Field", ZoneType.Hand);
+        game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, game.Alice,
+            auraEntry: AuraEntry.AttachedTo(land));
+        game.CheckStateBasedActions();
+        var damage = game.Record<DamageDealtEvent>();
+
+        Assert.True(await game.ActivateAsync(game.Bob, Assert.Single(land.Abilities.OfType<ActivatedAbility>())));
+        await game.ResolveAsync();
+
+        Assert.True(land.IsTapped);
+        AssertPlayers(game, damage, 1);
+        AssertGroup(damage, ground, true, 1);
+        AssertGroup(damage, flyers, true, 1);
+        Assert.All(damage, hit => Assert.Same(land, hit.SourceCard));
     }
 
     private static (Permanent[] Ground, Permanent[] Flyers) Board(TestGame game) =>

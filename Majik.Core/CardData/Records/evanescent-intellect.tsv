@@ -1,0 +1,5 @@
+card	line	proved by	text
+Evanescent Intellect	hash	d6975de811d7957f	
+Evanescent Intellect	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Evanescent Intellect	1	family:enchant-creature(creature)	Enchant creature
+Evanescent Intellect	2	family:static-grant(Enchanted creature;;;{1}{U}%2C {T}: Target player mills three cards.)	Enchanted creature has "{1}{U}, {T}: Target player mills three cards."

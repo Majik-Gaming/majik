@@ -18,7 +18,13 @@ internal sealed class InsteadIfRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.InsteadIf;
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.InsteadIf choice
-        && choice.If is ConditionDef.YouControlAtLeast && IsStep(choice.Usually) && IsStep(choice.Instead);
+        && choice.If is ConditionDef.YouControlAtLeast or ConditionDef.SourceWasKicked
+        && IsStep(choice.Usually) && IsStep(choice.Instead);
+
+    // This branch reads the entry of the permanent that came from the cast (CR 400.7d, 702.33e).
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        effect is not EffectDef.InsteadIf { If: ConditionDef.SourceWasKicked }
+        || trigger is TriggerDef.EntersSelf;
 
     private static bool IsStep(EffectDef step) => step is not EffectDef.InsteadIf
         && TriggerProduct.InstructionOf(step) is { } row && row.Takes(step, []);

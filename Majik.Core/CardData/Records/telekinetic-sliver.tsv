@@ -1,0 +1,4 @@
+card	line	proved by	text
+Telekinetic Sliver	hash	0a7bd3316af94484	
+Telekinetic Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Sliver 2/2
+Telekinetic Sliver	1	family:static-grant(All Slivers;;;{T}: Tap target permanent.)	All Slivers have "{T}: Tap target permanent."

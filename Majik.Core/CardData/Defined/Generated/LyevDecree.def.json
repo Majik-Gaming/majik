@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "LyevDecree", "name": "Lyev Decree",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "KeywordAction", "action": "Detain",
+        "subject": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true}
+      },
+      "targets": [{
+        "description": "up to two target creatures your opponents control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]}},
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

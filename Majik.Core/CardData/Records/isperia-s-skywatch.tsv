@@ -1,0 +1,5 @@
+card	line	proved by	text
+Isperia's Skywatch	hash	1a4c2f8a2c658c75	
+Isperia's Skywatch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Vedalken Knight 3/3
+Isperia's Skywatch	1	family:combat-keyword(flying)	Flying
+Isperia's Skywatch	2	family:triggered(watched-event;When ~ enters^ detain target creature an opponent controls.)	When this creature enters, detain target creature an opponent controls.

@@ -1351,9 +1351,15 @@ public partial class Card : ICard
     /// text when a deck card is built. Null for a card without (a plain mana)
     /// kicker. Lets a kicked cast be offered without per-card wiring.
     /// </summary>
-    public ValueObjects.ManaCost? PrintedKickerCost { get; private set; }
+    public ValueObjects.ManaCost? PrintedKickerCost =>
+        PrintedKickers is [{ Repeatable: false, Mana: { } mana }] ? mana : null;
 
-    internal void SetPrintedKickerCost(ValueObjects.ManaCost kicker) => PrintedKickerCost = kicker;
+    internal ImmutableArray<Definitions.KickerDef> PrintedKickers { get; private set; } = [];
+
+    internal void AddPrintedKicker(Definitions.KickerDef kicker) => PrintedKickers = PrintedKickers.Add(kicker);
+
+    internal void SetPrintedKickerCost(ValueObjects.ManaCost kicker) =>
+        PrintedKickers = [new Definitions.KickerDef(kicker.ToBraceString() is { Length: > 0 } text ? text : "{0}")];
 
     internal ImmutableArray<SquadInstance> PrintedSquad { get; private set; } = [];
     internal string? UnreadSquadCost { get; set; }
@@ -1441,7 +1447,7 @@ public partial class Card : ICard
     {
         PrintedEscape = escape;
         PrintedSpectacleCost = spectacle;
-        PrintedKickerCost = kicker;
+        if (PrintedKickers.IsEmpty && kicker is not null) SetPrintedKickerCost(kicker);
         PrintedEvoke = evoke;
     }
 
@@ -2545,70 +2551,22 @@ public partial class Card : ICard
         WasPlacedFromLibrary = value;
     }
 
-    /// <summary>
-    /// CR 702.33b — "kicked" runtime sentinel. Stamped <c>true</c> by
-    /// <see cref="Majik.Core.Costs.KickerAdditionalCost.Pay"/> at cast
-    /// announcement when the caster pays the optional kicker mana
-    /// (CR 601.2b — kicker decision is locked in when the spell is
-    /// cast). Read by the resolving spell's <c>EffectFactory</c> to
-    /// branch the printed body on the "if [spell] was kicked" rider
-    /// (Burst Lightning's deals-4-instead-of-2 toggle is the canonical
-    /// consumer).
-    ///
-    /// <para>Part of how the spell was cast: the permanent it becomes keeps it
-    /// (CR 400.7d) and every other zone change ends it (CR 400.7).</para>
-    /// <para>Mirrors <see cref="Majik.Core.Spells.Spell.WasKicked"/> on the
-    /// stack object.</para>
-    ///
-    /// <para>Defaults to <c>false</c> so hand-built test cards
-    /// without an explicit stamp are treated as non-kicked casts.</para>
-    /// </summary>
-    public bool WasKicked
-    {
-        get => _object?.Cast?.WasKicked ?? false;
-        private set => CastWrite.WasKicked = value;
-    }
+    /// <summary>CR 702.33d. Whether this object was cast with at least one kicker.</summary>
+    public bool WasKicked => TimesKicked > 0;
 
-    /// <summary>Stamp the kicker sentinel. Called by
-    /// <see cref="Majik.Core.Costs.KickerAdditionalCost.Pay"/> after
-    /// the kicker mana is successfully paid.</summary>
-    public void SetWasKicked(bool value)
-    {
-        WasKicked = value;
-    }
+    /// <summary>CR 400.7d and 702.33d. The number of kickers announced for this object.</summary>
+    public int TimesKicked => Kicks.Total;
 
-    /// <summary>
-    /// CR 702.32 — number of times Multikicker (or Kicker) was paid as
-    /// this spell was cast. Plain Kicker (CR 702.33) tops out at 1;
-    /// Multikicker ("a kicker ability that may be paid any number of
-    /// times", CR 702.32a) records the full multiplicity so a resolution
-    /// / ETB rider can scale on it (Everflowing Chalice — "enters with a
-    /// charge counter on it for each time it was kicked", CR 702.33d).
-    ///
-    /// <para>Stamped by <see cref="Majik.Core.Costs.MultikickerAdditionalCost.Pay"/>.
-    /// <see cref="Majik.Core.Costs.KickerAdditionalCost.Pay"/> leaves it at
-    /// the implicit <c>1</c> via <see cref="SetWasKicked"/> only stamping
-    /// the boolean; multikicker callers stamp the count via
-    /// <see cref="SetTimesKicked"/>. Mirrors the <see cref="WasKicked"/>
-    /// sentinel, and ends with it (CR 400.7). Defaults to <c>0</c> (not
-    /// kicked).</para>
-    /// </summary>
-    public int TimesKicked
-    {
-        get => _object?.Cast?.TimesKicked ?? 0;
-        private set => CastWrite.TimesKicked = value;
-    }
+    internal KickerChoices Kicks => _object?.Cast?.Kicks ?? default;
 
-    /// <summary>Stamp the multikicker count. Called by
-    /// <see cref="Majik.Core.Costs.MultikickerAdditionalCost.Pay"/> after
-    /// the kicker mana has been paid <paramref name="times"/> times. A
-    /// non-zero value also implies <see cref="WasKicked"/> (CR 702.32a —
-    /// the spell "was kicked" if Multikicker was paid at least once).</summary>
+    internal void SetKicks(KickerChoices choices) => CastWrite.Kicks = choices;
+
+    public void SetWasKicked(bool value) => SetKicks(value ? (WasKicked ? Kicks : new(1)) : default);
+
     public void SetTimesKicked(int times)
     {
         if (times < 0) throw new ArgumentOutOfRangeException(nameof(times));
-        TimesKicked = times;
-        WasKicked = times > 0;
+        SetKicks(new(times));
     }
 
     /// <summary>
@@ -3128,7 +3086,7 @@ public partial class Card : ICard
         PrintedSquad = src.PrintedSquad;
         UnreadSquadCost = src.UnreadSquadCost;
         PrintedOffspring = src.PrintedOffspring;
-        PrintedKickerCost = src.PrintedKickerCost;      // printed kicker (CR 702.33a)
+        PrintedKickers = src.PrintedKickers;             // printed kicker (CR 702.33a)
         DefaultChosenColor = src.DefaultChosenColor;
         PrintedEvoke = src.PrintedEvoke;                // printed evoke (CR 702.74a)
         PrintedSpectacleCost = src.PrintedSpectacleCost; // printed spectacle (CR 702.137a)

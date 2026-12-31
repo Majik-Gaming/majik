@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skeletal Grimace	hash	8f77d2527d214866	
+Skeletal Grimace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Skeletal Grimace	1	family:enchant-creature(creature)	Enchant creature
+Skeletal Grimace	2	family:static-grant(Enchanted creature;+1/+1;;{B}: Regenerate this creature.)	Enchanted creature gets +1/+1 and has "{B}: Regenerate this creature."

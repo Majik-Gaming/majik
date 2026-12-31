@@ -48,15 +48,21 @@ public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWrite
         Mountain,
         Forest,
         Permanent,
+        NonlandPermanent,
+        CreatureOrPlaneswalker,
+        ArtifactCreatureOrPlaneswalker,
     }
 
     private static readonly IReadOnlyDictionary<string, Host> Hosts = new Dictionary<string, Host>(StringComparer.Ordinal)
     {
         ["creature"] = Host.Creature,
         ["permanent"] = Host.Permanent,
+        ["nonland permanent"] = Host.NonlandPermanent,
+        ["creature or planeswalker"] = Host.CreatureOrPlaneswalker,
         ["creature card in a graveyard"] = Host.CreatureCardInAGraveyard,
         ["artifact"] = Host.Artifact,
         ["artifact or creature"] = Host.ArtifactOrCreature,
+        ["artifact, creature, or planeswalker"] = Host.ArtifactCreatureOrPlaneswalker,
         ["red or green creature"] = Host.RedOrGreenCreature,
         ["tapped creature"] = Host.TappedCreature,
         ["creature without flying"] = Host.CreatureWithoutFlying,
@@ -76,6 +82,11 @@ public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWrite
 
     protected override string? PrintLine(LineReading reading) =>
         reading is { Self: null, Rest: null } && Hosts.ContainsKey(reading.Parameters) ? $"Enchant {reading.Parameters}" : null;
+
+    public override string Cite(LineReading reading) => base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
+
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card);
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         TryRender(reading) is not null ? Seq.Of<AbilityDef>(new EnchantCreatureDef(Hosts[reading.Parameters])) : null;

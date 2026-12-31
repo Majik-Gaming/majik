@@ -111,7 +111,8 @@ internal static class LegalActionEnumerator
                     if (CastHold.Any(ClientBotPolicies.CastHoldList.Client, new(ctx, self, cast.Card, cast.AlternativeCost, cast.AdditionalCosts))) continue;
                     if (!BotAimsIt(cast, self, ctx)) continue;
                     // Not a permanent whose entry could only return itself.
-                    if (!Majik.Core.Players.Agents.EntryReturnPolicy.WorthCasting(cast.Card, self, ctx)) continue;
+                    if (!Majik.Core.Players.Agents.EntryReturnPolicy.WorthCasting(cast.Card, self, ctx, free: false,
+                        kicked: KickerChoices.Of(cast.AdditionalCosts).Total > 0)) continue;
                     // #3961 — not for an X that does nothing (a Walking
                     // Ballista at X = 0 dies; a Chalice at 0 locks nothing).
                     if (cast.AlternativeCost is null && XCastRule.WastesTheCard(ctx, self, cast.Card)) continue;
