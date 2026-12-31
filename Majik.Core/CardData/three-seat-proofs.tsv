@@ -56,6 +56,7 @@ Ashiok, Dream Render	1	an opponent	-	Spells and abilities your opponents control
 Ashiok, Dream Render	2	each opponent	-	−1: Target player mills four cards. Then exile each opponent's graveyard.
 Aspect of Lamprey	2	target opponent	ThreeSeatPlayerDiscardTests.TheAuraDiscardsFromTheChosenOpponentAsItEnters	When this Aura enters, target opponent discards two cards.
 Assassin's Trophy	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.
+Assault Intercessor	2	an opponent	WatchedDepartureThreeSeatTests.EitherOpponentCanCauseTheDepartureTrigger	Chainsword — Whenever a creature an opponent controls dies, that player loses 2 life.
 Asylum Visitor	1	each player	ThreeSeatEachPlayerTests.AsylumVisitor_AtEachPlayersUpkeep_IfThatPlayerHasNoHand_YouDrawAndLoseOne	At the beginning of each player's upkeep, if that player has no cards in hand, you draw a card and you lose 1 life.
 Atarka's Command	1	each opponent	-	Choose two — • Your opponents can't gain life this turn. • Atarka's Command deals 3 damage to each opponent. • You may put a land card from your hand onto the battlefield. • Creatures you control get +1/+1 and gain reach until end of turn.
 Atarka's Command	1	an opponent	-	Choose two — • Your opponents can't gain life this turn. • Atarka's Command deals 3 damage to each opponent. • You may put a land card from your hand onto the battlefield. • Creatures you control get +1/+1 and gain reach until end of turn.
@@ -452,6 +453,7 @@ Grenzo's Ruffians	2	an opponent	ThreeSeatAnOpponentTests.GrenzosRuffians_Hitting
 Grief	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, target opponent reveals their hand. You choose a nonland card from it. That player discards that card.
 Grilka, Widowed Warrior	1	an opponent	BorrowCreatureThreeSeatTests.TheEntryBorrowsFromOneOpponentAndTheCreatureCanHitAnother	When Grilka enters, gain control of target creature an opponent controls until end of turn. Untap it. Until end of turn, it gains trample, haste, and "Whenever this creature deals combat damage to a player, create that many tapped Treasure tokens."
 Grim Bauble	1	an opponent	LibraryActivationThreeSeatTests.GrimBauble_ShrinksOnlyTheThirdSeatsCreature	When this artifact enters, target creature an opponent controls gets -2/-2 until end of turn.
+Grim Feast	2	an opponent	WatchedDepartureThreeSeatTests.EitherOpponentCanCauseTheDepartureTrigger	Whenever a creature is put into an opponent's graveyard from the battlefield, you gain life equal to its toughness.
 Grim Guardian	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Constellation — Whenever this creature or another enchantment you control enters, each opponent loses 1 life.
 Grim Physician	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.
 Grismold, the Dreadsower	2	each player	EachPlayerCreatesTokensThreeSeatTests.GrismoldCreatesAPlantForEachOfTheThreeSeats	At the beginning of your end step, each player creates a 1/1 green Plant creature token.
@@ -959,6 +961,7 @@ Soul-Scar Mage	2	an opponent	ThreeSeatAnOpponentTests.SoulScarMage_WithersTheCre
 Soulcage Fiend	1	each player	ThreeSeatLifeRecipientTests.DeathChangesEachPlayersLife	When this creature dies, each player loses 3 life.
 Soulsworn Spirit	2	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	When this creature enters, detain target creature an opponent controls.
 Soured Springs	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this land enters, it deals 1 damage to target opponent.
+South Wind Avatar	3	each opponent	WatchedDepartureThreeSeatTests.SouthWindAvatarDrainsBothOpponents	Whenever you gain life, each opponent loses 1 life.
 Specimen Freighter	4	defending player	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	Whenever this Spacecraft attacks, defending player mills four cards.
 Spectator Seating	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Specter of the Fens	2	target opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{5}{B}: Target opponent loses 2 life and you gain 2 life.
@@ -1133,9 +1136,12 @@ Vexing Beetle	2	an opponent	StaticControlThreeSeatTests.EitherOpponentCanChangeT
 Vexing Devil	1	an opponent	ThreeSeatAnOpponentTests.VexingDevil_AnyOpponentMayTakeTheDamage	When this creature enters, any opponent may have it deal 4 damage to them. If a player does, sacrifice this creature.
 Vexing Drone	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	When this creature enters, tap target creature an opponent controls.
 Vicious Conquistador	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 1 life.
+Village Pillagers	2	an opponent	WatchedDepartureThreeSeatTests.VillagePillagersHitsBothOpponentsAndRewardsTheirMarkedDeaths	When this creature enters, it deals 1 damage to each creature your opponents control.
+Village Pillagers	3	an opponent	WatchedDepartureThreeSeatTests.VillagePillagersHitsBothOpponentsAndRewardsTheirMarkedDeaths	Whenever a creature an opponent controls with a counter on it dies, you create a tapped Treasure token.
 Vindictive Vampire	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever another creature you control dies, this creature deals 1 damage to each opponent and you gain 1 life.
 Vines of Vastwood	2	an opponent	ThreeSeatAnOpponentControlsTests.VinesOfVastwood_NeitherOpponentTargetsTheCreature	Target creature can't be the target of spells or abilities your opponents control this turn. If this spell was kicked, that creature gets +4/+4 until end of turn.
 Viridian Betrayers	1	an opponent	StaticPlayerFactsThreeSeatTests.PoisonInTheThirdSeatCanGiveTheBonus	This creature has infect as long as an opponent is poisoned.
+Viridian Revel	1	an opponent	WatchedDepartureThreeSeatTests.EitherOpponentCanCauseTheDepartureTrigger	Whenever an artifact is put into an opponent's graveyard from the battlefield, you may draw a card.
 Virus Beetle	1	each opponent	PrintedOpponentLinesInAGameTests.AnOpponentGroupIncludesBothOpponents, ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, each opponent discards a card.
 Vision Skeins	1	each player	ThreeSeatEachPlayerTests.VisionSkeins_EachPlayerDraws	Each player draws two cards.
 Vito, Thorn of the Dusk Rose	1	target opponent	ThreeSeatTargetOpponentTests.WhenYouGainLife_TheTargetedOpponentLosesThatMuch	Whenever you gain life, target opponent loses that much life.
