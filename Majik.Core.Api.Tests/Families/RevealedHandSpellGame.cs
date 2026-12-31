@@ -128,7 +128,7 @@ internal sealed class RevealedHandSpellGame : BoardSpellGame
         return (matches[0], matches[^1], misses.FirstOrDefault());
     }
 
-    private static bool Describes(CardEntity card, string quality)
+    internal static bool Describes(CardEntity card, string quality)
     {
         var types = card.TypeLine.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         bool Has(string type) => types.Contains(type, StringComparer.OrdinalIgnoreCase);

@@ -59,6 +59,8 @@ public sealed class AlternativeCastPriceInAGameTests
         var turn = price.Turn == AlternativeCostTurn.NotYours ? game.Bob : you;
         game.SetTurn(turn);
         game.Place(game.Bob, "Grizzly Bears");
+        game.Place(game.Bob, "Glorious Anthem");
+        game.Place(game.Bob, "Sol Ring");
         var card = game.Place(you, name, ZoneType.Hand);
         var face = NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0];
         if (face.Spell?.Targets.Any(target => target.Filter is Targeting.SpellSelector) == true)
@@ -85,8 +87,11 @@ public sealed class AlternativeCastPriceInAGameTests
         foreach (var part in price.Parts)
         {
             for (var i = 0; i < part.Count; i++)
-                paid.Add((game.Place(you, Material(part), part.FromHand ? ZoneType.Hand : ZoneType.Battlefield),
-                    Destination(part.Action)));
+            {
+                var material = game.Place(you, Material(part), part.FromHand ? ZoneType.Hand : ZoneType.Battlefield);
+                if (material is Permanent { Zone: ZoneType.Battlefield } land && land.HasType(CardType.Land)) land.Tap();
+                paid.Add((material, Destination(part.Action)));
+            }
         }
         // Each card that can be named is its own way to cast: two of them, and
         // the one named is the one exiled.
@@ -105,7 +110,9 @@ public sealed class AlternativeCastPriceInAGameTests
             Assert.Empty(Offers(game, card, price.Keyword));
             you.LoseLife(1);
             Assert.Empty(Offers(game, card, price.Keyword));
-            game.Players[^1].LoseLife(1);
+            var opponent = game.Players[^1];
+            opponent.LoseLife(1);
+            opponent.GainLife(1);
         }
 
         var offers = Offers(game, card, price.Keyword);
@@ -178,7 +185,14 @@ public sealed class AlternativeCastPriceInAGameTests
     private static string Material(AlternativeCostPart part)
     {
         var filter = part.Filter;
-        if (filter.Subtypes.Count == 1) return filter.Subtypes[0].ToString();
+        if (filter.Subtypes.Count == 1)
+            return (filter.Subtypes[0], filter.Basic) switch
+            {
+                (CardSubtype.Mountain, false) => "Taiga",
+                (CardSubtype.Plains, false) => "Savannah",
+                (CardSubtype.Island, false) => "Tropical Island",
+                _ => filter.Subtypes[0].ToString(),
+            };
         if (filter.Basic) return "Island";
         var creature = filter.Type == CardType.Creature;
         return filter.Color switch

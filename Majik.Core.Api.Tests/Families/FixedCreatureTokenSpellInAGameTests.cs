@@ -113,7 +113,8 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
     private static bool CreatesTokensWithAnotherAbility(CardEntity card) =>
         NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0] is
             { Spell.Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 } tokens } face
-        && (face.Abilities.Any(ability => ability is FlashbackDef or ZoneKeywordDef)
+        && (face.Abilities.Any(ability => ability is FlashbackDef or ZoneKeywordDef or AlternativeCastPriceDef or EscapeDef
+                or ActivatedAbilityDef { ActivatedFrom: ZoneType.Graveyard, Effect: EffectDef.ReturnFromGraveyard })
             || tokens.Keywords.Contains("Prowess", StringComparer.OrdinalIgnoreCase));
 
     private static bool NoManaCostWithSuspend(CardEntity card) =>

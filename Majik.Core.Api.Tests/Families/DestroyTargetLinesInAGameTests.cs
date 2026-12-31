@@ -88,6 +88,7 @@ public sealed class DestroyTargetLinesInAGameTests
                 || Flashback.Read(card, sibling.RecordText) is not null && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
                 || DiscardCastLineGames.IsIndependentPrice(card, sibling)
                 || OptionalCastPriceInAGameTests.PlaysPrice(card, sibling)
+                || AlternativeCastPriceInAGameTests.PlaysPrice(card, sibling)
                 || PaymentKeywords.Read(card, sibling) is not null || OwnSpellCostInAGameTests.PlaysCost(card, sibling)
                 || Suspend.Read(card, sibling) is not null && SuspendDefinitionsInAGameTests.Selects(card)
                 || (UncounterableSibling.Is(card, sibling) || StormKeywordProofTests.ReadsStorm(card, sibling)

@@ -323,8 +323,13 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
         if (Family.LinesOf(name)[0].Reading.Rest is { } half)
         {
+            var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+            var line = PrintedLines.Of(row).FirstOrDefault(line =>
+                line.Face == half && (DestroysNonbasicThenDealsDamage(line.Text) || UntapsAfterGranting(line.Text)));
             foreach (var seats in new[] { 2, 4 })
-                if (name == OrdinarySplitSpellsInAGameTests.Integrity)
+                if (line is not null)
+                    await PlaySplitLine(row, line, seats);
+                else if (name == OrdinarySplitSpellsInAGameTests.Integrity)
                     await new OrdinarySplitSpellsInAGameTests().IntegrityAndInterventionUseTheRedSpellReductionAndResolveTheirOwnClause(seats, right: true);
                 else await OrdinarySplitSpellsInAGameTests.PlayDamageAndDraw(name, half, seats);
             return;
@@ -553,6 +558,17 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
     private static async Task PlaySplitLine(CardEntity row, PrintedLine line, int seats)
     {
+        if (DestroysNonbasicThenDealsDamage(line.Text))
+        {
+            await PlayDestroyLandAndDamage(row, line, seats);
+            return;
+        }
+        if (UntapsAfterGranting(line.Text))
+        {
+            using var floor = TestGame.AtLeastSeats(seats);
+            await FusedSplitSpellsInAGameTests.PlayWay(row.Name, Game.Offering.CastOptions.SplitLeftId);
+            return;
+        }
         var face = FaceCast.Printing(row, line);
         var spell = NamedCardFactory.DeclaredDefinitionOf(row.Name)!.Faces
             .Single(candidate => candidate.Printed.Name == face.Name).Spell!;

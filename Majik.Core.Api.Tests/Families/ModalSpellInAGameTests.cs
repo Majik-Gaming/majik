@@ -235,6 +235,13 @@ public sealed class ModalSpellInAGameTests
         if (chosen.Any(mode => mode.Text.StartsWith("Untap ", StringComparison.Ordinal)))
             ((Permanent)game.Place(game.Alice, "Grizzly Bears")).Tap();
         game.AddMana(game.Alice, "{W}{W}{W}{U}{U}{U}{B}{B}{B}{R}{R}{R}{G}{G}{G}{C}{C}{C}{C}{C}{C}");
+        if (words.Any(text => text.TrimEnd('.') == "Proliferate"))
+        {
+            var creature = game.Bob.Zones.Battlefield.CardsView.OfType<Permanent>().Single(card => card.Name == "Craw Wurm");
+            creature.Counters.Add(CounterType.PlusOnePlusOne);
+            game.Bob.AddPoisonCounters(1);
+            game.Bob.GainEnergy(1);
+        }
         if (words.Any(text => text.TrimEnd('.') == PrintedModeOutcome.FindArtifact))
         {
             var artifact = game.Place(game.Alice, PrintedModeOutcome.ArtifactWitness, ZoneType.Library);

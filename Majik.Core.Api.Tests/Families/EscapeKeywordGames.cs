@@ -69,6 +69,17 @@ public sealed class EscapeKeywordGames
         await game.ResolveAsync();
 
         card.Zone.Should().Be(card is Permanent ? ZoneType.Battlefield : ZoneType.Graveyard);
+        if (card is Permanent) return;
+
+        // CR 702.138a: an escaped instant or sorcery can escape again once it has resolved.
+        game.Place(you, "Island", ZoneType.Library);
+        var next = Enumerable.Range(0, others).Select(_ => game.Place(you, "Island", ZoneType.Graveyard)).ToArray();
+        game.AddMana(you, cost.ToBraceString());
+        (await game.ActAsync(you, new PriorityAction.CastSpell(card, [],
+            AlternativeCost: new EscapeAlternativeCost(cost, others, card)))).Should().BeTrue();
+        next.Should().OnlyContain(c => c.Zone == ZoneType.Exile);
+        await game.ResolveAsync();
+        card.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     /// <summary>Targets another player's object where it may, so that a target is never also the cost.</summary>

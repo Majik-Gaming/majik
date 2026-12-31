@@ -125,6 +125,8 @@ public sealed partial class SpellParagraphsInAGameTests
         }
         else if (lines is [_, var take] && TopTakeObserver.Reads(take))
             await SpellRowGame.For(TopTakeSpellGame.Key).PlayCard(name, Variant.Plain, seats);
+        else if (ExileTopForPlaySpellGame.PumpsBeforeExiling(name))
+            await ExileTopForPlaySpellGame.Plays(name, Variant.Plain, seats);
         else if (lines is [var beforeLook, var lookWords] && ReadLibraryLook(lookWords) is { } look)
             await LooksAfterAnotherInstruction(name, seats, beforeLook, look);
         else if (lines is [DrawX]) await DrawsX(name, seats, convoke: false);
@@ -269,24 +271,31 @@ public sealed partial class SpellParagraphsInAGameTests
         var caster = game.Alice;
         var row = Row(name);
         var card = InHand(game, name);
-        IReadOnlyList<Permanent> leaving = [];
+        IReadOnlyList<object> leaving = [];
         if (Spells[name].Targets.Count > 0)
         {
             var board = await Arrange(game, row, Lines(name)[0].Text, caster);
             if (choose)
             {
-                if (board.Targets.Count == 0 || board.Targets.Any(target => target is not Permanent { IsPresentOnBattlefield: true })) return;
-                leaving = [.. board.Targets.Cast<Permanent>()];
+                if (board.Targets.Count == 0 || board.Targets.Any(target => target is not
+                    (Permanent { IsPresentOnBattlefield: true }) && (target is not Player player || player == caster))) return;
+                leaving = board.Targets;
             }
             game.Script(caster).QueueTargets(choose ? board.Targets : []);
         }
 
-        game.AddMana(caster, SpellLines.Mana(row.ManaCost));
+        FundDraw(game, caster, row);
         (await game.CastAsync(caster, card)).Should().BeTrue();
-        foreach (var permanent in leaving)
+        foreach (var target in leaving)
         {
-            if (Lines(name)[0].Text.StartsWith(BlockingCreature, StringComparison.Ordinal)) permanent.RemoveFromCombat();
-            else game.Leave(permanent, ZoneType.Exile);
+            if (target is Player player)
+            {
+                // CR 702.11c: an opponent with hexproof is an illegal player target, even at two seats.
+                game.Place(player, "Leyline of Sanctity");
+            }
+            else if (Lines(name)[0].Text.StartsWith(BlockingCreature, StringComparison.Ordinal))
+                ((Permanent)target).RemoveFromCombat();
+            else game.Leave((Permanent)target, ZoneType.Exile);
         }
         var drawn = game.Record<CardDrawnEvent>();
         await game.ResolveAsync();
@@ -480,6 +489,17 @@ public sealed partial class SpellParagraphsInAGameTests
     /// prints play it whole in their own sweeps.</summary>
     internal static Task Plays(string name, Variant variant) => ActsThenDraws(name, Table.New(variant, ScenarioKit.Library), variant);
 
+    private static void FundDraw(TestGame game, Player caster, CardEntity row)
+    {
+        var cost = row.ManaCost ?? "";
+        if (cost.Contains("{X}", StringComparison.Ordinal))
+        {
+            game.Script(caster).QueueX(BoardSpellGame.X);
+            cost = cost.Replace("{X}", $"{{{BoardSpellGame.X}}}", StringComparison.Ordinal);
+        }
+        game.AddMana(caster, SpellLines.Mana(cost));
+    }
+
     // CR 608.2c: the instruction, then the draw. The state the instruction leaves is read as the card is drawn.
     private static async Task ActsThenDraws(string name, TestGame opened, Variant variant)
     {
@@ -496,7 +516,7 @@ public sealed partial class SpellParagraphsInAGameTests
         game.Services.EventBus.Subscribe<CardDrawnEvent>(_ => doneAtTheDraw.Add(done.Check()));
 
         var spell = game.Place(owner, name, ReferenceEquals(owner, caster) ? ZoneType.Hand : ZoneType.Exile);
-        game.AddMana(caster, SpellLines.Mana(row.ManaCost));
+        FundDraw(game, caster, row);
         game.Script(caster).QueueTargets(done.Targets);
         if (ReferenceEquals(owner, caster))
             (await game.CastAsync(caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
@@ -546,7 +566,7 @@ public sealed partial class SpellParagraphsInAGameTests
         var done = await Arrange(game, row, Lines(name)[0].Text, you);
         var drawn = game.Record<CardDrawnEvent>();
         var spell = game.Place(you, name, ZoneType.Hand);
-        game.AddMana(you, SpellLines.Mana(row.ManaCost));
+        FundDraw(game, you, row);
         game.Script(you).QueueTargets(done.Targets);
         (await game.CastAsync(you, spell)).Should().BeTrue();
         await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", game.Services.Stack.Top!);
@@ -569,7 +589,7 @@ public sealed partial class SpellParagraphsInAGameTests
         // The first cast's stack targets have since resolved. Arrange new entries for this cast (CR 601.2c).
         if (done.Targets.Any(target => target is Majik.Core.Stack.IStackObject))
             done = await Arrange(game, row, Lines(name)[0].Text, you);
-        game.AddMana(you, SpellLines.Mana(row.ManaCost));
+        FundDraw(game, you, row);
         game.Script(you).QueueTargets(done.Targets);
         (await game.CastAsync(you, spell)).Should().BeTrue("the new object is cast as a new spell");
         await game.ResolveAsync();
@@ -587,7 +607,7 @@ public sealed partial class SpellParagraphsInAGameTests
         var you = game.Alice;
         var done = await Arrange(game, row, Lines(name)[0].Text, you);
         var spell = game.Place(you, name, ZoneType.Hand);
-        game.AddMana(you, SpellLines.Mana(row.ManaCost));
+        FundDraw(game, you, row);
         game.Script(you).QueueTargets(done.Targets);
         (await game.CastAsync(you, spell)).Should().BeTrue();
         // Read as the spell is put into the graveyard: at three seats or more its caster then leaves with their objects (CR 800.4a).
@@ -629,6 +649,17 @@ public sealed partial class SpellParagraphsInAGameTests
                 times => Assert.Equal(times * bound.Counters, victim.Counters.Count(counter)), TargetsStay: true);
         }
         if (ArrangeLibraryAction(game, instruction, you) is { } library) return library;
+        if (FixedKeywordWords.Read(instruction.TrimEnd('.')) is { Game: IncubateKeywordGame } incubate)
+        {
+            var players = casters ?? [you];
+            var observers = players.Select(player => incubate.Watch(game, player, null, null)).ToArray();
+            return new([], null, () => players.Any(player => player.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Any(token => token.IsToken && token.Name == "Incubator Token" && Counters(token) == incubate.Count)),
+                _ =>
+                {
+                    foreach (var observe in observers) observe(1);
+                });
+        }
         if (BoardSpellGame.Of(row, instruction) is { } arrange)
         {
             var board = arrange(game, casters ?? [you], game.Players.First(p => !ReferenceEquals(p, you)));

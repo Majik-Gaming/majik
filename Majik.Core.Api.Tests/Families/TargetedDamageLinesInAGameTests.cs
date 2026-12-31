@@ -58,6 +58,8 @@ public sealed class TargetedDamageLinesInAGameTests
                 || Flashback.Read(card, sibling.RecordText) is not null
                 || DiscardCastLineGames.IsIndependentPrice(card, sibling)
                 || OptionalCastPriceInAGameTests.PlaysPrice(card, sibling)
+                || AlternativeCastPriceInAGameTests.PlaysPrice(card, sibling)
+                || PaysRandomDiscard(card, sibling)
                 || Suspend.Read(card, sibling) is not null && SuspendDefinitionsInAGameTests.Selects(card)
                 || UncounterableSibling.Is(card, sibling)
                 || StormKeywordProofTests.ReadsStorm(card, sibling)
@@ -68,6 +70,12 @@ public sealed class TargetedDamageLinesInAGameTests
                 || OwnSpellCostInAGameTests.PlaysCost(card, sibling)
                 || FamilyRegistry.Reader<ConvokeKeywordFamily>().Read(card, sibling) is not null
                 || FamilyRegistry.Reader<PrintedSacrificeCostFamily>().Read(card, sibling) is not null));
+
+    private static bool PaysRandomDiscard(CardEntity card, PrintedLine sibling) =>
+        NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0] is { } face
+        && CastWayDef.RequiredOf(face) is { } cost
+        && cost.Costs.Any(part => part is CostDef.RandomDiscard)
+        && sibling.Text.StartsWith("As an additional cost", StringComparison.Ordinal);
 
     private static readonly ZoneKeywordFamily ZoneFamily = new();
     private static readonly PaidGraveyardReturnTriggerFamily GraveyardReturn = new();
@@ -202,7 +210,9 @@ public sealed class TargetedDamageLinesInAGameTests
         var costs = FamilyRegistry.Reader<PrintedSacrificeCostFamily>();
         foreach (var (card, lines) in FamilyCards.PoolLines())
             if (lines.Any(line => Family.Read(card, line) is not null
-                && SiblingOfDefinedCard(card, line) is { } sibling && costs.Read(card, sibling) is not null))
+                && SiblingOfDefinedCard(card, line) is { } sibling
+                && (costs.Read(card, sibling) is not null || PaysRandomDiscard(card, sibling)
+                    || AlternativeCastPriceInAGameTests.PlaysPrice(card, sibling))))
                 data.Add(card.Name);
         return data;
     }
