@@ -5,6 +5,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
+using Majik.Core.Spells;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -83,6 +84,31 @@ public sealed class TimedTopPlayGame
         Assert.Same(land, play.Land);
         Assert.True(await game.ActAsync(you, play));
         Assert.Equal(ZoneType.Hand, hand.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothAgentsPayForAnnouncedXAndPlayACardItExiles(bool client)
+    {
+        using var game = new TestGame(alice: new(Deck: ["Forest", "Mountain", "Island"]));
+        var you = game.Alice;
+        game.SetTurn(you);
+        var spell = game.Place(you, "Commune with Lava", ZoneType.Hand);
+        for (var i = 0; i < 4; i++) game.Place(you, "Mountain");
+        IPlayerAgent bot = client ? BotSeat.Create(you, "Default", 1, "heuristic") : new HeuristicBotAgent();
+        game.SetAgent(you, bot);
+
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(spell, cast.Card);
+        Assert.True(await game.ActAsync(you, cast));
+        var x = Assert.IsType<int>(Assert.IsAssignableFrom<ISpell>(game.Services.Stack.Top).ChosenX);
+        Assert.InRange(x, 1, 2);
+        await game.ResolveAsync();
+        Assert.Equal(x, you.Zones.Exile.CardsView.Count);
+        var play = Assert.IsType<PriorityAction.PlayLand>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Contains(play.Land, you.Zones.Exile.CardsView);
+        Assert.True(await game.ActAsync(you, play));
     }
 
     [Theory]

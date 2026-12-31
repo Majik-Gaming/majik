@@ -2,6 +2,7 @@
 Aerial Caravan
 Alania's Pathmaker
 Armory Paladin
+Campus Renovation
 Chase Stein, Runaway
 Cleon, Merry Champion
 Clockwork Percussionist
@@ -13,6 +14,7 @@ Escape to the Wilds
 Fireglass Mentor
 Grotag Night-Runner
 Gundabad Opportunist
+Haste Magic
 Hedron Detonator
 Kulrath Zealot
 Prophetic Flamespeaker

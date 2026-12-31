@@ -1,5 +1,6 @@
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
@@ -40,13 +41,18 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             if (!canWrite) return false;
             // CR 201.5: a named source in the condition can supply the instruction's "it".
             var printed = Render(frame);
+            var self = SelfOfFrame(frame);
+            // CR 201.5: an inline target limit can be the only place that names the source.
+            if (self is null && frame.Targets is
+                [{ Filter: GraveyardManaValueSelector { Inline: true, Maximum: QuantityDef.SourcePower power } }])
+                self = power.ObjectAmountSelf;
             var host = frame.If switch
             {
                 ConditionDef.SourceWasKicked(var linked) => LinkedKickerHost(linked, SelfOfFrame(frame)),
                 ConditionDef.SourceTapState(var source, _) => Host(source.PrintedReference),
                 ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" } threshold => Host(threshold.PrintedReference),
                 _ when ReturnFromGraveyardRow.ReadsCastX(frame) => HostWithCastX(Host(SelfOfFrame(frame))),
-                _ => ControlledCreatureGroupCountersRow.HostFor(printed, SelfOfFrame(frame)),
+                _ => ControlledCreatureGroupCountersRow.HostFor(printed, self),
             };
             return FrameOf(printed, host) == frame;
         }

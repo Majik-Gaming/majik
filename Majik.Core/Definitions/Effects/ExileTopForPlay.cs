@@ -119,6 +119,13 @@ public abstract partial record EffectDef
                 var decisions = resolution.DecisionsOf(controller);
                 if (decisions is not null && !decisions.IsSeated(controller)) return;
                 var options = exiled.Keys.ToArray();
+                var question = Expiry switch
+                {
+                    ExilePlayExpiry.EndOfTurn => "Choose a card you may play this turn",
+                    ExilePlayExpiry.EndOfYourNextTurn => "Choose a card you may play until the end of your next turn",
+                    ExilePlayExpiry.UntilYourNextEndStep => "Choose a card you may play until your next end step",
+                    _ => throw new InvalidOperationException($"No choice wording for {Expiry}."),
+                };
                 var choice = decisions is null ? options[0]
                     : await decisions.Ask(Offer(options), resolution.Ct).ConfigureAwait(false);
                 resolution.Ct.ThrowIfCancellationRequested();
@@ -131,7 +138,7 @@ public abstract partial record EffectDef
                         ? offered.Where(option => CastJudge.CanPlayFromTimedExile(game, controller, option, Expiry)).ToArray()
                         : [];
                     var distribution = new LibraryDistributionPick(false, playable) { ToTimedExile = true };
-                    return new(controller, new DecisionContext(DecisionReason.FromRevealed, "Choose a card to play")
+                    return new(controller, new DecisionContext(DecisionReason.FromRevealed, question)
                     {
                         Intent = BotIntent.CardAdvantage,
                         View = resolution.Game?.ForLibraryDistribution(distribution),

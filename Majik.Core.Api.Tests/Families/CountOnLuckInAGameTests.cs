@@ -183,23 +183,32 @@ public sealed class CountOnLuckInAGameTests
         writer.Namespaces.Contains("Majik.Core.Keywords").Should().Be(nextTurn);
 
         var family = new TriggeredLineFamily();
-        var acceptsFrame = count == 1 && !nextTurn;
-        (family.Read(host, line) is not null).Should().Be(acceptsFrame);
-        (((IAbilitySourceWriter)family).TryWriteAbility(frame, Name) is not null).Should().Be(acceptsFrame);
+        family.Read(host, line).Should().NotBeNull();
+        ((IAbilitySourceWriter)family).TryWriteAbility(frame, Name).Should().NotBeNull();
     }
 
     [Theory]
-    [InlineData("At the beginning of your end step, " + ExileOne + ".")]
-    [InlineData("Landfall — " + Upkeep + ExileOne + ".")]
+    [InlineData("Mystic Arcanum \u2014 At the beginning of your end step, exile the top card of your library. "
+        + "Until the end of your next turn, you may play that card.")]
     [InlineData(Upkeep + "if you control a creature with power 4 or greater, " + ExileOne + ".")]
-    public void AnAdjacentTriggerStillReadsAsAFrameAndHasNoWholeLineClaim(string line)
+    public void AdjacentTriggersAlsoHaveAWholeLineReaderAndWriter(string line)
     {
         var host = new CardEntity { Name = Name, TypeLine = "Enchantment", OracleText = line };
         var frame = Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, host, out _)!;
         frame.Should().NotBeNull();
         var family = new TriggeredLineFamily();
-        family.Read(host, line).Should().BeNull();
-        ((IAbilitySourceWriter)family).TryWriteAbility(frame, Name).Should().BeNull();
+        family.Read(host, line).Should().NotBeNull();
+        ((IAbilitySourceWriter)family).TryWriteAbility(frame, Name).Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData(Upkeep + ExileOne + ". If you don't, draw a card.")]
+    [InlineData(Upkeep + "exile the top card of each opponent's library. Until end of turn, you may cast spells from "
+        + "among those exiled cards, and you may spend mana as though it were mana of any color to cast those spells.")]
+    public void AConditionalRiderOrAnOpponentsLibraryIsNotTheSameInstruction(string line)
+    {
+        var host = new CardEntity { Name = Name, TypeLine = "Enchantment", OracleText = line };
+        new TriggeredLineFamily().Read(host, line).Should().BeNull();
     }
 
     [Theory]
