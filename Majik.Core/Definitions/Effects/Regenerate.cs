@@ -13,6 +13,9 @@ public abstract partial record EffectDef
     {
         public override CastMoment? DescribeCastMoment() => new(CastNeed.ThreatenedOwn, Who);
 
+        public override RecipientChange? DescribeRecipientChange() => Who is Affected.AttachedHost
+            ? new(Who, Helps: true, Temporary: true) : null;
+
         internal override string? SelfWords => Who.SelfWords;
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who ? $"new EffectDef.Regenerate({who})" : null;

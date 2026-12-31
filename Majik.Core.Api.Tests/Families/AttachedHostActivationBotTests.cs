@@ -1,6 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -119,6 +120,71 @@ public sealed class AttachedHostActivationBotTests
 
         Assert.Same(game.Alice, result.Winner);
         Assert.True(dork.IsPresentOnBattlefield);
+    }
+
+    public static TheoryData<bool, int, string, string, bool> AuraCasts()
+    {
+        var cases = new TheoryData<bool, int, string, string, bool>();
+        foreach (var client in new[] { false, true })
+            foreach (var seats in new[] { 2, 4 })
+            {
+                cases.Add(client, seats, "Burden of Guilt", "W", true);
+                cases.Add(client, seats, "Disappear", "2UU", true);
+                cases.Add(client, seats, "Torture", "B", true);
+                cases.Add(client, seats, "Regeneration", "1G", false);
+                cases.Add(client, seats, "Freed from the Real", "2U", false);
+                cases.Add(client, seats, "Phantom Wings", "1U", false);
+            }
+        return cases;
+    }
+
+    [Theory]
+    [MemberData(nameof(AuraCasts))]
+    public async Task TheBotCastsAnAuraOnTheCreatureItsAbilitiesFavor(bool client, int seats, string name, string mana, bool harmful)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var own = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var rival = (Permanent)game.Place(game.Bob, "Hill Giant");
+        rival.ClearSummoningSickness();
+        var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, mana);
+        var bot = Bot(game, client);
+        game.Script(game.Alice).OtherTargets = request => bot.ChooseTargetsAsync(game.Context(game.Alice), request).GetAwaiter().GetResult();
+
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        Assert.Same(aura, cast.Card);
+        Assert.True(await game.ActAsync(game.Alice, cast));
+        await game.ResolveAsync();
+        Assert.Same(harmful ? rival : own, aura.AttachedTo);
+
+        if (name == "Burden of Guilt")
+        {
+            game.SetTurn(game.Bob, StepStateType.BeginningOfCombat, 2);
+            game.AddMana(game.Alice, "1");
+            var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+            Assert.Same(aura, action.Ability.Source);
+            Assert.True(await game.ActAsync(game.Alice, action));
+            await game.ResolveAsync();
+            Assert.True(rival.IsTapped);
+            Assert.False(own.IsTapped);
+        }
+        else if (name == "Torture")
+        {
+            game.SetTurn(game.Alice, StepStateType.PreCombatMain, 3);
+            game.AddMana(game.Alice, "1B");
+            var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+            Assert.Same(aura, action.Ability.Source);
+            Assert.True(await game.ActAsync(game.Alice, action));
+            await game.ResolveAsync();
+            Assert.Equal(1, rival.Counters.Count(CounterType.MinusOneMinusOne));
+
+            rival.ChangeController(game.Alice);
+            game.SetTurn(game.Alice, StepStateType.PreCombatMain, 5);
+            game.AddMana(game.Alice, "1B");
+            Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+            Assert.Equal(1, rival.Counters.Count(CounterType.MinusOneMinusOne));
+        }
     }
 
     private static IPlayerAgent Bot(TestGame game, bool client)
