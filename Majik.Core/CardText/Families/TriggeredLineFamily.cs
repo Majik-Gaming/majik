@@ -492,20 +492,30 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         if (self is null == line.Contains(SelfReference.Mark, StringComparison.Ordinal) || self == SelfReference.Mark) return null;
 
         var printed = self is null ? line : Named(line, self);
-        // The linked kicker lives on another printed line of this card (CR 702.33e).
-        var host = reading.Rest is { } linked ? card ?? LinkedKickerHost(linked, self)
-            : ControlledCreatureGroupCountersRow.HostFor(printed, self, card);
-        // A detached citation still needs an Aura for the shared enchanted-creature reader (CR 303.4m).
-        if (printed.EndsWith(", exile enchanted creature.", StringComparison.OrdinalIgnoreCase))
-            host = card ?? new CardEntity { Name = host.Name, TypeLine = "Enchantment — Aura", OracleText = host.OracleText };
-        if (reading.Rest is null && printed.Contains(GraveyardTargetPhrase.AnnouncedWords, StringComparison.Ordinal)
-            && GraveyardTargetPhrase.DefinitionStart(printed) < 0)
-            host = card ?? HostWithCastX(host);
+        var host = HostFor(printed, self, reading.Rest, card);
         return FrameOf(printed, host) is { } frame
             && (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName == reading.Rest
             && ProofOf(frame) is { } proof && Render(frame) == WithoutReminderGap(printed)
             && proof.Name == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
                 ? (printed, frame) : null;
+    }
+
+    internal static CardEntity HostFor(string printed, string? self, string? linked, CardEntity? card = null, bool readsCastX = false)
+    {
+        // The linked kicker lives on another printed line of this card (CR 702.33e).
+        var host = linked is not null ? card ?? LinkedKickerHost(linked, self)
+            : ControlledCreatureGroupCountersRow.HostFor(printed, self, card);
+        var castX = readsCastX || (linked is null && printed.Contains(GraveyardTargetPhrase.AnnouncedWords, StringComparison.Ordinal)
+            && GraveyardTargetPhrase.DefinitionStart(printed) < 0);
+        // Detached citations and writer probes need the attachment named by the printed instruction.
+        var type = printed.Contains(" enchanted creature", StringComparison.OrdinalIgnoreCase)
+            || printed.Contains(" enchanted permanent", StringComparison.OrdinalIgnoreCase) ? "Enchantment — Aura"
+            : printed.Contains(" equipped creature", StringComparison.OrdinalIgnoreCase) ? "Artifact — Equipment" : null;
+        if (type is null) return castX ? card ?? HostWithCastX(host) : host;
+        return card ?? new CardEntity
+        {
+            Name = host.Name, TypeLine = type, OracleText = host.OracleText, ManaCost = castX ? "{X}" : host.ManaCost,
+        };
     }
 
     // The line splitter keeps the space before reminder text it takes out before the full stop: "you get {E} ." (#6046).

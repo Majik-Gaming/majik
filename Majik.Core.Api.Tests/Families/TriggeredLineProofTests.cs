@@ -67,11 +67,13 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var frame = TriggeredLineFamily.Frame(node);
         var host = frame?.When is TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true }
             ? new CardEntity { Name = "Source", TypeLine = "Enchantment — Aura" }
-            : ControlledCreatureGroupCountersRow.HostFor(Line(node), node.Self);
-        if (frame is not null && ReturnFromGraveyardRow.ReadsCastX(frame))
-            host = TriggeredLineFamily.HostWithCastX(host);
-        host.OracleText = Family.TryRender(node)?.Replace(" • ", "\n• ", StringComparison.Ordinal);
-        return host;
+            : TriggeredLineFamily.HostFor(Line(node), node.Self, linked: null,
+                readsCastX: frame is not null && ReturnFromGraveyardRow.ReadsCastX(frame));
+        return new CardEntity
+        {
+            Name = host.Name, TypeLine = host.TypeLine, ManaCost = host.ManaCost,
+            OracleText = Family.TryRender(node)?.Replace(" • ", "\n• ", StringComparison.Ordinal),
+        };
     }
 
     public override void Arrange(LineReading node, Scene scene)

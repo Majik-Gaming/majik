@@ -41,15 +41,14 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             if (!canWrite) return false;
             // CR 201.5: a named source in the condition can supply the instruction's "it".
             var printed = Render(frame);
-            var self = SelfOfFrame(frame);
-            var host = frame.If switch
+            var self = frame.If switch
             {
-                ConditionDef.SourceWasKicked(var linked) => LinkedKickerHost(linked, SelfOfFrame(frame)),
-                ConditionDef.SourceTapState(var source, _) => Host(source.PrintedReference),
-                ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" } threshold => Host(threshold.PrintedReference),
-                _ when ReturnFromGraveyardRow.ReadsCastX(frame) => HostWithCastX(Host(SelfOfFrame(frame))),
-                _ => ControlledCreatureGroupCountersRow.HostFor(printed, self),
+                ConditionDef.SourceTapState(var source, _) => source.PrintedReference,
+                ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" } threshold => threshold.PrintedReference,
+                _ => SelfOfFrame(frame),
             };
+            var host = HostFor(printed, self, (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName,
+                readsCastX: ReturnFromGraveyardRow.ReadsCastX(frame));
             return FrameOf(printed, host) == frame;
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)

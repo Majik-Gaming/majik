@@ -40,7 +40,7 @@ internal static class AttachedHostObservations
         (action is AttachedHostObservation.Return or AttachedHostObservation.ReturnBoth && !host.IsToken && host.Owner == seat ? 1 : 0)
             + (action == AttachedHostObservation.ReturnBoth && !source.IsToken && source.Owner == seat ? 1 : 0);
 
-    internal static Action<int> Watch(AttachedHostObservation action, TestGame game, Permanent source, Permanent host)
+    internal static Action<int, bool> Watch(AttachedHostObservation action, TestGame game, Permanent source, Permanent host)
     {
         var moves = game.Record<CardMovedEvent>();
         var library = action switch
@@ -50,33 +50,41 @@ internal static class AttachedHostObservations
             _ => null,
         };
         var placed = library?.Watch(game, [host]);
+        var originalHost = host.Ref;
+        var wasTapped = host.IsTapped;
         var shields = host.RegenerationShieldCount;
         var decoys = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView).OfType<Permanent>()
             .Where(permanent => permanent != host && permanent != source)
             .Select(permanent => (Permanent: permanent, permanent.Zone, permanent.IsTapped, permanent.RegenerationShieldCount)).ToArray();
 
-        return times =>
+        return (times, sourceLeft) =>
         {
             switch (action)
             {
                 case AttachedHostObservation.Regenerate:
-                    Assert.Equal(shields + times, host.RegenerationShieldCount);
-                    break;
                 case AttachedHostObservation.Tap:
-                    Assert.True(host.IsTapped);
-                    break;
                 case AttachedHostObservation.Untap:
-                    Assert.False(host.IsTapped);
+                    Assert.True(host.IsPresentOnBattlefield);
+                    Assert.Equal(originalHost, host.Ref);
+                    if (action != AttachedHostObservation.Regenerate)
+                        Assert.Equal(action == AttachedHostObservation.Untap, wasTapped);
+                    var expectedTapped = action == AttachedHostObservation.Regenerate ? wasTapped : action == AttachedHostObservation.Tap;
+                    Assert.Equal(expectedTapped, host.IsTapped);
+                    Assert.Equal(shields + (action == AttachedHostObservation.Regenerate ? times : 0), host.RegenerationShieldCount);
                     break;
                 case AttachedHostObservation.Exile:
+                    MovedFromBattlefieldTo(host, ZoneType.Exile);
                     Assert.Equal(ZoneType.Exile, host.Zone);
                     break;
                 case AttachedHostObservation.Return:
                 case AttachedHostObservation.ReturnBoth:
+                    MovedFromBattlefieldTo(host, ZoneType.Hand);
                     Assert.Contains(host, host.Owner!.Zones.Hand.CardsView);
-                    if (action == AttachedHostObservation.ReturnBoth && !source.IsToken
-                        && !moves.Any(move => move.Card == source && move.ToZone != ZoneType.Hand))
-                        Assert.Contains(source, source.Owner!.Zones.Hand.CardsView);
+                    if (action == AttachedHostObservation.ReturnBoth && !sourceLeft)
+                    {
+                        MovedFromBattlefieldTo(source, ZoneType.Hand);
+                        if (!source.IsToken) Assert.Contains(source, source.Owner!.Zones.Hand.CardsView);
+                    }
                     break;
                 case AttachedHostObservation.Shuffle:
                 case AttachedHostObservation.Third:
@@ -91,5 +99,8 @@ internal static class AttachedHostObservations
                 Assert.Equal(other.RegenerationShieldCount, other.Permanent.RegenerationShieldCount);
             }
         };
+
+        void MovedFromBattlefieldTo(Permanent permanent, ZoneType destination) =>
+            Assert.Single(moves, move => move.Card == permanent && move.FromZone == ZoneType.Battlefield && move.ToZone == destination);
     }
 }

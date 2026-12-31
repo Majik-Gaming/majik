@@ -411,6 +411,7 @@ internal sealed partial class SimpleActivationGame
 
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
+    private Action<int, bool>? _observeAttachedHost;
     private ObjectRef _sourceBeforePayment;
     private int? _sacrificedPower;
     private Player? _instructionPlayer;
@@ -438,7 +439,7 @@ internal sealed partial class SimpleActivationGame
     private TopOrderObserver? _topOrder;
     private LookAssignmentsObserver? _assignments;
 
-    internal void Arrange(bool withMana = true)
+    internal void Arrange(bool withMana = true, bool opposingHost = false)
     {
         if (_printed.Blight > 0)
             _blighted = _game.Place(_you, (Permanent)DefinitionBuild.Build(
@@ -481,7 +482,7 @@ internal sealed partial class SimpleActivationGame
         // An Aura attached to nothing is put into the graveyard (CR 704.5m).
         if (_source.HasSubtype(CardSubtype.Aura) && _source.AttachedTo is null)
         {
-            var hostController = _printed.AttachedOperation is not null && _game.Players.Count >= 4
+            var hostController = _printed.AttachedOperation is not null && (opposingHost || _game.Players.Count >= 4)
                 ? InstructionGame.Opponent(_game, _you) : _you;
             _source.AttachTo((Permanent)_game.Place(hostController, "Hill Giant"));
         }
@@ -906,7 +907,7 @@ internal sealed partial class SimpleActivationGame
         if (_activated && _printed.SharedInstruction is { UntapsSource: true } untap)
             _observeInstruction = untap.Watch(_game, _you, _source, null);
         if (_activated && _printed.AttachedOperation is { } attached && _activationHost is { } host)
-            _observeInstruction = AttachedHostObservations.Watch(attached.Action, _game, _source, host);
+            _observeAttachedHost = AttachedHostObservations.Watch(attached.Action, _game, _source, host);
         if (_activated && _instructionTarget is ActivationTurnChangeBoard turnChange)
         {
             if (turnChange.HasTargets)
@@ -1056,6 +1057,7 @@ internal sealed partial class SimpleActivationGame
         _topTake?.Check();
         _assignments?.Check();
         _observeInstruction?.Invoke(1);
+        _observeAttachedHost?.Invoke(1, false);
         CheckLibraries(draws ?? _printed.Draws, seen, exiled, redirected);
         CheckReturned(returnedTo, sourceLeft: false);
         CheckFromHand(redirected);
@@ -1137,8 +1139,9 @@ internal sealed partial class SimpleActivationGame
     private void CheckLibraries(int draws, int? seen = null, bool exiled = false, bool redirected = false)
     {
         if (_topTake is not null || _topOrder is not null || _assignments is not null) return;
-        if (_observeInstruction is not null && (_printed.SharedInstruction?.LibraryMove is not null
-            || _printed.AttachedOperation?.Action is AttachedHostObservation.Shuffle or AttachedHostObservation.Third)) return;
+        if ((_observeInstruction is not null && _printed.SharedInstruction?.LibraryMove is not null)
+            || (_observeAttachedHost is not null && _printed.AttachedOperation?.Action is AttachedHostObservation.Shuffle or AttachedHostObservation.Third))
+            return;
         if (_printed.Graveyard is { } graveyard)
         {
             var zone = graveyard.To switch
@@ -1231,6 +1234,7 @@ internal sealed partial class SimpleActivationGame
                 || _printed.SharedInstruction is { AddsABlock: true } or { AttachmentTarget: not null });
             _observeInstruction(sourceNoLongerExists ? 0 : 1);
         }
+        _observeAttachedHost?.Invoke(1, sourceLeft);
         if (_checkSearchOrPlay is { } check)
         {
             check();

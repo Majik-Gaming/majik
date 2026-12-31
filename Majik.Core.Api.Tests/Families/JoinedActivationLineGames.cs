@@ -141,7 +141,7 @@ public sealed class JoinedActivationLineGames
             Assert.Same(you, move.Card.Owner);
             creature?.Check((Permanent)move.Card, tokens);
         }
-        watch(1);
+        watch(1, false);
         predefined?.Invoke(1);
     }
 

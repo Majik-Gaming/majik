@@ -7,6 +7,22 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class SimpleActivationProofTests
 {
+    [Theory]
+    [InlineData("{U}")]
+    [InlineData("{2}{U}")]
+    [InlineData("{T}")]
+    [InlineData("{1}, Tap an untapped creature you control")]
+    public async Task AttachedHostUntapProofRejectsExile(string cost)
+    {
+        var runner = ProofRunner.For(Proof);
+        var reading = new LineReading(SimpleActivationFamily.FamilyName,
+            $"{UntapHostRow.Partition};{cost}: Untap enchanted creature.");
+        var exile = reading with { Parameters = $"{ExileHostRow.Partition};{cost}: Exile enchanted creature." };
+        await runner.Baseline(reading);
+        Assert.Contains(exile, runner.Mutations(reading));
+        Assert.True(await runner.Kills(reading, exile));
+    }
+
     [Fact]
     [Trait("ReleaseCohortFiltered", "check")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = TapHostRow.Partition)]
