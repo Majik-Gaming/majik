@@ -97,7 +97,7 @@ internal enum TriggerOffer : long
     LifeGainAmount = Amount | (1L << 33),
 
     /// <summary>The qualifying attackers in the declaration, counted as they were declared (CR 508.1, 508.4).</summary>
-    AttackersAmount = Amount | (1L << 43),
+    AttackersAmount = Amount | (1L << 45),
 
     /// <summary>The source is the same card in the graveyard (CR 400.7, 603.4).</summary>
     SourceGraveyard = 1L << 34,
