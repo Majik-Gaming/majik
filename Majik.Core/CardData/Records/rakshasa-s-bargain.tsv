@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rakshasa's Bargain	hash	89215ddc8851493a	
+Rakshasa's Bargain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2/B}{2/G}{2/U} Instant
+Rakshasa's Bargain	1	family:spell-instruction(look-assignments;look at the top four cards of your library. Put two of them into your hand and the rest into your graveyard)	Look at the top four cards of your library. Put two of them into your hand and the rest into your graveyard.

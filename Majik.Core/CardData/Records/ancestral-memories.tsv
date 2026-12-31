@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ancestral Memories	hash	ddbb8c5e539123cb	
+Ancestral Memories	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U}{U} Sorcery
+Ancestral Memories	1	family:spell-instruction(look-assignments;look at the top seven cards of your library. Put two of them into your hand and the rest into your graveyard)	Look at the top seven cards of your library. Put two of them into your hand and the rest into your graveyard.

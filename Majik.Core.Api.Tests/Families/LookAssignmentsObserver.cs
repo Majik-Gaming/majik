@@ -33,7 +33,7 @@ internal sealed partial class LookAssignmentsObserver
     [GeneratedRegex(@"(?:look at|reveal) (?:the top (?<count>\w+) cards of your library|(?<count>twice X|that many) cards from the top of your library)", RegexOptions.IgnoreCase)]
     private static partial Regex Look();
 
-    [GeneratedRegex(@"\bput (?<up>up to )?(?<keep>one|two|three|four|five|six|seven|eight|nine|ten|X)(?: of them| of those cards| cards from among them)? into your hand", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\bput (?<up>up to )?(?<keep>any number|one|two|three|four|five|six|seven|eight|nine|ten|X)(?: of them| of those cards| cards from among them)? into your hand", RegexOptions.IgnoreCase)]
     private static partial Regex Picks();
 
     internal static bool Reads(string words) => Look().IsMatch(words) && words.Contains(" into your hand", StringComparison.Ordinal)
@@ -82,10 +82,11 @@ internal sealed partial class LookAssignmentsObserver
         _public = words.StartsWith("reveal ", StringComparison.OrdinalIgnoreCase);
         _filtered = _public || words.Contains("You may reveal ", StringComparison.Ordinal);
         var picks = Picks().Match(words);
-        _upTo = picks.Groups["up"].Success || !_public && _filtered;
-        _keep = picks.Success ? Number(picks.Groups["keep"].Value, x) : 1;
+        var any = picks.Groups["keep"].Value == "any number";
+        _upTo = any || picks.Groups["up"].Success || !_public && _filtered;
         var all = you.Zones.Library.CardsView.ToArray();
         var looked = count ?? Count(you, words, x);
+        _keep = any ? looked : picks.Success ? Number(picks.Groups["keep"].Value, x) : 1;
         _prefix = all.Take(looked).ToArray();
         _outside = all.Skip(looked).ToArray();
         _eligible = _filtered ? _prefix.Where(card => card.HasType(CardType.Creature)
@@ -147,8 +148,27 @@ internal sealed partial class LookAssignmentsObserver
         if (_bottom && !_chosen)
             Assert.Equal(_remainder.Select(card => card.InstanceId).Order(),
                 _you.Zones.Library.CardsView.Skip(_outside.Length).Select(card => card.InstanceId).Order());
-        var revealed = _reveals.Where(reveal => reveal.From == ZoneType.Library && reveal.Viewers is null);
+        var revealed = _reveals.Where(reveal => reveal.Player == _you && reveal.From == ZoneType.Library && reveal.Viewers is null);
         Assert.Equal(_public ? _prefix : _filtered ? _kept : [], revealed.Select(reveal => reveal.Card));
+    }
+
+    internal void CheckRepeatedGraveyardLook(int times)
+    {
+        var decisions = _questions.Entries.Select(entry => entry.Decision)
+            .OfType<ChooseSome<ICard>>().Where(decision =>
+                decision.For == _you && decision.Context.Reason == DecisionReason.LookedAt).ToArray();
+        Assert.Equal(times, decisions.Length);
+        var original = _prefix.Concat(_outside).ToArray();
+        for (var i = 0; i < times; i++)
+        {
+            var offer = original.Skip(i * _prefix.Length).Take(_prefix.Length).ToArray();
+            Assert.Equal(offer, decisions[i].Options);
+            Assert.Equal(_keep, decisions[i].AtLeast);
+            Assert.Equal(_keep, decisions[i].AtMost);
+            Assert.All(offer.TakeLast(_keep), card => Assert.Equal(ZoneType.Hand, card.Zone));
+            Assert.All(offer.SkipLast(_keep), card => Assert.Equal(ZoneType.Graveyard, card.Zone));
+        }
+        Assert.Equal(original.Skip(times * _prefix.Length), _you.Zones.Library.CardsView);
     }
 
     private static int Count(Player you, string words, int x) =>

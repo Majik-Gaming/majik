@@ -42,7 +42,7 @@ public sealed partial class SimpleActivationProofTests
             run.Arrange();
             Assert.True(await run.ActivateAsync(run.Ability()!));
             await game.ResolveAsync();
-            run.Check();
+            run.Check(redirected: true);
         }
     }, output);
 }

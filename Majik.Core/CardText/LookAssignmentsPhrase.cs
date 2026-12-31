@@ -10,7 +10,7 @@ namespace Majik.Core.CardText;
 
 internal static partial class LookAssignmentsPhrase
 {
-    private const string ManaSpent = "the amount of mana spent to cast this spell";
+    private const string PaidManaWords = "the amount of mana spent to cast this spell";
     private const string DomainLabel = "Domain — ";
     private const string Bottom = " on the bottom of your library";
     private const string Graveyard = " into your graveyard";
@@ -20,7 +20,7 @@ internal static partial class LookAssignmentsPhrase
     [GeneratedRegex(@"^(?<domain>Domain — )?(?<verb>Look at|look at|Reveal) (?:(?:the top (?<top>\w+))|(?<from>twice X|that many) cards from the top) (?:(?(top)cards )of your library)(?:, where X is (?<where>[^.]+))?(?<join>\. Put |, then put |, put |\. You may reveal )(?<take>.+)$")]
     private static partial Regex Prefix();
 
-    [GeneratedRegex(@"^(?<up>up to )?(?<number>\w+)(?<reference> of them| of those cards| cards from among them)? into your hand(?<rest> and the (?:rest|other) .+|, and exile the rest)$")]
+    [GeneratedRegex(@"^(?<up>up to )?(?<number>any number|\w+)(?<reference> of them| of those cards| cards from among them)? into your hand(?<rest> and the (?:rest|other) .+|, and exile the rest)$")]
     private static partial Regex Unqualified();
 
     [GeneratedRegex(@"^(?<kind>.+) card from among them(?<hand> and put it)? into your hand(?<rest>\. Put the rest .+| and the rest into your graveyard)$")]
@@ -57,9 +57,11 @@ internal static partial class LookAssignmentsPhrase
             var choice = Unqualified().Match(take);
             if (!choice.Success) return null;
             var number = choice.Groups["number"].Value;
-            QuantityDef? keep = number == "X" ? new QuantityDef.X() : ReadNumber(number);
+            var any = number == "any number";
+            QuantityDef? keep = any ? count : number == "X" ? new QuantityDef.X() : ReadNumber(number);
             if (keep is null) return null;
             wording |= choice.Groups["reference"].Value switch { " of those cards" => ThoseCards, "" => Bare, _ => Default };
+            if (any) wording |= AnyNumber;
             var rest = choice.Groups["rest"].Value;
             if (rest.StartsWith(" and the other ", StringComparison.Ordinal)) wording |= Other;
             effect = new(count, keep, ReadRest(rest))
@@ -76,7 +78,7 @@ internal static partial class LookAssignmentsPhrase
         if (top != "X" && where.Length != 0) return null;
         return top switch
         {
-            "X" when where == ManaSpent => new QuantityDef.CastManaSpent.Total(),
+            "X" when where == PaidManaWords => new QuantityDef.CastManaSpent.Total(),
             "X" when where.StartsWith("twice the number of ", StringComparison.Ordinal)
                 && CountQuantityFamily.Counted(where["twice the number of ".Length..], plural: true) is { } doubleCount =>
                 new QuantityDef.Scaled(doubleCount, 2),
@@ -103,18 +105,7 @@ internal static partial class LookAssignmentsPhrase
 
     internal static string? Print(EffectDef.LookAssignments effect)
     {
-        var top = effect.Count switch
-        {
-            QuantityDef.Fixed fixedCount when Number(fixedCount) is { } number => $"the top {number} cards of your library",
-            QuantityDef.X => "the top X cards of your library",
-            QuantityDef.CastManaSpent.Total => $"the top X cards of your library, where X is {ManaSpent}",
-            QuantityDef.TriggeringCombatDamage => "that many cards from the top of your library",
-            QuantityDef.Scaled { Inner: QuantityDef.X, Multiplier: 2 } => "twice X cards from the top of your library",
-            QuantityDef.Scaled { Multiplier: 2 } scaled when CountQuantityFamily.CountedWords(scaled.Inner) is { } noun =>
-                $"the top X cards of your library, where X is twice {noun}",
-            var count when CountQuantityFamily.CountedWords(count) is { } noun => $"the top X cards of your library, where X is {noun}",
-            _ => null,
-        };
+        var top = TopWords(effect.Count);
         if (top is null || effect.Domain && effect.Count is not QuantityDef.InView { Expression: Quantity.BasicLandTypesOf }) return null;
         var prefix = effect.Reveal ? "Reveal " : effect.Domain ? DomainLabel + "Look at " : "Look at ";
         var other = effect.Wording.HasFlag(Other);
@@ -139,20 +130,31 @@ internal static partial class LookAssignmentsPhrase
         }
 
         if (effect.Reveal || where is null && effect.Remainder != Exile) return null;
-        var keep = effect.Keep switch
-        {
-            QuantityDef.Fixed fixedCount => Number(fixedCount),
-            QuantityDef.X => "X",
-            _ => null,
-        };
+        var any = effect.Wording.HasFlag(AnyNumber);
+        if (any && (effect.Count != effect.Keep || effect.UpTo)) return null;
+        var keep = any ? "any number" : effect.Keep.XMultiplier == 1 ? "X" : Number(effect.Keep.Printed);
         if (keep is null) return null;
-        var reference = effect.Keep is QuantityDef.X ? " cards from among them" : effect.Wording.HasFlag(Bare) ? ""
+        var reference = !any && effect.Keep is QuantityDef.X ? " cards from among them" : effect.Wording.HasFlag(Bare) ? ""
             : effect.Wording.HasFlag(ThoseCards) ? " of those cards" : " of them";
         var join = effect.Wording.HasFlag(Then) ? ", then put " : effect.Wording.HasFlag(Inline) ? ", put " : ". Put ";
         var tail = effect.Remainder == Exile ? ", and exile the rest" : $" and the {(other ? "other" : "rest")}{where}";
         return prefix + top + join + (effect.UpTo ? "up to " : "") + keep + reference + " into your hand" + tail;
     }
 
-    private static string? Number(QuantityDef.Fixed number) => number.Value == 1 ? "one"
-        : CardCount.Words(number.Value, extended: true)?[..^" cards".Length];
+    private static string? TopWords(QuantityDef count)
+    {
+        if (Number(count.Printed) is { } number) return $"the top {number} cards of your library";
+        if (count.XMultiplier == 1) return "the top X cards of your library";
+        if (count.XMultiplier == 2) return "twice X cards from the top of your library";
+        if (count is QuantityDef.CastManaSpent.Total) return $"the top X cards of your library, where X is {PaidManaWords}";
+        if (count is QuantityDef.TriggeringCombatDamage) return "that many cards from the top of your library";
+        if (count is QuantityDef.Scaled { Multiplier: 2 } scaled
+            && CountQuantityFamily.CountedWords(scaled.Inner) is { } twice)
+            return $"the top X cards of your library, where X is twice {twice}";
+        return CountQuantityFamily.CountedWords(count) is { } noun
+            ? $"the top X cards of your library, where X is {noun}" : null;
+    }
+
+    private static string? Number(int? value) => value == 1 ? "one"
+        : value is { } number ? CardCount.Words(number, extended: true)?[..^" cards".Length] : null;
 }

@@ -139,7 +139,6 @@ public class UnsupportedSpellsTests
         ["Irencrag Feat"] = 4407,
         ["Kazuul's Fury"] = 3641,
         ["Lead the Stampede"] = 4406,
-        ["Memory Deluge"] = 4076,
         ["Pelakka Predation"] = 3641,
         ["Punishment"] = 3730,
         ["Reanimate"] = 4795,

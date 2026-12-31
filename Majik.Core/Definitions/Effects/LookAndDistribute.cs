@@ -19,11 +19,12 @@ public abstract partial record EffectDef
 
     // Stored effects project into the same selection, independently of their persisted spelling.
     internal readonly record struct LibrarySelection(int Count, CostSpellFilter? Kind, bool RevealPrefix, LookRemainder Rest,
-        int Min = 0, int Max = 1)
+        int Min = 0, int Max = 1, bool OrderAfterTake = false)
     {
         internal async ValueTask<LibrarySelectionResult> Resolve(EffectContext context)
         {
             var disposition = Rest;
+            var orderAfterTake = OrderAfterTake;
             var publicPrefix = RevealPrefix;
             var kind = Kind;
             var min = Min;
@@ -80,7 +81,7 @@ public abstract partial record EffectDef
             // The complement is fixed by the choice, even when the chosen card's move is replaced (CR 614.6).
             var rest = shown.Where(card => !chosen.Contains(card) && IsOriginal(card)).ToArray();
             IReadOnlyList<ICard> bottom = [];
-            if (disposition == LookRemainder.ChosenBottom && kind is null)
+            if (disposition == LookRemainder.ChosenBottom && !orderAfterTake)
                 bottom = await LibraryBottom.ChooseOrderAsync(resolution, player, rest, showing).ConfigureAwait(false);
             resolution.Ct.ThrowIfCancellationRequested();
             if (!StillPlaying()) return LibrarySelectionResult.Empty;
@@ -98,14 +99,15 @@ public abstract partial record EffectDef
 
             IReadOnlyList<CommittedZoneMove> moved = [];
             if (ZoneServiceRegistry.Get(player) is { } zones)
-                moved = await zones.MoveCardsReportingAsync(moves, resolution, kind is null ? ArrangeLibrary : null).ConfigureAwait(false);
+                moved = await zones.MoveCardsReportingAsync(moves, resolution, !orderAfterTake && disposition is LookRemainder.ChosenBottom or LookRemainder.RandomBottom
+                    ? ArrangeLibrary : null).ConfigureAwait(false);
             else
             {
                 ArrangeLibrary();
                 ZoneService.MoveNonbattlefieldCards(moves);
             }
 
-            if (StillPlaying() && kind is not null)
+            if (StillPlaying() && orderAfterTake)
             {
                 if (disposition == LookRemainder.ChosenBottom)
                     await LibraryBottom.PutInChosenOrderAsync(resolution, player, rest, showing).ConfigureAwait(false);
@@ -118,7 +120,7 @@ public abstract partial record EffectDef
 
             void ArrangeLibrary()
             {
-                if (!StillPlaying() || kind is not null) return;
+                if (!StillPlaying() || orderAfterTake) return;
                 if (disposition == LookRemainder.ChosenBottom)
                     ScryAction.Arrange(player, [], bottom.Where(IsOriginal).ToArray());
                 else if (disposition == LookRemainder.RandomBottom)

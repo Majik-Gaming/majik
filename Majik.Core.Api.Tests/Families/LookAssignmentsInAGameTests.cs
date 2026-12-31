@@ -2,6 +2,8 @@ using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
+using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -43,6 +45,36 @@ public sealed class LookAssignmentsInAGameTests
     }
 
     [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public async Task RedirectingOnePlacementDoesNotChangeTheOtherAssignments(int seats, bool redirectKept)
+    {
+        using var game = new TestGame(new(Deck: ScenarioKit.Library.Take(5).ToArray()),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var you = game.Alice;
+        var top = you.Zones.Library.CardsView.ToArray();
+        var redirected = top[redirectKept ? 2 : 0];
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.FromZone == ZoneType.Library && ReferenceEquals(move.Card, redirected),
+            (move, _) => move with { ToZone = ZoneType.Exile }, oneShot: true));
+        game.Script(you).QueueChoice(options => options.Skip(2).Take(2).ToArray());
+        var moves = game.Record<CardMovedEvent>();
+
+        var spell = await ScenarioKit.Cast(game, you, "Scattered Thoughts", "{3}{U}");
+        await game.ResolveAsync();
+
+        you.Zones.Hand.CardsView.Should().Equal(top.Skip(2).Take(2).Where(card => card != redirected));
+        you.Zones.Graveyard.CardsView.Should().BeEquivalentTo(top.Take(2).Where(card => card != redirected).Append(spell));
+        you.Zones.Exile.CardsView.Should().Equal(redirected);
+        var fromLibrary = moves.Where(move => move.FromZone == ZoneType.Library).ToArray();
+        fromLibrary.Should().HaveCount(4);
+        fromLibrary[0].Simultaneous.Should().NotBeNull();
+        fromLibrary.Should().OnlyContain(move => ReferenceEquals(move.Simultaneous, fromLibrary[0].Simultaneous));
+    }
+
+    [Theory]
     [InlineData(0, 2)]
     [InlineData(1, 2)]
     [InlineData(0, 4)]
@@ -61,6 +93,54 @@ public sealed class LookAssignmentsInAGameTests
 
         you.Zones.Hand.CardsView.Should().Equal(top);
         you.Zones.Library.CardsView.Should().BeEmpty();
+        decisions.Entries.Should().NotContain(entry => entry.Decision.Context.Reason == DecisionReason.LookedAt);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task MemoryDelugeCountsPaidTaxAndACopyHasNoPayment(int seats)
+    {
+        using var game = new TestGame(new(Deck: ScenarioKit.Library), new(Deck: ScenarioKit.Library),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var you = game.Alice;
+        var other = game.Bob;
+        var top = you.Zones.Library.CardsView.Take(5).ToArray();
+        var otherLibrary = other.Zones.Library.CardsView.ToArray();
+        game.Place(you, "Thorn of Amethyst");
+        var copy = game.Place(other, "Reverberate", ZoneType.Hand);
+        game.AddMana(other, "{1}{R}{R}");
+        game.Script(you).QueueChoice(offered =>
+        {
+            offered.Should().Equal(top);
+            return offered.TakeLast(2).ToArray();
+        });
+
+        await ScenarioKit.Cast(game, you, "Memory Deluge", "{3}{U}{U}");
+        (await game.CastAsync(other, copy, [game.Services.Stack.Top!])).Should().BeTrue();
+        await game.ResolveAsync();
+
+        you.Zones.Hand.CardsView.Should().BeEquivalentTo(top.TakeLast(2));
+        other.Zones.Library.CardsView.Should().Equal(otherLibrary);
+        other.Zones.Hand.CardsView.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AFreeMemoryDelugeDoesNotLookAtAnyCards()
+    {
+        using var game = new TestGame(new(Deck: ScenarioKit.Library), carol: new(), dave: new());
+        var you = game.Alice;
+        var all = you.Zones.Library.CardsView.ToArray();
+        var spell = game.Place(you, "Memory Deluge", ZoneType.Hand);
+        var decisions = new DecisionLog();
+        decisions.Attach(game.Game);
+        using (game.Game.EnterScope())
+            (await game.Context(you).CastWhileResolving!(you, spell, EffectCast.WithoutPaying(), CancellationToken.None))
+                .Should().BeTrue();
+        await game.ResolveAsync();
+
+        you.Zones.Library.CardsView.Should().Equal(all);
+        you.Zones.Hand.CardsView.Should().BeEmpty();
         decisions.Entries.Should().NotContain(entry => entry.Decision.Context.Reason == DecisionReason.LookedAt);
     }
 }

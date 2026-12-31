@@ -5,6 +5,7 @@ using Majik.Core.Players;
 using Majik.Core.Events;
 using Majik.Core.Zones;
 using Majik.Core.CardData;
+using Majik.Core.ValueObjects;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.TestSupport;
@@ -22,8 +23,11 @@ internal sealed partial class LookAssignmentsSpellGame : BoardSpellGame
     internal override bool SharesItsBoardWithMutants => true;
     internal override IEnumerable<string> OtherWords => LookAssignmentsObserver.Mutations(Words);
 
-    [GeneratedRegex(@"\. (?:(?<who>You) lose (?<loss>\d+|X) life|.+ deals (?<damage>\d+) damage to you)\.$")]
+    [GeneratedRegex(@"\. (?:You (?<verb>lose|gain) (?<life>\d+|X) life|.+ deals (?<damage>\d+) damage to you)\.$")]
     private static partial Regex LifeAfterLook();
+
+    [GeneratedRegex(@"^.+ deals (?<damage>\d+) damage to any target\. ")]
+    private static partial Regex DamageBeforeLook();
 
     internal static async Task PlayJoined(string name, string printed, int seats)
     {
@@ -32,10 +36,8 @@ internal sealed partial class LookAssignmentsSpellGame : BoardSpellGame
         LookAssignmentsObserver.Stock(game, you, printed);
         var lifeAfter = LifeAfterLook().Match(printed);
         var look = lifeAfter.Success ? printed[..lifeAfter.Index] : printed.TrimEnd('.');
-        var damageFirst = !look.StartsWith("Domain", StringComparison.Ordinal)
-            && look.IndexOf(". Look at ", StringComparison.Ordinal) is var cut && cut >= 0
-            && look[..cut].Contains("damage to any target", StringComparison.Ordinal);
-        if (damageFirst) look = look[(look.IndexOf(". Look at ", StringComparison.Ordinal) + 2)..];
+        var damageFirst = DamageBeforeLook().Match(look);
+        if (damageFirst.Success) look = look[damageFirst.Length..];
         var observer = new LookAssignmentsObserver(game, you, look);
         observer.Queue();
 
@@ -51,29 +53,38 @@ internal sealed partial class LookAssignmentsSpellGame : BoardSpellGame
             await ScenarioKit.CastForX(game, you, card, X, string.Concat(Enumerable.Repeat("{B}", X * 2 + 1)));
         }
         else
-            await ScenarioKit.Cast(game, you, name, mana, damageFirst ? [game.Bob] : []);
+            await ScenarioKit.Cast(game, you, name, mana, damageFirst.Success ? [game.Bob] : []);
         await game.ResolveAsync();
         observer.Check();
-        if (damageFirst)
+        if (damageFirst.Success)
         {
-            Assert.Equal(opponentLife - 3, game.Bob.LifeTotal);
+            var damage = int.Parse(damageFirst.Groups["damage"].Value, CultureInfo.InvariantCulture);
+            Assert.Equal(opponentLife - damage, game.Bob.LifeTotal);
             Assert.Equal("opponent", order[0]);
         }
         if (lifeAfter.Success)
         {
-            var amount = lifeAfter.Groups["loss"].Success ? lifeAfter.Groups["loss"].Value : lifeAfter.Groups["damage"].Value;
-            Assert.Equal(startingLife - (amount == "X" ? X : int.Parse(amount, CultureInfo.InvariantCulture)), you.LifeTotal);
+            var amount = lifeAfter.Groups["life"].Success ? lifeAfter.Groups["life"].Value : lifeAfter.Groups["damage"].Value;
+            var delta = amount == "X" ? X : int.Parse(amount, CultureInfo.InvariantCulture);
+            Assert.Equal(startingLife + (lifeAfter.Groups["verb"].Value == "gain" ? delta : -delta), you.LifeTotal);
             Assert.Equal("you", order[^1]);
             Assert.Contains("move", order);
         }
     }
 
-    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
+    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words) =>
+        ArrangeLooks(game, casters, words, null);
+
+    private protected override Board ArrangePrinted(TestGame game, IReadOnlyList<Player> casters, Player foe,
+        CardEntity card, string words) => ArrangeLooks(game, casters, words, words.Contains("amount of mana spent", StringComparison.Ordinal)
+            ? ManaCost.Parse(card.ManaCost!).CheapestTotal : null);
+
+    private static Board ArrangeLooks(TestGame game, IReadOnlyList<Player> casters, string words, int? paid)
     {
-        var observers = casters.Distinct().Select(caster =>
+        var observers = casters.Distinct().Select((caster, index) =>
         {
             LookAssignmentsObserver.Stock(game, caster, words);
-            var observer = new LookAssignmentsObserver(game, caster, words);
+            var observer = new LookAssignmentsObserver(game, caster, words, count: index == 0 ? paid : paid is null ? null : 0);
             observer.Queue();
             return observer;
         }).ToArray();
@@ -100,19 +111,24 @@ public sealed class LookAssignmentsSpellProofTests(ITestOutputHelper output)
     public Task ThePrintedNumberGoesToHand() =>
         ProofRunner.For(new InstructionSpellProof()).Baseline(new LineReading(Family, $"{Row};{Game.Words}"));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(Proof, Scenario.ControlChange, Partition = Row)]
     public Task UsesTheCastersLibrary() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(Proof, Scenario.ThreeSeats, Partition = Row)]
     public Task AtThreeSeats() => Sweep(Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(Proof, Scenario.Copy, Partition = Row)]
     public Task CopyUsesItsControllersLibrary() => Sweep(Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(Proof, Scenario.LastKnownInformation, Partition = Row)]
     public Task CounteredThenCastAgain() =>
         new InstructionSpellProof().Sweep(Row, Variant.Plain, Game.CounteredThenCastAgain, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(Proof, Scenario.Replacement, Partition = Row)]
     public Task ReplacementRedirectsTheGraveyardRemainder() =>
         new InstructionSpellProof().Sweep(Row, Variant.Plain, (name, variant) => Game.Play(name, variant, 4, restInPeace: true), output);

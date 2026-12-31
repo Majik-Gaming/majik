@@ -1,0 +1,5 @@
+card	line	proved by	text
+Keskit, the Flesh Sculptor	hash	1d6699b06473e323	
+Keskit, the Flesh Sculptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Phyrexian Human Artificer 1/3
+Keskit, the Flesh Sculptor	1	family:simple-activation(look-assignments;{T}%2C Sacrifice three other artifacts and/or creatures: Look at the top three cards of your library. Put two of them into your hand and the other into your graveyard.)	{T}, Sacrifice three other artifacts and/or creatures: Look at the top three cards of your library. Put two of them into your hand and the other into your graveyard.
+Keskit, the Flesh Sculptor	2	family:partner(this)	Partner

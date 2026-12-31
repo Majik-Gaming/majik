@@ -641,7 +641,6 @@ Lucid Dreams
 Luminesce
 Lyev Decree
 Macabre Mockery
-Machinate
 Magnetic Theft
 Make Your Own Luck
 Make a Stand
@@ -666,7 +665,6 @@ Meeting of the Five
 Meltdown
 Memoricide
 Memories Returning
-Memory Deluge
 Memory Plunder
 Mercurial Transformation
 Mercy Killing
@@ -960,7 +958,6 @@ Secret Salvage
 Secret of Bloodbending
 See Double
 Seeker's Folly
-Seismic Sense
 Seismic Strike
 Seize the Storm
 Sejiri Shelter // Sejiri Glacier
@@ -971,7 +968,6 @@ Self-Inflicted Wound
 Serene Remembrance
 Serpentine Ambush
 Setessan Tactics
-Shadow Prophecy
 Shadow of the Enemy
 Shadow of the Grave
 Shadows' Verdict
@@ -1160,7 +1156,6 @@ Tortoise Formation
 Tourach's Canticle
 Tower Above
 Tower Defense
-Tracker's Instincts
 Trade the Helm
 Tragic Arrogance
 Trait Doctoring
@@ -1281,7 +1276,6 @@ Witness the End
 Wojek Siren
 World at War
 Worldfire
-Worldly Counsel
 Worldpurge
 Worlds Within Worlds
 Worst Fears

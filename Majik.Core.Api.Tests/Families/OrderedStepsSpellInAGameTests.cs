@@ -422,6 +422,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                     await TopTakeGame.PlayJoined(row.Name, printed.Text, look, seats);
                     continue;
                 }
+                if (LookAssignmentsObserver.Reads(printed.Text))
+                {
+                    await LookAssignmentsSpellGame.PlayJoined(row.Name, printed.Text, seats);
+                    continue;
+                }
                 if (DungeonRulesInAGameTests.HasSpellRider(printed.Text))
                 {
                     await DungeonRulesInAGameTests.PlaySpellRider(row.Name, printed.Text, seats);

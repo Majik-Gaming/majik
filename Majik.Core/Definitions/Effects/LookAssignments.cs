@@ -17,6 +17,7 @@ public abstract partial record EffectDef
         Bare = 4,
         Inline = 8,
         Then = 16,
+        AnyNumber = 32,
     }
 
     /// <summary>Reserve cards for the hand, then move the printed complement in the same event
@@ -55,8 +56,9 @@ public abstract partial record EffectDef
         internal override async ValueTask Resolve(EffectContext context)
         {
             var count = Math.Max(0, Count.Evaluate(context));
-            var keep = Math.Max(0, Keep.Evaluate(context));
-            _ = await new LibrarySelection(count, Kind, Reveal, Remainder, UpTo ? 0 : keep, keep)
+            var any = Wording.HasFlag(AssignmentWording.AnyNumber);
+            var keep = any ? count : Math.Max(0, Keep.Evaluate(context));
+            _ = await new LibrarySelection(count, Kind, Reveal, Remainder, UpTo || any ? 0 : keep, keep)
                 .Resolve(context).ConfigureAwait(false);
         }
     }

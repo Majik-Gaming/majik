@@ -546,7 +546,7 @@ internal sealed partial class SimpleActivationGame
     }
 
     // CR 601.2h: each chosen object is where the cost puts it, and the one not chosen has not moved.
-    private void CheckChosen()
+    private void CheckChosen(bool redirected = false)
     {
         if (_printed.Chosen is not { } cost) return;
         var spare = _objects[cost.Count];
@@ -557,7 +557,7 @@ internal sealed partial class SimpleActivationGame
             return;
         }
 
-        var to = cost.Kind == "return" ? ZoneType.Hand : ZoneType.Graveyard;
+        var to = cost.Kind == "return" ? ZoneType.Hand : redirected ? ZoneType.Exile : ZoneType.Graveyard;
         Objects.Should().OnlyContain(c => c.Zone == to, _line);
         spare.Zone.Should().Be(cost.Kind == "discard" ? ZoneType.Hand : ZoneType.Battlefield, _line);
     }
@@ -956,7 +956,7 @@ internal sealed partial class SimpleActivationGame
         _usedUp.Should().Be(_printed.OnceEachTurn, "the turn's one use is spent only where the words limit it (CR 602.5b)");
         // The mana is in the pool already: only {T} and a tap cost tap anything.
         _tapped.Should().BeEquivalentTo(ExpectedTaps());
-        if (_printed.Chosen?.Kind != "tap") CheckChosen();
+        if (_printed.Chosen?.Kind != "tap") CheckChosen(redirected);
         CheckTaps();
         _you.ManaPool.Total.Should().Be(0);
         if (_printed.SacrificesSource)

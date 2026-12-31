@@ -50,7 +50,6 @@ public class CardDrawScanTests
         ["CardData/Factories/NarsetParterOfVeilsFactory.cs"] = 1,
         ["CardData/Factories/RuneScarredDemonFactory.cs"] = 1,
         ["CardData/Factories/ScryingSheetsFactory.cs"] = 1,
-        ["CardData/Factories/SeaGateOracleFactory.cs"] = 2,
         ["CardData/Factories/WaterloggedTeachingsFactory.cs"] = 1,
         ["CardData/Factories/WishclawTalismanFactory.cs"] = 1,
         ["CardData/OracleActivatedAbilityBinder.cs"] = 1,

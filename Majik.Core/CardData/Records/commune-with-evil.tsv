@@ -1,0 +1,4 @@
+card	line	proved by	text
+Commune with Evil	hash	dfe0627e782466f8	
+Commune with Evil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Commune with Evil	1	family:ordered-steps-spell(look at the top four cards of your library. Put one of them into your hand and the rest into your graveyard. You gain 3 life)	Look at the top four cards of your library. Put one of them into your hand and the rest into your graveyard. You gain 3 life.
