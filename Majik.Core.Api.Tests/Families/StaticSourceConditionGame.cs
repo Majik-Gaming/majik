@@ -14,6 +14,9 @@ internal static class StaticSourceConditionGame
         var controller = source.Controller!;
         switch (condition)
         {
+            case ObjectFilter.WithCounters { Kind: { } kind } counters:
+                source.Counters.Remove(kind, Math.Max(0, source.Counters.Count(kind) - counters.AtLeast + 1));
+                break;
             case ObjectFilter.InYourTurn:
                 game.SetTurn(Other(game, controller));
                 break;

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	unpreventable-hit	Baseline	passed	DamageHSpellRowProofTests.Baseline	-
+spell-instruction	unpreventable-hit	ControlChange	passed	DamageHSpellRowProofTests.OtherController	-
+spell-instruction	unpreventable-hit	LastKnownInformation	passed	DamageHSpellRowProofTests.CounteredAndRecast	-
+spell-instruction	unpreventable-hit	ThreeSeats	passed	DamageHSpellRowProofTests.FourSeats	-
+spell-instruction	unpreventable-hit	Replacement	passed	DamageHSpellRowProofTests.ExiledAfterResolution	-
+spell-instruction	unpreventable-hit	Copy	passed	DamageHSpellRowProofTests.Copied	-

@@ -23,7 +23,7 @@ internal static class StaticDamagePreventionDefCases
 
 internal sealed class CounterDamagePreventionDefCase : FrameCase<CounterDamagePreventionDef>
 {
-    protected override CounterDamagePreventionDef Make() => new(true, true, false, "this creature");
+    protected override CounterDamagePreventionDef Make() => new(true, true, false, false, false);
     protected override Shown<BuiltAbility> Built(CounterDamagePreventionDef frame) =>
         Shown<BuiltAbility>.Of(BuiltAbility.Of<FrameBuildContext.StaticAbility>());
     protected override Shown<CopySighting> OnACopy(CounterDamagePreventionDef frame) =>

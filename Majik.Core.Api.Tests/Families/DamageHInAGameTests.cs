@@ -6,6 +6,10 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Combat;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
+using Majik.Core.Primitives;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -263,6 +267,134 @@ public sealed class DamageHInAGameTests
         Assert.Equal(3, nextShield.RemainingPool);
     }
 
+    [Fact]
+    public async Task APhantomSpendsOneCounterInEachFightEvent()
+    {
+        using var game = WithDefinitions(4, "Phantom Wurm");
+        var phantom = (Permanent)await game.EnterAsync(game.Alice, "Phantom Wurm");
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var giant = (Permanent)game.Place(game.Players[^1], "Hill Giant");
+        var context = ResolutionContext.For(game.Alice, game.Script(game.Alice), game.Context(game.Alice), null);
+
+        // CR 701.14c: the two directions of a self-fight are one damage packet.
+        Fx.Fight(phantom, phantom);
+        Assert.Equal(3, phantom.Counters.Count(CounterType.PlusOnePlusOne));
+
+        // CR 120.4b: both incoming hits of these simultaneous fights use the same event.
+        await Fx.FightTogetherAsync([new(new(phantom), new(bears)), new(new(phantom), new(giant))], context);
+        Assert.Equal(2, phantom.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(0, phantom.MarkedDamage);
+        Assert.Equal(5, bears.MarkedDamage);
+        Assert.Equal(5, giant.MarkedDamage);
+    }
+
+    [Fact]
+    public async Task TwoBlockersSpendOnePhantomCounterInTheSameCombatStep()
+    {
+        using var game = WithDefinitions(4, "Phantom Wurm");
+        var attacker = (Permanent)await game.EnterAsync(game.Alice, "Phantom Wurm");
+        var first = (Permanent)game.Place(game.Bob, "Rumbling Baloth");
+        var second = (Permanent)game.Place(game.Bob, "Hill Giant");
+        attacker.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan(
+            [new BlockerDeclaration(first, attacker), new BlockerDeclaration(second, attacker)]));
+        var spent = game.Record<CountersRemovedEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.True(attacker.IsPresentOnBattlefield);
+        Assert.Equal(0, attacker.MarkedDamage);
+        Assert.Equal(3, attacker.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(1, Assert.Single(spent, entry => entry.Target == attacker).Amount);
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 0)]
+    public async Task EachCombatDamageStepConsumesADifferentShield(int shields, int incoming)
+    {
+        using var game = WithDefinitions(2);
+        var attacker = (Permanent)game.Place(game.Alice, "Fencing Ace");
+        var blocker = (Permanent)game.Place(game.Bob, "Rumbling Baloth");
+        CountersService.Add(blocker, CounterType.Shield, shields);
+        attacker.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new BlockerDeclaration(blocker, attacker)]));
+        var hits = game.Record<CombatDamageDealtEvent>();
+        var spent = game.Record<CountersRemovedEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(incoming, hits.Where(hit => hit.TargetCard == blocker).Sum(hit => hit.Amount));
+        Assert.Equal(shields, spent.Count(entry => entry.Target == blocker));
+        Assert.Equal(ZoneType.Graveyard, attacker.Zone);
+    }
+
+    [Theory]
+    [InlineData("Day of Judgment", 0)]
+    [InlineData("Day of Judgment", 1)]
+    [InlineData("Wrath of God", 0)]
+    public async Task AShieldCompetesWithRegenerationAndProtectsTheRestOfTheSweep(string sweeper, int order)
+    {
+        using var game = WithDefinitions(4);
+        var contestant = (Permanent)game.Place(game.Bob, "River Boa");
+        var another = (Permanent)game.Place(game.Players[^1], "Grizzly Bears");
+        var indestructible = (Permanent)game.Place(game.Alice, "Hazoret the Fervent");
+        foreach (var target in new[] { contestant, another, indestructible })
+            CountersService.Add(target, CounterType.Shield, 2);
+        contestant.AddRegenerationShield();
+        game.Script(game.Bob).QueueReplacementOrder(order);
+        await game.BeginStepAsync(StepStateType.PreCombatMain);
+        await Cast(game, game.Alice, sweeper, "2WW");
+        await game.ResolveAsync();
+
+        Assert.All(new[] { contestant, another, indestructible }, card => Assert.True(card.IsPresentOnBattlefield));
+        Assert.Equal(1, another.Counters.Count(CounterType.Shield));
+        Assert.Equal(2, indestructible.Counters.Count(CounterType.Shield));
+        var asked = game.Script(game.Bob).ReplacementOrdersAsked;
+        var regenerates = sweeper == "Day of Judgment"
+            && Assert.Single(asked)[order].Contains("regenerated", StringComparison.Ordinal);
+        if (sweeper == "Wrath of God") Assert.Empty(asked);
+        Assert.Equal(regenerates ? 2 : 1, contestant.Counters.Count(CounterType.Shield));
+        Assert.Equal(regenerates ? 0 : 1, contestant.RegenerationShieldCount);
+        Assert.Equal(regenerates, contestant.IsTapped);
+    }
+
+    [Theory]
+    [InlineData("lethal")]
+    [InlineData("deathtouch")]
+    [InlineData("zero toughness")]
+    public async Task AShieldDoesNotReplaceStateBasedDeath(string reason)
+    {
+        using var game = WithDefinitions(2);
+        var victim = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var foe = game.Bob;
+        var source = (Permanent)game.Place(foe, "Vampire Nighthawk");
+        var spent = game.Record<CountersRemovedEvent>();
+        CountersService.Add(victim, CounterType.Shield, 2);
+        if (reason == "zero toughness") game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(victim, 0, -2));
+        else if (reason == "lethal")
+        {
+            // A shield placed on an already marked creature cannot replace lethal damage.
+            CountersService.Remove(victim, CounterType.Shield, 2);
+            DamageFunnel.Deal(victim, 2, foe);
+            CountersService.Add(victim, CounterType.Shield, 2);
+            spent.Clear();
+        }
+        else
+        {
+            DamageFunnel.DamageCantBePreventedThisTurn(game.Services.Replacements);
+            Assert.Equal(1, DamageFunnel.Deal(victim, 1, source));
+        }
+
+        await game.BeginStepAsync(StepStateType.PreCombatMain);
+
+        Assert.Equal(ZoneType.Graveyard, victim.Zone);
+        if (reason == "deathtouch") Assert.Equal(1, Assert.Single(spent).Amount);
+        else Assert.Empty(spent);
+    }
+
     private static async Task<Card> Cast(TestGame game, Majik.Core.Players.Player player, string name, string mana,
         params object[] targets)
     {
@@ -283,6 +415,8 @@ public sealed class DamageHInAGameTests
             Assert.True(generated.Card is not null, string.Join("; ", generated.Refusals));
             definitions.Add(name, generated.Card!.Definition);
         }
+        seats = Math.Max(seats, Table.MinimumSeats);
+        Table.Count();
         var seat = new TestSeat(Deck: ScenarioKit.Library);
         var extra = seats == 4 ? seat : null;
         return new TestGame(seat, seat, extra, dave: extra, definitions: definitions);
@@ -291,15 +425,18 @@ public sealed class DamageHInAGameTests
 
 internal sealed class UnpreventableHitSpellGame : BoardSpellGame
 {
-    internal override string Row => "unpreventable-hit";
+    internal const string Partition = "unpreventable-hit";
+    internal override string Row => Partition;
+    internal override bool SharesItsBoardWithMutants => true;
     internal override string Words => "Fixture deals 4 damage to target creature. The damage can't be prevented";
     internal override IEnumerable<string> OtherWords => ["Fixture deals 4 damage to target creature. That creature can't block"];
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
-        var target = (Permanent)game.Place(foe, "Sun Titan");
+        var target = (Permanent)game.Place(foe, "Ghalta and Mavren");
         var shield = new FiniteDamageShield(target, 6);
         game.Services.Replacements.Register(shield);
-        return new(() => $"{target.MarkedDamage}/{shield.RemainingPool}", "4/6") { Chosen = [target] };
+        var damage = words.Contains("5 damage", StringComparison.Ordinal) ? 5 : 4;
+        return new(() => $"{target.MarkedDamage}/{shield.RemainingPool}", $"{damage * casters.Count}/6") { Chosen = [target] };
     }
 
     internal override Task PlayCard(string name, Variant variant, int seats = 2) =>
@@ -309,7 +446,9 @@ internal sealed class UnpreventableHitSpellGame : BoardSpellGame
 
 internal sealed class TurnDamageProhibitionSpellGame : BoardSpellGame
 {
-    internal override string Row => "turn-prohibition";
+    internal const string Partition = "turn-prohibition";
+    internal override string Row => Partition;
+    internal override bool SharesItsBoardWithMutants => true;
     internal override string Words => "damage can't be prevented this turn";
     internal override IEnumerable<string> OtherWords => ["combat damage can't be prevented this turn"];
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
@@ -327,4 +466,40 @@ internal sealed class TurnDamageProhibitionSpellGame : BoardSpellGame
 
     internal override Task PlayCard(string name, Variant variant, int seats = 2) =>
         new DamageHInAGameTests().FlaringPainStartsAtResolutionAndCanBeFlashedBack(name, seats);
+}
+
+[Trait("Category", "Guard")]
+public sealed class DamageHSpellRowProofTests
+{
+    private const string Family = "line." + InstructionSpellFamily.FamilyName;
+    private const string Hit = UnpreventableHitSpellGame.Partition;
+    private const string Turn = TurnDamageProhibitionSpellGame.Partition;
+
+    private static BoardSpellGame Game(string row) => (BoardSpellGame)SpellRowGame.For(row);
+    private static string Card(string row) => row == Hit ? "Pinpoint Avalanche" : "Flaring Pain";
+
+    [Theory, InlineData(Hit), InlineData(Turn)]
+    [ProvesFamily(Family, Scenario.Baseline, Partition = Hit), ProvesFamily(Family, Scenario.Baseline, Partition = Turn)]
+    public Task Baseline(string row) => ProofRunner.For(new InstructionSpellProof()).Baseline(
+        new LineReading(InstructionSpellFamily.FamilyName, $"{row};{Game(row).Words}", row == Hit ? "Fixture" : null));
+
+    [Theory, InlineData(Hit), InlineData(Turn)]
+    [ProvesFamily(Family, Scenario.ControlChange, Partition = Hit), ProvesFamily(Family, Scenario.ControlChange, Partition = Turn)]
+    public Task OtherController(string row) => Game(row).Play(Card(row), Variant.ControlChange, 2);
+
+    [Theory, InlineData(Hit), InlineData(Turn)]
+    [ProvesFamily(Family, Scenario.ThreeSeats, Partition = Hit), ProvesFamily(Family, Scenario.ThreeSeats, Partition = Turn)]
+    public Task FourSeats(string row) => Game(row).Play(Card(row), Variant.ThreeSeats, 4);
+
+    [Theory, InlineData(Hit), InlineData(Turn)]
+    [ProvesFamily(Family, Scenario.Copy, Partition = Hit), ProvesFamily(Family, Scenario.Copy, Partition = Turn)]
+    public Task Copied(string row) => Game(row).Play(Card(row), Variant.Copy, 2);
+
+    [Theory, InlineData(Hit), InlineData(Turn)]
+    [ProvesFamily(Family, Scenario.LastKnownInformation, Partition = Hit), ProvesFamily(Family, Scenario.LastKnownInformation, Partition = Turn)]
+    public Task CounteredAndRecast(string row) => Game(row).CounteredThenCastAgain(Card(row), Variant.Plain);
+
+    [Theory, InlineData(Hit), InlineData(Turn)]
+    [ProvesFamily(Family, Scenario.Replacement, Partition = Hit), ProvesFamily(Family, Scenario.Replacement, Partition = Turn)]
+    public Task ExiledAfterResolution(string row) => Game(row).Play(Card(row), Variant.Plain, 2, restInPeace: true);
 }

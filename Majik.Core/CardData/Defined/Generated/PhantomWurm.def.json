@@ -8,7 +8,7 @@
     "abilities": [
       {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": 4},
       {"$type": "CounterDamagePreventionDef", "requiresCounter": false, "perPoint": false,
-        "separateSentence": true, "recipient": "this creature"
+        "separateSentence": true, "creatureFirst": false, "usesPronoun": false
       }
     ]
   }]}

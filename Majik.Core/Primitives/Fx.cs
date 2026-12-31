@@ -195,8 +195,12 @@ public static class Fx
         var bPower = b.GetEffectivePower();
 
         using var change = (a.ActiveEffects ?? b.ActiveEffects)?.ChangeTogether();
-        DealFightDamage(a, b, aPower);
-        DealFightDamage(b, a, bPower);
+        if (ReferenceEquals(a, b)) DealFightDamage(a, b, aPower * 2); // CR 701.14c.
+        else
+        {
+            DealFightDamage(a, b, aPower);
+            DealFightDamage(b, a, bPower);
+        }
 
         PublishFight(a, b, a.Controller ?? a.Owner);
     }

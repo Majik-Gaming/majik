@@ -540,7 +540,8 @@ public static class DamageFunnel
         // CR 120.1 / 400.7 — damage is dealt to permanents. A reference to one
         // that has left (Walking Ballista pinging itself, dead from paying the
         // cost) is to an object that no longer exists.
-        && target is not Permanent { HasLeftTheBattlefield: true };
+        // CR 702.26b — a phased-out permanent is treated as though it does not exist.
+        && target is not Permanent { HasLeftTheBattlefield: true } and not Permanent { IsPhasedOut: true };
 
     /// <summary>Deals one damage the replacements left, records and announces it: the commit of the synchronous entry.</summary>
     private static (int Amount, object? Recipient) Commit(

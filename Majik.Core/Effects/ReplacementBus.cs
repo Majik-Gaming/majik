@@ -114,7 +114,7 @@ public sealed partial class ReplacementBus
         if (present)
         {
             if (_shieldCounters?.ContainsKey(target) != true)
-                Register(new CounterDamagePrevention(target, Counters.CounterType.Shield, requiresCounter: true));
+                RegisterForTheGame(new CounterDamagePrevention(target, Counters.CounterType.Shield, requiresCounter: true));
         }
         else if (_shieldCounters?.Remove(target, out var prevention) == true) Unregister(prevention);
     }

@@ -36,18 +36,17 @@ public sealed partial class CounterDamagePreventionFamily : WholeLineFamily, IAb
         if (!match.Success) return null;
         var groups = match.Groups;
         return new(groups["guard"].Success, groups["amount"].Value.StartsWith("that many", StringComparison.Ordinal),
-            groups["join"].Value[0] == '.', groups["recipient"].Value[0] == 't'
-                ? "this creature would be dealt damage/" + groups["subject"].Value : groups["subject"].Value);
+            groups["join"].Value[0] == '.', groups["recipient"].Value[0] == 't', groups["subject"].Value == "it");
     }
 
     private static string TextOf(CounterDamagePreventionDef frame)
     {
-        var reference = frame.Recipient.Split('/');
-        var recipient = reference.Length == 1 ? "damage would be dealt to this creature" : reference[0];
+        var recipient = frame.CreatureFirst ? "this creature would be dealt damage" : "damage would be dealt to this creature";
         var condition = frame.RequiresCounter ? " while it has a +1/+1 counter on it" : "";
         var join = frame.SeparateSentence ? ". Remove " : " and remove ";
         var amount = frame.PerPoint ? "that many +1/+1 counters" : "a +1/+1 counter";
-        return $"If {recipient}{condition}, prevent that damage{join}{amount} from {reference[^1]}.";
+        var subject = frame.UsesPronoun ? "it" : "this creature";
+        return $"If {recipient}{condition}, prevent that damage{join}{amount} from {subject}.";
     }
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>

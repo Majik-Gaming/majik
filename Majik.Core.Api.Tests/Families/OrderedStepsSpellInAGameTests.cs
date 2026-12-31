@@ -349,6 +349,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
         if (Family.LinesOf(name)[0].Reading.Rest is { } half)
         {
             var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+            if (row.Layout == "adventure" && half == "Stomp")
+            {
+                foreach (var seats in new[] { 2, 4 })
+                    await new CantBePreventedInAGameTests().Stomp_ThroughAShield_DealsTwoDamage(seats);
+                return;
+            }
             var line = PrintedLines.Of(row).FirstOrDefault(line =>
                 line.Face == half && (DestroysNonbasicThenDealsDamage(line.Text) || UntapsAfterGranting(line.Text)));
             foreach (var seats in new[] { 2, 4 })
