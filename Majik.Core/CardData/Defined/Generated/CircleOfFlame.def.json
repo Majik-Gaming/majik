@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CircleOfFlame", "name": "Circle of Flame",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+        ]},
+        "whose": "APlayer", "against": "YouOrYourPlaneswalker"
+      },
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+        "printedSource": "this enchantment"
+      }
+    }]
+  }]}
+}

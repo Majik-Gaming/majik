@@ -624,7 +624,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         SetTriggeringObject(new TriggeringObject(card, named));
 
     internal void SetWatchedEvent(WatchedEventSnapshot watched, bool namesOtherSide) =>
-        Firing = Firing with { Object = watched.Subject, WatchedEvent = watched, Player = namesOtherSide ? watched.OtherSide : null };
+        Firing = Firing with
+        {
+            Object = watched.Subject, WatchedEvent = watched, Amount = watched.Amount,
+            Player = namesOtherSide ? watched.OtherSide : null,
+        };
 
     internal void SetTriggeringObject(TriggeringObject named) => Firing = Firing with { Object = named };
 
@@ -676,7 +680,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <see cref="ResolutionContext.DefendingPlayer"/> as it resolves) and keeps
     /// no defending player of its own: there is none for a whole combat.
     /// </summary>
-    public Player? DefendingPlayer => TriggeringAttack?.DefendingPlayer
+    public Player? DefendingPlayer => Firing.WatchedEvent?.DeclaredAttack?.DefendingPlayer ?? TriggeringAttack?.DefendingPlayer
         ?? (SourceObject is { } self ? Combat.CombatStatus.Of(Controller)?.DefendingPlayerOf(self) : null);
 
     internal TriggerFiring FiringOfEntry(Guid? entryId)

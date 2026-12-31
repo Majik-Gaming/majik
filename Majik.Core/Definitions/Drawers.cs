@@ -7,7 +7,7 @@ namespace Majik.Core.Definitions;
 
 /// <summary>The recipients of a draw: a target, an event's player, or a group (CR 115.1, 121.2c, 603.2).
 /// Resolution reads the named players in turn order and skips players who have left the game (CR 800.4a).</summary>
-public abstract record Drawers : IDefinitionData
+public abstract partial record Drawers : IDefinitionData
 {
     private protected Drawers() { }
 
@@ -38,16 +38,6 @@ public abstract record Drawers : IDefinitionData
             context.Resolution.TriggeringPlayer is { } player ? [player] : [];
 
         internal override string SourceIn(DefinitionSourceWriter writer) => "new Drawers.TriggeringPlayer()";
-    }
-
-    /// <summary>The current or last known controller of the object named by the event (CR 608.2h).</summary>
-    internal sealed record ObjectController(bool SaysThatCreature = false) : Drawers
-    {
-        private protected override IEnumerable<Player> Named(EffectContext context, IReadOnlyList<Player> seats) =>
-            context.Resolution.TriggeringObjectController is { } player ? [player] : [];
-
-        internal override string SourceIn(DefinitionSourceWriter writer) => SaysThatCreature
-            ? "new Drawers.ObjectController(SaysThatCreature: true)" : "new Drawers.ObjectController()";
     }
 
     /// <summary>The defender identified by the attack that fired the ability (CR 508.5, 113.7a).</summary>

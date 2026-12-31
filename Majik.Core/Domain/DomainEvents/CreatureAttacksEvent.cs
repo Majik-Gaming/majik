@@ -1,8 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
-using Majik.Core.Effects;
-using Majik.Core.Targeting;
 using Majik.Core.Events;
 using Majik.Core.Players;
 
@@ -28,23 +26,13 @@ public class CreatureAttacksEvent : GameEvent, IAttackOrBlockDeclaration
     public Permanent Attacker { get; }
     public object DefendingPlayerOrPlaneswalker { get; }
     private DeclaredAttackSnapshot? _snapshot;
-    private ((ObjectFilter Filter, Player You, Permanent? Source) Key, bool Value)? _firstMatch;
-    private Dictionary<(ObjectFilter Filter, Player You, Permanent? Source), bool>? _moreMatches;
+    private WatchedSubjectMatches _matches;
 
     internal DeclaredAttackSnapshot Snapshot => _snapshot ??=
         new(new TriggeringObject(Attacker, Attacker.Ref), Attacker.Controller, TriggeringAttack.Of(this));
 
-    // Identical subject filters share event-time characteristic reads (CR 603.2).
-    internal bool MatchesSubject(WatchedSubject subject, Permanent? source, Player you)
-    {
-        var key = (subject.What, you, LiveDefinition.ReadsTheSource(subject.What) ? source : null);
-        if (_firstMatch is { } first && first.Key == key) return first.Value;
-        if (_moreMatches?.TryGetValue(key, out var hit) == true) return hit;
-        var matches = subject.MatchesFilter(Attacker, source, you, atDeclaration: true);
-        if (_firstMatch is null) _firstMatch = (key, matches);
-        else (_moreMatches ??= []).Add(key, matches);
-        return matches;
-    }
+    internal bool MatchesSubject(WatchedSubject subject, Permanent? source, Player you) =>
+        _matches.For(subject, Attacker, source, you, atDeclaration: true);
 
     internal bool FirstDeclarationOfTurn { get; init; }
 

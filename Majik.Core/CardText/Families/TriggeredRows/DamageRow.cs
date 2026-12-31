@@ -111,7 +111,6 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         (effect.CountedDamage() ?? (EffectDef.DealDamage)effect).Recipient is Affected.Target
             ? targets is [var target] && (SourceDamagePhrase.IsDamageable(target, upToOne: true)
-                    || target.Filter is DefendingPlayerPermanentSelector { Type: Cards.Types.CardType.Creature }
                     || effect is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCombatDamage }
                         && target.Filter is TriggeringPlayerPermanentSelector)
                 && (effect is not EffectDef.WhereX || target is { CountIsX: false, MaximumQuantity: null, Filter.ReadsAnnouncedX: false })
@@ -123,8 +122,12 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true } }
             || trigger is TriggerDef.EachUpkeep { NamesEachPlayer: true })
+        && (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPermanent }
+            || trigger is TriggerDef.ObjectAttacks { Host: null })
         && (effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent } damage
             || (trigger is TriggerDef.AttachedCreatureHitsAPlayer) == (damage.Amount is QuantityDef.TriggeringCombatDamage))
+        && (effect is not EffectDef.DealDamage { Recipient: Affected.AttackedByIt { SaysThatCreature: false } }
+            || trigger is TriggerDef.AttacksSelf or TriggerDef.ObjectAttacks { Whose: TriggerPlayer.You })
         && (effect is not EffectDef.DealDamage { Amount: QuantityDef.SourcePower or QuantityDef.SourceToughness }
             || trigger is not (TriggerDef.SelfCast or TriggerDef.SelfCycles));
 
@@ -219,8 +222,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
                 : null;
         if (recipient is ThatPlayer or "them")
             return new EffectDef.DealDamage(new Affected.TriggeringPlayer(SaysThem: recipient == "them"), amount) { PrintedSource = source };
-        var defendingCreature = recipient == "target creature defending player controls" ? TargetSpec.CreatureDefendingPlayerControls : null;
-        return (defendingCreature ?? SourceDamagePhrase.TargetOf(recipient, phrase.Card, session, upToOne: true)) is { } target
+        return SourceDamagePhrase.TargetOf(recipient, phrase.Card, session, upToOne: true) is { } target
             ? new EffectDef.DealDamage(new Affected.Target(session.DeclareTarget(target)), amount) { PrintedSource = source }
             : null;
     }

@@ -1,0 +1,12 @@
+# Permanents that watch individual creatures attack now act on each declared attacker.
+Blood Reckoning
+Caltrops
+Campaign of Vengeance
+Cavalcade of Calamity
+Circle of Flame
+Gleam of Battle
+Hissing Miasma
+Raking Canopy
+Revenge of Ravens
+Riddlekeeper
+Righteous Cause

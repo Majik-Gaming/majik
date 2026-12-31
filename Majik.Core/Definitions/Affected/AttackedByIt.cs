@@ -14,6 +14,9 @@ public abstract partial record Affected
     {
         internal override bool OnlyWhileACreature => false;
 
+        internal override object? CombatForecastObject(Permanent subject, object side, Player? namedPlayer) =>
+            side is Player || side is Permanent walker && CurrentCharacteristics.HasType(walker, CardType.Planeswalker) ? side : null;
+
         public bool SaysThatCreature { get; init; }
 
         internal override string SourceIn(DefinitionSourceWriter writer) => SaysThatCreature

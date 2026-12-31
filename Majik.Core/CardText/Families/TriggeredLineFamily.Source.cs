@@ -155,21 +155,6 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         return $"new TriggerDef.ObjectLeaves(TriggerPlayer.{t.Whose}, {what}, DepartureEvent.{t.To}{string.Concat(flags.Select(flag => ", " + flag))}){wording}";
     }
 
-    private static string? ObjectAttacks(TriggerDef.ObjectAttacks attack, DefinitionSourceWriter writer)
-    {
-        if (writer.Filter(attack.What) is not { } what) return null;
-        var flags = new List<string>();
-        if (attack.Host is { } host) flags.Add($"Host = {host.SourceIn(writer)}");
-        if (attack.Another) flags.Add("Another = true");
-        if (attack.SaysWhen) flags.Add("SaysWhen = true");
-        if (attack.Against != TriggerDef.AttackedSide.Any) flags.Add($"Against = TriggerDef.AttackedSide.{attack.Against}");
-        var args = attack is { Whose: TriggerPlayer.You, Goaded: false } ? what
-            : attack.Host is not null && !attack.Goaded ? $"{what}, TriggerPlayer.{attack.Whose}"
-            : $"{what}, TriggerPlayer.{attack.Whose}, Goaded: {(attack.Goaded ? "true" : "false")}";
-        return $"new TriggerDef.ObjectAttacks({args})"
-            + (flags.Count == 0 ? "" : $" {{ {string.Join(", ", flags)} }}");
-    }
-
     private static string LongForm(bool said) => said ? " { SaysPutIntoAGraveyard = true }" : "";
 
     private static string? Trigger(TriggerDef when, DefinitionSourceWriter writer) =>
@@ -189,7 +174,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             + (t.SaysWhen ? " { SaysWhen = true }" : ""),
         TriggerDef.AttacksSelf t => writer.Condition(t.While!) is { } qualification
             ? $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)}) {{ While = {qualification} }}" : null,
-        TriggerDef.ObjectAttacks t => ObjectAttacks(t, writer),
+        TriggerDef.ObjectAttacks t => ObjectAttackRow.Write(t, writer),
         TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true } => "new TriggerDef.PlayerAttacks { AgainstEnchantedPlayer = true }",
         TriggerDef.PlayerAttacks { ByOpponent: true } => "new TriggerDef.PlayerAttacks { ByOpponent = true }",
         TriggerDef.PlayerAttacks t when t == PlayerAttacksTriggerFamily.GoadedDeclaration =>

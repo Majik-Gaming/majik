@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cavalcade of Calamity	hash	ddcc03c5ae6cfee3	
+Cavalcade of Calamity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Cavalcade of Calamity	1	ObjectAttackInAGameTests.SmallAttackerDealsDamageThroughItsWatcherToTheAttackedPlaneswalker, family:triggered(watched-event;Whenever a creature you control with power 1 or less attacks^ ~ deals 1 damage to the player or planeswalker that creature is attacking.)	Whenever a creature you control with power 1 or less attacks, this enchantment deals 1 damage to the player or planeswalker that creature is attacking.

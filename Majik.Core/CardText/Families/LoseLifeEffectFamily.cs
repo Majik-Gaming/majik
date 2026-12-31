@@ -60,7 +60,8 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
         return new(LifeLosers.Target, lost, grammar.DeclareTarget(target));
 
         EffectDef.LoseLife? EventRole(LifeLosers who, string words) =>
-            grammar.Targets.Count == 0 && Amount(phrase, grammar, words) is QuantityDef.Fixed fixedLoss
+            phrase.Referent == Referent.TriggeringPermanent && grammar.Targets.Count == 0
+                && Amount(phrase, grammar, words) is QuantityDef.Fixed fixedLoss
                 ? new(who, fixedLoss) : null;
     }
 

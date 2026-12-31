@@ -57,10 +57,9 @@ public abstract partial record EffectDef
 
         public LoseLife(LifeLosers Who, QuantityDef Amount, int Slot = 0, bool They = false)
         {
-            this.Who = Who is LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.Target or LifeLosers.ThatPlayer or LifeLosers.EachPlayer
-                or LifeLosers.DefendingPlayer or LifeLosers.ItsController or LifeLosers.ThatCreaturesController
-                ? Who
-                : throw new ArgumentOutOfRangeException(nameof(Who), Who, "Who loses life.");
+            if (!Enum.IsDefined(Who))
+                throw new ArgumentOutOfRangeException(nameof(Who), Who, "Who loses life.");
+            this.Who = Who;
             this.Amount = Amount ?? throw new ArgumentNullException(nameof(Amount));
             this.Slot = Slot == 0 || Slot > 0 && Who == LifeLosers.Target
                 ? Slot

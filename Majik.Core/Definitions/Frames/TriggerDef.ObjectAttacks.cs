@@ -11,16 +11,6 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record TriggerDef
 {
-    public enum AttackedSide
-    {
-        Any,
-        You,
-        YouOrYourPlaneswalker,
-        Opponent,
-        OpponentOrTheirPlaneswalker,
-        EnchantedPlayer,
-    }
-
     /// <summary>One firing per matching creature declared as an attacker (CR 508.3a, 603.2).</summary>
     public sealed record ObjectAttacks(ObjectFilter What, TriggerPlayer Whose = TriggerPlayer.You, bool Goaded = false) : TriggerDef
     {
@@ -30,12 +20,22 @@ public abstract partial record TriggerDef
         public AttackedSide Against { get; init; }
 
         internal override string Words => ObjectAttacksTriggerFamily.Body(this);
-        internal override Referent Referent => Referent.TriggeringPermanent;
+        internal override Referent Referent => Host is null ? Referent.TriggeringPermanent : Referent.None;
+
+        internal override Players.Agents.CombatForecastRule CombatForecast => Players.Agents.WatchedAttackValue.Instance;
+
+        internal bool IsSimpleControlled => Whose == TriggerPlayer.You && !Goaded && Host is null
+            && !Another && !SaysWhen && Against == AttackedSide.Any;
 
         internal WatchedSubject Subject => new(What, Whose, Another, Host);
 
-        internal bool Matches(Permanent attacker, object attacked, Permanent? source, Player you) =>
-            Includes(attacker, attacked, source, you) && Subject.MatchesFilter(attacker, source, you, atDeclaration: true);
+        internal bool Matches(Permanent attacker, object attacked, Permanent? source, Player you,
+            ref WatchedSubjectMatches matches) =>
+            Includes(attacker, attacked, source, you) && matches.For(Subject, attacker, source, you, atDeclaration: true);
+
+        internal bool Matches(CreatureAttacksEvent attack, Permanent? source, Player you) =>
+            Includes(attack.Attacker, attack.DefendingPlayerOrPlaneswalker, source, you)
+            && attack.MatchesSubject(Subject, source, you);
 
         private bool Includes(Permanent attacker, object attacked, Permanent? source, Player you) =>
             Subject.Includes(attacker, source, you) && AttacksSide(attacked, source, you)
@@ -59,12 +59,10 @@ public abstract partial record TriggerDef
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
             new EventTriggerCondition<CreatureAttacksEvent>((attack, ability) =>
             {
-                var attacker = attack.Attacker;
                 var bearer = ability.Source as Permanent;
                 var you = Triggers.You(ability, builtFor);
-                if (!Includes(attacker, attack.DefendingPlayerOrPlaneswalker, bearer, you)
-                    || !attack.MatchesSubject(Subject, bearer, you)) return false;
-                if (ability is TriggeredAbility firing)
+                if (!Matches(attack, bearer, you)) return false;
+                if (Host is null && ability is TriggeredAbility firing)
                     firing.SetWatchedEvent(attack.Snapshot, Against == AttackedSide.Opponent);
                 return true;
             });

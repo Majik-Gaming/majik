@@ -307,10 +307,25 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
     // The source is on the battlefield first. It enters as the first of the entries when the words count its own entry, and
     // when they say "another", so that a source the noun names is seen to be left out (CR 603.6a).
+    private static bool WantedWatchedAttack(LineReading reading, string line) =>
+        WatchedAttackPrintedGame.Knows(line) &&
+        TriggeredLineFamily.Frame(reading)?.When is TriggerDef.ObjectAttacks { Host: null, Goaded: false };
+
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
-        if (DungeonRulesInAGameTests.IsGraveyardCompletion(TriggeredLineProof.Line(printed)))
+        var watchedLine = TriggeredLineProof.Line(printed);
+        if (WantedWatchedAttack(printed, watchedLine))
+        {
+            var fixture = watchedLine.Contains("attacks enchanted player", StringComparison.Ordinal)
+                ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
+                    .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(EnchantCreatureFamily.Host.Player))
+                : CardDefinition.Creature("Fixture Source", "", 2, 8);
+            if (frame is not null) fixture.WithAbility(frame);
+            var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
+            return WatchedAttackPrintedGame.Play(game, source, watchedLine, sourceLeaves, doubled);
+        }
+        if (DungeonRulesInAGameTests.IsGraveyardCompletion(watchedLine))
             return DungeonRulesInAGameTests.PlayGraveyardReading(game, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { } attachment && AttachSourceInstructionGame.MoveOf(attachment) is not null)
             return AttachSourceInstructionGame.PlayReading(game, printed, attachment, frame, sourceLeaves);
@@ -745,6 +760,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
                     await joined.Play(game, at.You, () => at.Put(card), () => TriggeredLineProofTests.Entry(game, at, card));
+                    continue;
+                }
+                if (WantedWatchedAttack(lines[i].Reading, TriggeredLineProof.Line(lines[i].Reading)))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await WatchedAttackPrintedGame.Play(game, at.Put(card), TriggeredLineProof.Line(lines[i].Reading));
                     continue;
                 }
                 if (ProductLine(lines[i].Reading) is { } product)

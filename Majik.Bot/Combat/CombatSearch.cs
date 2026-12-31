@@ -59,12 +59,14 @@ internal static class CombatSearch
         Player self, Player opp, IReadOnlyList<Permanent> eligible,
         ArchetypeWeights weights, int workBudget,
         IBotDecisionSink? sink = null, bool accompanied = false) =>
-        FindBestAttackPlan(self, opp, eligible, weights, workBudget, out _, sink, accompanied);
+        FindBestAttackPlan(self, opp, eligible, weights, workBudget, out _, sink, accompanied,
+            watched: AttackRewardPolicy.WatchDeclaration(self));
 
     internal static (CombatPlan plan, double score) FindBestAttackPlan(
         Player self, Player opp, IReadOnlyList<Permanent> eligible,
         ArchetypeWeights weights, int workBudget, out int damageWorth,
-        IBotDecisionSink? sink = null, bool accompanied = false, IReadOnlySet<ICard>? committedReturns = null)
+        IBotDecisionSink? sink = null, bool accompanied = false, IReadOnlySet<ICard>? committedReturns = null,
+        WatchedCombatForecast? watched = null, int? lifeRemaining = null)
     {
         sink ??= NullBotDecisionSink.Instance;
         var pump = AttackerPumpForecast.For(self);
@@ -76,10 +78,14 @@ internal static class CombatSearch
             if (offers.Count > 0 && (committedReturns is null || offers.Any(offer => !committedReturns.Contains(offer.Card))))
                 (returns ??= []).Add(attacker, offers);
         }
-        var usable = pump is null ? eligible.Where(c => c.CombatDamagePower() > 0).ToList() : eligible.ToList();
+        var usable = pump is null ? eligible.Where(c => c.CombatDamagePower() > 0
+            || watched?.ForAttack(c, opp).DefenderPressure > 0).ToList() : eligible.ToList();
         if (returns is not null && pump is null)
             foreach (var creature in returns.Keys)
-                if (creature.CombatDamagePower() <= 0) usable.Add(creature);
+                if (creature.CombatDamagePower() <= 0 && !(watched?.ForAttack(creature, opp).DefenderPressure > 0))
+                    usable.Add(creature);
+        if (watched is not null)
+            usable.RemoveAll(attacker => watched.ForAttack(attacker, opp).Removes(attacker));
         if (usable.Count > TopKAttackers)
             usable = returns is null ? usable.OrderByDescending(c => c.CombatDamagePower()).Take(TopKAttackers).ToList()
                 : TopRewardingAttackers(usable, returns, committedReturns, weights.BoardPower / 2d);
@@ -122,7 +128,8 @@ internal static class CombatSearch
                     ? ScoreSharedBlockForecast(opp, subset, blockers, weights, forecastLimit, stats, combat)
                     : ScoreSubsetGreedy(subset, blockers, weights, opp, memo, stats);
             },
-                openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d, speedHits),
+                openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d, speedHits,
+                watched, opp, lifeRemaining ?? self.LifeTotal),
             scored, deep: false, accompanied);
 
         bool usedDeep = false;
@@ -144,7 +151,8 @@ internal static class CombatSearch
                     memo.Project(combat);
                     return ScoreSubsetMinimax(subset, blockers, weights, opp, memo, stats);
                 },
-                    openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d, speedHits),
+                    openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d, speedHits,
+                    watched, opp, lifeRemaining ?? self.LifeTotal),
                 deepScored, deep: true, accompanied);
             scored.Clear();
             scored.AddRange(deepScored);
@@ -155,6 +163,9 @@ internal static class CombatSearch
         if (damageRewards is not null)
             foreach (var declaration in best.Attackers)
                 damageWorth += damageRewards.GetValueOrDefault(declaration.Attacker);
+        if (watched is not null)
+            foreach (var attack in best.Attackers)
+                damageWorth += watched.ForAttack(attack.Attacker, opp).DefenderPressure;
         EmitDecision(self, opp, best, bestScore, scored, oppBlockers, usedDeep, sink);
         return (best, bestScore);
     }
@@ -169,20 +180,33 @@ internal static class CombatSearch
     private static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> WithAttackRewards(
         Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? openHits,
         GroupedHitAttackValue.Forecast? grouped, Dictionary<Permanent, IReadOnlyList<(ICard Card, int Value)>>? returns,
-        IReadOnlySet<ICard>? committed, double returnWeight, IReadOnlySet<Permanent>? speedHits)
+        IReadOnlySet<ICard>? committed, double returnWeight, IReadOnlySet<Permanent>? speedHits,
+        WatchedCombatForecast? watched, Player defender, int life)
     {
-        return openHits is null && grouped is null && returns is null && speedHits is not { Count: > 0 } ? score
-            : AddRewards(score, openHits, grouped, returns, committed, returnWeight, speedHits);
+        return openHits is null && grouped is null && returns is null && speedHits is not { Count: > 0 } && watched is null ? score
+            : AddRewards(score, openHits, grouped, returns, committed, returnWeight, speedHits, watched, defender, life);
 
         static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> AddRewards(
             Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? openHits,
             GroupedHitAttackValue.Forecast? grouped, Dictionary<Permanent, IReadOnlyList<(ICard Card, int Value)>>? returns,
-            IReadOnlySet<ICard>? committed, double returnWeight, IReadOnlySet<Permanent>? speedHits)
+            IReadOnlySet<ICard>? committed, double returnWeight, IReadOnlySet<Permanent>? speedHits,
+            WatchedCombatForecast? watched, Player defender, int life)
         {
             HashSet<ICard>? reserved = null;
             return (attackers, blockers) =>
             {
-                var worth = score(attackers, blockers) + (grouped?.Score(attackers) ?? 0);
+                var loss = 0;
+                var pressure = 0;
+                if (watched is not null)
+                    foreach (var attacker in attackers)
+                    {
+                        var value = watched.ForAttack(attacker, defender);
+                        loss += value.LifeCost;
+                        pressure += value.DefenderPressure;
+                    }
+                if (loss > 0 && loss >= life) return double.MinValue;
+                var worth = score(attackers, blockers) + (grouped?.Score(attackers) ?? 0) + pressure - loss;
+                if (pressure > 0 && pressure >= defender.LifeTotal) worth += 100;
                 var canAdvanceSpeed = speedHits is { Count: > 0 };
                 reserved?.Clear();
                 if (returns is not null && committed is not null)

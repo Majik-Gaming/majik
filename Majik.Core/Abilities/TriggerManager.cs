@@ -39,6 +39,9 @@ public class TriggerManager
 {
     private readonly HashSet<ITriggeredAbility> _abilities = new();
     private List<TriggeredAbility>? _combatForecastTriggers;
+    private int _watchedCombatCount;
+
+    internal bool HasWatchedCombatForecast => _watchedCombatCount != 0;
 
     // The bot reads only battlefield registrations. Copies, grants, and zone changes use
     // the normal registration lifecycle (CR 603.2, 603.6, 707.2).
@@ -49,7 +52,7 @@ public class TriggerManager
         ability.Definition is { Optional: false, FunctionsIn: ZoneType.Battlefield } frame
         && (frame.Targets.Count == 0 || frame.HasLiveAttackReturn)
         && ability.OptionalPrompt is null
-        && WatchesCombat(ability.Condition.EventType);
+        && (frame.When.CombatForecast is not null || WatchesCombat(ability.Condition.EventType));
 
     // As every published event is matched: "enters or attacks" and "attacks or blocks" watch a base type (CR 603.2).
     private static bool WatchesCombat(Type watched) =>
@@ -442,7 +445,10 @@ public class TriggerManager
         var timing = ability.Condition.ZoneTiming;
         if (!_abilities.Add(ability)) return;
         if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
+        {
             (_combatForecastTriggers ??= []).Add(trigger);
+            if (trigger.Definition?.When.CombatForecast is not null) _watchedCombatCount++;
+        }
         if (ability is TriggeredAbility state && state.Condition is StateChangeTriggerCondition)
         {
             (_stateTriggers ??= []).Add(state);
@@ -468,7 +474,8 @@ public class TriggerManager
         if (_abilities.Remove(ability))
         {
             _abilitiesDirty = true;
-            if (ability is TriggeredAbility trigger && ForCombatForecast(trigger)) _combatForecastTriggers?.Remove(trigger);
+            if (ability is TriggeredAbility trigger && _combatForecastTriggers?.Remove(trigger) == true
+                && trigger.Definition?.When.CombatForecast is not null) _watchedCombatCount--;
             if (ability is TriggeredAbility state && _stateTriggers?.Remove(state) == true)
                 _stateTriggerSnapshot = null;
             if (_lookBack.Remove(ability)) _lookBackSnapshot = null;
@@ -1784,6 +1791,7 @@ public class TriggerManager
         _stateTriggers?.Clear();
         _stateTriggerSnapshot = null;
         _combatForecastTriggers?.Clear();
+        _watchedCombatCount = 0;
         _lookBack.Clear();
         _lookBackSnapshot = null;
         _onAnotherTriggering = 0;

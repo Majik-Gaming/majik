@@ -73,6 +73,8 @@ public abstract partial record TriggerDef : IDefinitionData
     /// <summary>What "it" in the effect of an ability that triggers on this event is.</summary>
     internal virtual Referent Referent => Referent.None;
 
+    internal virtual Players.Agents.CombatForecastRule? CombatForecast => null;
+
     internal virtual Referent ReferentInInstruction(string words) => Referent;
 
     /// <summary>The words used for the source of this event when writing its definition (CR 201.5).</summary>
