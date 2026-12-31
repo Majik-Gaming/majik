@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "CryptSliver", "name": "Crypt Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Sliver"}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+        "$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "Regenerate", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target Sliver",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Sliver"}}
+        }]
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "PresenceOfGond", "name": "Presence of Gond",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+            "colors": ["Green"], "subtypes": ["Elf", "Warrior"], "keywords": []
+          }
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

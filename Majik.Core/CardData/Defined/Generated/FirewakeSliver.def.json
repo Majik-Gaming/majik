@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "FirewakeSliver", "name": "Firewake Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSubtype", "subtype": "Sliver"}
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Haste"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Sliver"}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef",
+          "costs": [
+            {"$type": "Mana", "cost": "{1}"},
+            {"$type": "SacrificeSelf", "printedReference": "this permanent"}
+          ],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          },
+          "targets": [{
+            "description": "target Sliver creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Sliver"},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]}}
+          }]
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

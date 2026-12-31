@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vayne's Treachery	hash	261ff10fde4cf0a7	
+Vayne's Treachery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Vayne's Treachery	1	family:kicker-keyword(Kicker—Sacrifice an artifact or creature.)	Kicker—Sacrifice an artifact or creature.
+Vayne's Treachery	2	family:spell-instruction(kicked;target creature gets -2/-2 until end of turn. If this spell was kicked%2C that creature gets -6/-6 until end of turn instead)	Target creature gets -2/-2 until end of turn. If this spell was kicked, that creature gets -6/-6 until end of turn instead.

@@ -13,6 +13,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
@@ -203,6 +204,7 @@ internal sealed partial record PrintedActivation(
     internal InteractionInstructionGame? Interaction { get; init; }
 
     internal ExileGraveyardActivation? Exiling { get; init; }
+    internal bool Detains { get; init; }
 
     internal static PrintedActivation Of(string line)
     {
@@ -236,6 +238,7 @@ internal sealed partial record PrintedActivation(
             ?? (DiscardInstructionGame.Read(instruction) is not null
                 || !graveyard.Success && LibraryMoveObserver.Read(instruction) is not null ? new InstructionGame(instruction) : null);
         var interaction = InteractionInstructionGame.Read(instruction);
+        var detains = instruction == "Detain target nonland permanent an opponent controls";
         var taps = instruction.StartsWith("Tap ", StringComparison.Ordinal)
             || instruction.StartsWith("Untap ", StringComparison.Ordinal) && shared?.UntapsSource != true
             ? TapWordsRead.Of(instruction) : null;
@@ -265,7 +268,7 @@ internal sealed partial record PrintedActivation(
         if (draws + life + scry + surveil + mill == 0 && shared is null && exiling is null && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
             && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut
-            && interaction is null && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
+            && interaction is null && !detains && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -332,6 +335,7 @@ internal sealed partial record PrintedActivation(
             SharedInstruction = shared,
             Interaction = interaction,
             Exiling = exiling,
+            Detains = detains,
         };
     }
 }
@@ -553,6 +557,12 @@ internal sealed partial class SimpleActivationGame
         }
         ArrangeSearchOrPlay();
         if (_printed.Exiling is { } exiling) _instructionTarget = exiling.Arrange(_game, _you);
+        if (_printed.Detains)
+        {
+            var opponent = _game.Players.Last(seat => seat != _you);
+            _game.Place(opponent, "Grizzly Bears");
+            _instructionTarget = _game.Place(opponent, "Manalith");
+        }
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
@@ -691,6 +701,9 @@ internal sealed partial class SimpleActivationGame
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.ExileTopForPlay });
         if (_printed.Interaction is not null)
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame && Render(frame) == _line);
+        if (_printed.Detains)
+            return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef
+                { Effect: EffectDef.KeywordAction { Action: KeywordActionKind.Detain } });
         if (_printed.SharedInstruction is { AddsABlock: false })
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame
                 && InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation,
@@ -771,6 +784,12 @@ internal sealed partial class SimpleActivationGame
         else if (_printed.SharedInstruction is { AttachmentTarget: not null } attach)
             attach.QueueAttachmentTarget(_game, _you, _source, _instructionTarget!);
         else if (_instructionTarget is ICard[] graveyardCards) _game.Script(_you).QueueTargets(graveyardCards);
+        else if (_printed.Detains && _instructionTarget is { } detained)
+            _game.Script(_you).OtherTargets = request =>
+            {
+                request.LegalCandidates.Should().Contain(detained, "detain may target a noncreature nonland permanent");
+                return [detained];
+            };
         else if (_instructionTarget is not null) _game.Script(_you).QueueTargets([_instructionTarget]);
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);
@@ -876,6 +895,14 @@ internal sealed partial class SimpleActivationGame
         if (_instructionTarget is not ActivationTurnChangeBoard)
             _observeInstruction = _topOrder?.Watch() ?? _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
                 ?? _printed.Exiling?.Watch(_game, _you, _source);
+        if (_printed.Detains && _instructionTarget is Permanent detained)
+            _observeInstruction = _ =>
+            {
+                _game.Services.Effects.HasRestriction(detained, CombatRestriction.CannotAttack).Should().BeTrue();
+                _game.Services.Effects.HasRestriction(detained, CombatRestriction.CannotBlock).Should().BeTrue();
+                detained.Abilities.OfType<IManaAbility>().Should().NotBeEmpty()
+                    .And.OnlyContain(mana => ActivatedAbilityRestrictions.IsManaAbilityRestricted(mana));
+            };
         if (_printed.Interaction is not null)
             _observeInstruction = times =>
             {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Claim of Erebos	hash	8bfd70255eae8817	
+Claim of Erebos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Claim of Erebos	1	family:enchant-creature(creature)	Enchant creature
+Claim of Erebos	2	family:static-grant(Enchanted creature;;;{1}{B}%2C {T}: Target player loses 2 life.)	Enchanted creature has "{1}{B}, {T}: Target player loses 2 life."

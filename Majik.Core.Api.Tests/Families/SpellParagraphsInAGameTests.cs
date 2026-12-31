@@ -488,7 +488,9 @@ public sealed partial class SpellParagraphsInAGameTests
 
     /// <summary>The composed card's game in the seating a scenario of another family asks for, so the families whose lines it
     /// prints play it whole in their own sweeps.</summary>
-    internal static Task Plays(string name, Variant variant) => ActsThenDraws(name, Table.New(variant, ScenarioKit.Library), variant);
+    internal static Task Plays(string name, Variant variant) => ActsThenDraws(name,
+        Table.New(variant, ScenarioKit.Library, atLeast: variant == Variant.Copy && PermanentBanGame.IsDetain(Lines(name)[0].Text) ? 3 : 2),
+        variant);
 
     // CR 608.2c: the instruction, then the draw. The state the instruction leaves is read as the card is drawn.
     private static async Task ActsThenDraws(string name, TestGame opened, Variant variant)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Resplendent Mentor	hash	0aab1f62e2b9c9ee	
+Resplendent Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Kithkin Cleric 2/2
+Resplendent Mentor	1	family:static-grant(White creatures you control;;;{T}: You gain 1 life.)	White creatures you control have "{T}: You gain 1 life."

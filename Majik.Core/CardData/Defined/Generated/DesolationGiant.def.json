@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "DesolationGiant", "name": "Desolation Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Giant"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{W}{W}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "InsteadIf",
+          "if": {"$type": "SourceWasKicked", "linkedCardName": "Desolation Giant"},
+          "usually": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou", "NotTheSource"
+            ]}
+          }}},
+          "instead": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "NotTheSource"
+            ]}
+          }}}
+        }
+      }
+    ]
+  }]}
+}

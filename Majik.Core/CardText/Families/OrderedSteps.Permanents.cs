@@ -1,5 +1,6 @@
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -12,10 +13,40 @@ internal static partial class OrderedSteps
     private const string PutVerb = "put ";
     private const string On = " on ";
     private const string TurnEnd = " until end of turn";
+    private const string ActivationBan = "its activated abilities can't be activated";
+    private const string ThisTurn = " this turn";
+    private const string NextTurnBan = "until your next turn, it can't attack or block, and " + ActivationBan;
+
+    private static bool IsPermanentBan(string words) => words.StartsWith(ActivationBan, StringComparison.Ordinal)
+        || words == NextTurnBan;
+
+    private static EffectDef.PermanentBan? ReadPermanentBan(string words, Affected who)
+    {
+        if (words == NextTurnBan) return new(who, EffectDef.PermanentBan.Detained, DurationDef.UntilYourNextTurn);
+        var exceptMana = words.EndsWith(CannotActivateFamily.ManaException, StringComparison.Ordinal);
+        if (exceptMana) words = words[..^CannotActivateFamily.ManaException.Length];
+        var rules = Seq.Of<RuleChange>(new RuleChange.CantActivate(exceptMana));
+        return words switch
+        {
+            ActivationBan => new(who, rules, DurationDef.Indefinite),
+            ActivationBan + ThisTurn => new(who, rules, DurationDef.UntilEndOfTurn),
+            _ => null,
+        };
+    }
+
+    internal static string? PermanentBanWords(EffectDef.PermanentBan ban)
+    {
+        if (ban.Duration == DurationDef.UntilYourNextTurn && ban.Rules.Equals(EffectDef.PermanentBan.Detained)) return NextTurnBan;
+        return ban.Rules is [RuleChange.CantActivate(var exceptMana)]
+            && (ban.Duration == DurationDef.Indefinite || ban.Duration == DurationDef.UntilEndOfTurn)
+            ? ActivationBan + (ban.Duration == DurationDef.UntilEndOfTurn ? ThisTurn : "")
+                + (exceptMana ? CannotActivateFamily.ManaException : "") : null;
+    }
 
     // Only ordered steps with printed continuation words ask the extra readers.
     internal static bool HasPermanentRider(ReadOnlySpan<char> words) =>
-        words.Contains(" it", StringComparison.OrdinalIgnoreCase)
+        words.Contains(ActivationBan, StringComparison.OrdinalIgnoreCase)
+        || words.Contains(" it", StringComparison.OrdinalIgnoreCase)
         || words.Contains(" that creature", StringComparison.OrdinalIgnoreCase);
 
     internal static bool IsPermanentRider(EffectDef.StepSubject subject) =>
@@ -142,6 +173,7 @@ internal static partial class OrderedSteps
 
     private static EffectDef.StepSubject? Pronoun(string piece)
     {
+        if (IsPermanentBan(piece)) return EffectDef.StepSubject.It;
         if (piece.EndsWith(TurnEnd, StringComparison.Ordinal))
         {
             if (piece.StartsWith("it ", StringComparison.Ordinal)) return EffectDef.StepSubject.It;
@@ -157,6 +189,7 @@ internal static partial class OrderedSteps
     private static EffectDef? AboutPermanent(Phrase phrase, IStepReader reader, Affected who, EffectDef.StepSubject pronoun)
     {
         var words = phrase.Text;
+        if (pronoun == EffectDef.StepSubject.It && IsPermanentBan(words)) return ReadPermanentBan(words, who);
         var name = PronounWords(pronoun);
         if (TapOrUntapVerb(words) is { } verb && words.AsSpan(verb.Length).SequenceEqual(name))
             return TapOrUntap(verb, who);

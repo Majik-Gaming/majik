@@ -28,13 +28,13 @@ public static class EntryReturnPolicy
     /// return true.</summary>
     public static bool WorthCasting(ICard card, Player self, GameContext ctx) => WorthCasting(card, self, ctx, free: false);
 
-    internal static bool WorthCasting(ICard card, Player self, GameContext ctx, bool free)
+    internal static bool WorthCasting(ICard card, Player self, GameContext ctx, bool free, bool kicked = false)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(self);
         ArgumentNullException.ThrowIfNull(ctx);
         return CastJudge.OwnEntryCountersAreWorthCasting(ctx, card, free)
-            && WorthEntry(card, self, ctx.AllPlayers, ctx) && CastJudge.RecurringDrawHasAim(ctx, card, free);
+            && WorthEntry(card, self, ctx.AllPlayers, ctx, kicked: kicked) && CastJudge.RecurringDrawHasAim(ctx, card, free);
     }
 
     /// <summary>Whether <paramref name="self"/> gains by using the entry of <paramref name="permanent"/> again (CR 400.7). Not
@@ -124,12 +124,12 @@ public static class EntryReturnPolicy
         { Program: Simulation.TriggerProgram.FrameProgram { Frame: { When: TriggerDef.EntersSelf } frame } } ? frame : null;
 
     internal static bool WorthEntry(ICard card, Player self, IReadOnlyList<Player> players, GameContext? casting = null,
-        EntryValues? entries = null)
+        EntryValues? entries = null, bool kicked = false)
     {
         if (EntrySizePolicy.DiesAsItEnters(card, self)) return false;
         foreach (var ability in card.Abilities)
         {
-            if (card is Permanent entrant && GroupRemovalPolicy.SweepAfterEntry(ability) is { } sweep && Asks(sweep, card, self)
+            if (card is Permanent entrant && GroupRemovalPolicy.SweepAfterEntry(ability, kicked) is { } sweep && Asks(sweep, card, self)
                 && !GroupRemovalPolicy.WorthEntering(sweep, entrant, self, players)
                 && !(casting is not null && GroupRemovalPolicy.AttackKillsBefore(sweep, entrant, casting))) return false;
             if (TakesTheLastLifeEachTurn(ability, card, self)) return false;

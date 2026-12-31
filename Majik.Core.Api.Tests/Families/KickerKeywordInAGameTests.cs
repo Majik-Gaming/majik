@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardData;
@@ -32,7 +33,8 @@ public sealed class KickerKeywordInAGameTests
                 // An instant or sorcery needs targets for both ways of casting it, which the games of its kicked
                 // paragraph hold: they pay the printed cost and the kicker.
                 if (spell) await SpellRowGame.For("kicked").PlayCard(card, NodePilot.Variant.Plain, seats);
-                else await CastBothWays(card, line.Parameters, seats);
+                else if (ManaCostFamily.IsFixedCost(line.Parameters)) await CastBothWays(card, line.Parameters, seats);
+                else await CastPrintedWays(card, seats);
     });
 
     // The game of one card, which the sweep over replaced factories asks for.
@@ -44,12 +46,32 @@ public sealed class KickerKeywordInAGameTests
     [InlineData(4)]
     public Task TheKickerIsAnExtraCostOfTheCast(int seats) => CastBothWays("Verix Bladewing", "{3}", seats);
 
+    private static async Task CastPrintedWays(string name, int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var sample = Table.New(atLeast: seats);
+        var printed = Assert.IsAssignableFrom<Card>(sample.Place(sample.Alice, name, ZoneType.Hand)).PrintedKickers;
+        var choices = printed switch
+        {
+            [{ Repeatable: true }] => new KickerChoices[] { default, new(1), new(2) },
+            [_] => [default, new(1)],
+            [_, _] => [default, new(1), new(0, 1), new(1, 1)],
+            _ => throw new InvalidOperationException($"{name} must have a printed kicker."),
+        };
+        foreach (var paid in choices)
+        {
+            using var game = Table.New(atLeast: seats);
+            var card = Assert.IsAssignableFrom<Card>(game.Place(game.Alice, name, ZoneType.Hand));
+            await LinkedKickerInAGameTests.PayPrintedKickers(game, card, paid);
+        }
+    }
+
     private static async Task CastBothWays(string name, string kickerText, int seats)
     {
         using var floor = TestGame.AtLeastSeats(seats);
         foreach (var kicked in new[] { false, true })
         {
-            using var game = new TestGame();
+            using var game = Table.New(atLeast: seats);
             var card = (Card)game.Place(game.Alice, name, ZoneType.Hand);
             var kicker = Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card));
             kicker.KickerCost.ToBraceString().Should().Be(kickerText, name);

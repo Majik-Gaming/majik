@@ -76,10 +76,16 @@ public static class GroupRemovalPolicy
     }
 
     /// <summary>The sweep a permanent makes without being asked, as it enters or in a step of its controller's or of every turn
-    /// (CR 603.6a, 603.2b), or null.</summary>
-    internal static TriggeredAbilityDef? SweepAfterEntry(IAbility ability) =>
-        ability is TriggeredAbility { Definition: { Optional: false, When: TriggerDef.EntersSelf or TriggerDef.YourStep or TriggerDef.EachPlayerStep } frame }
-            && GroupOf(frame.Effect) is not null ? frame : null;
+    /// (CR 603.6a, 603.2b), or null. Of a sweep that a kicker replaces, the half that <paramref name="kicked"/> announces
+    /// (CR 702.33e): a permanent that enters without being cast was not kicked (CR 400.7).</summary>
+    internal static TriggeredAbilityDef? SweepAfterEntry(IAbility ability, bool kicked = false)
+    {
+        if (ability is not TriggeredAbility { Definition: { Optional: false, When: TriggerDef.EntersSelf or TriggerDef.YourStep or TriggerDef.EachPlayerStep } frame })
+            return null;
+        if (frame.Effect is EffectDef.InsteadIf { If: ConditionDef.SourceWasKicked } choice)
+            frame = frame with { Effect = kicked ? choice.Instead : choice.Usually };
+        return GroupOf(frame.Effect) is not null ? frame : null;
+    }
 
     /// <summary>CR 603.6a, 608.2h. Compare the public permanents the entrant would remove with the same valuation used
     /// for other group removal. An even trade still puts a permanent into play, unless the entrant is in its own group.

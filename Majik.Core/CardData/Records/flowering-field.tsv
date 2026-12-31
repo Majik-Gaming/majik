@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flowering Field	hash	4f74793b4b2ce107	
+Flowering Field	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Flowering Field	1	family:enchant-creature(land)	Enchant land
+Flowering Field	2	family:static-grant(Enchanted land;;;{T}: Prevent the next 1 damage that would be dealt to any target this turn.)	Enchanted land has "{T}: Prevent the next 1 damage that would be dealt to any target this turn."

@@ -1,0 +1,14 @@
+Majik.Core/CardText/Families/StaticGrantFamily.cs	Majik.Core.Api.Tests	class	Families.GrantedInstructionGames	-	The granted instruction is played on group members and current attachment hosts
+Majik.Core/CardText/Families/StaticRuleSubject.cs	Majik.Core.Api.Tests	class	Families.GrantedInstructionGames	-	Group and attachment selection in real games
+Majik.Core/CardText/QuotedAbility.cs	Majik.Core.Api.Tests	class	Families.GrantedInstructionGames	-	Quoted activations give the bearer their printed costs and instructions
+Majik.Core/Definitions/Frames/StaticActivatedAbilityGrant.cs	Majik.Core.Api.Tests	class	Families.GrantedInstructionGames	-	The current bearer controller pays and controls the activation
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	Families.GrantedInstructionGames	-	Granted activations apply in layer six
+Majik.Core/Players/Agents/StaticBearerPolicy.cs	Majik.Core.Api.Tests	class	Families.GrantedInstructionGames	-	Both bots choose a usable bearer for a granted tap ability
+Majik.Core/CardText/Families/StaticGrantFamily.cs	Majik.Core.Tests	class	CardText.Families.StaticGrantFamilyTests	-	Static grants and near misses at the reader
+Majik.Core/Definitions/Frames/StaticActivatedAbilityGrant.cs	Majik.Core.Api.Tests	class	Families.GrantedActivationRulesInAGameTests	-	Stolen, copied, phased and moved givers and bearers in real games
+Majik.Core/CardText/QuotedAbility.cs	Majik.Core.Api.Tests	class	Families.GrantedActivationRulesInAGameTests	-	Quoted wordings that no game has proved stay refused
+Majik.Core/Players/Agents/GrantedActivationWorth.cs	Majik.Core.Api.Tests	class	Families.GrantedActivationBotsInAGameTests	-	Both bots choose the bearer that gives up the least
+Majik.Core/Players/Agents/StaticBearerPolicy.cs	Majik.Core.Api.Tests	class	Families.GrantedActivationBotsInAGameTests	-	An Aura that stops its bearer goes on an opponent's creature
+Majik.Core/Players/Agents/SacrificeSituation.cs	Majik.Core.Api.Tests	class	Families.GrantedActivationBotsInAGameTests	-	A given ability is read by its own words
+Majik.Core/Players/Agents/BotPolicies/SingleTapActivation.cs	Majik.Core.Api.Tests	class	Families.GrantedActivationBotsInAGameTests	-	A tap takes an untapped blocker out of the way
+Majik.Core/Players/Agents/BotPolicies/LifeForItselfActivation.cs	Majik.Core.Api.Tests	class	Families.GrantedActivationBotsInAGameTests	-	No creature is given up for a little life

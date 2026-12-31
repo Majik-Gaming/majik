@@ -34,6 +34,9 @@ internal abstract class KeywordActionCase : ITriggeredPartition
     internal abstract EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session);
     internal abstract bool Matches(EffectDef.KeywordAction effect);
     internal virtual bool TakesTarget(string description) => false;
+    internal virtual bool TakesTarget(Affected.Target subject, TargetSpec target) =>
+        target is { Max: 1, Min: var min, Description: var description }
+        && min == (description.StartsWith("up to one ", StringComparison.Ordinal) ? 0 : 1) && TakesTarget(description);
     internal abstract string Render(EffectDef.KeywordAction effect, IRenderer renderer);
     internal abstract ValueTask Resolve(EffectDef.KeywordAction effect, EffectContext context);
     internal virtual int ActivationValue(EffectDef.KeywordAction effect, Game.GameContext game,
@@ -124,7 +127,7 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
 
     internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.KeywordAction action && (KeywordActionCase.Of(action.Action).Hosts & host) != 0
-        && (host != InstructionHost.Spell || action.Subject is null or Affected.Target);
+        && (host != InstructionHost.Spell || action.Subject is null or Affected.Target or Affected.Each);
 
     // CR 108.4, 702.29a: a source in hand or the graveyard was not a permanent this event can instruct.
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
@@ -138,12 +141,10 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
         ? Needs(effect) : Needs(effect) & ~(TriggerOffer.NewToken | TriggerOffer.Once);
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        effect is EffectDef.KeywordAction { Subject: Affected.Target } action
-            ? One(targets, ZoneType.Battlefield) && targets[0] is
-                { Max: 1, CountIsX: false, MaximumQuantity: null, EachOpponent: false,
-                    Min: var min, Description: var description }
-                && min == (description.StartsWith("up to one ", StringComparison.Ordinal) ? 0 : 1)
-                && KeywordActionCase.Of(action.Action).TakesTarget(description)
+        effect is EffectDef.KeywordAction { Subject: Affected.Target subject } action
+            ? Several(targets, ZoneType.Battlefield) && targets[0] is
+                { CountIsX: false, MaximumQuantity: null, EachOpponent: false } target
+                && KeywordActionCase.Of(action.Action).TakesTarget(subject, target)
             : targets.Count == 0;
 
     internal override int? TargetSlot(EffectDef effect) => effect is EffectDef.KeywordAction { Subject: Affected.Target target }

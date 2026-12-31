@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quilled Sliver	hash	b1d44b062059a7ed	
+Quilled Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Sliver 1/1
+Quilled Sliver	1	family:static-grant(All Slivers;;;{T}: This permanent deals 1 damage to target attacking or blocking creature.)	All Slivers have "{T}: This permanent deals 1 damage to target attacking or blocking creature."

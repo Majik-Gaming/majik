@@ -40,6 +40,9 @@ internal static partial class StaticClause
 
     internal static string? CombatSource(RuleChange rule, DefinitionSourceWriter writer) => rule switch
     {
+        RuleChange.CantActivate(var excludesMana) => $"new RuleChange.CantActivate({(excludesMana ? "true" : "false")})",
+        RuleChange.CantCrew => "new RuleChange.CantCrew()",
+        RuleChange.CantUntapDuringStep { When: null } => "new RuleChange.CantUntapDuringStep()",
         RuleChange.MaxBlockers { Count: 1 } => "new RuleChange.MaxBlockers(1)",
         RuleChange.ForbidsBlock(var side, var other) when writer.Filter(other) is { } filter =>
             $"new RuleChange.ForbidsBlock(BlockSide.{side}, {filter})",

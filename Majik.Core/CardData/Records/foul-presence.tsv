@@ -1,0 +1,5 @@
+card	line	proved by	text
+Foul Presence	hash	0fd481bcf4fe7a01	
+Foul Presence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Foul Presence	1	family:enchant-creature(creature)	Enchant creature
+Foul Presence	2	family:static-grant(Enchanted creature;-1/-1;;{T}: Target creature gets -1/-1 until end of turn.)	Enchanted creature gets -1/-1 and has "{T}: Target creature gets -1/-1 until end of turn."

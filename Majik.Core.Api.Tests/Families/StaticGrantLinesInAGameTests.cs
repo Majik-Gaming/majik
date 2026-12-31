@@ -108,6 +108,11 @@ public sealed partial class StaticGrantLinesInAGameTests
         foreach (var line in Family.LinesOf(name))
         {
             var parts = StaticGrantFamily.Parse(line.Parameters)!;
+            if (StaticGrantFamily.PartitionOf(line.Reading) == StaticGrantFamily.InstructionActivation)
+            {
+                await GrantedInstructionGames.PlayCard(name, variant, parts);
+                continue;
+            }
             if (StaticGrantFamily.IsAttached(parts.Subject))
             {
                 await PlayAttached(name, variant, parts);

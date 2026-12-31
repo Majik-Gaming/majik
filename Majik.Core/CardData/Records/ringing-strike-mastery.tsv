@@ -1,0 +1,7 @@
+card	line	proved by	text
+Ringing Strike Mastery	hash	fde04cac78393003	
+Ringing Strike Mastery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Ringing Strike Mastery	1	family:enchant-creature(creature)	Enchant creature
+Ringing Strike Mastery	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Ringing Strike Mastery	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
+Ringing Strike Mastery	4	family:static-grant(Enchanted creature;;;{5}: Untap this creature.)	Enchanted creature has "{5}: Untap this creature."

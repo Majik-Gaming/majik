@@ -1,0 +1,5 @@
+card	line	proved by	text
+Squirrel Nest	hash	882cbae2fdfc54f3	
+Squirrel Nest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Enchantment — Aura
+Squirrel Nest	1	family:enchant-creature(land)	Enchant land
+Squirrel Nest	2	family:static-grant(Enchanted land;;;{T}: Create a 1/1 green Squirrel creature token.)	Enchanted land has "{T}: Create a 1/1 green Squirrel creature token."

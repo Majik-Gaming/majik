@@ -9,8 +9,10 @@ internal sealed record KickedEntryCountersDef(int Count, string? GrantedKeyword,
 {
     public int Count { get; } = Count > 0 ? Count : throw new ArgumentOutOfRangeException(nameof(Count));
 
+    public int? KickerIndex { get; init; }
+
     internal override void Materialize(FrameBuildContext context) =>
         new OwnEntryCountersDef(CounterType.PlusOnePlusOne, QuantityDef.Of(Count),
-            new ConditionDef.CountAtLeast(new QuantityDef.CastCount(QuantityDef.CastFact.Kicks,
-                LinkedCardName: LinkedCardName), 1), GrantedKeyword: GrantedKeyword).Materialize(context);
+            new ConditionDef.SourceWasKicked(LinkedCardName) { KickerIndex = KickerIndex },
+            GrantedKeyword: GrantedKeyword).Materialize(context);
 }

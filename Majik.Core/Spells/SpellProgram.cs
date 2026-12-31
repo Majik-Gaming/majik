@@ -48,12 +48,16 @@ internal sealed record SpellProgram(
             var optionalParts = 0;
             var nextOptionalPart = 0;
             var optionalWidth = 0;
+            KickerDef? kickerParts = null;
             for (var index = 0; index < proposal.Additional.Count; index++)
             {
                 var cost = proposal.Additional[index];
                 if (optionalParts > 0)
                 {
-                    paid.Add(new PaidChoice(cost.GetType(), null, null, null, 0, OptionalPart: nextOptionalPart++ % optionalWidth));
+                    paid.Add(new PaidChoice(cost.GetType(), null, (cost as IChooseCostOption)?.ChosenOption, null, 0,
+                        OptionalPart: nextOptionalPart++ % optionalWidth, Kicker: kickerParts,
+                        NestedOption: (cost as OneOfAdditionalCost)?.ChosenBranch is IChooseCostOption inner
+                            ? inner.ChosenOption : null));
                     optionalParts--;
                     continue;
                 }
@@ -64,6 +68,14 @@ internal sealed record SpellProgram(
                 {
                     optionalWidth = marker.Price.Costs.Count;
                     optionalParts = optionalWidth * marker.Times;
+                    kickerParts = null;
+                }
+                if (cost is KickerPayment kicker)
+                {
+                    optionalWidth = kicker.Price.Costs.Count(part => part is not CostDef.Mana);
+                    optionalParts = optionalWidth;
+                    nextOptionalPart = 0;
+                    kickerParts = kicker.Price;
                 }
             }
             additional = paid.MoveToImmutable();
@@ -170,7 +182,8 @@ internal sealed record SpellProgram(
     }
 
     internal readonly record struct PaidChoice(Type Kind, int? PrintedIndex, int? Option, ManaCost? Mana, int Times,
-        OffspringPayment? Offspring = null, SquadPayment? Squad = null, int? OptionalPart = null, int? NestedOption = null)
+        OffspringPayment? Offspring = null, SquadPayment? Squad = null, int? OptionalPart = null, int? NestedOption = null,
+        KickerDef? Kicker = null, int KickerIndex = 0)
     {
         internal static PaidChoice? Capture(IAdditionalCost cost, int? printedIndex)
         {
@@ -180,6 +193,8 @@ internal sealed record SpellProgram(
                 SpliceOntoArcaneCost => null,
                 BuybackAdditionalCost buyback => new(cost.GetType(), null, option, buyback.Cost, 1),
                 OptionalCastPayment paid => new(cost.GetType(), null, option, null, paid.Times),
+                KickerPayment kicker => new(cost.GetType(), null, option, null, kicker.Times,
+                    Kicker: kicker.Price, KickerIndex: kicker.Index),
                 KickerAdditionalCost kicker => new(cost.GetType(), null, option, kicker.KickerCost, 1),
                 MultikickerAdditionalCost multi => new(cost.GetType(), null, option, multi.PerKickCost, multi.Times),
                 SquadAdditionalCost squad => new(cost.GetType(), null, option, null, 0, Squad: squad.Payment),
@@ -198,7 +213,9 @@ internal sealed record SpellProgram(
         internal IAdditionalCost? Bind(SpellDefinition definition, Spell spell)
         {
             IAdditionalCost? cost = null;
-            if (Kind == typeof(KickerAdditionalCost))
+            if (Kind == typeof(KickerPayment) && Kicker is { } kicker && spell.Card is Card sourceCard)
+                cost = new KickerPayment(sourceCard.Ref, KickerIndex, kicker, Times);
+            else if (Kind == typeof(KickerAdditionalCost))
                 cost = new KickerAdditionalCost(spell.Card, Mana!);
             else if (Kind == typeof(MultikickerAdditionalCost))
                 cost = new MultikickerAdditionalCost(spell.Card, Mana!, Times);
@@ -217,8 +234,10 @@ internal sealed record SpellProgram(
             else if (Kind == typeof(HarmonizeTapCost))
                 cost = new HarmonizeTapCost(spell.Card, creature: null);
             else if (OptionalPart is { } part)
-                cost = definition.OptionalPrice is { } optional && part < optional.Costs.Count
-                    ? optional.Costs[part].AsAdditionalCost() : null;
+                cost = Kicker is { } priceOfKicker
+                    ? priceOfKicker.Costs.Where(c => c is not CostDef.Mana).ElementAt(part).AsAdditionalCost()
+                    : definition.OptionalPrice is { } optional && part < optional.Costs.Count
+                        ? optional.Costs[part].AsAdditionalCost() : null;
             else if (Kind == typeof(PayLifeAdditionalCost) && PrintedIndex is null)
                 cost = new PayLifeAdditionalCost(Times);
             else if (PrintedIndex is { } index && index < definition.AdditionalCostsOrEmpty.Count)

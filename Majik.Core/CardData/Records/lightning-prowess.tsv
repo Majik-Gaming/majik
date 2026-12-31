@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lightning Prowess	hash	4597be0f37daa863	
+Lightning Prowess	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Lightning Prowess	1	family:enchant-creature(creature)	Enchant creature
+Lightning Prowess	2	family:static-grant(Enchanted creature;;haste;{T}: This creature deals 1 damage to any target.)	Enchanted creature has haste and "{T}: This creature deals 1 damage to any target."

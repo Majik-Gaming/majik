@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mnemonic Sliver	hash	a4a1afb31cc8baba	
+Mnemonic Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Sliver 2/2
+Mnemonic Sliver	1	family:static-grant(All Slivers;;;{2}%2C Sacrifice this permanent: Draw a card.)	All Slivers have "{2}, Sacrifice this permanent: Draw a card."

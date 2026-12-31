@@ -44,6 +44,7 @@ Archive Trap	2	target opponent	-	Target opponent mills thirteen cards.
 Archon of Cruelty	2	target opponent	ThreeSeatTargetOpponentTests.ArchonOfCruelty_TheTargetedOpponentSacrificesDiscardsAndLosesThree, ThreeSeatTargetOpponentTests.ArchonOfCruelty_WhenItAttacksOneOpponent_TheOtherMayBeTheTarget	Whenever this creature enters or attacks, target opponent sacrifices a creature or planeswalker of their choice, discards a card, and loses 3 life. You draw a card and gain 3 life.
 Archon of Emeria	2	each player	-	Each player can't cast more than one spell each turn.
 Archon of Emeria	3	an opponent	ThreeSeatAnOpponentControlsTests.NonbasicLandsOfBothOpponents_EnterTapped	Nonbasic lands your opponents control enter tapped.
+Archon of the Triumvirate	2	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	Whenever this creature attacks, detain up to two target nonland permanents your opponents control.
 Arctic Foxes	1	defending player	ConditionalDeclarationAtThreeSeatsTests.TheConditionIsAboutThePlayerInTheProposedDeclaration	This creature can't be blocked by creatures with power 2 or greater as long as defending player controls a snow land.
 Arena Athlete	1	an opponent	CastTargetsThreeSeatTests.AHeroicInstructionCanChooseEitherOpponentsCreature	Heroic — Whenever you cast a spell that targets this creature, target creature an opponent controls can't block this turn.
 Armored Galleon	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
@@ -64,6 +65,8 @@ Authority of the Consuls	2	an opponent	ThreeSeatOpponentTests.AuthorityOfTheCons
 Avatar of Fury	1	an opponent	OwnSpellCostThreeSeatTests.EitherOpponentCanChangeThePrice	If an opponent controls seven or more lands, this spell costs {6} less to cast.
 Avatar of Will	1	an opponent	OwnSpellCostThreeSeatTests.EitherOpponentCanChangeThePrice	If an opponent has no cards in hand, this spell costs {6} less to cast.
 Aven Mindcensor	3	an opponent	-	If an opponent would search a library, that player searches the top four cards of that library instead.
+Azorius Arrester	1	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	When this creature enters, detain target creature an opponent controls.
+Azorius Justiciar	1	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	When this creature enters, detain up to two target creatures your opponents control.
 Azorius Skyguard	2	an opponent	StaticClauseThreeSeatTests.TheReductionFollowsTheControllersOpponents	Creatures your opponents control get -1/-0.
 Badgey, Malicious Glitch	1	each opponent	BecomesTappedThreeSeatTests.OneTapReachesBothOpponents	Whenever Badgey becomes tapped, each opponent loses 1 life and you gain 1 life.
 Baleful Mastery	2	an opponent	-	If the {1}{B} cost was paid, an opponent draws a card.
@@ -517,6 +520,7 @@ Ill-Gotten Inheritance	1	each opponent	ThreeSeatJoinedInstructionGames.UpkeepHit
 Ill-Gotten Inheritance	2	target opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{5}{B}, Sacrifice this enchantment: It deals 4 damage to target opponent and you gain 4 life.
 Imaginary Threats	1	target opponent	-	Creatures target opponent controls attack this turn if able. During that player's next untap step, creatures they control don't untap.
 Impact Tremors	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
+Inaction Injunction	1	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	Detain target creature an opponent controls.
 Infected Vermin	1	each player	ThreeSeatFixedGroupDamageTests.TheActivationHitsAllThreeSeatsAndOnlyItsNamedCreatures	{2}{B}: This creature deals 1 damage to each creature and each player.
 Infected Vermin	2	each player	ThreeSeatFixedGroupDamageTests.TheActivationHitsAllThreeSeatsAndOnlyItsNamedCreatures	Threshold — {3}{B}: This creature deals 3 damage to each creature and each player. Activate only if there are seven or more cards in your graveyard.
 Infectious Horror	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 2 life.
@@ -541,6 +545,7 @@ Ishai, Ojutai Dragonspeaker	2	an opponent	OtherCasterThreeSeatTests.EachOpponent
 Ishi-Ishi, Akki Crackshot	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a Spirit or Arcane spell, Ishi-Ishi deals 2 damage to that player.
 Island Fish Jasconius	3	defending player	ThreeSeatAttackRestrictionTests.AThirdSeatsLandPermitsTheAttackWhileYourLandKeepsTheCreature	This creature can't attack unless defending player controls an Island.
 Isolation Zone	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target creature or enchantment an opponent controls until this enchantment leaves the battlefield.
+Isperia's Skywatch	2	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	When this creature enters, detain target creature an opponent controls.
 It That Betrays	2	an opponent	ThreeSeatAnOpponentTests.ItThatBetrays_TakesWhatEitherOpponentSacrifices	Whenever an opponent sacrifices a nontoken permanent, put that card onto the battlefield under your control.
 Jace's Phantasm	2	an opponent	OpponentGraveyardThreeSeatTests.ThePhantasmGrowsForEitherOpponentsTenthCard	This creature gets +4/+4 as long as an opponent has ten or more cards in their graveyard.
 Jagged Barrens	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
@@ -590,6 +595,7 @@ Landscaper Colos	1	an opponent	-	When this creature enters, put target card from
 Lassoed by the Law	1	an opponent	QuotedTokenThreeSeatTests.LassoCanExileTheThirdSeatsPermanentUntilItLeaves	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Lathril, Blade of the Elves	3	each opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{T}, Tap ten untapped Elves you control: Each opponent loses 10 life and you gain 10 life.
 Lava-Field Overlord	3	an opponent	SourceDamageThreeSeatTests.TheOverlordsEntryDamagesACreatureOfTheThirdSeat	When this creature enters, it deals 4 damage to target creature an opponent controls.
+Lavinia of the Tenth	2	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	When Lavinia enters, detain each nonland permanent your opponents control with mana value 4 or less.
 Leeching Sliver	1	defending player	IndividualAttackThreeSeatTests.LifeLossFollowsThePrintedPlayers	Whenever a Sliver you control attacks, defending player loses 1 life.
 Legion Guildmage	1	each opponent	ThreeSeatEachOpponentTests.AnActivatedAbility_HitsEachOpponent	{5}{R}, {T}: This creature deals 3 damage to each opponent.
 Leonin Iconoclast	1	an opponent	CastTargetsThreeSeatTests.AHeroicInstructionCanChooseEitherOpponentsCreature	Heroic — Whenever you cast a spell that targets this creature, destroy target enchantment creature an opponent controls.
@@ -626,6 +632,8 @@ Lurking Chupacabra	1	an opponent	ThreeSeatTriggerConditionTests.LurkingChupacabr
 Lurking Green Dragon	2	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsPermanent_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls a creature with flying.
 Lush Oasis	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
 Luxury Suite	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
+Lyev Decree	1	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	Detain up to two target creatures your opponents control.
+Lyev Skyknight	2	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	When this creature enters, detain target nonland permanent an opponent controls.
 Mage-Ring Responder	3	defending player	UntapSourceThreeSeatTests.MageRingResponderTargetsTheOpponentItAttacks	Whenever this creature attacks, it deals 7 damage to target creature defending player controls.
 Maggot Carrier	1	each player	ThreeSeatLifeRecipientTests.EntryChangesEachPlayersLife	When this creature enters, each player loses 1 life.
 Magma Giant	1	each player	ThreeSeatFixedGroupDamageTests.TheFiringHitsAllThreeSeatsAndTheirCreatures	When this creature enters, it deals 2 damage to each creature and each player.
@@ -651,6 +659,7 @@ Marauding Knight	2	an opponent	CountedOpponentsThreeSeatTests.EachOpponentAddsOn
 Marionette Apprentice	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.
 Marsh Crocodile	2	each player	ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, each player discards a card.
 Marshdrinker Giant	1	an opponent	ThreeSeatOwnEventTests.APermanentOfEitherOpponentMayBeDestroyed	When this creature enters, destroy target Island or Swamp an opponent controls.
+Martial Law	1	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	At the beginning of your upkeep, detain target creature an opponent controls.
 Martok, Hero of the Empire	1	an opponent	CountedTargetThreeSeatTests.MartokCountsEachAttackedPlayerOnce	Battlefront — Whenever you attack, put a +1/+1 counter on each of up to X target creatures you control, where X is the number of opponents you attacked this turn.
 Massacre Wurm	1	an opponent	ThreeSeatAnOpponentControlsTests.MassacreWurm_KillsTheCreaturesOfBothOpponents_AndEachLosesLifeForTheirOwn	When this creature enters, creatures your opponents control get -2/-2 until end of turn.
 Massacre Wurm	2	an opponent	ThreeSeatAnOpponentControlsTests.MassacreWurm_KillsTheCreaturesOfBothOpponents_AndEachLosesLifeForTheirOwn	Whenever a creature an opponent controls dies, that player loses 2 life.
@@ -670,6 +679,7 @@ Mind Knives	1	target opponent	ThreeSeatPlayerDiscardTests.ASpellDiscardsFromTheN
 Mind Sculpt	1	target opponent	ThreeSeatTargetOpponentTests.MindSculpt_TheTargetedOpponentMillsSeven	Target opponent mills seven cards.
 Mind's Eye	1	an opponent	ThreeSeatMayPayTests.MindsEye_AsksForEachCardEitherOpponentDraws	Whenever an opponent draws a card, you may pay {1}. If you do, draw a card.
 Mindcrank	1	an opponent	ThreeSeatAnOpponentTests.Mindcrank_MillsWhicheverOpponentLostLife	Whenever an opponent loses life, that player mills that many cards.
+Mindlash Sliver	1	each player	ThreeSeatPlayerDiscardTests.MindlashSliverLetsAnotherSliverMakeEverySeatDiscard	All Slivers have "{1}, Sacrifice this permanent: Each player discards a card."
 Mindscour Dragon	2	an opponent	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	Whenever this creature deals combat damage to an opponent, target player mills four cards.
 Mindslicer	1	each player	ThreeSeatPlayerDiscardTests.DyingDiscardsFromTheNamedSeats	When this creature dies, each player discards their hand.
 Mindwhisker	2	an opponent	ThreeSeatAnOpponentControlsTests.MindwhiskerWeakensBothOpponentsAtItsControllersThreshold	Threshold — As long as there are seven or more cards in your graveyard, creatures your opponents control get -1/-0.
@@ -707,6 +717,7 @@ Nemesis of Reason	1	defending player	MillThreeSeatTests.ThePrintedEventMillsTheN
 Netherborn Phalanx	1	each opponent	-	When this creature enters, each opponent loses 1 life for each creature they control.
 Nettle Drone	2	each opponent	ThreeSeatEachOpponentTests.AnActivatedAbility_HitsEachOpponent	{T}: This creature deals 1 damage to each opponent.
 Neurok Spy	1	defending player	ConditionalDeclarationAtThreeSeatsTests.TheConditionIsAboutThePlayerInTheProposedDeclaration	This creature can't be blocked as long as defending player controls an artifact.
+New Prahv Guildmage	2	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	{3}{W}{U}: Detain target nonland permanent an opponent controls.
 Nezumi Informant	1	each opponent	PrintedOpponentLinesInAGameTests.AnOpponentGroupIncludesBothOpponents, ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, each opponent discards a card.
 Niblis of Frost	3	an opponent	ThreeSeatAnOpponentControlsTests.ASpellCastTriggerHoldsACreatureOfEitherOpponent	Whenever you cast an instant or sorcery spell, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Night Market Lookout	1	each opponent	BecomesTappedThreeSeatTests.OneTapReachesBothOpponents	Whenever this creature becomes tapped, each opponent loses 1 life and you gain 1 life.
@@ -719,6 +730,7 @@ Nimble Larcenist	2	target opponent	PrintedOpponentLinesInAGameTests.TheCardComes
 Nocturnal Feeder	2	each opponent	PrintedOpponentLinesInAGameTests.ADrainReachesTheOpponentsThatItsWordsName, ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature dies, each opponent loses 2 life and you gain 2 life.
 Northern Air Temple	1	each opponent	WhereXThreeSeatTests.NorthernAirTempleEntering_DrainsEachOpponentForTheShrines	When Northern Air Temple enters, each opponent loses X life and you gain X life, where X is the number of Shrines you control.
 Northern Air Temple	2	each opponent	WhereXThreeSeatTests.AnotherShrineEntering_DrainsEachOpponentForOne	Whenever another Shrine you control enters, each opponent loses 1 life and you gain 1 life.
+Noxious Field	2	each player	ThreeSeatFixedGroupDamageTests.NoxiousFieldLetsTheEnchantedLandDamageEverySeatAndCreature	Enchanted land has "{T}: This land deals 1 damage to each creature and each player."
 Noxious Toad	1	each opponent	ThreeSeatPlayerDiscardTests.DyingDiscardsFromTheNamedSeats	When this creature dies, each opponent discards a card.
 Oakhame Adversary	1	an opponent	OwnSpellCostThreeSeatTests.EitherOpponentCanChangeThePrice	This spell costs {2} less to cast if an opponent controls a green permanent.
 Oblivion Sower	1	target opponent	ThreeSeatTargetOpponentTests.OblivionSower_TheTargetedOpponentExilesTheirTopFour_AndYouTakeTheirLands	When you cast this spell, target opponent exiles the top four cards of their library, then you may put any number of land cards that player owns from exile onto the battlefield under your control.
@@ -767,6 +779,7 @@ Price of Freedom	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAP
 Princess Irulan Corrino	2	an opponent	PairedDrawThreeSeatTests.OnlyTheOpponentWhoDrewTwiceLosesLife	Whenever an opponent draws their second card each turn, they lose 2 life.
 Princess Irulan Corrino	3	target opponent	PairedDrawThreeSeatTests.TheThirdSeatCanBeTheOnlyOpponentWhoDraws	{T}: You and target opponent each draw two cards.
 Prison Realm	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target creature or planeswalker an opponent controls until this enchantment leaves the battlefield.
+Prison Term	3	an opponent	PermanentBanThreeSeatTests.AnAuraCanFollowTheThirdSeatsNewCreature	Whenever a creature an opponent controls enters, you may attach this Aura to that creature.
 Prosperity	1	each player	ThreeSeatDrawSpellTests.Prosperity_EachPlayerDrawsX	Each player draws X cards.
 Psychic Corrosion	1	each opponent	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	Whenever you draw a card, each opponent mills two cards.
 Psychosis Crawler	2	each opponent	ThreeSeatEachOpponentTests.PsychosisCrawler_EachOpponentLosesOneForYourDraw	Whenever you draw a card, each opponent loses 1 life.
@@ -944,6 +957,7 @@ Sorcerous Spyglass	1	an opponent	ThreeSeatAnOpponentControlsTests.AsItEnters_You
 Soul-Guide Lantern	2	each opponent	ThreeSeatEachOpponentTests.SoulGuideLantern_ExilesEachOpponentsGraveyard	{T}, Sacrifice this artifact: Exile each opponent's graveyard.
 Soul-Scar Mage	2	an opponent	ThreeSeatAnOpponentTests.SoulScarMage_WithersTheCreaturesOfBothOpponents	If a source you control would deal noncombat damage to a creature an opponent controls, put that many -1/-1 counters on that creature instead.
 Soulcage Fiend	1	each player	ThreeSeatLifeRecipientTests.DeathChangesEachPlayersLife	When this creature dies, each player loses 3 life.
+Soulsworn Spirit	2	an opponent	PermanentBanThreeSeatTests.DetainCanReachTheThirdSeat	When this creature enters, detain target creature an opponent controls.
 Soured Springs	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this land enters, it deals 1 damage to target opponent.
 Specimen Freighter	4	defending player	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	Whenever this Spacecraft attacks, defending player mills four cards.
 Spectator Seating	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.

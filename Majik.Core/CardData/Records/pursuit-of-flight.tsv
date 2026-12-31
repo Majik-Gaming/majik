@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pursuit of Flight	hash	d00f7c7090798fd5	
+Pursuit of Flight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Pursuit of Flight	1	family:enchant-creature(creature)	Enchant creature
+Pursuit of Flight	2	family:static-grant(Enchanted creature;+2/+2;;{U}: This creature gains flying until end of turn.)	Enchanted creature gets +2/+2 and has "{U}: This creature gains flying until end of turn."

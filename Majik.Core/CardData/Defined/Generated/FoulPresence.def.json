@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "FoulPresence", "name": "Foul Presence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": -1, "toughness": -1}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+            "$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+            "effect": {"$type": "ModifyPt",
+              "who": {"$type": "Target", "slot": 0},
+              "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+            },
+            "targets": [{
+              "description": "target creature",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+            }]
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

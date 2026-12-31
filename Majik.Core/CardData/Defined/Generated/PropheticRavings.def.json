@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "PropheticRavings", "name": "Prophetic Ravings",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Haste"},
+          {"$type": "ActivatedAbilityDef",
+            "costs": ["TapSelf", {"$type": "Discard", "count": 1}],
+            "effect": {"$type": "Draw", "count": 1}
+          }
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

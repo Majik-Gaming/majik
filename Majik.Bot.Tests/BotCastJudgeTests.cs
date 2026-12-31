@@ -1,9 +1,12 @@
 using FluentAssertions;
 using Majik.Bot;
 using Majik.Bot.Search;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.StateMachine;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
@@ -29,10 +32,10 @@ public sealed class BotCastJudgeTests
         ? new BotPlayerAgent(player, new BotConfig("Default"))
         : new HeuristicBotAgent();
 
-    private static TestGame Seated(bool clientBot, int seats, int life = 20)
+    private static TestGame Seated(bool clientBot, int seats, int life = 20, int opponentLife = 20)
     {
         var deck = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 10)], Life: life);
-        var other = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 10)]);
+        var other = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 10)], Life: opponentLife);
         var game = new TestGame(alice: deck, bob: other, carol: seats > 2 ? other : null, dave: seats > 3 ? other : null);
         foreach (var player in game.Players)
             game.SetAgent(player, BotFor(player, clientBot));
@@ -69,7 +72,7 @@ public sealed class BotCastJudgeTests
             Permanent? attacker = null;
             if (hasEnemy)
             {
-                game.Place(game.Bob, "Grizzly Bears");
+                game.Place(game.Bob, tapped ? "Hill Giant" : "Grizzly Bears");
                 attacker = (Permanent)game.Place(game.Players[^1], "Hill Giant");
                 if (tapped) attacker.Tap();
             }
@@ -94,6 +97,76 @@ public sealed class BotCastJudgeTests
             await game.ResolveAsync();
             Assert.Equal(hasEnemy ? ZoneType.Battlefield : ZoneType.Hand, aura.Zone);
             Assert.Same(attacker, aura.AttachedTo);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task AnUntapBanIgnoresADefenderAndCanLockAManaLand(bool clientBot, int seats)
+    {
+        using var game = Seated(clientBot, seats);
+        var foe = game.Players[^1];
+        var wall = (Permanent)game.Place(foe, "Wall of Omens");
+        wall.Tap();
+        Lands(game, "Island", 4);
+        var dehydration = game.Place(game.Alice, "Dehydration", ZoneType.Hand);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Hand, dehydration.Zone);
+
+        var land = (Permanent)game.Place(foe, "Seat of the Synod");
+        var fixture = DefinitionBuild.Build(CardDefinition.Enchantment("Land Aura fixture", "{U}").WithSubtype(CardSubtype.Aura)
+            .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(EnchantCreatureFamily.Host.Land))
+            .WithAbility(RuleEffects.StaticDoesNotUntap(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Land))))
+            .Build(), game.Alice);
+        Assert.True(CastJudge.WouldCast(game.Context(game.Alice), fixture));
+
+        var encrust = (Permanent)game.Place(game.Alice, "Encrust", ZoneType.Hand);
+        await game.ResolveAsync();
+        Assert.Same(land, encrust.AttachedTo);
+    }
+
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task DeadlockTrapSpendsEnergyOnlyOnRelevantCombatAcrossTenTurns(bool clientBot, int seats)
+    {
+        foreach (var (hasCombatTarget, attacking) in new[] { (true, false), (true, true), (false, false) })
+        {
+            using var game = Seated(clientBot, seats, life: 60, opponentLife: 60);
+            foreach (var opponent in game.Players.Skip(1))
+            {
+                game.SetAgent(opponent, game.Script(opponent));
+                if (hasCombatTarget) game.Place(opponent, attacking ? "Wall of Omens" : "Hill Giant");
+                var tapped = (Permanent)game.Place(opponent, "Craw Wurm");
+                tapped.Tap();
+                game.Services.Effects.Register(RuleEffects.PermanentBan(tapped, new RuleChange.CantUntapDuringStep(),
+                    DurationDef.Indefinite, opponent));
+            }
+            if (attacking) game.Place(game.Alice, "Colossal Dreadmaw");
+            var trap = (Permanent)game.Enter(game.Alice, "Deadlock Trap");
+            await game.ResolveAsync();
+            Assert.Equal(2, game.Alice.EnergyCounters);
+
+            var used = new List<(Player Active, StepStateType? Step, IActivatedAbility Ability)>();
+            game.Services.EventBus.Subscribe<AbilityActivatedEvent>(activation =>
+            {
+                if (activation.Ability.Source != trap) return;
+                var context = game.Context(game.Alice);
+                used.Add((context.ActivePlayer, context.CurrentPhase, activation.Ability));
+            });
+            Assert.Equal(10, (await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 10)).TurnsPlayed);
+
+            Assert.Equal(2 - used.Count, game.Alice.EnergyCounters);
+            if (hasCombatTarget) Assert.NotEmpty(used);
+            else Assert.Empty(used);
+            Assert.All(used, activation =>
+            {
+                var ability = Assert.IsAssignableFrom<ActivatedAbility>(activation.Ability);
+                var target = Assert.IsAssignableFrom<Permanent>(Assert.Single(ability.ChosenTargets.SelectMany(slot => slot)));
+                Assert.NotSame(game.Alice, target.Controller);
+                Assert.Equal(attacking ? "Wall of Omens" : "Hill Giant", target.Name);
+                Assert.Equal(attacking ? StepStateType.DeclareAttackers : StepStateType.BeginningOfCombat, activation.Step);
+                Assert.Same(attacking ? game.Alice : target.Controller, activation.Active);
+            });
         }
     }
 

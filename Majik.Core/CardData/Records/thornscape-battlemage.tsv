@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thornscape Battlemage	hash	380b15b8f0823dc2	
+Thornscape Battlemage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Wizard 2/2
+Thornscape Battlemage	1	family:kicker-keyword(Kicker {R} and/or {W})	Kicker {R} and/or {W}
+Thornscape Battlemage	2	family:triggered(watched-event;When ~ enters^ if it was kicked with its {R} kicker^ it deals 2 damage to any target.)	When this creature enters, if it was kicked with its {R} kicker, it deals 2 damage to any target.
+Thornscape Battlemage	3	family:triggered(watched-event;When ~ enters^ if it was kicked with its {W} kicker^ destroy target artifact.)	When this creature enters, if it was kicked with its {W} kicker, destroy target artifact.
