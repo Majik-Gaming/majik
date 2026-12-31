@@ -1,0 +1,5 @@
+card	line	proved by	text
+Witches' Eye	hash	5196a1e155358b13	
+Witches' Eye	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Witches' Eye	1	family:static-grant(Equipped creature;;;{1}%2C {T}: Scry 1.)	Equipped creature has "{1}, {T}: Scry 1."
+Witches' Eye	2	family:equip({1})	Equip {1}

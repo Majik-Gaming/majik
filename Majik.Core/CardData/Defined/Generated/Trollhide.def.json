@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Trollhide", "name": "Trollhide",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+            "$type": "ActivatedAbilityDef",
+            "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+            "effect": {"$type": "Regenerate", "who": "ThisObject"}
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

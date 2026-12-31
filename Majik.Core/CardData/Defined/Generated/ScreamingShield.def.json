@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ScreamingShield", "name": "Screaming Shield",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 0, "toughness": 3}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+            "$type": "ActivatedAbilityDef",
+            "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+            "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 3},
+            "targets": [{"description": "target player"}]
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

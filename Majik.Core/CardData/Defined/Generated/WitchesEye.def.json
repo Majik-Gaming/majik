@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "WitchesEye", "name": "Witches' Eye",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+          "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

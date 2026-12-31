@@ -1,0 +1,4 @@
+card	line	proved by	text
+Necrotic Sliver	hash	f811bc1c18355606	
+Necrotic Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Creature — Sliver 2/2
+Necrotic Sliver	1	family:static-grant(All Slivers;;;{3}%2C Sacrifice this permanent: Destroy target permanent.)	All Slivers have "{3}, Sacrifice this permanent: Destroy target permanent."

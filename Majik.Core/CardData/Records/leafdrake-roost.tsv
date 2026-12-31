@@ -1,0 +1,5 @@
+card	line	proved by	text
+Leafdrake Roost	hash	0770f7fbcdc6e446	
+Leafdrake Roost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{U} Enchantment — Aura
+Leafdrake Roost	1	family:enchant-creature(land)	Enchant land
+Leafdrake Roost	2	family:static-grant(Enchanted land;;;{G}{U}%2C {T}: Create a 2/2 green and blue Drake creature token with flying.)	Enchanted land has "{G}{U}, {T}: Create a 2/2 green and blue Drake creature token with flying."

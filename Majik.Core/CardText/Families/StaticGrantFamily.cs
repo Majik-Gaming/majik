@@ -102,6 +102,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     {
         if (card is null || !text.Contains('"', StringComparison.Ordinal) || !CanRead(card)) return null;
         var line = LineText.Bare(text);
+        if (LandTokenActivationGrantFamily.IsTreasureGrant(line)) return null;
         if (!QuotedAbility.TrySplitStatic(line, out var stem, out var quote)) return null;
         var head = stem + " ";
 

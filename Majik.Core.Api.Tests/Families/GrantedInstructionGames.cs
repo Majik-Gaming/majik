@@ -5,10 +5,12 @@ using Majik.Core.CardText;
 using Majik.Core.Services;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Tokens;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -68,6 +70,8 @@ public sealed class GrantedInstructionGames
         Permanent giver;
         if (attached && !equipment)
         {
+            foreach (var seat in game.Players)
+                for (var i = 0; i < 3; i++) game.Place(seat, "Island", ZoneType.Library);
             var aura = (Permanent)game.Place(table.Owner, name, ZoneType.Hand);
             game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, table.Owner,
                 auraEntry: AuraEntry.AttachedTo(host));
@@ -123,12 +127,62 @@ public sealed class GrantedInstructionGames
         Assert.All(otherSide, other => Assert.Empty(Grants(other, parts.Quote)));
     }
 
+    internal static async Task PlayFixture(Scene scene, CardEntity card, StaticGrantFamily.Parts expected,
+        IEnumerable<AbilityDef> abilities)
+    {
+        var game = scene.Game;
+        var attached = StaticGrantFamily.IsAttached(expected.Subject);
+        var equipment = expected.Subject == "Equipped creature";
+        var owner = attached && !equipment ? game.Bob : scene.You;
+        var bearer = Bearer(game, owner, expected.Subject);
+        var other = Bearer(game, attached ? owner : game.Bob, expected.Subject);
+        var definition = equipment ? CardDefinition.Artifact(card.Name, "{2}").WithSubtype(CardSubtype.Equipment)
+            : attached ? CardDefinition.Enchantment(card.Name, "{2}").WithSubtype(CardSubtype.Aura)
+                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(expected.Subject == "Enchanted land"
+                    ? EnchantCreatureFamily.Host.Land : EnchantCreatureFamily.Host.Creature))
+            : CardDefinition.Creature(card.Name, "{2}", 2, 6);
+        foreach (var ability in abilities) definition.WithAbility(ability);
+        var giver = (Permanent)DefinitionBuild.Build(definition.Build(), scene.You);
+        if (attached && !equipment)
+        {
+            game.Place(scene.You, giver, ZoneType.Hand);
+            game.Services.Zones.MoveCard(giver, ZoneType.Hand, ZoneType.Battlefield, scene.You,
+                auraEntry: AuraEntry.AttachedTo(bearer));
+        }
+        else
+        {
+            game.Place(scene.You, giver);
+            if (equipment) giver.AttachTo(bearer);
+        }
+        game.CheckStateBasedActions();
+
+        Assert.Single(Grants(bearer, expected.Quote));
+        var all = !attached && !expected.Subject.EndsWith("you control", StringComparison.Ordinal);
+        Assert.Equal(all ? 1 : 0, Grants(other, expected.Quote).Count());
+        var (power, toughness) = expected.Change ?? (0, 0);
+        if (bearer is Creature)
+        {
+            Assert.Equal(2 + power, bearer.GetEffectivePower());
+            Assert.Equal(8 + toughness, bearer.GetEffectiveToughness());
+        }
+        Assert.Equal(expected.Keywords.Select(keyword => keyword.ToLowerInvariant()).Order(StringComparer.Ordinal),
+            StaticBonusProof.Keywords(bearer));
+        await PlayQuote(game, bearer, expected.Quote);
+        if (giver.IsPresentOnBattlefield) game.Leave(giver, ZoneType.Graveyard);
+        game.CheckStateBasedActions();
+        if (bearer.IsPresentOnBattlefield) Assert.Empty(Grants(bearer, expected.Quote));
+        Assert.Empty(Grants(other, expected.Quote));
+    }
+
     internal static IEnumerable<ActivatedAbility> Grants(Permanent bearer, string quote) =>
         bearer.Abilities.OfType<ActivatedAbility>().Where(a => a.Label == quote);
 
     private static Permanent Bearer(TestGame game, Player owner, string subject)
     {
-        if (subject == "Enchanted land") return (Permanent)game.Place(owner, "Forest");
+        if (subject == "Enchanted land" || subject.StartsWith("Lands ", StringComparison.Ordinal))
+            return (Permanent)game.Place(owner, "Forest");
+        if (subject == "Enchanted artifact" || subject.StartsWith("Artifacts ", StringComparison.Ordinal))
+            return (Permanent)game.Place(owner, "Sol Ring");
         var color = subject.Contains("blue", StringComparison.OrdinalIgnoreCase) ? "{U}"
             : subject.Contains("white", StringComparison.OrdinalIgnoreCase) ? "{W}" : "{2}";
         var definition = CardDefinition.Creature("Fixture Bearer", color, 2, 8);
@@ -143,6 +197,38 @@ public sealed class GrantedInstructionGames
     {
         var controller = host.Controller!;
         var ability = Assert.Single(Grants(host, quote));
+        var colon = quote.IndexOf(": ", StringComparison.Ordinal);
+        var instruction = quote[(colon + 2)..];
+        if (JoinedInstructionObservation.Read(instruction) is { } joined)
+        {
+            var payment = new SimpleActivationGame(game, controller, host, quote[..(colon + 2)] + "You gain 1 life.");
+            payment.Arrange();
+            var target = joined.TargetsPlayer ? InstructionGame.Opponent(game, controller) : null;
+            Assert.True(await payment.ActivateAsync(ability, target));
+            payment.CheckPaid();
+            var check = joined.Watch(game, controller, host, target);
+            await game.ResolveAsync();
+            check();
+            return;
+        }
+        if (instruction == "Target creature can't block this turn.")
+        {
+            var payment = new SimpleActivationGame(game, controller, host, quote[..(colon + 2)] + "You gain 1 life.");
+            var foe = InstructionGame.Opponent(game, controller);
+            var target = (Permanent)game.Place(foe, "Grizzly Bears");
+            var other = (Permanent)game.Place(foe, "Grizzly Bears");
+            payment.Arrange();
+            Assert.True(await payment.ActivateAsync(ability, target));
+            payment.CheckPaid();
+            await game.ResolveAsync();
+            Assert.True(game.Services.Effects.HasRestriction(target, CombatRestriction.CannotBlock));
+            Assert.False(game.Services.Effects.HasRestriction(other, CombatRestriction.CannotBlock));
+            game.Services.Effects.ExpireEndOfTurn();
+            Assert.False(game.Services.Effects.HasRestriction(target, CombatRestriction.CannotBlock));
+            return;
+        }
+
+        if (host.IsTapped) host.Untap();
         var card = new CardEntity { TypeLine = host is Creature ? "Creature" : "Land", OracleText = quote };
         var line = PrintedLines.Of(card)[^1];
         switch (DefinitionGenerator.ReadPermanentLine(card, line)?.Reading.Family)

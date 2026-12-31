@@ -1,0 +1,5 @@
+card	line	proved by	text
+Molting Snakeskin	hash	f2023cfe43177c4d	
+Molting Snakeskin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Molting Snakeskin	1	family:enchant-creature(creature)	Enchant creature
+Molting Snakeskin	2	family:static-grant(Enchanted creature;+2/+0;;{2}{B}: Regenerate this creature.)	Enchanted creature gets +2/+0 and has "{2}{B}: Regenerate this creature."

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Noxious Field	hash	835a9fbb6fc73b5b	
+Noxious Field	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment — Aura
+Noxious Field	1	family:enchant-creature(land)	Enchant land
+Noxious Field	2	family:static-grant(Enchanted land;;;{T}: This land deals 1 damage to each creature and each player.)	Enchanted land has "{T}: This land deals 1 damage to each creature and each player."
