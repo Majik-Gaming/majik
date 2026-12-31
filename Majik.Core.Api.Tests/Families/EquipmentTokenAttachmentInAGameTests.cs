@@ -1,12 +1,16 @@
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Stack;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -55,6 +59,92 @@ public sealed class EquipmentTokenAttachmentInAGameTests
         Assert.Same(chosen, Assert.Single(entrants, token => token.IsPresentOnBattlefield));
         Assert.Single(moves, move => move.ToZone == ZoneType.Graveyard && entrants.Contains(move.Card));
         Assert.Empty(old.Attachments);
+    }
+
+    // CR 608.2c-d, 704.3. A keyword and a price ask the same player, and nothing checks the tokens before the move.
+    [Theory]
+    [InlineData("Vulshok Splitter", "3/1")]
+    [InlineData("Batterskull", "3/3")]
+    [InlineData("Elven Bow", "1/2")]
+    [InlineData("Valkyrie's Sword", "5/4")]
+    public async Task TheAbilitysControllerArmsOneOfTwoTokensWithAStolenEquipment(string name, string armed)
+    {
+        using var game = new TestGame(carol: new());
+        game.Place(game.Alice, "Parallel Lives");
+        game.Place(game.Bob, "Night of Souls' Betrayal");
+        var equipment = await EnterAndWait(game, name);
+        equipment.ChangeController(game.Carol);
+        game.AddMana(game.Alice, "4W");
+        game.Script(game.Alice).OtherDeclarativeYesNoAnswer = static _ => true;
+        ICard? chosen = null;
+        game.Script(game.Alice).QueueFromBattlefield(tokens =>
+        {
+            Assert.Equal(2, tokens.Count);
+            return chosen = tokens[1];
+        });
+
+        await game.ResolveAsync();
+
+        var bearer = Assert.IsAssignableFrom<Permanent>(chosen);
+        Assert.Same(bearer, equipment.AttachedTo);
+        Assert.Same(game.Alice, bearer.Controller);
+        Assert.Same(game.Carol, equipment.Controller);
+        Assert.Equal(armed, $"{bearer.GetEffectivePower()}/{bearer.GetEffectiveToughness()}");
+    }
+
+    // CR 400.7, 702.26d, 800.4a. Whatever changes while the choice is open is seen before the move.
+    [Theory]
+    [InlineData("the Equipment phases out")]
+    [InlineData("the Equipment leaves")]
+    [InlineData("the token phases out")]
+    [InlineData("the token leaves")]
+    [InlineData("the token gains protection")]
+    [InlineData("the chooser leaves the game")]
+    public async Task NothingIsAttachedWhenTheChoiceCanNoLongerBeMet(string change)
+    {
+        using var game = new TestGame(carol: new());
+        game.Place(game.Alice, "Parallel Lives");
+        var equipment = await EnterAndWait(game, "Ancestral Blade");
+        Permanent? chosen = null;
+        Task? departure = null;
+        game.Script(game.Alice).QueueFromBattlefield(tokens =>
+        {
+            chosen = (Permanent)tokens[1];
+            switch (change)
+            {
+                case "the Equipment phases out": PhaseGroups.Apply([equipment], []); break;
+                case "the Equipment leaves": game.Leave(equipment, ZoneType.Hand); break;
+                case "the token phases out": PhaseGroups.Apply([chosen], []); break;
+                case "the token leaves": game.Leave(chosen, ZoneType.Exile); break;
+                case "the token gains protection": chosen.AddAbility(new ProtectionAbility("artifacts")); break;
+                default: departure = game.Game.ConcedeWhenNextChecked(game.Alice); break;
+            }
+            return chosen;
+        });
+
+        await game.ResolveAsync();
+        if (departure is not null) await departure.WaitAsync(HangGuard.Bound);
+
+        Assert.NotNull(chosen);
+        Assert.Null(equipment.AttachedTo);
+        Assert.Empty(chosen.Attachments);
+    }
+
+    [Fact]
+    public void OnlyTheCreatingInstructionNamesItsToken()
+    {
+        var toTarget = new EffectDef.AttachSource("this Equipment", new Affected.Target(0));
+        Assert.Throws<ArgumentException>(() => new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, Seq.Of(ManaColor.White), Seq.Of(CardSubtype.Soldier), default) { Attachment = toTarget });
+        var alone = new Affected.CreatedToken(Affected.TokenAttachWording.Then);
+        Assert.Throws<InvalidOperationException>(() => alone.Resolve(null!));
+    }
+
+    private static async Task<Permanent> EnterAndWait(TestGame game, string name)
+    {
+        var equipment = (Permanent)await game.EnterAsync(game.Alice, name);
+        Assert.True(await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+            game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context()));
+        return equipment;
     }
 
     [Theory]

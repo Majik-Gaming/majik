@@ -51,6 +51,34 @@ public sealed class AttachSourceBotsInAGameTests
         Assert.Single(activations);
     }
 
+    // A creature that never untaps is worth most when it is the one that hits hardest; a wall of the same size is not.
+    [Theory]
+    [InlineData(false, "Indomitable Ancients")]
+    [InlineData(false, "Wall of Stone")]
+    [InlineData(true, "Indomitable Ancients")]
+    [InlineData(true, "Wall of Stone")]
+    public async Task TheBotHoldsDownTheHardestHitterAndKeepsItThere(bool desktop, string wall)
+    {
+        using var game = new TestGame(carol: new());
+        game.SetAgent(game.Alice, Bot(game, desktop));
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Place(game.Bob, wall);
+        var angel = (Permanent)game.Place(game.Carol, "Serra Angel");
+        game.Place(game.Alice, "Craw Wurm");
+        var cell = (Permanent)game.Place(game.Alice, "Stasis Cell");
+        cell.AttachTo(bears);
+        var activations = game.Record<AbilityActivatedEvent>();
+        for (var turn = 1; turn <= 10; turn += 3)
+        {
+            game.SetTurn(game.Alice, turn: turn);
+            game.AddMana(game.Alice, "9UUU");
+            await game.ResolveAsync();
+        }
+
+        Assert.Same(angel, cell.AttachedTo);
+        Assert.Single(activations);
+    }
+
     [Theory]
     [InlineData(false, "Forest")]
     [InlineData(false, "Naturalize")]

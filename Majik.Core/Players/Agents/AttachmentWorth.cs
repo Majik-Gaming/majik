@@ -109,7 +109,8 @@ internal static class AttachmentWorth
         if (given <= 0 && bonus is { ScoresWholeCard: true }) return 0;
         var power = withoutAttachment?.Power ?? bearer.GetEffectivePower();
         var toughness = withoutAttachment?.Toughness ?? bearer.GetEffectiveToughness();
-        var size = Math.Clamp(power, 0, 8) + Math.Clamp(toughness, 0, 8);
+        // A harmful Aura is worth most on the creature that hits hardest, not on a wall of the same size.
+        var size = Math.Clamp(power, 0, 8) * (harmful ? 3 : 1) + Math.Clamp(toughness, 0, 8);
         // A lasting restriction matters to a combat bonus. A tap or summoning sickness does not change the
         // long-term bearer. For a harmful Aura, its own combat restriction must not devalue its victim.
         var role = harmful ? 4 : BlockLegality.CanAttackAfterUntap(bearer, bearer.ActiveEffects, withHaste: true) ? 24

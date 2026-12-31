@@ -116,7 +116,12 @@ public abstract partial record EffectDef
         public CreatedTokenHaste? GrantedHaste { get; init; }
 
         /// <summary>CR 301.5c, 701.3. A move of the source Equipment to one of this batch's actual entrants.</summary>
-        internal AttachSource? Attachment { get; init; }
+        internal AttachSource? Attachment
+        {
+            get;
+            init => field = value is null or { Bearer: Affected.CreatedToken } ? value
+                : throw new ArgumentException("A creation attaches its source only to a token it created.", nameof(Attachment));
+        }
 
         internal override string? SelfWords => Attachment?.SelfWords;
 

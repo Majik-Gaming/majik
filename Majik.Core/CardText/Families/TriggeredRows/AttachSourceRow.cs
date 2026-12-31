@@ -94,7 +94,7 @@ internal sealed class AttachSourceRow : TriggerInstructionRow
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        effect is EffectDef.AttachSource attach ? RenderMove(attach, renderer) : null;
+        effect is EffectDef.AttachSource { Bearer: not Affected.CreatedToken } attach ? RenderMove(attach, renderer) : null;
 
     internal static string RenderMove(EffectDef.AttachSource attach, IRenderer renderer) =>
         Attach + attach.PrintedSource + To + (attach.Bearer is Affected.TriggeringPermanent entrant

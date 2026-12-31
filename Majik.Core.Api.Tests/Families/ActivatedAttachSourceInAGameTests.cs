@@ -4,6 +4,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.Core.Stack;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -74,6 +75,54 @@ public sealed class ActivatedAttachSourceInAGameTests
         await game.ResolveAsync();
         Assert.Same(first, aura.AttachedTo);
         Assert.DoesNotContain(aura, second.Attachments);
+    }
+
+    // CR 608.2b, 608.2h, 701.3b, 702.26d. The recheck reads the Aura of the ability, wherever that Aura or its creature is now.
+    [Theory]
+    [InlineData("the Aura moves onto the target", "target")]
+    [InlineData("the Aura moves elsewhere", "target")]
+    [InlineData("the Aura leaves and comes back", "elsewhere")]
+    [InlineData("the Aura phases out with its creature", "old")]
+    [InlineData("the enchanted creature changes controller", "target")]
+    [InlineData("the target phases out", "old")]
+    [InlineData("the target leaves and comes back", "old")]
+    [InlineData("the target gains protection", "old")]
+    public async Task KjeldoranPrideMovesOnlyToACreatureItCanStillEnchant(string change, string expected)
+    {
+        using var game = new TestGame(carol: new());
+        var old = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var elsewhere = (Permanent)game.Place(game.Carol, "Craw Wurm");
+        var aura = (Permanent)game.Place(game.Alice, "Kjeldoran Pride");
+        aura.AttachTo(old);
+        game.AddMana(game.Alice, "2U");
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(aura.Abilities.OfType<ActivatedAbility>()), target));
+        switch (change)
+        {
+            case "the Aura moves onto the target": aura.AttachTo(target); break;
+            case "the Aura moves elsewhere": aura.AttachTo(elsewhere); break;
+            case "the Aura leaves and comes back":
+                game.Leave(aura, ZoneType.Exile);
+                game.MoveOntoBattlefield(game.Alice, aura);
+                aura.AttachTo(elsewhere);
+                break;
+            case "the Aura phases out with its creature": PhaseGroups.Apply([old], []); break;
+            case "the enchanted creature changes controller": old.ChangeController(game.Carol); break;
+            case "the target phases out": PhaseGroups.Apply([target], []); break;
+            case "the target leaves and comes back":
+                game.Leave(target, ZoneType.Exile);
+                game.MoveOntoBattlefield(game.Bob, target);
+                break;
+            default: target.AddAbility(new ProtectionAbility("white")); break;
+        }
+        var stamp = aura.Timestamp;
+
+        await game.ResolveAsync();
+
+        if (!old.IsPresentOnBattlefield) PhaseGroups.Apply([], [old]);
+        var bearer = expected switch { "target" => target, "old" => old, _ => elsewhere };
+        Assert.Same(bearer, aura.AttachedTo);
+        if (expected != "target" || change == "the Aura moves onto the target") Assert.Equal(stamp, aura.Timestamp);
     }
 
     [Theory]
