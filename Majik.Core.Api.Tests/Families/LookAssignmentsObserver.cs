@@ -31,6 +31,7 @@ internal sealed partial class LookAssignmentsObserver
     private readonly bool _filtered;
     private readonly int _keep;
     private readonly PrintedTake? _many;
+    private readonly TopBattlefieldObserver? _entry;
 
     [GeneratedRegex(@"(?:look at|reveal) (?:the top (?<count>\w+) cards of your library|(?<count>twice X|that many) cards from the top of your library)", RegexOptions.IgnoreCase)]
     private static partial Regex Look();
@@ -38,7 +39,7 @@ internal sealed partial class LookAssignmentsObserver
     [GeneratedRegex(@"\bput (?<up>up to )?(?<keep>one|two|three|four|five|six|seven|eight|nine|ten|X)(?: of them| of those cards| cards from among them)? into your hand", RegexOptions.IgnoreCase)]
     private static partial Regex Picks();
 
-    internal static bool Reads(string words) => Look().IsMatch(words) && words.Contains(" into your hand", StringComparison.Ordinal)
+    internal static bool Reads(string words) => TopBattlefieldObserver.Reads(words) || Look().IsMatch(words) && words.Contains(" into your hand", StringComparison.Ordinal)
         && (Picks().IsMatch(words) || words.Contains(" card from among them", StringComparison.Ordinal)
             || TypedPicks().IsMatch(words) || words.Contains(" cards of the chosen type revealed this way", StringComparison.Ordinal))
         && !TopTakeObserver.Reads(words);
@@ -50,13 +51,18 @@ internal sealed partial class LookAssignmentsObserver
         if (!words.Contains("where X is", StringComparison.Ordinal) && count.Success
             && !words.Contains(" and the other ", StringComparison.Ordinal))
             yield return words[..count.Index] + other + words[(count.Index + count.Length)..];
-        if (words.Contains("in a random order", StringComparison.Ordinal) && PrintedTake.Of(words) is not null)
+        if (words.Contains("in a random order", StringComparison.Ordinal) && (TopBattlefieldObserver.Reads(words) || PrintedTake.Of(words) is not null))
             yield return words.Replace("in a random order", "in any order", StringComparison.Ordinal);
         yield return words.TrimEnd('.') + ". Shuffle.";
     }
 
     internal static void Stock(TestGame game, Player you, string words)
     {
+        if (TopBattlefieldObserver.Reads(words))
+        {
+            TopBattlefieldObserver.Stock(game, you, words);
+            return;
+        }
         if (words.Contains("artifacts you control", StringComparison.Ordinal))
             for (var i = 0; i < 3; i++) game.Place(you, "Memnite");
         if (words.Contains("creatures you control", StringComparison.Ordinal))
@@ -87,6 +93,12 @@ internal sealed partial class LookAssignmentsObserver
         _questions.Attach(game.Game);
         _reveals = game.Record<CardRevealedEvent>();
         _moves = game.Record<CardMovedEvent>();
+        if (TopBattlefieldObserver.Reads(words))
+        {
+            _entry = new(game, you, words.TrimEnd('.'), x, count, _questions, _reveals, _moves);
+            _prefix = _outside = _eligible = _kept = _remainder = [];
+            return;
+        }
         _bottom = words.Contains(" on the bottom of your library", StringComparison.Ordinal);
         _chosen = words.Contains(" in any order", StringComparison.Ordinal);
         _many = PrintedTake.Of(words);
@@ -107,10 +119,15 @@ internal sealed partial class LookAssignmentsObserver
         _remainder = _prefix.Except(_kept).ToArray();
     }
 
-    internal int KeptCount => _kept.Length;
+    internal int KeptCount => _entry?.KeptCount ?? _kept.Length;
 
     internal void Queue()
     {
+        if (_entry is not null)
+        {
+            _entry.Queue();
+            return;
+        }
         var script = _game.Script(_you);
         if (_many?.Prechoice is { } want) script.QueueChoice(offered => [offered.Single(option => Equals(option, want))]);
         if (_many?.All == true || _many is not null && _eligible.Length == 0)
@@ -138,6 +155,11 @@ internal sealed partial class LookAssignmentsObserver
 
     internal void Check(int times = 1)
     {
+        if (_entry is not null)
+        {
+            _entry.Check(times);
+            return;
+        }
         var decisions = _questions.Entries.Select(entry => entry.Decision)
             .Where(decision => decision.For == _you && decision.Context.Reason is DecisionReason.LookedAt or DecisionReason.FromRevealed)
             .ToArray();

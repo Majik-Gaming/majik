@@ -12,7 +12,7 @@ public abstract partial record QuantityDef
         public TriggerAmountKind Kind { get; } = CanRead(Kind) ? Kind
             : throw new ArgumentOutOfRangeException(nameof(Kind));
 
-        internal static bool CanRead(TriggerAmountKind kind) => kind is TriggerAmountKind.Discard or TriggerAmountKind.LifeGain
+        internal static bool CanRead(TriggerAmountKind kind) => kind is TriggerAmountKind.Discard or TriggerAmountKind.LifeGain or TriggerAmountKind.Attackers
             || IsDamage(kind);
 
         internal static QuantityDef? DamageOf(TriggerAmountKind kind) =>
@@ -28,6 +28,7 @@ public abstract partial record QuantityDef
         internal override TriggerOffer EventAmountOffer => Kind switch
         {
             TriggerAmountKind.Discard => TriggerOffer.DiscardAmount,
+            TriggerAmountKind.Attackers => TriggerOffer.AttackersAmount,
             TriggerAmountKind.LifeGain => TriggerOffer.LifeGainAmount,
             TriggerAmountKind.DamageReceived => TriggerOffer.DamageReceivedAmount,
             TriggerAmountKind.CombatDamageReceived => TriggerOffer.CombatDamageReceivedAmount,

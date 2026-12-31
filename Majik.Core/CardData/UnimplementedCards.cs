@@ -185,7 +185,6 @@ public static class UnimplementedCards
         // #4798 — pool widening: a printed line is left out or changed.
         ["Aboleth Spawn"] = new(4798, "you may copy that ability."),
         ["Berserk"] = new(4798, "destroy that creature if it attacked this turn."),
-        ["Muxus, Goblin Grandee"] = new(4798, "Whenever Muxus attacks, it gets +1/+1 until end of turn for each other Goblin you control."),
         ["Phlage, Titan of Fire's Fury"] = new(4798, "When Phlage enters, sacrifice it unless it escaped."),
         ["Sensei's Divining Top"] = new(4798, "{1}: Look at the top three cards of your library, then put them back in any order."),
         ["Snap"] = new(4798, "Untap up to two lands."),

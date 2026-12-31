@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GishathSunsAvatar", "name": "Gishath, Sun's Avatar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{G}{W}", "types": ["Creature"], "subtypes": ["Dinosaur", "Avatar"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Gishath"},
+        "effect": {"$type": "LookAssignments", "count": "TriggeringCombatDamage", "keep": null,
+          "remainder": "RandomBottom", "destination": "Battlefield", "fromAmong": true,
+          "kind": {"$type": "Both",
+            "left": {"$type": "Subtype", "value": "Dinosaur"},
+            "right": {"$type": "Type", "value": "Creature"}
+          },
+          "reveal": true, "take": "Any"
+        }
+      }
+    ]
+  }]}
+}

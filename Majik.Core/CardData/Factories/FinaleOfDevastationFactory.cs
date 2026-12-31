@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 ///    get +X/+X and gain haste until end of turn."
 ///
 /// Pairs two analogue shapes already in the engine:
-/// - <see cref="GreenSunsZenithFactory"/> / <see cref="GenesisWaveFactory"/>
+/// - <see cref="GreenSunsZenithFactory"/> / <c>Genesis Wave</c>
 ///   — variable-X tutor idiom (<see cref="SpellDefinition.HasVariableX"/> =
 ///   true; the resolve closure reads <c>ChosenSpellParams.X</c> as the
 ///   mana-value ceiling) with library manipulation routed through
@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>; the resolve-time effect is
 /// layered on here because the JSON <c>AbilityDefinition</c> schema does not
 /// express the X-driven tutor / conditional anthem (same posture as
-/// <see cref="GenesisWaveFactory"/>).
+/// <c>Genesis Wave</c>).
 ///
 /// ## Implemented (v1)
 /// - Sorcery shape, printed cost {X}{G}{G}.

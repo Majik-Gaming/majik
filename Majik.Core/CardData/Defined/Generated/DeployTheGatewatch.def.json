@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "DeployTheGatewatch", "name": "Deploy the Gatewatch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 7, "keep": 2, "remainder": "RandomBottom",
+      "destination": "Battlefield", "fromAmong": true,
+      "kind": {"$type": "Type", "value": "Planeswalker"},
+      "separateRemainder": true, "take": "Capped"
+    }}
+  }]}
+}

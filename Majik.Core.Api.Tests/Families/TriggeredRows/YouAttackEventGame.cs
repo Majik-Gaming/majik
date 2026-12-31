@@ -24,10 +24,11 @@ internal sealed class YouAttackEventGame : TriggerEventGame
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
         var foes = game.Players.Where(seat => seat != you).ToArray();
+        var birds = head.Contains("Birds you control attack", StringComparison.Ordinal);
         var attacks = Enumerable.Range(0, (head.Contains("two or more", StringComparison.Ordinal) ? 2 : 1) + 2)
             .Select(i =>
             {
-                var creature = Creature(game, you);
+                var creature = birds && i != 1 ? (Permanent)game.Place(you, "Storm Crow") : Creature(game, you);
                 creature.ClearSummoningSickness();
                 return new AttackerDeclaration(creature, foes[i % foes.Length]);
             })

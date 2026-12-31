@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BranchingTimeline", "name": "Branching Timeline",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAssignments",
+      "count": {"$type": "InView", "expression": {"$type": "DistinctOf",
+        "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          "ControlledByYou"
+        ]}},
+        "measure": "Name"
+      }},
+      "keep": null, "remainder": "RandomBottom", "destination": "Battlefield", "entry": "Tapped",
+      "kind": "PermanentCard", "prefixLabel": "Strange new worlds — ", "reveal": true, "take": "All"
+    }}
+  }]}
+}

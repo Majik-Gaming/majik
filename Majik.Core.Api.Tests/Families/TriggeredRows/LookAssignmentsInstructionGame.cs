@@ -15,7 +15,10 @@ internal sealed class LookAssignmentsInstructionGame : TriggerInstructionGame
         "look at the top four cards of your library. Put two of them into your hand and the rest into your graveyard";
 
     internal override string Id => Key;
-    internal override IReadOnlyList<string> Words => [Example];
+    private const string EntryExample =
+        "look at the top four cards of your library. You may put a land card from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order";
+
+    internal override IReadOnlyList<string> Words => [Example, EntryExample];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {

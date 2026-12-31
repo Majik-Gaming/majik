@@ -96,6 +96,9 @@ internal enum TriggerOffer : long
     /// <summary>The life actually gained from this source, after replacements (CR 119.9, 614.6).</summary>
     LifeGainAmount = Amount | (1L << 33),
 
+    /// <summary>The qualifying attackers in the declaration, counted as they were declared (CR 508.1, 508.4).</summary>
+    AttackersAmount = Amount | (1L << 43),
+
     /// <summary>The source is the same card in the graveyard (CR 400.7, 603.4).</summary>
     SourceGraveyard = 1L << 34,
 
@@ -156,6 +159,7 @@ internal enum TriggerAmountKind : byte
     CombatDamageReceived,
     DamageDealt,
     CombatDamageDealt,
+    Attackers,
 }
 
 /// <summary>
@@ -460,6 +464,7 @@ internal static class TriggerProduct
         _ when (offers & TriggerOffer.CastTargetCountAmount) == TriggerOffer.CastTargetCountAmount => TriggerAmountKind.CastTargetCount,
         _ when (offers & TriggerOffer.DiscardAmount) == TriggerOffer.DiscardAmount => TriggerAmountKind.Discard,
         _ when (offers & TriggerOffer.LifeGainAmount) == TriggerOffer.LifeGainAmount => TriggerAmountKind.LifeGain,
+        _ when offers.HasFlag(TriggerOffer.AttackersAmount) => TriggerAmountKind.Attackers,
         _ => TriggerAmountKind.None,
     };
 

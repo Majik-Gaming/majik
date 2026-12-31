@@ -9,7 +9,8 @@ internal sealed class YouAttackRow : TriggerEventRow
     internal override string Id => "you-attack";
 
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once
-        | TriggerOffer.NewToken | TriggerOffer.ControllerAttacks;
+        | TriggerOffer.NewToken | TriggerOffer.ControllerAttacks
+        | (trigger is TriggerDef.PlayerAttacks { With: not null } ? TriggerOffer.AttackersAmount : TriggerOffer.None);
 
     internal override bool Matches(TriggerDef trigger) =>
         trigger is TriggerDef.PlayerAttacks { ByAnyPlayer: false, ByOpponent: false, AgainstEnchantedPlayer: false };

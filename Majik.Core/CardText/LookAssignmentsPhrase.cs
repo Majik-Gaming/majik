@@ -26,7 +26,10 @@ internal static partial class LookAssignmentsPhrase
     [GeneratedRegex(@"^(?<kind>.+) card from among them(?<hand> and put it)? into your hand(?<rest>\. Put the rest .+| and the rest into your graveyard)$")]
     private static partial Regex Qualified();
 
-    internal static EffectDef.LookAssignments? Read(Phrase phrase) => ReadLegacy(phrase)
+    internal static EffectDef.LookAssignments? Read(Phrase phrase) =>
+        phrase.Text.Contains(" onto the battlefield", StringComparison.Ordinal)
+            ? TopBattlefieldPhrase.Read(SliceInfo.Sentence(phrase.Text), phrase.EventAmount)
+            : ReadLegacy(phrase)
         ?? (phrase.Text.Contains(" into your hand", StringComparison.Ordinal)
             && (phrase.Text.StartsWith("look at the top ", StringComparison.OrdinalIgnoreCase)
                 || phrase.Text.StartsWith("reveal the top ", StringComparison.OrdinalIgnoreCase)
@@ -76,6 +79,12 @@ internal static partial class LookAssignmentsPhrase
         return Print(effect) == text ? effect : null;
     }
 
+    internal static QuantityDef? ReadBattlefieldPrefix(string words, TriggerAmountKind amount)
+    {
+        var match = Prefix().Match(words + ". Put card");
+        return match.Success ? ReadCount(match, amount) : null;
+    }
+
     private static QuantityDef? ReadCount(Match prefix, TriggerAmountKind amount)
     {
         var top = prefix.Groups["top"].Value;
@@ -92,6 +101,7 @@ internal static partial class LookAssignmentsPhrase
             "X" when where.Length == 0 => new QuantityDef.X(),
             "" when prefix.Groups["from"].Value == "twice X" => new QuantityDef.Scaled(new QuantityDef.X(), 2),
             "" when amount == TriggerAmountKind.CombatDamage => new QuantityDef.TriggeringCombatDamage(),
+            "" when amount == TriggerAmountKind.Attackers => new QuantityDef.TriggeringEventAmount(amount),
             _ => ReadNumber(top),
         };
     }
@@ -110,6 +120,7 @@ internal static partial class LookAssignmentsPhrase
 
     internal static string? Print(EffectDef.LookAssignments effect)
     {
+        if (effect.Destination == EffectDef.LookDestination.Battlefield) return TopBattlefieldPhrase.Print(effect);
         if (effect.Take != EffectDef.TopTake.Numbered) return TopManyPhrase.Print(effect);
         var top = TopWords(effect.Count);
         if (top is null || effect.Domain && effect.Count is not QuantityDef.InView { Expression: Quantity.BasicLandTypesOf }) return null;
@@ -151,7 +162,7 @@ internal static partial class LookAssignmentsPhrase
         if (count.XMultiplier == 1) return "the top X cards of your library";
         if (count.XMultiplier == 2) return "twice X cards from the top of your library";
         if (count is QuantityDef.CastManaSpent.Total) return $"the top X cards of your library, where X is {PaidManaWords}";
-        if (count is QuantityDef.TriggeringCombatDamage) return "that many cards from the top of your library";
+        if (count is QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.Attackers }) return "that many cards from the top of your library";
         if (count is QuantityDef.Scaled { Multiplier: 2 } scaled
             && CountQuantityFamily.CountedWords(scaled.Inner) is { } twice)
             return $"the top X cards of your library, where X is twice {twice}";

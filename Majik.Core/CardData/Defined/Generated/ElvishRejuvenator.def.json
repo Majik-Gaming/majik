@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ElvishRejuvenator", "name": "Elvish Rejuvenator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAssignments", "count": 5, "keep": 1, "remainder": "RandomBottom",
+        "destination": "Battlefield", "entry": "Tapped", "fromAmong": true,
+        "kind": {"$type": "Type", "value": "Land"},
+        "separateRemainder": true, "take": "Optional", "upTo": true
+      }
+    }]
+  }]}
+}
