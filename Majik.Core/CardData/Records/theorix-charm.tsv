@@ -1,0 +1,4 @@
+card	line	proved by	text
+Theorix Charm	hash	175331f0f0be9ce6	
+Theorix Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Instant
+Theorix Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Counter target noncreature spell unless its controller pays {2}|target-creature-gets~Target creature gets -2/-2 until end of turn|ordered-steps-spell~Mill three cards%2C then draw a card)	Choose one — • Counter target noncreature spell unless its controller pays {2}. • Target creature gets -2/-2 until end of turn. • Mill three cards, then draw a card.

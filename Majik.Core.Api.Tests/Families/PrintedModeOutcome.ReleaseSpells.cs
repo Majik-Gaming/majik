@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -32,6 +33,12 @@ internal sealed partial class PrintedModeOutcome
             _game.Script(You).QueueChoice(options =>
             {
                 Assert.Equal(prefix, options.Cast<ICard>());
+                Assert.All(prefix, card =>
+                {
+                    Assert.True(SeatCardView.Of(You, card).MayKnowFace);
+                    Assert.All(_game.Players.Where(player => player != You),
+                        player => Assert.False(SeatCardView.Of(player, card).MayKnowFace));
+                });
                 return options.Reverse().ToArray();
             });
             _releaseChecks.Add(context =>
@@ -100,7 +107,7 @@ internal sealed partial class PrintedModeOutcome
     {
         if (words.Split(' ') is ["Each", "opponent", "loses", var life, "life"])
         {
-            foreach (var opponent in _game.Players.Where(player => player != You)) _life[opponent] -= Number(life);
+            foreach (var foe in _game.Players.Where(player => player != You)) _life[foe] -= Number(life);
             return true;
         }
         if (MillAndDraw().Match(words) is { Success: true } mill)

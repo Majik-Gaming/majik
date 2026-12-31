@@ -1,0 +1,4 @@
+card	line	proved by	text
+Confounding Riddle	hash	c9a167a5436181a7	
+Confounding Riddle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Confounding Riddle	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Look at the top four cards of your library. Put one of them into your hand and the rest into your graveyard|spell-instruction~Counter target spell unless its controller pays {4})	Choose one — • Look at the top four cards of your library. Put one of them into your hand and the rest into your graveyard. • Counter target spell unless its controller pays {4}.

@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "ReadyWilling", "name": "Ready // Willing",
+  "definition": {
+    "faces": [
+      {
+        "printed": {"name": "Ready", "manaCost": "{1}{G}{W}", "types": ["Instant"]},
+        "abilities": [{"$type": "Keyword", "name": "Fuse"}],
+        "spell": {"effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+            }}},
+            "keywords": [{"name": "Indestructible"}],
+            "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "Untap", "who": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou"
+              ]}},
+              "distributive": true
+            }},
+            "join": "Sentence"
+          }
+        ]}}
+      },
+      {
+        "printed": {"name": "Willing", "manaCost": "{1}{W}{B}", "types": ["Instant"]},
+        "spell": {"effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "keywords": [{"name": "Deathtouch"}, {"name": "Lifelink"}],
+          "duration": "UntilEndOfTurnDuration"
+        }}
+      }
+    ],
+    "layout": "Split"
+  }
+}

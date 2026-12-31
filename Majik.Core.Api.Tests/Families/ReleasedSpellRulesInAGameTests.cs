@@ -1,7 +1,15 @@
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Tokens;
 using StackSpell = Majik.Core.Spells.Spell;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -11,6 +19,188 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class ReleasedSpellRulesInAGameTests
 {
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EntwineAddsCountersBeforeProliferatingAndAllowsZeroOrTwoTargets(int seats)
+    {
+        foreach (var targetCount in new[] { 0, 2 })
+        {
+            using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+            var (you, foe) = (game.Alice, game.Players[^1]);
+            var targets = new[] { (Permanent)game.Place(you, "Grizzly Bears"), (Permanent)game.Place(foe, "Grizzly Bears") };
+            foe.AddPoisonCounters(1);
+            foe.GainEnergy(1);
+            var card = game.Place(you, "Unbounded Potential", ZoneType.Hand);
+            game.AddMana(you, "4WW");
+            game.Script(you).QueueModes([1, 0]);
+            game.Script(you).QueueTargets(targets.Take(targetCount).Cast<object>().ToArray());
+            game.Script(you).QueueChoice(choices =>
+            {
+                Assert.Contains(foe, choices);
+                Assert.All(targets.Take(targetCount), target =>
+                {
+                    Assert.Contains(target, choices);
+                    Assert.Equal(1, target.Counters.Count(CounterType.PlusOnePlusOne));
+                });
+                return choices;
+            });
+            var entwine = OptionalCastPriceInAGameTests.PaidWay(game, card);
+
+            Assert.True(await game.ActAsync(you, OptionalCastPriceInAGameTests.Action(entwine)));
+            var request = Assert.Single(game.Script(you).TargetRequestsSeen);
+            Assert.Equal((0, 2), (request.MinTargets, request.MaxTargets));
+            await game.ResolveAsync();
+
+            Assert.All(targets, target => Assert.Equal(targetCount, target.Counters.Count(CounterType.PlusOnePlusOne)));
+            Assert.Equal(2, foe.PoisonCounters);
+            Assert.Equal(2, foe.EnergyCounters);
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task BoughtBackScryReturnsOnlyAfterItResolves(int seats)
+    {
+        foreach (var countered in new[] { false, true })
+        {
+            using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+            var (you, foe) = (game.Alice, game.Players[^1]);
+            var card = game.Place(you, "Mystic Speculation", ZoneType.Hand);
+            var actions = game.Record<KeywordActionEvent>();
+            game.AddMana(you, "2U");
+            var bought = OptionalCastPriceInAGameTests.PaidWay(game, card);
+
+            Assert.True(await game.ActAsync(you, OptionalCastPriceInAGameTests.Action(bought)));
+            Assert.Equal(ZoneType.Stack, card.Zone);
+            Assert.True(you.ManaPool.IsEmpty);
+            if (countered) await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);
+            await game.ResolveAsync();
+
+            Assert.Equal(countered ? ZoneType.Graveyard : ZoneType.Hand, card.Zone);
+            if (countered) Assert.Empty(actions);
+            else Assert.Equal(3, Assert.Single(actions, action => action.Action.Equals("scry", StringComparison.OrdinalIgnoreCase)).Amount);
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CircularLogicsTaxUsesTheGraveyardAtResolutionWhileItIsStillOnTheStack(int seats)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        var (you, foe) = (game.Alice, game.Players[^1]);
+        game.SetTurn(foe);
+        await ScenarioKit.Cast(game, foe, "Shock", "R", you);
+        var shock = game.Services.Stack.Top!;
+        game.AddMana(foe, "1");
+        game.Script(foe).QueueYesNo(true);
+        var extra = game.Place(you, "Forest");
+        var logic = await ScenarioKit.Cast(game, you, "Circular Logic", "2U", shock);
+        game.Leave(extra, ZoneType.Graveyard);
+        Assert.Equal(ZoneType.Stack, logic.Zone);
+        Assert.False(foe.ManaPool.IsEmpty);
+        await game.ResolveAsync();
+
+        Assert.Equal(18, you.LifeTotal);
+        Assert.True(foe.ManaPool.IsEmpty);
+        Assert.Equal(ZoneType.Graveyard, logic.Zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EntwinedSecondSightPrivatelyOrdersBothShortLibrariesInPrintedOrder(int seats)
+    {
+        using var game = Table.New(Variant.Plain, ["Island", "Swamp"], atLeast: seats);
+        var (you, foe) = (game.Alice, game.Players[^1]);
+        var own = you.Zones.Library.CardsView.ToArray();
+        var theirs = foe.Zones.Library.CardsView.ToArray();
+        var log = new DecisionLog();
+        log.Attach(game.Game);
+        var card = game.Place(you, "Second Sight", ZoneType.Hand);
+        game.AddMana(you, "2UU");
+        game.Script(you).QueueModes([1, 0]);
+        game.Script(you).QueueTargets([foe]);
+        game.Script(you).QueueChoice(options => options.Reverse().ToArray());
+        game.Script(you).QueueChoice(options => options.Reverse().ToArray());
+
+        var entwine = OptionalCastPriceInAGameTests.PaidWay(game, card);
+        Assert.True(await game.ActAsync(you, OptionalCastPriceInAGameTests.Action(entwine)));
+        Assert.True(you.ManaPool.IsEmpty);
+        Assert.DoesNotContain(you, Assert.Single(game.Script(you).TargetRequestsSeen).LegalCandidates);
+        await game.ResolveAsync();
+
+        var orders = log.Entries.Select(entry => entry.Decision).OfType<ChooseOrder<ICard>>().ToArray();
+        Assert.Equal(2, orders.Length);
+        Assert.All(orders, order => Assert.Same(you, order.For));
+        Assert.Equal(theirs, orders[0].Items);
+        Assert.Equal(own, orders[1].Items);
+        Assert.Equal(theirs.Reverse(), foe.Zones.Library.CardsView);
+        Assert.Equal(own.Reverse(), you.Zones.Library.CardsView);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DeliverReturnsAStolenPermanentToItsOwnerAndATokenCeasesToExist(int seats)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        var (you, foe) = (game.Alice, game.Players[^1]);
+        var stolen = ScenarioKit.Steal(game, you, foe, "Grizzly Bears");
+        Permanent token;
+        using (game.Game.EnterScope())
+            token = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(1, 1, [CardSubtype.Soldier], Colors: []),
+                foe, game.Services.Zones);
+        var row = EmbeddedCardRepository.Shared.GetByName("Stand // Deliver")!;
+        var deliver = FaceCast.Printing(row, PrintedLines.Of(row).Single(line => line.Face == "Deliver"));
+
+        foreach (var target in new[] { stolen, token })
+        {
+            var card = game.Place(you, row.Name, ZoneType.Hand);
+            game.AddMana(you, "2U");
+            Assert.True(await deliver.CastAsync(game, you, card, target));
+            Assert.Equal("Deliver", Assert.Single(CardNames.Of(card)));
+            await game.ResolveAsync();
+            Assert.Equal(new[] { "Stand", "Deliver" }, CardNames.Of(card));
+            Assert.Equal(ZoneType.Graveyard, card.Zone);
+        }
+        Assert.Contains(stolen, you.Zones.Hand.CardsView);
+        Assert.DoesNotContain(stolen, foe.Zones.Hand.CardsView);
+        Assert.DoesNotContain(token, foe.Zones.Hand.CardsView);
+        Assert.DoesNotContain(token, foe.Zones.Battlefield.CardsView);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task MerfolkThatEnteredThisTurnCanPayToReturnTheSpellFromTheGraveyard(int seats)
+    {
+        // CR 302.6: the cost taps chosen creatures, without using their own tap symbols.
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var school = game.Place(you, "Summon the School", ZoneType.Hand);
+        var ability = Assert.Single(school.Abilities.OfType<ActivatedAbility>());
+        Assert.DoesNotContain(PriorityLegalActions.Build(game.Context(you)).ActivatableAbilities,
+            offer => offer.PermanentInstanceId == school.InstanceId);
+        game.AddMana(you, "3W");
+        Assert.True(await game.CastAsync(you, school));
+        await game.ResolveAsync();
+        var merfolk = you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken).ToList();
+        Assert.Equal(2, merfolk.Count);
+        merfolk.Add((Permanent)await game.EnterAsync(you, "Merfolk of the Pearl Trident"));
+        Assert.False(await game.ActivateAsync(you, ability));
+        merfolk.Add((Permanent)await game.EnterAsync(you, "Merfolk of the Pearl Trident"));
+        Assert.All(merfolk, card => Assert.False(card.IsTapped));
+
+        Assert.True(await game.ActivateAsync(you, ability));
+        Assert.All(merfolk, card => Assert.True(card.IsTapped));
+        Assert.Equal(ZoneType.Graveyard, school.Zone);
+        await game.ResolveAsync();
+        Assert.Contains(school, you.Zones.Hand.CardsView);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]

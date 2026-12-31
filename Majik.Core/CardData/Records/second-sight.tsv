@@ -1,0 +1,5 @@
+card	line	proved by	text
+Second Sight	hash	1e341fb371265ea2	
+Second Sight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Second Sight	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Look at the top five cards of target opponent's library%2C then put them back in any order|spell-instruction~Look at the top five cards of your library%2C then put them back in any order)	Choose one — • Look at the top five cards of target opponent's library, then put them back in any order. • Look at the top five cards of your library, then put them back in any order.
+Second Sight	2	family:optional-cast-price(Entwine {U})	Entwine {U}

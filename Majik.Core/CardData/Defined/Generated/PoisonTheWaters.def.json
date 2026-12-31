@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "PoisonTheWaters", "name": "Poison the Waters",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "All creatures get -1/-1 until end of turn.", "targets": [],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+              "type": "Creature"
+            }}},
+            "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+          }
+        },
+        {
+          "text": "Target player reveals their hand. You choose an artifact or creature card from it. That player discards that card.",
+          "targets": [{"description": "target player"}],
+          "effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+            "quality": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "to": "Discard"
+          }
+        }
+      ]
+    }}
+  }]}
+}

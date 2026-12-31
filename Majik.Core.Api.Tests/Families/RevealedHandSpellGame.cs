@@ -139,11 +139,11 @@ internal sealed class RevealedHandSpellGame : BoardSpellGame
             "historic" => Has("Artifact") || Has("Legendary") || Has("Saga"),
             "multicolored" => card.Colors.Count(character => character == '"') > 2,
             "noncreature, nonland" => !Has("Creature") && !Has("Land"),
-            _ when quality.StartsWith("non", StringComparison.Ordinal) => !Describes(card, quality[3..]),
             _ when quality.Contains(" or ", StringComparison.Ordinal) => quality.Split([", ", " or "], StringSplitOptions.None)
                 .Any(part => Describes(card, part.TrimStart().StartsWith("or ", StringComparison.Ordinal) ? part[3..] : part)),
             _ when quality.IndexOf(' ') is var space and > 0 =>
                 Describes(card, quality[..space]) && Describes(card, quality[(space + 1)..]),
+            _ when quality.StartsWith("non", StringComparison.Ordinal) => !Describes(card, quality[3..]),
             "white" => card.Colors.Contains("\"W\"", StringComparison.Ordinal),
             "blue" => card.Colors.Contains("\"U\"", StringComparison.Ordinal),
             "black" => card.Colors.Contains("\"B\"", StringComparison.Ordinal),

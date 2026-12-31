@@ -15,6 +15,37 @@ public sealed class ReleasedSpellBotGames
     [InlineData(2, true)]
     [InlineData(4, false)]
     [InlineData(4, true)]
+    public async Task BothBotsKeepTheCardAndTheLandWhenDestroyingTheOnlyArtifactHurtsThem(int seats, bool shipped)
+    {
+        const int seed = 617;
+        var seat = new TestSeat(Deck: Enumerable.Repeat("Forest", 12).ToArray());
+        var extra = seats == 4 ? seat : null;
+        using var game = new TestGame(seat, seat, extra, dave: extra, seed: seed, playersGame: true);
+        var you = game.Alice;
+        IPlayerAgent bot = shipped
+            ? new BotPlayerAgent(you, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed))
+            : new HeuristicBotAgent();
+        game.SetAgent(you, bot);
+        game.SetTurn(you);
+        var material = game.Place(you, "Taiga");
+        var plains = game.Place(you, "Savannah", ZoneType.Hand);
+        var artifact = game.Place(you, "Sol Ring");
+        var crashes = Enumerable.Range(0, 3).Select(_ => game.Place(you, "Crash", ZoneType.Hand)).ToArray();
+        var abolishes = Enumerable.Range(0, 3).Select(_ => game.Place(you, "Abolish", ZoneType.Hand)).ToArray();
+
+        var action = await bot.ChoosePriorityActionAsync(game.Context(you));
+        if (action is PriorityAction.CastSpell cast)
+            Assert.DoesNotContain(cast.Card, crashes.Concat(abolishes));
+        Assert.Equal(ZoneType.Battlefield, material.Zone);
+        Assert.Equal(ZoneType.Battlefield, artifact.Zone);
+        Assert.Equal(ZoneType.Hand, plains.Zone);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
     public async Task BothBotsCastNewSpellsAndKeepTheirAlternatePaymentWhenTheyHaveMana(int seats, bool shipped)
     {
         const int seed = 617;

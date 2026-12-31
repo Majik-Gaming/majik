@@ -332,13 +332,11 @@ public sealed class ModalSpellInAGameTests
         {
             if (shape.Min == 2)
             {
-                // Choose two: an even number of modes pairs naturally in printed order. The final pair of an odd
-                // number includes a mode already played in the preceding pair.
-                for (var i = 0; i < modes.Count; i += 2)
+                // CR 700.2d, 608.2c: distinct modes, selected in reverse order and resolved in printed order.
+                for (var first = 0; first < modes.Count - 1; first++)
+                for (var next = first + 1; next < modes.Count; next++)
                 {
-                    var first = Math.Min(i, modes.Count - 2);
-                    var next = first + 1;
-                    var pair = await Play(card, seats, [first, next], null, [modes[first], modes[next]],
+                    var pair = await Play(card, seats, [next, first], null, [modes[first], modes[next]],
                         [printed[first], printed[next]], several: true);
                     pair.After.Should().NotBe(pair.Before, $"{card} at {seats} seats: both printed instructions");
                 }
@@ -351,7 +349,8 @@ public sealed class ModalSpellInAGameTests
                 var alone = await Play(card, seats, [], Alone(definition, modes[i]), [modes[i]], [printed[i]], shape.Max > 1);
 
                 modal.After.Should().Be(alone.After, $"{card} at {seats} seats: {modes[i].Text}");
-                if (modes[i].Effect is not EffectDef.ExileThenReturn)
+                if (modes[i].Effect is not EffectDef.ExileThenReturn
+                    && !printed[i].EndsWith(", then put them back in any order.", StringComparison.Ordinal))
                     modal.After.Should().NotBe(modal.Before, $"{card} at {seats} seats: {modes[i].Text} does something");
             }
             // The most modes the header allows, announced last first and still done in the order printed (CR 608.2c).
