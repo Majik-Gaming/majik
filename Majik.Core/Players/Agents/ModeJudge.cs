@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Mana;
@@ -97,6 +98,9 @@ public static class ModeJudge
 
     // Can't be chosen, loses the game, or held by the bot's own rules for a spell of these words.
     private const double Never = -1000;
+
+    // Better than anything a mode does to the board.
+    private const double Saved = 1000;
 
     private sealed record Score(int Mode, double Worth, int Draws = 0, int Life = 0,
         List<(Permanent Card, double Worth)>? Removed = null);
@@ -206,8 +210,10 @@ public static class ModeJudge
         var self = chooser.Controller;
         var effect = mode.Effect;
         var probe = new LibraryTakeProbe(self, card, chooser.X ?? 0, view, [self]);
-        if (effect.EmptiesLibrary(probe, self)) return new(option, Never);
         var draws = effect.CardsTakenFromLibrary(probe, self);
+        // CR 104.2b, 614.11: what replaces a draw from the empty library saves the player, and may win the game.
+        if (draws > self.Zones.Library.Count && self.Replacements?.SavesFromEmptyLibrary(self) == true) return new(option, Saved);
+        if (effect.EmptiesLibrary(probe, self)) return new(option, Never);
         var life = effect.TakesLife() ? effect.LifeChange(probe, self) : 0;
         var pools = new List<IReadOnlyList<object>>(mode.Targets.Count);
         foreach (var spec in mode.Targets)
@@ -216,13 +222,36 @@ public static class ModeJudge
             if (candidates.Length < spec.Min) return new(option, Never);
             pools.Add(candidates);
         }
-        var worth = effect.ModeWorth(new View(view, self, mode.Targets, pools, trackRemoved: false, forecastX: chooser.X ?? 0));
+        var worth = AbilityWorth(view, self, effect, pools)
+            ?? effect.ModeWorth(new View(view, self, mode.Targets, pools, trackRemoved: false, forecastX: chooser.X ?? 0));
         if (worth == Unread && effect is EffectDef.Instructions joined && SequenceWorth.Supports(joined)
             && pools.Count <= 1)
             worth = pools.Count == 0 ? SequenceWorth.Of(joined, view, card, null)
                 : pools[0].Select(target => SequenceWorth.Of(joined, view, card, target)).DefaultIfEmpty(0).Max();
         return new(option, worth + life * 0.05, draws, Math.Min(0, life));
     }
+
+    // An instruction whose worth depends on the ability's own source, or on public state its record can't describe.
+    private static double? AbilityWorth(GameContext view, Player self, EffectDef effect, List<IReadOnlyList<object>> pools) => effect switch
+    {
+        EffectDef.PutCounters { Who: Affected.ThisObject } put when put.Counter == CounterType.PlusOnePlusOne => 0.4 * put.Count,
+        EffectDef.LibraryLook { Count: QuantityDef.Fixed looked } => Unread + 0.05 * looked.Value,
+        EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate } => ProliferatePolicy.Worth(view, givesUp: null),
+        EffectDef.LoseLife { Who: LifeLosers.EachOpponent, Amount: QuantityDef.Fixed lost } =>
+            0.2 * LifeLossWorth.ForOpponents(view, lost.Value),
+        // A card the bot could still use is no gain to exile (CR 404.2).
+        EffectDef.ExileFromGraveyards { What: GraveyardCards.Target target, Then: null } =>
+            pools[target.Slot].Any(card => card is ICard { Owner: var owner } && !ReferenceEquals(owner, self)) ? 0.2 : 0,
+        EffectDef.ExileThenReturn { Who: Affected.Target target } blink =>
+            pools[target.Slot].OfType<Permanent>().Select(permanent => ReturnWorth(view, self, blink, permanent)).DefaultIfEmpty(0).Max(),
+        _ => null,
+    };
+
+    // CR 111.7, 400.7: a token never comes back, and a card comes back without its counters. Only a new entry is a gain.
+    private static double ReturnWorth(GameContext view, Player self, EffectDef.ExileThenReturn blink, Permanent permanent) =>
+        !ReferenceEquals(permanent.Controller ?? permanent.Owner, self) ? BoardWorth(permanent)
+            : blink.ComesBackUnder(permanent, self) && EntryReturnPolicy.HasEntryWorthRepeating(permanent, self, view.AllPlayers) ? 1
+            : -BoardWorth(permanent);
 
     private static (IReadOnlyList<int> Modes, double Worth)? SelectScores(
         List<Score> remaining, Player self, int min, int max, bool keepLastCard = false)
@@ -470,6 +499,8 @@ public static class ModeJudge
     // hurt (CR 704.5f-g), and what ends with the turn is less than what stays.
     private static double Extent(Permanent permanent, EffectDef.RecipientChange change)
     {
+        // CR 701.26a-b: one that is tapped or untapped already is not changed.
+        if (change.LeavesTapped == permanent.IsTapped) return 0;
         if (CurrentCharacteristics.IsCreature(permanent) && (change.Damage is > 0 || change.Shrink > 0))
             return permanent.GetEffectiveToughness() - permanent.MarkedDamage > (change.Damage ?? 0) + change.Shrink ? 0.1 : 1;
         return change.Temporary ? 0.3 : 1;

@@ -43,7 +43,7 @@ public sealed class DiscardThenDrawSpellFamily : WholeLineFamily, IAbilitySource
 
     internal static string? PrintInstruction(EffectDef effect) =>
         effect is EffectDef.DiscardThenDraw { Then.Count: QuantityDef.Fixed count }
-            ? Print(count.Value == 1 ? "1" : "2") : null;
+            ? Print(count.Value == 1 ? "1" : count.Value == 2 ? "2" : "") : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
     {
