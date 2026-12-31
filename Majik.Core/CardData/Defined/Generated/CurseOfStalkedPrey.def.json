@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "CurseOfStalkedPrey", "name": "Curse of Stalked Prey",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"], "subtypes": ["Aura", "Curse"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Player"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer", "recipient": "EnchantedPlayer"
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

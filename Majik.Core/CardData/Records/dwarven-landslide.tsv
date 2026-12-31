@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dwarven Landslide	hash	58b7769daa32ec2f	
+Dwarven Landslide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Dwarven Landslide	1	family:kicker-keyword(Kicker—{2}{R}^ Sacrifice a land.)	Kicker—{2}{R}, Sacrifice a land.
+Dwarven Landslide	2	family:spell-instruction(kicked;destroy target land. If this spell was kicked%2C destroy another target land)	Destroy target land. If this spell was kicked, destroy another target land.

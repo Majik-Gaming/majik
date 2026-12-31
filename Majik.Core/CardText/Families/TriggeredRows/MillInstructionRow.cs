@@ -15,7 +15,8 @@ internal sealed class MillInstructionRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.Mill;
     internal override bool ReservesLegacyRecords => false;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.Mill { Count: QuantityDef.Fixed { Value: >= 1 and <= 20 } }
-        or EffectDef.Mill { Who: Drawers.TriggeringPlayer, Count: QuantityDef.TriggeringCombatDamage };
+        || effect is EffectDef.Mill { Who: Drawers.TriggeringPlayer, Count: var count }
+            && QuantityDef.TriggeringEventAmount.IsDamage(count);
     internal override bool Joins(EffectDef effect) => effect is EffectDef.Mill { Who: Drawers.You or Drawers.Each { Group: DamagedPlayers.Each } }
         && OrderedSteps.Independent(effect);
     internal override bool MayBeOptional(EffectDef effect) => effect is EffectDef.Mill

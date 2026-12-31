@@ -1,0 +1,4 @@
+card	line	proved by	text
+Virulent Silencer	hash	38ab3fd3b9c21720	
+Virulent Silencer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Robot Assassin 2/3
+Virulent Silencer	1	family:triggered(watched-event;Whenever a nontoken artifact creature you control deals combat damage to a player^ that player gets two poison counters.)	Whenever a nontoken artifact creature you control deals combat damage to a player, that player gets two poison counters.

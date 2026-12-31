@@ -1,0 +1,6 @@
+card	line	proved by	text
+Friendly Neighborhood	hash	43a5fc9abaa21c11	
+Friendly Neighborhood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Friendly Neighborhood	1	family:enchant-creature(land)	Enchant land
+Friendly Neighborhood	2	family:triggered(self-trigger-creature-token;When ~ enters^ create three 1/1 green and white Human Citizen creature tokens.)	When this Aura enters, create three 1/1 green and white Human Citizen creature tokens.
+Friendly Neighborhood	3	family:static-grant(Enchanted land;;;{1}%2C {T}: Target creature gets +1/+1 until end of turn for each creature you control. Activate only as a sorcery.)	Enchanted land has "{1}, {T}: Target creature gets +1/+1 until end of turn for each creature you control. Activate only as a sorcery."

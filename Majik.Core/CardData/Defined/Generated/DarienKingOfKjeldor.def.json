@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "DarienKingOfKjeldor", "name": "Darien, King of Kjeldor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Any"},
+        "to": {"kind": "Player", "whose": "You"},
+        "frequency": "Recipient", "receiving": true
+      },
+      "effect": {"$type": "CreateCreatureTokens",
+        "count": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
+        "power": 1, "toughness": 1, "colors": ["White"], "subtypes": ["Soldier"], "keywords": []
+      },
+      "optional": true
+    }]
+  }]}
+}

@@ -73,6 +73,8 @@ internal sealed partial class KickedSpellGame
                 kicked = false;
             }
             await Cast(kicked);
+            if (words == ShieldPair && kicked)
+                Assert.DoesNotContain(original.Creature, game.Script(caster).TargetRequestsSeen[^1].LegalCandidates);
             if (restInPeace && words != ReturnPair) game.Place(original.Foe, ScenarioKit.GraveyardReplacement);
             if (copied is not null)
             {

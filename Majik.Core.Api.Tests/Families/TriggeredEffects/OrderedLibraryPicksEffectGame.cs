@@ -53,7 +53,7 @@ internal sealed class OrderedLibraryPicksEffectGame : TriggeredEffectGame
 
     private static TriggerInstructionGame? Played(string effect) => TriggerInstructionGame.All.SingleOrDefault(game =>
         game is MillThenTakeInstructionGame && (game.Words.Contains(effect) || Mills.Contains(effect))
-        || game is RevealTopAndPlaceInstructionGame && game.Words.Contains(effect));
+        || game is RevealTopAndPlaceInstructionGame reveal && reveal.Plays(effect));
 
     // CR 121.1, 401.4: three drawn and two of the hand back on top, shown to nobody.
     private static Action<int> WatchDrawThree(TestGame game, Player you)

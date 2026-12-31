@@ -1,0 +1,4 @@
+card	line	proved by	text
+Constable Odo	hash	d1a755fb2a8a4eed	
+Constable Odo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W/U}{W/U} Legendary Creature — Shapeshifter Detective 4/3
+Constable Odo	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;Constable%20Odo;When Constable Odo enters%2C choose one — • Tap target creature an opponent controls. Put two stun counters on it. • Investigate twice.)	When Constable Odo enters, choose one — • Tap target creature an opponent controls. Put two stun counters on it. • Investigate twice.

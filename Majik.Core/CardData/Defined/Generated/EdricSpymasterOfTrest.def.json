@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EdricSpymasterOfTrest", "name": "Edric, Spymaster of Trest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{U}", "types": ["Creature"], "subtypes": ["Elf", "Rogue"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectHitsAPlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "AnOpponent", "whose": "APlayer", "recipient": "OneOfYourOpponents"
+      },
+      "effect": {"$type": "PlayersDraw", "who": "ObjectController", "count": 1, "mayDraw": true}
+    }]
+  }]}
+}

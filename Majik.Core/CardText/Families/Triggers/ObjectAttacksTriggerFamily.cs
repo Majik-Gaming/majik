@@ -39,7 +39,7 @@ public sealed class ObjectAttacksTriggerFamily : INodeFamily<TriggerDef.ObjectAt
         return subject is null ? null : subject with { SaysWhen = saysWhen, Against = side };
     }
 
-    private static bool IsAttacker(ObjectFilter filter) => filter switch
+    internal static bool IsAttacker(ObjectFilter filter) => filter switch
     {
         ObjectFilter.And(var left, var right) => IsAttacker(left) || IsAttacker(right),
         ObjectFilter.Or(var left, var right) => IsAttacker(left) && IsAttacker(right),

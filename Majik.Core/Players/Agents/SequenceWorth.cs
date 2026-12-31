@@ -14,7 +14,7 @@ namespace Majik.Core.Players.Agents;
 internal ref struct SequenceWorth(GameContext game, ICard? source, object? target, Func<Permanent, bool>? givesUp)
 {
     internal static EffectDef.Instructions? BoundPart(EffectDef.Instructions joined) =>
-        OrderedSteps.HasPermanentRider(joined) ? joined
+        OrderedSteps.HasPermanentRider(joined) || UntapShield(joined) is not null ? joined
         : joined is { Joins: [EffectDef.StepJoin.Paragraph], Steps: [EffectDef.Instructions first, _] }
             && OrderedSteps.HasPermanentRider(first) ? first : null;
 
@@ -23,6 +23,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     internal static bool Supports(EffectDef.Instructions joined, out bool createsPredefinedTokens)
     {
         createsPredefinedTokens = false;
+        if (UntapShield(joined) is not null) return true;
         if (joined.Steps.Count is < 2 or > 3) return false;
         var bound = BoundPart(joined);
         var targets = 0;
@@ -37,6 +38,12 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         }
         return true;
     }
+
+    internal static EffectDef.PreventAllDamageThisTurn? UntapShield(EffectDef.Instructions joined) =>
+        joined.Steps is [EffectDef.Untap { Who: Affected.Target { Slot: 0 } }, EffectDef.PreventAllDamageThisTurn shield]
+            && (shield.Damage.To is { Kind: DamageEndpointKind.Target, Slot: 0 }
+                || shield.Damage.From is { Kind: DamageEndpointKind.Target, Slot: 0 })
+            ? shield : null;
 
     private static bool Targets(EffectDef step) => step is
         EffectDef.PlayersDraw { Who: Drawers.Target } or EffectDef.GainLife { Who: Drawers.Target }
@@ -73,6 +80,12 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     internal static int Of(EffectDef.Instructions joined, GameContext game, ICard? source, object? target,
         Func<Permanent, bool>? givesUp = null)
     {
+        if (UntapShield(joined) is { } shield)
+        {
+            if (target is not Permanent creature || TurnDamageWorth.Waiting(game)) return 0;
+            var prevention = TurnDamageWorth.For(game, shield, source, target, givesUp);
+            return prevention < 0 ? prevention : prevention + UntapWorth.For(game, creature, [], givesUp);
+        }
         var projection = new SequenceWorth(game, source, target, givesUp);
         var bound = BoundPart(joined);
         if (bound is not null)

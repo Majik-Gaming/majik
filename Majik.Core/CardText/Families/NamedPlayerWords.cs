@@ -13,6 +13,8 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     private const string EachPlayer = "each player ";
     private const string EachOpponent = "each opponent ";
     private const string EventPlayer = "that player ";
+    internal const string DamageSourceController = "that source's controller";
+    internal const string DamageSpellController = "that spell's controller";
     internal const string Defender = "defending player ";
     internal const string ItsController = "its controller ";
     internal const string ThatCreaturesController = "that creature's controller ";
@@ -23,6 +25,8 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     private readonly string _eachPlayer = EachPlayer + thirdPerson + " ";
     private readonly string _eachOpponent = EachOpponent + thirdPerson + " ";
     private readonly string _eventPlayer = EventPlayer + thirdPerson + " ";
+    private readonly string _sourceController = DamageSourceController + " " + thirdPerson + " ";
+    private readonly string _spellController = DamageSpellController + " " + thirdPerson + " ";
     private readonly string _itsController = ItsController + thirdPerson + " ";
     private readonly string _thatCreaturesController = ThatCreaturesController + thirdPerson + " ";
     private readonly string _defender = Defender + thirdPerson + " ";
@@ -47,6 +51,10 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
         if (text.StartsWith(_eachPlayer, StringComparison.Ordinal)) return (new Drawers.Each(DamagedPlayers.Each), null, _eachPlayer.Length);
         if (text.StartsWith(_eachOpponent, StringComparison.Ordinal))
             return (new Drawers.Each(DamagedPlayers.Opponents), null, _eachOpponent.Length);
+        if (targets == 0 && text.StartsWith(_sourceController, StringComparison.Ordinal))
+            return (new Drawers.TriggeringPlayer(EventPlayerWording.DamageSourceController), null, _sourceController.Length);
+        if (targets == 0 && text.StartsWith(_spellController, StringComparison.Ordinal))
+            return (new Drawers.TriggeringPlayer(EventPlayerWording.DamageSpellController), null, _spellController.Length);
         if (targets == 0 && text.StartsWith(_eventPlayer, StringComparison.Ordinal))
             return (new Drawers.TriggeringPlayer(), null, _eventPlayer.Length);
         if (targets == 0 && text.StartsWith(_optionalEventPlayer, StringComparison.Ordinal))
@@ -66,6 +74,8 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
         Drawers.Target target when renderer.Target(target.Slot) == TargetSpec.Opponent() => _opponent,
         Drawers.Each { Group: DamagedPlayers.Each } => _eachPlayer,
         Drawers.Each => _eachOpponent,
+        Drawers.TriggeringPlayer { Wording: EventPlayerWording.DamageSourceController } => _sourceController,
+        Drawers.TriggeringPlayer { Wording: EventPlayerWording.DamageSpellController } => _spellController,
         Drawers.TriggeringPlayer => _eventPlayer,
         Drawers.DefendingPlayer => _defender,
         Drawers.ObjectController controller => controller.SaysThatCreature ? _thatCreaturesController : _itsController,
@@ -78,9 +88,16 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
 
     internal static TriggerOffer Needs(Drawers? who) => who switch
     {
-        Drawers.TriggeringPlayer => TriggerOffer.Player,
+        Drawers.TriggeringPlayer player => Needs(player.Wording),
         Drawers.DefendingPlayer => TriggerOffer.DefendingPlayer,
         Drawers.ObjectController => TriggerOffer.ObjectController,
         _ => TriggerOffer.None,
+    };
+
+    internal static TriggerOffer Needs(EventPlayerWording wording) => wording switch
+    {
+        EventPlayerWording.DamageSourceController => TriggerOffer.DamageSourceController,
+        EventPlayerWording.DamageSpellController => TriggerOffer.DamageSpellController,
+        _ => TriggerOffer.Player,
     };
 }

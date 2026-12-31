@@ -6,5 +6,5 @@ internal sealed class AttackRewardCastTargets() : TargetChoice(200, strategy: 11
 {
     internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked)
-        => AttackRewardPolicy.HostForCast(game, self, request) is { } host ? [host] : null;
+        => (AttachmentWorth.HostForHitAura(game, self, request) ?? (object?)AttackRewardPolicy.HostForCast(game, self, request)) is { } host ? [host] : null;
 }

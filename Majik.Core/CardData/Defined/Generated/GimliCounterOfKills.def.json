@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "GimliCounterOfKills", "name": "Gimli, Counter of Kills",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Dwarf", "Warrior"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "AnOpponent",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies"
+        },
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "TriggeringPermanentController",
+            "printedReference": "that creature's controller"
+          },
+          "printedSource": "Gimli"
+        }
+      }
+    ]
+  }]}
+}

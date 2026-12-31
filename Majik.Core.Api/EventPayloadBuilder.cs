@@ -201,13 +201,13 @@ public static class EventPayloadBuilder
         // every DamageDealtEvent subclass (Combat / Spell / Ability)
         // to a single wire shape so the portal can render uniformly.
         DamageDealtEvent x => Serialize(new DamageDealtPayload(
-            SourceInstanceId: Id(x.SourceCard, viewer) ?? x.SourceInstanceId,
+            SourceInstanceId: (x.ExplicitSource?.Source as Emblem)?.Id ?? Id(x.SourceCard, viewer) ?? x.SourceInstanceId,
             TargetInstanceId: Id(x.TargetCard, viewer) ?? x.TargetInstanceId,
             TargetIsPlayer: x.TargetIsPlayer,
             Amount: x.Amount,
             DamageType: x.DamageType.ToString(),
             SourceName: x.SourceCard is { } damageSource
-                ? DisplayName(damageSource, viewer) : null)
+                ? DisplayName(damageSource, viewer) : (x.ExplicitSource?.Source as Emblem)?.SourceName)
         {
             SourceIsToken = IsVisibleToken(x.SourceCard, viewer),
             TargetIsToken = IsVisibleToken(x.TargetCard, viewer),

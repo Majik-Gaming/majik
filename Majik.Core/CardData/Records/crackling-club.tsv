@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crackling Club	hash	5e585621cbf4b6a6	
+Crackling Club	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Crackling Club	1	family:enchant-creature(creature)	Enchant creature
+Crackling Club	2	family:static-bonus(enchanted +1/+0)	Enchanted creature gets +1/+0.
+Crackling Club	3	family:targeted-damage-activation(permanent;Sacrifice this Aura: It deals 1 damage to target creature.)	Sacrifice this Aura: It deals 1 damage to target creature.

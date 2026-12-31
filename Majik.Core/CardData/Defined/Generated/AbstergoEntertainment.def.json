@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "AbstergoEntertainment", "name": "Abstergo Entertainment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "price": {"cost": "{1}"}},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}"},
+          "TapSelf",
+          {"$type": "ExileSelf", "printedReference": "Abstergo Entertainment"}
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}},
+          {
+            "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "AllOf", "group": "Each"}},
+            "join": "CommaThen"
+          }
+        ]},
+        "targets": [{
+          "description": "up to one target historic card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": ["OwnedByTheController", "IsHistoricObject"]},
+            "zone": "Graveyard"
+          },
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

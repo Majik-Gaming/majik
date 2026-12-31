@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BroodSliver", "name": "Brood Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectHitsAPlayer",
+        "what": {"$type": "HasCardSubtype", "subtype": "Sliver"},
+        "whose": "APlayer"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Sliver"], "keywords": [], "mayByTriggeringController": true
+      }
+    }]
+  }]}
+}

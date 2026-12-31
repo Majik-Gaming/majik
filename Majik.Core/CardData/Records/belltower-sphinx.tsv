@@ -1,0 +1,5 @@
+card	line	proved by	text
+Belltower Sphinx	hash	5b78d2df0aa3afea	
+Belltower Sphinx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Sphinx 2/5
+Belltower Sphinx	1	family:combat-keyword(flying)	Flying
+Belltower Sphinx	2	family:triggered(watched-event;Whenever a source deals damage to ~^ that source's controller mills that many cards.)	Whenever a source deals damage to this creature, that source's controller mills that many cards.

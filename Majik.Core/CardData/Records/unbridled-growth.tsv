@@ -1,0 +1,6 @@
+card	line	proved by	text
+Unbridled Growth	hash	8f404ebb3ebcbb0a	
+Unbridled Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Unbridled Growth	1	family:enchant-creature(land)	Enchant land
+Unbridled Growth	2	family:quoted-mana-grant(Enchanted land has;{T}: Add one mana of any color.)	Enchanted land has "{T}: Add one mana of any color."
+Unbridled Growth	3	family:simple-activation(draw;Sacrifice this Aura: Draw a card.)	Sacrifice this Aura: Draw a card.

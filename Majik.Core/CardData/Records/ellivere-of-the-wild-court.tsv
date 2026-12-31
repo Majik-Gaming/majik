@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ellivere of the Wild Court	hash	79e65fe9c9bdf830	
+Ellivere of the Wild Court	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Legendary Creature — Human Knight 4/4
+Ellivere of the Wild Court	1	family:triggered(watched-event;Whenever ~ enters or attacks^ create a Virtuous Role token attached to another target creature you control.)	Whenever Ellivere enters or attacks, create a Virtuous Role token attached to another target creature you control.
+Ellivere of the Wild Court	2	family:triggered(watched-event;Whenever an enchanted creature you control deals combat damage to a player^ draw a card.)	Whenever an enchanted creature you control deals combat damage to a player, draw a card.

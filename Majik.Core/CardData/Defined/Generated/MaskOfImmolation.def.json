@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "MaskOfImmolation", "name": "Mask of Immolation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Equipment"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Elemental"], "keywords": [],
+          "attachment": {
+            "printedSource": "this Equipment",
+            "bearer": {"$type": "CreatedToken", "wording": "Then"}
+          }
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+          "effect": {"$type": "DealDamage", "amount": 1,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "It"
+          },
+          "targets": [{"description": "any target"}]
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

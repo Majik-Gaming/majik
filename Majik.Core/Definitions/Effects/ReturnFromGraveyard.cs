@@ -25,6 +25,9 @@ public abstract partial record EffectDef
 
         internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
 
+        internal override int? CombatHitTargetValue(object target, Players.Player controller) =>
+            GraveyardReturnPolicy.TargetValue(this, target, controller);
+
         internal override EffectDef? AtJoinedTarget(int slot) =>
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
 

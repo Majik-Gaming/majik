@@ -276,6 +276,17 @@ public sealed partial class OrderedStepsSpellInAGameTests
             await RoleAndIncubateInstructionInAGameTests.PlaySpell(name, Table.MinimumSeats);
             return;
         }
+        if (JoinedTurnDamageGame.Read(printed) is { } prevention)
+        {
+            foreach (var seats in new[] { 2, 4 })
+            {
+                using var game = NewGame(seats);
+                game.AddMana(game.Alice, Mana);
+                var spell = game.Place(game.Alice, name, ZoneType.Hand);
+                await prevention.Play(game, target => game.CastAsync(game.Alice, spell, target is null ? [] : [target]));
+            }
+            return;
+        }
         if (TopTakeObserver.Match(printed) is { Success: true, Index: 0 } look)
         {
             foreach (var seats in new[] { 2, 4 }) await TopTakeGame.PlayJoined(name, printed, look, seats);

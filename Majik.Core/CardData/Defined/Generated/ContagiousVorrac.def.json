@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ContagiousVorrac", "name": "Contagious Vorrac",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Boar", "Beast"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 4,
+        "what": {"$type": "Type", "value": "Land"},
+        "onMiss": {"$type": "KeywordAction", "action": "Proliferate"}
+      }
+    }]
+  }]}
+}

@@ -14,11 +14,31 @@ internal sealed class ReturnTargetInstructionGame : TriggerInstructionGame
 
     private readonly PerGame<Permanent[]> _victims = new();
 
+    private const string ReturnIt = ReturnFromGraveyardInstructionGame.ReturnIt;
+
+    internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
+        words != ReturnIt ? base.HeadsFor(at, words)
+            : at is WatchedDamageEventGame ? at.Heads.Where(WatchedDamageEventGame.NamesCreature) : [];
+
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words)
+    {
+        if (words != ReturnIt) return Watch(game, you, source, words);
+        var creature = WatchedDamageEventGame.NamedCreature(game, source);
+        var sourceZone = source.Zone;
+        return times =>
+        {
+            Assert.Equal(times > 0 ? ZoneType.Hand : ZoneType.Battlefield, creature.Zone);
+            if (times > 0) Assert.Contains(creature, creature.Owner!.Zones.Hand.GetCards());
+            Assert.Equal(sourceZone, source.Zone);
+        };
+    }
+
     internal override string Id => "return-target";
 
     internal override IReadOnlyList<string> Words =>
     [
-        "return target creature to its owner's hand", "return target artifact to its owner's hand",
+        ReturnIt, "return target creature to its owner's hand", "return target artifact to its owner's hand",
         "return up to one target artifact to its owner's hand", "return another target artifact to its owner's hand",
         "return target artifact an opponent controls to its owner's hand",
         "return another target artifact you control to its owner's hand",
@@ -31,6 +51,7 @@ internal sealed class ReturnTargetInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words == ReturnIt) return;
         if (!words.Contains(" you control", StringComparison.Ordinal))
         {
             _victims[game] = DestroyTargetInstructionGame.Victims(game, you, head, words);

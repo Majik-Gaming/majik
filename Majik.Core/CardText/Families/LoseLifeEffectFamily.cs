@@ -61,13 +61,15 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
 
         EffectDef.LoseLife? EventRole(LifeLosers who, string words) =>
             phrase.Referent == Referent.TriggeringPermanent && grammar.Targets.Count == 0
-                && Amount(phrase, grammar, words) is QuantityDef.Fixed fixedLoss
-                ? new(who, fixedLoss) : null;
+                && Amount(phrase, grammar, words) is { } loss
+                && (loss is QuantityDef.Fixed || QuantityDef.TriggeringEventAmount.IsDamage(loss))
+                ? new(who, loss) : null;
     }
 
     // After a target of the same sentence the words mean the target, which this does not read (CR 608.2c).
     private static EffectDef.LoseLife? EventsPlayer(Phrase phrase, IGrammar grammar, string words, bool they) =>
-        grammar.Targets.Count == 0 && Amount(phrase, grammar, words) is QuantityDef.Fixed lost
+        grammar.Targets.Count == 0 && Amount(phrase, grammar, words) is { } lost
+            && (lost is QuantityDef.Fixed || QuantityDef.TriggeringEventAmount.IsDamage(lost))
             ? new(LifeLosers.ThatPlayer, lost, They: they) : null;
 
     private static EffectDef.LoseLife? Counted(Phrase phrase, IGrammar grammar, string head, QuantityDef amount)

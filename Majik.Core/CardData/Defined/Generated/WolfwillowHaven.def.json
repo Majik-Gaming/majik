@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "WolfwillowHaven", "name": "Wolfwillow Haven",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "TappedForManaDef", "wording": "IsTapped",
+        "what": {"$type": "HasCardType", "type": "Land"},
+        "forColorless": false, "adds": "{G}", "additional": true, "attached": true
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{4}{G}"},
+          {"$type": "SacrificeSelf", "printedReference": "this Aura"}
+        ],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Green"], "subtypes": ["Wolf"], "keywords": []
+        },
+        "timing": {"window": "YourTurn", "limit": "None"}
+      }
+    ]
+  }]}
+}
