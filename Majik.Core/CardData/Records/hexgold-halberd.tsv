@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hexgold Halberd	hash	9eddee16e1404cb4	
+Hexgold Halberd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Equipment
+Hexgold Halberd	1	family:living-weapon(For Mirrodin!)	For Mirrodin!
+Hexgold Halberd	2	family:static-bonus(attachment-clause During your turn%2C equipped creature has first strike and trample.)	During your turn, equipped creature has first strike and trample.
+Hexgold Halberd	3	family:equip({2}{R})	Equip {2}{R}

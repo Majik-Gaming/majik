@@ -19,6 +19,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
     private const string SacrificePrice = "you may sacrifice another creature or artifact";
     private const string SelfPrice = "you may sacrifice this creature";
     private const string IfYouDo = ". If you do, ";
+    private const string TokenPrice = "you may pay {2}" + IfYouDo + CreatureTokensInstructionGame.PaidBearer;
 
     internal override string Id => "may-pay";
 
@@ -39,12 +40,14 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         SacrificePrice + ". If you do, draw a card",
         SelfPrice + ". If you do, draw a card",
         SelfPrice + ". If you do, " + SearchInstructionGame.ColorlessCreature,
+        TokenPrice,
         ExileCreatedTokensEffectGame.PaidAttack,
     ];
 
     // CR 118.3, 701.21a: these product games offer the source of the cast or combat trigger as the payment.
     internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
-        IsSelf(words) && at is not (YourCastEventGame or SelfCombatDamageEventGame)
+        words == TokenPrice ? at is SelfEntryEventGame ? ["When this Equipment enters"] : []
+        : IsSelf(words) && at is not (YourCastEventGame or SelfCombatDamageEventGame)
             ? [] : base.HeadsFor(at, words);
 
     private readonly PerGame<(Permanent[] Payers, TriggerInstructionGame Instruction)> _scenes = new();

@@ -310,6 +310,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (EquipmentTokenInstructionGame.Plays(TriggeredLineFamily.Frame(printed)))
+            return EquipmentTokenInstructionGame.Fixture(game, printed, frame, sourceLeaves, doubled);
         if (DungeonRulesInAGameTests.IsGraveyardCompletion(TriggeredLineProof.Line(printed)))
             return DungeonRulesInAGameTests.PlayGraveyardReading(game, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { } attachment && AttachSourceInstructionGame.MoveOf(attachment) is not null)
@@ -738,6 +740,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
                     await AttachSourceInstructionGame.PlayCard(game, at, card, lines[i].Reading, attachment);
+                    continue;
+                }
+                if (EquipmentTokenInstructionGame.Plays(TriggeredLineFamily.Frame(lines[i].Reading)))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await EquipmentTokenInstructionGame.PlayCard(game, at, card, lines[i].Reading);
                     continue;
                 }
                 if (JoinedBoardTrigger.Read(TriggeredLineProof.Line(lines[i].Reading)) is { } joined)

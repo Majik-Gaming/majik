@@ -58,7 +58,7 @@ internal sealed partial record InstructionGame(string Words)
     internal bool AnimatesLand => LandAnimationWords().IsMatch(Words);
     internal bool AddsABlock => Words.Equals("This creature can block an additional creature this turn", StringComparison.OrdinalIgnoreCase);
 
-    internal string? PermanentTarget => Keyword?.Target ?? (
+    internal string? PermanentTarget => AttachmentTarget ?? Keyword?.Target ?? (
         ChosenProtectionWords().Match(Words) is { Success: true } protection ? protection.Groups["noun"].Value
         // A permanent that is not an artifact yet, so that becoming one is seen.
         : TypeGainWords().Match(Words) is { Success: true } gained
@@ -131,6 +131,12 @@ internal sealed partial record InstructionGame(string Words)
     internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? chosen)
     {
         if (DamageShield is { } shield) return shield.Watch(game, you, source, chosen);
+        if (AttachmentTarget is not null)
+        {
+            var target = Assert.IsAssignableFrom<Permanent>(chosen);
+            var old = Assert.IsAssignableFrom<Permanent>(source!.AttachedTo);
+            return times => Assert.Same(times > 0 ? target : source.IsPresentOnBattlefield ? old : null, source.AttachedTo);
+        }
         if (CountedDamage is { } counted)
         {
             var hits = game.Record<DamageDealtEvent>();

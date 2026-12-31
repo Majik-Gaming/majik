@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "AuxiliaryBoosters", "name": "Auxiliary Boosters",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Equipment"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": [],
+          "subtypes": ["Robot"], "keywords": [],
+          "attachment": {
+            "printedSource": "this Equipment",
+            "bearer": {"$type": "CreatedToken", "wording": "And"}
+          },
+          "extraTypes": ["Artifact"]
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 1, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Flying"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

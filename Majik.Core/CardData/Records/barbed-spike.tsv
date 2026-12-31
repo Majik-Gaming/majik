@@ -1,0 +1,6 @@
+card	line	proved by	text
+Barbed Spike	hash	a474313bf91e67b3	
+Barbed Spike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Equipment
+Barbed Spike	1	family:triggered(watched-event;When ~ enters^ create a 1/1 colorless Thopter artifact creature token with flying^ then attach ~ to it.)	When this Equipment enters, create a 1/1 colorless Thopter artifact creature token with flying, then attach this Equipment to it.
+Barbed Spike	2	family:equipped-creature-gets(+1/+0)	Equipped creature gets +1/+0.
+Barbed Spike	3	family:equip({2})	Equip {2}

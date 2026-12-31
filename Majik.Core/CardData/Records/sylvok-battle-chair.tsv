@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sylvok Battle-Chair	hash	06fa9c33772a58f4	
+Sylvok Battle-Chair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Artifact — Equipment
+Sylvok Battle-Chair	1	family:living-weapon(For Mirrodin!)	For Mirrodin!
+Sylvok Battle-Chair	2	family:static-bonus(equipped +4/+4 trample)	Equipped creature gets +4/+4 and has trample.
+Sylvok Battle-Chair	3	family:equip({5}{G}{G})	Equip {5}{G}{G}

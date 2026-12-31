@@ -192,9 +192,12 @@ public class SnapshotReplayTests
     [Theory]
     [InlineData("Batterskull", false)]
     [InlineData("Tangleweave Armor", true)]
+    [InlineData("Ancestral Blade", false)]
     public async Task EquipmentEntry_ReplaysFromPriorityAndAttachesTheSameDoubledToken(string equipmentName, bool commander)
     {
         const string doublerName = "Anointed Procession";
+        var livingWeapon = equipmentName != "Ancestral Blade";
+        var tokenType = livingWeapon ? CardSubtype.Germ : CardSubtype.Soldier;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         using var cancel = new CancellationTokenSource();
         using var original = Position();
@@ -208,7 +211,7 @@ public class SnapshotReplayTests
             while (true)
             {
                 priority = await Read(originalPrompts.Reader);
-                if (original.LiveStack.Top is TriggeredAbility { KeywordName: "Living weapon" }
+                if (original.LiveStack.Top is TriggeredAbility { Source: ICard source } && source.Name == equipmentName
                     && priority.ExpectedKinds.Contains(nameof(PassPriorityCommand))) break;
                 await Submit(original, priority, SetupCommand(original, priority));
             }
@@ -282,12 +285,12 @@ public class SnapshotReplayTests
             return NextCommand(facade, prompt);
         }
 
-        static List<CardMovedEvent> RecordMoves(GameFacade facade)
+        List<CardMovedEvent> RecordMoves(GameFacade facade)
         {
             var moves = new List<CardMovedEvent>();
             facade.EventBus.Subscribe<CardMovedEvent>(move =>
             {
-                if (move.Card is Permanent { IsToken: true } && move.Card.HasSubtype(CardSubtype.Germ)) moves.Add(move);
+                if (move.Card is Permanent { IsToken: true } token && token.HasSubtype(tokenType)) moves.Add(move);
             });
             return moves;
         }
@@ -300,7 +303,7 @@ public class SnapshotReplayTests
                 await Submit(facade, prompt, new PassPriorityCommand());
                 prompt = await Read(channel);
             }
-            var entries = EquipmentEntryInAGameTests.GermEntries(moves);
+            var entries = moves.Where(move => move.ToZone == ZoneType.Battlefield).ToArray();
             Assert.Equal(2, entries.Length);
             Assert.Equal(facade.Alice.Id, prompt.PlayerId);
             var bearer = Assert.IsType<Creature>(entries[1].Card);
@@ -312,10 +315,15 @@ public class SnapshotReplayTests
             Assert.Same(facade.Alice, equipment.Controller);
             Assert.Same(facade.Alice, bearer.Controller);
             EquipmentEntryInAGameTests.AssertAttached(equipment, bearer);
-            Assert.Equal((4, 4), (bearer.GetEffectivePower(), bearer.GetEffectiveToughness()));
-            var death = Assert.Single(moves, move => move.ToZone == ZoneType.Graveyard);
-            Assert.Same(entries[0].Card, death.Card);
-            Assert.Equal(3, moves.Count);
+            var size = livingWeapon ? 4 : 2;
+            Assert.Equal((size, size), (bearer.GetEffectivePower(), bearer.GetEffectiveToughness()));
+            if (livingWeapon)
+            {
+                var death = Assert.Single(moves, move => move.ToZone == ZoneType.Graveyard);
+                Assert.Same(entries[0].Card, death.Card);
+                Assert.Equal(3, moves.Count);
+            }
+            else Assert.Equal(2, moves.Count);
             var fingerprint = StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount);
             var lines = Regex.Replace(fingerprint, "#[0-9a-f]{6}", "").Split('\n').Select(line => line.TrimEnd('\r'));
             // With IDs removed, the two unordered zones need sorting by the remaining card state.

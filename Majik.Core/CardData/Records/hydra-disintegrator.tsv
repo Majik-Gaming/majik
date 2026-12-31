@@ -1,0 +1,6 @@
+card	line	proved by	text
+HYDRA Disintegrator	hash	49726e30d892f6c8	
+HYDRA Disintegrator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Artifact — Equipment
+HYDRA Disintegrator	1	family:triggered(watched-event;When ~ enters^ create a 2/1 black Villain creature token with menace^ then attach ~ to it.)	When this Equipment enters, create a 2/1 black Villain creature token with menace, then attach this Equipment to it.
+HYDRA Disintegrator	2	family:equipped-creature-gets(+3/+3)	Equipped creature gets +3/+3.
+HYDRA Disintegrator	3	family:equip({4})	Equip {4}

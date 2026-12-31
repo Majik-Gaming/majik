@@ -52,7 +52,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var name = Host(original).Name;
         var builder = line.Contains("Equipped creature phases out", StringComparison.Ordinal)
             ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
+            : line.Contains(": Attach this Equipment ", StringComparison.Ordinal)
+                ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
             : line.Contains(": Enchanted creature ", StringComparison.Ordinal)
+                || line.Contains(": Attach this Aura ", StringComparison.Ordinal)
                 ? CardDefinition.Enchantment(name, "{1}").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
                 : line.Contains("you control no creatures", StringComparison.Ordinal)
@@ -144,6 +147,17 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             var ending = restriction < 0 ? "" : effect[restriction..];
             foreach (var mutation in DamageShieldWords.Mutations(instruction))
                 yield return With(costs + ": " + mutation + ending);
+        }
+        else if (partition == AttachSourceRow.Partition)
+        {
+            var changed = line.Contains(" other than enchanted creature", StringComparison.Ordinal)
+                ? line.Replace(" other than enchanted creature", "", StringComparison.Ordinal)
+                : line.Contains(" an opponent controls", StringComparison.Ordinal)
+                ? line.Replace(" an opponent controls", " you control", StringComparison.Ordinal)
+                : line.Contains(" you control.", StringComparison.Ordinal)
+                ? line.Replace(" you control.", ".", StringComparison.Ordinal)
+                : line.Replace("target creature", "target creature you control", StringComparison.Ordinal);
+            yield return With(changed);
         }
         else if (partition == SimpleInstructionRows.GraveyardReturn)
         {

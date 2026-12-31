@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ancestral Blade	hash	d7ec049fb7f8dd50	
+Ancestral Blade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Equipment
+Ancestral Blade	1	family:triggered(watched-event;When ~ enters^ create a 1/1 white Soldier creature token^ then attach ~ to it.)	When this Equipment enters, create a 1/1 white Soldier creature token, then attach this Equipment to it.
+Ancestral Blade	2	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Ancestral Blade	3	family:equip({1})	Equip {1}
