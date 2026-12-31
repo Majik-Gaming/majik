@@ -42,7 +42,8 @@ internal abstract partial class BoardSpellGame : SpellRowGame
         public IReadOnlyList<object>? Named { get; init; }
         public IReadOnlyList<TargetSlot>? Slots { get; init; }
 
-        internal int RetargetAnswers => Slots?.Count ?? Chosen.Count;
+        // CR 707.10c: the copy asks about each chosen target, including several from one request.
+        internal int RetargetAnswers => Slots?.Sum(slot => slot.Chosen.Count) ?? Chosen.Count;
 
         internal void QueueTargets(ScriptedAgent agent, bool includeEmpty = false)
         {
