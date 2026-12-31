@@ -1,0 +1,6 @@
+card	line	proved by	text
+Illustrious Wanderglyph	hash	92bec8fc9f9408de	
+Illustrious Wanderglyph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Artifact Creature — Golem 2/2
+Illustrious Wanderglyph	1	family:permanent-ascend(this)	Ascend
+Illustrious Wanderglyph	2	family:static-bonus(group-clause Other artifact creatures you control get +2/+2 as long as you have the city's blessing.)	Other artifact creatures you control get +2/+2 as long as you have the city's blessing.
+Illustrious Wanderglyph	3	family:triggered(watched-event;At the beginning of each upkeep^ create a 1/1 colorless Gnome artifact creature token.)	At the beginning of each upkeep, create a 1/1 colorless Gnome artifact creature token.

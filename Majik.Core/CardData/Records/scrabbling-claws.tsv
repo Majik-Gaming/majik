@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scrabbling Claws	hash	f3b8c14853b39f5b	
+Scrabbling Claws	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Scrabbling Claws	1	family:simple-activation(exile-graveyard;{T}: Target player exiles a card from their graveyard.)	{T}: Target player exiles a card from their graveyard.
+Scrabbling Claws	2	family:joined-activation(;{1}%2C Sacrifice this artifact: Exile target card from a graveyard. Draw a card.)	{1}, Sacrifice this artifact: Exile target card from a graveyard. Draw a card.

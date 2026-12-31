@@ -1,5 +1,7 @@
 using Majik.Core.CardText;
 using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
@@ -40,6 +42,10 @@ public sealed class LandEntersReturnALandLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new LandEntersReturnALandLinesInAGameTests().EveryBounceLandLine_ReturnsALandItsControllerChooses_ThisLandAmongThem(name),
+        containedFaults: true);
+
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
@@ -74,7 +80,7 @@ public sealed class LandEntersReturnALandLinesInAGameTests
         }
 
         // "You" is the land's controller: an opponent who plays it chooses among their own lands.
-        using (var game = new TestGame())
+        using (var game = Table.New())
         {
             var forest = game.Place(game.Alice, "Forest");
             var island = game.Place(game.Bob, "Island");
@@ -97,7 +103,7 @@ public sealed class LandEntersReturnALandLinesInAGameTests
 
         // #5020 — "a land you control" is control, not ownership (CR 109.5), and the
         // land returns to its owner's hand (CR 108.3).
-        using (var game = new TestGame())
+        using (var game = Table.New())
         {
             var borrowed = ControlledNotOwned.Put(game, owner: game.Bob, controller: game.Alice, "Forest");
             var lent = ControlledNotOwned.Put(game, owner: game.Alice, controller: game.Bob, "Island");
@@ -118,7 +124,7 @@ public sealed class LandEntersReturnALandLinesInAGameTests
         }
 
         // The bounce land itself under the control of a player who does not own it.
-        using (var game = new TestGame())
+        using (var game = Table.New())
         {
             var forest = game.Place(game.Alice, "Forest");
             var island = game.Place(game.Bob, "Island");
@@ -140,7 +146,7 @@ public sealed class LandEntersReturnALandLinesInAGameTests
         }
 
         // CR 603.6a — it is this land's entering that triggers it, not another land's.
-        using (var game = new TestGame())
+        using (var game = Table.New())
         {
             var land = game.Place(game.Alice, name);
             var other = await game.EnterAsync(game.Alice, "Wastes");
@@ -166,7 +172,7 @@ public sealed class LandEntersReturnALandLinesInAGameTests
     private static async Task<(Permanent Land, IReadOnlyList<string>? Offered, ICard Returned, int Refused)> Entered(
         string name, bool played, Action<TestGame> arrange, Func<IReadOnlyList<ICard>, ICard?> choose)
     {
-        using var game = new TestGame();
+        using var game = Table.New();
         var refused = 0;
         game.Game.Services.Decisions.Refused += _ => refused++;
         arrange(game);

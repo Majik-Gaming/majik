@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bequeathal	hash	50638c188e85c4c1	
+Bequeathal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Bequeathal	1	family:enchant-creature(creature)	Enchant creature
+Bequeathal	2	family:triggered(watched-event;When enchanted creature dies^ you draw two cards.)	When enchanted creature dies, you draw two cards.

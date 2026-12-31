@@ -86,7 +86,7 @@ public sealed class PutCountersActivationInAGameTests
         var words = Family.LinesOf(name).Single(found => found.Line == line).Text;
         var needsEntry = words.Contains(EntryHistoryPhrase.ShortRelativeClause, StringComparison.Ordinal)
             || words.Contains(EntryHistoryPhrase.LongRelativeClause, StringComparison.Ordinal);
-        var recipientName = words.Contains("colorless creature", StringComparison.Ordinal) ? "Memnite" : "Grizzly Bears";
+        var recipientName = words.Contains("colorless creature", StringComparison.Ordinal) ? "Memnite" : "Woodland Changeling";
         var mine = needsEntry ? (Permanent)await game.EnterAsync(game.Alice, recipientName) : Changeling(game, game.Alice);
         var other = needsEntry ? (Permanent)await game.EnterAsync(game.Alice, recipientName) : Changeling(game, game.Alice);
         var theirs = needsEntry ? (Permanent)await game.EnterAsync(game.Bob, recipientName) : Changeling(game, game.Bob);

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mask of Riddles	hash	7b36f2acbfed148e	
+Mask of Riddles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Artifact — Equipment
+Mask of Riddles	1	family:static-bonus(equipped fear)	Equipped creature has fear.
+Mask of Riddles	2	family:triggered(watched-event;Whenever equipped creature deals combat damage to a player^ you may draw a card.)	Whenever equipped creature deals combat damage to a player, you may draw a card.
+Mask of Riddles	3	family:equip({2})	Equip {2}

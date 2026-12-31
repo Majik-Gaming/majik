@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GravebreakerLamia", "name": "Gravebreaker Lamia",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature", "Enchantment"], "subtypes": ["Snake", "Lamia"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands", "finds": "AnyObject", "to": "IntoYourGraveyard"}
+      },
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1, "from": "Graveyard"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ignition Team	hash	4396e89481e53590	
+Ignition Team	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Goblin Warrior 0/0
+Ignition Team	1	family:own-entry-counters(;;;;X;+1/+1;it;%2C where X is the number of tapped lands on the battlefield)	This creature enters with X +1/+1 counters on it, where X is the number of tapped lands on the battlefield.
+Ignition Team	2	family:simple-activation(animate-permanent;{2}{R}%2C Remove a +1/+1 counter from this creature: Target land becomes a 4/4 red Elemental creature until end of turn. It's still a land.)	{2}{R}, Remove a +1/+1 counter from this creature: Target land becomes a 4/4 red Elemental creature until end of turn. It's still a land.

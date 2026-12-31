@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dawn's Reflection	hash	be2965c9ca60d076	
+Dawn's Reflection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment — Aura
+Dawn's Reflection	1	family:enchant-creature(land)	Enchant land
+Dawn's Reflection	2	family:tapped-for-mana(attached;land;two)	Whenever enchanted land is tapped for mana, its controller adds an additional two mana in any combination of colors.

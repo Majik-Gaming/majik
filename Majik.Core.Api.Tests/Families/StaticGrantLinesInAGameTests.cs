@@ -131,6 +131,8 @@ public sealed partial class StaticGrantLinesInAGameTests
             else if (IsSelfTap(quote))
                 (await Fire(game, table, mine, quote)).Should().Be(Expected(parts), $"{name}: the quoted trigger does what is printed");
             else if (IsEntryExile(quote)) await EntersAndExiles(game, table.You, table.Foe, mine, card, name, parts.Subject);
+            else if (EntryDamageAndLife().Match(quote) is { Success: true } damage)
+                await EntersAndDealsDamage(game, table, name, card, parts.Subject, damage);
             else if (quote.StartsWith("Whenever this creature attacks, ", StringComparison.Ordinal))
                 await AttacksAndDoesAsPrinted(game, table.You, table.Foe, mine, quote);
             else await ConnectsAndDoesAsPrinted(game, table.You, table.Foe, mine, quote, name);
@@ -455,6 +457,45 @@ public sealed partial class StaticGrantLinesInAGameTests
     private static bool IsEntryExile(string quote) =>
         quote.StartsWith("When this creature enters, you may exile target creature an opponent controls until ", StringComparison.Ordinal)
         && quote.EndsWith(" leaves the battlefield.", StringComparison.Ordinal);
+
+    [GeneratedRegex(@"^When this creature enters, it deals (\d+) damage to target player or planeswalker and you gain (\d+) life\.$",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex EntryDamageAndLife();
+
+    private static async Task EntersAndDealsDamage(TestGame game, Table table, string name, Permanent granter,
+        string subject, Match words)
+    {
+        // CR 113.7, 603.2: each grant is a separate trigger of the entering creature.
+        var damage = int.Parse(words.Groups[1].Value, CultureInfo.InvariantCulture);
+        var life = int.Parse(words.Groups[2].Value, CultureInfo.InvariantCulture);
+        var second = (Permanent)game.Place(table.You, name);
+        var friendly = GroupBearer(game, table.You, subject);
+        var opposing = GroupBearer(game, table.Foe, subject);
+        var triggers = game.Services.Triggers;
+        triggers.Withdraw(triggers.QueuedSince(0));
+        game.Leave(friendly, ZoneType.Hand);
+        game.Leave(opposing, ZoneType.Hand);
+        game.MoveOntoBattlefield(table.Foe, opposing);
+        Assert.Empty(triggers.QueuedSince(0));
+
+        var before = table.You.LifeTotal;
+        var foeBefore = table.Foe.LifeTotal;
+        var walker = game.Place(table.Foe, new Planeswalker("Fixture planeswalker", "{6}", 6));
+        var hits = game.Record<DamageDealtEvent>();
+        game.Script(table.You).QueueTargets([table.Foe]);
+        game.Script(table.You).QueueTargets([walker]);
+        game.MoveOntoBattlefield(table.You, friendly);
+        Assert.Equal(2, triggers.QueuedSince(0).Count());
+        await game.ResolveAsync();
+        Assert.Equal(foeBefore - damage, table.Foe.LifeTotal);
+        Assert.Equal(6 - damage, walker.Loyalty);
+        Assert.Equal(before + 2 * life, table.You.LifeTotal);
+        Assert.Equal(2, hits.Count);
+        Assert.All(hits, hit => Assert.Same(friendly, hit.SourceCard));
+        game.Leave(second, ZoneType.Graveyard);
+        Assert.Single(friendly.Abilities.OfType<ITriggeredAbility>());
+        Assert.True(granter.IsPresentOnBattlefield);
+    }
 
     // CR 201.5a, 610.3: the grant gives the duration to the entrant. Removing the granter ends the grant,
     // and the exiled card returns when the entrant itself leaves.

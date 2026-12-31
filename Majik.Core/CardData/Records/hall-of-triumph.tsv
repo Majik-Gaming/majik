@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hall of Triumph	hash	6c19ba50a42072a8	
+Hall of Triumph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact
+Hall of Triumph	1	family:as-enters-choice(a color;~)	As Hall of Triumph enters, choose a color.
+Hall of Triumph	2	family:static-bonus(group-clause Creatures you control of the chosen color get +1/+1.)	Creatures you control of the chosen color get +1/+1.

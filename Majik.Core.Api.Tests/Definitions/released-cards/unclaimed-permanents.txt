@@ -1,0 +1,54 @@
+# Permanents with mana abilities, triggered abilities, and bonuses for attached creatures and groups.
+Armored Guardian
+Bequeathal
+Betrayal
+Black Lotus
+Blightbelly Rat
+Blood Baron of Vizkopa
+Blood Petal Celebrant
+Bloodbraid Challenger
+Cement Shoes
+Chains of Custody
+Core Prowler
+Corpse Connoisseur
+Crested Sunmare
+Crovax, Ascendant Hero
+Dawn's Reflection
+Elder Mastery
+Escape Velocity
+Flamekin Village
+Fortified Beachhead
+Gene Pollinator
+Gravebreaker Lamia
+Greensleeves, Maro-Sorcerer
+Guildless Commons
+Hall of Triumph
+Hraesvelgr of the First Brood
+Ignition Team
+Illustrious Wanderglyph
+Keen Sense
+Lavabelly Sliver
+Light of Promise
+Mask of Riddles
+Mistcutter Hydra
+Necromantic Thirst
+Oakhollow Village
+Ophidian Eye
+Phyrexian Awakening
+Primal Beyond
+Purple Pentapus
+Scrabbling Claws
+Sculpted Perfection
+Seedcradle Witch
+Skeleton Key
+Sleeper's Robe
+Slimefoot, the Stowaway
+Soldier of the Pantheon
+Specter's Shroud
+Spectrum Sentinel
+Spider-Girl, Legacy Hero
+Spike Weaver
+Stormscape Master
+Tippy-Toe, Terrific Partner
+Vile Entomber
+Wanderwine Hub
