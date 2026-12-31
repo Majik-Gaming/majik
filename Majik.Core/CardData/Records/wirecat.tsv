@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wirecat	hash	15b48cae8af12dee	
+Wirecat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Cat 4/3
+Wirecat	1	family:conditional-combat-restriction(attack-block-if;an enchantment is on the battlefield)	This creature can't attack or block if an enchantment is on the battlefield.

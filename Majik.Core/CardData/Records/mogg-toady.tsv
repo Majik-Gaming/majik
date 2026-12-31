@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mogg Toady	hash	4d970777806dec44	
+Mogg Toady	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 2/2
+Mogg Toady	1	family:conditional-combat-restriction(attack-unless;you control more creatures than defending player)	This creature can't attack unless you control more creatures than defending player.
+Mogg Toady	2	family:conditional-combat-restriction(block-unless;you control more creatures than attacking player)	This creature can't block unless you control more creatures than attacking player.

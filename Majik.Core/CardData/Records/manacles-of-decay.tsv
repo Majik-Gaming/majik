@@ -1,0 +1,7 @@
+card	line	proved by	text
+Manacles of Decay	hash	ae1e8b755483b985	
+Manacles of Decay	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Manacles of Decay	1	family:enchant-creature(creature)	Enchant creature
+Manacles of Decay	2	family:static-combat-restriction(Enchanted creature;attack)	Enchanted creature can't attack.
+Manacles of Decay	3	family:simple-activation(turn-change;{B}: Enchanted creature gets -1/-1 until end of turn.)	{B}: Enchanted creature gets -1/-1 until end of turn.
+Manacles of Decay	4	family:combat-restriction-this-turn(activated;{R};enchanted creature;can't block)	{R}: Enchanted creature can't block this turn.

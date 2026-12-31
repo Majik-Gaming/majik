@@ -1,0 +1,5 @@
+card	line	proved by	text
+Peacekeeper	hash	1e4fd86b3104a73b	
+Peacekeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human 1/1
+Peacekeeper	1	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {1}{W}.)	At the beginning of your upkeep, sacrifice this creature unless you pay {1}{W}.
+Peacekeeper	2	family:static-combat-restriction(Creatures;attack)	Creatures can't attack.

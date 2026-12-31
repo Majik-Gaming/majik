@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "WarmongersChariot", "name": "Warmonger's Chariot",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "Defender"}
+        ]}},
+        "changes": ["AttacksAsThoughNoDefender"]
+      },
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

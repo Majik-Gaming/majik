@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "KirtarsDesire", "name": "Kirtar's Desire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantAttack"]
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "SourceMatches", "condition": {"$type": "GraveyardQuantity", "condition": {
+            "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+              "filter": "OwnedByTheController", "zone": "Graveyard"
+            }},
+            "comparison": "AtLeast", "count": 7
+          }}}
+        ]}},
+        "changes": ["CantBlock"]
+      }
+    ]
+  }]}
+}

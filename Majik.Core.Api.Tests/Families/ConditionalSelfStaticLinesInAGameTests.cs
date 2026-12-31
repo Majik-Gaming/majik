@@ -106,21 +106,21 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
         {
             var parts = ConditionalSelfStaticFamily.Parse(line.Parameters)!;
             var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-            var condition = ConditionalSelfStaticFamily.ReadCondition(parts.Condition, row)!;
+            var condition = ConditionalSelfStaticFamily.ReadCondition(parts.Condition, row);
+            var filter = condition?.AsFilter() ?? StaticDeclarationGame.SelfCondition(parts.Condition, row);
             string[] mine = ["Isamaru, Hound of Konda"];
-            using var game = Table.New(variant, commanders: condition.AsFilter() is
+            using var game = Table.New(variant, commanders: filter is
                 Core.Targeting.ObjectFilter.YouControlOne { Matching: Core.Targeting.ObjectFilter.And { A: Core.Targeting.ObjectFilter.IsCommander } }
                 ? [mine, mine, mine, mine, mine] : null);
             var table = Table.Of(game);
             // CR 111.1, 707.2: a token copy can itself satisfy "you control a token". The
             // original shows the unmodified size, and the copy keeps the bonus even on its own.
-            var original = variant == Variant.Copy && condition.AsFilter() is
+            var original = variant == Variant.Copy && filter is
                 Core.Targeting.ObjectFilter.YouControlOne { Matching: Core.Targeting.ObjectFilter.IsAToken }
                 ? table.Stage(name) : null;
             var card = original is null ? table.Arrive(name) : table.TakeNow(original);
             if (condition is ConditionDef.GraveyardCount graveyard)
                 GraveyardCountArrangement.PrepareFalse(game, table.You, graveyard);
-            var filter = condition.AsFilter();
             var playerFact = StaticPlayerConditionGame.Handles(filter);
             if (playerFact) await StaticPlayerConditionGame.PrepareFalse(game, card.Controller!, filter);
             else StaticSourceConditionGame.PrepareFalse(game, card, filter);
@@ -130,7 +130,7 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             var countedSize = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities
                 .Any(ability => ability is CountedPowerToughnessDef) == true
                 || PrintedLines.Of(row).Any(other => other.Text != line.Text && other.Text.Contains(" for each ", StringComparison.Ordinal));
-            var readsSize = parts.Becomes is not null || parts.Change is not null || !countedSize;
+            var readsSize = parts.Becomes is not null || parts.Change is not null || !countedSize && filter is not Core.Targeting.ObjectFilter.PowerCompared;
             ConditionalSelfStaticProof.CheckCombat(game, card, parts.Combat, enabled: false);
             // An animation sets the base power and toughness; a change adds to the printed ones (CR 613.4b, 613.4c).
             var has = (Power: parts.Becomes?.Power ?? before.Power + (parts.Change?.Power ?? 0),
@@ -157,17 +157,19 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             if (original is not null) Expect(card, has, readsSize, $"{name}: the copy is itself a token");
 
             // "It's enchanted" asks the creature, whoever controls the Aura; the others ask for your permanents.
-            if (condition.AsFilter() is Core.Targeting.ObjectFilter.YouControlOne or Core.Targeting.ObjectFilter.YouControlSeveral
+            if (filter is Core.Targeting.ObjectFilter.YouControlOne or Core.Targeting.ObjectFilter.YouControlSeveral
                 or Core.Targeting.ObjectFilter.NonlandEntriesForYou)
             {
-                ConditionArrangement.Satisfy(game, table.Foe, card, condition.AsFilter());
+                ConditionArrangement.Satisfy(game, table.Foe, card, filter);
                 Expect(card, alone, readsSize, $"{name}: an opponent's permanents do not count");
             }
             var controllerNow = card.Controller!;
             var castsBefore = game.Services.TurnState.NoncreatureSpellsCastByPlayer(controllerNow);
             var prowess = card.Abilities.OfType<TriggeredAbility>().Count(ability => ability.KeywordName == "Prowess");
             var undo = playerFact ? await StaticPlayerConditionGame.Enable(game, controllerNow, card, filter) : null;
-            var undoOther = playerFact ? null : ConditionArrangement.Satisfy(game, table.You, card, filter);
+            var undoOther = playerFact ? null : parts.Combat.Length > 0
+                ? StaticDeclarationGame.EnableSelf(game, table.You, card, filter)
+                : ConditionArrangement.Satisfy(game, table.You, card, filter);
             // The real casts also resolve the card's printed prowess abilities (CR 702.108a).
             var prowessBonus = playerFact ? prowess * Math.Max(0, game.Services.TurnState.NoncreatureSpellsCastByPlayer(controllerNow) - castsBefore) : 0;
             Expect(card, (has.Power + prowessBonus, has.Toughness + prowessBonus, has.Keywords), readsSize, $"{name}: {parts.Condition} is true");

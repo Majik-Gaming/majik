@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RelicRunner", "name": "Relic Runner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "TurnCountAtLeast",
+        "count": {"fact": "HistoricSpellsCast"},
+        "minimum": 1
+      }},
+      "changes": ["CantBeBlocked"]
+    }]
+  }]}
+}

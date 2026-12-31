@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -22,6 +23,9 @@ public sealed class CombatKeywordBotsInAGameTests
     [InlineData("Frost Giant", 23)]
     [InlineData("Benalish Cavalry", 25)]
     [InlineData("Humble Budoka", 18)]
+    [InlineData("Bristlepack Sentry", 41)]
+    [InlineData("Goblin Goon", 43)]
+    [InlineData("Neurok Spy", 48)]
     public async Task ASeededFourSeatGameFinishesWithBothBots(string name, int seed)
     {
         var seat = new TestSeat(Deck: ["Wastes"], Life: 8);
@@ -29,6 +33,19 @@ public sealed class CombatKeywordBotsInAGameTests
         var attacker = (Permanent)game.Place(game.Alice, name);
         Assert.True(CardImplementation.IsPlayable(attacker, out var reason), reason);
         attacker.ClearSummoningSickness();
+        switch (name)
+        {
+            case "Bristlepack Sentry":
+                game.Services.Effects.Register(PtEffects.BecomesPt(attacker, 4, 5));
+                break;
+            case "Goblin Goon":
+                game.Place(game.Bob, "Grizzly Bears");
+                break;
+            case "Neurok Spy":
+                game.Place(game.Bob, "Grizzly Bears");
+                game.Place(game.Bob, "Mind Stone");
+                break;
+        }
         for (var i = 0; i < game.Players.Count; i++)
         {
             var player = game.Players[i];

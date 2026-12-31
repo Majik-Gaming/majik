@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tanglewalker	hash	e44eb800ac6c7934	
+Tanglewalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Dryad 2/2
+Tanglewalker	1	family:static-combat-restriction(declaration Each creature you control can't be blocked as long as defending player controls an artifact land.)	Each creature you control can't be blocked as long as defending player controls an artifact land.

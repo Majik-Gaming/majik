@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "UncontrollableAnger", "name": "Uncontrollable Anger",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["MustAttack"],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}]
+      }
+    ]
+  }]}
+}
