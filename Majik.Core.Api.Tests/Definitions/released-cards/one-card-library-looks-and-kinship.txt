@@ -1,0 +1,38 @@
+# Look at the top card, take it if eligible, or reveal the top cards and use their recorded values.
+Adventure Awaits
+Archghoul of Thraben
+Augury Adept
+Blossom Prancer
+Bucolic Ranch
+Cabaretti Ascendancy
+Contagious Vorrac
+Cutthroat Negotiator
+Dark Confidant
+Dark Tutelage
+Darkstar Augur
+Dryad Greenseeker
+Duskmantle Seer
+Frost Augur
+Ink Dissolver
+Kithkin Zephyrnaut
+Mudbutton Clanger
+Nightshade Schemers
+Pulsar Squadron Ace
+Pyroclast Consul
+Rosecot Knight
+Rousing of Souls
+Ruin Raider
+Sarinth Steelseeker
+Scrying Sheets
+Selvala's Charge
+Sensation Gorger
+Squeaking Pie Grubfellows
+Storm Fleet Negotiator
+Territory Culler
+The Biblioplex
+Traveling Botanist
+Vivien's Grizzly
+Wandering Graybeard
+Waterspout Weavers
+Winnower Patrol
+Wolf-Skull Shaman

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BlossomPrancer", "name": "Blossom Prancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 5,
+          "what": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Creature"},
+            "right": {"$type": "Type", "value": "Enchantment"},
+            "usesAnd": false
+          },
+          "onMiss": {"$type": "GainLife", "amount": 4}
+        }
+      }
+    ]
+  }]}
+}

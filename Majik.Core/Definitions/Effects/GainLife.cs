@@ -19,6 +19,9 @@ public abstract partial record EffectDef
 
         internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;
 
+        internal override string? RevealedLifeWords() =>
+            Who is null && Amount is QuantityDef.RevealedTopMaxManaValue ? "You gain life" : null;
+
         internal override EffectDef? AboutTargetPlayer(int slot) => Who is Drawers.Target ? this with { Who = new Drawers.Target(slot) } : null;
 
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);

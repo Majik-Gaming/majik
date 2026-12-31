@@ -235,6 +235,7 @@ public sealed class TriggeredMayInventoryTests
             if (head == "When this dies") return Drive.Dies;
             if (head is "Whenever this attacks" or "Whenever you attack") return Drive.Battlefield;
             if (head == "Whenever this deals combat damage to a player") return Drive.SelfHit;
+            if (head == "Whenever an artifact you control enters") return Drive.EquipmentEnters;
             if (head == "Constellation — Whenever an enchantment you control enters") return Drive.EnchantmentEnters;
             if (head == "Whenever you sacrifice a Food") return Drive.SacrificeFood;
         }

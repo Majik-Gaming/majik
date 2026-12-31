@@ -15,7 +15,6 @@ public static partial class PartialTemplateBinds
         @"Academic Probation",
         @"Accumulate Wisdom",
         @"Admiral's Order",
-        @"Adventure Awaits",
         @"Adverse Conditions",
         @"Aerial Assault",
         @"Aerith Rescue Mission",

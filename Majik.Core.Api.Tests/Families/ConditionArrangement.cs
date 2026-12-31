@@ -38,6 +38,13 @@ internal static class ConditionArrangement
     {
         switch (filter)
         {
+            case ObjectFilter.Or { A: ObjectFilter.PlayerCount
+                { Condition: { Who: ConditionDef.CountSubject.You, Measure: ConditionDef.CountMeasure.Hand,
+                    Comparison: ConditionDef.CountComparison.None } },
+                B: ObjectFilter.PlayerCount
+                { Condition: { Who: ConditionDef.CountSubject.You, Measure: ConditionDef.CountMeasure.Hand,
+                    Comparison: ConditionDef.CountComparison.Exactly, Count: var count } } }:
+                return SetHand(game, player, count + 1);
             case ObjectFilter.PlayerCount { Condition: { Who: ConditionDef.CountSubject.You,
                 Measure: ConditionDef.CountMeasure.Hand } } count:
                 return SetHand(game, player, count.Condition.Comparison == ConditionDef.CountComparison.AtLeast

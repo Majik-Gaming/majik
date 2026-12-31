@@ -1,0 +1,5 @@
+card	line	proved by	text
+Duskmantle Seer	hash	ec7a5c2a7622cd92	
+Duskmantle Seer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Creature — Vampire Wizard 4/4
+Duskmantle Seer	1	family:combat-keyword(flying)	Flying
+Duskmantle Seer	2	family:triggered(watched-event;At the beginning of your upkeep^ each player reveals the top card of their library^ loses life equal to that card's mana value^ then puts it into their hand.)	At the beginning of your upkeep, each player reveals the top card of their library, loses life equal to that card's mana value, then puts it into their hand.

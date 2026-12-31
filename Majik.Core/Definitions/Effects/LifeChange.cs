@@ -22,5 +22,5 @@ public abstract partial record EffectDef
 
     /// <summary><paramref name="amount"/> as <see cref="LifeChange"/> reads it: a printed number needs no context.</summary>
     private static int LifeAmount(LibraryTakeProbe probe, QuantityDef amount) =>
-        Math.Max(0, amount is QuantityDef.Fixed printed ? printed.Value : amount.Evaluate(probe.Context()));
+        Math.Max(0, amount.ForLifeChange(probe));
 }

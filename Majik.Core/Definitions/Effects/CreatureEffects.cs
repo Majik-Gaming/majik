@@ -49,6 +49,9 @@ public abstract partial record EffectDef
         internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure) =>
             worth.Benefit(departure.Watcher, 2);
 
+        internal override string? RenderParleyReward(IRenderer renderer) =>
+            ParleyRow.TokenWords(this with { Count = QuantityDef.Of(1) }, renderer);
+
         internal override double SurvivingSourceDamageReward(Player controller) => Count is QuantityDef.Fixed count
             && BodySize is null ? Players.Agents.BriefTokenPolicy.FiringWorth(this, controller, count.Value, Power, Toughness) : 0;
 
