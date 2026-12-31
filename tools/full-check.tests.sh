@@ -297,9 +297,11 @@ case $1 in
             fi
             exit
         fi
-        [[ $5 == */*.csproj ]] || exit 2
+        [[ $5 == */*.csproj || $5 == *.sln ]] || exit 2
+        [[ $GUARD_FAILURE != "build:$5" ]] || exit 1
         shift 5
-        [[ $# == 0 || "$*" == '--no-dependencies --no-incremental -p:MajikFullBuild=true -p:MajikSkipAnalyzers=false -p:RunAnalyzers=true -p:SkipCompilerExecution=false' ]] || exit 2
+        analyzed='--no-incremental -p:MajikFullBuild=true -p:MajikSkipAnalyzers=false -p:RunAnalyzers=true -p:SkipCompilerExecution=false'
+        [[ $# == 0 || "$*" == "--no-dependencies $analyzed" || "$*" == "-m:1 $analyzed" ]] || exit 2
         ;;
     test)
         [[ $# == 8 && $2 == Majik.*.Tests/Majik.*.Tests.csproj &&
@@ -308,6 +310,8 @@ case $1 in
            $MAJIK_UPDATE_CATALOG == 0 && -z $MAJIK_CATALOG_EVIDENCE &&
            $MAJIK_REGEN_OPENAPI == 0 && $MAJIK_RATCHET_BASE == "$(git merge-base origin/main HEAD)" ]] || exit 2
         printf '%s\n' "$6" >>"$GUARD_CALLS"
+        # As the wrapper exits after Ctrl+C.
+        [[ $GUARD_FAILURE != interrupt ]] || exit 130
         if [[ $GUARD_FAILURE == no-match ]]; then
             echo 'No test matches the given testcase filter'
             exit 1
@@ -365,6 +369,7 @@ registered=lists/registered.tsv
 mkdir -p scripts lists
 printf 'exceptions\t%s\t1\t-\n' "$registered" >scripts/generated-tables.tsv
 printf 'A\t1\nB\t2\n' >"$registered"
+echo '// names IPlayerAgent, and no case changes it' >lists/seat.cs
 git add -A
 git -c user.name=test -c user.email=test@example.invalid commit -q -m guards
 git update-ref refs/remotes/origin/main HEAD
@@ -384,6 +389,8 @@ check "an empty test selection fails" 1 "$(guard_run no-match)"
 rm Majik.Core/CardData/Records/card.tsv
 
 echo '// new test' >Majik.Core.Api.Tests/NewGuardTests.cs
+check "a test that names no seat leaves out the seat guard" "$tables|$traits|$citations" "$(guard_run >/dev/null && cat "$work/guard-calls")"
+echo '// wraps an IPlayerAgent' >Majik.Core.Api.Tests/NewGuardTests.cs
 check "a new Api test can fail the guard trait check" 1 "$(guard_run "$traits")"
 check "the Api test checks the Api guards before the Core seat guard" "$tables|$traits|$citations"$'\n'"$seats" "$(cat "$work/guard-calls")"
 check "the Api guards reuse the changed project's graph output" 1 "$(grep -c 'build.slnf' "$work/guard-builds")"
@@ -500,27 +507,49 @@ echo 'Rule citation' >docs/new.md
 check "a documentation edit runs the citation guards" "$citations" "$(guard_run >/dev/null && cat "$work/guard-calls")"
 check "an unknown citation can fail the documentation guard" 1 "$(guard_run "$other_citations")"
 rm docs/new.md
-echo '// a new test' >Majik.Core.Tests/NewTests.cs
+echo '// a new IPlayerAgent test' >Majik.Core.Tests/NewTests.cs
 check "a test edit can fail its code citation check" 1 "$(guard_run "$code_citations")"
 check "a test edit can fail its seat-wrapper check" 1 "$(guard_run "$seats")"
 check "a correct test passes both checks" "$citations"$'\n'"$seats" "$(guard_run >/dev/null && cat "$work/guard-calls")"
 rm Majik.Core.Tests/NewTests.cs
+# A seat wrapper in a project that is not a test project is read as well.
+for path in Majik.TestSupport/Wrap.cs Majik.Bot/Wrap.cs Majik.Core.Api/Wrap.cs Majik.Core/Wrap.cs; do
+    mkdir -p "${path%/*}"
+    echo '// wraps an IPlayerAgent' >"$path"
+    check "$path can fail the seat guard" 1 "$(guard_run "$seats")"
+    rm "$path"
+done
 printf 'C\t3\n' >>"$registered"
 check "a registered list selects the sorting guard" "$exceptions" "$(guard_run >/dev/null && cat "$work/guard-calls")"
 check "an out-of-order list can fail the sorting guard" 1 "$(guard_run "$exceptions")"
+mkdir -p Majik.Server.Tests/Snapshots/openapi Majik.Bot/Diagnostics
 for path in Majik.Core.Api/Dtos/Dtos.cs Majik.Core.Api/Commands/Commands.cs \
-    Majik.Core.Api/RemoteAgent.cs Majik.Core.Api/Dtos/EventPayloads.cs Majik.Server/settings.json; do
+    Majik.Core.Api/RemoteAgent.cs Majik.Core.Api/Dtos/EventPayloads.cs Majik.Server/settings.json \
+    Majik.Bot/Diagnostics/BotDecision.cs Majik.Server.Tests/Snapshots/openapi/document.json \
+    Majik.Server.Tests/OpenApiContractDriftTests.cs; do
     echo 'contract input' >"$path"
     check "$path selects the snapshot guard" "$snapshot" "$(guard_run >/dev/null && tail -1 "$work/guard-calls")"
     check "$path can fail the snapshot guard" 1 "$(guard_run "$snapshot")"
     rm "$path"
 done
-echo '// a new test' >Majik.Core.Tests/NewTests.cs
+echo '// a new IPlayerAgent test' >Majik.Core.Tests/NewTests.cs
 echo '{}' >Majik.Server/settings.json
 check "failing guards in three projects fail the pre-push check" 1 "$(guard_run "$code_citations|$exceptions|$seats|$snapshot")"
 check "all three run in sequence even if the first fails" "$citations"$'\n'"$exceptions|$seats"$'\n'"$snapshot" "$(cat "$work/guard-calls")"
 check "all four failures are reported" 4 "$(grep -c '^Failed ' "$work/out")"
-rm Majik.Core.Tests/NewTests.cs Majik.Server/settings.json
+check "Ctrl+C ends the check" 130 "$(guard_run interrupt)"
+check "and no later project's guards start" "$citations" "$(cat "$work/guard-calls")"
+echo 'root = true' >.editorconfig
+check "a change to the whole solution passes with guards" 0 "$(guard_run)"
+check "and its build is the guard projects' build" Fixture.sln "$(cat "$work/guard-builds")"
+rm .editorconfig
+rm Majik.Core.Tests/NewTests.cs
+# Neither guard project changed here, so each is built for its guard alone.
+printf 'C\t3\n' >>"$registered"
+check "a guard project that does not build fails the check" 1 "$(guard_run build:Majik.Core.Tests/Majik.Core.Tests.csproj)"
+check "it says so, and the other projects' guards still run" "yes,$citations"$'\n'"$snapshot" \
+    "$(grep -q 'guards failed in Majik.Core.Tests$' "$work/out" && echo yes),$(cat "$work/guard-calls")"
+rm Majik.Server/settings.json
 git checkout -q -- "$registered"
 
 # The filter fails only when it matches nothing: a renamed guard would drop out of it
@@ -544,7 +573,7 @@ undeclared() { # <filters>: the names the test sources do not declare
     done
 }
 echo 'card' >Majik.Core/CardData/Records/card.tsv
-echo '// new test' >Majik.Core.Api.Tests/NewGuardTests.cs
+echo '// new IPlayerAgent test' >Majik.Core.Api.Tests/NewGuardTests.cs
 echo '// offers' >"$offer_file"
 echo '// reads' >Majik.Bot/pick.cs
 echo '// payment preference' >Majik.Core.Api.Tests/PaymentPreferenceGuardTests.cs
@@ -565,6 +594,27 @@ renamed=Majik.Core.Api.Tests.GuardTraitTests.Renamed
 check "a renamed guard method is named" "$renamed" "$(undeclared "FullyQualifiedName=$renamed")"
 moved=Majik.Core.Api.Tests.Moved.GuardTraitTests.EveryGuardClass_CarriesTheGuardTrait
 check "a guard of another namespace is named" "$moved" "$(undeclared "FullyQualifiedName=$moved")"
+
+# What the script repeats of the sources: the folders and documents the citation guards
+# scan, and the files whose types the snapshot holds.
+eval "$(grep -E '^ +citation_(folders|documents)=' "$root/tools/full-check.sh")"
+scanned=$(awk '/ScannedFolders =$|string\[\] folders =|string\[\] documents =/ { on = 1 }
+    on { print } on && /;/ { on = 0 }' "$root/Majik.Core.Api.Tests/RulesMap/RulesMap.cs" |
+    grep -oE '"[^"]+"' | tr -d '"')
+missing=
+while read -r name; do
+    [[ $name =~ ^($citation_folders)$ || $name =~ ^($citation_documents)\.md$ ]] || missing+="$name "
+done <<<"$scanned"
+check "the script knows every folder and document the citation guards scan" "" "$missing"
+check "and reads their three lists" yes \
+    "$(grep -qx Majik.Core <<<"$scanned" && grep -qx tools <<<"$scanned" && grep -qx README.md <<<"$scanned" && echo yes || echo no)"
+eval "$(grep -E '^snapshot_inputs\+?=' "$root/tools/full-check.sh")"
+types=$(cd "$root/Majik.Server.Tests/Snapshots/openapi/schemas" && printf '%s\n' *.json | sed 's/\.json$//' | paste -sd'|' -)
+# Replay has a SurveilPayload of its own, which the server does not send.
+declaring=$(git -C "$root" grep --untracked -lE "^public [a-z ]*(class|struct|record|enum|interface) +($types)([^A-Za-z0-9_]|$)" \
+    -- '*.cs' ':!Majik.*Tests*/*' ':!Majik.Core.Api/BotReplay/*')
+check "the snapshot's types are found in the sources" yes "$(grep -qx 'Majik.Core.Api/Dtos/Dtos.cs' <<<"$declaring" && echo yes || echo no)"
+check "each file that declares one selects the snapshot guard" "" "$(grep -Ev "$snapshot_inputs" <<<"$declaring" || true)"
 rm Majik.Core/CardData/Records/card.tsv Majik.Core.Api.Tests/NewGuardTests.cs Majik.Core.Api.Tests/PaymentPreferenceGuardTests.cs Majik.Bot/pick.cs "$offer_file"
 rm "$keyword_table"
 rm Majik.Server/settings.json

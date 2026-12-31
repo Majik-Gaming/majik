@@ -165,10 +165,12 @@ if [[ -f $api_tests ]]; then
 
     add_guard BattlefieldPresenceGuardTests.RawBattlefieldReadsOnlyFall '^(Majik\.Core(\.Api)?|Majik\.Bot|Majik\.Server)/.*\.cs$|^Majik\.TestSupport/ratchet-growth\.tsv$'
 
-    # RulesMap.Scan and OtherCitationProblems cover these folders and root documents.
+    # RulesMap.Scan and OtherCitationProblems cover these folders and root documents;
+    # full-check.tests.sh compares the two lists with theirs.
     citation_folders='Majik\.(Core|Core\.Api|Core\.Api\.Tests|Core\.Tests|Bot|Bot\.Probes|Bot\.Tests|Bot\.Tests\.Integration|Console|Core\.Analyzers|Core\.SourceGen|Server|Server\.Tests|TestSupport)|data|docs|scripts|tools'
+    citation_documents='RULES_REFERENCE|CONTRIBUTING|README|CLAUDE'
     citation_paths=$(grep -Ev '(^docs/archive/|^scripts/codemod/(fixtures|rules-2026)/|^Majik\.Core\.Api\.Tests/RulesMap/.*\.cs$|/(bin|obj)/)' <<<"$changed") || (($? == 1))
-    if grep -qE "^($citation_folders)/.*\.(cs|md|tsv|json|txt)$|^(RULES_REFERENCE|CONTRIBUTING|README|CLAUDE)\.md$" <<<"$citation_paths"; then
+    if grep -qE "^($citation_folders)/.*\.(cs|md|tsv|json|txt)$|^($citation_documents)\.md$" <<<"$citation_paths"; then
         guards+=(RulesMap.RulesMapGuardTests.EveryCitation_NamesARuleOfThisEdition
                  RulesMap.RulesMapGuardTests.DocumentationAndData_CiteExistingRules)
     fi
@@ -184,13 +186,19 @@ if [[ -f $core_tests ]]; then
        { [[ $exception_paths ]] && grep -Fqx -f <(printf '%s\n' "$exception_paths") <<<"$changed"; }; then
         core_guards+=(ExceptionListTests.EveryRegisteredList_IsSorted_WithOneEntryForEachKey)
     fi
-    if has_change '^Majik\.[^/]+\.Tests(\.[^/]+)?/.*\.cs$'; then
+    # The seat guard reads every C# file that names the seat interface, in any project.
+    seat_files=$(git grep --untracked -l -F IPlayerAgent -- '*.cs') || (($? == 1)) || failed grep
+    if [[ $seat_files ]] && grep -Fqx -f <(printf '%s\n' "$seat_files") <<<"$changed"; then
         core_guards+=(Players.Agents.SeatWrapperGuardTests.NoWrapperOfASeat_DropsARole)
     fi
 fi
 
-if [[ -f $server_tests ]] &&
-    has_change '^Majik\.Server/|^Majik\.Core\.Api/((Dtos|Commands|Prompts|Events)/.*\.cs|RemoteAgent\.cs|GameSnapshot\.cs)$'; then
+# What the snapshot is emitted from, and the snapshot itself. full-check.tests.sh fails
+# when a file that declares one of its types is not here.
+snapshot_inputs='^Majik\.Server/|^Majik\.Server\.Tests/(Snapshots/openapi/|OpenApiContractDriftTests\.cs$)'
+snapshot_inputs+='|^Majik\.Core\.Api/((Dtos|Commands|Prompts|Events)/.*|RemoteAgent|GameSnapshot)\.cs$'
+snapshot_inputs+='|^Majik\.Bot/Diagnostics/BotDecision\.cs$'
+if [[ -f $server_tests ]] && has_change "$snapshot_inputs"; then
     server_guards+=(OpenApiContractDriftTests.EmittedOpenApiDocument_MatchesCommittedSnapshot)
 fi
 
