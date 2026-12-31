@@ -686,15 +686,15 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 await play();
                 continue;
             }
-            if (TriggeredPartitionGame.For(Proof().PartitionOf(line.Reading)) is { } partition)
-            {
-                await partition.PlayCard(game, table, name);
-                continue;
-            }
             if (AttackingSubtypeBolsterGame.Read(TriggeredLineProof.Line(line.Reading)) is { } bolster)
             {
                 IsolatePrintedTrigger(game, line, lines);
                 await AttackingSubtypeBolsterGame.Play(game, table, name, bolster);
+                continue;
+            }
+            if (TriggeredPartitionGame.For(Proof().PartitionOf(line.Reading)) is { } partition)
+            {
+                await partition.PlayCard(game, table, name);
                 continue;
             }
             if (TriggeredLineProof.IsAttackingSubtypeToken(line.Reading))

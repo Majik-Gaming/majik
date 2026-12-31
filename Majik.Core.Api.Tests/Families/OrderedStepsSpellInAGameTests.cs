@@ -397,6 +397,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                if (printed.Text.Contains("Bolster ", StringComparison.OrdinalIgnoreCase))
+                {
+                    await PlayBolsterSteps(row.Name, printed.Text, seats);
+                    continue;
+                }
                 if (split)
                 {
                     await PlaySplitLine(row, printed, seats);

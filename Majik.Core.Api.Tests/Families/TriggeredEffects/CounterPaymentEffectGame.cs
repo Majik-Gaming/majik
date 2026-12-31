@@ -65,6 +65,9 @@ internal sealed partial class CounterPaymentEffectGame : TriggeredEffectGame
             prompt.Contains("white Spirit", StringComparison.Ordinal) ? true
             : prompt.Contains("blight ", StringComparison.OrdinalIgnoreCase) || prompt.Contains("endure", StringComparison.OrdinalIgnoreCase)
                 ? reading.Groups["condition"].Value == "do" : other?.Invoke(prompt);
+        var optional = script.OtherOptionalAnswer;
+        script.OtherOptionalAnswer = prompt =>
+            prompt.Contains("white Spirit", StringComparison.Ordinal) ? true : optional?.Invoke(prompt);
         _events.AddOrUpdate(game, game.Record<KeywordActionEvent>());
     }
 
@@ -106,7 +109,7 @@ internal sealed partial class CounterPaymentEffectGame : TriggeredEffectGame
                 : reward == Discard ? -firings : 0), now[seat].Hand.Count);
             if (seat == mine && reward is Goblins or Treasure)
             {
-                var token = reward == Goblins ? "Goblin" : "Treasure";
+                var token = reward == Goblins ? "Goblin Token" : "Treasure Token";
                 Assert.Equal(was[seat].Battlefield.Count(card => card == token) + firings * (reward == Goblins ? 2 : 1),
                     now[seat].Battlefield.Count(card => card == token));
             }

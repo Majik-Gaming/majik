@@ -52,8 +52,8 @@ internal sealed class CounterActionStepsEffectGame : TriggeredEffectGame
             for (var i = 0; i < 4; i++) game.Place(you, "Forest", ZoneType.Library);
         }
         var script = game.Script(you);
-        var fallback = script.OtherDeclarativeYesNoAnswer;
-        script.OtherDeclarativeYesNoAnswer = prompt =>
+        var fallback = script.OtherOptionalAnswer;
+        script.OtherOptionalAnswer = prompt =>
             prompt.Contains("white Spirit", StringComparison.Ordinal) ? true : fallback?.Invoke(prompt);
         _scenes.AddOrUpdate(game, new(game.Record<KeywordActionEvent>(), you));
     }

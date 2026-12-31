@@ -52,6 +52,8 @@ public abstract partial record EffectDef
                 _ => 0,
             } : 0;
 
+        bool IUnpaidArm.DescribesUnpaidCost => Who == LifeLosers.You && !They;
+
         Players.Agents.PaymentOffer? IUnpaidArm.OfferToAvoid(Players.Player payer, ValueObjects.ManaCost mana,
             IReadOnlyList<Costs.ICost>? other, EffectContext context) =>
             Who == LifeLosers.You && !They ? Players.Agents.PaymentOffer.LoseLifeUnless(payer, mana,

@@ -13,6 +13,9 @@ public abstract partial record EffectDef
     internal sealed record KeywordAction(KeywordActionKind Action, Affected? Subject = null, QuantityDef? Amount = null)
         : EffectDef, IUnpaidArm
     {
+        bool IUnpaidArm.DescribesUnpaidCost =>
+            Action is KeywordActionKind.Blight { EachOpponent: false } && Subject is null && Amount is not null;
+
         Players.Agents.PaymentOffer? IUnpaidArm.OfferToAvoid(Players.Player payer, ValueObjects.ManaCost mana,
             IReadOnlyList<Costs.ICost>? other, EffectContext context) =>
             Action is KeywordActionKind.Blight { EachOpponent: false } && Amount is QuantityDef.Fixed { Value: var count }
