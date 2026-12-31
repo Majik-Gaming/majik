@@ -99,6 +99,44 @@ public sealed class AnyOrderInAGameTests
         return rows;
     }
 
+    internal static IReadOnlySet<string> PrivateTopOrderCards { get; } = EmbeddedCardRepository.Shared.SearchWithRules()
+        .Where(card => card.OracleText?.Split('\n').Any(OrdersPrivateTop) == true)
+        .Select(card => card.Name).ToHashSet(StringComparer.Ordinal);
+
+    private static bool OrdersPrivateTop(string line)
+    {
+        var start = line.IndexOf("look at the top ", StringComparison.OrdinalIgnoreCase);
+        return start >= 0 && TopOrderObserver.Reads(line[start..])
+            && (line.Contains("put them back in any order", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("the rest on top of", StringComparison.OrdinalIgnoreCase)
+                    && line.EndsWith("library in any order.", StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static TheoryData<string, int> PrivateTopOrders()
+    {
+        var data = new TheoryData<string, int>();
+        foreach (var name in PrivateTopOrderCards.Except(Rows.Keys).Order(StringComparer.Ordinal))
+        {
+            data.Add(name, 2);
+            data.Add(name, 4);
+        }
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(PrivateTopOrders))]
+    public async Task ThePrivateTopOrderIsAskedAndFollowsTheAnswer(string card, int seats)
+    {
+        var printed = EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!.TrimEnd('.');
+        if (TopOrderJoinedSpells.Reads(printed))
+        {
+            await TopOrderJoinedSpells.Play(card, printed, seats);
+            return;
+        }
+        if (seats == 4) await WholeCards.WholeCards.PlayAtFourSeats(card);
+        else await WholeCards.WholeCards.Play(card);
+    }
+
     public static TheoryData<string, int> Cards()
     {
         var data = new TheoryData<string, int>();

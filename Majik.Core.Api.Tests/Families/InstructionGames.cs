@@ -23,6 +23,7 @@ internal sealed partial record InstructionGame(string Words)
     private static partial Regex GainWords();
 
     internal bool IsGain => GainWords().IsMatch(Words);
+    internal bool IsTargetLoss => TargetsPlayer && LossWords().IsMatch(Words);
     internal bool IsEachLoss => Words.StartsWith("each player loses ", StringComparison.OrdinalIgnoreCase);
 
     [GeneratedRegex(@"^.+ deals ([0-9]+) damage to each opponent$")]

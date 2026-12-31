@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
@@ -18,7 +19,7 @@ internal static class TopOrderJoinedSpells
 
     internal static async Task Play(string name, string words, int seats, bool loseTarget = false)
     {
-        using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
+        using var game = Table.New(atLeast: seats);
         var you = game.Alice;
         foreach (var seat in game.Players)
         foreach (var card in new[] { "Island", "Forest", "Wastes", "Mountain", "Grizzly Bears" })

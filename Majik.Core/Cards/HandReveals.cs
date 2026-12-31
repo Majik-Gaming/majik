@@ -85,7 +85,10 @@ internal static class HiddenZoneReveals
             && (resolving is null || card.Owner?.Game?.Services.Stack.CurrentlyResolvingEntryId == resolving)
             && (cast is null || card.Owner?.Game?.Services.Stack.HoldsCast(cast) == true);
         public Grant ForCopy(IReadOnlyDictionary<Player, Player> players) =>
-            NewGrant(zone, viewers?.Where(players.ContainsKey).Select(p => players[p]).ToArray(), resolving, cast, KnownAfterDraw, openingHand, IsKnownLibraryOrder);
+            CopyWith(viewers?.Where(players.ContainsKey).Select(p => players[p]).ToArray());
+
+        private Grant CopyWith(IReadOnlyCollection<Player>? copies) => IsKnownLibraryOrder
+            ? new LibraryOrderGrant(copies) : NewGrant(zone, copies, resolving, cast, KnownAfterDraw, openingHand);
     }
 
     private sealed class DrawKnownGrant(ZoneType zone, IReadOnlyCollection<Player>? viewers, Guid? resolving, CastReveal? cast)
@@ -95,10 +98,8 @@ internal static class HiddenZoneReveals
         : Grant(ZoneType.Library, viewers, null);
 
     private static Grant NewGrant(ZoneType zone, IReadOnlyCollection<Player>? viewers, Guid? resolving, CastReveal? cast,
-        bool knownAfterDraw, bool openingHand, bool knownLibraryOrder) =>
-        knownLibraryOrder ? new LibraryOrderGrant(viewers)
-            : knownAfterDraw ? new DrawKnownGrant(zone, viewers, resolving, cast)
-            : new Grant(zone, viewers, resolving, cast, openingHand);
+        bool knownAfterDraw, bool openingHand) => knownAfterDraw
+        ? new DrawKnownGrant(zone, viewers, resolving, cast) : new Grant(zone, viewers, resolving, cast, openingHand);
 
     // One grant per instruction. Another reveal of the same physical card (CR 701.20c)
     // cannot restore a choice from an earlier object (CR 400.7, 701.20d).
@@ -120,10 +121,10 @@ internal static class HiddenZoneReveals
     private static List<Grant>? Read(ICard card) => card is Card concrete ? concrete.Reveals
         : HandReveals.Lists.TryGetValue(card, out var grants) ? grants : null;
 
-    internal static Scope Show(IEnumerable<ICard> cards, ZoneType zone, IReadOnlyCollection<Player>? viewers = null, Guid? resolving = null, CastReveal? cast = null, bool knownAfterDraw = false, bool openingHand = false, bool knownLibraryOrder = false)
+    internal static Scope Show(IEnumerable<ICard> cards, ZoneType zone, IReadOnlyCollection<Player>? viewers = null, Guid? resolving = null, CastReveal? cast = null, bool knownAfterDraw = false, bool openingHand = false)
     {
         ArgumentNullException.ThrowIfNull(cards);
-        var grant = NewGrant(zone, viewers, resolving, cast, knownAfterDraw, openingHand, knownLibraryOrder);
+        var grant = NewGrant(zone, viewers, resolving, cast, knownAfterDraw, openingHand);
         var added = new List<List<Grant>>();
         foreach (var card in cards)
         {
@@ -132,8 +133,7 @@ internal static class HiddenZoneReveals
             lock (list)
             {
                 list.RemoveAll(g => !g.Live(card));
-                if (!knownLibraryOrder || !list.Any(g => g.IsKnownLibraryOrder && g.Viewers!.Contains(viewers!.Single())))
-                    list.Add(grant);
+                list.Add(grant);
             }
             added.Add(list);
         }
@@ -141,14 +141,28 @@ internal static class HiddenZoneReveals
     }
 
     // Known to the player who saw this order, until these library objects change.
-    internal static void RememberLibraryOrder(IEnumerable<ICard> cards, Player viewer) =>
-        Show(cards, ZoneType.Library, [viewer], knownLibraryOrder: true);
+    internal static void RememberLibraryOrder(IReadOnlyList<ICard> cards, Player viewer)
+    {
+        LibraryOrderGrant? grant = null;
+        foreach (var card in cards)
+        {
+            if (card.Zone != ZoneType.Library) continue;
+            var list = card is Card concrete ? concrete.RevealsToWrite : HandReveals.Lists.GetOrCreateValue(card);
+            lock (list)
+            {
+                if (list.Exists(existing => existing.IsKnownLibraryOrder && existing.Viewers!.Contains(viewer))) continue;
+                list.Add(grant ??= new LibraryOrderGrant([viewer]));
+            }
+        }
+    }
 
     internal static bool KnowsLibraryOrder(ICard card, Player viewer)
     {
         if (!viewer.IsInGame || Read(card) is not { } grants) return false;
         lock (grants)
-            return grants.Any(grant => grant.IsKnownLibraryOrder && grant.Live(card) && grant.Viewers!.Contains(viewer));
+            foreach (var grant in grants)
+                if (grant.IsKnownLibraryOrder && grant.Live(card) && grant.Viewers!.Contains(viewer)) return true;
+        return false;
     }
 
     // A search or look may return the cards to its caller before the caller moves

@@ -1,3 +1,4 @@
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
@@ -5,6 +6,9 @@ using Majik.Core.Events;
 using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Primitives;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -65,6 +69,23 @@ public sealed class TopOrderPrivacyTests
             Assert.All(Snapshot(seat), name => Assert.Equal("(hidden)", name));
         Assert.All(Snapshot(null), name => Assert.Equal("(hidden)", name));
 
+        var fork = SandboxGame.From(game.Players, new GameRandom(41),
+            _ => new ScriptedAgent { PlainAnswers = true }, game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+        Assert.True(fork.State.IsComplete);
+        var copiedOwner = fork.State.PlayerFor(owner);
+        var copiedViewer = fork.State.PlayerFor(game.Alice);
+        using (fork.Driver.Open())
+        {
+            Assert.All(copiedOwner.Zones.Library.CardsView.Take(3),
+                card => Assert.True(HiddenZoneReveals.KnowsLibraryOrder(card, copiedViewer)));
+            Assert.All(copiedOwner.Zones.Library.CardsView, card =>
+                Assert.False(HiddenZoneReveals.KnowsLibraryOrder(card, fork.State.PlayerFor(game.Carol))));
+            LibraryShuffle.ShuffleLibrary(copiedOwner, "test");
+            Assert.All(copiedOwner.Zones.Library.CardsView,
+                card => Assert.False(HiddenZoneReveals.KnowsLibraryOrder(card, copiedViewer)));
+        }
+        Assert.Equal(new[] { "Mountain", "Forest", "Island", "(hidden)" }, Snapshot(game.Alice));
+
         var decision = new ChooseOrder<ICard>(game.Alice, new DecisionContext(DecisionReason.ReorderLibrary, "Order"), before[..3]);
         Assert.False(decision.Check([before[0], before[0], before[2]]).IsLegal);
         Assert.False(decision.Check([before[0], before[2]]).IsLegal);
@@ -107,6 +128,34 @@ public sealed class TopOrderPrivacyTests
         Assert.All(target.Zones.Library.CardsView, card => Assert.False(HiddenZoneReveals.KnowsLibraryOrder(card, game.Alice)));
     }
 
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task BothBotsFavorTheNeededDrawOnlyForTheirOwnLibrary(bool targeted, bool shipped)
+    {
+        using var game = new TestGame(new TestSeat(Deck: ["Shock", "Mountain", "Grizzly Bears", "Island"]),
+            new TestSeat(Deck: ["Forest", "Shock", "Grizzly Bears", "Island"]),
+            carol: new(Deck: ["Mountain", "Island"]), dave: new(Deck: ["Swamp", "Forest"]),
+            seed: 41, playersGame: true);
+        var you = game.Alice;
+        var owner = targeted ? game.Bob : you;
+        if (targeted) await ScenarioKit.Cast(game, you, "Natural Selection", "G", owner);
+        else await ScenarioKit.Cast(game, you, "Sage of Epityr", "U");
+        foreach (var player in game.Players)
+            game.SetAgent(player, shipped ? BotSeat.Create(player, "Default", 41, "heuristic") : new HeuristicBotAgent());
+        var shuffles = game.Record<LibraryShuffledEvent>();
+
+        await game.ResolveAsync();
+
+        Assert.Equal(targeted ? "Shock" : "Mountain", owner.Zones.Library.CardsView[0].Name);
+        Assert.Empty(shuffles);
+        var result = await game.PlayOnAsync(you, turn: 2, lastTurn: 30).WaitAsync(HangGuard.Bound);
+        Assert.True(result.TurnsPlayed > 4);
+        Assert.Single(game.Players.Where(player => player.IsInGame));
+    }
 
     [Theory]
     [InlineData(2)]

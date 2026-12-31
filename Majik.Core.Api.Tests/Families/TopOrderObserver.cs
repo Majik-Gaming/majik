@@ -48,7 +48,7 @@ internal sealed partial class TopOrderObserver(TestGame game, Player viewer, str
         if (words.Contains("number of cards in your hand", StringComparison.Ordinal))
             foreach (var name in new[] { "Island", "Forest", "Plains" }) game.Place(viewer, name, ZoneType.Hand);
         if (words.Contains("number of Wizards", StringComparison.Ordinal))
-            {
+        {
             game.Place(viewer, "Prodigal Sorcerer", ZoneType.Battlefield);
             game.Place(InstructionGame.Opponent(game, viewer), "Prodigal Sorcerer", ZoneType.Battlefield);
         }
@@ -104,7 +104,11 @@ internal sealed partial class TopOrderObserver(TestGame game, Player viewer, str
             if (!Orders && !Picks)
             {
                 Assert.Equal(Count() * times, looks.Length);
-                Assert.All(looks, look => Assert.Equal(new[] { viewer }, look.Viewers));
+                Assert.All(looks, look =>
+                {
+                    Assert.Same(Owner, look.Player);
+                    Assert.Equal(new[] { viewer }, look.Viewers);
+                });
                 return;
             }
 

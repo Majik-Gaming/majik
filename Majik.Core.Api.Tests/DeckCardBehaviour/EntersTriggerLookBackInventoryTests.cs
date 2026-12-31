@@ -15,6 +15,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
@@ -163,7 +164,7 @@ public sealed class EntersTriggerLookBackInventoryTests
     /// <summary>Everything a resolving ability can change, except the
     /// permanent itself.</summary>
     private static string Snapshot(LiveTable t, ICard self, bool trackCreatureState, bool trackGoad, bool trackGroupTap,
-        bool tapsOwnLands, bool trackHexproof)
+        bool tapsOwnLands, bool trackHexproof, int privateLooks)
     {
         static string CreatureState(Permanent permanent)
         {
@@ -201,7 +202,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             return $"life {p.LifeTotal}; hand {hand} {Names(ZoneType.Hand)}; library {library}; battlefield {Names(ZoneType.Battlefield)}; graveyard {Names(ZoneType.Graveyard)}; exile {Names(ZoneType.Exile)}";
         }
         // CR 726.1, 726.3. Becoming the monarch changes no zone or life total. Compare seats across games.
-        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })}";
+        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })} | private looks {privateLooks}";
     }
 
     private static bool AttachesOnEntry(TriggeredAbilityDef frame) =>
@@ -360,11 +361,20 @@ public sealed class EntersTriggerLookBackInventoryTests
         var newlyExiled = false;
         var attached = false;
         var exileBefore = new HashSet<Guid>();
+        var privateLooks = 0;
+        if (triggers.Any(frame => frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.ReorderLibraryTop }))
+            t.Facade.EventBus.Subscribe<CardRevealedEvent>(look =>
+            {
+                if (look.From == ZoneType.Library && look.Viewers?.Contains(t.Alice) == true
+                    && t.Facade.LiveStack.CurrentlyResolving is TriggeredAbility { Source: var source }
+                    && ReferenceEquals(source, card))
+                    privateLooks++;
+            });
         IEnumerable<Guid> Exiled() => t.Facade.Seats.SelectMany(seat => seat.Zones.Exile.GetCards())
             .Where(exiled => !ReferenceEquals(exiled, card)).Select(exiled => exiled.InstanceId);
         void TakeAfter()
         {
-            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
+            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, privateLooks);
             newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
             attached = attachesOnEntry && card is Permanent { AttachedTo: not null };
         }
@@ -412,7 +422,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)
                         ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
-                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
+                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, privateLooks);
                 exileBefore.UnionWith(Exiled());
                 return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null };
             },

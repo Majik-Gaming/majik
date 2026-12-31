@@ -1,4 +1,4 @@
 card	line	proved by	text
 Discombobulate	hash	1fd2c904460a5f2f	
 Discombobulate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
-Discombobulate	1	TopOrderPrivacyTests.OrderingFollowsTheCounter	Counter target spell. Look at the top four cards of your library, then put them back in any order.
+Discombobulate	1	TopOrderPrivacyTests.OrderingFollowsTheCounter, family:ordered-steps-spell(counter target spell. Look at the top four cards of your library; then put them back in any order)	Counter target spell. Look at the top four cards of your library, then put them back in any order.

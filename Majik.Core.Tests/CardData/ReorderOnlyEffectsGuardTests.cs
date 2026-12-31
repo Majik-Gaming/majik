@@ -42,6 +42,7 @@ public sealed class ReorderOnlyEffectsGuardTests
     private static IEnumerable<EffectDef.ReorderLibraryTop> Reorders(CardDefinition definition)
     {
         return definition.Faces.SelectMany(face => face.Abilities.OfType<TriggeredAbilityDef>().Select(frame => frame.Effect)
+            .Concat(face.Abilities.OfType<ActivatedAbilityDef>().Select(frame => frame.Effect))
             .Concat(face.Spell is { } spell ? [spell.Effect] : [])).SelectMany(Steps)
             .OfType<EffectDef.ReorderLibraryTop>().Where(look => !look.LeaveOrder);
 

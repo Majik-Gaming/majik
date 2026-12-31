@@ -55,10 +55,13 @@ internal static class TopSelection
     {
         if (!owner.IsInGame) return 0;
         var library = owner.Zones.Library.CardsView;
-        var count = Math.Min(look.Amount is null ? look.Count : 1, library.Count);
-        if (count == 0) return 0;
+        var amount = look.Amount is { } counted ? AmountForecast.For(counted, viewer) ?? 1 : look.Count;
+        var count = Math.Min(amount, library.Count);
+        if (count <= 0) return 0;
         if (look.Placement == EffectDef.TopCardPlacement.Exile) return owner != viewer ? 1 : 0;
-        return library.Take(count).Any(card => !HiddenZoneReveals.KnowsLibraryOrder(card, viewer)) ? 1 : 0;
+        for (var index = 0; index < count; index++)
+            if (!HiddenZoneReveals.KnowsLibraryOrder(library[index], viewer)) return 1;
+        return 0;
     }
 
     // Before the look, only counts are public.

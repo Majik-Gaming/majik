@@ -179,7 +179,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             else if (line.Contains("top card ", StringComparison.Ordinal))
                 yield return With(line.Replace("top card ", "top two cards ", StringComparison.Ordinal));
             else if (line.Contains("top X cards", StringComparison.Ordinal))
-                yield return With(line.Replace("top X cards", "top two cards", StringComparison.Ordinal)
+                yield return With(line.Replace("top X cards", "top four cards", StringComparison.Ordinal)
                     .Replace(", where X is the number of cards in your hand", "", StringComparison.Ordinal)
                     .Replace(", where X is the number of Wizards on the battlefield", "", StringComparison.Ordinal));
         }
