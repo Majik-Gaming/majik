@@ -1,6 +1,9 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Decisions;
+using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -102,6 +105,80 @@ public sealed class ModalTriggerBotChoiceTests
 
         Assert.Equal([1], Mode(log));
         Assert.Equal(["Craw Wurm"], Targets(log));
+    }
+
+    // CR 400.7, 603.6a. Each returning Prince could in turn return any of the others.
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 2)]
+    [InlineData(true, 10)]
+    [InlineData(false, 10)]
+    public async Task ReturningAnotherModalCreatureDoesNotRevisitTheSameEntry(bool heuristic, int count)
+    {
+        using var game = Table(4, heuristic);
+        for (var i = 0; i < count; i++) Own(game, "Charming Prince");
+        var next = game.Place(game.Alice, "Charming Prince", ZoneType.Hand);
+        Assert.True(EntryReturnPolicy.WorthCasting(next, game.Alice, game.Context(game.Alice)));
+        game.AddMana(game.Alice, "1W");
+        var log = Attach(game);
+        Assert.True(await game.CastAsync(game.Alice, next));
+        await game.ResolveAsync();
+
+        Assert.Equal([2], Mode(log));
+        Assert.Equal(["Charming Prince"], Targets(log));
+        Assert.Single(game.Alice.Zones.Exile.CardsView);
+        Assert.True(next.IsPresentOnBattlefield);
+    }
+
+    // Require both modes so the judge must follow the return, even though a safe untargeted mode exists.
+    [Fact]
+    public void ARequiredReturnCanPointBackToAnEntryUnderEvaluation()
+    {
+        using var game = Table(4, heuristic: true);
+        var prince = Own(game, "Charming Prince");
+        var entry = Assert.Single(prince.Abilities.OfType<TriggeredAbility>()).Definition!;
+        var printed = Assert.IsType<EffectDef.Modal>(entry.Effect);
+        var both = new EffectDef.Modal(2, 2, Seq.Of(printed.Modes[1], printed.Modes[2]));
+        var simple = Own(game, "Elvish Visionary");
+        var repeat = ModeJudge.EntryModeWorth(game.Context(), prince, both);
+        Assert.True(repeat > 0);
+        game.Leave(simple, ZoneType.Graveyard);
+
+        var definition = CardDefinition.Creature(prince.Name, "{1}{W}", 2, 2)
+            .WithAbility(new TriggeredAbilityDef(entry.When, both)).Build();
+        for (var i = 0; i < 3; i++)
+            game.Place(game.Alice, (Card)DefinitionBuild.Build(definition, game.Alice));
+
+        Assert.Equal(repeat, ModeJudge.EntryModeWorth(game.Context(), prince, both));
+    }
+
+    // The four-seat game reduced to the position that formerly overflowed the stack.
+    [Fact]
+    public async Task BothBotsFinishAGameWithRepeatedModalEntries()
+    {
+        const int seed = 7551;
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Plains", 8)]);
+        using var game = new TestGame(seat, seat, seat, seed, dave: seat, playersGame: true);
+        var refused = new List<string>();
+        game.Services.Decisions.Refused += answer => refused.Add(answer.Describe());
+        for (var i = 0; i < game.Players.Count; i++)
+        {
+            var player = game.Players[i];
+            game.SetAgent(player, i % 2 == 0 ? new HeuristicBotAgent()
+                : new Majik.Bot.BotPlayerAgent(player, new Majik.Bot.BotConfig("Default", RandomSeed: seed + i, PrioritySearchEnabled: false)));
+            for (var j = 0; j < 2; j++)
+            {
+                game.Place(player, "Plains");
+                game.Place(player, "Charming Prince");
+            }
+            game.Place(player, "Charming Prince", ZoneType.Hand);
+        }
+        var casts = game.Record<SpellCastEvent>();
+        var result = await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 44).WaitAsync(HangGuard.Bound);
+
+        Assert.NotNull(result.Winner);
+        Assert.Empty(refused);
+        Assert.Equal(4, casts.Count);
     }
 
     private static Permanent Own(TestGame game, string name) => (Permanent)game.Place(game.Alice, name);

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hook Swords	hash	d395a2c8eb0178a3	
+Hook Swords	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R/W} Artifact — Equipment
+Hook Swords	1	family:triggered(watched-event;When ~ enters^ create a 1/1 white Ally creature token^ then attach ~ to it.)	When this Equipment enters, create a 1/1 white Ally creature token, then attach this Equipment to it.
+Hook Swords	2	family:static-bonus(attachment-clause During your turn%2C equipped creature gets +1/+1 and has first strike.)	During your turn, equipped creature gets +1/+1 and has first strike.
+Hook Swords	3	family:equip({3})	Equip {3}

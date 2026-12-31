@@ -1,0 +1,173 @@
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Game;
+using Majik.Core.Mana;
+using Majik.Core.Payments;
+using Majik.Core.Players.Agents.BotPolicies;
+using Majik.Core.Rules;
+using Majik.Core.Stack;
+using Spell = Majik.Core.Spells.Spell;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>Values finite shields from public damage on the stack or combat after blockers, and scores the
+/// public consequences of simultaneous sources (CR 120.3, 615.7).</summary>
+internal static class DamageShieldWorth
+{
+    internal static int Share(DamageIntent first, DamageIntent later, int minimum, int maximum) =>
+        Loss(first) >= Loss(later) ? maximum : minimum;
+
+    internal static int For(GameContext game, EffectDef.PreventDamage shield, object recipient) =>
+        For(game, shield, recipient, activation: null);
+
+    internal static int ForActivation(GameContext game, EffectDef.PreventDamage shield, object recipient,
+        ActivatedAbility activation) => For(game, shield, recipient, activation);
+
+    // Each resolution adds another pool (CR 615.7). Forecast repeated payments from floating
+    // mana alone, using the same default payment as a single activation.
+    private static bool CanAffordRepeats(GameContext game, ActivatedAbility activation, int uses)
+    {
+        const int mostForecastUses = 8;
+        if (uses > mostForecastUses || activation.OnceEachTurn
+            || activation.Costs is not [ManaCostCost mana] || mana.ReadsTargets)
+            return false;
+
+        var spend = ManaSpendContext.ForAbilityCost(activation.Source as ICard);
+        var cost = mana.CostFor(game.Self, spend);
+        if (cost.HasX || cost.IsZero) return false;
+
+        var payment = TotalCost.OfMana(cost.PayPhyrexian([]).ForPaymentBy(game.Self), spend);
+        var pool = game.Self.ManaPool;
+        for (var use = 0; use < uses; use++)
+        {
+            if (Payment.PoolAfterPayment(pool, payment) is not { } after) return false;
+            pool = after;
+        }
+        return true;
+    }
+
+    private static int For(GameContext game, EffectDef.PreventDamage shield, object recipient, ActivatedAbility? activation)
+    {
+        if (recipient is Player player && player != game.Self
+            || recipient is Permanent permanent && permanent.Controller != game.Self) return 0;
+        var pool = AmountForecast.For(shield.Amount, game.Self, null, null) ?? 0;
+        if (pool <= 0) return 0;
+
+        var preview = game.Self.Replacements?.PreviewDamageSequence(greatest: false);
+        var life = 0;
+        var poison = 0;
+        var deathtouchDamage = 0;
+        var covered = 0;
+        var spare = 0;
+        var spareCombat = 0;
+        // Bottom to top. A waiting shield resolves before the damage below it and before combat damage,
+        // and after the damage above it.
+        foreach (var entry in game.Stack.TargetableOnStack().Select(StackEntry.Unwrap).OfType<IStackObject>())
+        {
+            if (DamageSourceScope.SourceOf(entry) is not Card source
+                || ChosenSourceShieldWorth.EffectOf(entry, game) is not { } effect) continue;
+            if (!shield.CombatOnly)
+                Add(source, ComingFrom(effect, entry, source, recipient), combat: false);
+            foreach (var waiting in ShieldsIn(effect).Where(waiting => WaitsForRecipient(entry, recipient, waiting)))
+            {
+                var points = Points(waiting.Amount, entry, source);
+                if (waiting.CombatOnly)
+                {
+                    spareCombat += points;
+                    continue;
+                }
+                var used = Math.Min(points, life + poison - covered);
+                covered += used;
+                spare += points - used;
+            }
+        }
+        var beforeCombat = life + poison;
+
+        if (game.Combat is { BlockersDeclared: true, CombatDamageDealt: false } combat)
+        {
+            if (recipient is Permanent creature && creature.IsEffectivelyCreature())
+                foreach (var fighter in SacrificeSituation.Fighting(combat, creature))
+                    Add(fighter, fighter.CombatDamagePower(), combat: true);
+
+            foreach (var attacker in combat.AttackingCreatures())
+                if (combat.IsUnblocked(attacker) && ReferenceEquals(combat.DefenderOf(attacker), recipient))
+                    Add(attacker, attacker.CombatDamagePower(), combat: true);
+        }
+        covered += Math.Min(spare + spareCombat, life + poison - beforeCombat);
+
+        if (recipient is Player you)
+        {
+            var poisonNeeded = poison > 0 ? poison + you.PoisonCounters - Player.LethalPoisonCounters + 1 : 0;
+            var lifeNeeded = life > 0 ? life - you.LifeTotal + 1 : 0;
+            var lethal = Math.Max(0, poisonNeeded) + Math.Max(0, lifeNeeded);
+            var needed = Math.Max(0, lethal - covered);
+            return !CanPrevent(needed) ? 0 : needed > 0 ? SacrificeGain.Win : Math.Min(pool, life + poison - covered);
+        }
+        if (recipient is not Permanent target) return 0;
+
+        // For a creature, value the shield when it changes survival. If one point of a deathtouch hit gets
+        // through, there is still lethal damage. Other permanents lose loyalty or defense for every point.
+        if (!target.IsEffectivelyCreature()) return Math.Min(pool, life + poison - covered);
+        var damage = life + poison;
+        var remaining = target.GetEffectiveToughness() - target.MarkedDamage;
+        var neededToSave = Math.Max(deathtouchDamage, damage - remaining + 1) - covered;
+        return neededToSave > 0 && CanPrevent(neededToSave) ? SacrificeTradePolicy.Value(target) + 1 : 0;
+
+        bool CanPrevent(int needed) => needed <= pool
+            || activation is not null && CanAffordRepeats(game, activation, 1 + (needed - 1) / pool);
+
+        void Add(Card source, int amount, bool combat)
+        {
+            if (amount <= 0 || DamageFunnel.IntentFor(recipient, amount, source, combat) is not { } hit) return;
+            if (game.Self.Replacements?.CantBePrevented(hit) == true) return;
+            var judged = preview is null ? hit : preview(hit);
+            if (judged is null || !ReferenceEquals(judged.Target, recipient)) return;
+            if (recipient is Player && judged.SourceInfo?.PoisonToPlayers == true) poison += judged.Amount;
+            else life += judged.Amount;
+            if (judged.SourceInfo?.Deathtouch == true) deathtouchDamage += judged.Amount;
+        }
+    }
+
+    private static IEnumerable<EffectDef.PreventDamage> ShieldsIn(EffectDef effect) =>
+        (effect is EffectDef.Sequence sequence ? sequence.Steps : (IEnumerable<EffectDef>)[effect]).OfType<EffectDef.PreventDamage>();
+
+    private static bool WaitsForRecipient(IStackObject entry, object recipient, EffectDef.PreventDamage shield) =>
+        shield.Recipient is Affected.Target && OntoTheStack.TargetsOf(entry).Contains(recipient)
+        || shield.Recipient is Affected.Each each && recipient is Permanent permanent && each.IncludesFor(entry, permanent)
+        || shield.Players == DamagedPlayers.You && entry.Controller == recipient
+        || shield.Players == DamagedPlayers.Each && recipient is Player
+        || shield.Recipient is Affected.ThisObject && DamageSourceScope.SourceOf(entry) == recipient;
+
+    private static int Points(QuantityDef amount, IStackObject entry, Card source) =>
+        amount is QuantityDef.X && entry is Spell spell ? spell.ChosenX ?? 0
+            : AmountForecast.For(amount, entry.Controller, entry is Spell ? source : null, source as Permanent) ?? 0;
+
+    private static int ComingFrom(EffectDef effect, object? item, Card source, object recipient)
+    {
+        if (effect is EffectDef.Sequence sequence) return sequence.Steps.Sum(step => ComingFrom(step, item, source, recipient));
+        if (item is not IStackObject entry || effect is not EffectDef.DealDamage { Dealer: null } damage) return 0;
+        var names = damage.Recipient is Affected.Target && OntoTheStack.TargetsOf(entry).Contains(recipient)
+            || damage.Recipient is Affected.Each each && recipient is Permanent permanent && each.IncludesFor(entry, permanent);
+        if (!names && recipient is Player player)
+            names = damage.Players == DamagedPlayers.Each
+                || damage.Players == DamagedPlayers.You && entry.Controller == player
+                || damage.Players == DamagedPlayers.Opponents && ContextOpponents.AreOpposed(entry.Controller, player);
+        if (!names) return 0;
+        return Points(damage.Amount, entry, source);
+    }
+
+    private static int Loss(DamageIntent hit) => hit.Target switch
+    {
+        Player p when hit.SourceInfo?.PoisonToPlayers == true =>
+            hit.Amount + p.PoisonCounters >= Player.LethalPoisonCounters ? 4 : 2,
+        Player p => LifePayment.IsLethal(p, hit.Amount) ? 4 : 1,
+        Permanent p when p.IsEffectivelyCreature() => hit.SourceInfo?.Deathtouch == true
+            || hit.Amount + p.MarkedDamage >= p.GetEffectiveToughness() ? 4 : 1,
+        _ => 1,
+    };
+}

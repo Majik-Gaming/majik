@@ -44,7 +44,7 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
         Assert.True(source.HasEffectiveKeyword("Flying"));
         source.ClearSummoningSickness();
 
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(3));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(3));
         var life = game.Players.Select(player => player.LifeTotal).ToArray();
         var damage = game.Record<DamageDealtEvent>();
         game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(source, game.Bob)]));
@@ -72,7 +72,7 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
             using var game = Table(4);
             var source = (Permanent)game.Place(game.Alice, Prometheus);
             source.Counters.Add(CounterType.Charge, charges);
-            if (charges == 8) game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(6));
+            if (charges == 8) game.Services.Replacements.Register(new UnboundFinitePrevention(6));
             var added = game.Record<StackObjectAddedEvent>();
             var damage = game.Record<CombatDamageDealtEvent>();
 
@@ -211,7 +211,7 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
         game.Script(game.Alice).QueuePriorityAt(StepStateType.CombatDamage, _ =>
         {
             Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
-            game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(2));
+            game.Services.Replacements.Register(new UnboundFinitePrevention(2));
             return PriorityAction.Pass;
         });
         var dealt = game.Record<DamageDealtEvent>();

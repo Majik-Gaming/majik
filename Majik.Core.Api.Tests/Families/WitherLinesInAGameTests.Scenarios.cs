@@ -104,7 +104,7 @@ public sealed partial class WitherLinesInAGameTests
         var source = (Permanent)game.Place(game.Alice, "Harvest Gwyllion");
         var recipient = (Permanent)game.Place(game.Bob, "Hover Barrier");
         if (prevention > 0)
-            game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(recipient, prevention, source));
+            game.Services.Replacements.Register(new FiniteDamageShield(recipient, prevention, source));
         var damage = game.Record<DamageDealtEvent>();
         var counters = game.Record<CounterAddedEvent>();
         await ScenarioKit.Cast(game, game.Alice, "Prey Upon", "G", source, recipient);

@@ -118,11 +118,11 @@ public sealed class InitiativeTests
                 Redirect(table, source, intent => intent with { TargetPlayer = table.Carol });
                 break;
             case "prevent all":
-                table.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(2));
+                table.Services.Replacements.Register(new UnboundFinitePrevention(2));
                 break;
             case "prevent one":
                 attack.Add(new(Attacker(table), table.Bob));
-                table.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(2));
+                table.Services.Replacements.Register(new UnboundFinitePrevention(2));
                 break;
             case "noncombat":
                 using (table.Game.EnterScope())

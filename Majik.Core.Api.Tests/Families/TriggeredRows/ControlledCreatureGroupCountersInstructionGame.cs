@@ -35,6 +35,13 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
             && Enum.TryParse<CardSubtype>(words[start.Length..^end.Length], out var subtype) ? subtype : null;
     }
 
+    private static CardSubtype? GroupSubtype(string words)
+    {
+        const string start = "put a +1/+1 counter on each ", end = " you control";
+        return words.StartsWith(start, StringComparison.Ordinal) && words.EndsWith(end, StringComparison.Ordinal)
+            && Enum.TryParse<CardSubtype>(words[start.Length..^end.Length], out var subtype) ? subtype : null;
+    }
+
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         var subtype = ControlledSubtype(words);
@@ -63,6 +70,22 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
         var multiplier = TokenAndCounterMultiplier(you);
         if (words == OptionalSource)
             return firings => Assert.Equal(2 * firings * multiplier, Count(source));
+
+        if (GroupSubtype(words) is { } kind)
+        {
+            var receiver = TurnChangeWords.Put(game, you, kind);
+            var other = TriggerEventGame.Creature(game, you);
+            var foes = Opponents(game, you).Select(seat => TurnChangeWords.Put(game, seat, kind)).ToArray();
+            var before = Count(source);
+            var sourceMatches = source.IsPresentOnBattlefield && source.Controller == you && source.HasSubtype(kind);
+            return firings =>
+            {
+                Assert.Equal(firings * multiplier, Count(receiver));
+                Assert.Equal(0, Count(other));
+                Assert.All(foes, creature => Assert.Equal(0, Count(creature)));
+                Assert.Equal(before + (sourceMatches ? firings * multiplier : 0), Count(source));
+            };
+        }
 
         var targets = words == Target || ControlledSubtype(words) is not null;
         var yours = targets

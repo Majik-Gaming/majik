@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lurking Chupacabra	hash	5e0f9b157b70e3a9	
+Lurking Chupacabra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Beast Horror 2/3
+Lurking Chupacabra	1	family:triggered(watched-event;Whenever a creature you control explores^ target creature an opponent controls gets -2/-2 until end of turn.)	Whenever a creature you control explores, target creature an opponent controls gets -2/-2 until end of turn.

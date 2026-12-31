@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TheyWentThisWay", "name": "They Went This Way",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefieldTapped"
+      }},
+      {
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true},
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

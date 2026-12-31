@@ -58,7 +58,8 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
     internal override string GameFile => "TurnChangeGames.cs";
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame ? null
+        at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame
+            || at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head) ? null
             : "CR 603.2, 608.2h: 'that creature' needs a single creature from the event.";
 
     internal override IReadOnlyList<string> Words =>
@@ -68,9 +69,12 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
     ];
 
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
-        string head, string words) => at is SelfMeetsCreatureInCombatEventGame
-        ? TurnChangeWords.Of(words).Watch(SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source))
-        : Watch(game, you, source, words);
+        string head, string words) => at switch
+        {
+            SelfMeetsCreatureInCombatEventGame => TurnChangeWords.Of(words).Watch(SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source)),
+            ActionCompletedEventGame completed => TurnChangeWords.Of(words).Watch(completed.Subject(game)),
+            _ => Watch(game, you, source, words),
+        };
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
@@ -142,7 +146,14 @@ internal sealed class TurnChangeTargetInstructionGame : TriggerInstructionGame
         var victims = _victims[game] = [.. Enumerable.Range(0, Spares * picks).Select(i => legendary
             ? TurnChangeWords.Put(game, owner, $"Fixture Legend {i}", legendary: true)
             : TurnChangeWords.Put(game, owner))];
-        foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargets([.. chosen]);
+        // CR 603.3d: a mutated target restriction still needs a legal answer.
+        var other = owner == you ? Opponents(game, you)[0] : you;
+        var alternates = Enumerable.Range(0, picks).Select(i => legendary
+            ? TurnChangeWords.Put(game, other, $"Fixture Other Legend {i}", legendary: true)
+            : TurnChangeWords.Put(game, other)).ToArray();
+        foreach (var chosen in victims.Chunk(picks))
+            game.Script(you).QueueTargetChoice(offer => [.. chosen.Concat(alternates)
+                .Where(offer.LegalCandidates.Contains).Take(picks)]);
     }
 
     private static bool TargetsAttacker(string words) => words.Contains("target attacking creature ", StringComparison.Ordinal);

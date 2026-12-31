@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ShieldmatesBlessing", "name": "Shieldmate's Blessing",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 3},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

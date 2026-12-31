@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "HorncallersChant", "name": "Horncaller's Chant",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{7}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+        "colors": ["Green"], "subtypes": ["Rhino"], "keywords": ["Trample"]
+      }},
+      {"effect": {"$type": "KeywordAction", "action": "Populate"}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

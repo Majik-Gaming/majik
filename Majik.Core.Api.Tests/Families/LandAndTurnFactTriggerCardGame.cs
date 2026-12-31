@@ -53,7 +53,7 @@ internal static class LandAndTurnFactTriggerCardGame
                 && printed.If is ConditionDef.CountAtLeast
                     { Count: QuantityDef.InView { Expression: Quantity.DistinctOf }, Minimum: var count })
                 return () => DistinctLands(game, table, enter, count, tokens, doubled, sourceLeaves);
-            if (printed.When is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: 2 } && tokens.MayAttachEquipment)
+            if (printed.When is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: 2 } && tokens.Attachment is not null)
                 return () => AttachAfterSecondCast(game, table, put, tokens, doubled, sourceLeaves);
         }
         if (doubled || sourceLeaves) return null;

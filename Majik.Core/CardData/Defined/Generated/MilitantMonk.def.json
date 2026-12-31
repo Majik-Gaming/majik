@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MilitantMonk", "name": "Militant Monk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Monk", "Cleric"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 1},
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

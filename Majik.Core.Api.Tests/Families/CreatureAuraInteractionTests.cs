@@ -73,6 +73,51 @@ public sealed class CreatureAuraInteractionTests
     }
 
     [Theory]
+    [InlineData(2, false, false)]
+    [InlineData(4, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(4, true, true)]
+    [InlineData(4, false, true)]
+    public async Task DueDiligenceRechecksItsTargetAgainstTheCurrentOrLastEnchantedCreature(
+        int seats, bool movesToTarget, bool leaves)
+    {
+        using var atLeast = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(playersGame: true);
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var target = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var aura = (Permanent)game.Place(game.Alice, "Due Diligence", ZoneType.Hand);
+        game.AddMana(game.Alice, "2W");
+        Assert.True(await game.CastAsync(game.Alice, aura, host));
+        using (game.Game.EnterScope())
+            await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(game.Alice));
+        Assert.Same(host, aura.AttachedTo);
+        Assert.Equal(4, host.GetEffectivePower());
+        Assert.Equal(4, host.GetEffectiveToughness());
+        Assert.True(host.HasEffectiveKeyword("Vigilance"));
+
+        game.Script(game.Alice).OtherTargets = request =>
+        {
+            Assert.DoesNotContain(host, request.LegalCandidates);
+            Assert.Contains(target, request.LegalCandidates);
+            return [target];
+        };
+        Assert.True(await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+            game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context()));
+
+        // CR 608.2b, 608.2h: recheck against the host the Aura has now, or had when it left.
+        if (movesToTarget) aura.AttachTo(target);
+        if (leaves) game.Leave(aura, ZoneType.Exile);
+        var powerBefore = target.GetEffectivePower();
+        var toughnessBefore = target.GetEffectiveToughness();
+        await game.ResolveAsync();
+
+        var bonus = movesToTarget ? 0 : 2;
+        Assert.Equal(powerBefore + bonus, target.GetEffectivePower());
+        Assert.Equal(toughnessBefore + bonus, target.GetEffectiveToughness());
+        Assert.Equal(!movesToTarget || !leaves, target.HasEffectiveKeyword("Vigilance"));
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task ATemporaryGrantUsesTheLastHostIfThatObjectIsStillThere(bool hostLeaves)

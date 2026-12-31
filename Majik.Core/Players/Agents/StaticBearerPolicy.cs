@@ -27,14 +27,15 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         return Of(request.EquipSource ?? (request.SourceIsSpell == false ? null : game.Stack.LatestCastBy(game.Self)?.Card), game.Self);
     }
 
-    internal static StaticBearerPolicy? Of(ICard? card, Player you)
+    internal static StaticBearerPolicy? Of(ICard? card, Player you, bool includeUnconditional = false)
     {
         if (card is not Permanent { Definition.Faces: [var face, ..] } source) return null;
         for (var i = 0; i < face.Abilities.Count; i++)
             // An Aura that makes a land a Swamp has a guard on its bearer too, but nothing this score knows.
             if (face.Abilities[i] is StaticAttachedBonuses
                 || face.Abilities[i] is RuleEffects.StaticCombatRule rule && ScoresRules(rule)
-                || face.Abilities[i] is AbilityDef.Static { Effect.Affects: AttachedToSelector } bonus
+                || face.Abilities[i] is AbilityDef.Static { Effect.Affects: AttachedToSelector attached } bonus
+                    && (includeUnconditional || attached.Filter is not ObjectFilter.AnyObject || GrantsActivation(bonus))
                     && Scored(bonus))
                 return new(source, you, [.. face.Abilities.SelectMany(AttachedEffects)],
                     [.. face.Abilities.OfType<RuleEffects.StaticCombatRule>().Where(ScoresRules)]);
@@ -69,9 +70,11 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         && bonus.Effect.Parts.All(part => part is LayerPart.PtModify
             { Delta: { Power: Quantity.Constant, Toughness: Quantity.Constant } }
             || part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant }
-                && grant.Added.All(ability => ability is AbilityDef.Keyword or ActivatedAbilityDef)
-                && (bonus.Effect.Affects is AttachedToSelector { Filter: not ObjectFilter.AnyObject }
-                    || grant.Added.Any(ability => ability is ActivatedAbilityDef)));
+                && grant.Added.All(ability => ability is AbilityDef.Keyword or ActivatedAbilityDef));
+
+    private static bool GrantsActivation(AbilityDef.Static bonus) => bonus.Effect.Parts.Any(part =>
+        part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant }
+        && grant.Added.Any(ability => ability is ActivatedAbilityDef));
 
     /// <summary>What the bonus is worth on this creature of the source's controller, now or once it is attached there.</summary>
     internal int ValueAt(Permanent bearer)
@@ -81,6 +84,30 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         // The creature that lives only by the bonus dies when it moves away (CR 704.5f, 704.5g).
         return Dies(bearer, -toughness) ? -Death(bearer)
             : Weight(power, toughness, skills) + RuleValue(bearer, power, toughness, alreadyAttached: true);
+    }
+
+    // A token still to be created has no live characteristics. Quote only unconditional
+    // printed bonuses and discount any abilities it already has.
+    internal int ValueOnCreatedToken(EffectDef.CreateCreatureTokens tokens)
+    {
+        var power = 0;
+        var toughness = 0;
+        var skills = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var effect in effects)
+        {
+            if (effect.Affects is not AttachedToSelector { Filter: ObjectFilter.AnyObject }) continue;
+            foreach (var part in effect.Parts)
+            {
+                if (part is LayerPart.PtModify { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } })
+                    (power, toughness) = (power + p.Value, toughness + t.Value);
+                else if (part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant })
+                    foreach (var keyword in grant.Added.OfType<AbilityDef.Keyword>())
+                        skills.Add(keyword.Name);
+            }
+        }
+        skills.ExceptWith(tokens.Keywords);
+        return tokens.Toughness + toughness <= 0 ? -Weight(tokens.Power, tokens.Toughness, tokens.Keywords.Count)
+            : Weight(power, toughness, skills.Count);
     }
 
     internal double Score(object candidate)

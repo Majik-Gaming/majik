@@ -12,6 +12,8 @@ public abstract partial record EffectDef
     /// exiled and nothing follows.</summary>
     public sealed record IfYouDo(Exile Act, EffectDef Then) : EffectDef
     {
+        internal override IEnumerable<EffectDef> InnerEffects => [Then];
+
         internal override TriggerOffer EventAmountNeeds => Act.EventAmountNeeds | Then.EventAmountNeeds;
 
         internal override string? SelfWords => Then.SelfWords;

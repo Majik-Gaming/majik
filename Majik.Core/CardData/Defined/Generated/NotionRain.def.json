@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "NotionRain", "name": "Notion Rain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}},
+      {"effect": {"$type": "Draw", "count": 2}, "join": "CommaThen"},
+      {
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "You", "printedSource": "Notion Rain"},
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

@@ -102,7 +102,7 @@ public sealed partial class StationTriggerCardsInAGameTests
         if (hit == "planeswalker")
             target = game.Place(defender, "Jace Beleren");
         else if (!below)
-            game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+            game.Services.Replacements.Register(new UnboundFinitePrevention(1));
 
         if (hit == "drop after firing")
             game.Script(you).QueuePriorityAt(StepStateType.CombatDamage, _ =>

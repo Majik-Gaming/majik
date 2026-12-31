@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Bandage", "name": "Bandage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 1}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

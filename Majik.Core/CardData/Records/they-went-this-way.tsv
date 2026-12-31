@@ -1,0 +1,4 @@
+card	line	proved by	text
+They Went This Way	hash	427119f5eb233512	
+They Went This Way	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+They Went This Way	1	family:ordered-steps-spell(search your library for a basic land card; put it onto the battlefield tapped; then shuffle. Investigate)	Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Investigate.

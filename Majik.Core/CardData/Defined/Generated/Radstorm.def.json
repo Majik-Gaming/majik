@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "Radstorm", "name": "Radstorm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Storm"}],
+    "spell": {"effect": {"$type": "KeywordAction", "action": "Proliferate"}}
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abuna Acolyte	hash	fd6713d2e07fde9a	
+Abuna Acolyte	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Cleric 1/1
+Abuna Acolyte	1	family:simple-activation(prevent-damage;{T}: Prevent the next 1 damage that would be dealt to any target this turn.)	{T}: Prevent the next 1 damage that would be dealt to any target this turn.
+Abuna Acolyte	2	family:simple-activation(prevent-damage;{T}: Prevent the next 2 damage that would be dealt to target artifact creature this turn.)	{T}: Prevent the next 2 damage that would be dealt to target artifact creature this turn.

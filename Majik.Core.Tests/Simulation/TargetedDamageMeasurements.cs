@@ -122,7 +122,7 @@ public sealed class TargetedDamageMeasurements(ITestOutputHelper output)
         if (mode == "choice") game.Place(game.Alice, "Furnace of Rath");
         var walls = Enumerable.Range(0, candidates).Select(_ => (Permanent)game.Place(game.Bob, "Wall of Stone")).ToArray();
         var target = walls[0];
-        if (mode != "none") game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(target, 2));
+        if (mode != "none") game.Services.Replacements.Register(new FiniteDamageShield(target, 2));
         if (mode == "choice") game.Script(game.Bob).QueueReplacementOrder(1);
         var hits = game.Record<DamageDealtEvent>();
         var card = game.Place(game.Alice, Spell, ZoneType.Hand);

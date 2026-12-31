@@ -1,11 +1,9 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -15,10 +13,10 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="CranialPlatingFactory"/>.
+/// Unit and game tests for Cranial Plating's definition.
 ///
 /// Covers:
-/// - Identity (name, Artifact, Equipment subtype, mana cost {1}).
+/// - Identity (name, Artifact, Equipment subtype, mana cost {2}).
 /// - NamedCardFactory dispatch.
 /// - Equip {1} activated ability shape.
 /// - {B}{B} attach-activation ability shape: ManaCost.Black == 2, no
@@ -97,20 +95,22 @@ public class CranialPlatingTests
     }
 
     [Fact]
-    public void CranialPlating_BlackAttach_AttachesToFirstControllerCreature()
+    public async Task CranialPlating_BlackAttach_MovesToTheAnnouncedCreature()
     {
         var plating = (Artifact)_game.Game.CreateCard(_alice, "Cranial Plating");
         _game.Place(_alice, plating);
 
-        var bear = new Creature("Bear", "1G", 2, 2);
-        _game.Place(_alice, bear);
+        var first = (Permanent)_game.Place(_alice, "Grizzly Bears");
+        var bear = (Permanent)_game.Place(_alice, "Hill Giant");
+        plating.AttachTo(first);
 
         var attach = plating.Abilities.OfType<ActivatedAbility>()
             .Where(a => a is not EquipActivatedAbility)
             .Single();
 
-        // No agent target supplied — falls back to first controller creature.
-        foreach (var eff in attach.Effects) eff.Execute();
+        _game.AddMana(_alice, "BB");
+        (await _game.ActivateAsync(_alice, attach, bear)).Should().BeTrue();
+        await _game.ResolveAsync();
 
         plating.AttachedTo.Should().BeSameAs(bear);
     }
@@ -151,6 +151,12 @@ public class CranialPlatingTests
 
         bear.GetPower().Should().Be(2 + 2, "+2/+0 from two artifacts");
         bear.GetToughness().Should().Be(2);
+
+        // The bonus counts only artifacts on the Equipment controller's battlefield.
+        _game.Place(_game.Bob, "Ornithopter");
+        bear.GetPower().Should().Be(4);
+        _game.Leave(bauble, ZoneType.Graveyard);
+        bear.GetPower().Should().Be(3);
     }
 
     [Fact]
@@ -172,20 +178,4 @@ public class CranialPlatingTests
         bear.GetPower().Should().Be(2, "the boost gates on AttachedTo");
     }
 
-    [Fact]
-    public void CranialPlating_CountArtifacts_ReadsControllerBattlefield()
-    {
-        var plating = (Artifact)_game.Game.CreateCard(_alice, "Cranial Plating");
-        _game.Place(_alice, plating);
-
-        CranialPlatingFactory.CountArtifacts(plating).Should().Be(1,
-            "only the plating itself is on the battlefield");
-
-        var bauble = new Artifact("Bauble", "0");
-        bauble.SetOwner(_alice);
-        bauble.SetController(_alice);
-        _game.Place(_alice, bauble);
-
-        CranialPlatingFactory.CountArtifacts(plating).Should().Be(2);
-    }
 }

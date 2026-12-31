@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wanderer's Strike	hash	2c73c63a8caa73dc	
+Wanderer's Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Sorcery
+Wanderer's Strike	1	family:ordered-steps-spell(exile target creature; then proliferate)	Exile target creature, then proliferate.

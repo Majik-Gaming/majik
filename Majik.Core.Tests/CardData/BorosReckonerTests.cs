@@ -102,7 +102,7 @@ public class BorosReckonerTests : IDisposable
         var source = (Permanent)_game.Place(_alice, "Boros Reckoner");
         var target = hitReckoner ? source : _game.Place(_alice, "Grizzly Bears");
         if (prevented > 0)
-            _game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(source, prevented));
+            _game.Services.Replacements.Register(new FiniteDamageShield(source, prevented));
         var shock = _game.Place(_bob, "Shock", ZoneType.Hand);
         _game.AddMana(_bob, "{R}");
         _game.Script(_alice).QueueTargets([_bob]);

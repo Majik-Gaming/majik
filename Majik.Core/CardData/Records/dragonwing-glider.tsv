@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dragonwing Glider	hash	e348b8a6dffa4f26	
+Dragonwing Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Artifact — Equipment
+Dragonwing Glider	1	family:living-weapon(For Mirrodin!)	For Mirrodin!
+Dragonwing Glider	2	family:static-bonus(equipped +2/+2 flying|haste)	Equipped creature gets +2/+2 and has flying and haste.
+Dragonwing Glider	3	family:equip({3}{R}{R})	Equip {3}{R}{R}

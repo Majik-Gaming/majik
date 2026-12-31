@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "CopyCatchers", "name": "Copy Catchers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Faerie"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ActionCompleted", "action": "Surveil"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}{U}"},
+          "then": {"$type": "CreateTokenCopies",
+            "of": {"$type": "ThisObject", "printedReference": "this creature"},
+            "count": 1
+          }
+        }
+      }
+    ]
+  }]}
+}

@@ -1,5 +1,7 @@
 using System.Reflection;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Xunit;
 
 namespace Majik.Core.Tests.Definitions;
@@ -31,6 +33,35 @@ public sealed class EventAmountNeedsGuardTests
     [Fact]
     public void ADelayedInstructionRefusesAnAmountItsFiringCannotCarry() => Assert.Throws<ArgumentException>(() =>
         new EffectDef.AtNextMainPhase(new EffectDef.GainLife(new QuantityDef.TriggeringCastManaSpent())));
+
+    [Fact]
+    public void EveryInstructionWithAChildNamesItAmongItsInnerEffects()
+    {
+        var holders = typeof(EffectDef).Assembly.GetTypes().Where(static type => !type.IsAbstract
+            && type.IsSubclassOf(typeof(EffectDef)) && type.GetProperties(Instance).Any(static property =>
+                property.GetMethod!.GetBaseDefinition().DeclaringType != typeof(EffectDef)
+                && (IsInstruction(property.PropertyType)
+                    || property.PropertyType.IsGenericType && property.PropertyType.GetGenericArguments().Any(IsInstruction))));
+
+        var silent = holders.Where(static type =>
+            type.GetProperty(nameof(EffectDef.InnerEffects), Instance)!.DeclaringType == typeof(EffectDef));
+        Assert.True(!silent.Any(), string.Join(", ", silent.Select(static type => type.Name)));
+    }
+
+    [Fact]
+    public void ARevealCanRepeatTheWatchedActionBeforeItChecksTheTopCard()
+    {
+        var trigger = new TriggerDef.ActionCompleted(WatchedAction.Surveil);
+        var reveal = new EffectDef.RevealTopIf(ObjectFilter.Any, new EffectDef.GainLife(QuantityDef.Of(1)));
+        Assert.False(reveal.CausesWatchedAction(trigger));
+        Assert.True((reveal with { Before = new EffectDef.LibraryLook(LibraryOperation.Surveil, QuantityDef.Of(1)) })
+            .CausesWatchedAction(trigger));
+    }
+
+    // Abstract slots can hold any matching instruction. A concrete leaf such as Draw holds none.
+    private static bool IsInstruction(Type type) => type == typeof(ModeDef) || type == typeof(TriggeredAbilityDef)
+        || type == typeof(WatchDeathsThisTurn) || type.IsAssignableTo(typeof(EffectDef))
+            && (type.IsAbstract || type.GetProperty(nameof(EffectDef.InnerEffects), Instance)!.DeclaringType != typeof(EffectDef));
 
     // A view of the part that the base declares is no part of its own.
     private static bool Holds(Type type) => type.GetProperties(Instance).Any(static property =>

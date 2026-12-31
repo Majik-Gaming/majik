@@ -48,7 +48,7 @@ public sealed class FightTogetherTests
         var other = Place(game, game.Bob, "Other", -1, 6);
         var blocked = Place(game, game.Alice, "Blocked", 1, 3, "Deathtouch", "Lifelink");
         var unblocked = Place(game, game.Alice, "Unblocked", 2, 3, "Deathtouch", "Lifelink");
-        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(protectedCreature, 1));
+        game.Services.Replacements.Register(new FiniteDamageShield(protectedCreature, 1));
         var events = game.Record<DamageDealtEvent>();
 
         var fighters = await Fx.FightTogetherAsync([new(new(blocked), new(protectedCreature)), new(new(unblocked), new(other))],
@@ -167,9 +167,10 @@ public sealed class FightTogetherTests
         var second = Place(game, game.Carol, "Second", 2, 6);
         var pool = cancelFirst ? 4 : 3;
         IFiniteDamagePrevention shield = shared
-            ? new PreventNextNDamageToAnyTargetShield(pool)
-            : new PreventNextNDamageToCreatureShield(bear, pool);
+            ? new UnboundFinitePrevention(pool)
+            : new FiniteDamageShield(bear, pool);
         game.Services.Replacements.Register(shield);
+        if (!shared && !cancelFirst) game.Script(game.Alice).QueueX(2);
         if (cancelFirst)
         {
             game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
@@ -239,7 +240,7 @@ public sealed class FightTogetherTests
         bus.Register(new LambdaReplacement<DamageIntent>(
             (hit, _) => hit.Source == mate && hit.TargetCreature == first,
             (hit, _) => hit with { TargetCreature = redirected }, step: ReplacementStep.SelfReplacement));
-        var shield = new PreventNextNDamageToAnyTargetShield(4);
+        var shield = new UnboundFinitePrevention(4);
         bus.Register(shield);
         var departures = 0;
         bus.Register(new LambdaReplacement<DamageIntent>(

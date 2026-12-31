@@ -1,0 +1,5 @@
+card	line	proved by	text
+Raka Disciple	hash	c70fff35b621a92d	
+Raka Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Minotaur Wizard 1/1
+Raka Disciple	1	family:simple-activation(prevent-damage;{W}%2C {T}: Prevent the next 1 damage that would be dealt to any target this turn.)	{W}, {T}: Prevent the next 1 damage that would be dealt to any target this turn.
+Raka Disciple	2	family:pump-activation(target;{U}%2C {T}: Target creature gains flying until end of turn.)	{U}, {T}: Target creature gains flying until end of turn.

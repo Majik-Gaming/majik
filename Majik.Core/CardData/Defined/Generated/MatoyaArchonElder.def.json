@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MatoyaArchonElder", "name": "Matoya, Archon Elder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Warlock"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ActionCompleted", "action": "ScryOrSurveil"},
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

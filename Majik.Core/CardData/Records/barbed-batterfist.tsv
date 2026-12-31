@@ -1,0 +1,6 @@
+card	line	proved by	text
+Barbed Batterfist	hash	ea7ec3f5ace753d1	
+Barbed Batterfist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Equipment
+Barbed Batterfist	1	family:living-weapon(For Mirrodin!)	For Mirrodin!
+Barbed Batterfist	2	family:equipped-creature-gets(+1/-1)	Equipped creature gets +1/-1.
+Barbed Batterfist	3	family:equip({1})	Equip {1}

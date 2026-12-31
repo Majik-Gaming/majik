@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "StarlitSoothsayer", "name": "Starlit Soothsayer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Bat", "Cleric"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1},
+        "if": {"$type": "Joined",
+          "left": {"$type": "CountAtLeast", "count": "LifeGainedThisTurn", "minimum": 1},
+          "right": {"$type": "CountAtLeast",
+            "count": {"$type": "TurnCount", "fact": "YourLifeLost"},
+            "minimum": 1
+          },
+          "either": true
+        }
+      }
+    ]
+  }]}
+}

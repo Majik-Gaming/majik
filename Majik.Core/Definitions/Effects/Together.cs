@@ -33,7 +33,7 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Changes.Any(change => change.ReadsCastSpellPower);
 
-        internal override bool ContainsModalChoice => Changes.Any(change => change.ContainsModalChoice);
+        internal override IEnumerable<EffectDef> InnerEffects => Changes;
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Changes.Sum(change => change.CardsTakenFromLibrary(probe, player));

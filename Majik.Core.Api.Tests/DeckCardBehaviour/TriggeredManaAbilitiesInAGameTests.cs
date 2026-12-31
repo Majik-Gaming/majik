@@ -1382,8 +1382,8 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
         }
         else
         {
-            game.Services.Replacements.Register<DamageIntent>(new PreventNextNDamageToAnyTargetShield(1));
-            game.Services.Replacements.Register<DamageIntent>(new PreventNextNDamageToAnyTargetShield(1));
+            game.Services.Replacements.Register<DamageIntent>(new UnboundFinitePrevention(1));
+            game.Services.Replacements.Register<DamageIntent>(new UnboundFinitePrevention(1));
         }
         payer.LoseLife(payer.LifeTotal - openingLife);
 

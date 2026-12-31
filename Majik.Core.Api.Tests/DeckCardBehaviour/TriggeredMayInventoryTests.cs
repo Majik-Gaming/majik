@@ -160,7 +160,7 @@ public sealed class TriggeredMayInventoryTests
         OpponentCastTargetingYou,
         EquipmentEnters, EnchantmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, SacrificeFood,
-        Draw, SnowEnters, TokenBatchEnters, EnchantedHit, Unmeasured,
+        Draw, SnowEnters, TokenBatchEnters, EnchantedHit, ActionCompleted, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -168,7 +168,7 @@ public sealed class TriggeredMayInventoryTests
 
     /// <summary>A spell Alice can cast to match the trigger, when the regular battlefield fixture lacks one.</summary>
     private static string? OwnCastFor(string line) =>
-        Regex.Match(line, @"^Whenever (?:you cast|a player casts) an? (?<kind>[^,]+) spell(?<bound> with mana value \d+ or greater)?,")
+        ActionCompletionSpell(line) ?? Regex.Match(line, @"^Whenever (?:you cast|a player casts) an? (?<kind>[^,]+) spell(?<bound> with mana value \d+ or greater)?,")
             .Groups["kind"].Value switch
         {
             "enchantment" => "Ghostly Prison",
@@ -185,9 +185,23 @@ public sealed class TriggeredMayInventoryTests
             _ => null,
         };
 
+    private static string? ActionCompletionSpell(string line)
+    {
+        var comma = line.IndexOf(", ", StringComparison.Ordinal);
+        if (comma < 0) return null;
+        return line[..comma] switch
+        {
+            "Whenever you surveil" or "Whenever you scry or surveil" => "Notion Rain",
+            "Whenever a creature you control explores" => "Merfolk Branchwalker",
+            "Whenever a creature you control connives" => "Raffine's Informant",
+            _ => null,
+        };
+    }
+
     private static Drive DriveFor(string line)
     {
         var comma = line.IndexOf(", ", StringComparison.Ordinal);
+        if (ActionCompletionSpell(line) is not null) return Drive.ActionCompleted;
         const string paidSelfHit = "Whenever this deals combat damage to a player, you may pay ";
         const string paidResult = ". If you do, ";
         if (line.StartsWith(paidSelfHit, StringComparison.Ordinal)
@@ -513,6 +527,9 @@ public sealed class TriggeredMayInventoryTests
             case Drive.Draw:
                 steps.Add(() => LiveTable.Cast(H("Opt")));
                 break;
+            case Drive.ActionCompleted:
+                steps.Add(() => LiveTable.Cast(H(ownCast!)));
+                break;
             case Drive.SnowEnters:
                 steps.Add(() => new PlayLandCommand(H("Snow-Covered Island").InstanceId));
                 break;
@@ -643,7 +660,8 @@ public sealed class TriggeredMayInventoryTests
             var optionalObservation = await GainLifeInstructionGame.Asked(card, line)
                 ?? await EventCounterGames.Asked(card, line)
                 ?? await WatchedDeathInAGameTests.AskedWithSelfDamage(card, line)
-                ?? await AttachSourceInstructionGame.Asked(card, line);
+                ?? await AttachSourceInstructionGame.Asked(card, line)
+                ?? await EquipmentTokenInstructionGame.Asked(card, line);
             if (optionalObservation is { } asked)
                 return (name, line, verdict: asked ? "asks" : "not-asked", drive: Drive.Battlefield, problems: "");
             var stationAt = StationAttackAt(card, line);

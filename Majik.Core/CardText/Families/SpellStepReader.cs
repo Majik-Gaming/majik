@@ -64,6 +64,10 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (TargetDrawsSpellRow.ReadJoinedX(words.Text, grammar) is { } draw) return draw;
         if (words.Text == "you gain X life" && BoundXSteps.Counted.Read(words, grammar) is EffectDef.GainLife gain) return gain;
         if (JoinedInstructionSteps.Spell.ReadJoined(words, grammar) is { } shared) return shared;
+        // The standalone spell proof still assumes +1/+1 counters, including the replacement witness.
+        // https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352461831
+        if (words.Text == "put a -1/-1 counter on target creature")
+            return grammar.Read<EffectDef.PutCounters>(NodeKind.Effect, words);
         if (Claim(words.Text, words.Card) is not { } spell) return null;
         if (spell.Targets.Count == 0) return spell.Effect;
         if (spell is { Targets: [{ Min: 2, Max: 2 } spec], Effect: EffectDef.Tap { Who: Affected.Target tap } })

@@ -93,6 +93,61 @@ public sealed class CombatDamageReplacementReplayTests
             (hit.Source.Name, hit.Amount, hit.IsFirstStrike);
     }
 
+    [Fact]
+    public async Task AFiniteShieldChoiceSurvivesForkAndSave()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var listen = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
+        var pending = await PlayTo(live, prompts.Reader, IsShare);
+        Assert.Equal(live.Bob.Id, pending.PlayerId);
+        Assert.Equal(0, pending.MinX);
+        Assert.Equal(2, pending.MaxX);
+
+        var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var fork = SandboxGame.From(live.Seats, new GameRandom(Seed), static _ =>
+        {
+            var script = new ScriptedAgent { PlainAnswers = true };
+            script.QueueX(1);
+            return script;
+        }, liveStack: live.LiveStack, liveTurnState: live.Game.Services.TurnState);
+        var copiedBob = fork.State.PlayerFor(live.Bob);
+        await fork.ResumeAsync(PhaseStateType.Combat, fork.State.PlayerFor(live.Alice), 1, 1,
+            within: StepStateType.CombatDamage).WaitAsync(HangGuard.Bound);
+        Assert.Equal(18, copiedBob.LifeTotal);
+        Assert.Equal(20, live.Bob.LifeTotal);
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(snapshot, Position,
+            f => f.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        PromptDto restored;
+        do { restored = await replayPrompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound); }
+        while (!IsShare(restored));
+        Assert.Equal(pending.MinX, restored.MinX);
+        Assert.Equal(pending.MaxX, restored.MaxX);
+
+        foreach (var (facade, queue, question) in new[] { (live, prompts, pending), (replay, replayPrompts, restored) })
+        {
+            await Submit(facade, question, new ChooseXCommand(1));
+            await PlayTo(facade, queue.Reader, p => facade.CurrentPhase == StepStateType.EndOfCombat
+                && p.ExpectedKinds.Contains(nameof(PassPriorityCommand)));
+            Assert.Equal(18, facade.Bob.LifeTotal);
+        }
+
+        static bool IsShare(PromptDto prompt) => prompt.ExpectedKinds.Contains(nameof(ChooseXCommand));
+
+        static GameFacade Position()
+        {
+            var facade = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears", "Runeclaw Bear"]), new Seat()).Facade;
+            facade.Replacements.Register(new FiniteDamageShield(facade.Bob, 2));
+            return facade;
+        }
+    }
+
+
     /// <summary>CR 510.2, 510.4 — a copy deals what the live game still owes, never what it has dealt: made between the
     /// strikes, at the order of two rules about the lifelink gain (CR 616.1), or in the last round of the step.</summary>
     [Theory]

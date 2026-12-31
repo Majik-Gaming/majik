@@ -141,7 +141,7 @@ public sealed partial class OptionalTargetedFightInAGameTests
         using var game = Table(seats);
         var mine = game.Place(game.Alice, new Creature("No Power", "", 0, 1));
         var theirs = game.Place(game.Bob, new Creature("Prevented", "", 2, 2));
-        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(mine, 2));
+        game.Services.Replacements.Register(new FiniteDamageShield(mine, 2));
         var hits = game.Record<DamageDealtEvent>();
         var frame = Frame();
         var fight = Assert.IsType<EffectDef.Fight>(frame.Effect);

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wooden Cane	hash	7933648b0c0a6c22	
+Wooden Cane	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Artifact — Equipment
+Wooden Cane	1	family:triggered(watched-event;When ~ enters^ create a 2/2 red Mutant creature token^ then attach ~ to it.)	When this Equipment enters, create a 2/2 red Mutant creature token, then attach this Equipment to it.
+Wooden Cane	2	family:equipped-creature-gets(+2/+1)	Equipped creature gets +2/+1.
+Wooden Cane	3	family:equip({3})	Equip {3}

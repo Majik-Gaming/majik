@@ -1,0 +1,7 @@
+card	line	proved by	text
+Hexgold Hoverwings	hash	08ec0d9dc0ec006b	
+Hexgold Hoverwings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Artifact — Equipment
+Hexgold Hoverwings	1	family:living-weapon(For Mirrodin!)	For Mirrodin!
+Hexgold Hoverwings	2	family:static-bonus(equipped flying)	Equipped creature has flying.
+Hexgold Hoverwings	3	family:static-bonus(group-clause Creatures you control that are equipped get +1/+0.)	Creatures you control that are equipped get +1/+0.
+Hexgold Hoverwings	4	family:equip({2}{W})	Equip {2}{W}

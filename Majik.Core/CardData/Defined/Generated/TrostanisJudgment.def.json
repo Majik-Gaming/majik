@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TrostanisJudgment", "name": "Trostani's Judgment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "KeywordAction", "action": "Populate"}, "join": "CommaThen"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

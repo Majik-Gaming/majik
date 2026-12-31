@@ -78,6 +78,24 @@ public sealed class OrderedStepsTests
     }
 
     [Fact]
+    public void ATargetedRemovalSpellCanProliferateTwice()
+    {
+        const string text = "Destroy target creature. Proliferate twice.";
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Instant", Layout = "normal", OracleText = text };
+        var family = new OrderedStepsSpellFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(card, text));
+
+        var spell = Assert.IsType<SpellDef>(family.DefineSpell(reading));
+
+        Assert.Equal(TargetSpec.CreaturePermanent, Assert.Single(spell.Targets));
+        var steps = Assert.IsType<EffectDef.Instructions>(spell.Effect).Steps;
+        Assert.Equal(2, steps.Count);
+        Assert.IsType<EffectDef.Destroy>(steps[0]);
+        Assert.IsType<EffectDef.KeywordAction>(steps[1]).Amount.Should().Be(QuantityDef.Of(2));
+        family.TryRender(reading).Should().Be(text);
+    }
+
+    [Fact]
     public void AFailedUntapSourceRead_LeavesTheTargetUnclaimed()
     {
         var session = Grammar.Engine.Start();
@@ -262,7 +280,7 @@ public sealed class OrderedStepsTests
     [InlineData("Destroy target creature. Its controller loses 2 life.")]
     [InlineData("Destroy target creature, then return it to its owner's hand.")]
     [InlineData("Destroy target creature. Destroy target artifact if it entered this turn.")]
-    [InlineData("Destroy target creature. Proliferate twice.")]
+    [InlineData("Destroy target creature. Proliferate three times.")]
     [InlineData("Destroy target creature. It can't be regenerated. You gain 3 life.")]
     [InlineData("Destroy target creature. You gain life equal to its toughness.")]
     [InlineData("Exile target creature. If it was a Zombie, draw a card.")]

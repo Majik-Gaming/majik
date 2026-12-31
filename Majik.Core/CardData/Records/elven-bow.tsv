@@ -1,0 +1,6 @@
+card	line	proved by	text
+Elven Bow	hash	1f82151adf175d46	
+Elven Bow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Artifact — Equipment
+Elven Bow	1	family:triggered(watched-event;When ~ enters^ you may pay {2}. If you do^ create a 1/1 green Elf Warrior creature token^ then attach ~ to it.)	When this Equipment enters, you may pay {2}. If you do, create a 1/1 green Elf Warrior creature token, then attach this Equipment to it.
+Elven Bow	2	family:static-bonus(equipped +1/+2 reach)	Equipped creature gets +1/+2 and has reach.
+Elven Bow	3	family:equip({3})	Equip {3}

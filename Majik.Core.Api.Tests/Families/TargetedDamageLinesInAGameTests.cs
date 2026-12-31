@@ -489,7 +489,7 @@ public sealed class TargetedDamageLinesInAGameTests
         {
             using var game = new TestGame();
             game.Place(game.Alice, "Furnace of Rath");
-            var shield = new PreventNextNDamageToAnyTargetShield(2);
+            var shield = new UnboundFinitePrevention(2);
             game.Services.Replacements.Register(shield);
             var card = SpellLines.InHandWithItsMana(game, row);
             var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");

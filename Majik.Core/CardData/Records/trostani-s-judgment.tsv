@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trostani's Judgment	hash	2b25b878b1712c5f	
+Trostani's Judgment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Instant
+Trostani's Judgment	1	family:ordered-steps-spell(exile target creature; then populate)	Exile target creature, then populate.

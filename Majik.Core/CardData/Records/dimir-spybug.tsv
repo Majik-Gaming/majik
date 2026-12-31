@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dimir Spybug	hash	d81ba947dfb56990	
+Dimir Spybug	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Creature — Insect 1/1
+Dimir Spybug	1	family:combat-keyword(flying)	Flying
+Dimir Spybug	2	family:combat-keyword(menace)	Menace
+Dimir Spybug	3	family:triggered(watched-event;Whenever you surveil^ put a +1/+1 counter on ~.)	Whenever you surveil, put a +1/+1 counter on this creature.

@@ -47,6 +47,9 @@ public abstract partial record EffectDef
 
         internal override EffectDef ChangeAbout(Affected who) => new GrantKeywords(who, Keywords, Duration) { DurationFirst = DurationFirst };
 
+        internal override bool ActsOnNothing(Cards.ICard source, Game.GameContext game) =>
+            Who is Affected.Each group && !group.PicksAny(game.Self, 0);
+
         internal override Referent NextReferent => Who.AsAntecedent;
 
         internal override string? SelfWords => Who.SelfWords ?? (Duration as DurationDef.Conditional)?.SourceWords;
