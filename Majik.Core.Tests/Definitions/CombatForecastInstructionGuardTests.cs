@@ -2,6 +2,7 @@ using System.Reflection;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.Definitions;
@@ -52,6 +53,19 @@ public sealed class CombatForecastInstructionGuardTests
         Assert.True(silent.Count == 0, $"Answer {nameof(EffectDef.AttackInstructionValue)}, or name the instruction here with the reason: "
             + string.Join("; ", silent.Select(row => $"{row.Key} ({string.Join(", ", row.Value)})")));
         Assert.Equal(CountedAsNothing.Keys.Select(type => type.Name).Order(), used.Select(type => type.Name).Order());
+    }
+
+    [Theory]
+    [InlineData("Slumbering Dragon")]
+    [InlineData("Thantis, the Warweaver")]
+    public void GrowingTheDefendersWatcherCostsTheAttacker(string card)
+    {
+        using var game = new TestGame();
+        var definition = GeneratedCardInventory.Entries.Single(entry => entry.Name == card).Declaration;
+        var counters = Assert.Single(definition.Faces.SelectMany(face => face.Abilities)
+            .OfType<TriggeredAbilityDef>().Select(frame => frame.Effect).OfType<EffectDef.PutCounters>());
+        Assert.Equal(-CreatureSacrificeActivationPolicy.CounterBonus,
+            counters.AttackInstructionValue(new(game.Alice, game.Bob, game.Alice, game.Bob, game.Bob)));
     }
 
     private static IEnumerable<EffectDef> Steps(EffectDef effect) =>

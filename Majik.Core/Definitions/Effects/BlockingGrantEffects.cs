@@ -29,6 +29,8 @@ public abstract partial record EffectDef
                 var value = player.PoisonCounters + Count >= Players.Player.LethalPoisonCounters ? SacrificeGain.Win : Count * 2;
                 return CardData.ContextOpponents.AreOpposed(worth.Actor, player) ? value : -value;
             }
+            if (Who is Affected.ThisObject && Counter == CounterType.PlusOnePlusOne)
+                return worth.ForController(Count * CreatureSacrificeActivationPolicy.CounterBonus);
             return Who is Affected.TriggeringPermanent && Counter == CounterType.PlusOnePlusOne
                 && worth.AttackerController is { } recipient
                 ? Count * CreatureSacrificeActivationPolicy.CounterBonus
