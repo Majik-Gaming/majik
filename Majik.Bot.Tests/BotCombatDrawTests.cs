@@ -190,7 +190,10 @@ public sealed class BotCombatDrawTests
     [InlineData(4, true)]
     public async Task CountsCombatDamageAfterDoublingOrPrevention(int seats, bool prevent)
     {
-        using var game = Seated(seats, (prevent ? 1 : 7) + 1);
+        // With twelve damage prevented there is no reason to attack, even with room to draw twelve.
+        // Without prevention the bot must keep the Hulk home to avoid drawing more than seven.
+        var library = prevent ? 13 : 7;
+        using var game = Seated(seats, library + 1);
         Ready(game, "Professor Hulk");
         game.Place(game.Bob, "Furnace of Rath");
         if (prevent) game.Bob.Replacements!.Register(new TurnDamageShield());
@@ -199,9 +202,29 @@ public sealed class BotCombatDrawTests
 
         await game.RunTurnAsync(game.Alice);
 
-        attacks.Should().HaveCount(prevent ? 1 : 0);
+        attacks.Should().BeEmpty();
         hits.Should().BeEmpty();
-        game.Alice.Zones.Library.Count.Should().BePositive();
+        game.Alice.Zones.Library.Count.Should().Be(library);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CountsOnlyUnpreventedDamageForTheDraw(int seats)
+    {
+        // CR 615.6, 603.2. After the draw step there is room for three cards, but not six.
+        using var game = Seated(seats, 5);
+        Ready(game, "Professor Hulk");
+        foreach (var defender in game.Players.Skip(1))
+            defender.Replacements!.Register(new FiniteDamageShield(defender, 3));
+        var attacks = game.Record<CreatureAttacksEvent>();
+        var hits = game.Record<CombatDamageDealtEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        attacks.Should().ContainSingle();
+        hits.Should().ContainSingle().Which.Amount.Should().Be(3);
+        game.Alice.Zones.Library.Count.Should().Be(1);
     }
 
     [Theory]
