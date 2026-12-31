@@ -154,7 +154,7 @@ public sealed class TopOrderPrivacyTests
         Assert.Empty(shuffles);
         var result = await game.PlayOnAsync(you, turn: 2, lastTurn: 30).WaitAsync(HangGuard.Bound);
         Assert.True(result.TurnsPlayed > 4);
-        Assert.Single(game.Players.Where(player => player.IsInGame));
+        Assert.Single(game.Players, player => player.IsInGame);
     }
 
     [Theory]
