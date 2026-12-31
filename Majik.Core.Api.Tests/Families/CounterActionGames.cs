@@ -7,6 +7,7 @@ using Majik.Core.CardText;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
+using Majik.Core.Keywords;
 using Majik.Core.Services;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -17,6 +18,27 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class CounterActionGames
 {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void BolsterVisitsEachCreatureOnce(int count)
+    {
+        using var game = new TestGame();
+        for (var i = 0; i < count; i++) game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Bob, "Ornithopter");
+        var visits = 0;
+
+        var tied = CounterActions.BolsterCandidates(game.Alice, _ =>
+        {
+            visits++;
+            return false;
+        });
+
+        Assert.Equal(count, visits);
+        Assert.Equal(count, tied.Count);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -109,6 +131,46 @@ public sealed class CounterActionGames
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task EndureZeroHasNoPromptOrBoardChange(int seats)
+    {
+        const string name = "Warden of the Grove";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = PrintedGame(name);
+        game.Place(game.Alice, name);
+        var entrant = (Permanent)game.Enter(game.Alice, "Grizzly Bears");
+        game.Script(game.Alice).OtherOptionalAnswer = () =>
+            throw new InvalidOperationException("Endure 0 must not offer a choice.");
+
+        await game.ResolveAsync();
+
+        Assert.Equal(0, entrant.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), card => card.IsToken);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EndureCreatesTheSpiritWhenCountersAreProhibited(int seats)
+    {
+        const string name = "Dusyut Earthcarver";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = PrintedGame(name);
+        game.Place(game.Bob, "Solemnity");
+        var source = (Permanent)game.Enter(game.Alice, name);
+        game.Script(game.Alice).OtherOptionalAnswer = () =>
+            throw new InvalidOperationException("Solemnity rules out the counter choice.");
+
+        await game.ResolveAsync();
+
+        Assert.Equal(0, source.Counters.Count(CounterType.PlusOnePlusOne));
+        var token = Assert.Single(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), card => card.IsToken);
+        Assert.True(token.HasSubtype(CardSubtype.Spirit));
+        Assert.Equal(3, token.GetEffectiveToughness());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task PayingBlightStillCreatesItsTokensWhenTheCounteredCreatureDies(int seats)
     {
         const string name = "Boggart Mischief";
@@ -145,6 +207,37 @@ public sealed class CounterActionGames
         Assert.Equal(ZoneType.Battlefield, vizier.Zone);
         Assert.Equal(0, vizier.Counters.Count(CounterType.MinusOneMinusOne));
         Assert.Equal(2, game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(card => card.IsToken && card.HasSubtype(CardSubtype.Goblin)));
+    }
+
+    [Theory]
+    [InlineData(2, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(2, true, true)]
+    [InlineData(4, false, false)]
+    [InlineData(4, true, false)]
+    [InlineData(4, true, true)]
+    public async Task OptionalBlightOnlyOffersPaymentWithAnEligibleCreature(int seats, bool hasCreature, bool prohibited)
+    {
+        const string name = "Boggart Mischief";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = PrintedGame(name);
+        var outside = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var own = hasCreature ? (Permanent)game.Place(game.Alice, "Grizzly Bears") : null;
+        if (prohibited) game.Place(game.Bob, "Solemnity");
+        var offers = 0;
+        game.Script(game.Alice).OtherDeclarativeYesNoAnswer = _ =>
+        {
+            offers++;
+            return false;
+        };
+        game.Enter(game.Alice, name);
+
+        await game.ResolveAsync();
+
+        Assert.Equal(hasCreature && !prohibited ? 1 : 0, offers);
+        Assert.Equal(0, outside.Counters.Count(CounterType.MinusOneMinusOne));
+        if (own is not null) Assert.Equal(0, own.Counters.Count(CounterType.MinusOneMinusOne));
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), card => card.IsToken);
     }
 
     [Theory]
