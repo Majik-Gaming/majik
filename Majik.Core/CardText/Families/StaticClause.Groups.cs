@@ -12,7 +12,7 @@ namespace Majik.Core.CardText.Families;
 internal static partial class StaticClause
 {
     private static readonly Regex GroupBonusShape = new(
-        @"^(?<subject>.+?) (?<also>also )?(?:gets? (?<additional>an additional )?(?<power>[+-][0-9]+)/(?<toughness>[+-][0-9]+)(?: and ha(?:ve|s) (?<gets>[a-z ,]+))?|ha(?:ve|s) (?<has>[a-z ,]+))\.$",
+        @"^(?<subject>.+?) (?<also>also )?(?:gets? (?<additional>an additional )?(?<power>[+-][0-9]+)/(?<toughness>[+-][0-9]+)(?: and ha(?:ve|s) (?<gets>[A-Za-z0-9 ,{}\-]+))?|ha(?:ve|s) (?<has>[A-Za-z0-9 ,{}\-]+))\.$",
         RegexOptions.CultureInvariant);
 
     internal static Match MatchGroupBonus(string text) => MayBeGroupBonus(text) ? GroupBonusShape.Match(text) : Match.Empty;
@@ -26,7 +26,8 @@ internal static partial class StaticClause
         if (char.IsAsciiDigit(words[^1]))
             return words.Contains(" get ", StringComparison.Ordinal) || words.Contains(" gets ", StringComparison.Ordinal);
         var list = words[(words.LastIndexOfAnyExcept(KeywordListCharacters) + 1)..];
-        return list.Contains(" has ", StringComparison.Ordinal) || list.Contains(" have ", StringComparison.Ordinal);
+        return list.Contains(" has ", StringComparison.Ordinal) || list.Contains(" have ", StringComparison.Ordinal)
+            || words.Contains(" ward {", StringComparison.Ordinal) || words.Contains("protection from ", StringComparison.Ordinal);
     }
 
     private static readonly SearchValues<char> KeywordListCharacters = SearchValues.Create("abcdefghijklmnopqrstuvwxyz ,");
@@ -66,7 +67,7 @@ internal static partial class StaticClause
 
     private static GroupBonus? ReadGroupBody(string body, Guard? guard, string? label)
     {
-        if (MatchGroupBonus(body) is not { Success: true } match || ReadGroupParts(match) is not { } parts) return null;
+        if (MatchGroupBonus(body) is not { Success: true } match || ReadGroupParts(match, StaticBonusFamily.IsGroupKeyword) is not { } parts) return null;
         var (size, keywords) = parts;
         var subject = match.Groups["subject"].Value;
         var witness = subject == "that creature" && guard is { Placement: Placement.First };

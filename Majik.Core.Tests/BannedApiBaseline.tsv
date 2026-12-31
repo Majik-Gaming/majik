@@ -393,10 +393,6 @@ new StackResolver	CardData/Factories/CoilingRebirthTests.cs	1
 new ZoneService	CardData/Factories/CoilingRebirthTests.cs	1
 new Player	CardData/Factories/ColdsteelHeartFactoryTests.cs	1
 new ReplacementBus	CardData/Factories/ColdsteelHeartFactoryTests.cs	4
-Card.Zone.set	CardData/Factories/CombatResearchTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CombatResearchTests.cs	2
-new ContinuousEffectsService	CardData/Factories/CombatResearchTests.cs	3
-new Player	CardData/Factories/CombatResearchTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ConcentrateFactoryTests.cs	1
 new Player	CardData/Factories/ConcentrateFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ConclaveMentorFactoryTests.cs	7
@@ -873,8 +869,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EphemerateFac
 new Player	CardData/Factories/EphemerateFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EsperPanoramaFactoryTests.cs	9
 new Player	CardData/Factories/EsperPanoramaFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EtchedChampionFactoryTests.cs	2
-new Player	CardData/Factories/EtchedChampionFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EternalWitnessFactoryTests.cs	12
 new Player	CardData/Factories/EternalWitnessFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EtherswornCanonistTests.cs	1
@@ -4530,9 +4524,6 @@ new Player	CardData/LastGaspTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/LavaclawReachesTests.cs	4
 new ContinuousEffectsService	CardData/LavaclawReachesTests.cs	3
 new Player	CardData/LavaclawReachesTests.cs	1
-Card.Zone.set	CardData/LavaspurBootsTests.cs	10
-new ContinuousEffectsService	CardData/LavaspurBootsTests.cs	5
-new Player	CardData/LavaspurBootsTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/LazotepRecruitTests.cs	1
 new Player	CardData/LazotepRecruitTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/LedgerShredderTests.cs	1

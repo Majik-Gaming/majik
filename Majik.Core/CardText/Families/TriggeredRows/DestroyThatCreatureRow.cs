@@ -2,7 +2,7 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>Destroy the exact creature named by an event (CR 400.7, 701.8).</summary>
+/// <summary>Destroy the exact permanent named by an event (CR 400.7, 701.8).</summary>
 internal sealed class DestroyThatCreatureRow : TriggerInstructionRow
 {
     internal const string Words = "destroy that creature";
@@ -20,6 +20,7 @@ internal sealed class DestroyThatCreatureRow : TriggerInstructionRow
     {
         Who: Affected.TriggeringPermanent { PrintedReference: "that creature" },
         CantBeRegenerated: false,
+        OnlyWithManaValue: null,
     } or EffectDef.Destroy { Who: Affected.TriggeringPermanent { PrintedReference: "it" }, OnlyWithManaValue: null };
 
     internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.Destroy
@@ -28,7 +29,7 @@ internal sealed class DestroyThatCreatureRow : TriggerInstructionRow
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         effect is not EffectDef.Destroy { Who: Affected.TriggeringPermanent { PrintedReference: "it" } }
-        || trigger is TriggerDef.WatchedDamage { NamedPermanent: not null };
+        || trigger is TriggerDef.WatchedDamage { NamedPermanent: not null } or TriggerDef.BecomesTapped { Attached: not null };
 
     internal override bool Joins(EffectDef effect) => true;
 

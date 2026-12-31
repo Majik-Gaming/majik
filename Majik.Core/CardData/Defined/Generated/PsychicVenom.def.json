@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "PsychicVenom", "name": "Psychic Venom",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped",
+          "what": {"$type": "HasCardType", "type": "Land"},
+          "attached": "enchanted land"
+        },
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "TriggeringPermanentController", "printedReference": "that land's controller"
+          },
+          "printedSource": "this Aura"
+        }
+      }
+    ]
+  }]}
+}

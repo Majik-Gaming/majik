@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shield of Duty and Reason	hash	fb8e02661484a8b3	
+Shield of Duty and Reason	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Shield of Duty and Reason	1	family:enchant-creature(creature)	Enchant creature
+Shield of Duty and Reason	2	family:static-bonus(enchanted protection from green and from blue)	Enchanted creature has protection from green and from blue.

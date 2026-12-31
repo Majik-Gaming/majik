@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SpreadingAlgae", "name": "Spreading Algae",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Swamp"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped",
+          "what": {"$type": "HasCardType", "type": "Land"},
+          "attached": "enchanted land", "saysWhen": true
+        },
+        "effect": {"$type": "Destroy", "who": {"$type": "TriggeringPermanent", "printedReference": "it"}}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this Aura", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource", "to": "Hand"}
+      }
+    ]
+  }]}
+}

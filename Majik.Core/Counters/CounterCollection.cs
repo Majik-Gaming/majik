@@ -48,6 +48,19 @@ public sealed class CounterCollection
     public int Count(CounterType type) =>
         _counts.TryGetValue(type, out var n) ? n : 0;
 
+    internal (int Power, int Toughness) PowerToughnessShift()
+    {
+        var power = 0;
+        var toughness = 0;
+        foreach (var (kind, count) in _counts)
+        {
+            if (!CounterRules.TryPowerToughness(kind, out var dp, out var dt)) continue;
+            power += count * dp;
+            toughness += count * dt;
+        }
+        return (power, toughness);
+    }
+
     public void Add(CounterType type, int amount = 1)
     {
         if (amount <= 0) return;

@@ -76,7 +76,7 @@ public sealed partial class StaticBonusFamily
     private static AttachmentArm? ReadAttachmentBody(string body, string? previous, StaticClause.Guard? guard, ObjectFilter? afterOtherwise = null)
     {
         if (StaticClause.MatchGroupBonus(body) is not { Success: true } match
-            || StaticClause.ReadGroupParts(match) is not { } parts) return null;
+            || StaticClause.ReadGroupParts(match, IsAttachedKeyword) is not { } parts) return null;
         var first = afterOtherwise is not null || guard is { Placement: StaticClause.Placement.First or StaticClause.Placement.During };
         var subject = first ? match.Groups["subject"].Value : SliceInfo.Lower(match.Groups["subject"].Value);
         var antecedent = subject == "it" ? previous ?? (guard is { } when ? StaticClause.AttachmentInGuard(when.Words) : null) : subject;
@@ -105,7 +105,7 @@ public sealed partial class StaticBonusFamily
     {
         var writer = new DefinitionSourceWriter(cardName);
         return AttachmentSource(effect, writer, unconditional: false) is { } source
-            ? AbilitySourceCall.Needing($"WithAbility({source})", ["Majik.Core.Layers", "Majik.Core.Targeting", .. writer.Namespaces])
+            ? AbilitySourceCall.Needing($"WithAbility({source})", ["Majik.Core.Definitions", "Majik.Core.Layers", "Majik.Core.Targeting", .. writer.Namespaces])
             : null;
     }
 
@@ -120,8 +120,7 @@ public sealed partial class StaticBonusFamily
 
     private static string? AttachmentSource(ContinuousEffectDef effect, DefinitionSourceWriter writer, bool unconditional)
     {
-        if (effect.Affects is not AttachedToSelector attached || Written(effect, attached) is not { } written
-            || written.Keywords.Any(NeedsItsOwnRecord)) return null;
+        if (effect.Affects is not AttachedToSelector attached || Written(effect, attached) is not { } written) return null;
         var selector = attached.Filter switch
         {
             ObjectFilter.AnyObject when unconditional => "Selector.AttachedTo",
@@ -134,7 +133,7 @@ public sealed partial class StaticBonusFamily
         if (written.Change is { } size)
             parts.Add($"new LayerPart.PtModify(PtFormula.Of({DefinitionLiterals.Number(size.Power)}, {DefinitionLiterals.Number(size.Toughness)}))");
         if (!written.Keywords.IsEmpty)
-            parts.Add($"new LayerPart.Abilities(AbilityChange.AddKeywords({string.Join(", ", written.Keywords.Select(DefinitionLiterals.Literal))}))");
+            parts.Add($"new LayerPart.Abilities(AbilityChange.{AbilityAdditionSource(written.Keywords)})");
         return $"new AbilityDef.Static(ContinuousEffectDef.Of({selector},\n            "
             + string.Join(",\n            ", parts) + "))";
     }

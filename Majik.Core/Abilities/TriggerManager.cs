@@ -44,9 +44,13 @@ public partial class TriggerManager
     private int _declarationForecastCount;
     private int _blockChangeListeners;
     private int _blockSizeListeners;
+    private int _hostTapListeners;
 
     internal bool HasBlockChangeListeners => _blockChangeListeners != 0;
     internal bool HasBlockSizeListeners => _blockSizeListeners != 0;
+
+    /// <summary>Whether an Aura or Equipment in this game watches its host become tapped (CR 603.2e).</summary>
+    internal bool HasHostTapListeners => _hostTapListeners != 0;
 
     internal bool HasWatchedCombatForecast => _watchedCombatCount != 0;
     internal bool HasDeclarationForecast => _declarationForecastCount != 0;
@@ -57,7 +61,8 @@ public partial class TriggerManager
         (IReadOnlyList<TriggeredAbility>?)_combatForecastTriggers ?? Array.Empty<TriggeredAbility>();
 
     private static bool ForCombatForecast(TriggeredAbility ability) =>
-        ability.Definition is { FunctionsIn: ZoneType.Battlefield } frame
+        ability.KeywordName == Myriad.Keyword
+        || ability.Definition is { FunctionsIn: ZoneType.Battlefield } frame
         && (frame.Targets.Count == 0 || frame.HasLiveAttackReturn || CombatHitValue.IncludesOptional(frame))
         && (!frame.Optional && ability.OptionalPrompt is null
             || frame.When.CombatForecast?.IncludesOptional(frame.Effect) == true
@@ -462,11 +467,13 @@ public partial class TriggerManager
         {
             (_combatForecastTriggers ??= []).Add(trigger);
             if (BlockKeywordForecast.ChangesSize(trigger.Definition)) _blockSizeListeners++;
+            if (trigger.Definition?.When is TriggerDef.BecomesTapped { Attached: not null }) _hostTapListeners++;
             if (trigger.Definition?.When.CombatForecast is { } rule)
             {
                 _watchedCombatCount++;
                 if (rule.ValuesDeclaration) _declarationForecastCount++;
             }
+            else if (trigger.KeywordName == Myriad.Keyword) _watchedCombatCount++;
         }
         if (ability is TriggeredAbility state && state.Condition is StateChangeTriggerCondition)
         {
@@ -508,7 +515,9 @@ public partial class TriggerManager
                     _watchedCombatCount--;
                     if (rule.ValuesDeclaration) _declarationForecastCount--;
                 }
+                else if (trigger.KeywordName == Myriad.Keyword) _watchedCombatCount--;
                 if (BlockKeywordForecast.ChangesSize(trigger.Definition)) _blockSizeListeners--;
+                if (trigger.Definition?.When is TriggerDef.BecomesTapped { Attached: not null }) _hostTapListeners--;
             }
             if (ability is TriggeredAbility state && _stateTriggers?.Remove(state) == true)
                 _stateTriggerSnapshot = null;
@@ -1909,6 +1918,7 @@ public partial class TriggerManager
         _declarationForecastCount = 0;
         _blockChangeListeners = 0;
         _blockSizeListeners = 0;
+        _hostTapListeners = 0;
         _lookBack.Clear();
         _lookBackSnapshot = null;
         _watchedDepartures = 0;
