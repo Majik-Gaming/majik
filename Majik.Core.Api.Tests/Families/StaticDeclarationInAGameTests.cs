@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Bot;
 using Majik.Core.Domain.DomainEvents;
@@ -260,6 +261,37 @@ public sealed class StaticDeclarationInAGameTests
         Assert.True(ConditionalCombatRestrictionInAGameTests.CanBlock(game, blocker, first));
         Assert.True(second.HasEffectiveKeyword("Shroud"));
         Assert.False(ConditionalCombatRestrictionInAGameTests.CanBlock(game, blocker, second));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CreatureCountsFollowTheFaceBeingReadWithoutChangingTheLiveAttackOffer(bool readLiveFirst)
+    {
+        using var game = new TestGame();
+        using var scope = game.Game.EnterScope();
+        var goon = (Permanent)game.Place(game.Alice, "Goblin Goon");
+        goon.ClearSummoningSickness();
+        var opposingCreature = game.Place(game.Bob, new Creature("Other creature", "{2}", 2, 2));
+        var proposedFace = SpellFace.Spell("Other face", ManaCost.Parse("{2}"), CardType.Artifact)
+            with { Selection = FaceSelection.Back };
+        var generation = game.Services.Effects.Generation;
+
+        if (readLiveFirst) CheckOffer(projected: false);
+        using (opposingCreature.ReadAsFace(proposedFace))
+        {
+            Assert.False(opposingCreature.IsEffectivelyCreature());
+            CheckOffer(projected: true);
+        }
+        Assert.True(opposingCreature.IsEffectivelyCreature());
+        CheckOffer(projected: false);
+
+        void CheckOffer(bool projected)
+        {
+            Assert.Equal(generation, game.Services.Effects.Generation);
+            var offer = Offer(game, game.Alice);
+            Assert.Equal(projected, offer.Eligible.Contains(goon) && offer.DefendersFor(goon).Contains(game.Bob));
+        }
     }
 
     [Fact]

@@ -897,7 +897,8 @@ internal static partial class LiveDefinition
     // Only settled type facts are shared across sources and proposed pairs (CR 508.5, 613.11).
     private static bool IsBattlefieldTypeFilter(ObjectFilter matching) => matching switch
     {
-        ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype => true,
+        ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
+            or ObjectFilter.IsHistoricObject => true,
         ObjectFilter.And and => IsBattlefieldTypeFilter(and.A) && IsBattlefieldTypeFilter(and.B),
         ObjectFilter.Or or => IsBattlefieldTypeFilter(or.A) && IsBattlefieldTypeFilter(or.B),
         ObjectFilter.Not not => IsBattlefieldTypeFilter(not.A),

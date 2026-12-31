@@ -11,18 +11,17 @@ public sealed partial class ContinuousEffectsService
     private sealed record FlashbackGrant(Permanent Source, IAbility Ability, bool DuringYourTurn);
 
     private List<FlashbackGrant>? _flashbackGrants;
-    private Dictionary<Player, bool>? _effectiveFlashbackGrants;
-    private long _flashbackGrantGeneration = -1;
+    private (long Generation, Dictionary<Player, bool>? Answers) _effectiveFlashbackGrants = (-1, null);
 
     internal Action RegisterFlashbackGrant(Permanent source, IAbility ability, bool duringYourTurn)
     {
         var grant = new FlashbackGrant(source, ability, duringYourTurn);
         (_flashbackGrants ??= []).Add(grant);
-        _flashbackGrantGeneration = -1;
+        _effectiveFlashbackGrants.Generation = -1;
         return () =>
         {
             _flashbackGrants.Remove(grant);
-            _flashbackGrantGeneration = -1;
+            _effectiveFlashbackGrants.Generation = -1;
         };
     }
 
@@ -40,10 +39,10 @@ public sealed partial class ContinuousEffectsService
     private bool HasFlashbackGrant(Player caster)
     {
         if (_flashbackGrants is not { Count: > 0 } grants || !caster.IsInGame) return false;
-        if (_flashbackGrantGeneration != Generation)
+        if (_effectiveFlashbackGrants.Generation != Generation)
         {
             var generation = Generation;
-            var active = _effectiveFlashbackGrants ??= new(ReferenceEqualityComparer.Instance);
+            var active = _effectiveFlashbackGrants.Answers ??= new(ReferenceEqualityComparer.Instance);
             active.Clear();
             for (var i = 0; i < grants.Count; i++)
             {
@@ -53,9 +52,9 @@ public sealed partial class ContinuousEffectsService
                 // An unconditional grant takes precedence over one that only functions on this seat's turn.
                 if (!grant.DuringYourTurn || !active.ContainsKey(player)) active[player] = grant.DuringYourTurn;
             }
-            _flashbackGrantGeneration = generation;
+            _effectiveFlashbackGrants.Generation = generation;
         }
-        return _effectiveFlashbackGrants!.TryGetValue(caster, out var duringOwnTurn)
+        return _effectiveFlashbackGrants.Answers!.TryGetValue(caster, out var duringOwnTurn)
             && (!duringOwnTurn || ReferenceEquals(caster, ActivePlayer));
     }
 
