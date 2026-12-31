@@ -1,3 +1,4 @@
+# Equipment can create its own creature and attach to it, and permanents can move using their own activated abilities.
 Ancestral Blade
 Auxiliary Boosters
 Barbed Batterfist
