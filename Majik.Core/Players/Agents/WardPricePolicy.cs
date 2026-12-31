@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Zones;
 using Majik.Core.Keywords;
 using Majik.Core.Payments;
@@ -85,9 +86,12 @@ public static class WardPricePolicy
     internal static bool LeavesWhatIsOwed(GameContext game, ICard card, IAlternativeCost? alternative,
         IReadOnlyList<IAdditionalCost>? additional, bool withoutPayingManaCost)
     {
-        if (withoutPayingManaCost || Owed(game) is not { IsZero: false } owed) return true;
+        if (Owed(game) is not { IsZero: false } owed) return true;
         var mana = ManaOf(game.Self);
-        return !CanPay(mana, owed) || CanPay(mana, owed.Combine(PriceOf(game, card, alternative, additional)));
+        alternative = FreeAlternative(alternative, withoutPayingManaCost);
+        var printed = game.SpellDefinitions?.Invoke(card, game.Self)?.AdditionalCostsOrEmpty;
+        var costs = printed is { Count: > 0 } ? printed.Union(additional ?? []).ToArray() : additional;
+        return !CanPay(mana, owed) || CanPay(mana, owed.Combine(PriceOf(game, card, alternative, ForecastCosts(game, card, alternative, costs))));
     }
 
     // CR 605.3a: a ward is paid with any source the bot would activate, a Treasure among them, so auto-pay's answer is too narrow.
@@ -112,6 +116,15 @@ public static class WardPricePolicy
     private static ManaCost PriceOf(GameContext game, ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional) =>
         CostReduction.TotalCost(card, game.Self, game.AllPlayers, alternative, additional, activePlayer: game.ActivePlayer);
 
+    private static IReadOnlyList<IAdditionalCost>? ForecastCosts(GameContext game, ICard card, IAlternativeCost? alternative,
+        IReadOnlyList<IAdditionalCost>? costs) =>
+        costs?.Any(cost => cost is OneOfAdditionalCost) == true
+            ? costs.Select(cost => PriceBranchValue.Payment(game, card, alternative, cost)).OfType<IAdditionalCost>().ToArray()
+            : costs;
+
+    private static IAlternativeCost? FreeAlternative(IAlternativeCost? alternative, bool withoutPayingManaCost) =>
+        withoutPayingManaCost && alternative is null ? new CastFromExileAlternativeCost("without paying its mana cost", ManaCost.Zero) : alternative;
+
     private static bool IsOwn(object candidate, Player self) => candidate switch
     {
         Player player => ReferenceEquals(player, self),
@@ -135,12 +148,15 @@ public static class WardPricePolicy
         internal static Toll ForAbility(GameContext game) => new(game.Self, null, Owed(game), uncounterable: false);
 
         internal static Toll ForCast(GameContext game, ICard card, IAlternativeCost? alternative,
-            IReadOnlyList<IAdditionalCost>? additional, bool withoutPayingManaCost) =>
-            new(game.Self, card,
-                Owed(game).Combine(withoutPayingManaCost ? ManaCost.Zero : PriceOf(game, card, alternative, additional)),
+            IReadOnlyList<IAdditionalCost>? additional, bool withoutPayingManaCost)
+        {
+            alternative = FreeAlternative(alternative, withoutPayingManaCost);
+            var costs = ForecastCosts(game, card, alternative, additional);
+            return new(game.Self, card, Owed(game).Combine(PriceOf(game, card, alternative, costs)),
                 card is Card { PendingCastUncounterable: true }
                     || card.Abilities.OfType<KeywordAbility>().Any(KeywordMarkers.IsUncounterable),
-                SpareCards(game, card, additional));
+                SpareCards(game, card, costs));
+        }
 
         private static int SpareCards(GameContext game, ICard card, IReadOnlyList<IAdditionalCost>? additional)
         {

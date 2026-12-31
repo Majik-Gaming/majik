@@ -11,8 +11,7 @@ namespace Majik.Core.Costs;
 /// kin.
 ///
 /// This is the non-disjunctive sibling of
-/// <see cref="DiscardACardOrPayLifeAdditionalCost"/> (Bitter Triumph) and
-/// <see cref="SacrificeCreatureOrDiscardCardAdditionalCost"/> (Bone Shards):
+/// a discard selected through a <see cref="OneOfAdditionalCost"/>:
 /// there is only one payment mode, so no choice is involved. It is the
 /// spell-cast (<see cref="IAdditionalCost"/>) analogue of
 /// <see cref="DiscardACardCost"/> (the activated-ability <see cref="ICost"/>

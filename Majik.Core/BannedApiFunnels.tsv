@@ -84,12 +84,8 @@ AgentRegistry.Store.Agents	Players/Agents/AgentRegistry.cs	the registry itself: 
 new AgentDecider	Decisions/DecisionChannel.cs	DeciderOf: the channel makes the decider whose answers it judges
 IDecider.Decide<TAnswer>(Decision<TAnswer>, CancellationToken)	Decisions/DecisionChannel.cs	the one call of a decider, followed by Check
 IAdditionalCost.Pay(Player)	Costs/DiscardACardAdditionalCost.cs	the cost's ICost face runs its own IAdditionalCost payment; ICost.Pay is banned itself
-IAdditionalCost.Pay(Player)	Costs/DiscardACardOrPayLifeAdditionalCost.cs	the cost's ICost face runs its own IAdditionalCost payment; ICost.Pay is banned itself
-IAdditionalCost.Pay(Player)	Costs/DiscardACardOrPayManaAdditionalCost.cs	the cost's ICost face runs its own IAdditionalCost payment; ICost.Pay is banned itself
 IAdditionalCost.Pay(Player)	Costs/EscalateDiscardAdditionalCost.cs	the cost's ICost face runs its own IAdditionalCost payment; ICost.Pay is banned itself
 IAdditionalCost.Pay(Player)	Costs/PrintedAdditionalCosts.cs	the cost's ICost face runs its own IAdditionalCost payment; ICost.Pay is banned itself
-IAdditionalCost.Pay(Player)	Costs/SacrificeAnArtifactOrDiscardCardAdditionalCost.cs	the cost's ICost face runs its own IAdditionalCost payment; ICost.Pay is banned itself
-IAdditionalCost.Pay(Player)	Costs/SacrificeCreatureOrDiscardCardAdditionalCost.cs	the cost's ICost face runs its own IAdditionalCost payment; ICost.Pay is banned itself
 IAdditionalCost.Pay(Player)	Payments/Payment.cs	Payment.Execute pays the components of a TotalCost, once the whole plan is validated (CR 601.2h)
 IBusAwareCost.Pay(Player, IEventBus)	Payments/Payment.cs	Payment.Execute pays the parts of a TotalCost, on the game's bus (CR 602.2b, 701.21)
 ICost.Pay(Player)	Payments/Payment.cs	Payment.Execute pays the parts of a TotalCost, once the whole plan is validated (CR 602.2b, 601.2h)

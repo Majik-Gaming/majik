@@ -63,7 +63,7 @@ public class SacrificeCostBusFallbackTests
         {
             var bears = OnBattlefield(alice, new Creature("Grizzly Bears", "{1}{G}", 2, 2));
 
-            new SacrificeCreatureOrDiscardCardAdditionalCost().Pay(alice).Should().BeTrue();
+            AdditionalCostSentence.Parse("sacrifice a creature or discard a card", null)!.Single().Pay(alice).Should().BeTrue();
 
             bears.Zone.Should().Be(ZoneType.Graveyard);
             seen.Should().ContainSingle().Which.SacrificedCard.Should().BeSameAs(bears);

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DisruptionProtocol", "name": "Disruption Protocol",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+      {"$type": "TapPermanents", "noun": "artifact", "count": 1},
+      {"$type": "Mana", "cost": "{1}"}
+    ]}]}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

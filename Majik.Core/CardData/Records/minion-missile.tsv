@@ -1,0 +1,5 @@
+card	line	proved by	text
+Minion Missile	hash	08d46ee9e6e94d3e	
+Minion Missile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Minion Missile	1	family:printed-sacrifice-cost(sacrifice a creature or discard a card)	As an additional cost to cast this spell, sacrifice a creature or discard a card.
+Minion Missile	2	family:target-controller-spell(damage;destroy target creature. Minion Missile deals 2 damage to that creature's controller)	Destroy target creature. Minion Missile deals 2 damage to that creature's controller.

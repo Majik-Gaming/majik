@@ -141,7 +141,7 @@ public static class CreatureSacrificeActivationPolicy
     }
 
     /// <summary>The net worth of casting <paramref name="card"/> for a cost that sacrifices chosen permanents,
-    /// or null when it has none (or may be paid another way instead: discard, mana).</summary>
+    /// or null when the bot would not sacrifice a permanent for it.</summary>
     public static int? NetCast(ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered,
         GameContext ctx) => NetCast(card, alternative, offered, ctx, out _);
 
@@ -174,7 +174,7 @@ public static class CreatureSacrificeActivationPolicy
         foreach (var additional in (definition?.AdditionalCostsOrEmpty ?? Array.Empty<IAdditionalCost>())
                      .Concat(offered ?? Array.Empty<IAdditionalCost>())
                      .Concat(Game.Casting.CastCosts.FlashbackParts(alternative, card)))
-            if (additional is ISacrificeChoiceCost sacrifice and not IChooseCostOption)
+            if (BotPolicies.PriceBranchValue.Payment(ctx, card, alternative, additional) is ISacrificeChoiceCost sacrifice)
                 Give(sacrifice.EligiblePermanents(self), sacrifice.SacrificeCount);
 
         if (alternative is ISacrificeChoiceCost instead)
