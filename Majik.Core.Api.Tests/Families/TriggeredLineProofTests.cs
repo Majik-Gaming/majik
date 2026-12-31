@@ -1062,18 +1062,38 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 
     private const string HandSpelled = "Fang of the Pack";
 
+    [Fact]
+    public void AProtectionLinePrintsEachOfItsOwnQualities()
+    {
+        var card = new CardEntity
+        {
+            Name = "Protection Fixture",
+            TypeLine = "Creature",
+            OracleText = "Protection from blue and from Wizards",
+        };
+        PrintsKeyword(card, "Protection from blue").Should().BeTrue();
+        PrintsKeyword(card, "Protection from Wizards").Should().BeTrue();
+        PrintsKeyword(card, "Protection from red").Should().BeFalse();
+    }
+
     private static bool PrintsKeyword(CardEntity card, string keyword)
     {
-        if (card.OracleText?.Contains(PrintedAs(keyword), StringComparison.OrdinalIgnoreCase) == true) return true;
         const string protection = "Protection from ";
-        if (!keyword.StartsWith(protection, StringComparison.OrdinalIgnoreCase)) return false;
+        if (!keyword.StartsWith(protection, StringComparison.OrdinalIgnoreCase))
+            return card.OracleText?.Contains(PrintedAs(keyword), StringComparison.OrdinalIgnoreCase) == true;
 
         // CR 702.16g: a single printed line can give several individual protection keywords.
         var quality = keyword[protection.Length..];
         var family = new IntrinsicColorProtectionFamily();
-        return PrintedLines.Of(card).Any(line => family.Read(card, line.Text) is { } reading
-            && family.Define(reading) is { } abilities && abilities.OfType<ColorProtectionDef>()
-                .Any(ability => ability.Color.ToString().Equals(quality, StringComparison.OrdinalIgnoreCase)));
+        return PrintedLines.Of(card).Any(line =>
+            family.Read(card, line.Text) is { } reading && family.Define(reading) is { } abilities
+                ? abilities.Any(ability => string.Equals(quality, ability switch
+                {
+                    ColorProtectionDef color => color.Color.ToString(),
+                    ProtectionDef other => other.Text,
+                    _ => null,
+                }, StringComparison.OrdinalIgnoreCase))
+                : line.Text.Contains(keyword, StringComparison.OrdinalIgnoreCase));
     }
 
     // The words of the two markers that are no keyword of the rules.

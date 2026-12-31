@@ -232,18 +232,20 @@ public class DeckValidationServiceTests
     [Fact]
     public void Validate_UnimplementedCard_Errors()
     {
+        // The deck check asks the engine's name-based refusal rules as well as the repository flag.
+        const string unimplemented = "Panglacial Wurm";
         var repo = BasicRepo();
-        repo.Add("Black Lotus", "Artifact", implemented: false);
+        repo.Add(unimplemented, "Creature — Wurm", implemented: false);
         var deck = DeckOf(new List<DeckCardEntry>
         {
             new() { Name = "Forest", Count = 56 },
-            new() { Name = "Black Lotus", Count = 4 },
+            new() { Name = unimplemented, Count = 4 },
         });
         var svc = new DeckValidationService(repo);
 
         var result = svc.Validate(deck);
 
-        result.Errors.Should().Contain(e => e.Contains("not implemented") && e.Contains("Black Lotus"));
+        result.Errors.Should().Contain(e => e.Contains("not implemented") && e.Contains(unimplemented));
     }
 
     [Fact]
