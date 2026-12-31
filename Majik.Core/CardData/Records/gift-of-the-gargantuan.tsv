@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gift of the Gargantuan	hash	71557438ba0c7022	
+Gift of the Gargantuan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Gift of the Gargantuan	1	family:spell-instruction(look-assignments;look at the top four cards of your library. You may reveal a creature card and/or a land card from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in any order)	Look at the top four cards of your library. You may reveal a creature card and/or a land card from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in any order.

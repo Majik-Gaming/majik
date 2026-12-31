@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slate Street Ruffian	hash	d452acea6ef1fe82	
+Slate Street Ruffian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Warrior 2/2
+Slate Street Ruffian	1	family:triggered(watched-event;Whenever ~ becomes blocked^ defending player discards a card.)	Whenever this creature becomes blocked, defending player discards a card.

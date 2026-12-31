@@ -1,0 +1,7 @@
+card	line	proved by	text
+Ferocity of the Hunt	hash	5a17604ba1f2540d	
+Ferocity of the Hunt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B/G} Enchantment — Aura
+Ferocity of the Hunt	1	family:flash(this)	Flash
+Ferocity of the Hunt	2	family:enchant-creature(creature)	Enchant creature
+Ferocity of the Hunt	3	family:static-bonus(enchanted +1/+0 deathtouch)	Enchanted creature gets +1/+0 and has deathtouch.
+Ferocity of the Hunt	4	family:triggered(watched-event;When enchanted creature dies^ return that card to the battlefield tapped under its owner's control.)	When enchanted creature dies, return that card to the battlefield tapped under its owner's control.

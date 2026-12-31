@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DingusStaff", "name": "Dingus Staff",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies"
+      },
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "TriggeringPermanentController",
+          "printedReference": "that creature's controller"
+        },
+        "printedSource": "this artifact"
+      }
+    }]
+  }]}
+}

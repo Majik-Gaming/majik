@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Swine-Rider	hash	df156f415f47e1f1	
+Goblin Swine-Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin 1/1
+Goblin Swine-Rider	1	family:triggered(watched-event;Whenever ~ becomes blocked^ it deals 2 damage to each attacking creature and each blocking creature.)	Whenever this creature becomes blocked, it deals 2 damage to each attacking creature and each blocking creature.

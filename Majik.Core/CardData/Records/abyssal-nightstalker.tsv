@@ -1,0 +1,4 @@
+card	line	proved by	text
+Abyssal Nightstalker	hash	9ede2845691c7f17	
+Abyssal Nightstalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Nightstalker 2/2
+Abyssal Nightstalker	1	family:triggered(watched-event;Whenever ~ attacks and isn't blocked^ defending player discards a card.)	Whenever this creature attacks and isn't blocked, defending player discards a card.

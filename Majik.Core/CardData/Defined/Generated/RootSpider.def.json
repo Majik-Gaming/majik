@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "RootSpider", "name": "Root Spider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Blocks",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "keywords": [{"name": "First strike"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      ]}
+    }]
+  }]}
+}

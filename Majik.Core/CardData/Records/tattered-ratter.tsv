@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tattered Ratter	hash	b4b851ec1641bdf8	
+Tattered Ratter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Peasant 2/2
+Tattered Ratter	1	family:triggered(watched-event;Whenever a Rat you control becomes blocked^ it gets +2/+0 until end of turn.)	Whenever a Rat you control becomes blocked, it gets +2/+0 until end of turn.

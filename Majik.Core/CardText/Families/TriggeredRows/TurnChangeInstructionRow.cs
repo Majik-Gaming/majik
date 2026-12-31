@@ -29,7 +29,10 @@ internal abstract class TurnChangeInstructionRow : TriggerInstructionRow
         amount.ObjectAmountOffer | (CountedSentence.NeedsSource(amount) ? TriggerOffer.Source : TriggerOffer.None);
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        effect is not EffectDef.WhereX { Amount: QuantityDef.SacrificedPower };
+        effect is not EffectDef.WhereX { Amount: QuantityDef.SacrificedPower }
+        && (effect is not EffectDef.WhereX { Amount: QuantityDef.Scaled { Inner: QuantityDef.CreaturesBlockingIt count } }
+            || trigger is TriggerDef.BlockChange { PerPair: false } block
+                && block.Kind == (count.OtherAttackers ? TriggerDef.BlockEventKind.Blocks : TriggerDef.BlockEventKind.BecomesBlocked));
 
     internal override bool Joins(EffectDef effect) => false;
 

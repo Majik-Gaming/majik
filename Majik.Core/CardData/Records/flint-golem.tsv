@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flint Golem	hash	24fd4e71547988bf	
+Flint Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Golem 2/3
+Flint Golem	1	family:triggered(watched-event;Whenever ~ becomes blocked^ defending player mills three cards.)	Whenever this creature becomes blocked, defending player mills three cards.

@@ -748,12 +748,23 @@ public sealed class TriggeredFrameFamilyTests
         new TriggeredLineFamily().Read(Creature(oracle: line), line).Should().BeNull();
     }
 
+    [Fact]
+    public void ACreatureBlockingCanPumpItself()
+    {
+        const string line = "Whenever this creature blocks, it gets +2/+0 until end of turn.";
+        var frame = Assert.IsType<TriggeredAbilityDef>(Read(line));
+        Assert.Equal(new TriggerDef.BlockChange(TriggerDef.BlockEventKind.Blocks,
+            ObjectFilter.Is(CardType.Creature), PrintedReference: "this creature"), frame.When);
+        Assert.Equal(new EffectDef.ModifyPt(new Affected.ThisObject("it"), new QuantityDef.Fixed(2),
+            new QuantityDef.Fixed(0), DurationDef.UntilEndOfTurn), frame.Effect);
+        Assert.Equal(line, Render(frame));
+    }
+
     [Theory]
     // CR 603.5: "may" and payments.
     [InlineData("Whenever this creature attacks, you may put X +1/+1 counters on target creature.")]
     [InlineData("Whenever this creature attacks, you may pay {X}. If you do, it gets +2/+0 until end of turn.")]
-    // Events no record types.
-    [InlineData("Whenever this creature blocks, it gets +2/+0 until end of turn.")]
+    // Events that have no record types.
     [InlineData("Whenever this creature deals damage to a player, it gets +2/+0 until end of turn.")]
     [InlineData("When this creature changes its name, target creature gets +1/+1 until end of turn.")]
     [InlineData("At the beginning of your third main phase, target creature gets +1/+1 until end of turn.")]
@@ -781,6 +792,18 @@ public sealed class TriggeredFrameFamilyTests
     // CR 107.3m: X is the spell's; no record carries it to a triggered ability.
     [InlineData("When this creature enters, each creature gets -X/-X until end of turn.")]
     [InlineData("When this creature enters, target creature gets +X/+0 until end of turn.")]
+    // Of two creatures in one block, only a source that is one of them says which the other is.
+    [InlineData("Whenever a creature you control blocks a creature, that creature gets -1/-1 until end of turn.")]
+    [InlineData("Whenever a creature you control becomes blocked by a creature, it gets +1/+1 until end of turn.")]
+    [InlineData("Whenever a creature you control becomes blocked by a creature, this creature deals 1 damage to that creature's controller.")]
+    [InlineData("Whenever a creature you control blocks a creature, that creature's controller loses 2 life.")]
+    // CR 509.3: how many creatures, how often, and which of two sides.
+    [InlineData("Whenever this creature becomes blocked by two or more creatures, it gets +1/+1 until end of turn.")]
+    [InlineData("Whenever this creature becomes blocked for the first time each turn, it gets +1/+1 until end of turn.")]
+    [InlineData("Whenever one or more creatures you control become blocked, you gain 1 life.")]
+    [InlineData("Whenever this creature blocks, defending player discards a card.")]
+    [InlineData("Whenever this creature blocks or becomes blocked by one or more creatures, that creature gets +1/+1 until end of turn.")]
+    [InlineData("Whenever this creature blocks or becomes blocked by a creature with greater power, it gets +1/+1 until end of turn.")]
     public void ALineWithAWordNoRecordCarries_IsNotRead(string line) => Read(line).Should().BeNull();
 
     [Theory]

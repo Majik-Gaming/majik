@@ -1,0 +1,4 @@
+card	line	proved by	text
+Three Tree Scribe	hash	2bb0a9c337e84f76	
+Three Tree Scribe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Frog Druid 2/3
+Three Tree Scribe	1	family:triggered(watched-event;Whenever ~ or another creature you control leaves the battlefield without dying^ put a +1/+1 counter on target creature you control.)	Whenever this creature or another creature you control leaves the battlefield without dying, put a +1/+1 counter on target creature you control.

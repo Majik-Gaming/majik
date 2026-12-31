@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TrainedCheetah", "name": "Trained Cheetah",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Cat"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

@@ -70,6 +70,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
                 ?? (phrase.EventAmount == TriggerAmountKind.LifeGain
                     ? new QuantityDef.TriggeringEventAmount(phrase.EventAmount) : null);
         if (text == GreatestControlledCommanderWords) return ControlledCommanderMaximum;
+        if (QuantityDef.CreaturesBlockingIt.Read(text, phrase.Referent) is { } blocking) return blocking;
         if (SharedQuantityWords.Read(text) is { } shared) return shared;
         if (text.StartsWith(Number, StringComparison.Ordinal)) return Counted(text[Number.Length..], plural: true);
         var at = text.IndexOf(ForEach, StringComparison.Ordinal);

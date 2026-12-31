@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MinionsReturn", "name": "Minion's Return",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies",
+          "host": {"attachment": "Enchanted"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "ReturnFromGraveyard", "who": "ArrivedAfterDeparture", "to": "Battlefield"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "NobleStand", "name": "Noble Stand",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "Blocks",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "whose": "You"
+      },
+      "effect": {"$type": "GainLife", "amount": 2}
+    }]
+  }]}
+}

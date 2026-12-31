@@ -10,6 +10,16 @@ public record TriggeringObject(Cards.Card Card, Cards.ObjectRef Object)
     /// <summary>CR 608.2h. An ordinary card leaving the graveyard need not leave a permanent or spell snapshot.</summary>
     internal sealed record Discarded(Cards.Card Card, Cards.ObjectRef Object, int ManaValueAtDiscard) : TriggeringObject(Card, Object);
 
+    /// <summary>The former permanent and the first card it became, two distinct objects (CR 400.7e, 603.10a).</summary>
+    internal sealed record Departure(Cards.Card Card, Cards.ObjectRef Object, Zones.ZoneType Destination) : TriggeringObject(Card, Object)
+    {
+        internal TriggeringObject? Arrival { get; init; }
+
+        internal Cards.Card? CardAtDestination() => Arrival is { Card: { } arrived } && arrived.Ref == Arrival.Object
+            && arrived.Zone == Destination && !arrived.HasLeftTheGame && arrived is not Cards.Permanent { IsToken: true }
+                ? arrived : null;
+    }
+
     /// <summary>Whether the card is still the named object in this zone (CR 400.7).</summary>
     /// <remarks>A discarded card with madness that was not cast counts in the graveyard as the card
     /// discarded (CR 400.7k).</remarks>

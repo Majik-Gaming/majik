@@ -39,11 +39,11 @@ public sealed class SoulshiftKeywordWriterTests
     {
         using var folder = new GeneratedFolder();
 
-        var run = folder.RunData("--card", "Elder Pine of Jukai");
+        var run = folder.RunData("--card", "Deathknell Kami");
 
         run.Exit.Should().Be(0, run.Output);
-        run.Output.Should().Contain("1 refused").And.Contain("line 1 is not read whole by any family")
-            .And.NotContain("line 2 is not read whole");
+        run.Output.Should().Contain("1 refused").And.Contain("line 2 is not read whole by any family")
+            .And.NotContain("line 3 is not read whole");
         Directory.GetFiles(folder.Path).Should().BeEmpty();
     }
 }

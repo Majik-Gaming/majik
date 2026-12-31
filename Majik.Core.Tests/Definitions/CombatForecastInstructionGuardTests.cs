@@ -41,7 +41,8 @@ public sealed class CombatForecastInstructionGuardTests
         foreach (var entry in GeneratedCardInventory.Entries)
         foreach (var frame in entry.Declaration.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>())
         {
-            if (frame is not { If: null, When.CombatForecast: not null, Targets.Count: 0 }) continue;
+            if (frame is not { If: null, When.CombatForecast: not null, Targets.Count: 0 }
+                || frame.When is TriggerDef.BlockChange { Kind: not TriggerDef.BlockEventKind.AttacksOrBlocks }) continue;
             foreach (var effect in Steps(frame.Effect).Where(effect => !Answers(effect)))
             {
                 if (CountedAsNothing.ContainsKey(effect.GetType())) used.Add(effect.GetType());

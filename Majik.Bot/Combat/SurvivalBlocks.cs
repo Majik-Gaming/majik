@@ -53,20 +53,36 @@ internal static class SurvivalBlocks
     public static int Through(Permanent attacker, IReadOnlyList<BlockerDeclaration> blocks,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null, Player? defender = null)
     {
+        if (defender is not null && boosted is null && (BlockKeywordForecast.HasPrintedChanges(attacker)
+            || StandingDamageForecast.Active(defender) && CombatAbilities.HasTrample(attacker)))
+        {
+            var source = attacker;
+            var pairs = blocks.Where(block => block.Attacker == source).ToArray();
+            if (pairs.Length >= CombatDeclarationRules.MinBlockers(attacker))
+                return CombatExchangeForecast.Play(defender, [attacker], new BlockPlan(pairs)).Hits
+                    .Where(hit => hit.Recipient == defender).Sum(hit => hit.Amount);
+        }
+
         var blockers = 0;
         var soaked = 0;
-        foreach (var block in blocks)
+        var changes = BlockKeywordForecast.HasPrintedChanges(attacker) ? BlockKeywordForecast.ForPlan(blocks) : null;
+        for (var i = 0; i < blocks.Count; i++)
         {
+            var block = blocks[i];
             if (!ReferenceEquals(block.Attacker, attacker)) continue;
             blockers++;
-            soaked += Math.Max(0, BlockKeywordForecast.BlockerToughness(block.Blocker, attacker));
+            soaked += Math.Max(0, changes is null
+                ? block.Blocker.GetEffectiveToughness() - BlockKeywordForecast.FlankingLoss(attacker, block.Blocker)
+                : changes.GetValueOrDefault(block.Blocker).Left(block.Blocker, block.Blocker.GetEffectiveToughness()));
         }
 
         var damage = AttackerPumpForecast.UnblockedDamage(attacker, boosted);
         if (blockers < CombatDeclarationRules.MinBlockers(attacker)) return Reaches(damage);
         if (!CombatAbilities.HasTrample(attacker)) return 0;
-        var rampage = (long)BlockKeywordForecast.RampageBonus(attacker, blockers) * (CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1);
-        return Reaches((int)Math.Clamp(damage + rampage - soaked, 0, int.MaxValue));
+        var increase = changes is null ? BlockKeywordForecast.RampageBonus(attacker, blockers)
+            : changes.GetValueOrDefault(attacker).DamageOf(attacker);
+        var acrossStrikes = (long)increase * (CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1);
+        return Reaches((int)Math.Clamp(damage + acrossStrikes - soaked, 0, int.MaxValue));
 
         // A shield reads each hit of double strike by itself (CR 510.4).
         int Reaches(int dealt)
@@ -95,9 +111,18 @@ internal static class SurvivalBlocks
     public static bool Kills(
         Player player, IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks,
         OpponentThreat.Harm alreadyTaken = default,
-        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null) =>
-        (alreadyTaken + Taken(attackers, blocks, boosted, player)).Kills(player)
-        || attackers.Any(a => OpponentThreat.CommanderKills(player, a, Through(a, blocks, boosted, player)));
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
+    {
+        var harm = alreadyTaken;
+        for (var i = 0; i < attackers.Count; i++)
+        {
+            var attacker = attackers[i];
+            var through = Through(attacker, blocks, boosted, player);
+            if (OpponentThreat.CommanderKills(player, attacker, through)) return true;
+            harm += OpponentThreat.HarmOf(attacker, through);
+        }
+        return harm.Kills(player);
+    }
 
     public static bool KillsWithSharedBlocks(Player player, IReadOnlyList<Permanent> attackers, BlockPlan plan,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null, StaticCombatPolicy.Projection? combat = null)
@@ -123,12 +148,13 @@ internal static class SurvivalBlocks
     /// </summary>
     public static IReadOnlyList<BlockerDeclaration> Complete(
         Player player, IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks,
-        IReadOnlyList<Permanent> spare, BlockLegalityMemo memo, OpponentThreat.Harm alreadyTaken = default,
+        IReadOnlyList<Permanent> spare, BlockLegalityMemo? memo, OpponentThreat.Harm alreadyTaken = default,
         Dictionary<Permanent, int>? capacity = null,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
     {
         if (!Kills(player, attackers, blocks, alreadyTaken, boosted)) return blocks;
 
+        memo ??= new();
         return Saving(player, attackers, blocks, spare, memo, alreadyTaken, capacity, boosted)
             ?? Saving(player, attackers, [], blocks.Select(b => b.Blocker).Concat(spare).Distinct(), memo, alreadyTaken, capacity, boosted)
             ?? blocks;
@@ -165,7 +191,7 @@ internal static class SurvivalBlocks
                 .First();
             open.Remove(attacker);
             if (Through(attacker, completed, boosted, player) == 0) continue;
-            if (!TryBlock(attacker, completed, left, memo, remaining)) continue;
+            if (!TryBlock(attacker, completed, left, memo, remaining, player)) continue;
             if (!Kills(player, attackers, completed, alreadyTaken, boosted)) return completed;
         }
 
@@ -178,12 +204,15 @@ internal static class SurvivalBlocks
     /// already blocked. False, with nothing moved, when there are too few.</summary>
     public static bool TryBlock(
         Permanent attacker, List<BlockerDeclaration> blocks, List<Permanent> left, BlockLegalityMemo memo,
-        Dictionary<Permanent, int>? remaining = null)
+        Dictionary<Permanent, int>? remaining = null, Player? defender = null)
     {
         var already = blocks.Count(b => ReferenceEquals(b.Attacker, attacker));
         var needed = Math.Max(1, CombatDeclarationRules.MinBlockers(attacker) - already);
         if (CombatDeclarationRules.MaxBlockers(attacker) is { } maximum && already + needed > maximum) return false;
         var chosen = left.Where(b => memo.CanBlock(b, attacker)
+            && (defender is null || !DamageEventCombatRisk.BlockLoses(defender, b, attacker)
+                && !DepartureWatchValue.BlockLoses(defender, b, attacker)
+                && !BlockChangeValue.BlockLoses(defender, b, attacker))
             && (remaining is null || already == 0 || !blocks.Contains(new BlockerDeclaration(b, attacker))))
             .Take(needed).ToList();
         if (chosen.Count < needed) return false;

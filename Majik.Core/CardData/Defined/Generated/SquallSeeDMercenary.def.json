@@ -1,0 +1,46 @@
+{
+  "version": 1, "classKey": "SquallSeeDMercenary", "name": "Squall, SeeD Mercenary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{B}", "types": ["Creature"], "subtypes": ["Human", "Knight", "Mercenary"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksAlone", "subject": {"what": {"$type": "HasCardType", "type": "Creature"}}},
+        "effect": {"$type": "GrantKeywords", "who": "TriggeringPermanent",
+          "keywords": [{"name": "Double strike"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "word": "Rough Divide"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Squall"},
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        },
+        "targets": [{
+          "description": "target permanent card with mana value 3 or less from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "And", "operands": [
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Artifact"},
+                  {"$type": "HasCardType", "type": "Battle"},
+                  {"$type": "HasCardType", "type": "Creature"},
+                  {"$type": "HasCardType", "type": "Enchantment"},
+                  {"$type": "HasCardType", "type": "Land"},
+                  {"$type": "HasCardType", "type": "Planeswalker"}
+                ]},
+                {"$type": "CardManaValue", "atMost": 3}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }
+        }]
+      }
+    ]
+  }]}
+}

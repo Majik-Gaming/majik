@@ -1,0 +1,6 @@
+card	line	proved by	text
+Village Pillagers	hash	40249b78ffa172c0	
+Village Pillagers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Goblin Warrior 5/5
+Village Pillagers	1	family:wither(this)	Wither
+Village Pillagers	2	family:triggered(watched-event;When ~ enters^ it deals 1 damage to each creature your opponents control.)	When this creature enters, it deals 1 damage to each creature your opponents control.
+Village Pillagers	3	family:triggered(watched-event;Whenever a creature an opponent controls with a counter on it dies^ you create a tapped Treasure token.)	Whenever a creature an opponent controls with a counter on it dies, you create a tapped Treasure token.

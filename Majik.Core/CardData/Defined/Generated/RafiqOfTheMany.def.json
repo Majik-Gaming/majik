@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RafiqOfTheMany", "name": "Rafiq of the Many",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Knight"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Exalted"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksAlone", "subject": {"what": {"$type": "HasCardType", "type": "Creature"}}},
+        "effect": {"$type": "GrantKeywords", "who": "TriggeringPermanent",
+          "keywords": [{"name": "Double strike"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Royal Trooper	hash	59a653864a399671	
+Royal Trooper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/2
+Royal Trooper	1	family:triggered(watched-event;Whenever ~ blocks^ it gets +2/+2 until end of turn.)	Whenever this creature blocks, it gets +2/+2 until end of turn.

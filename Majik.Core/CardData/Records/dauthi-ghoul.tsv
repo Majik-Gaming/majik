@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dauthi Ghoul	hash	3977711d620c406b	
+Dauthi Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Dauthi Zombie 1/1
+Dauthi Ghoul	1	family:combat-keyword(shadow)	Shadow
+Dauthi Ghoul	2	family:triggered(watched-event;Whenever a creature with shadow dies^ put a +1/+1 counter on ~.)	Whenever a creature with shadow dies, put a +1/+1 counter on this creature.

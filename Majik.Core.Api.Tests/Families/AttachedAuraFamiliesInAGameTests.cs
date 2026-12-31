@@ -26,8 +26,7 @@ public sealed class AttachedAnimationInAGameTests
 
     /// <summary>An Aura whose "Enchant artifact" line is played by <see cref="CastOnAnArtifact"/>.</summary>
     internal static bool Enchants(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
-        && PrintedLines.Of(card).Any(line => new EnchantCreatureFamily().Read(card, line) is { Parameters: "artifact" })
-        && PrintedLines.Of(card).Any(line => new AttachedAnimationFamily().Read(card, line) is not null);
+        && PrintedLines.Of(card).Any(line => new EnchantCreatureFamily().Read(card, line) is { Parameters: "artifact" });
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
     {

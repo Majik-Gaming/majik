@@ -1,0 +1,4 @@
+card	line	proved by	text
+Giant Badger	hash	193ff9e79b026b4b	
+Giant Badger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Badger 2/2
+Giant Badger	1	family:triggered(watched-event;Whenever ~ blocks^ it gets +2/+2 until end of turn.)	Whenever this creature blocks, it gets +2/+2 until end of turn.

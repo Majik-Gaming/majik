@@ -1,0 +1,5 @@
+card	line	proved by	text
+Assault Intercessor	hash	458516731a6f0658	
+Assault Intercessor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Creature — Astartes Warrior 3/2
+Assault Intercessor	1	family:combat-keyword(first strike;menace)	First strike, menace
+Assault Intercessor	2	family:triggered(watched-event;Chainsword — Whenever a creature an opponent controls dies^ that player loses 2 life.)	Chainsword — Whenever a creature an opponent controls dies, that player loses 2 life.

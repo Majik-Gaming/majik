@@ -1,0 +1,5 @@
+card	line	proved by	text
+Militia Bugler	hash	a7a975ccbb064c2b	
+Militia Bugler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/3
+Militia Bugler	1	family:combat-keyword(vigilance)	Vigilance
+Militia Bugler	2	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library. You may reveal a creature card with power 2 or less from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	When this creature enters, look at the top four cards of your library. You may reveal a creature card with power 2 or less from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

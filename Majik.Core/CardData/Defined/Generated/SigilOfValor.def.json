@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "SigilOfValor", "name": "Sigil of Valor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksAlone", "subject": {
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Equipped"}
+        }},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "Scaled",
+            "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+              "$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou", "NotTheSource"
+              ]}
+            }}},
+            "multiplier": 1
+          },
+          "then": {"$type": "ModifyPt", "who": "TriggeringPermanent",
+            "power": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+            "toughness": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "AfterInstruction"
+        }
+      },
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

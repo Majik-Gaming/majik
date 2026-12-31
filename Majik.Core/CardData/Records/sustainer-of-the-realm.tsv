@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sustainer of the Realm	hash	4a423575b71a4935	
+Sustainer of the Realm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Angel 2/3
+Sustainer of the Realm	1	family:combat-keyword(flying)	Flying
+Sustainer of the Realm	2	family:triggered(watched-event;Whenever ~ blocks^ it gets +0/+2 until end of turn.)	Whenever this creature blocks, it gets +0/+2 until end of turn.

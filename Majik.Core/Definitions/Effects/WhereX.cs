@@ -1,3 +1,6 @@
+using Majik.Core.Cards;
+using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.CardText;
@@ -19,6 +22,10 @@ public abstract partial record EffectDef
         private bool IsTurnChange => TurnChangeRows.Of(this) is not null;
 
         internal override EffectDef ChangeAbout(Affected who) => this with { Then = Then.ChangeAbout(who) };
+
+        internal override (ModifyPt Pump, QuantityDef.Scaled? Count)? BlockSizeProjection() =>
+            Amount is QuantityDef.Scaled { Inner: QuantityDef.CreaturesBlockingIt } counted && Then is ModifyPt pump
+                ? (pump, counted) : null;
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer | Then.EventAmountNeeds;
 
@@ -93,10 +100,26 @@ public abstract partial record EffectDef
                 + (Domain ? ", Domain = true" : "") + (SweepSubject ? ", SweepSubject = true" : "") + " }")
             : "";
 
+        // "It gets +1/+1 for each other creature" excludes the recipient the trigger named (CR 608.2h).
+        private bool CountsOtherThanRecipient =>
+            Then is ModifyPt { Who: Affected.TriggeringPermanent } && Amount.AsCounted?.Expression is Layers.Quantity.CountOf
+            { Selector: ZoneSelector { Filter: ObjectFilter.And(_, ObjectFilter.NotTheSource) } };
+
+        internal int? BattlefieldAmount(LiveScope scope, Permanent? recipient)
+        {
+            if (Amount.AsCounted is not { Expression: Layers.Quantity.CountOf { Selector: ZoneSelector } count } counted)
+                return null;
+            if (CountsOtherThanRecipient)
+                scope = new LiveScope(recipient, scope.You, scope.Effects);
+            return (counted.Each ?? 1) * LiveDefinition.Evaluate(count, scope);
+        }
+
         internal override ValueTask Resolve(EffectContext context)
         {
-            var amount = Math.Max(0, Amount.Evaluate(context));
-            return Then.Resolve(context.WithX(amount));
+            var amount = CountsOtherThanRecipient && context.Resolution.TriggeringObject?.OnTheBattlefield is { } recipient
+                ? BattlefieldAmount(context.PermanentScope, recipient) ?? Amount.Evaluate(context)
+                : Amount.Evaluate(context);
+            return Then.Resolve(context.WithX(Math.Max(0, amount)));
         }
     }
 }

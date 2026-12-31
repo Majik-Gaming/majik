@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ViridianRevel", "name": "Viridian Revel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Artifact"},
+        "to": "PutIntoGraveyard", "graveyardOf": "AnOpponent", "watchFromBattlefield": true
+      },
+      "effect": {"$type": "Draw", "count": 1},
+      "optional": true
+    }]
+  }]}
+}

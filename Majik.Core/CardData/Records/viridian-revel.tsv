@@ -1,0 +1,4 @@
+card	line	proved by	text
+Viridian Revel	hash	94df7d346e3a983d	
+Viridian Revel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Enchantment
+Viridian Revel	1	family:triggered(watched-event;Whenever an artifact is put into an opponent's graveyard from the battlefield^ you may draw a card.)	Whenever an artifact is put into an opponent's graveyard from the battlefield, you may draw a card.

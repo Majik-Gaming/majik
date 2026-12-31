@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vicious Battlerager	hash	18b9a9dece08608a	
+Vicious Battlerager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Dwarf Barbarian 1/5
+Vicious Battlerager	1	family:triggered(watched-event;When ~ enters^ you take the initiative.)	When this creature enters, you take the initiative.
+Vicious Battlerager	2	family:triggered(watched-event;Spiked Retribution — Whenever ~ becomes blocked by a creature^ that creature's controller loses 5 life.)	Spiked Retribution — Whenever this creature becomes blocked by a creature, that creature's controller loses 5 life.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Retaliation	hash	7491ea39b6a31114	
+Retaliation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Retaliation	1	family:static-grant(Creatures you control;;;Whenever this creature becomes blocked by a creature%2C this creature gets +1/+1 until end of turn.)	Creatures you control have "Whenever this creature becomes blocked by a creature, this creature gets +1/+1 until end of turn."

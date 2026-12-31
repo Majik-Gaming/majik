@@ -31,7 +31,7 @@ internal sealed class PhaseOutInstructionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         !TakesSource(words) ? null
-            : at.CannotChangeSource ?? (words == Self || at.ItNamesSource ? null
+            : at.CannotChangeSource ?? (words == Self || at.ItNamesSourceFor(head) ? null
                 : "CR 603.2: 'it' needs an event that refers to the source.");
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Scrapheap", "name": "Scrapheap",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]},
+        "to": "PutIntoGraveyard", "graveyardOf": "You", "watchFromBattlefield": true
+      },
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

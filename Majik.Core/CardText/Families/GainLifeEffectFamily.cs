@@ -14,7 +14,9 @@ public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
     private const string Prefix = "you gain ";
     private const string Suffix = " life";
     internal static NamedPlayerWords Players { get; } = new("gain", "gains");
-    private const string CreatureToughness = "you gain life equal to that creature's toughness";
+    internal const string CreatureToughness = "you gain life equal to that creature's toughness";
+    internal const string ItsToughness = "you gain life equal to its toughness";
+    internal const string ItsPower = "you gain life equal to its power";
 
     public string Id => "effect.gain-life";
 
@@ -33,8 +35,12 @@ public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
     public EffectDef.GainLife? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
-        if (text == CreatureToughness && phrase.Referent == Referent.TriggeringPermanent)
-            return new EffectDef.GainLife(new QuantityDef.TriggeringCreatureToughness());
+        if (phrase.Referent == Referent.TriggeringPermanent)
+        {
+            if (text == CreatureToughness) return new EffectDef.GainLife(new QuantityDef.TriggeringCreatureToughness());
+            if (text == ItsToughness) return new EffectDef.GainLife(new QuantityDef.TriggeringCreatureToughness(true));
+            if (text == ItsPower) return new EffectDef.GainLife(new QuantityDef.TriggeringCreaturePower(true));
+        }
         if (CountedSentence.Life(phrase, grammar) is var (head, counted))
             return head + " " == Prefix ? new EffectDef.GainLife(counted) : null;
         if (!text.StartsWith(Prefix, StringComparison.Ordinal) || !text.EndsWith(Suffix, StringComparison.Ordinal)
@@ -70,8 +76,9 @@ public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
         node.Who is null or Drawers.You ? Prefix : Players.Render(node.Who, renderer);
 
     public string Render(EffectDef.GainLife node, IRenderer renderer) =>
-        node.Amount is QuantityDef.TriggeringCreatureToughness
-            ? CreatureToughness
+        node.Amount is QuantityDef.TriggeringCreaturePower { SaysIts: true } ? ItsPower
+            : node.Amount is QuantityDef.TriggeringCreatureToughness toughness
+            ? toughness.SaysIts ? ItsToughness : CreatureToughness
             : CountQuantityFamily.IsCounted(node.Amount)
                 ? CountedSentence.PrintLife(Prefix.TrimEnd(), node.Amount, renderer)
             : (PrefixOf(node, renderer) ?? throw new InvalidOperationException($"{Id} does not write {node}."))

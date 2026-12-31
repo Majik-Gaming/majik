@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "HarperRecruiter", "name": "Harper Recruiter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAssignments", "count": 4, "keep": 4, "remainder": "RandomBottom",
+          "handReference": "ThoseCards",
+          "kinds": [
+            {"$type": "Subtype", "value": "Cleric"},
+            {"$type": "Subtype", "value": "Rogue"},
+            {"$type": "Subtype", "value": "Warrior"},
+            {"$type": "Subtype", "value": "Wizard"}
+          ],
+          "separateRemainder": true, "take": "Slots"
+        }
+      }
+    ]
+  }]}
+}

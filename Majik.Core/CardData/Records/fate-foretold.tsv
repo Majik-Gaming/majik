@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fate Foretold	hash	a5097993ba5b08c9	
+Fate Foretold	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Fate Foretold	1	family:enchant-creature(creature)	Enchant creature
+Fate Foretold	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Fate Foretold	3	family:triggered(watched-event;When enchanted creature dies^ its controller draws a card.)	When enchanted creature dies, its controller draws a card.

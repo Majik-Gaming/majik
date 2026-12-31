@@ -96,11 +96,17 @@ internal static class AttackDeclaring
         foreach (var attack in attacking)
             context.Events.Publish(new CreatureAttacksEvent(attack.Attacker, attack.DefendingPlayerOrPlaneswalker)
             {
+                DeclaredCount = attacking.Count,
                 DeclaredPowerTotal = power,
             });
         // CR 508.1m, 508.3 — the declaration as a whole, once: "whenever you
         // attack" and "whenever you attack with ..." trigger on it.
-        if (attacking.Count > 0) context.Events.Publish(new AttackersDeclaredEvent(combat, hasGoadedAttacker));
+        if (attacking.Count > 0)
+        {
+            var declaration = new AttackersDeclaredEvent(combat, hasGoadedAttacker, attacking);
+            context.Events.Publish(declaration);
+            combat.Game.Services.Triggers.MatchAttackedTargets(declaration, attacking);
+        }
 
         // CR 508.1m, 603.3 — the linked abilities wait with the "attacks"
         // triggers for the step's priority.

@@ -77,6 +77,20 @@ public class ThreeSeatAttackRestrictionTests
     }
 
     [Fact]
+    [ThreeSeatProof("Merchant Ship", 1, Defending)]
+    public void MerchantShipAttacksTheThirdSeatsIsland()
+    {
+        using var game = new TestGame(carol: new());
+        Put(game, game.Alice, "Island");
+        Put(game, game.Carol, "Island");
+        var ship = Put(game, game.Alice, "Merchant Ship");
+        ship.ClearSummoningSickness();
+
+        MayAttack(game, ship, game.Carol).Should().BeTrue();
+        MayAttack(game, ship, game.Bob).Should().BeFalse();
+    }
+
+    [Fact]
     [ThreeSeatProof("Chained Throatseeker", 2, Defending)]
     public void APoisonedThirdSeat_IsTheOnlyOneAttacked()
     {

@@ -1,11 +1,13 @@
 using Majik.Core.CardData;
+using Majik.Core.Cards;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.Players.Agents;
 
 /// <summary>The publicly known recipients of a speculative watched-attack instruction.</summary>
 internal readonly record struct AttackInstructionWorth(
-    Player Actor, Player Controller, Player? AttackerController, Player? Defender, Player? NamedPlayer)
+    Player Actor, Player Controller, Player? AttackerController, Player? Defender, Player? NamedPlayer,
+    Permanent? Attacker = null)
 {
     internal int ForController(int value) => ContextOpponents.AreOpposed(Actor, Controller) ? -value : value;
 

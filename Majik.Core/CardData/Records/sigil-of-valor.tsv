@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sigil of Valor	hash	fbe78036b4ed6bfc	
+Sigil of Valor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Sigil of Valor	1	family:triggered(watched-event;Whenever equipped creature attacks alone^ it gets +1/+1 until end of turn for each other creature you control.)	Whenever equipped creature attacks alone, it gets +1/+1 until end of turn for each other creature you control.
+Sigil of Valor	2	family:equip({1})	Equip {1}

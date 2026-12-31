@@ -34,6 +34,8 @@ internal static partial class CountNoun
     private const string OtherBearer = "other creature you control with ";
     private const string AnotherBearer = "another creature with ";
 
+    private static readonly ObjectFilter AttackingCreature = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Attacking;
+    internal static Quantity CurrentAttackers { get; } = Quantity.Count(Selector.Permanents(AttackingCreature));
     private static readonly ObjectFilter OtherCreature = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other;
 
     private static readonly Quantity Domain = Quantity.BasicLandTypesAmong(
@@ -235,6 +237,8 @@ internal static partial class CountNoun
 
     private static string? PrintBattlefield(ZoneSelector zone, bool plural, bool asItResolves)
     {
+        if (asItResolves && zone == Selector.Permanents(AttackingCreature))
+            return plural ? "attacking creatures" : "attacking creature";
         if (asItResolves && zone.Filter is ObjectFilter.And(var bearer, ObjectFilter.ControlledByYou)
             && PrintOtherBearer(bearer, plural ? OtherBearers : OtherBearer, plural) is { } attachedCreature)
             return attachedCreature;

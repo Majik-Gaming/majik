@@ -1,0 +1,4 @@
+card	line	proved by	text
+Powerstone Minefield	hash	8e499236876200fc	
+Powerstone Minefield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Enchantment
+Powerstone Minefield	1	family:triggered(watched-event;Whenever a creature attacks or blocks^ ~ deals 2 damage to it.)	Whenever a creature attacks or blocks, this enchantment deals 2 damage to it.

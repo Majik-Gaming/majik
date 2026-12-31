@@ -1,0 +1,5 @@
+card	line	proved by	text
+Viridian Harvest	hash	e6efe87589f4e875	
+Viridian Harvest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Viridian Harvest	1	family:enchant-creature(artifact)	Enchant artifact
+Viridian Harvest	2	family:triggered(watched-event;When enchanted artifact is put into a graveyard^ you gain 6 life.)	When enchanted artifact is put into a graveyard, you gain 6 life.

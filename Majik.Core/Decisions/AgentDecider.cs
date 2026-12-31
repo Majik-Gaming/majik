@@ -174,6 +174,11 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
                 ct.ThrowIfCancellationRequested();
                 return As<TAnswer, bool>(Task.FromResult(false));
             }
+            if (decision is YesNo may && EmptyLibraryOffer.Loses(may))
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, bool>(Task.FromResult(false));
+            }
             if (decision is ChooseOne<ICard> { Options: CreatureActionChoices creatures })
             {
                 ct.ThrowIfCancellationRequested();

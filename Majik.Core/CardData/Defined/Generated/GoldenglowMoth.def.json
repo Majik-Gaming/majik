@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GoldenglowMoth", "name": "Goldenglow Moth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Creature"], "subtypes": ["Insect"], "power": 0, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BlockChange", "kind": "Blocks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "printedReference": "this creature"
+        },
+        "effect": {"$type": "GainLife", "amount": 4},
+        "optional": true
+      }
+    ]
+  }]}
+}

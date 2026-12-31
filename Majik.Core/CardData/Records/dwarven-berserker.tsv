@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dwarven Berserker	hash	a3cc2a3c7c39195a	
+Dwarven Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Dwarf Berserker 1/1
+Dwarven Berserker	1	family:triggered(watched-event;Whenever ~ becomes blocked^ it gets +3/+0 and gains trample until end of turn.)	Whenever this creature becomes blocked, it gets +3/+0 and gains trample until end of turn.

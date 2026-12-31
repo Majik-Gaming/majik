@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dingus Staff	hash	2b1007da7e5b5119	
+Dingus Staff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Dingus Staff	1	family:triggered(watched-event;Whenever a creature dies^ ~ deals 2 damage to that creature's controller.)	Whenever a creature dies, this artifact deals 2 damage to that creature's controller.

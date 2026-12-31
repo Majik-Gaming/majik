@@ -1,0 +1,4 @@
+card	line	proved by	text
+Forging the Anchor	hash	b59eecd6e822de57	
+Forging the Anchor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Forging the Anchor	1	family:spell-instruction(look-assignments;look at the top five cards of your library. You may reveal any number of artifact cards from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in a random order)	Look at the top five cards of your library. You may reveal any number of artifact cards from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in a random order.

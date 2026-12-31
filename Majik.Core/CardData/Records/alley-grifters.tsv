@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alley Grifters	hash	0fd10031f584c35f	
+Alley Grifters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Human Mercenary 2/2
+Alley Grifters	1	family:triggered(watched-event;Whenever ~ becomes blocked^ defending player discards a card.)	Whenever this creature becomes blocked, defending player discards a card.

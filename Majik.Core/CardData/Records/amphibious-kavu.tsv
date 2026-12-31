@@ -1,0 +1,4 @@
+card	line	proved by	text
+Amphibious Kavu	hash	f432c411e79afca4	
+Amphibious Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Kavu 2/2
+Amphibious Kavu	1	family:triggered(watched-event;Whenever ~ blocks or becomes blocked by one or more blue and/or black creatures^ ~ gets +3/+3 until end of turn.)	Whenever this creature blocks or becomes blocked by one or more blue and/or black creatures, this creature gets +3/+3 until end of turn.

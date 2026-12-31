@@ -193,6 +193,10 @@ public static class CreatureSacrificeActivationPolicy
                     Give(printed.Eligible(i, card, self).OfType<Permanent>(), printed.Spec.Parts[i].Count);
 
         if (given is not { Count: > 0 }) return null;
+        if (self.Game?.Services.Triggers.HasWatchedDepartures == true
+            && DepartureWatchValue.SacrificeLoses(self, given,
+                BotLifePolicy.LifePaidBy(new PriorityAction.CastSpell(card, [], AlternativeCost: alternative, AdditionalCosts: offered))))
+            return int.MinValue;
         var gain = SacrificeGain.OfSpell(card, self, ctx.AllPlayers, given[0], out aim) ?? UnreadGain;
         return gain == int.MinValue
             || gain < SacrificeGain.Win && SacrificeSituation.OpensALethalAttack(self, ctx.AllPlayers, given)
@@ -225,6 +229,7 @@ public static class CreatureSacrificeActivationPolicy
                 .Take(other.SacrificeCount));
         var given = gives.Sum(SacrificeTradePolicy.CostOfGivingUp);
         var life = BotLifePolicy.ActivationLifePaidBy(ability, self);
+        if (DepartureWatchValue.SacrificeLoses(self, gives, life)) return (int.MinValue, int.MinValue);
         var floored = life > 0 && self.LifeTotal - life < LifeFloor;
         var gain = SacrificeGain.OfAbility(ability, cost, self, players, eligible, out aim);
         if (gain == int.MinValue || (gain is not >= SacrificeGain.Win

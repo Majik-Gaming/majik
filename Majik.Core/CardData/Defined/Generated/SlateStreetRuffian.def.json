@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SlateStreetRuffian", "name": "Slate Street Ruffian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "PlayersDiscard", "who": "DefendingPlayer", "count": 1}
+    }]
+  }]}
+}

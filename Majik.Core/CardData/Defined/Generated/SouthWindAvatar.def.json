@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SouthWindAvatar", "name": "South Wind Avatar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Snake", "Spirit", "Avatar"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies", "another": true
+        },
+        "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringCreatureToughness", "saysIts": true}}
+      },
+      {"$type": "TriggeredAbilityDef", "when": "LifeGain",
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zhao Zilong, Tiger General	hash	63f8b6afd73ee4da	
+Zhao Zilong, Tiger General	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Legendary Creature — Human Soldier Warrior 3/3
+Zhao Zilong, Tiger General	1	family:combat-keyword(horsemanship)	Horsemanship
+Zhao Zilong, Tiger General	2	family:triggered(watched-event;Whenever ~ blocks^ it gets +1/+1 until end of turn.)	Whenever Zhao Zilong blocks, it gets +1/+1 until end of turn.

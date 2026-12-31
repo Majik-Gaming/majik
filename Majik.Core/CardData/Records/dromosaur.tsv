@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dromosaur	hash	10819ab189753e41	
+Dromosaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dinosaur 2/3
+Dromosaur	1	family:triggered(watched-event;Whenever ~ blocks or becomes blocked^ it gets +2/-2 until end of turn.)	Whenever this creature blocks or becomes blocked, it gets +2/-2 until end of turn.

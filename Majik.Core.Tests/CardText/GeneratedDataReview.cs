@@ -24,14 +24,13 @@ internal static class GeneratedDataReview
 {
     private static readonly ZoneKeywordFamily ZoneKeywords = new();
 
-    [Flags]
-    private enum ReferenceScope { Card = 0, Continuous = 1, Bearer = 2 }
+    private readonly record struct ReferenceScope(ContinuousEffectDef? Grant, bool IsBearer = false);
 
     internal static IReadOnlyList<string> Problems(CardEntity row, CardDefinition definition)
     {
         var problems = new List<string>();
         var station = PrintedLines.IsStation(row.OracleText);
-        Visit(definition, null, "", ReferenceScope.Card, token: null);
+        Visit(definition, null, "", default, token: null);
         return problems;
 
         void Visit(object? value, object? owner, string member, ReferenceScope scope, EffectDef.CreateCreatureTokens? token)
@@ -64,12 +63,11 @@ internal static class GeneratedDataReview
                 var name = shape.Members[i].Name;
                 var child = value switch
                 {
-                    ContinuousEffectDef { Affects: AttachedToSelector or ZoneSelector { Zone: ZoneType.Battlefield } }
-                        when name == nameof(ContinuousEffectDef.Parts) => scope | ReferenceScope.Continuous,
-                    AbilityChange.AddAbilities when scope.HasFlag(ReferenceScope.Continuous) =>
-                        scope | ReferenceScope.Bearer,
+                    ContinuousEffectDef { Affects: AttachedToSelector or ZoneSelector { Zone: ZoneType.Battlefield } } grant
+                        when name == nameof(ContinuousEffectDef.Parts) => new ReferenceScope(grant),
+                    AbilityChange.AddAbilities when scope.Grant is not null => scope with { IsBearer = true },
                     // CR 113.2c: the animated permanent has the quoted ability, so "this creature" is it.
-                    EffectDef.AnimateSelf when name == nameof(EffectDef.AnimateSelf.Grants) => scope | ReferenceScope.Bearer,
+                    EffectDef.AnimateSelf when name == nameof(EffectDef.AnimateSelf.Grants) => new ReferenceScope(null, true),
                     _ => scope,
                 };
                 var childToken = value is EffectDef.CreateCreatureTokens creation
@@ -87,6 +85,8 @@ internal static class GeneratedDataReview
     private static bool Allows(CardEntity row, object owner, string member, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) => (owner, member) switch
     {
         (CardDefinition, nameof(CardDefinition.Name)) => text == row.Name,
+        (Affected.TriggeringPermanentController, nameof(Affected.TriggeringPermanentController.PrintedReference)) =>
+            IsDepartureController(row, text),
         // CR 702.74a, 702.137a — the whole of a keyword price is on the card's own line; spectacle has no words of its own to compare.
         (PrintedAlternativeCostSpec { Keyword: not null } price, "Words") =>
             PrintedLines.Of(row).Any(line => AlternativeCastPriceFamily.ReadPrice(line.Text) is { } printed && printed.Equals(price)),
@@ -197,9 +197,21 @@ internal static class GeneratedDataReview
 
     private static bool NamedSource(CardEntity row, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) =>
         token is not null && IsTokenSelfReference(row, text, token.Named)
-        || scope.HasFlag(ReferenceScope.Bearer) && IsGrantedBearerReference(text)
-        || text != SelfReference.Mark && (SelfReference.IsWholeReference(text, row)
-            || row.Faces.Any(face => SelfReference.IsWholeReference(text, LineText.IndividualFace(face))));
+        || (scope.IsBearer && IsGrantedBearerReference(text)
+            ? scope.Grant is not { Affects: ZoneSelector group } grant || text.Equals("this permanent", StringComparison.OrdinalIgnoreCase)
+                || RequiresBearerType(group.Filter, text["this ".Length..])
+                || grant.Parts.OfType<LayerPart.Type>().Any(part => part.Change is TypeChange.AddTypes add
+                    && add.Types.Any(type => text.Equals($"this {type}", StringComparison.OrdinalIgnoreCase)))
+            : text != SelfReference.Mark && (SelfReference.IsWholeReference(text, row)
+                || row.Faces.Any(face => SelfReference.IsWholeReference(text, LineText.IndividualFace(face)))));
+
+    private static bool RequiresBearerType(ObjectFilter filter, string type) => filter switch
+    {
+        ObjectFilter.HasCardType card => type.Equals(card.Type.ToString(), StringComparison.OrdinalIgnoreCase),
+        ObjectFilter.And(var left, var right) => RequiresBearerType(left, type) || RequiresBearerType(right, type),
+        ObjectFilter.Or(var left, var right) => RequiresBearerType(left, type) && RequiresBearerType(right, type),
+        _ => false,
+    };
 
     private static bool EventNoun(string text, string prefix) =>
         text == "it" || text.StartsWith(prefix, StringComparison.Ordinal) && PermanentNoun.Parse(text[prefix.Length..]) is not null;

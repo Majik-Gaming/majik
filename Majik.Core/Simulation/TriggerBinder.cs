@@ -364,5 +364,13 @@ internal struct TriggerBinder(
     }
 
     private TriggeringObject? Named(TriggeringObject original) =>
-        CopyCard(original.Card) is Card card ? original with { Card = card } : null;
+        CopyCard(original.Card) is not Card card ? null : original switch
+        {
+            TriggeringObject.Departure departure => departure with
+            {
+                Card = card,
+                Arrival = departure.Arrival is { } arrival ? Named(arrival) : null,
+            },
+            _ => original with { Card = card },
+        };
 }
