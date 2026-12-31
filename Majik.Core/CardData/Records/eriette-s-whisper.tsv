@@ -1,4 +1,4 @@
 card	line	proved by	text
 Eriette's Whisper	hash	18e6190c9df2be81	
 Eriette's Whisper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
-Eriette's Whisper	1	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions	Target opponent discards two cards. Create a Wicked Role token attached to up to one target creature you control.
+Eriette's Whisper	1	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions, family:ordered-steps-spell(target opponent discards two cards. Create a Wicked Role token attached to up to one target creature you control)	Target opponent discards two cards. Create a Wicked Role token attached to up to one target creature you control.

@@ -179,6 +179,11 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             foreach (var mutation in mutations)
                 yield return With(costs + ": " + mutation + ending);
         }
+        else if (partition == "create-role")
+        {
+            yield return With(line.Replace("Young Hero", "Monster", StringComparison.Ordinal));
+            yield return With(line.Replace("another target", "target", StringComparison.Ordinal));
+        }
         else if (partition == AttachSourceRow.Partition)
         {
             var changed = line.Contains(" other than enchanted creature", StringComparison.Ordinal)

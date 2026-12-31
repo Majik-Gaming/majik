@@ -55,15 +55,13 @@ public sealed class DiscardThenDrawSpellFamily : WholeLineFamily, IAbilitySource
     internal override string? PrintSpell(SpellDef spell, string self) =>
         spell.Targets.Count == 0 ? PrintInstruction(spell.Effect) : null;
 
-    internal static string? PrintInstruction(EffectDef effect) =>
-        effect switch
-        {
-            EffectDef.DiscardThenDraw { Then.Count: QuantityDef.Fixed { Value: 1 } } => Print("1"),
-            EffectDef.DiscardThenDraw { Then.Count: QuantityDef.Fixed { Value: 2 } } => Print("2"),
-            EffectDef.OptionalDiscardDraw { Then.Count: QuantityDef.Fixed { Value: 1 } } => Print("optional-1"),
-            EffectDef.OptionalDiscardDraw { Then.Count: QuantityDef.Fixed { Value: 2 } } => Print("optional-2"),
-            _ => null,
-        };
+    internal static string? PrintInstruction(EffectDef effect)
+    {
+        if (effect is EffectDef.DiscardThenDraw { Then.Count: QuantityDef.Fixed { Value: 1 or 2 } mandatory })
+            return Print(mandatory.Value == 1 ? "1" : "2");
+        return effect is EffectDef.OptionalDiscardDraw { Then.Count: QuantityDef.Fixed { Value: 1 or 2 } optional }
+            ? Print(optional.Value == 1 ? "optional-1" : "optional-2") : null;
+    }
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
     {

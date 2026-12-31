@@ -899,26 +899,26 @@ public partial class ZoneService
         AuraEntry? auraEntry, Action<Permanent>? onEntered = null, Action<Permanent, ObjectRef>? onCommittedEntry = null,
         Action<Permanent, ObjectRef>? onSettledEntry = null,
         Func<IReadOnlyList<NewEntry>, ValueTask>? chooseEntry = null, Predicate<ICard>? entryAllowed = null,
-        IReadOnlySet<Card>? tappedEntries = null, int plusOneCountersOnEnter = 0)
+        IReadOnlySet<Card>? tappedEntries = null, int plusOneCountersOnEnter = 0, IReadOnlyList<AuraEntry?>? attachments = null)
     {
         var planned = new List<PlannedMove>(entries.Count);
-        foreach (var entry in entries)
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var entry = entries[i];
             if (NewObjectEntry(entry.Object, entry.Controller, ZoneType.None,
                     entersTapped || tappedEntries?.Contains(entry.Object) == true,
-                    plusOneCountersOnEnter, entry.Attachment ?? auraEntry) is { } intent)
+                    plusOneCountersOnEnter, attachments?[i] ?? auraEntry) is { } intent)
                 planned.Add(new(intent, ((Zone)entry.Controller.Zones.Battlefield, null), onEntered)
                 {
                     OnCommittedEntry = onCommittedEntry,
                     OnSettledEntry = onSettledEntry,
                     EntryAllowed = entryAllowed,
                 });
+        }
         return MoveTogetherAsync(planned, ctx, chooseEntry: chooseEntry);
     }
 
-    internal readonly record struct NewEntry(Card Object, Player Controller)
-    {
-        internal AuraEntry? Attachment { get; init; }
-    }
+    internal readonly record struct NewEntry(Card Object, Player Controller);
 
     private ZoneMoveIntent? NewObjectEntry(Card obj, Player controller, ZoneType from, bool entersTapped, int plusOneCounters, AuraEntry? auraEntry)
     {

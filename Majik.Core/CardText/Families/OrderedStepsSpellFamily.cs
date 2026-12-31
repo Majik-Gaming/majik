@@ -108,7 +108,8 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
 
     // The draw-discard row owns the complete instruction when both verbs are about the same player.
     private static bool IsDrawThenDiscard(SpellDef spell, EffectDef.Instructions steps) =>
-        steps is { Steps: [EffectDef.Draw or EffectDef.PlayersDraw, EffectDef.Discard or EffectDef.PlayersDiscard],
+        steps is { Steps: [EffectDef.Draw, EffectDef.Discard], Joins: [EffectDef.StepJoin.CommaThen], Subjects.Count: 0 }
+        || steps is { Steps: [EffectDef.Draw or EffectDef.PlayersDraw, EffectDef.PlayersDiscard],
             Joins: [EffectDef.StepJoin.CommaThen] }
         && DrawDiscard.Accepts(new SpellDef(spell.Targets, new EffectDef.Sequence(steps.Steps)));
 

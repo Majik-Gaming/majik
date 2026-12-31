@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -14,6 +15,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("Checks the order and interaction of multiple printed effects, including targets and token entry, at two and four seats.")]
 public sealed partial class RoleAndIncubateInstructionInAGameTests
 {
     // CR 603.10a, 608.2h, 701.53a: use the creature's last power, including its counters.
@@ -38,6 +40,46 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
         var incubator = Assert.Single(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), p => p.IsToken);
         Assert.Equal("Incubator Token", incubator.Name);
         Assert.Equal(3, incubator.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    internal static async Task IncubationFixture(TestGame game, string printed, TriggeredAbilityDef? trigger)
+    {
+        var body = CardDefinition.Creature("Incubation fixture", "{2}", 2, 2);
+        if (trigger is not null) body.WithAbility(trigger);
+        var source = game.Enter(game.Alice, (Permanent)DefinitionBuild.Build(body.Build(), game.Alice));
+        game.SetTurn(game.Alice);
+        var life = game.Alice.LifeTotal;
+        var count = 1;
+        int amount;
+        if (printed.Contains(" dies,", StringComparison.Ordinal))
+        {
+            CountersService.Add(source, CounterType.PlusOnePlusOne);
+            game.Leave(source, ZoneType.Graveyard);
+            amount = 3;
+        }
+        else if (printed.Contains("cast a noncreature spell", StringComparison.Ordinal))
+        {
+            game.AddMana(game.Alice, "2R");
+            Assert.True(await game.CastAsync(game.Alice, game.Place(game.Alice, "Act of Treason", ZoneType.Hand), source));
+            amount = 3;
+        }
+        else if (printed.Contains("another Phyrexian", StringComparison.Ordinal))
+        {
+            game.Enter(game.Alice, "Grizzly Bears");
+            game.Enter(game.Bob, "Ichor Drinker");
+            game.Enter(game.Alice, "Ichor Drinker");
+            count = 2;
+            amount = 2;
+        }
+        else
+        {
+            amount = 5;
+        }
+        await game.ResolveAsync();
+        var incubators = Tokens(game, "Incubator Token");
+        Assert.Equal(count, incubators.Length);
+        Assert.All(incubators, token => Assert.Equal(amount, token.Counters.Count(CounterType.PlusOnePlusOne)));
+        if (amount == 5) Assert.Equal(life + 5, game.Alice.LifeTotal);
     }
 
     [ReleaseCardTheory]

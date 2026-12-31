@@ -19,6 +19,7 @@ using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -818,6 +819,14 @@ internal sealed partial class SimpleActivationGame
                 request.LegalCandidates.Should().Contain(detained, "detain may target a noncreature nonland permanent");
                 return [detained];
             };
+        else if (_instructionTarget is not null && _printed.SharedInstruction is { CreatesRole: true } role)
+            _game.Script(_you).QueueTargetChoice(request =>
+            {
+                if (role.Words.Contains("another target", StringComparison.Ordinal))
+                    Assert.DoesNotContain(_source, request.LegalCandidates);
+                Assert.Contains(_instructionTarget, request.LegalCandidates);
+                return [_instructionTarget];
+            });
         else if (_instructionTarget is not null) _game.Script(_you).QueueTargets([_instructionTarget]);
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);

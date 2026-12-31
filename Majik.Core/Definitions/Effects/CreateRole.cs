@@ -11,7 +11,7 @@ public abstract partial record EffectDef
 {
     /// <summary>
     /// "Create a [name] Role token attached to [a creature]" (CR 111.10j to 111.10r, 303.7): the ability's controller creates
-    /// the Role already attached to the one creature <paramref name="Host"/> names as the ability resolves. It is never
+    /// each Role already attached to the creature <paramref name="Host"/> names for it as the ability resolves. It is never
     /// cast, and nothing is targeted by the token itself: the creature is this ability's target, its source, or the creature
     /// the event named. With no such creature, or one it can't enchant, no token is created (CR 303.4i, 608.2b). A player
     /// keeps one Role on a creature, the newest (CR 303.7a, 704.5z): that is the game's rule and no part of this.

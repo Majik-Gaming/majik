@@ -1,4 +1,4 @@
 card	line	proved by	text
 Become Brutes	hash	a918daf5c6010bde	
 Become Brutes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
-Become Brutes	1	RoleAndIncubateInstructionInAGameTests.RoleForEachCreatureStillLegal, family:ordered-steps-spell(one or two target creatures each gain haste until end of turn. For each of those creatures; create a Monster Role token attached to it)	One or two target creatures each gain haste until end of turn. For each of those creatures, create a Monster Role token attached to it.
+Become Brutes	1	RoleAndIncubateInstructionInAGameTests.SpellsFollowAllTheirInstructions, family:ordered-steps-spell(one or two target creatures each gain haste until end of turn. For each of those creatures; create a Monster Role token attached to it)	One or two target creatures each gain haste until end of turn. For each of those creatures, create a Monster Role token attached to it.

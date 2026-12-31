@@ -2,7 +2,6 @@ using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -19,7 +18,6 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    [Validates("Become Brutes", 1)]
     public async Task RoleForEachCreatureStillLegal(int seats)
     {
         using var floor = TestGame.AtLeastSeats(seats);
@@ -50,6 +48,7 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
     [InlineData("Shatter the Oath")]
     [InlineData("Twisted Fealty")]
     [InlineData("Witch's Mark")]
+    [Validates("Become Brutes", 1)]
     [Validates("Cut In", 1), Validates("Cut In", 2)]
     [Validates("Eriette's Whisper", 1)]
     [Validates("Merciless Repurposing", 1)]
@@ -79,12 +78,15 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
         Table.Count();
         game.SetTurn(game.Alice);
         var spell = game.Place(game.Alice, name, ZoneType.Hand);
-        var yours = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        // CR 601.2c: Cut In can name one creature for both uses of "target".
+        var sameTarget = name == "Cut In" && seats == 4;
+        var yours = (Permanent)game.Place(game.Alice, sameTarget ? "Colossal Dreadmaw" : "Grizzly Bears");
         var theirs = (Permanent)game.Place(game.Bob, "Hill Giant");
         var dead = (Permanent)game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
         var discard = game.Place(game.Alice, "Memnite", ZoneType.Hand);
-        var one = game.Place(game.Bob, "Forest", ZoneType.Hand);
-        var two = game.Place(game.Bob, "Island", ZoneType.Hand);
+        var opponent = game.Players[^1];
+        var one = game.Place(opponent, "Forest", ZoneType.Hand);
+        var two = game.Place(opponent, "Island", ZoneType.Hand);
         for (var i = 0; i < 4; i++) game.Place(game.Alice, "Mountain", ZoneType.Library);
         game.Place(game.Alice, "Forest");
         game.Place(game.Alice, "Plains");
@@ -93,8 +95,8 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
         (string mana, object[] targets, string role, Permanent host) = name switch
         {
             "Become Brutes" => ("{1}{R}", Array.Empty<object>(), "Monster", yours),
-            "Cut In" => ("{3}{R}", [theirs, yours], "Young Hero", yours),
-            "Eriette's Whisper" => ("{3}{B}", [game.Bob, yours], "Wicked", yours),
+            "Cut In" => ("{3}{R}", [sameTarget ? yours : theirs, yours], "Young Hero", yours),
+            "Eriette's Whisper" => ("{3}{B}", [opponent, yours], "Wicked", yours),
             "Merciless Repurposing" => ("{4}{B}{B}", [theirs], "", yours),
             "Monstrous Rage" => ("R", [yours], "Monster", yours),
             "Return Triumphant" => ("{1}{W}", [dead], "Young Hero", dead),
@@ -112,10 +114,9 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
             if (!decline) game.Script(game.Alice).QueueFromHand(discard);
         }
         var moves = game.Record<CardMovedEvent>();
-        var reversals = game.Record<CastReversedEvent>();
         game.AddMana(game.Alice, mana);
         Assert.True(await game.CastAsync(game.Alice, spell, targets),
-            $"{name}: {string.Join("; ", reversals.Select(reversal => reversal.Reason))}");
+            $"{name} at {seats} seats. {string.Join("; ", game.Script(game.Alice).ActionsReversed)}");
         if (name == "Glistening Dawn") game.Place(game.Alice, "Forest");
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Graveyard, spell.Zone);
@@ -142,6 +143,10 @@ public sealed partial class RoleAndIncubateInstructionInAGameTests
                     Assert.Contains(Tokens(game, "Monster"), token => token.AttachedTo == target);
                     Assert.True(target.HasEffectiveKeyword("Haste"));
                 }
+                break;
+            case "Cut In" when sameTarget:
+                Assert.Equal(4, yours.MarkedDamage);
+                Assert.Equal(0, theirs.MarkedDamage);
                 break;
             case "Cut In":
             case "Shatter the Oath":

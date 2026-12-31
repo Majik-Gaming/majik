@@ -4,8 +4,8 @@ Abhorrent Oculus	3	each opponent	ThreeSeatEachOpponentTests.AbhorrentOculus_Mani
 Aboleth Spawn	3	an opponent	-	Probing Telepathy — Whenever a creature entering under an opponent's control causes a triggered ability of that creature to trigger, you may copy that ability. You may choose new targets for the copy.
 Abominable Treefolk	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Abraded Bluffs	2	target opponent	ThreeSeatOpponentTests.AbradedBluffs_DamagesTheTargetedOpponent	When this land enters, it deals 1 damage to target opponent.
-Abyssal Nightstalker	1	defending player	BlockChangeThreeSeatTests.TheBlockInstructionChangesOnlyTheDefendingSeat	Whenever this creature attacks and isn't blocked, defending player discards a card.
 Absolving Lammasu	3	an opponent	DesignationThreeSeatTests.DesignatesOnlyTheCreatureChosenByTheTrigger	When this creature dies, you gain 3 life and suspect up to one target creature an opponent controls.
+Abyssal Nightstalker	1	defending player	BlockChangeThreeSeatTests.TheBlockInstructionChangesOnlyTheDefendingSeat	Whenever this creature attacks and isn't blocked, defending player discards a card.
 Academy Journeymage	2	an opponent	OwnSpellCostThreeSeatTests.EntryCanMoveEitherOpponentsPermanent	When this creature enters, return target creature an opponent controls to its owner's hand.
 Acolyte of Aclazotz	1	each opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{T}, Sacrifice another creature or artifact: Each opponent loses 1 life and you gain 1 life.
 Act of Aggression	1	an opponent	BorrowCreatureThreeSeatTests.EitherOpponentCanBeTargetedAndOnlyTheChosenCreatureIsBorrowed	Gain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.
@@ -330,6 +330,7 @@ Enterprise NX-01	1	an opponent	PermanentRiderThreeSeatTests.TheChosenOpponentPer
 Epicure of Blood	1	each opponent	ThreeSeatEachOpponentTests.WhenYouGainLife_EachOpponentLosesOne	Whenever you gain life, each opponent loses 1 life.
 Erebor Flamesmith	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast an instant or sorcery spell, this creature deals 1 damage to each opponent.
 Erebos, God of the Dead	3	an opponent	LifeGainReplacementThreeSeatTests.EachOpponentIsAffectedWhenThatSeatWouldGain	Your opponents can't gain life.
+Eriette's Whisper	1	target opponent	ThreeSeatJoinedInstructionGames.WhisperDiscardsOnlyFromTheChosenOpponent	Target opponent discards two cards. Create a Wicked Role token attached to up to one target creature you control.
 Eroded Canyon	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
 Escaped Experiment	1	an opponent	ThreeSeatAnOpponentControlsTests.TheCountedPowerLossCanAffectAnOpponentWhoWasNotAttacked	Whenever this creature attacks, target creature an opponent controls gets -X/-0 until end of turn, where X is the number of artifacts you control.
 Eshki, Temur's Roar	1	each opponent	ThreeSeatEachOpponentTests.EshkiDamagesBothOpponentsAfterPuttingTheCounter	Whenever you cast a creature spell, put a +1/+1 counter on Eshki. If that spell's power is 4 or greater, draw a card. If that spell's power is 6 or greater, Eshki deals damage equal to Eshki's power to each opponent.

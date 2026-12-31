@@ -30,6 +30,12 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     private const string DiscoveredReading = "discovered-reading";
     private const string LandAndTurnFacts = "land-and-turn-facts";
     private const string KickedSweep = "kicked-sweep";
+    private const string Incubator = "incubator";
+
+    private static bool IsIncubatorFixture(string text) =>
+        text.Contains("incubate X", StringComparison.Ordinal)
+        || text.Contains("another Phyrexian you control enters, incubate", StringComparison.Ordinal)
+        || text.EndsWith("you gain 5 life and incubate 5.", StringComparison.Ordinal);
 
     /// <summary>The line of a reading with the source as "~", which is how the games read it.</summary>
     internal static string Line(LineReading node) =>
@@ -79,6 +85,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
+        if (IsIncubatorFixture(Line(node)))
+        {
+            scene.Facts[Incubator] = Line(node);
+            return;
+        }
         if (KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.Frame(node)))
         {
             scene.Facts[KickedSweep] = Line(node).Contains("destroy all lands", StringComparison.Ordinal);
@@ -135,6 +146,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     {
         var frame = TriggeredLineFamily.Frame(node)
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
+        if (scene.Facts.GetValueOrDefault(Incubator) is string incubation)
+            return RoleAndIncubateInstructionInAGameTests.IncubationFixture(scene.Game, incubation, omitLine ? null : frame);
         if (PermanentBanGame.IsDetain(Line(node)))
             return PermanentBanGame.PlayTriggerFixture(scene.Game, Line(node), omitLine ? null : frame);
         // What the generator writes for the line is that ability and nothing beside it.

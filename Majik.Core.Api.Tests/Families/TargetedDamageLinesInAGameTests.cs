@@ -42,7 +42,8 @@ public sealed class TargetedDamageLinesInAGameTests
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
         SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium(name)
-            ? new SpellParagraphsInAGameTests().EveryPrintedLineHasItsEffect_InPrintedOrder(name, 2)
+        || SpellParagraphsInAGameTests.DamagesThenCreatesARole(name)
+            ? new SpellParagraphsInAGameTests().EveryPrintedLineHasItsEffect_InPrintedOrder(name, Table.MinimumSeats)
             : TargetedDamageSpellGame.Plays(name, Variant.Plain));
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
@@ -53,6 +54,7 @@ public sealed class TargetedDamageLinesInAGameTests
             || SelfCyclesEventGame.HasTypedFrame(card)
             || SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage(card.Name)
             || SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium(card.Name)
+            || SpellParagraphsInAGameTests.DamagesThenCreatesARole(card.Name)
             || TargetPriceReleaseGames.Covers(card.Name)
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null
@@ -230,7 +232,8 @@ public sealed class TargetedDamageLinesInAGameTests
             .Concat(WithSelfCycleTrigger().Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)WithRequiredPayment()).Select(row => (string)row[0]))
             // Played paragraph by paragraph in SpellParagraphsInAGameTests, as LineGame says.
-            .Concat(SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium)));
+            .Concat(SpellParagraphsInAGameTests.Composed.Where(name => SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium(name)
+                || SpellParagraphsInAGameTests.DamagesThenCreatesARole(name))));
 
     public static TheoryData<string> WithDiscardCast() => [.. Family.PlayedCards().Where(name =>
     {
