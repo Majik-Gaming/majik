@@ -1,0 +1,5 @@
+card	line	proved by	text
+Annihilating Glare	hash	4c600ea5a21fdbf9	
+Annihilating Glare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Annihilating Glare	1	family:printed-sacrifice-cost(pay {4} or sacrifice an artifact or creature)	As an additional cost to cast this spell, pay {4} or sacrifice an artifact or creature.
+Annihilating Glare	2	family:destroy-target(creature or planeswalker)	Destroy target creature or planeswalker.

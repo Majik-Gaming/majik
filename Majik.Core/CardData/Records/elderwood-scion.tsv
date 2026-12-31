@@ -1,0 +1,6 @@
+card	line	proved by	text
+Elderwood Scion	hash	83fc860693bba4cf	
+Elderwood Scion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{W} Creature — Elemental 4/4
+Elderwood Scion	1	family:combat-keyword(trample;lifelink)	Trample, lifelink
+Elderwood Scion	2	family:battlefield-spell-price(Spells you cast that target ~ cost {2} less to cast.)	Spells you cast that target this creature cost {2} less to cast.
+Elderwood Scion	3	family:battlefield-spell-price(Spells your opponents cast that target ~ cost {2} more to cast.)	Spells your opponents cast that target this creature cost {2} more to cast.

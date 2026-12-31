@@ -1,0 +1,6 @@
+card	line	proved by	text
+Swampsnare Trap	hash	fef8137788ca50eb	
+Swampsnare Trap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Swampsnare Trap	1	TargetPriceReleaseGames.EachTargetPaysItsPrintedPriceAndTheSpellResolves, family:own-spell-cost(This spell costs {1} less to cast if it targets a creature with flying.)	This spell costs {1} less to cast if it targets a creature with flying.
+Swampsnare Trap	2	TargetPriceReleaseGames.EachTargetPaysItsPrintedPriceAndTheSpellResolves, family:enchant-creature(creature)	Enchant creature
+Swampsnare Trap	3	TargetPriceReleaseGames.EachTargetPaysItsPrintedPriceAndTheSpellResolves, family:static-bonus(enchanted -5/-3)	Enchanted creature gets -5/-3.

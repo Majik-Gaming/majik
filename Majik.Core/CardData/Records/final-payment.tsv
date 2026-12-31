@@ -1,0 +1,5 @@
+card	line	proved by	text
+Final Payment	hash	b89eb4de3b268d48	
+Final Payment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Instant
+Final Payment	1	family:printed-sacrifice-cost(pay 5 life or sacrifice a creature or enchantment)	As an additional cost to cast this spell, pay 5 life or sacrifice a creature or enchantment.
+Final Payment	2	family:destroy-target(creature)	Destroy target creature.

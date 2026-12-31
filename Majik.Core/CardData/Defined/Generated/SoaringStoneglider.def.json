@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SoaringStoneglider", "name": "Soaring Stoneglider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Elephant", "Cleric"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+        {"$type": "ExileGraveyardCards", "count": 2},
+        {"$type": "Mana", "cost": "{1}{W}"}
+      ]}]},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"}
+    ]
+  }]}
+}

@@ -74,7 +74,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## References
 ///
-/// - <see cref="BoneShardsFactory"/> — same sacrifice-as-additional-cost
+/// - Bone Shards — same sacrifice-as-additional-cost
 ///   (CR 601.2f) composition into <see cref="SpellDefinition.AdditionalCosts"/>.
 /// - <see cref="ShatterskullSmashingFactory"/> — companion ZNR MDFC
 ///   spell-front + tapland-back damage pair showing the same two-factory

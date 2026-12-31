@@ -111,6 +111,7 @@ public sealed class ThisSpellCannotBeCounteredInAGameTests(ITestOutputHelper out
         }
 
         game.AddMana(you, "WWWWWUUUUUBBBBBRRRRRGGGGGCCCCCCCCCC");
+        if (row.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true) game.Script(you).QueueX(2);
         (await game.CastAsync(you, card, targets)).Should().BeTrue($"{name} is cast");
         var spell = (Majik.Core.Spells.Spell)game.Services.Stack.Top!;
         spell.Card.Should().BeSameAs(card);

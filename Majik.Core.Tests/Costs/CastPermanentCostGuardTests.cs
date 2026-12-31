@@ -46,7 +46,7 @@ public sealed class CastPermanentCostGuardTests(ITestOutputHelper output)
 
         void Check(CardEntity card, string way, string words, IEnumerable<ICastCost> costs)
         {
-            var expected = Regex.IsMatch(words, @"\b(sacrifice|return|tap|put a -1/-1 counter on|exile [^,]* you control)\b",
+            var expected = Regex.IsMatch(words, @"\b(sacrifice|return|tap|blight|forage|put a -1/-1 counter on|exile [^,]* you control)\b",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             var spends = costs.Any(c => c.SpendsOtherPermanent(card));
             if (spends != expected) wrong.Add($"{card.Name} ({way}): {words}");

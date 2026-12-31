@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bogslither's Embrace	hash	31c14dfe793bd5ac	
+Bogslither's Embrace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Bogslither's Embrace	1	family:printed-sacrifice-cost(blight 1 or pay {3})	As an additional cost to cast this spell, blight 1 or pay {3}.
+Bogslither's Embrace	2	family:targeted-removal-spell(exile;target creature)	Exile target creature.

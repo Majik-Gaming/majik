@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "MudbuttonCursetosser", "name": "Mudbutton Cursetosser",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Goblin", "Warlock"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+        {"$type": "BeholdCastCard", "subtype": "Goblin"},
+        {"$type": "Mana", "cost": "{2}"}
+      ]}]},
+      {"$type": "Keyword", "name": "CantBlock"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature an opponent controls with power 2 or less",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent",
+            {"$type": "PowerCompared", "value": 2, "atLeast": false}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ride's End	hash	966b3aaf5b5b05c6	
+Ride's End	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Instant
+Ride's End	1	family:own-spell-cost(This spell costs {3} less to cast if it targets a tapped permanent.)	This spell costs {3} less to cast if it targets a tapped permanent.
+Ride's End	2	family:targeted-removal-spell(exile;target creature or Vehicle)	Exile target creature or Vehicle.

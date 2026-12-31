@@ -1,0 +1,5 @@
+card	line	proved by	text
+Caustic Exhale	hash	270b4749d9671d78	
+Caustic Exhale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Caustic Exhale	1	family:printed-sacrifice-cost(behold a Dragon or pay {1})	As an additional cost to cast this spell, behold a Dragon or pay {1}.
+Caustic Exhale	2	family:target-creature-gets(-3/-3)	Target creature gets -3/-3 until end of turn.

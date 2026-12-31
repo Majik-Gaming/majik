@@ -1,0 +1,5 @@
+card	line	proved by	text
+Quicksand Whirlpool	hash	a727746e123dca81	
+Quicksand Whirlpool	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Instant
+Quicksand Whirlpool	1	TargetSpellPriceInAGameTests.TappedCreatureCostsLess, family:own-spell-cost(This spell costs {3} less to cast if it targets a tapped creature.)	This spell costs {3} less to cast if it targets a tapped creature.
+Quicksand Whirlpool	2	TargetSpellPriceInAGameTests.TappedCreatureCostsLess, family:targeted-removal-spell(exile;target creature)	Exile target creature.

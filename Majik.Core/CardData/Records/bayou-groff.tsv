@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bayou Groff	hash	a89ba612540deaa5	
+Bayou Groff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Plant Dog 5/4
+Bayou Groff	1	family:printed-sacrifice-cost(sacrifice a creature or pay {3})	As an additional cost to cast this spell, sacrifice a creature or pay {3}.

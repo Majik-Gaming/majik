@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bury in Books	hash	929950b39f73fd27	
+Bury in Books	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Instant
+Bury in Books	1	family:own-spell-cost(This spell costs {2} less to cast if it targets an attacking creature.)	This spell costs {2} less to cast if it targets an attacking creature.
+Bury in Books	2	family:spell-instruction(put-into-library;put target creature into its owner's library second from the top)	Put target creature into its owner's library second from the top.

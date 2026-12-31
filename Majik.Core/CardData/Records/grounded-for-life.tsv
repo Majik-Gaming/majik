@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grounded for Life	hash	b3fba952cdd3388f	
+Grounded for Life	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Instant
+Grounded for Life	1	TargetSpellPriceInAGameTests.TappedCreatureCostsLess, family:own-spell-cost(This spell costs {3} less to cast if it targets a tapped creature.)	This spell costs {3} less to cast if it targets a tapped creature.
+Grounded for Life	2	TargetSpellPriceInAGameTests.TappedCreatureCostsLess, family:destroy-target(creature)	Destroy target creature.

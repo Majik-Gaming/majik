@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "FinalPayment", "name": "Final Payment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+      {"$type": "Life", "amount": 5},
+      {"$type": "Sacrifice",
+        "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]},
+        "count": 1, "noun": "a creature or enchantment"
+      }
+    ]}]}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

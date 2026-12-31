@@ -1,0 +1,6 @@
+card	line	proved by	text
+Depower	hash	136b5c0888998707	
+Depower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Depower	1	family:own-spell-cost(This spell costs {2} less to cast if it targets an attacking creature.)	This spell costs {2} less to cast if it targets an attacking creature.
+Depower	2	family:target-creature-gets(-4/-0)	Target creature gets -4/-0 until end of turn.
+Depower	3	family:draw-cards(1)	Draw a card.
