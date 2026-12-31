@@ -151,9 +151,11 @@ public static class TurnChangePolicy
 
         var tapsSource = change.LeavesTapped == true
             || activation.Costs.Any(cost => cost is AdditionalCost { CostType: AdditionalCostType.Tap });
+        if (change.Quoted is { } given && QuotedGrantWorth.OtherSideGainsMore(change.Who, given, affected, game.Self)) return false;
         return affected.Any(p => p.Controller == game.Self && p.IsEffectivelyCreature()
             && !Dies(p, change.Toughness)
-            && Helps(p, change, frame.Timing.SorcerySpeed, game, effects, tapped: tapsSource && p == source));
+            && (Helps(p, change, frame.Timing.SorcerySpeed, game, effects, tapped: tapsSource && p == source)
+                || change.Quoted is { } quoted && !(tapsSource && p == source) && QuotedGrantWorth.Serves(p, quoted, game)));
     }
 
     // CR 702.16b, 608.2b: kept for an opposing spell or ability, or a lost fight, that a quality the bot may choose answers.
@@ -235,6 +237,8 @@ public static class TurnChangePolicy
                     ? reached.Count(p => p.Controller == self && game.Combat?.IsAttackingOrBlocking(p) == true) : 0);
         // A card cast from exile may not be there later: it needs only someone to help.
         if (card.Zone == Zones.ZoneType.Exile) return !reached.Any(p => p.Controller == self);
+        // CR 113.8: each player who controls one of them uses the ability, so a group that helps the other side more is held.
+        if (change.Quoted is { } given && QuotedGrantWorth.OtherSideGainsMore(change.Who, given, reached, self)) return true;
         return !reached.Any(p => Serves(p, change, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game))
             && !(change is { Toughness: < 0 } && KillGain(change, reached, self) > 0);
     }
@@ -362,8 +366,10 @@ public static class TurnChangePolicy
     private static bool Serves(Permanent permanent, TurnChange change, bool sorcery, Player self, GameContext game) =>
         // What only takes power or toughness helps no creature of the bot's own, at sorcery speed or in a fight.
         permanent.Controller == self && !Shrinks(change) && !Weakens(change)
-        && (change.Keywords.Any(IsProtective)
-                && (ThreatenedOnTheStack(permanent, change, self, game)
+        && (change.Quoted is { } given && QuotedGrantWorth.Serves(permanent, given, game)
+            || change.Keywords.Any(IsProtective)
+                && (ThreatenedOnTheStack(permanent, change.Keywords.Any(StopsTargeting),
+                        change.Keywords.Contains("Indestructible") && !CombatAbilities.HasIndestructible(permanent), self, game)
                     || Saves(permanent, change, self, game))
             || permanent.IsEffectivelyCreature() && !Dies(permanent, change.Toughness) && !OnlyProtects(change)
                 && (game.CurrentPhase != StepStateType.DeclareBlockers || change.Power > 0
@@ -409,10 +415,9 @@ public static class TurnChangePolicy
     // CR 608.2b, 702.11b, 702.12b: an opponent's spell or ability aims at it, which hexproof and shroud answer whatever it does
     // and indestructible only when it may destroy; or a spell that aims at nothing may destroy it. What an ability that aims at
     // nothing does is not read, so it is no threat.
-    private static bool ThreatenedOnTheStack(Permanent permanent, TurnChange change, Player self, GameContext game)
+    internal static bool ThreatenedOnTheStack(Permanent permanent, bool untargetable, bool indestructible, Player self,
+        GameContext game)
     {
-        var untargetable = change.Keywords.Any(StopsTargeting);
-        var indestructible = change.Keywords.Contains("Indestructible") && !CombatAbilities.HasIndestructible(permanent);
         // The bot's own spell on top may be the answer already: a second one is not spent beside it.
         if (ReferenceEquals(game.Stack.Top?.Controller, self)) return false;
         foreach (var waiting in game.Stack.GetAll())
