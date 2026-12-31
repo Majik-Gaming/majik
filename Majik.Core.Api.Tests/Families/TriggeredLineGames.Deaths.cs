@@ -117,7 +117,8 @@ internal static partial class TriggeredLineGames
             var theirs = Board.Fill(game, player);
             victims.AddRange(theirs);
             using (game.Game.EnterScope())
-                victims.AddRange(TokenFactory.CreateCopies(theirs[3], player, 1, game.Services.Zones));
+                victims.AddRange(TokenFactory.CreateCopies(theirs[3], player,
+                    subject.Contains("creature token", StringComparison.Ordinal) ? 2 : 1, game.Services.Zones));
             // "Nontoken creature ... with a +1/+1 counter": a token that has one is missed by that word alone.
             if (words.Trigger.Contains("+1/+1 counter", StringComparison.Ordinal))
             {
@@ -158,6 +159,12 @@ internal static partial class TriggeredLineGames
                 walker.Counters.Add(CounterType.Loyalty, 6);
                 victims.Add(walker);
             }
+        }
+
+        if (subject.Contains("attacking ", StringComparison.Ordinal))
+        {
+            var attackers = victims.Where(p => p.Controller == you && p.HasType(CardType.Creature)).Take(3).ToArray();
+            LiveAttack.Declare(you, game.Players.First(seat => seat != you), attackers);
         }
 
         return victims;
@@ -330,6 +337,10 @@ internal static partial class TriggeredLineGames
             var (moves, named) = groups[i];
             var leaving = moves.Where(move => ((Permanent)move.Card).Zone == ZoneType.Battlefield).ToList();
             if (leaving.Count == 0) continue;
+            // Test whether "another"/"other" excludes the source while its turn limit is still unused.
+            if (words.OncePerTurn && leaving.Count == 1 && ReferenceEquals(leaving[0].Card, source)
+                && (words.Trigger.Contains("another ", StringComparison.Ordinal) || words.Trigger.Contains("other ", StringComparison.Ordinal)))
+                game.SetTurn(you, turn: game.Game.TurnNumber + 1);
             var expected = ExpectsFiring(leaving, named) && (!words.OncePerTurn || fired == 0);
             var decline = paidSelfReturn && i != lastPayment;
             var asked = payments.Count;

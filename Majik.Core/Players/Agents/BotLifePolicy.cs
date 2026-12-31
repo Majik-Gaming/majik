@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
@@ -32,7 +33,7 @@ public static class BotLifePolicy
 
     /// <summary>True when the bot declines <paramref name="action"/>: its life
     /// payment would take <paramref name="self"/> to 0 or less. The life
-    /// counts the Phyrexian pips the payment would pay with life
+    /// counts mandatory damage from a known sacrifice and the Phyrexian pips the payment would pay with life
     /// (<see cref="PhyrexianLifeNeeded"/>, #3885), so a cast the payment
     /// would refuse is never chosen.</summary>
     public static bool Refuses(PriorityAction action, Player self, IEnumerable<Player>? allPlayers = null, Player? activePlayer = null) =>
@@ -45,7 +46,8 @@ public static class BotLifePolicy
 
     private static int DepartureLoss(PriorityAction.ActivateAbility action, Player self) =>
         self.Game?.Services.Triggers is { HasWatchedDepartures: true } triggers
-        && action.Ability.Source is Cards.Permanent source && action.Ability.Costs.Any(cost => cost is SacrificeSelfCost)
+        && action.Ability.Source is Permanent source && action.Ability.Costs.Any(cost => cost is SacrificeSelfCost
+            || cost is AdditionalCost { CostType: AdditionalCostType.Sacrifice, Permanent: var spent } && spent == source)
             ? triggers.WatchedDeparture(source, self).LifeLost : 0;
 
     /// <summary><see cref="PhyrexianLifeNeeded(PriorityAction.CastSpell, Player, IEnumerable{Player}?)"/>

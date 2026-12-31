@@ -243,6 +243,30 @@ public sealed class WatchedDepartureControllerInAGameTests
         Assert.Same(lethal, Assert.Single(await Bot(game, desktop).ChooseTargetsAsync(game.Context(game.Alice), destroy)));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsAvoidGivingMorbidOpportunistADrawUntilItsTriggerIsSpent(bool desktop)
+    {
+        using var game = new TestGame(bob: new(), carol: new(), dave: new(), seed: 83);
+        var rival = CardDefinition.Creature("Fixture Rival", "{2}{B}", 1, 3)
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.EachUpkeep(),
+                new EffectDef.Draw(new QuantityDef.Fixed(1)))).Build();
+        var other = game.Place(game.Bob, DefinitionBuild.Build(rival, game.Bob));
+        var morbid = game.Place(game.Bob, "Morbid Opportunist");
+        var departed = game.Place(game.Carol, "Grizzly Bears");
+        for (var i = 0; i < 2; i++) game.Place(game.Bob, "Forest", ZoneType.Library);
+        game.SetTurn(game.Alice);
+        var destroy = new TargetRequest("target creature", 1, 1, [other, morbid])
+            { Effect = new EffectDef.Destroy(new Affected.Target(0)), Intent = BotIntent.Removal };
+        Assert.Same(morbid, Assert.Single(await Bot(game, desktop).ChooseTargetsAsync(game.Context(game.Alice), destroy)));
+
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCardsTo([new ZoneMove(departed, ZoneType.Graveyard)]);
+        await game.ResolveAsync();
+        Assert.Equal(1, game.Bob.Zones.Hand.Count);
+        Assert.Same(other, Assert.Single(await Bot(game, desktop).ChooseTargetsAsync(game.Context(game.Alice), destroy)));
+    }
+
     private static IPlayerAgent Bot(TestGame game, bool desktop) => desktop
         ? new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 83, Strategy: "heuristic"))
         : new HeuristicBotAgent();

@@ -775,12 +775,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 // Match the source colour so "another" has a qualified object to leave out.
                 words.Trigger.Contains("another white ", StringComparison.Ordinal) ? "{W}"
                 : words.Trigger.Contains("another blue ", StringComparison.Ordinal) ? "{U}"
+                : words.Trigger.Contains("another black ", StringComparison.Ordinal) ? "{B}"
                 : words is { WhileSource: true, Own: GroupRemovalEffectGame } ? "{6}" : "",
                 Regex.Match(words.Trigger, @"with power (\d+) or (?:less|greater)") is { Success: true } most
                     ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
                     // The board includes a 9-power Yargle. The source must be bigger to distinguish "other."
                     : words.Boost?.CountsGreatestPower == true ? 10 : 3);
-        var subtypeWords = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b").Select(match => match.Value);
+        var subtypeWords = Regex.Matches(words.Trigger, @"(?<!non-)\b[A-Z]\w+\b").Select(match => match.Value);
         if (words.TapsToPay is { } tap)
             subtypeWords = subtypeWords.Concat(TapNouns.Number(tap.Noun, plural: false).Split(' '));
         var subtypes = subtypeWords
@@ -795,6 +796,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             || words.Subject.Contains("other target legendary creature", StringComparison.Ordinal))
             definition.WithSupertype(CardSupertype.Legendary);
         if (words.Trigger.Contains(" snow ", StringComparison.Ordinal)) definition.WithSupertype(CardSupertype.Snow);
+        if (words.Trigger.Contains(" with flying", StringComparison.Ordinal)) definition.WithKeyword("Flying");
         if (words.Trigger.Contains(" artifact", StringComparison.Ordinal)) definition.WithType(CardType.Artifact);
         if (words.Subject.Contains("other target enchantment", StringComparison.Ordinal)) definition.WithType(CardType.Enchantment);
         if (frame is not null) definition.WithAbility(frame);
