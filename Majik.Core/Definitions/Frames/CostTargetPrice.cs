@@ -7,7 +7,9 @@ using Majik.Core.Targeting;
 namespace Majik.Core.Definitions;
 
 /// <summary>CR 115.3, 601.2c, 601.2f. A price applies once when a target matches,
-/// or scales with the number of distinct targets beyond the specified allowance.</summary>
+/// or scales with the number of distinct targets beyond the specified allowance. It is part of the locked total, so a cast
+/// that doesn't pay its mana cost still pays an increase (CR 118.9d). <see cref="Game.Casting.TargetPricedCost"/> says which
+/// targets can be paid.</summary>
 public sealed record CostTargetPrice(TargetSpec? Predicate = null, int? Beyond = null, bool SourceOnly = false, bool Strive = false)
 {
     internal int Multiplier(ICard spell, ICard source, Player you)
