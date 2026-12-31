@@ -1,0 +1,4 @@
+card	line	proved by	text
+Resourceful Return	hash	70c1c5dd47061b53	
+Resourceful Return	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Resourceful Return	1	family:ordered-steps-spell(return target creature card from your graveyard to your hand. If you control an artifact; draw a card)	Return target creature card from your graveyard to your hand. If you control an artifact, draw a card.

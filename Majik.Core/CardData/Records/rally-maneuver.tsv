@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rally Maneuver	hash	64d99ec9937cb985	
+Rally Maneuver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Rally Maneuver	1	family:ordered-steps-spell(target creature gets +2/+0 and gains first strike until end of turn. Up to one other target creature gets +0/+2 and gains lifelink until end of turn)	Target creature gets +2/+0 and gains first strike until end of turn. Up to one other target creature gets +0/+2 and gains lifelink until end of turn.
