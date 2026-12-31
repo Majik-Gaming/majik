@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GravityWell", "name": "Gravity Well",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "flying"}
+        ]},
+        "whose": "APlayer"
+      },
+      "effect": {"$type": "LoseKeyword", "keyword": "Flying"}
+    }]
+  }]}
+}

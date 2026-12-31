@@ -119,6 +119,7 @@ internal static class GeneratedDataReview
             or (CopyExceptionsDef, nameof(CopyExceptionsDef.AddKeywords))
             or (RuleEffects.StaticAttackRule, nameof(RuleEffects.StaticAttackRule.GrantedKeywordName))
             or (EffectDef.BecomeCreatureForm, nameof(EffectDef.BecomeCreatureForm.Keyword))
+            or (EffectDef.LoseKeyword, nameof(EffectDef.LoseKeyword.Keyword))
             or (RuleEffects.AttachmentBonus, nameof(RuleEffects.AttachmentBonus.Keyword)) => IsPlainKeyword(text),
         (EffectDef.ShareKeywords, nameof(EffectDef.ShareKeywords.Families)) => EffectDef.ShareKeywords.SupportedFamily(text),
         (ObjectFilter.WithKeyword, "Keyword") => KeywordNames.All.Contains(text, StringComparer.OrdinalIgnoreCase),

@@ -19,6 +19,9 @@ public enum LifeLosers
     /// <summary>"That player", "they": the player the event of the trigger names (CR 603.2).</summary>
     ThatPlayer,
     EachPlayer,
+    DefendingPlayer,
+    ItsController,
+    ThatCreaturesController,
 }
 
 public abstract partial record EffectDef
@@ -64,9 +67,9 @@ public abstract partial record EffectDef
 
         public LoseLife(LifeLosers Who, QuantityDef Amount, int Slot = 0, bool They = false)
         {
-            this.Who = Who is LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.Target or LifeLosers.ThatPlayer or LifeLosers.EachPlayer
-                ? Who
-                : throw new ArgumentOutOfRangeException(nameof(Who), Who, "Who loses life.");
+            if (!Enum.IsDefined(Who))
+                throw new ArgumentOutOfRangeException(nameof(Who), Who, "Who loses life.");
+            this.Who = Who;
             this.Amount = Amount ?? throw new ArgumentNullException(nameof(Amount));
             this.Slot = Slot == 0 || Slot > 0 && Who == LifeLosers.Target
                 ? Slot
@@ -139,6 +142,12 @@ public abstract partial record EffectDef
             // One instruction: durations are judged when every named player has lost the life (CR 611.2b).
             using var change = Fx.ChangeTogether(context.Controller);
             if (Who == LifeLosers.You) Fx.LoseLife(context.Controller, amount);
+            else if (Who is LifeLosers.DefendingPlayer or LifeLosers.ItsController or LifeLosers.ThatCreaturesController)
+            {
+                var player = Who == LifeLosers.DefendingPlayer ? context.Resolution.DefendingPlayer
+                    : context.Resolution.TriggeringObjectController;
+                if (player is { HasLost: false }) Fx.LoseLife(player, amount);
+            }
             else if (Who == LifeLosers.ThatPlayer)
             {
                 // CR 800.4a: one who has left loses nothing.

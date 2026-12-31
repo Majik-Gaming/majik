@@ -23,7 +23,7 @@ public abstract partial record EffectDef
         internal override EffectDef? AboutTargetPlayer(int slot) => Who is Drawers.Target ? new Mill(new Drawers.Target(slot), Count) : null;
 
         public Drawers Who { get; } = Who is Drawers.You or Drawers.Each or Drawers.Target
-            or Drawers.TriggeringPlayer or Drawers.DefendingPlayer
+            or Drawers.TriggeringPlayer or Drawers.DefendingPlayer or Drawers.ObjectController
             ? Who : throw new ArgumentException("Expected a player, target, event player or group.", nameof(Who));
         public QuantityDef Count { get; } = Count ?? throw new ArgumentNullException(nameof(Count));
         public bool ExplicitYou { get; } = !ExplicitYou || Who is Drawers.You ? ExplicitYou
@@ -33,6 +33,10 @@ public abstract partial record EffectDef
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
         internal override BotIntent Intent => BotIntent.Mill;
         internal override bool HasInstructionValue => Count is QuantityDef.Fixed;
+
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
+            Count is QuantityDef.Fixed { Value: > 0 } count && worth.Recipient(Who) is { } recipient
+                ? MillWorth.For(worth.Actor, recipient, count.Value) : 0;
 
         internal override int? InstructionTargetValue(GameContext game, object candidate) =>
             Who is Drawers.Target && Count is QuantityDef.Fixed count && candidate is Player player

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kragma Warcaller	hash	ce303003bff194da	
+Kragma Warcaller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R} Creature — Minotaur Warrior 2/3
+Kragma Warcaller	1	WatchedAttackCohortInAGameTests.HasteAndHexproofUseThePrintedCreatureTypesAndTurn, family:static-bonus(of Minotaur_creatures_you_control haste)	Minotaur creatures you control have haste.
+Kragma Warcaller	2	family:triggered(watched-event;Whenever a Minotaur you control attacks^ it gets +2/+0 until end of turn.)	Whenever a Minotaur you control attacks, it gets +2/+0 until end of turn.

@@ -254,6 +254,14 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         _worth += victim.Controller == _you ? -value : value;
     }
 
+    internal static int DrawValue(Player recipient, int count)
+    {
+        var draws = PairedDrawPolicy.Expected(recipient, count);
+        return draws <= recipient.Zones.Library.Count ? DrawValue(draws) : 0;
+    }
+
+    private static int DrawValue(int draws) => CreatureSacrificeActivationPolicy.PointsPerCard * draws;
+
     private void Draw(int count)
     {
         var draws = PairedDrawPolicy.Expected(_you, count, _you.Zones.Library.Count - _library);
@@ -264,7 +272,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         }
         _library -= draws;
         _hand += draws;
-        _worth += CreatureSacrificeActivationPolicy.PointsPerCard * draws;
+        _worth += DrawValue(draws);
     }
 
     private void LoseLife(Player recipient, int amount)

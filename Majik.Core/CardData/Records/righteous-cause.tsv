@@ -1,0 +1,4 @@
+card	line	proved by	text
+Righteous Cause	hash	08c97cd42838860e	
+Righteous Cause	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Enchantment
+Righteous Cause	1	ObjectAttackInAGameTests.CounterKeepsItsObjectAndDrainKeepsItsDefendingSeat, family:triggered(watched-event;Whenever a creature attacks^ you gain 1 life.)	Whenever a creature attacks, you gain 1 life.

@@ -5,19 +5,16 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>A single attacking creature: a creature subtype the firing controller controls, any player's goaded
-/// creature, or the creature this permanent is attached to (CR 301.5f, 303.4m, 508.3a, 603.2, 701.15).</summary>
+/// <summary>The creature and side of one declared attack (CR 301.5f, 303.4m, 508.3a, 603.2, 701.15).</summary>
 public sealed class ObjectAttacksTriggerFamily : INodeFamily<TriggerDef.ObjectAttacks>
 {
     private const string Whenever = "Whenever ";
+    private const string When = "When ";
     private const string Attacks = " attacks";
-    private const string GoadedCreature = "Whenever a goaded creature attacks";
-
     private const string EquippedCreature = "equipped creature";
     private const string EnchantedCreature = "enchanted creature";
-
-    private static readonly TriggerDef.ObjectAttacks Goaded =
-        new(ObjectFilter.Is(CardType.Creature), TriggerPlayer.APlayer, Goaded: true);
+    private const string GoadedCreature = "a goaded creature";
+    private static readonly ObjectFilter Creature = ObjectFilter.Is(CardType.Creature);
 
     public string Id => "trigger.object-attacks";
     public NodeKind Kind => NodeKind.Trigger;
@@ -26,33 +23,37 @@ public sealed class ObjectAttacksTriggerFamily : INodeFamily<TriggerDef.ObjectAt
 
     public TriggerDef.ObjectAttacks? Read(Phrase phrase, IGrammar grammar)
     {
-        var text = phrase.Text;
-        if (text == GoadedCreature) return Goaded;
-        if (text.Length <= Whenever.Length + Attacks.Length || !text.StartsWith(Whenever, StringComparison.Ordinal)
-            || !text.EndsWith(Attacks, StringComparison.Ordinal))
-            return null;
-        var subject = text.AsSpan(Whenever.Length, text.Length - Whenever.Length - Attacks.Length);
-        if (subject is EquippedCreature or EnchantedCreature)
-            return grammar.Read<Affected.AttachedHost>(NodeKind.Filter, phrase with { Text = subject.ToString() }) is { } host
-                ? new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardType.Creature), TriggerPlayer.APlayer) { Host = host }
-                : null;
-        if (PermanentPhrase.Read(subject.ToString(), phrase.Card)
-            is not { Whose: TriggerPlayer.You, Another: false } read || !IsCreatureSubject(read.What)) return null;
-        return new TriggerDef.ObjectAttacks(read.What);
+        var text = phrase.Text.AsSpan();
+        var saysWhen = text.StartsWith(When, StringComparison.Ordinal);
+        if (!saysWhen && !text.StartsWith(Whenever, StringComparison.Ordinal)) return null;
+        text = text[(saysWhen ? When.Length : Whenever.Length)..];
+        var at = text.LastIndexOf(Attacks, StringComparison.Ordinal);
+        if (at <= 0 || Side(text[(at + Attacks.Length)..]) is not { } side) return null;
+        var noun = text[..at];
+        var subject = noun is EquippedCreature or EnchantedCreature
+            ? grammar.Read<Affected.AttachedHost>(NodeKind.Filter, phrase with { Text = noun.ToString() }) is { } host
+                ? new TriggerDef.ObjectAttacks(Creature, TriggerPlayer.APlayer) { Host = host } : null
+            : noun is GoadedCreature ? new(Creature, TriggerPlayer.APlayer, Goaded: true)
+            : PermanentPhrase.Read(noun.ToString(), phrase.Card, either: true, atAttack: true) is { } read && IsAttacker(read.What)
+                ? new(read.What, read.Whose) { Another = read.Another } : null;
+        return subject is null ? null : subject with { SaysWhen = saysWhen, Against = side };
     }
 
-    private static bool IsCreatureSubject(ObjectFilter what) =>
-        what is ObjectFilter.HasCardType { Type: CardType.Creature } || IsCreatureSubtype(what);
+    private static bool IsAttacker(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And(var left, var right) => IsAttacker(left) || IsAttacker(right),
+        ObjectFilter.Or(var left, var right) => IsAttacker(left) && IsAttacker(right),
+        ObjectFilter.HasCardType { Type: CardType.Creature } or ObjectFilter.IsCommander => true,
+        ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Vehicle or CardSubtype.Mount } => true,
+        _ => IsCreatureSubtype(filter),
+    };
 
     internal static bool IsCreatureSubtype(ObjectFilter what) =>
         what is ObjectFilter.HasCardSubtype(var subtype) && CreatureTypes.IsCreatureType(subtype);
 
-    internal static string? Subject(ObjectFilter what) =>
-        PermanentPhrase.Print(new PermanentPhrase(what, TriggerPlayer.You, Another: false));
-
     internal static string? AttachedSubject(TriggerDef.ObjectAttacks trigger) => trigger is
     {
-        Whose: TriggerPlayer.APlayer, Goaded: false, What: ObjectFilter.HasCardType { Type: CardType.Creature },
+        Whose: TriggerPlayer.APlayer, Goaded: false, Another: false, What: ObjectFilter.HasCardType { Type: CardType.Creature },
         Host: { AnyPermanent: false } host,
     } ? host.Attachment switch
     {
@@ -61,13 +62,37 @@ public sealed class ObjectAttacksTriggerFamily : INodeFamily<TriggerDef.ObjectAt
         _ => null,
     } : null;
 
-    public string Render(TriggerDef.ObjectAttacks node, IRenderer renderer)
+    private static string? Subject(TriggerDef.ObjectAttacks node) => node.Host is not null ? AttachedSubject(node)
+        : node.Goaded ? node.Whose == TriggerPlayer.APlayer && !node.Another && node.What == Creature ? GoadedCreature : null
+        : IsAttacker(node.What) ? PermanentPhrase.Print(new(node.What, node.Whose, node.Another), either: true, atAttack: true)
+        : null;
+
+    private static TriggerDef.AttackedSide? Side(ReadOnlySpan<char> words) => words switch
     {
-        if (node == Goaded) return GoadedCreature;
-        if (AttachedSubject(node) is not null)
-            return Whenever + renderer.Render(NodeKind.Filter, node.Host!) + Attacks;
-        return node is { Whose: TriggerPlayer.You, Goaded: false, Host: null } && IsCreatureSubject(node.What) && Subject(node.What) is { } subject
-            ? Whenever + subject + Attacks
-            : throw new InvalidOperationException($"{Id} does not write {node}.");
-    }
+        "" => TriggerDef.AttackedSide.Any,
+        " you" => TriggerDef.AttackedSide.You,
+        " you or a planeswalker you control" => TriggerDef.AttackedSide.YouOrYourPlaneswalker,
+        " one of your opponents" => TriggerDef.AttackedSide.Opponent,
+        " one of your opponents or a planeswalker an opponent controls" => TriggerDef.AttackedSide.OpponentOrTheirPlaneswalker,
+        " enchanted player" => TriggerDef.AttackedSide.EnchantedPlayer,
+        _ => null,
+    };
+
+    private static string Side(TriggerDef.AttackedSide side) => side switch
+    {
+        TriggerDef.AttackedSide.Any => "",
+        TriggerDef.AttackedSide.You => " you",
+        TriggerDef.AttackedSide.YouOrYourPlaneswalker => " you or a planeswalker you control",
+        TriggerDef.AttackedSide.Opponent => " one of your opponents",
+        TriggerDef.AttackedSide.OpponentOrTheirPlaneswalker => " one of your opponents or a planeswalker an opponent controls",
+        TriggerDef.AttackedSide.EnchantedPlayer => " enchanted player",
+        _ => throw new ArgumentOutOfRangeException(nameof(side)),
+    };
+
+    internal static string Body(TriggerDef.ObjectAttacks node) =>
+        (Subject(node) ?? "a creature") + Attacks + Side(node.Against);
+
+    public string Render(TriggerDef.ObjectAttacks node, IRenderer renderer) => Subject(node) is { } subject
+        ? (node.SaysWhen ? When : Whenever) + subject + Attacks + Side(node.Against)
+        : throw new InvalidOperationException($"{Id} does not write {node}.");
 }

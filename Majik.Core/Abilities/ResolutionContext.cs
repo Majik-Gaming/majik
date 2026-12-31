@@ -165,6 +165,10 @@ public record ResolutionContext(
     /// <see cref="TriggeredAbility.TriggeringObject"/>; else null.</summary>
     public TriggeringObject? TriggeringObject { get; init; }
 
+    // The event-time controller decided the match; the instruction asks who controls that object now (CR 608.2h).
+    internal Player? TriggeringObjectController => TriggeringObject is { } subject && Controller.Game is { } game
+        ? subject.BattlefieldControllerIn(game) : null;
+
     /// <summary>The objects named together by this firing (CR 608.2h).</summary>
     public IReadOnlyList<TriggeringObject> TriggeringObjects { get; init; } = [];
 

@@ -11,10 +11,13 @@ internal static class AttackerPump
     private static readonly ObjectFilter Creature = ObjectFilter.Is(CardType.Creature);
 
     internal static bool Watches(TriggerDef trigger) => trigger is TriggerDef.ObjectAttacks
-        { Host: null, Whose: TriggerPlayer.You, Goaded: false } attack && attack.What == Creature;
+        { Host: null, Whose: TriggerPlayer.You, Goaded: false, Another: false, Against: TriggerDef.AttackedSide.Any } attack && attack.What == Creature;
 
     internal static EffectDef.ModifyPt? Of(TriggeredAbilityDef frame) =>
-        Watches(frame.When) && frame is
+        Watches(frame.When) ? Projected(frame) : null;
+
+    internal static EffectDef.ModifyPt? Projected(TriggeredAbilityDef frame) =>
+        frame.When is TriggerDef.ObjectAttacks { Goaded: false, Against: TriggerDef.AttackedSide.Any } && frame is
         {
             Effect: EffectDef.ModifyPt
             {
@@ -26,5 +29,5 @@ internal static class AttackerPump
             Targets.Count: 0, Optional: false, If: null, Word: null, FunctionsIn: ZoneType.Battlefield,
             RequiredAnchor: null, EachModeOncePerTurn: false,
         } && pump.Duration == DurationDef.UntilEndOfTurn
-            && (pump.Power is QuantityDef.Fixed || pump.Toughness.Printed == 0) ? pump : null;
+            && (pump.Power is QuantityDef.Fixed || Watches(frame.When) && pump.Toughness.Printed == 0) ? pump : null;
 }

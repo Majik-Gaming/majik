@@ -1,0 +1,7 @@
+card	line	proved by	text
+Captain America's Shield	hash	c94142bfb26d2c43	
+Captain America's Shield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Legendary Artifact — Equipment
+Captain America's Shield	1	family:indestructible(this)	Indestructible
+Captain America's Shield	2	family:static-bonus(equipped +0/+8 vigilance)	Equipped creature gets +0/+8 and has vigilance.
+Captain America's Shield	3	WatchedAttachmentAttackInAGameTests.OnlyCreaturesOfTheHostDefenderAreLegalTargets, family:triggered(watched-event;Whenever equipped creature attacks^ tap target creature defending player controls.)	Whenever equipped creature attacks, tap target creature defending player controls.
+Captain America's Shield	4	family:equip({2})	Equip {2}

@@ -260,6 +260,7 @@ public sealed class CharacteristicSetGuardTests
         { "attached to a creature", new ObjectFilter.AttachedToMatching(Creatures), (int)CharacteristicSet.Types },
         { "its controller has at least 20 life", new ObjectFilter.ReadAsController(LifeAtLeast20), (int)CharacteristicSet.Controller },
         { "exact power and toughness", new ObjectFilter.ExactPt(2, 2), (int)(CharacteristicSet.Types | PowerAndToughness) },
+        { "power equals toughness", new ObjectFilter.PowerEqualsToughness(), (int)(CharacteristicSet.Types | PowerAndToughness) },
         { "power at least", ObjectFilter.PowerAtLeast(3), (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
         { "power at most", ObjectFilter.PowerAtMost(2), (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
         { "toughness at least", ObjectFilter.ToughnessAtLeast(3), (int)(CharacteristicSet.Toughness | CharacteristicSet.Types) },

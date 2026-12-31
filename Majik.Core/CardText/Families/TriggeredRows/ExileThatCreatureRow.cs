@@ -7,16 +7,19 @@ internal sealed class ExileThatCreatureRow : TriggerInstructionRow
 {
     internal override string Id => "exile-that-creature";
 
-    internal override bool Records(EffectDef effect) => effect is EffectDef.Exile { Who: Affected.TriggeringPermanent };
+    internal override bool Records(EffectDef effect) => effect is EffectDef.Exile { Who: Affected.TriggeringPermanent or Affected.AttachedHost };
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.Exile
     {
-        Who: Affected.TriggeringPermanent { PrintedReference: "that creature" },
+        Who: Affected.TriggeringPermanent { PrintedReference: "that creature" }
+            or Affected.AttachedHost { Attachment: Attachment.Enchanted, AnyPermanent: false },
         ForLinked: false,
         UntilSourceLeaves: null,
     };
 
-    internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.BattlefieldCreature;
+    internal override TriggerOffer Needs(EffectDef effect) =>
+        effect is EffectDef.Exile { Who: Affected.AttachedHost }
+            ? TriggerOffer.Source | TriggerOffer.WatchedSubject : TriggerOffer.BattlefieldCreature;
 
     internal override bool Joins(EffectDef effect) => false;
 }

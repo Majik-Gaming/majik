@@ -94,22 +94,23 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         if (words is PowerAny or PowerOpponents && at is SelfCastEventGame or SelfCyclesEventGame)
             return "CR 608.2h: this instruction needs the source on the battlefield or its last known state there.";
         if (words.StartsWith("it ", StringComparison.Ordinal) && !at.ItNamesSourceFor(head)
-            && !(words == PowerAny && NamesAnotherDealer(at, head)))
+            && !(words == PowerAny && NamesAnotherDealer(at, head))
+            && !(words == "it deals 2 damage to any target" && at is AttachedAttackEventGame or ObjectAttackEventGame))
             return "CR 603.2: 'it' needs an event that refers to the source.";
         if (words.EndsWith("that player", StringComparison.Ordinal)) return at.NoNamedPlayer(head);
         if (words.EndsWith("damage to them", StringComparison.Ordinal))
             return head == EachStepEventGame.EachPlayersUpkeep ? null
                 : "CR 503.1a, 603.2: this pronoun is bound to each player beginning their upkeep.";
-        if (words.EndsWith("defending player", StringComparison.Ordinal) && at is not (SelfAttackEventGame or AttachedAttackEventGame))
+        if (words.EndsWith("defending player", StringComparison.Ordinal) && at is not (SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame))
             return "CR 508.5: the instruction needs a defending player.";
-        return words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && at is not SelfAttackEventGame
-            ? "CR 508.7a: the instruction needs the source's own attack." : null;
+        return words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && at is not (SelfAttackEventGame or FirstAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame)
+            ? "CR 508.7a: the instruction needs one attacking creature." : null;
     }
 
     internal override IReadOnlyList<string> Words => [.. Wordings.Keys, Group, EachOtherOpponent];
 
     private static bool NamesAnotherDealer(TriggerEventGame at, string head) =>
-        at is WatchedEntryEventGame || at is WatchedDepartureEventGame && head.EndsWith(" dies", StringComparison.Ordinal);
+        at is WatchedEntryEventGame or ObjectAttackEventGame or AttachedAttackEventGame || at is WatchedDepartureEventGame && head.EndsWith(" dies", StringComparison.Ordinal);
 
     [GeneratedRegex(@"\bdeals (\d+) damage to (target creature(?: an opponent controls)?|any target|target opponent or planeswalker|that player|them|you)$")]
     private static partial Regex FixedTargetDamage();
@@ -224,9 +225,13 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
 
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words) => Watch(game, you, source, words,
-            readsCurrentSource: !NamesAnotherDealer(at, head) && source.IsPresentOnBattlefield);
+            readsCurrentSource: !NamesAnotherDealer(at, head) && source.IsPresentOnBattlefield,
+            named: at is ObjectAttackEventGame && head != ObjectAttackEventGame.Yours
+                && (words.EndsWith("defending player", StringComparison.Ordinal) || words.EndsWith("it's attacking", StringComparison.Ordinal))
+                ? you : null);
 
-    private Action<int> Watch(TestGame game, Player you, Permanent source, string words, bool readsCurrentSource)
+    private Action<int> Watch(TestGame game, Player you, Permanent source, string words, bool readsCurrentSource,
+        Player? named = null)
     {
         if (FixedGroupDamageWords.Read(words) is { } group) return group.Watch(game, you, source);
         if (HitsOtherOpponents(words)) return WatchHit(game, you, source);
@@ -250,7 +255,8 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         {
             var damaged = on switch
             {
-                Hit.LastOpponent or Hit.ThatPlayer => foe,
+                Hit.LastOpponent => foe,
+                Hit.ThatPlayer => named ?? foe,
                 Hit.You => you,
                 _ => null,
             };

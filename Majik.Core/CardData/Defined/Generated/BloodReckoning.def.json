@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BloodReckoning", "name": "Blood Reckoning",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "whose": "APlayer", "against": "YouOrYourPlaneswalker"
+      },
+      "effect": {"$type": "LoseLife", "who": "ThatCreaturesController", "amount": 1}
+    }]
+  }]}
+}

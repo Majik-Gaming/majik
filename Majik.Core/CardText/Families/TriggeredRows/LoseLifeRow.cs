@@ -9,7 +9,8 @@ internal sealed class LoseLifeRow : TriggerInstructionRow
 {
     internal override string Id => "lose-life";
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
-    internal override IReadOnlyList<string> JoinedWords { get; } = ["lose ", "you lose ", "each opponent loses ", "target player loses ", "target opponent loses "];
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["lose ", "you lose ", "each opponent loses ", "target player loses ", "target opponent loses ",
+        LoseLifeEffectFamily.Defender, LoseLifeEffectFamily.ItsController, LoseLifeEffectFamily.ThatCreaturesController];
     // "Each player loses" is no step of an activation yet: no card prints it there, so no game plays it.
     internal override bool MatchesJoined(EffectDef effect) =>
         effect is not EffectDef.LoseLife { Who: LifeLosers.EachPlayer } && MatchesExposed(effect);
@@ -33,13 +34,20 @@ internal sealed class LoseLifeRow : TriggerInstructionRow
         session.Read<EffectDef.LoseLife>(NodeKind.Effect, phrase with { AsStep = true, Text = SliceInfo.Lower(phrase.Text) });
     internal override bool Records(EffectDef effect) => effect is EffectDef.LoseLife;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.LoseLife
-        { Who: LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.EachPlayer or LifeLosers.ThatPlayer, Amount: QuantityDef.Fixed { Value: > 0 } }
+        { Who: LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.EachPlayer or LifeLosers.ThatPlayer
+            or LifeLosers.ItsController or LifeLosers.ThatCreaturesController or LifeLosers.DefendingPlayer, Amount: QuantityDef.Fixed { Value: > 0 } }
         or EffectDef.LoseLife { Who: LifeLosers.Target, Amount: QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.LifeGain } }
         || effect is EffectDef.LoseLife { Who: LifeLosers.You, Amount: var amount }
             && QuantityDef.TriggeringEventAmount.IsDamage(amount);
 
     internal override TriggerOffer Needs(EffectDef effect) =>
-        effect.EventAmountNeeds | (effect is EffectDef.LoseLife { Who: LifeLosers.ThatPlayer } ? TriggerOffer.Player : TriggerOffer.None);
+        effect.EventAmountNeeds | (((EffectDef.LoseLife)effect).Who switch
+        {
+            LifeLosers.ThatPlayer => TriggerOffer.Player,
+            LifeLosers.DefendingPlayer => TriggerOffer.DefendingPlayer,
+            LifeLosers.ItsController or LifeLosers.ThatCreaturesController => TriggerOffer.ObjectController,
+            _ => TriggerOffer.None,
+        });
 
     // Only an event names "that player", so no other frame's steps take it.
     internal override bool Joins(EffectDef effect) => base.Joins(effect)
@@ -50,6 +58,9 @@ internal sealed class LoseLifeRow : TriggerInstructionRow
             || phrase.Text.StartsWith("each opponent loses ", StringComparison.Ordinal)
             || phrase.Text.StartsWith("each player loses ", StringComparison.Ordinal)
             || phrase.Text.StartsWith("that player loses ", StringComparison.Ordinal)
+            || phrase.Text.StartsWith(LoseLifeEffectFamily.Defender, StringComparison.Ordinal)
+            || phrase.Text.StartsWith(LoseLifeEffectFamily.ItsController, StringComparison.Ordinal)
+            || phrase.Text.StartsWith(LoseLifeEffectFamily.ThatCreaturesController, StringComparison.Ordinal)
             || phrase.Text.StartsWith("they lose ", StringComparison.Ordinal)
             || phrase.EventAmount == TriggerAmountKind.LifeGain && phrase.Text.StartsWith("target opponent loses ", StringComparison.Ordinal)
             ? session.Read<EffectDef.LoseLife>(NodeKind.Effect, phrase with { AsStep = true })

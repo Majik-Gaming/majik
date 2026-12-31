@@ -58,7 +58,7 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
     internal override string GameFile => "TurnChangeGames.cs";
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame
+        at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame
             || at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head) ? null
             : "CR 603.2, 608.2h: 'that creature' needs a single creature from the event.";
 
@@ -69,12 +69,26 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
     ];
 
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
-        string head, string words) => at switch
+        string head, string words)
+    {
+        if (at is SelfMeetsCreatureInCombatEventGame)
+            return TurnChangeWords.Of(words).Watch(SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source));
+        if (at is AttachedAttackEventGame)
+            return TurnChangeWords.Of(words).Watch(AttachedAttackEventGame.NamedCreature(source));
+        if (at is ActionCompletedEventGame completed)
+            return TurnChangeWords.Of(words).Watch(completed.Subject(game));
+        if (at is not ObjectAttackEventGame) return Watch(game, you, source, words);
+        var change = TurnChangeWords.Of(words);
+        var checks = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>())
+            .Where(creature => creature.IsAttacking()).Select(creature => (Check: change.Watch(creature),
+                Matches: head != ObjectAttackEventGame.AtYou
+                    || CombatStatus.Of(creature)?.DefendingPlayerOf(creature) == you)).ToArray();
+        return times =>
         {
-            SelfMeetsCreatureInCombatEventGame => TurnChangeWords.Of(words).Watch(SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source)),
-            ActionCompletedEventGame completed => TurnChangeWords.Of(words).Watch(completed.Subject(game)),
-            _ => Watch(game, you, source, words),
+            if (times != 0) Assert.Equal(times, checks.Count(check => check.Matches));
+            foreach (var check in checks) check.Check(check.Matches && times != 0 ? 1 : 0);
         };
+    }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {

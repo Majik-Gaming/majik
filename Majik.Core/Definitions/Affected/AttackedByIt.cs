@@ -14,7 +14,13 @@ public abstract partial record Affected
     {
         internal override bool OnlyWhileACreature => false;
 
-        internal override string SourceIn(DefinitionSourceWriter writer) => "new Affected.AttackedByIt()";
+        internal override object? CombatForecastObject(Permanent subject, object side, Player? namedPlayer) =>
+            side is Player || side is Permanent walker && CurrentCharacteristics.HasType(walker, CardType.Planeswalker) ? side : null;
+
+        public bool SaysThatCreature { get; init; }
+
+        internal override string SourceIn(DefinitionSourceWriter writer) => SaysThatCreature
+            ? "new Affected.AttackedByIt { SaysThatCreature = true }" : "new Affected.AttackedByIt()";
 
         internal override IReadOnlyList<object> Resolve(EffectContext context)
         {

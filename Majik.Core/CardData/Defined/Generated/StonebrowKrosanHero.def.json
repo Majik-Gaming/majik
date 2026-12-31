@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "StonebrowKrosanHero", "name": "Stonebrow, Krosan Hero",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{G}", "types": ["Creature"], "subtypes": ["Centaur", "Warrior"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "trample"}
+        ]}},
+        "effect": {"$type": "ModifyPt", "who": "TriggeringPermanent", "power": 2, "toughness": 2,
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

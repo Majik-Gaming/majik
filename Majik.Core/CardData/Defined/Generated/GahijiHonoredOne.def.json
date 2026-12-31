@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GahijiHonoredOne", "name": "Gahiji, Honored One",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{G}{W}", "types": ["Creature"], "subtypes": ["Beast"], "supertypes": ["Legendary"],
+      "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "whose": "APlayer", "against": "OpponentOrTheirPlaneswalker"
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+        "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

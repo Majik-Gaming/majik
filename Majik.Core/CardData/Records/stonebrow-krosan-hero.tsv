@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stonebrow, Krosan Hero	hash	ee87af60b4ea0945	
+Stonebrow, Krosan Hero	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{G} Legendary Creature — Centaur Warrior 4/4
+Stonebrow, Krosan Hero	1	family:combat-keyword(trample)	Trample
+Stonebrow, Krosan Hero	2	family:triggered(watched-event;Whenever a creature you control with trample attacks^ it gets +2/+2 until end of turn.)	Whenever a creature you control with trample attacks, it gets +2/+2 until end of turn.

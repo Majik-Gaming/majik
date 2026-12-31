@@ -1320,7 +1320,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             TreasureManaSpent = e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell paid }
                 && ReadsTreasureManaSpent && paid.ManaSpent.Treasure > 0,
             TargetingEntry = chosen?.TargetingEntry,
-            Attack = e is Domain.DomainEvents.CreatureAttacksEvent attack ? TriggeringAttack.Of(attack) : null,
+            Attack = (e as Domain.DomainEvents.CreatureAttacksEvent)?.Attack,
         };
         // CR 603.2, 800.4i. The trigger has named its player. The attacked player is part of the attack (CR 508.1b).
         // Keep that player's last battlefield if they leave.

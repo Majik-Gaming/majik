@@ -46,7 +46,7 @@ public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
     }
 
     // A bare imperative is the controller's only after the trigger frame has taken off "you may".
-    internal static EffectDef.GainLife? ReadFixed(string words, IGrammar grammar, bool optional)
+    internal static EffectDef.GainLife? ReadFixed(string words, IGrammar grammar, bool optional, bool eventPlayer = false)
     {
         if (!words.EndsWith(Suffix, StringComparison.Ordinal)) return null;
         var subject = words.AsSpan(0, words.Length - Suffix.Length);
@@ -54,6 +54,7 @@ public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
         if (Players.Read(subject, grammar.Targets.Count) is not { } named
             || (optional ? named.Who is not Drawers.You
                 : named.Who is not (Drawers.Each or Drawers.Target)
+                    && !(eventPlayer && named.Who is Drawers.ObjectController or Drawers.DefendingPlayer or Drawers.TriggeringPlayer)
                     && !words.StartsWith(Prefix, StringComparison.Ordinal))
             || CountQuantityFamily.Printing(subject[named.Offset..]) is not { } amount) return null;
         if (named.Target is { } target) grammar.DeclareTarget(target);

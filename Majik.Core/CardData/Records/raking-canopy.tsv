@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raking Canopy	hash	edb987bf99f37a8f	
+Raking Canopy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Enchantment
+Raking Canopy	1	ObjectAttackInAGameTests.FlyingAndGroundAttackersTriggerDifferentWatchers, family:triggered(watched-event;Whenever a creature with flying attacks you^ ~ deals 4 damage to it.)	Whenever a creature with flying attacks you, this enchantment deals 4 damage to it.
