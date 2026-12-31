@@ -1,0 +1,4 @@
+card	line	proved by	text
+Maze of Ith	hash	020edfe7aa2d8cdb	
+Maze of Ith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Maze of Ith	1	family:joined-activation(;{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn.)	{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn.

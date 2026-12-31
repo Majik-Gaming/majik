@@ -47,7 +47,13 @@ public static class SacrificeSituation
     /// combat for nothing, it was borrowed for the turn and has attacked, or it is a token made for this combat or turn that
     /// has done its fighting. Whatever is not read (a condition, a
     /// choice of modes) dooms nothing.</summary>
-    public static bool IsDoomed(Permanent permanent) => WhatTakes(permanent) != Leaving.No;
+    public static bool IsDoomed(Permanent permanent) => WhatTakes(permanent) != Leaving.No || HostLeaves(permanent);
+
+    // An Aura is put into its owner's graveyard once what it enchants is gone (CR 704.5m). A host that only goes back to
+    // another player stays in play.
+    private static bool HostLeaves(Permanent permanent) =>
+        permanent.AttachedTo is Permanent host && CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Aura)
+        && (WhatTakes(host) & ~Leaving.GoesBack) != Leaving.No;
 
     /// <summary>Whether <paramref name="keyword"/>, gained now, keeps a doomed <paramref name="permanent"/>.</summary>
     internal static bool SavedBy(Permanent permanent, string keyword)
@@ -216,6 +222,14 @@ public static class SacrificeSituation
     {
         var stopped = answered + self.Zones.Battlefield.GetCards().OfType<Permanent>().Count(p => p.IsEffectivelyCreature() && !p.IsTapped);
         return AttacksOn(self, players).Any(kills => !kills(stopped, 0) && kills(stopped, life));
+    }
+
+    /// <summary>Whether an opponent's next attack kills <paramref name="self"/> as the board stands, counted as
+    /// <see cref="OpensALethalAttack"/> counts it.</summary>
+    internal static bool FacesALethalAttack(Player self, IReadOnlyList<Player> players)
+    {
+        var stopped = self.Zones.Battlefield.GetCards().OfType<Permanent>().Count(p => p.IsEffectivelyCreature() && !p.IsTapped);
+        return AttacksOn(self, players).Any(kills => kills(stopped, 0));
     }
 
     // For each opponent: does its attack kill once the biggest attackers are stopped and that much life is gone already?

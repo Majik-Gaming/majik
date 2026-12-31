@@ -11,11 +11,13 @@ internal sealed class DamageShieldTargets() : TargetChoice(79, 67, 67)
     {
         var (effect, slot) = TargetEffect.PlayerInstruction(game, request);
         // The shield may be one step of several ("Prevent ... Draw a card").
+        var together = effect is EffectDef.Instructions pair && SequenceWorth.UntapShield(pair) is not null ? pair : null;
         if (effect is EffectDef.Instructions joined)
-            effect = joined.Steps.FirstOrDefault(step =>
-                step is EffectDef.PreventDamage or EffectDef.PreventAllDamageThisTurn && step.JoinedTargetSlot == slot);
-        if (effect is EffectDef.PreventAllDamageThisTurn turn && turn.JoinedTargetSlot == slot && request.MaxTargets > 0)
-            return TurnTargets(game, request, turn);
+            effect = together is not null && slot == 0 ? SequenceWorth.UntapShield(together)
+                : joined.Steps.FirstOrDefault(step =>
+                    step is EffectDef.PreventDamage or EffectDef.PreventAllDamageThisTurn && step.JoinedTargetSlot == slot);
+        if (effect is EffectDef.PreventAllDamageThisTurn turn && (turn.JoinedTargetSlot == slot || together is not null) && request.MaxTargets > 0)
+            return TurnTargets(game, request, turn, together);
         if (effect is not EffectDef.PreventDamage shield || request.MaxTargets != 1) return null;
 
         object? best = null;
@@ -30,9 +32,11 @@ internal sealed class DamageShieldTargets() : TargetChoice(79, 67, 67)
         return best is not null ? [best] : null;
     }
 
-    private static IReadOnlyList<object>? TurnTargets(GameContext game, TargetRequest request, EffectDef.PreventAllDamageThisTurn shield)
+    private static IReadOnlyList<object>? TurnTargets(GameContext game, TargetRequest request, EffectDef.PreventAllDamageThisTurn shield,
+        EffectDef.Instructions? together)
     {
-        var ranked = request.LegalCandidates.Select(candidate => (Candidate: candidate, Score: shield.InstructionTargetValue(game, candidate) ?? 0))
+        var ranked = request.LegalCandidates.Select(candidate => (Candidate: candidate,
+                Score: together?.InstructionTargetValue(game, candidate) ?? shield.InstructionTargetValue(game, candidate) ?? 0))
             .OrderByDescending(pick => pick.Score).Take(request.MaxTargets).ToArray();
         if (ranked is not [{ Score: > 0 }, ..])
         {

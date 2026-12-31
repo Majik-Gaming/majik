@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mortarpod	hash	2b151d941c8826b7	
+Mortarpod	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Mortarpod	1	family:living-weapon(germ)	Living weapon
+Mortarpod	2	family:static-grant(Equipped creature;+0/+1;;Sacrifice this creature: This creature deals 1 damage to any target.)	Equipped creature gets +0/+1 and has "Sacrifice this creature: This creature deals 1 damage to any target."
+Mortarpod	3	family:equip({2})	Equip {2}

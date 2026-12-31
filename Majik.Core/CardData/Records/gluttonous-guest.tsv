@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gluttonous Guest	hash	5871cd29f9a72ca6	
+Gluttonous Guest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire 1/4
+Gluttonous Guest	1	family:blood(you;1;this enters)	When this creature enters, create a Blood token.
+Gluttonous Guest	2	family:triggered(watched-event;Whenever you sacrifice a Blood token^ you gain 1 life.)	Whenever you sacrifice a Blood token, you gain 1 life.

@@ -54,6 +54,8 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
     /// An entry that no longer changes anything must leave.</summary>
     private static readonly Dictionary<string, string> ChangedByOtherText = new(StringComparer.Ordinal)
     {
+        ["Abstergo Entertainment | Activated 6: up to one target historic card from your graveyard"] =
+            "\"then exile all graveyards\" moves every card of the graveyard, chosen or not",
         ["Magma Opus | Spell 0: any target"] = "\"Tap two target permanents\" and \"draw two cards\"",
         ["Priest of Forgotten Gods | Activated 0: any number of target players"] = "\"You add {B}{B} and draw a card\"",
         ["Stonespeaker Crystal | Activated 1: any number of target players"] =

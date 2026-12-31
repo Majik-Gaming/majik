@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kor Haven	hash	783b01f8727201e6	
+Kor Haven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
+Kor Haven	1	family:tap-for-mana(C)	{T}: Add {C}.
+Kor Haven	2	family:simple-activation(prevent-combat-damage;{1}{W}%2C {T}: Prevent all combat damage that would be dealt by target attacking creature this turn.)	{1}{W}, {T}: Prevent all combat damage that would be dealt by target attacking creature this turn.

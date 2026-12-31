@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ith, High Arcanist	hash	a7462f353047dc79	
+Ith, High Arcanist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{U} Legendary Creature — Human Wizard 3/5
+Ith, High Arcanist	1	family:combat-keyword(vigilance)	Vigilance
+Ith, High Arcanist	2	family:joined-activation(;{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn.)	{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn.
+Ith, High Arcanist	3	family:suspend-keyword(4—{W}{U})	Suspend 4—{W}{U}
