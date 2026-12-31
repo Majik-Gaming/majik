@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SyrElenoraTheDiscerning", "name": "Syr Elenora, the Discerning",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Knight"],
+      "supertypes": ["Legendary"], "toughness": 4, "printedPower": "*", "printedToughness": "4"
+    },
+    "abilities": [
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": "OwnedByTheController",
+          "zone": "Hand"
+        }},
+        "toughness": null
+      },
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Opponents", "condition": "Always",
+        "operation": "Increase", "generic": 2,
+        "targets": {"sourceOnly": true}
+      }
+    ]
+  }]}
+}

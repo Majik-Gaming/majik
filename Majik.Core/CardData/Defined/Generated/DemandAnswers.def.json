@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DemandAnswers", "name": "Demand Answers",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+      {"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Artifact"},
+        "count": 1, "noun": "an artifact"
+      },
+      {"$type": "Discard", "count": 1}
+    ]}]}],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -20,16 +21,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - Instant shape, mana cost {2}{U}, blue.
-/// - <b>Cost reduction (CR 117.7)</b>: a printed
-///   <see cref="CostReductionAbility"/> using the whole-reducer shape. At
-///   cost-calc time <see cref="CostReduction.GetEffectiveCost"/> consults
-///   the reducer; the closure reads
-///   <see cref="Card.PendingCastTargets"/> (stamped by
-///   <see cref="SpellCastFlow"/> immediately after target collection — see
-///   that file for the Pending* idiom shared with Delve count / cast-X).
-///   If any picked target is an <see cref="ISpell"/> whose card is blue
-///   (<see cref="CardColors.GetColors(ICard)"/>), the reducer returns 2.
-///   Otherwise zero. Floor-at-zero is enforced by <see cref="CostReduction"/>.
+/// - <b>Cost reduction (CR 601.2f)</b>: a <see cref="CostModifierDef"/> with a
+///   <see cref="CostTargetPrice"/>, as the generated cards have it.
 /// - <b>Counter unless pay {3}</b>: <see cref="BuildSpellDefinition"/> declares
 ///   one 1..1 "target spell" <see cref="TargetRequest"/>. At resolution the
 ///   target's controller is auto-prompted via <see cref="Player.PayMana"/>
@@ -42,15 +35,6 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Agent prompt for "pay {3}?"</b> — same auto-pay posture as Daze /
 ///   Mana Leak / Cursecatcher. Real "would you like to pay?" choice is
 ///   queued behind a future agent-prompt surface.
-/// - <b>Bot affordability sees worst-case cost</b> — HeuristicBotAgent's
-///   "can I cast this?" picker calls
-///   <see cref="CostReduction.GetEffectiveCost"/> BEFORE choosing targets,
-///   so it sees the printed {2}{U} and may skip casts that would actually
-///   resolve as {U}. The reduction still applies for real (cast-time
-///   payment uses the same call AFTER targets are stamped), so the bot
-///   simply plays slightly more conservatively than optimal. Polish for
-///   later — same posture as a hypothetical "Spell Pierce sees the
-///   target's CMC."
 /// </summary>
 [CardName("Mystical Dispute")]
 public static class MysticalDisputeFactory
@@ -79,43 +63,14 @@ public static class MysticalDisputeFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 117.7 — "This spell costs {2} less to cast if it targets a blue
-        // spell." Whole-reducer shape: the closure inspects the card's
-        // pending cast targets (stamped by SpellCastFlow right after target
-        // collection — see Card.PendingCastTargets). Returns 2 when any
-        // chosen target is a blue spell, else 0. Floor-at-zero is enforced
-        // by CostReduction.GetEffectiveCost so {2}{U} → {U} (not below).
-        card.AddAbility(new CostReductionAbility(
-            totalReducer: _ => TargetsBlueSpell(card) ? BlueTargetGenericReduction : 0,
-            description: "Costs {2} less to cast if it targets a blue spell") { ReadsTargets = true });
+        // CR 601.2f: "This spell costs {2} less to cast if it targets a blue spell."
+        card.AddAbility(new CostModifierAbility(new CostModifierDef(ModifierLifetime.ThisSpell, AffectedCaster.Controller,
+            CostCondition.Always, CostOperation.Reduce, BlueTargetGenericReduction)
+        {
+            Targets = new CostTargetPrice(new TargetSpec(Selector.Spells(ObjectFilter.Is(ManaColor.Blue)), 1, 1, TargetRules.None)),
+        }));
 
         return card;
-    }
-
-    /// <summary>
-    /// Predicate consulted at cost-calc time: does the card's pending cast
-    /// target set include at least one blue spell? Tolerates the no-target
-    /// case (null / empty) — bot affordability and shape-only tests both
-    /// call <see cref="CostReduction.GetEffectiveCost"/> before targets
-    /// are picked.
-    /// </summary>
-    private static bool TargetsBlueSpell(ICard card)
-    {
-        var pending = (card as Card)?.PendingCastTargets;
-        if (pending == null) return false;
-
-        foreach (var bucket in pending)
-        {
-            foreach (var raw in bucket)
-            {
-                if (raw is not ISpell spell) continue;
-                if (CardColors.GetColors(spell.Card).Contains(ManaColor.Blue))
-                {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     /// <summary>

@@ -103,6 +103,15 @@ public sealed class DepartureCaseTests
             .Be(matches ? new DepartureFirings(1, 1, 1) : null);
 
     [Theory]
+    [InlineData("When this creature dies, discover 4.", true)]
+    [InlineData("When Planted dies, you may pay {2}{G}. If you do, discover 4. (Reminder text.)", true)]
+    [InlineData("When another creature dies, you may pay {4}. If you do, discover 4.", false)]
+    [InlineData("When this creature dies, you may pay {4}. When you do, discover 4.", false)]
+    public void ADiscoverOnSelfDeathFiresOnceEvenWhenItsEffectRequiresPayment(string line, bool matches) =>
+        new DiesDiscoverDepartureCase().Match(Face, line).Should()
+            .Be(matches ? DepartureFirings.Dies : null);
+
+    [Theory]
     [InlineData(nameof(Departure.Graveyard), 0, 1)]
     [InlineData(nameof(Departure.Graveyard), 1, 2)]
     [InlineData(nameof(Departure.Graveyard), 2, 2)]

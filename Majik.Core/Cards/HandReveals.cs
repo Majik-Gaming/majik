@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Stack;
 using Majik.Core.Zones;
@@ -38,6 +39,18 @@ public static class HandReveals
     // CR 701.20a — the proposal and committed spell share the same reveal identity.
     internal static void RevealForCast(ICard card, CastReveal cast) =>
         HiddenZoneReveals.Show([card], ZoneType.Hand, cast: cast);
+
+    // CR 701.20a. Grant sight before publishing so observers see only this hand card.
+    internal static void ShowPayment(Player player, Card card, ICard? castSpell, string reason)
+    {
+        var game = player.Game;
+        using var showing = RevealToAll([card]);
+        if (castSpell is not null && game?.Services.Stack.FindCast(castSpell) is { } cast)
+            RevealForCast(card, cast.RevealIdentity());
+        else
+            HiddenZoneReveals.DuringInstruction(card, ZoneType.Hand, player);
+        game?.Services.EventBus.Publish(new CardRevealedEvent(card, player, ZoneType.Hand, castSpell?.Name ?? reason));
+    }
 
     /// <summary>Let <paramref name="viewer"/> look at <paramref name="cards"/>
     /// until the returned scope is disposed (or each card leaves

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Conversion Chamber	hash	20f2446d3fbe368e	
+Conversion Chamber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Conversion Chamber	1	family:joined-activation(;{2}%2C {T}: Exile target artifact card from a graveyard. Put a charge counter on this artifact.)	{2}, {T}: Exile target artifact card from a graveyard. Put a charge counter on this artifact.
+Conversion Chamber	2	family:simple-activation(creature-token;{2}%2C {T}%2C Remove a charge counter from this artifact: Create a 3/3 colorless Phyrexian Golem artifact creature token.)	{2}, {T}, Remove a charge counter from this artifact: Create a 3/3 colorless Phyrexian Golem artifact creature token.

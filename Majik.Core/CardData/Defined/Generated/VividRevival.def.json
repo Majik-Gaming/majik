@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "VividRevival", "name": "Vivid Revival",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "to": "Hand"
+        }},
+        {"effect": {"$type": "ExileThisSpell", "printedReference": "Vivid Revival"}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "up to three target multicolored cards from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "ColorsCounted", "several": true}
+          ]},
+          "zone": "Graveyard"
+        },
+        "min": 0, "max": 3
+      }]
+    }
+  }]}
+}

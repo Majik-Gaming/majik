@@ -1,0 +1,5 @@
+card	line	proved by	text
+Digsite Conservator	hash	deb5c597056f503f	
+Digsite Conservator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Gnome 2/1
+Digsite Conservator	1	family:simple-activation(exile-graveyard;Sacrifice this creature: Exile up to four target cards from a single graveyard. Activate only as a sorcery.)	Sacrifice this creature: Exile up to four target cards from a single graveyard. Activate only as a sorcery.
+Digsite Conservator	2	family:triggered(watched-event;When ~ dies^ you may pay {4}. If you do^ discover 4.)	When this creature dies, you may pay {4}. If you do, discover 4.

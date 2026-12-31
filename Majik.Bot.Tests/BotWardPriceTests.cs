@@ -2,6 +2,10 @@ using FluentAssertions;
 using Majik.Bot.Search;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Game;
+using Majik.Core.Payments;
+using Majik.Core.ValueObjects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -14,9 +18,9 @@ namespace Majik.Bot.Tests;
 /// removal away on one: it names another target, waits for the mana, and keeps the mana for a ward that is waiting to resolve.</summary>
 public sealed class BotWardPriceTests
 {
-    private static TestGame Table(int swamps, int seats = 2)
+    private static TestGame Table(int swamps, int seats = 2, int? life = null)
     {
-        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Plains", 20)]);
+        var seat = new TestSeat(Life: life, Deck: [.. Enumerable.Repeat("Plains", 20)]);
         var game = new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
         Lands(game, "Swamp", swamps);
         game.SetTurn(game.Alice);
@@ -121,6 +125,155 @@ public sealed class BotWardPriceTests
 
         game.Place(game.Alice, "Mountain", ZoneType.Hand);
         (await Casts(game, client, axe)).Should().BeTrue("one card for the spell and one for the trigger");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ManaForTheChosenPriceIsReservedBeforeWard(bool client)
+    {
+        using var game = Table(swamps: 5);
+        Lands(game, "Mountain", 1);
+        var guard = game.Place(game.Bob, "Tomakul Honor Guard");
+        var axe = game.Place(game.Alice, "Lightning Axe", ZoneType.Hand);
+        game.Services.LandDrops.RecordLandPlayed(game.Alice);
+        var spare = game.Place(game.Alice, "Mountain", ZoneType.Hand);
+        (await Casts(game, client, axe)).Should().BeFalse("its preferred mana branch leaves nothing for ward");
+
+        Lands(game, "Swamp", 2);
+        (await Casts(game, client, axe)).Should().BeTrue();
+        Seat(game, client);
+        (await game.CastAsync(game.Alice, axe)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        guard.Zone.Should().Be(ZoneType.Graveyard);
+        spare.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task BoneShardsCountsTheCreatureItWouldSacrifice(bool client, bool worthIt)
+    {
+        using var game = Table(swamps: 1);
+        var payment = game.Place(game.Alice, "Craw Wurm");
+        var target = game.Place(game.Bob, worthIt ? "Ghalta, Primal Hunger" : "Llanowar Elves");
+        var spell = game.Place(game.Alice, "Bone Shards", ZoneType.Hand);
+
+        (await Casts(game, client, spell)).Should().Be(worthIt);
+        if (worthIt)
+        {
+            Seat(game, client);
+            (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+            await game.ResolveAsync();
+        }
+
+        payment.Zone.Should().Be(worthIt ? ZoneType.Graveyard : ZoneType.Battlefield);
+        target.Zone.Should().Be(worthIt ? ZoneType.Graveyard : ZoneType.Battlefield);
+    }
+
+    // CR 118.8, 601.2h: with neither way to pay, the spell isn't announced only to be taken back.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASpellWhoseChoiceCannotBePaidIsNotAnnounced(bool client)
+    {
+        using var game = Table(swamps: 3);
+        game.Place(game.Bob, "Grizzly Bears");
+        var spell = game.Place(game.Alice, "Annihilating Glare", ZoneType.Hand);
+        (await Casts(game, client, spell)).Should().BeFalse("it has {B}, but neither {4} more nor anything to sacrifice");
+
+        Lands(game, "Swamp", 2);
+        (await Casts(game, client, spell)).Should().BeTrue();
+    }
+
+    // CR 119.4: life is no cheap price when an opponent's creatures could then finish the bot.
+    [Theory]
+    [InlineData(false, 11, true)]
+    [InlineData(true, 11, true)]
+    [InlineData(false, 12, false)]
+    [InlineData(true, 12, false)]
+    public async Task LifeIsNotPaidIntoALethalAttack(bool client, int life, bool keepsLife)
+    {
+        using var game = Table(swamps: 1, life: life);
+        Lands(game, "Plains", 1);
+        var fodder = (Permanent)game.Place(game.Alice, "Hill Giant");
+        fodder.Tap();
+        for (var i = 0; i < 2; i++) game.Place(game.Bob, "Craw Wurm");
+        var spell = game.Place(game.Alice, "Final Payment", ZoneType.Hand);
+        Seat(game, client);
+
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+
+        game.Alice.LifeTotal.Should().Be(keepsLife ? life : life - 5);
+        fodder.Zone.Should().Be(keepsLife ? ZoneType.Graveyard : ZoneType.Battlefield);
+    }
+
+    // CR 119.4: a player may pay their last life; a bot doesn't, also when life is the only way left to pay.
+    [Theory]
+    [InlineData(false, 3, false)]
+    [InlineData(true, 3, false)]
+    [InlineData(false, 4, true)]
+    [InlineData(true, 4, true)]
+    public async Task TheLastLifeIsNotTheChosenPrice(bool client, int life, bool casts)
+    {
+        using var game = Table(swamps: 2, life: life);
+        game.Place(game.Bob, "Grizzly Bears");
+        var spell = game.Place(game.Alice, "Bitter Triumph", ZoneType.Hand);
+
+        (await Casts(game, client, spell)).Should().Be(casts);
+    }
+
+    // CR 601.2b, 702.21a: a price the bot means to pay with mana leaves less for the ward that waits.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheChosenPriceLeavesTheManaForAWaitingWard(bool client)
+    {
+        using var game = Table(swamps: 9);
+        Lands(game, "Mountain", 1);
+        game.Services.LandDrops.RecordLandPlayed(game.Alice);
+        var dragon = game.Place(game.Bob, "Archive Dragon");
+        game.Place(game.Bob, "Grizzly Bears");
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        var axe = game.Place(game.Alice, "Lightning Axe", ZoneType.Hand);
+        game.Place(game.Alice, "Swamp", ZoneType.Hand);
+        (await game.CastAsync(game.Alice, murder, dragon)).Should().BeTrue();
+        await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Bob,
+            game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context());
+        game.Services.Stack.Count.Should().Be(2);
+        (await Casts(game, client, axe)).Should().BeFalse("six of its seven lands pay for the Axe, and the ward costs {2}");
+
+        Lands(game, "Swamp", 1);
+        (await Casts(game, client, axe)).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotKeepsManaForTheNextSpellWhenTheBaseCastIsFree(bool client)
+    {
+        using var game = Table(swamps: 5);
+        var player = game.Alice;
+        var target = game.Place(game.Bob, "Grizzly Bears");
+        var axe = game.Place(player, "Lightning Axe", ZoneType.Exile);
+        var next = game.Place(player, "Night's Whisper", ZoneType.Hand);
+        var spare = game.Place(player, "Swamp", ZoneType.Hand);
+        game.Services.LandDrops.RecordLandPlayed(player);
+        IPlayerAgent bot = client ? new BotPlayerAgent(player, new BotConfig("Default")) : new HeuristicBotAgent();
+        var context = game.Context(player);
+
+        await new SpellCastFlow(game.Services.Stack, game.Services.Zones, game.Services.EventBus).CastAsync(
+            player, axe, context.SpellDefinitions!(axe, player)!, bot, context,
+            alternativeCost: new CastFromExileAlternativeCost("Cast without paying its mana cost", ManaCost.Zero),
+            payment: CastPayment.InFlow(PaymentContext.For(player)), byEffect: EffectCast.WithoutPaying());
+        spare.Zone.Should().Be(ZoneType.Graveyard);
+        next.Zone.Should().Be(ZoneType.Hand);
+        player.Zones.Battlefield.CardsView.OfType<Permanent>().Should().OnlyContain(land => !land.IsTapped);
+        await game.ResolveAsync();
+        target.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Theory]

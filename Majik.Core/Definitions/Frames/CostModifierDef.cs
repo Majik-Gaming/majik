@@ -39,6 +39,8 @@ public sealed record CostModifierDef(
     /// <see cref="Generic"/> is.</summary>
     public CostPips Pips { get; init; }
 
+    public CostTargetPrice? Targets { get; init; }
+
     public bool ColoredOnly { get; init; }
     public int? MinimumManaValue { get; init; }
     public ZoneType? From { get; init; }
@@ -50,7 +52,7 @@ public sealed record CostModifierDef(
     internal bool EachSpell { get; init; }
 
     internal bool ForecastsOnEntry => Lifetime == ModifierLifetime.Battlefield && Condition == CostCondition.Always
-        && Requirement is null && Amount is null && Quantity is null
+        && Requirement is null && Amount is null && Quantity is null && Targets is null
         && Filter is not (CostSpellFilter.ChosenType or CostSpellFilter.CreatureOfChosenType);
 
     // CR 607.2d. "Of the chosen type" reads this face's as-enters choice.

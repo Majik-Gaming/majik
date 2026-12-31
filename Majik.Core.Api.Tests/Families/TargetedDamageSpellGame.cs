@@ -39,7 +39,7 @@ internal static class TargetedDamageSpellGame
         Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which.Reading;
 
     internal static string Mana(CardEntity row) =>
-        SpellLines.Mana(row.ManaCost?.Replace("{R/W}", "{W}", StringComparison.Ordinal));
+        FaceCast.PoolMana(row.ManaCost?.Replace("{R/W}", "{W}", StringComparison.Ordinal));
 
     internal static Permanent PutInCombat(TestGame game, Permanent victim, bool blocker, Player otherSeat)
     {

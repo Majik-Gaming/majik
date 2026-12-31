@@ -170,7 +170,7 @@ internal sealed record SpellProgram(
     }
 
     internal readonly record struct PaidChoice(Type Kind, int? PrintedIndex, int? Option, ManaCost? Mana, int Times,
-        OffspringPayment? Offspring = null, SquadPayment? Squad = null, int? OptionalPart = null)
+        OffspringPayment? Offspring = null, SquadPayment? Squad = null, int? OptionalPart = null, int? NestedOption = null)
     {
         internal static PaidChoice? Capture(IAdditionalCost cost, int? printedIndex)
         {
@@ -189,7 +189,8 @@ internal sealed record SpellProgram(
                 // The creature was tapped as the spell was cast; nothing reads it later.
                 HarmonizeTapCost => new(cost.GetType(), null, option, null, 0),
                 PayLifeAdditionalCost life when printedIndex is null => new(cost.GetType(), null, option, null, life.Amount),
-                _ when printedIndex is not null => new(cost.GetType(), printedIndex, option, null, 0),
+                _ when printedIndex is not null => new(cost.GetType(), printedIndex, option, null, 0,
+                    NestedOption: (cost as OneOfAdditionalCost)?.ChosenBranch is IChooseCostOption inner ? inner.ChosenOption : null),
                 _ => null,
             };
         }
@@ -225,6 +226,7 @@ internal sealed record SpellProgram(
 
             if (cost?.GetType() != Kind) return null;
             if (cost is IChooseCostOption option) option.ChooseOption(Option);
+            if (cost is OneOfAdditionalCost { ChosenBranch: IChooseCostOption inner }) inner.ChooseOption(NestedOption);
             if (cost is IVariableXAdditionalCost variable) variable.SetX(spell.ChosenX ?? 0);
             return cost;
         }

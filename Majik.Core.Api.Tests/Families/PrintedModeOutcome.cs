@@ -318,10 +318,23 @@ internal sealed partial class PrintedModeOutcome
         {
             Pick(words["Target ".Length..^CantBeBlocked.Length], picks, offered, ref slot)!.Keywords.Add("unblockable");
         }
-        else if (words == "Exile up to one target card from a graveyard")
+        else if (words is "Exile target card from a graveyard" or "Exile up to one target card from a graveyard")
         {
             // Any player's graveyard (CR 404.2); the board picks one card.
             Pick(AnyGraveyardCard, picks, offered, ref slot)!.Zone = ZoneType.Exile;
+        }
+        else if (words is "Exile all graveyards" or "Exile each opponent's graveyard")
+        {
+            // Rule 608.2c: include cards that entered a graveyard during an earlier mode.
+            foreach (var row in _rows.Where(row => row.Zone == ZoneType.Graveyard
+                && (words == "Exile all graveyards" || row.Owner != You)))
+                row.Zone = ZoneType.Exile;
+        }
+        else if (words == "Exile target player's graveyard")
+        {
+            var owner = PickPlayer(picks, offered, ref slot);
+            foreach (var row in _rows.Where(row => row.Zone == ZoneType.Graveyard && row.Owner == owner))
+                row.Zone = ZoneType.Exile;
         }
         else if (words == ExileThreeFromOneGraveyard)
         {

@@ -228,8 +228,10 @@ public sealed class ModalSpellInAGameTests
     private static async Task<(string Before, string After)> Play(string card, int seats, int[] modes, CardDefinition? alone,
         IReadOnlyList<ModeDef> chosen, IReadOnlyList<string> words, bool several, OptionalCastPriceDef? paid = null)
     {
-        using var game = Game(seats, card, alone, several);
-        var spell = game.Place(game.Alice, card, ZoneType.Hand);
+        var fixture = alone is not null && alone.Name != card ? alone : null;
+        using var game = Game(seats, card, fixture is null ? alone : null, several);
+        var spell = fixture is null ? game.Place(game.Alice, card, ZoneType.Hand)
+            : game.Place(game.Alice, (Card)DefinitionBuild.Build(fixture, game.Alice), ZoneType.Hand);
         if (chosen.Any(mode => mode.Text.StartsWith("Untap ", StringComparison.Ordinal)))
             ((Permanent)game.Place(game.Alice, "Grizzly Bears")).Tap();
         game.AddMana(game.Alice, "{W}{W}{W}{U}{U}{U}{B}{B}{B}{R}{R}{R}{G}{G}{G}{C}{C}{C}{C}{C}{C}");
@@ -363,6 +365,34 @@ public sealed class ModalSpellInAGameTests
         foreach (var seats in new[] { 2, 4 })
             await Play(card, seats, [.. Enumerable.Range(0, modes.Count).Reverse()], null, modes, printed,
                 several: true, paid);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AGraveyardExileModeRejectsAMissingExileOrTheWrongGraveyards(bool missing)
+    {
+        foreach (var (card, words, wrong) in new[]
+        {
+            ("Farewell", "Exile all graveyards.", DamagedPlayers.Opponents),
+            ("Jund Charm", "Exile target player's graveyard.", DamagedPlayers.Each),
+            ("Return to Nature", "Exile target card from a graveyard.", DamagedPlayers.Each),
+        })
+        {
+            var row = EmbeddedCardRepository.Shared.GetByName(card)!;
+            var definition = Assert.IsType<GeneratedCard>(DefinitionGenerator.Generate(row).Card).Definition;
+            if (!CardImplementation.IsPlayable(row, out _))
+                definition = ScenarioKit.WithFixtureName(definition, "Modal graveyard fixture");
+            var shape = Assert.IsType<EffectDef.Modal>(definition.Faces[0].Spell!.Effect);
+            var mode = Assert.Single(shape.Modes, candidate => candidate.Text == words);
+            await Play(card, 4, [], Alone(definition, mode), [mode], [words], several: true);
+
+            var effect = missing ? (EffectDef)new EffectDef.Draw(new QuantityDef.Fixed(0))
+                : new EffectDef.ExileFromGraveyards(new GraveyardCards.AllOf(wrong));
+            var altered = Alone(definition, new ModeDef(words, mode.Targets, effect));
+            await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(
+                () => Play(card, 4, [], altered, [mode], [words], several: true));
+        }
     }
 
     [Fact]

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fantastic Bounce	hash	05ae4cec982c7584	
+Fantastic Bounce	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Fantastic Bounce	1	family:own-spell-cost(This spell costs {2} less to cast if it targets a tapped creature.)	This spell costs {2} less to cast if it targets a tapped creature.
+Fantastic Bounce	2	family:spell-instruction(return-to-hand;return target nonland permanent to its owner's hand)	Return target nonland permanent to its owner's hand.
+Fantastic Bounce	3	family:draw-cards(1)	Draw a card.

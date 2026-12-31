@@ -30,10 +30,10 @@ namespace Majik.Core.CardData.Factories;
 ///   embedded JSON (<c>cathartic-pyre.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 ///   <see cref="CardDefinitionFactory"/> (same load path as
-///   <see cref="DemandAnswersFactory"/> / <see cref="AbradedBluffsFactory"/>).
+///   Demand Answers / <see cref="AbradedBluffsFactory"/>).
 /// - <b>Mode 0 — "3 damage to target creature or planeswalker"</b>: a single
 ///   1..1 "target creature or planeswalker" candidate gatherer (CR 301 /
-///   306.7) like <see cref="BitterTriumphFactory"/>; on resolution
+///   306.7) like Bitter Triumph; on resolution
 ///   <see cref="Fx.DealDamageAny(object, int)"/> routes creature damage
 ///   (CR 120.1a) and planeswalker loyalty removal (CR 306.7) — same posture as
 ///   Searing Blaze's planeswalker-aware damage. CR 608.2b
@@ -110,7 +110,7 @@ public static class CatharticPyreFactory
             // Mode 0 — 3 damage to target creature or planeswalker. Live
             // gatherer (CR 301 / 306.7): every creature + planeswalker on
             // every battlefield. Bot ranks opponent permanents highest via
-            // Removal intent (mirrors BitterTriumphFactory).
+            // Removal intent (mirrors Bitter Triumph).
             TargetRequest.For(
                 TargetSpec.Matching(
                     "target creature or planeswalker",

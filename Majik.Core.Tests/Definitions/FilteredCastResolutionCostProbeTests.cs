@@ -511,7 +511,7 @@ public sealed class FilteredCastResolutionCostProbeTests
         var payer = game.Alice;
         var spell = game.Place(payer, "Memnite", ZoneType.Hand);
         var bears = game.Place(payer, "Grizzly Bears");
-        var either = new SacrificeCreatureOrPayManaAdditionalCost(ManaCost.Parse("{3}"));
+        var either = (OneOfAdditionalCost)AdditionalCostSentence.Parse("sacrifice a creature or pay {3}", null)!.Single();
         var definition = SpellDefinition.Of() with { AdditionalCosts = [
             new SacrificeACreatureAdditionalCost(), either] };
         game.SetTurn(payer);
@@ -545,8 +545,8 @@ public sealed class FilteredCastResolutionCostProbeTests
         var spell = game.Place(payer, "Memnite", ZoneType.Hand);
         var land = game.Place(payer, "Forest", ZoneType.Hand);
         var bears = game.Place(payer, "Grizzly Bears");
-        var first = new SacrificeCreatureOrDiscardCardAdditionalCost();
-        var second = new SacrificeCreatureOrPayManaAdditionalCost(ManaCost.Parse("{3}"));
+        var first = (OneOfAdditionalCost)AdditionalCostSentence.Parse("sacrifice a creature or discard a card", null)!.Single();
+        var second = (OneOfAdditionalCost)AdditionalCostSentence.Parse("sacrifice a creature or pay {3}", null)!.Single();
         var definition = SpellDefinition.Of() with { AdditionalCosts = [first, second] };
         game.SetTurn(payer);
         var discards = game.Record<DiscardedEvent>();
@@ -555,8 +555,8 @@ public sealed class FilteredCastResolutionCostProbeTests
         await flow.CastAsync(payer, spell, definition, game.Script(payer), game.Context(payer),
             payment: CastPayment.InFlow(PaymentContext.For(payer)));
 
-        first.Discarded.Should().BeSameAs(land);
-        second.Sacrificed.Should().BeSameAs(bears);
+        land.Zone.Should().Be(ZoneType.Graveyard);
+        bears.Zone.Should().Be(ZoneType.Graveyard);
         discards.Should().ContainSingle().Which.Source.Should().BeSameAs(spell);
         sacrifices.Should().ContainSingle().Which.Cause.Should().Be(new SacrificeCause(spell, IsCost: true));
     }

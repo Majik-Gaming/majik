@@ -53,6 +53,7 @@ public sealed class TargetedDamageLinesInAGameTests
             || SelfCyclesEventGame.HasTypedFrame(card)
             || SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage(card.Name)
             || SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium(card.Name)
+            || TargetPriceReleaseGames.Covers(card.Name)
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null
                 || DiscardCastLineGames.IsIndependentPrice(card, sibling)
@@ -121,6 +122,7 @@ public sealed class TargetedDamageLinesInAGameTests
         { "Fiery Impulse", 2, "{R}", true },
         { "Flame Slash", 4, "{R}", false },
         { "Inspired Fire", 4, "{3}{R}", true },
+        { "Magnificent End", 5, "{4}{W}", true },
         { "Ragefire", 3, "{1}{R}", false },
         { "Repulsor Rays", 3, "{R}", false },
         { "Scattershot", 1, "{2}{R}", true },
@@ -138,7 +140,8 @@ public sealed class TargetedDamageLinesInAGameTests
     {
         "Blaze", "Burning Fields", "Heat Ray", "Heated Debate", "Lava Axe", "Lava Spike", "Leaf Arrow", "Magmatic Sinkhole", "Pierce the Sky", "Rending Volley", "Roast",
         "Sarkhan's Catharsis", "Scorching Missile", "Sear",
-        "Searing Flesh", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut", "Thundering Rebuke", "Unholy Heat", "Volcanic Geyser",
+        "Searing Flesh", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut", "Thundering Rebuke",
+        "Torch Breath", "Unholy Heat", "Volcanic Geyser",
     }.Concat(SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage))
         .Concat(WithOptionalPrice()));
 

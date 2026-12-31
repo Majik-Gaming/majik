@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dark Endurance	hash	5742dc198fd16b80	
+Dark Endurance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Dark Endurance	1	family:own-spell-cost(This spell costs {1} less to cast if it targets a blocking creature.)	This spell costs {1} less to cast if it targets a blocking creature.
+Dark Endurance	2	family:pump-until-end-of-turn(spell-grant;2;0;Indestructible)	Target creature gets +2/+0 and gains indestructible until end of turn.

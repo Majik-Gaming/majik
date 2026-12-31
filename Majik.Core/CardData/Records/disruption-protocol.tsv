@@ -1,0 +1,5 @@
+card	line	proved by	text
+Disruption Protocol	hash	4d665e0701b1465d	
+Disruption Protocol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Instant
+Disruption Protocol	1	family:printed-sacrifice-cost(tap an untapped artifact you control or pay {1})	As an additional cost to cast this spell, tap an untapped artifact you control or pay {1}.
+Disruption Protocol	2	family:spell-instruction(counter;counter target spell)	Counter target spell.

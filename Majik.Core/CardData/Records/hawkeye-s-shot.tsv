@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hawkeye's Shot	hash	f9c42c952adb2f61	
+Hawkeye's Shot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Sorcery
+Hawkeye's Shot	1	family:own-spell-cost(This spell costs {2} less to cast if it targets a tapped creature.)	This spell costs {2} less to cast if it targets a tapped creature.
+Hawkeye's Shot	2	family:targeted-removal-spell(exile;target creature)	Exile target creature.
