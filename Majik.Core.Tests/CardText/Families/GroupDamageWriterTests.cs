@@ -48,6 +48,8 @@ public sealed class GroupDamageWriterTests
         "Serra Angel|Hill Giant|Darksteel Myr|Shivan Dragon", DamagedPlayers.None)]
     [InlineData("Fixture deals 1 damage to each creature you don't control.",
         "Serra Angel|Hill Giant|Darksteel Myr|Shivan Dragon", DamagedPlayers.None)]
+    [InlineData("Fixture deals 2 damage to each opponent and each creature they control.",
+        "Serra Angel|Hill Giant|Darksteel Myr|Shivan Dragon", DamagedPlayers.Opponents)]
     [InlineData("Fixture deals 3 damage to each creature with flying and each player.", "Serra Angel|Shivan Dragon", DamagedPlayers.Each)]
     [InlineData("Fixture deals 3 damage to each creature without flying.", "Grizzly Bears|Hill Giant|Darksteel Myr", DamagedPlayers.None)]
     [InlineData("Fixture deals 2 damage to each non-Dragon creature.", "Grizzly Bears|Serra Angel|Hill Giant|Darksteel Myr", DamagedPlayers.None)]
@@ -88,7 +90,8 @@ public sealed class GroupDamageWriterTests
     [InlineData("Fixture deals 2 damage to each creature target player controls.")]
     [InlineData("Fixture deals 2 damage to each player.")]
     [InlineData("Fixture deals 2 damage to each opponent.")]
-    [InlineData("Fixture deals 2 damage to each opponent and each creature they control.")]
+    [InlineData("Fixture deals 2 damage to each opponent and each creature you control.")]
+    [InlineData("Fixture deals 2 damage to each player and each creature they control.")]
     [InlineData("Fixture deals 2 damage to each land.")]
     [InlineData("Fixture deals 2 damage to each artifact.")]
     [InlineData("Fixture deals 2 damage to each creature and each land.")]
