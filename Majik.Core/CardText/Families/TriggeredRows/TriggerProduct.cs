@@ -438,7 +438,7 @@ internal static class TriggerProduct
         return words is null ? trigger.Referent : trigger.ReferentInInstruction(words);
     }
 
-    private static TriggerOffer OffersOf(TriggerDef trigger) => trigger is TriggerDef.SpellCastFromHand
+    internal static TriggerOffer OffersOf(TriggerDef trigger) => trigger is TriggerDef.SpellCastFromHand
         ? TriggerOffer.SpellManaValueAmount : EventOf(trigger) is { } on ? OffersOf(on, trigger) : TriggerOffer.None;
 
     // The trigger record alone says whether its event is a cast that a copy can name (CR 601.2i, 707.10).

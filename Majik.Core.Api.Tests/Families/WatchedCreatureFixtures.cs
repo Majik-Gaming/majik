@@ -7,7 +7,6 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
-using Majik.Core.Tokens;
 using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -32,13 +31,10 @@ internal static partial class WatchedCreatureFixtures
                 else body.WithKeyword(keyword);
             }
             if (frame is not null) body.WithAbility(frame);
-            var result = game.Place(owner, (Permanent)DefinitionBuild.Build(body.Build(), owner));
-            if (Token)
-            {
-                var model = result;
-                result = TokenFactory.CreateCopies(model, owner, zones: game.Services.Zones).Single();
-                game.Leave(model, Majik.Core.Zones.ZoneType.Exile);
-            }
+            var result = (Permanent)DefinitionBuild.Build(body.Build(), owner);
+            // A fixture token is already on the starting board, before any replacement of token creation.
+            if (Token) result.MarkAsToken();
+            game.Place(owner, result);
             if (Commander) game.Game.Commanders.Designate(result, owner, null);
             if (Counter is { } counter) result.Counters.Add(counter, 1);
             if (Attachment == Majik.Core.Definitions.Attachment.Equipped)

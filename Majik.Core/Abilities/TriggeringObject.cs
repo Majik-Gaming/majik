@@ -68,12 +68,12 @@ public sealed record TriggeringAttack(Player? DefendingPlayer, object Attacked, 
     /// <summary>This attack as it is now: an ability of or about an attacking creature reads the player, planeswalker
     /// or battle it attacks as it asks (CR 508.5), which a reselection changes (CR 508.7a). "Attacked" the declared
     /// one stays in the event and the turn's record.</summary>
-    internal TriggeringAttack Now(Combat.CombatState? combat)
+    internal TriggeringAttack Now(Combat.CombatState? combat, bool keepDeclaredPlayer)
     {
         if (Attacker is not { } attacker || combat?.ChangedTargetOf(attacker) is not { } now) return this;
         return this with
         {
-            DefendingPlayer = now.DefendingPlayer,
+            DefendingPlayer = keepDeclaredPlayer ? DefendingPlayer : now.DefendingPlayer,
             Attacked = now.Attacked ?? Attacked,
             AttackedObject = (now.Attacked as Cards.Permanent)?.Ref,
             DefenderGone = now.Attacked is null,

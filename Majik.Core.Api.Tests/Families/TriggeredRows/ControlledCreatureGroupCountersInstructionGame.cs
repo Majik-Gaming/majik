@@ -14,7 +14,7 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
     internal const string ColorlessPlacement = "put a +1/+1 counter on each colorless creature you control";
     private const string OtherCreatures = "put two +1/+1 counters on each other creature you control";
     private const string OptionalSource = "you may put two +1/+1 counters on this creature";
-    private const string Target = "put a +1/+1 counter on target creature";
+    internal const string Target = "put a +1/+1 counter on target creature";
     private const string Recipient = "Fixture Counter Recipient";
 
     internal override string Id => "controlled-creature-group-counters";
@@ -25,7 +25,8 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
         words == ColorlessPlacement && at is not SelfCastOrAttackEventGame ? [] : base.HeadsFor(at, words);
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        at is SelfCastEventGame && words == OtherCreatures ? "CR 400.7, 601.2i: the cast supplies no original permanent to exclude."
+        at is SelfCastEventGame or SelfCastOrAttackEventGame && words == OtherCreatures
+            ? "CR 400.7, 601.2i: the cast supplies no original permanent to exclude."
         : words != OptionalSource ? null : at.CannotChangeSource
             ?? (at is SelfCastEventGame ? "CR 110.1: the source of a cast trigger is still a spell." : null);
 

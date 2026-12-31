@@ -19,8 +19,11 @@ internal sealed class SelfCastOrAttackEventGame : TriggerEventGame
     internal override ZoneType SourceStartsIn => ZoneType.Hand;
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        words == ControlledCreatureGroupCountersInstructionGame.ColorlessPlacement ? null
-            : "CR 601.2i, 508.3a: these games prove a placement on the controller's colorless creatures.";
+        words is ControlledCreatureGroupCountersInstructionGame.ColorlessPlacement
+            or ControlledCreatureGroupCountersInstructionGame.Placement
+            or ControlledCreatureGroupCountersInstructionGame.Target ? null
+            : then.Excludes(this, head, words)
+                ?? "CR 110.1, 508.3a: the dual-zone games prove source-independent counter placements.";
 
     internal override Task CauseHalf(int half, TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
         => half == 0 ? Cause(game, you, source, head, watch) : Attack(game, you, source, watch);

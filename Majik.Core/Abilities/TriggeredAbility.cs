@@ -671,7 +671,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// ("whenever a creature attacks"), stamped by <see cref="IsTriggered"/>
     /// for every such ability; null for any other event. Read at resolution off
     /// <see cref="ResolutionContext.TriggeringAttack"/>.</summary>
-    public TriggeringAttack? TriggeringAttack => Firing.Attack?.Now(Combat.CombatStatus.Of(Controller));
+    public TriggeringAttack? TriggeringAttack => Firing.Attack?.Now(Combat.CombatStatus.Of(Controller),
+        keepDeclaredPlayer: Firing.WatchedEvent is DeclaredAttackSnapshot);
 
     /// <summary>
     /// CR 508.5, 802.2a — "defending player" for this firing: that of the attack
@@ -680,7 +681,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <see cref="ResolutionContext.DefendingPlayer"/> as it resolves) and keeps
     /// no defending player of its own: there is none for a whole combat.
     /// </summary>
-    public Player? DefendingPlayer => Firing.WatchedEvent?.DeclaredAttack?.DefendingPlayer ?? TriggeringAttack?.DefendingPlayer
+    public Player? DefendingPlayer => TriggeringAttack?.DefendingPlayer
         ?? (SourceObject is { } self ? Combat.CombatStatus.Of(Controller)?.DefendingPlayerOf(self) : null);
 
     internal TriggerFiring FiringOfEntry(Guid? entryId)

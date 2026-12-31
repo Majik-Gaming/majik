@@ -124,6 +124,10 @@ public sealed partial class FrameTriggersInAForkTests
         // CR 603.2, 508.3a: the attacking half; the entering half is in OtherHalves.
         ["EntersOrAttacksSelf"] = new(new TriggerDef.EntersOrAttacksSelf(), Pump(2, 0),
             (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
+        // CR 113.6k, 508.3a: this half fires on the declared attack of the permanent.
+        [nameof(TriggerDef.CastOrAttacksSelf)] = new(new TriggerDef.CastOrAttacksSelf(),
+            new EffectDef.GainLife(new QuantityDef.Fixed(3)),
+            (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
         // CR 508.3a
         ["AttacksSelf"] = new(new TriggerDef.AttacksSelf(), Pump(2, 0),
             (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),

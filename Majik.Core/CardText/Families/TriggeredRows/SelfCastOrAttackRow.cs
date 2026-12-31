@@ -1,5 +1,4 @@
 using Majik.Core.Definitions;
-using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -8,12 +7,11 @@ internal sealed class SelfCastOrAttackRow : WatchedTriggerEventRow<TriggerDef.Ca
 {
     internal override string Id => "self-cast-or-attack";
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.None;
-    internal override bool AcceptsPair(TriggerDef trigger, EffectDef effect) =>
-        effect is EffectDef.PutCounters { Who: Affected.Each { Filter: ZoneSelector { Filter: var filter } } }
-        && LiveColorlessGroup(filter);
 
-    private static bool LiveColorlessGroup(ObjectFilter filter) => filter == TargetPhraseFamily.Colorless
-        || filter is ObjectFilter.And(var left, var right) && (LiveColorlessGroup(left) || LiveColorlessGroup(right));
+    // CR 110.1, 508.3a: the cast half has neither a battlefield source nor a combat declaration.
+    // The two game halves prove the shared, source-independent counter placement.
+    internal override bool AcceptsPair(TriggerDef trigger, EffectDef effect) =>
+        ControlledCreatureGroupCountersRow.IsPlacement(effect);
     internal override IEnumerable<TriggerDef> Examples => [new TriggerDef.CastOrAttacksSelf()];
 
     protected override string SourceIn(TriggerDef.CastOrAttacksSelf trigger, DefinitionSourceWriter writer) =>

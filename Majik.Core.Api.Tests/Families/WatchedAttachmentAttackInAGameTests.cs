@@ -17,6 +17,7 @@ using static Majik.Core.Api.Tests.Families.WatchedAttackCohortInAGameTests;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("Moves and blinks the declared attacker, changes its controller, and checks the original defender across seats.")]
 public sealed class WatchedAttachmentAttackInAGameTests
 {
     [Theory]

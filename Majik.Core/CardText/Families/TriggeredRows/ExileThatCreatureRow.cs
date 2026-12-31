@@ -18,10 +18,8 @@ internal sealed class ExileThatCreatureRow : TriggerInstructionRow
     };
 
     internal override TriggerOffer Needs(EffectDef effect) =>
-        effect is EffectDef.Exile { Who: Affected.AttachedHost } ? TriggerOffer.SourcePermanent : TriggerOffer.BattlefieldCreature;
-
-    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        effect is not EffectDef.Exile { Who: Affected.AttachedHost } || trigger is TriggerDef.ObjectAttacks;
+        effect is EffectDef.Exile { Who: Affected.AttachedHost }
+            ? TriggerOffer.Source | TriggerOffer.Attack | TriggerOffer.Object : TriggerOffer.BattlefieldCreature;
 
     internal override bool Joins(EffectDef effect) => false;
 }

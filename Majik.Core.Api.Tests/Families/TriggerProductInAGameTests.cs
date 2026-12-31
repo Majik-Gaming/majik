@@ -248,6 +248,11 @@ public sealed class TriggerProductInAGameTests
         Assert.Equal(on, TriggerProduct.EventOf(frame.When)?.Id);
         Assert.Equal(then, TriggerProduct.InstructionFor(frame)?.Id);
         Assert.NotNull(TriggeredLineFamily.ProofOf(frame));
+        if (on == "object-attack" && then == "turn-change-that")
+        {
+            Assert.IsType<WatchedEventPartition>(TriggeredLinePartition.OwnerOf(frame));
+            Assert.Null(TriggerProduct.OwnEventRowOf(frame));
+        }
     }
 
     [SlicedTheory(Slices = PairSlices)]

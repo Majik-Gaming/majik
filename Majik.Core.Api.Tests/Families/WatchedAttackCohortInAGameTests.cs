@@ -22,6 +22,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
 [OwnCardRows("Individual attacks at two and four seats separate printed qualifications from all possible defenders.")]
+[Trait("Category", "Guard")]
 public sealed class WatchedAttackCohortInAGameTests
 {
     [Theory]

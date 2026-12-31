@@ -69,7 +69,11 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         if (damage.PrintedSource is "he" or "she") needs |= TriggerOffer.It;
         if (damage.Recipient is Affected.TriggeringPlayer or Affected.Each { Filter: TriggeringPlayerPermanentSelector }
             || damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer) needs |= TriggerOffer.Player;
-        if (damage.Recipient is Affected.TriggeringPermanent) needs |= TriggerOffer.BattlefieldCreature;
+        // The fixed-damage games play a declared attacker as recipient or dealer (CR 508.3a, 608.2h).
+        if (damage.Recipient is Affected.TriggeringPermanent)
+            needs |= TriggerOffer.BattlefieldCreature | TriggerOffer.Attack;
+        if (damage is { Dealer: Affected.TriggeringPermanent, Amount: QuantityDef.Fixed })
+            needs |= TriggerOffer.Attack;
         if (damage.Recipient is Affected.AttackedByIt) needs |= TriggerOffer.Attack;
         if (damage.Players == DamagedPlayers.DefendingPlayer) needs |= TriggerOffer.DefendingPlayer;
         if (effect is EffectDef.DealDamage && damage.Amount == QuantityDef.AnnouncedX) needs |= TriggerOffer.AnnouncedX;
@@ -82,7 +86,12 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         || effect is EffectDef.DealDamage
     {
         Dealer: Affected.TriggeringPermanent,
-        Amount: QuantityDef.TriggeringCreaturePower or QuantityDef.Fixed,
+        Amount: QuantityDef.TriggeringCreaturePower,
+        Recipient: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null }, PrintedSource: null,
+        Players: DamagedPlayers.None, TrampleExcessToController: false,
+    } || effect is EffectDef.DealDamage
+    {
+        Dealer: Affected.TriggeringPermanent, Amount: QuantityDef.Fixed,
         Recipient: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null }, PrintedSource: null or "it",
         Players: DamagedPlayers.None, TrampleExcessToController: false,
     } || effect is EffectDef.DealDamage
@@ -125,13 +134,12 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true } }
             || trigger is TriggerDef.EachUpkeep { NamesEachPlayer: true })
-        && (effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPermanent }
-            || trigger is TriggerDef.ObjectAttacks)
         && (effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent } damage
-            || (trigger is TriggerDef.AttachedCreatureHitsAPlayer) == (damage.Amount is QuantityDef.TriggeringCombatDamage)
-                && (damage.Amount is not QuantityDef.Fixed || trigger is TriggerDef.ObjectAttacks))
+            || TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.CombatDamageAmount)
+                == (damage.Amount is QuantityDef.TriggeringCombatDamage))
         && (effect is not EffectDef.DealDamage { Recipient: Affected.AttackedByIt { SaysThatCreature: false } }
-            || trigger is TriggerDef.AttacksSelf or TriggerDef.FirstAttacksSelf or TriggerDef.ObjectAttacks { Whose: TriggerPlayer.You })
+            || TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.Attack)
+                && (trigger.Referent == Referent.Source || trigger is TriggerDef.ObjectAttacks { Whose: TriggerPlayer.You }))
         && (effect is not EffectDef.DealDamage { Amount: QuantityDef.SourcePower or QuantityDef.SourceToughness }
             || trigger is not (TriggerDef.SelfCast or TriggerDef.SelfCycles));
 

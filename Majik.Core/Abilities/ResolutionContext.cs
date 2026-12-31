@@ -225,7 +225,7 @@ public record ResolutionContext(
     /// the ability belongs to (the one it was attacking, once it has left
     /// combat). Null when neither is attacking.
     /// </summary>
-    public Player? DefendingPlayer => WatchedEvent?.DeclaredAttack?.DefendingPlayer ?? TriggeringAttack?.DefendingPlayer
+    public Player? DefendingPlayer => TriggeringAttack?.DefendingPlayer
         ?? (SourceObject is { } self ? Majik.Core.Combat.CombatStatus.Of(Controller)?.DefendingPlayerOf(self) : null);
 
     /// <summary>

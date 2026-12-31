@@ -261,6 +261,26 @@ public sealed class ObjectAttackInAGameTests
         Assert.Equal(!caltrops, declared.Any(attack => attack.Attacker == hawk));
     }
 
+    [Fact]
+    public async Task TheHeuristicBotDeclaresAGoadedCreatureDespiteCaltrops()
+    {
+        using var game = Seats(4);
+        game.Place(game.Bob, "Caltrops");
+        var hawk = (Permanent)game.Place(game.Alice, "Suntail Hawk");
+        hawk.ClearSummoningSickness();
+        Assert.True(game.Game.Goad(game.Bob, hawk));
+        game.SetAgent(game.Alice, new HeuristicBotAgent());
+        game.SetTurn(game.Alice);
+        var declared = game.Record<CreatureAttacksEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        // CR 508.1c–d: goad requires the attack, and requires another defender when possible.
+        var attack = Assert.Single(declared, attack => attack.Attacker == hawk);
+        Assert.NotSame(game.Bob, attack.DefendingPlayer);
+        Assert.Equal(ZoneType.Graveyard, hawk.Zone);
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
@@ -315,6 +335,25 @@ public sealed class ObjectAttackInAGameTests
         await game.RunTurnAsync(game.Alice);
 
         Assert.Contains(hits, hit => hit.SourceCard == minotaur && hit.Amount == 4);
+    }
+
+    [Theory]
+    [InlineData("Search the Premises", false, "Suntail Hawk", -1)]
+    [InlineData("Riddlekeeper", false, "Suntail Hawk", -1)]
+    [InlineData("Windreader Sphinx", true, "Suntail Hawk", 1)]
+    [InlineData("Ognis, the Dragon's Lash", true, "Raging Goblin", 1)]
+    [InlineData("Zoraline, Cosmos Caller", true, "Zoraline, Cosmos Caller", 1)]
+    public void TheForecastValuesTheInstructionForTheSeatItAffects(
+        string watcher, bool underOurControl, string attackingCreature, int expectedSign)
+    {
+        using var game = Seats(4);
+        var source = (Permanent)game.Place(underOurControl ? game.Alice : game.Bob, watcher);
+        var attacker = watcher == attackingCreature ? source : (Permanent)game.Place(game.Alice, attackingCreature);
+        using var scope = game.Game.EnterScope();
+        var forecast = Assert.IsType<WatchedCombatForecast>(AttackRewardPolicy.WatchDeclaration(game.Alice));
+
+        Assert.Equal(expectedSign, Math.Sign(forecast.ForAttack(attacker, game.Bob).InstructionValue));
+        Assert.Equal(underOurControl ? expectedSign : 0, Math.Sign(forecast.ForAttack(attacker, game.Carol).InstructionValue));
     }
 
     [Fact]

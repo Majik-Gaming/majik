@@ -19,8 +19,6 @@ internal sealed class EitherSelfEvent(SelfEvent first, SelfEvent second) : ICopi
 
     private bool Watches(SelfEvent kind) => _first == kind || _second == kind;
 
-    private static readonly ThisSpellCast Cast = new();
-
     // The manager filters by event type before matching. An attack and a move share only GameEvent.
     public Type EventType => Watches(SelfEvent.Attacks) || Watches(SelfEvent.Cast) ? typeof(GameEvent) : typeof(CardMovedEvent);
 
@@ -43,7 +41,7 @@ internal sealed class EitherSelfEvent(SelfEvent first, SelfEvent second) : ICopi
         CardMovedEvent { ToZone: ZoneType.Battlefield } move =>
             Watches(SelfEvent.Enters) && ReferenceEquals(move.ArrivedCard, ability.Source),
         CardMovedEvent move => Watches(SelfEvent.Dies) && ThisLeavesTheBattlefield.Dies.Matches(move, ability),
-        SpellCastEvent cast => Watches(SelfEvent.Cast) && Cast.Matches(cast, ability),
+        SpellCastEvent cast => Watches(SelfEvent.Cast) && ThisSpellCast.Matches(cast, ability, retainCopiableValues: false),
         CreatureAttacksEvent attack => Watches(SelfEvent.Attacks) && ReferenceEquals(attack.Attacker, ability.Source),
         _ => false,
     };

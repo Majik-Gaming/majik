@@ -77,7 +77,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [
         "Backup Agent", Beetle, Moogle, "Cold-Blooded Crew", "Dauntless Survivor", "Guardian Gladewalker", Bully,
         "Dueling Coach", "Duskshell Crawler", "Ironpaw Aspirant", "Ironshell Beetle", "Jeong Jeong's Deserters", "Satyr Grovedancer", "Supply-Line Cranes",
-        "Timberland Guide", "Vinelasher Adept", "Dominion Supervisor",
+        "Tenured Inkcaster", "Timberland Guide", "Vinelasher Adept", "Dominion Supervisor",
     ];
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
@@ -87,7 +87,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [
         "Caldaia Strongarm", "Drix Fatemaker",
         "Duskwatch Hunter", "Kinsbaile Courier", "Obsessive Skinner", "Sage of the Fang", "SP//dr, Piloted by Peni",
-        "Tenured Inkcaster", "Urdnan, Dromoka Warrior",
+        "Urdnan, Dromoka Warrior",
     ];
 
     private static readonly string[] ExpectedFiltered =
@@ -105,7 +105,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     // Each of these cards still has a separate unproved line, or the two-face build is refused (#4917).
     private static readonly string[] RefusedFiltered =
     [
-        "Basri's Lieutenant", "Byrke, Long Ear of the Law",
+        "Basri's Lieutenant",
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
         "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver",
         "Miles Morales // Ultimate Spider-Man", "Overgrowth Elemental",
@@ -149,6 +149,10 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         plain.Select(c => c.Card.Name).Should().BeEquivalentTo(Expected.Concat(Refused));
         var filtered = readings.Where(c => PutCountersOnTargetProof.Partition(c.Reading!) == Filtered)
             .Select(c => c.Card.Name).ToArray();
+        var byrke = EmbeddedCardRepository.Shared.GetByName("Byrke, Long Ear of the Law")!;
+        var entry = Assert.Single(PrintedLines.Of(byrke), line => line.Number == 2);
+        Assert.IsType<PutCountersOnTargetFamily>(Assert.Single(DefinitionGenerator.Readers,
+            reader => reader.Read(byrke, entry) is not null));
         filtered.Should().BeEquivalentTo(FilteredReleases().Concat(RefusedFiltered));
         var triggers = readings.Where(c => PutCountersOnTargetProof.Partition(c.Reading!) is Dies or Attacks or EntersOrDies or EntersOrAttacks)
             .Select(c => c.Card.Name).ToArray();

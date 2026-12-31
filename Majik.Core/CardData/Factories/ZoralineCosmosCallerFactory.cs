@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -10,12 +11,9 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
-using Majik.Core.Targeting;
-using EffectDef = Majik.Core.Definitions.EffectDef;
-using QuantityDef = Majik.Core.Definitions.QuantityDef;
-using TriggerDef = Majik.Core.Definitions.TriggerDef;
 using TriggeredAbilityDef = Majik.Core.Definitions.TriggeredAbilityDef;
 
 namespace Majik.Core.CardData.Factories;
@@ -54,8 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 ///   <item><b>Ability 3 — enter/attack reflexive reanimation</b>: a single
 ///   <see cref="TriggeredAbility"/> whose condition matches Zoraline's own
-///   ETB (<see cref="Triggers.OnEnterBattlefieldSelf"/>) OR her own attack
-///   (<see cref="Triggers.OnAttackSelf"/>). On resolution the controller's
+///   entry or her own declared attack (CR 603.6a, 508.3a). On resolution the controller's
 ///   agent is asked whether to pay the optional <c>{W}{B}</c> + 2 life
 ///   (an action taken as the ability resolves, not a cost of it; it is paid
 ///   only if both halves can be paid, CR 118.3 / 119.4). The trigger itself
@@ -92,6 +89,8 @@ public static class ZoralineCosmosCallerFactory
 
     /// <summary>"Mana value 3 or less" reanimation cap (CR 202.3b).</summary>
     public const int MaxReanimateManaValue = 3;
+
+    private static readonly Lazy<TriggeredAbilityDef> BatAttack = TriggeredLineFamily.PrintedFrame(CardName, 2);
 
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("zoraline-cosmos-caller");
@@ -157,10 +156,8 @@ public static class ZoralineCosmosCallerFactory
 
         // ----------------------------------------------------------------
         // Ability 2 — "Whenever a Bat you control attacks, you gain 1 life."
-        // CR 508.3a, 603.2, 603.3a. Zoraline herself is a Bat, and the trigger follows her controller.
-        var batAttackTrigger = (TriggeredAbility)new TriggeredAbilityDef(
-            new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardType.Creature) & new ObjectFilter.HasCardSubtype(CardSubtype.Bat)),
-            new EffectDef.GainLife(new QuantityDef.Fixed(1))).Build(card, owner);
+        // CR 508.3a, 603.3a. The printed frame fires for each Bat her controller declares.
+        var batAttackTrigger = (TriggeredAbility)BatAttack.Value.Build(card, owner);
 
         card.AddAbility(batAttackTrigger);
         triggers?.RegisterTriggeredAbility(batAttackTrigger);
@@ -171,36 +168,18 @@ public static class ZoralineCosmosCallerFactory
         // card with mana value 3 or less from your graveyard to the
         // battlefield with a finality counter on it."
         //
-        // "Enters or attacks" is two distinct trigger events (CR 603.6a ETB
-        // + CR 508.1f attack) that share one effect. ITriggerCondition
-        // subscribes per concrete event type, so this is modelled as TWO
-        // TriggeredAbility instances sharing the same reflexive-reanimation
-        // resolution (BuildReanimateAbility), matching how the engine
-        // dispatches each event type separately.
-        // ----------------------------------------------------------------
-        var etbReanimate = BuildReanimateAbility(
-            card, owner, Triggers.OnEnterBattlefieldSelf(card),
-            zoneService, replacements);
-        card.AddAbility(etbReanimate);
-        triggers?.RegisterTriggeredAbility(etbReanimate);
-
-        var attackReanimate = BuildReanimateAbility(
-            card, owner, Triggers.OnAttackSelf(card),
-            zoneService, replacements);
-        card.AddAbility(attackReanimate);
-        triggers?.RegisterTriggeredAbility(attackReanimate);
+        var reanimate = BuildReanimateAbility(card, owner, zoneService, replacements);
+        card.AddAbility(reanimate);
+        triggers?.RegisterTriggeredAbility(reanimate);
 
         return card;
     }
 
     /// <summary>
-    /// Build one of ability 3's two triggered abilities (ETB or attack) over
-    /// <paramref name="condition"/>. Both carry the same "you may pay; when
-    /// you do" effect and target nothing themselves — the reanimation target
-    /// belongs to the reflexive trigger (CR 603.12).
+    /// The entry and attack share one ability. Its reflexive trigger chooses the target after payment (CR 603.12).
     /// </summary>
     private static TriggeredAbility BuildReanimateAbility(
-        Permanent zoraline, Player owner, ITriggerCondition condition,
+        Permanent zoraline, Player owner,
         ZoneService? zoneService, ReplacementBus? replacements)
     {
         var effect = new Effect(
@@ -214,7 +193,7 @@ public static class ZoralineCosmosCallerFactory
         return new TriggeredAbility(
             source: zoraline,
             controller: owner,
-            condition: condition,
+            condition: new EitherSelfEvent(SelfEvent.Enters, SelfEvent.Attacks),
             effects: new IEffect[] { effect },
             activeZones: new[] { ZoneType.Battlefield });
     }

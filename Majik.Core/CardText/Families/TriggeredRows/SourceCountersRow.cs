@@ -46,7 +46,8 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         };
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        IsMarkerPlacement(effect) ? trigger is TriggerDef.ObjectAttacks || condition is ConditionDef.EntrantComparedWithSource
+        IsMarkerPlacement(effect) ? TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.Attack | TriggerOffer.Object)
+            || condition is ConditionDef.EntrantComparedWithSource
         : effect is not EffectDef.PutCountedCounters || condition is null;
 
     internal override bool MayBeOptional(EffectDef effect) => IsMarkerPlacement(effect);

@@ -33,11 +33,23 @@ internal sealed class WatchedAttackValue : CombatForecastRule
                 foreach (var step in sequence.Steps) Add(step, ref value);
                 return;
             }
-            if (effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: > 0 } draw }
-                && ContextOpponents.AreOpposed(actor, controller))
+            switch (effect)
             {
-                value.OpponentReward += SequenceWorth.DrawValue(controller, draw.Value);
-                return;
+                case EffectDef.Draw { Count: QuantityDef.Fixed { Value: > 0 } draw }:
+                    value.InstructionValue += ControllerValue(SequenceWorth.DrawValue(controller, draw.Value));
+                    return;
+                case EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: > 0 } count, Creator: null } tokens:
+                    value.InstructionValue += ControllerValue(PredefinedTokensWorth.Of(tokens.Token, count.Value,
+                        controller.Zones.Library.Count, givesUp: null));
+                    return;
+                case EffectDef.GainLife { Amount: QuantityDef.Fixed { Value: > 0 } gain } life
+                    when Recipient(life.Who) is { } recipient:
+                    value.InstructionValue += LifeGainRiderPolicy.Worth(actor, recipient, gain.Value);
+                    return;
+                case EffectDef.Mill { Count: QuantityDef.Fixed { Value: > 0 } count } mill
+                    when Recipient(mill.Who) is { } recipient:
+                    value.InstructionValue += MillWorth.For(actor, recipient, count.Value);
+                    return;
             }
             if (effect is EffectDef.LoseLife { Amount: QuantityDef.Fixed { Value: > 0 } loss } lose)
             {
@@ -53,7 +65,7 @@ internal sealed class WatchedAttackValue : CombatForecastRule
             var dealer = damage.Dealer is { } dealerSelector
                 ? dealerSelector.CombatForecastObject(attacker, attacked, namedPlayer) as Permanent
                 : source;
-            var recipient = damage.Recipient is { } selector
+            var damageRecipient = damage.Recipient is { } selector
                 ? selector.CombatForecastObject(attacker, attacked, namedPlayer)
                 : damage.Players switch
                 {
@@ -61,10 +73,10 @@ internal sealed class WatchedAttackValue : CombatForecastRule
                     DamagedPlayers.You => controller,
                     _ => null,
                 };
-            if (dealer is null || recipient is null || DamageFunnel.IntentFor(recipient, amount.Value, dealer, combat: false) is not { } hit)
+            if (dealer is null || damageRecipient is null || DamageFunnel.IntentFor(damageRecipient, amount.Value, dealer, combat: false) is not { } hit)
                 return;
             var bus = actor.Game?.Services.Replacements;
-            var dealt = bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: recipient == actor)(hit) : hit;
+            var dealt = bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: damageRecipient == actor)(hit) : hit;
             if (dealt is not { Amount: > 0 }) return;
             if (dealt.TargetCreature == attacker)
             {
@@ -78,6 +90,17 @@ internal sealed class WatchedAttackValue : CombatForecastRule
                 else if (seat == defends) value.DefenderPressure += dealt.Amount;
             }
         }
+
+        int ControllerValue(int worth) => ContextOpponents.AreOpposed(actor, controller) ? -worth : worth;
+
+        Player? Recipient(Drawers? who) => who switch
+        {
+            null or Drawers.You => controller,
+            Drawers.ObjectController => attacker.Controller,
+            Drawers.DefendingPlayer => defends,
+            Drawers.TriggeringPlayer when when.Against == TriggerDef.AttackedSide.Opponent => defends,
+            _ => null,
+        };
 
         bool Names(Player player, LifeLosers who) => who switch
         {
