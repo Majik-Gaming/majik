@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RakishHeir", "name": "Rakish Heir",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourCreatureSubtypeHitsAPlayer", "subtype": "Vampire"},
+      "effect": {"$type": "PutCounters", "who": "TriggeringPermanent",
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      }
+    }]
+  }]}
+}

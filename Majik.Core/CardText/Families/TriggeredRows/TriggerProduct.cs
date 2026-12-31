@@ -96,6 +96,9 @@ internal enum TriggerOffer : long
     /// <summary>The life actually gained from this source, after replacements (CR 119.9, 614.6).</summary>
     LifeGainAmount = Amount | (1L << 33),
 
+    /// <summary>The qualifying attackers in the declaration, counted as they were declared (CR 508.1, 508.4).</summary>
+    AttackersAmount = Amount | (1L << 45),
+
     /// <summary>The source is the same card in the graveyard (CR 400.7, 603.4).</summary>
     SourceGraveyard = 1L << 34,
 
@@ -118,6 +121,10 @@ internal enum TriggerOffer : long
     /// a counter on the watcher, exile of the watcher's own host (CR 400.7, 603.2, 608.2h). A new event whose games do so
     /// hands this, and no instruction row changes.</summary>
     WatchedSubject = 1L << 42,
+
+    /// <summary>The player who controlled the source or spell when it dealt damage (CR 120.7, 609.7a).</summary>
+    DamageSourceController = 1L << 43,
+    DamageSpellController = 1L << 44,
 
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
@@ -156,6 +163,7 @@ internal enum TriggerAmountKind : byte
     CombatDamageReceived,
     DamageDealt,
     CombatDamageDealt,
+    Attackers,
 }
 
 /// <summary>
@@ -419,10 +427,14 @@ internal static class TriggerProduct
     internal static Phrase EffectWords(string words, CardEntity? card, TriggerDef trigger, ConditionDef? condition = null)
     {
         var offers = OffersOf(trigger);
+        // "You create" keeps the watched-damage context even for a fixed number of tokens.
+        var namesTokenCreator = trigger.NamesTokenCreator
+            && words.StartsWith(CreatureTokenEffectFamily.YouCreate, StringComparison.Ordinal);
         return new(words, card, EffectReferent(trigger, condition, words))
         {
             EventAmount = words.Contains("that many", StringComparison.Ordinal)
                 || words.Contains("that much", StringComparison.Ordinal)
+                || namesTokenCreator
                 ? AmountKind(offers) : TriggerAmountKind.None,
             HasExactCast = (offers & TriggerOffer.ExactCast) != 0,
             HasTargetingSpell = (offers & TriggerOffer.TargetingSpell) != 0,
@@ -436,7 +448,8 @@ internal static class TriggerProduct
         // CR 201.5, 603.4. A condition that explicitly names the original permanent can supply "it".
         // An event whose source is already gone supplies only its own departed-source reference.
         if (condition is (ConditionDef.SourceEnteredThisTurn { Subject: not "it" }
-                or ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" })
+                or ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" }
+                or ConditionDef.SourceSuspected)
             && trigger.Referent != Referent.DepartedSource && EventOf(trigger) is { } on
             && Asks(on, trigger, condition))
             return Referent.Source;
@@ -460,6 +473,7 @@ internal static class TriggerProduct
         _ when (offers & TriggerOffer.CastTargetCountAmount) == TriggerOffer.CastTargetCountAmount => TriggerAmountKind.CastTargetCount,
         _ when (offers & TriggerOffer.DiscardAmount) == TriggerOffer.DiscardAmount => TriggerAmountKind.Discard,
         _ when (offers & TriggerOffer.LifeGainAmount) == TriggerOffer.LifeGainAmount => TriggerAmountKind.LifeGain,
+        _ when offers.HasFlag(TriggerOffer.AttackersAmount) => TriggerAmountKind.Attackers,
         _ => TriggerAmountKind.None,
     };
 
@@ -581,8 +595,10 @@ internal static class TriggerProduct
             return InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Trigger, InstructionOffers(frame.When));
         }
 
-        return legacy ?? (frame.Optional ? null : InstructionRows.Of(frame.Effect, frame.Targets,
-            InstructionHost.Trigger, InstructionOffers(frame.When)));
+        if (legacy is not null) return legacy;
+        var exposed = InstructionRows.Of(frame.Effect, frame.Targets,
+            InstructionHost.Trigger, InstructionOffers(frame.When));
+        return frame.Optional && exposed?.MayBeOptional(frame.Effect) != true ? null : exposed;
     }
 
     internal static EffectDef? ReadExposed(Phrase words, Grammar.Session session, TriggerDef trigger) =>

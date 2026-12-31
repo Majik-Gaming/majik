@@ -120,6 +120,8 @@ internal sealed partial record InstructionGame(string Words)
         var noun = PermanentTarget!;
         var control = noun.EndsWith(" you control", StringComparison.Ordinal);
         if (control) noun = noun[..^" you control".Length];
+        if (noun.EndsWith(" an opponent controls", StringComparison.Ordinal))
+            noun = noun[..^" an opponent controls".Length];
         var power = PowerWords().Match(noun);
         var counter = noun.EndsWith(" with a +1/+1 counter on it", StringComparison.Ordinal);
         if (power.Success) noun = noun[..power.Index];

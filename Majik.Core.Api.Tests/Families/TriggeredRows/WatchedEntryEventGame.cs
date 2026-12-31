@@ -16,6 +16,8 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
     internal const string SelfOrAnother = "Whenever this creature or another creature you control enters";
     internal const string AnotherDemon = "Whenever another Demon you control enters";
     private const string YourToken = "Whenever a token you control enters";
+    private const string YourLand = "Whenever a land you control enters";
+    private const string YourEnchantment = "Whenever an enchantment you control enters";
     internal const string TokenBatch = "Whenever one or more tokens you control enter";
 
     internal override string Id => "entry";
@@ -34,7 +36,7 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
     ];
 
     internal override bool PlaysPrintedHead(string head) =>
-        head is AnotherDemon or YourToken or TokenBatch || base.PlaysPrintedHead(head);
+        head is AnotherDemon or YourToken or TokenBatch or YourLand or YourEnchantment || base.PlaysPrintedHead(head);
 
     internal static void CheckOwnEntry(TestGame game, Player you, Permanent source, string head)
     {
@@ -72,12 +74,16 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
             Assert.DoesNotContain(game.Services.Triggers.QueuedSince(pending), firing => firing.Source == source);
         }
         var happened = watch();
-        if (head == "Whenever a land you control enters")
+        if (head is YourLand or YourEnchantment)
         {
-            await game.EnterAsync(other, "Forest");
-            var lands = Enumerable.Range(0, 2).Select(_ => (Card)game.Place(actor, "Forest", ZoneType.Hand));
+            var lands = head == YourLand;
+            Card Matching(Player player) => lands ? (Card)game.Game.CreateCard(player, "Forest")
+                : (Card)DefinitionBuild.Build(CardDefinition.Enchantment("Fixture Enchantment", "").Build(), player);
+            await game.EnterAsync(other, Matching(other));
+            if (!lands) await game.EnterAsync(actor, "Forest");
+            var entrants = Enumerable.Range(0, 2).Select(_ => game.Place(actor, Matching(actor), ZoneType.Hand));
             await ZoneService.PutOntoBattlefieldAsync(
-                [.. lands.Select(land => new ZoneMove(land, ZoneType.Battlefield, actor))],
+                [.. entrants.Select(entrant => new ZoneMove(entrant, ZoneType.Battlefield, actor))],
                 ResolutionContext.For(actor, null, game.Context(actor), chosenTargets: null), game.Services.Zones);
             beforeResolution?.Invoke();
             await game.ResolveAsync();

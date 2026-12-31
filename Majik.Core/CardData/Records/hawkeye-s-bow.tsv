@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hawkeye's Bow	hash	05ccd1a44802c323	
+Hawkeye's Bow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Artifact — Equipment
+Hawkeye's Bow	1	family:static-bonus(equipped +1/+0 reach)	Equipped creature gets +1/+0 and has reach.
+Hawkeye's Bow	2	family:triggered(watched-event;Whenever equipped creature becomes tapped^ it deals 1 damage to each opponent.)	Whenever equipped creature becomes tapped, it deals 1 damage to each opponent.
+Hawkeye's Bow	3	family:equip({1})	Equip {1}

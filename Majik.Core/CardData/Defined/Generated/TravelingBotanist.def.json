@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TravelingBotanist", "name": "Traveling Botanist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Dog", "Scout"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 1,
+        "what": {"$type": "Type", "value": "Land"},
+        "mayMoveSingleRest": true, "singleRest": "ToGraveyard", "thatCardOnMiss": true
+      }
+    }]
+  }]}
+}

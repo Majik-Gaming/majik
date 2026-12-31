@@ -248,7 +248,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         bool Accepts(ICard card, bool backFace) => !_failedThisTurn.Contains(card.InstanceId)
             && SeatCardView.Of(ctx.Self, card).MayKnowFace && LandPlay.WhyNot(card, ctx, backFace) is null
-            && (backFace || LandPlayPreference.Survives(card, ctx)) && LandPlayPreference.SparesCreatures(card, ctx.Self);
+            && (backFace || LandPlayPreference.PlaysNow(card, ctx)) && LandPlayPreference.SparesCreatures(card, ctx.Self);
     }
 
     /// <summary>Score every castable spell across hand + graveyard, pick
@@ -427,6 +427,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var altBids = new List<(ManaCost Cost, IAlternativeCost Alt)>();
         var probe = Keywords.ExilePlayPermission.PlayPriority(card) != int.MaxValue ? TimedExileCastProbe : _altCostProbe;
         var candidates = probe?.CandidatesFor(card, ctx.Self, ctx) ?? [];
+        // CR 601.2h: the dry run also asks for what the printed price takes beside mana (two creatures to sacrifice).
+        if (card is Card { Zone: ZoneType.Graveyard } fromGraveyard
+            && Rules.PlayPermissions.OwnPrintedGraveyardWay(fromGraveyard) is { PrintedWay: not null } printed)
+        {
+            var dry = new OfferDryRun(ctx, ctx.Self.Game?.Services.Effects);
+            if (CastOptions.Candidates(ctx.Self, ctx).Any(way => ReferenceEquals(way.Card, card) &&
+                    way.ZonePermissionId == Rules.PlayPermissions.GraveyardPrintedWayId && dry.Offer(way) is not null))
+                candidates = candidates.Append(printed.Cost ?? printed.GraveyardTerms!);
+        }
         // CR 702.34a — a printed flashback is itself a cast way; optional probes offer granted ways.
         // The dry run also asks for its costs beside mana (three creatures to sacrifice).
         if (card.Zone == ZoneType.Graveyard && PrintedCastCosts.Flashback(card) is not null)
@@ -730,7 +739,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // cost is affordable when one of its plain resolutions is.
         foreach (var plain in cost.HybridResolutions())
         {
-            if (TryPickPlainManaSources(self, plain, spend) is { } picked) return picked;
+            if (TryPickPlainManaSources(self, plain, spend) is { } picked && !StateChangeTargets.TapsCostTheLastLife(self, picked)) return picked;
         }
         return null;
     }
@@ -751,6 +760,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(p => !p.IsTapped || p.IsToken)
             .Where(p => HasActivatableManaAbility(p, spend))
             .ToList();
+        // CR 603.2e. What an Aura makes its host's tap cost, a land without one pays for nothing.
+        if (pool.Exists(static p => StateChangeTargets.TapHarm(p) > 0)) pool = [.. pool.OrderBy(StateChangeTargets.TapHarm)];
 
         // One activation may supply several pips, but it still spends the source once (CR 106.1, 605.3a).
         // Ask the payment search when one source can make more than one mana, or mana is already floating. The
@@ -1079,6 +1090,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         static int Arrives(Permanent attacker, object side) =>
             StandingDamageForecast.Combat(attacker, null, side, attacker.CombatDamagePower());
         var watched = AttackRewardPolicy.WatchDeclaration(ctx.Self);
+        var hitWatchers = CombatHitValue.CanMatter(ctx.Self);
         var defender = AttackRewardPolicy.ByDefender(ctx, ctx.Self, request) is { } rewards
             ? targets.MaxBy(r => r.Score + rewards.GetValueOrDefault(r.Opponent)).Opponent
             : targets[0].Opponent;
@@ -1165,7 +1177,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         // CR 510.3a: the last opponent loses before any damage trigger can resolve.
-        var winsBeforeDamageTriggers = reach && DamageEventCombatRisk.CanMatter(ctx.Self)
+        var winsBeforeDamageTriggers = reach && (hitWatchers || DamageEventCombatRisk.CanMatter(ctx.Self))
             && DamageEventCombatRisk.WinsThroughBlocks(ctx.Self, defender, eligibleAttackers
                 .Where(attacker => !holdBack.Contains(attacker) && AimOf(attacker) == defender), defenderCreatures);
         List<Permanent> sent = [];
@@ -1174,6 +1186,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         foreach (var atk in eligibleAttackers)
         {
             if (holdBack.Contains(atk)) continue;
+            if (hitWatchers && !winsBeforeDamageTriggers && AimOf(atk) is Player recipient
+                && AttackRewardPolicy.OnOpenHit(atk, recipient) <= -SacrificeGain.Win / 2) continue;
             if (!reach && watched?.ForAttack(atk, AimOf(atk)) is { } risk && (risk.InstructionValue < 0 || risk.LifeCost > 0))
             {
                 var worth = CombatDamageAssignment.EstimateUnblockedDamage(atk) + risk.DefenderPressure + risk.InstructionValue;
@@ -1184,7 +1198,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             if (standing && atk.CombatDamagePower() > 0
                 && watched?.ForAttack(atk, AimOf(atk)) is not ({ InstructionValue: > 0 } or { DefenderPressure: > 0 })
                 && (!Reaches(atk, AimOf(atk)) || StoppedAlone(atk))) continue;
-            if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
+            if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures, AimOf(atk) as Player)) continue;
 
             // Suicidal-attack guard: if every defender creature can
             // profitably kill the attacker (and attacker doesn't trade or
@@ -1226,7 +1240,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         {
             foreach (var land in animatedLandAttackers)
             {
-                attacks.Add(new AttackerDeclaration(land, AimOf(land)));
+                var aim = AimOf(land);
+                if (hitWatchers && !winsBeforeDamageTriggers && aim is Player recipient
+                    && AttackRewardPolicy.OnOpenHit(land, recipient) <= -SacrificeGain.Win / 2) continue;
+                attacks.Add(new AttackerDeclaration(land, aim));
             }
         }
 
@@ -1304,7 +1321,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         attackDamage = duel.AttackDamage(atk, attackDamage, toughness);
         toughness = duel.AttackToughness(atk, toughness);
         var atkKillsBlocker = blockerToughness <= 0
-            || attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk) || attackDamage >= blockerToughness);
+            || attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk) || attackDamage >= blockerToughness)
+            || WatchedDamageValue.DestroysAfterDamage(atk, blocker, attackDamage);
+        // A trigger that destroys whatever is dealt damage lets a small creature trade with a big one.
+        if (WatchedDamageValue.DestroysAfterDamage(blocker, atk, blockDamage))
+            return !atkKillsBlocker || CombatLoss(blocker) < CombatLoss(atk)
+                && (!StrikesFirst(atk) || StrikesFirst(blocker));
         var blockerKillsAtk = blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
             || blockDamage >= toughness);
         return blockerKillsAtk && !atkKillsBlocker;
@@ -1336,10 +1358,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // the most dangerous creatures. Trample, lifelink and assignment size
         // weighted into the threat score; ties broken by mana value
         // (proxy for "what the spend is").
-        var sorted = attackers
-            .OrderByDescending(a => ThreatScore(a))
-            .ThenByDescending(a => Cmc(a))
-            .ToList();
+        var watchedHits = CombatHitValue.CanMatter(ctx.Self) ? WatchedHits(ctx, attackers) : null;
+        var incomingPoison = watchedHits?.Values.Sum(hit => hit.Poison) ?? 0;
+        var sorted = watchedHits is null ? attackers.OrderByDescending(ThreatScore).ThenByDescending(Cmc).ToList()
+            : RankWatchedAttackers(attackers, watchedHits);
 
         var standing = StandingDamageForecast.Active(ctx.Self);
         // What comes in and what a block stops are counted alike: each hit of double strike, or neither.
@@ -1358,7 +1380,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             var atkMenace = Majik.Core.Combat.CombatAbilities.HasMenace(atk)
                 || Majik.Core.Combat.CombatDeclarationRules.MinBlockers(atk) > 1;
             // What its death gives back is no reason to let a lethal attack through.
-            var wantsItDead = lethalIncoming || WorthKilling(atk);
+            var hit = watchedHits?.GetValueOrDefault(atk) ?? default;
+            var lethalHit = hit.Poison > 0 && incomingPoison + ctx.Self.PoisonCounters >= Player.LethalPoisonCounters;
+            var wantsItDead = lethalIncoming || lethalHit || WorthKilling(atk);
 
             // CR 509.1b — only creatures that may legally block this attacker
             // (flying and reach, protection, "can't be blocked" effects, …).
@@ -1370,8 +1394,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 ? able.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, atk))
                 : null;
 
-            bool Survives(Permanent blocker) => projected is null
-                ? CanSurvive(blocker, atk, atkFirstStrike) : projected[blocker].HasValue;
+            bool Survives(Permanent blocker) => (projected is null
+                ? CanSurvive(blocker, atk, atkFirstStrike) : projected[blocker].HasValue)
+                && !WatchedDamageValue.DestroysAfterDamage(atk, blocker, BlockKeywordForecast.ForPair(atk, blocker).AttackDamage(atk));
 
             // 1. Deathtouch blocker (any toughness ≥ 1) profitably kills any
             //    attacker, except when first-strike would kill the blocker
@@ -1401,12 +1426,14 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             {
                 assignments.Add(new BlockerDeclaration(dtBlocker!, atk));
                 available.Remove(dtBlocker!);
+                if (!atkTrample) incomingPoison -= hit.Poison;
                 continue;
             }
             if (safeKill != null && !atkMenace)
             {
                 assignments.Add(new BlockerDeclaration(safeKill, atk));
                 available.Remove(safeKill);
+                if (!atkTrample) incomingPoison -= hit.Poison;
                 continue;
             }
 
@@ -1420,6 +1447,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             {
                 assignments.Add(new BlockerDeclaration(trade, atk));
                 available.Remove(trade);
+                if (!atkTrample) incomingPoison -= hit.Poison;
                 continue;
             }
 
@@ -1437,6 +1465,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     available.Remove(b);
                 }
                 incomingDamage -= DamageStopped(atk, atkTrample, assignments);
+                if (!atkTrample) incomingPoison -= hit.Poison;
                 lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
                 continue;
             }
@@ -1450,21 +1479,25 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             {
                 assignments.Add(new BlockerDeclaration(safe, atk));
                 available.Remove(safe);
+                if (!atkTrample) incomingPoison -= hit.Poison;
                 continue;
             }
 
-            // 6. Chump — blocker dies, attacker lives. Only when otherwise
-            //    lethal this combat step.
-            if (!atkMenace && (lethalIncoming || watched))
+            // 6. Chump if taking the hit would lose or its trigger costs more than the blocker.
+            if ((lethalIncoming || watched || lethalHit || hit.Points > CreatureSacrificeActivationPolicy.PointsPerCard) && !atkMenace)
             {
-                var chumps = lethalIncoming ? able : able.Where(b => !Survives(b) && DepartureWatchValue.WorthChumping(b, ctx.Self));
-                var chump = chumps
-                    .OrderBy(CombatLoss)
-                    .FirstOrDefault();
+                var chump = lethalIncoming ? able.OrderBy(CombatLoss).FirstOrDefault()
+                    : WatchedChump(able, atk, atkTrample, lethalHit, hit.Points) ?? (watched
+                        ? able.Where(b => !Survives(b) && DepartureWatchValue.WorthChumping(b, ctx.Self))
+                            .OrderBy(CombatLoss).FirstOrDefault()
+                        : null);
                 if (chump != null)
                 {
                     assignments.Add(new BlockerDeclaration(chump, atk));
                     available.Remove(chump);
+                    if (hit.Poison > 0 && (!atkTrample
+                        || BlockKeywordForecast.BlockerToughness(chump, atk) >= CombatDamageAssignment.EstimateUnblockedDamage(atk)))
+                        incomingPoison -= hit.Poison;
                     incomingDamage -= DamageStopped(atk, atkTrample, assignments, chump);
                     lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
                     continue;
@@ -1498,6 +1531,21 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
     }
 
+    private static Permanent? WatchedChump(List<Permanent> able, Permanent attacker, bool trample, bool lethal, int points) =>
+        able.Where(blocker => (!trample
+                || BlockKeywordForecast.BlockerToughness(blocker, attacker) >= CombatDamageAssignment.EstimateUnblockedDamage(attacker))
+            && (lethal || points > CreatureSacrificeActivationPolicy.PointsPerCard + CombatLoss(blocker)))
+            .MinBy(CombatLoss);
+
+    private static Dictionary<Permanent, CombatHitBlockValue.Cost> WatchedHits(GameContext ctx, List<Permanent> attackers) =>
+        CombatHitBlockValue.Unblocked(ctx.Self, attackers.FindAll(attacker => ctx.Combat?.DefenderOf(attacker) is not Permanent));
+
+    private static List<Permanent> RankWatchedAttackers(List<Permanent> attackers,
+        Dictionary<Permanent, CombatHitBlockValue.Cost> hits) => attackers
+            .OrderByDescending(attacker => hits.GetValueOrDefault(attacker).Poison)
+            .ThenByDescending(attacker => ThreatScore(attacker) + hits.GetValueOrDefault(attacker).Points)
+            .ThenByDescending(Cmc).ToList();
+
     // ----- combat-block helpers -----
 
     /// <summary>Effective threat used to prioritise blocking order. Assigned damage is
@@ -1515,6 +1563,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     private static int Cmc(Permanent c) => ManaCost.Parse(c.ManaCost ?? "").TotalValue;
+
+    private static bool StrikesFirst(Permanent creature) =>
+        CombatAbilities.HasFirstStrike(creature) || CombatAbilities.HasDoubleStrike(creature);
 
     private static double CombatLoss(Permanent creature) => Cmc(creature) - TokenTriggerValue.DeathBatchPoints(creature) / 2;
 
@@ -1568,12 +1619,14 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             var attackDamage = duel.AttackDamage(attacker);
             var atkDealsLethal = attackDamage > 0 && (attackerDeathtouch || CombatAbilities.HasDeathtouch(attacker))
                 || attackDamage >= duel.BlockToughness(blocker);
-            if (atkDealsLethal && !Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)) return false;
+            if (atkDealsLethal && !Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)
+                || WatchedDamageValue.DestroysAfterDamage(attacker, blocker, attackDamage)) return false;
         }
 
         var blockDamage = duel.BlockDamage(blocker);
         return blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
-            || blockDamage >= duel.AttackToughness(attacker));
+            || blockDamage >= duel.AttackToughness(attacker)
+            || WatchedDamageValue.DestroysAfterDamage(blocker, attacker, blockDamage));
     }
 
     private static int BlockHit(Permanent blocker, Permanent attacker) =>
@@ -1657,6 +1710,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         => Task.FromResult(ctx?.IsQualifiedSearchPick == true
             ? ModeJudge.PickQualifiedSearch(ctx.Self, candidates)
             : TopSelection.TryTakeAway(ctx, candidates, optional, out var taken) ? taken
+            : BattlefieldTopSelection.TryPickOne(ctx, candidates, optional, out var entrant) ? entrant
             : ctx?.LibraryDistribution?.ToHandFromTop == true
             ? BotPolicies.TopSelection.Pick(ctx.Self, candidates)
             : ctx?.LibraryDistribution?.ToBattlefield == true
@@ -1686,6 +1740,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             return Task.FromResult(BotPolicies.TopSelection.PickTimedExile(ctx.Self, eligible, timed));
         if (ctx?.LibraryDistribution?.ToHandFromTop == true)
             return Task.FromResult(BotPolicies.TopSelection.Pick(ctx.Self, eligible));
+        if (BattlefieldTopSelection.TryPickOne(ctx, eligible, optional, out var entrant))
+            return Task.FromResult(entrant);
         if (eligible == null || eligible.Count == 0)
             return Task.FromResult<ICard?>(null);
         var pick = eligible

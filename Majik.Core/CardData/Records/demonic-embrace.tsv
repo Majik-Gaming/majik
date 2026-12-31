@@ -1,0 +1,6 @@
+card	line	proved by	text
+Demonic Embrace	hash	0b13c8dd5ec850fa	
+Demonic Embrace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment — Aura
+Demonic Embrace	1	family:enchant-creature(creature)	Enchant creature
+Demonic Embrace	2	family:attached-layer-transformation(Enchanted creature gets +3/+1%2C has flying%2C and is a Demon in addition to its other types.)	Enchanted creature gets +3/+1, has flying, and is a Demon in addition to its other types.
+Demonic Embrace	3	family:priced-graveyard-cast(You may cast this card from your graveyard by paying 3 life and discarding a card in addition to paying its other costs.)	You may cast this card from your graveyard by paying 3 life and discarding a card in addition to paying its other costs.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Quasiduplicate	hash	58efe4f4e6f7aca6	
+Quasiduplicate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Sorcery
+Quasiduplicate	1	family:spell-instruction(token-copy;create a token that's a copy of target creature you control)	Create a token that's a copy of target creature you control.
+Quasiduplicate	2	family:priced-graveyard-cast(Jump-start)	Jump-start

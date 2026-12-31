@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Rules;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
@@ -67,7 +68,19 @@ internal static class CountedDamageWorth
             var result = bus is null ? hit
                 : bus.PreviewSingleDamage(hit, proposedSpell ? new DamageProposal(SpellTarget: target) : null);
             if (result is not { Amount: > 0, Target: { } reached }) continue;
-            var (rank, value) = Value(self, reached, result.Amount, result.SourceInfo?.Deathtouch == true, price);
+            var watched = WatchedDamageValue.For(self, result);
+            var (rank, value) = Value(self, reached, result.Amount, result.SourceInfo?.Deathtouch == true,
+                price, watched.DestroysRecipient);
+            if (rank is not (Priority.Win or Priority.None))
+            {
+                if (watched.Life > 0 && LifePayment.IsLethal(self, watched.Life)
+                    || watched.Poison > 0 && watched.Poison + self.PoisonCounters >= Player.LethalPoisonCounters) continue;
+                var boardCost = watched.Board;
+                if (watched.DestroysDealer && source is Permanent permanent && permanent.Controller == self)
+                    boardCost += SacrificeTradePolicy.Value(permanent);
+                if (boardCost > 0 && boardCost >= value - Math.Max(0, watched.Life)) continue;
+                value = int.CreateSaturating(value - (double)Math.Max(0, watched.Life) - boardCost);
+            }
             if (rank == Priority.None || rank < best.Rank || rank == best.Rank
                 && !InstructionWorth.Prefers(target, value, best.Target, best.Value)) continue;
             best = (target, rank, value);
@@ -75,7 +88,8 @@ internal static class CountedDamageWorth
         return best.Target;
     }
 
-    private static (Priority Rank, int Value) Value(Player self, object reached, int amount, bool deathtouch, int? price)
+    private static (Priority Rank, int Value) Value(Player self, object reached, int amount, bool deathtouch, int? price,
+        bool destroysRecipient)
     {
         if (reached is Player player && !player.HasLost && ContextOpponents.AreOpposed(self, player))
         {
@@ -85,7 +99,7 @@ internal static class CountedDamageWorth
         }
         if (reached is not Permanent { Controller: { } controller } permanent || !ContextOpponents.AreOpposed(self, controller)
             || SacrificeSituation.IsDoomed(permanent)
-            || !TargetedDamageActivationPolicy.Fells(permanent, amount, deathtouch)) return default;
+            || !destroysRecipient && !TargetedDamageActivationPolicy.Fells(permanent, amount, deathtouch)) return default;
 
         // Use the same board value as fixed damage once this permanent is killable.
         var value = SacrificeTradePolicy.Value(permanent);

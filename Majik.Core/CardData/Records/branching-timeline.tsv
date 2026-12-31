@@ -1,0 +1,4 @@
+card	line	proved by	text
+Branching Timeline	hash	1398395a3eb98487	
+Branching Timeline	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G}{G} Sorcery
+Branching Timeline	1	family:spell-instruction(look-assignments;strange new worlds — Reveal the top X cards of your library%2C where X is the number of differently named lands you control. Put all permanent cards revealed this way onto the battlefield tapped and the rest on the bottom of your library in a random order)	Strange new worlds — Reveal the top X cards of your library, where X is the number of differently named lands you control. Put all permanent cards revealed this way onto the battlefield tapped and the rest on the bottom of your library in a random order.

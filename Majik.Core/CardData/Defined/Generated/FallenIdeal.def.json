@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "FallenIdeal", "name": "Fallen Ideal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Flying"},
+          {"$type": "ActivatedAbilityDef",
+            "costs": [{"$type": "Sacrifice",
+              "filter": {"$type": "HasCardType", "type": "Creature"},
+              "count": 1, "noun": "a creature"
+            }],
+            "effect": {"$type": "ModifyPt",
+              "who": {"$type": "ThisObject", "printedReference": "This creature"},
+              "power": 2, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+            }
+          }
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this Aura", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource", "to": "Hand"}
+      }
+    ]
+  }]}
+}

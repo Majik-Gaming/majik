@@ -12,7 +12,10 @@ internal sealed class AttachedCombatDamageRow : TriggerEventRow
     internal static TriggerOffer AttachedOffers =>
         TriggerOffer.Source | TriggerOffer.Player | TriggerOffer.CombatDamageAmount | TriggerOffer.NewToken | TriggerOffer.DamageDealer;
 
-    internal override TriggerOffer Offers(TriggerDef trigger) => AttachedOffers;
+    internal override TriggerOffer Offers(TriggerDef trigger) =>
+        trigger is TriggerDef.AttachedCreatureHitsAPlayer { Recipient: CombatHitRecipient.PlayerOrBattle }
+            ? AttachedOffers & ~TriggerOffer.Player
+            : AttachedOffers;
 
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.AttachedCreatureHitsAPlayer
         { Damage: DealtDamage.Combat, Damaged: TriggerPlayer.APlayer };

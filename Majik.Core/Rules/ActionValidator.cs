@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Domain.Exceptions;
@@ -127,6 +128,19 @@ public class ActionValidator
     private static ValidationResult? CheckProposalGates(
         ICard card, Player? player, IAlternativeCost? alternative, out int minimumX)
     {
+        minimumX = 0;
+        // CR 205.4e. Check as casting begins, before costs can remove the legendary permanent.
+        if (player is not null && CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary)
+            && (CurrentCharacteristics.HasType(card, CardType.Sorcery) || CurrentCharacteristics.HasType(card, CardType.Instant))
+            && !player.Zones.Battlefield.CardsView.Any(static permanent =>
+                permanent is Permanent { IsPresentOnBattlefield: true }
+                && CurrentCharacteristics.HasSupertype(permanent, CardSupertype.Legendary)
+                && (CurrentCharacteristics.HasType(permanent, CardType.Creature)
+                    || CurrentCharacteristics.HasType(permanent, CardType.Planeswalker))))
+            return ValidationResult.Invalid(
+                $"Cannot cast {card.Name}: you must control a legendary creature or planeswalker (CR 205.4e).",
+                new RuleViolation("205.4e", "casting a legendary instant or sorcery requires a legendary creature or planeswalker"));
+
         var least = player is null ? null : CostReduction.LeastAllowedX(card, player, alternative);
         minimumX = least ?? 0;
         if (least is not null) return null;

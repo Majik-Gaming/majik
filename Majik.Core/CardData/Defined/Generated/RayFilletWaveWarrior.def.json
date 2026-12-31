@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "RayFilletWaveWarrior", "name": "Ray Fillet, Wave Warrior",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Fish", "Mutant"],
+      "supertypes": ["Legendary"], "power": 0, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Evolve"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithCounters", "kind": null}
+        ]}},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

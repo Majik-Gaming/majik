@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "NoblePurpose", "name": "Noble Purpose",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Permanent", "whose": "You", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "to": {"kind": "Any"},
+        "frequency": "Dealer", "kind": "Combat"
+      },
+      "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringEventAmount", "kind": "CombatDamageDealt"
+      }}
+    }]
+  }]}
+}

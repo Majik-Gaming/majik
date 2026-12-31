@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cutthroat Negotiator	hash	eb8b8c1fdc4b8077	
+Cutthroat Negotiator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Creature — Orc Pirate 4/3
+Cutthroat Negotiator	1	family:triggered(watched-event;Parley — Whenever ~ attacks^ each player reveals the top card of their library. For each nonland card revealed this way^ you create a tapped Treasure token. Then each player draws a card.)	Parley — Whenever this creature attacks, each player reveals the top card of their library. For each nonland card revealed this way, you create a tapped Treasure token. Then each player draws a card.

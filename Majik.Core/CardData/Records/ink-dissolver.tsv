@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ink Dissolver	hash	82862859770cbee5	
+Ink Dissolver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Wizard 2/1
+Ink Dissolver	1	family:triggered(watched-event;Kinship — At the beginning of your upkeep^ you may look at the top card of your library. If it shares a creature type with ~^ you may reveal it. If you do^ each opponent mills three cards.)	Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, each opponent mills three cards.

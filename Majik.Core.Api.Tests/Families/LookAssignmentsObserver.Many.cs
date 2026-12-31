@@ -24,13 +24,13 @@ internal sealed partial class LookAssignmentsObserver
 
     private static bool Proves(string card, Func<string, bool> accepts) => CardImplementation.RefusalOf(card) is null
         && WholeCards.WholeCards.LinesOf(card).Any(line => accepts(line.Text) && Reads(line.Text)
-            && PrintedTake.Of(line.Text) is not null
+            && (PrintedTake.Of(line.Text) is not null || TopBattlefieldObserver.Reads(line.Text))
             && line.Family is InstructionSpellFamily or SimpleActivationFamily or TriggeredLineFamily
             && WholeCards.WholeCards.LineGames.TryGetValue(line.Family.Name, out var game) && game.CanPlay(card));
 
     internal static string? LibraryWitness(string words) =>
-        Look().IsMatch(words) && PrintedTake.Of(words) is { } take
-            ? PrintedTake.Witness(take.Kinds[0]) : null;
+        TopBattlefieldObserver.Witness(words) ?? (Look().IsMatch(words) && PrintedTake.Of(words) is { } take
+            ? PrintedTake.Witness(take.Kinds[0]) : null);
 
     private sealed record PrintedTake(string[] Kinds, bool All, bool Any, bool Slots, int? Cap, bool Optional,
         int? Power, int? Mana, string? Prechoice)

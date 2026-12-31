@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tephraderm	hash	409f42d348bd3c5c	
+Tephraderm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Beast 4/5
+Tephraderm	1	family:triggered(watched-event;Whenever a creature deals damage to ~^ ~ deals that much damage to that creature.)	Whenever a creature deals damage to this creature, this creature deals that much damage to that creature.
+Tephraderm	2	family:triggered(watched-event;Whenever a spell deals damage to ~^ ~ deals that much damage to that spell's controller.)	Whenever a spell deals damage to this creature, this creature deals that much damage to that spell's controller.

@@ -15,7 +15,6 @@ public sealed class GraveyardCastByCostTests
 {
     private static readonly IReadOnlySet<string> NotRead = new HashSet<string>
     {
-        "Helbrute", // "exiling another creature card from your graveyard"
         "Quilled Greatwurm", // "removing six counters from among creatures you control"
     };
 

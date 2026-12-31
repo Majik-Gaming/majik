@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hammer of Ruin	hash	ab748b9cb2d43f10	
+Hammer of Ruin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Hammer of Ruin	1	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Hammer of Ruin	2	family:triggered(watched-event;Whenever equipped creature deals combat damage to a player^ you may destroy target Equipment that player controls.)	Whenever equipped creature deals combat damage to a player, you may destroy target Equipment that player controls.
+Hammer of Ruin	3	family:equip({2})	Equip {2}

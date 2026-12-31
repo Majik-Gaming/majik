@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "DemonicEmbrace", "name": "Demonic Embrace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Demon"],
+            "supertypes": []
+          }},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Flying"
+          }]}},
+          {"$type": "PtModify", "delta": {"power": 3, "toughness": 1}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "CastWayDef",
+        "costs": [{"$type": "Life", "amount": 3}, {"$type": "Discard", "count": 1}],
+        "from": "Graveyard"
+      }
+    ]
+  }]}
+}

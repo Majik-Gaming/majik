@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BelltowerSphinx", "name": "Belltower Sphinx",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Sphinx"], "power": 2, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Source"},
+          "to": {"kind": "Self", "self": "this creature"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "Mill",
+          "who": {"$type": "TriggeringPlayer", "wording": "DamageSourceController"},
+          "count": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"}
+        }
+      }
+    ]
+  }]}
+}

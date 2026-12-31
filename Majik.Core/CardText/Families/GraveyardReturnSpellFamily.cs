@@ -27,6 +27,7 @@ public sealed class GraveyardReturnSpellFamily : SpellLineFamily
 
     internal const string Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352461493";
 
+    private const string Suspected = "battlefield-suspect";
     private const string Tapped = "battlefield-tapped";
     private const string From = " from your graveyard";
 
@@ -70,21 +71,23 @@ public sealed class GraveyardReturnSpellFamily : SpellLineFamily
 
     private protected override string Parameters(string partition, SpellDef spell, string words)
     {
-        var to = ((EffectDef.ReturnFromGraveyard)spell.Effect).To;
+        var effect = (EffectDef.ReturnFromGraveyard)spell.Effect;
+        var to = effect.To;
         var target = GraveyardTargetPhrase.Print(spell.Targets[0])!;
-        return (to is ReturnTo.Battlefield { Tapped: true } ? Tapped : to is ReturnTo.LibraryBottom ? Bottom : partition)
+        return (effect.SuspectReturned ? Suspected : to is ReturnTo.Battlefield { Tapped: true } ? Tapped : to is ReturnTo.LibraryBottom ? Bottom : partition)
             + ";" + target[..^From.Length].Replace(",", " &", StringComparison.Ordinal);
     }
 
     private protected override string? Instruction(LineReading reading)
     {
         var parts = reading.Parameters.Split(';');
-        if (parts is not ([ToHand or ToBattlefield or Tapped or ToLibrary or Bottom, _])) return null;
+        if (parts is not ([ToHand or ToBattlefield or Tapped or Suspected or ToLibrary or Bottom, _])) return null;
         var destination = parts[0] switch
         {
             ToHand => " to your hand",
             ToLibrary => " on top of your library",
             Bottom => " on the bottom of your library",
+            Suspected => " to the battlefield" + GraveyardReturnEffectFamily.SuspectIt,
             Tapped => " to the battlefield tapped",
             _ => " to the battlefield",
         };

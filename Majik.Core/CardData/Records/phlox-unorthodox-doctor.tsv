@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phlox, Unorthodox Doctor	hash	a74940a018c26904	
+Phlox, Unorthodox Doctor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Legendary Creature — Denobulan Doctor 3/4
+Phlox, Unorthodox Doctor	1	family:combat-keyword(trample)	Trample
+Phlox, Unorthodox Doctor	2	family:triggered(watched-event;Whenever a creature you control with a counter on it deals combat damage to a player^ draw a card.)	Whenever a creature you control with a counter on it deals combat damage to a player, draw a card.

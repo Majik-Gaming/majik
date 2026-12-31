@@ -23,7 +23,7 @@ internal sealed class PermanentBanTargets() : TargetChoice(82, 59, 62, 62)
     }
 
     private static bool IsBanAt(EffectDef effect, int slot) =>
-        effect is EffectDef.KeywordAction { Action: KeywordActionKind.Detain, Subject: Affected.Target target }
+        effect is EffectDef.KeywordAction { Action: KeywordActionKind.Detain or KeywordActionKind.Suspect, Subject: Affected.Target target }
             && target.Slot == slot
         || effect is EffectDef.PermanentBan { Who: Affected.Target banned } && banned.Slot == slot;
 }

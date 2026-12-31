@@ -1321,7 +1321,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             LibraryView: req.Shown?.Select(card => StateSnapshotter.SnapshotCard(card, _player)).ToList(),
             ChoiceView: new ChoiceViewDto(req.Kind.ToString(), req.Min, req.Max,
                 req.Legends?.Pairs.Select(p => new LegendConflictDto(StateSnapshotter.IdFor(p.First, _player),
-                    StateSnapshotter.IdFor(p.Second, _player))).ToArray()),
+                    StateSnapshotter.IdFor(p.Second, _player))).ToArray()) { TotalManaValue = req.LibraryManaBudget?.Total },
             PlayerCandidates: playerSnapshots.Count > 0 ? playerSnapshots : null,
             ChoiceOptions: options);
         _pendingPayload = decorate?.Invoke(payload) ?? payload;

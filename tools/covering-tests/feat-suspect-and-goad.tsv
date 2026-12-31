@@ -1,0 +1,4 @@
+Majik.Core/Keywords/SuspectAction.cs	Majik.Core.Api.Tests	class	Families.SuspectInAGameTests	-	Suspect ability timestamp and object lifetime
+Majik.Core/Definitions/Effects/KeywordAction.Suspect.cs	Majik.Core.Api.Tests	class	WholeCards.ReleasedCardsAtFourSeatsInAGameTests	-	Released suspect instructions in a four-seat game
+Majik.Core/Definitions/Effects/KeywordAction.Goad.cs	Majik.Core.Api.Tests	class	Families.GroupGoadInAGameTests	-	Resolved goad groups and their duration
+Majik.Core/Players/Agents/CombatDesignationWorth.cs	Majik.Core.Api.Tests	class	Families.UpToGoadInAGameTests	-	Both bots choose beneficial goads

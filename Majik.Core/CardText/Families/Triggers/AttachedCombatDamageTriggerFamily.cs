@@ -22,6 +22,8 @@ public sealed class AttachedCombatDamageTriggerFamily : INodeFamily<TriggerDef.A
             foreach (var damage in (DealtDamage[])[DealtDamage.Combat, DealtDamage.Any])
                 foreach (var damaged in (TriggerPlayer[])[TriggerPlayer.APlayer, TriggerPlayer.AnOpponent])
                     yield return new(attachment, damage, damaged);
+        yield return new(Attachment.Equipped, recipient: CombatHitRecipient.PlayerOrBattle);
+        yield return new(Attachment.Enchanted, recipient: CombatHitRecipient.DefendingPlayer);
     }
 
     public TriggerDef.AttachedCreatureHitsAPlayer? Read(Phrase phrase, IGrammar grammar)
@@ -37,7 +39,12 @@ public sealed class AttachedCombatDamageTriggerFamily : INodeFamily<TriggerDef.A
     internal static string WordsOf(TriggerDef.AttachedCreatureHitsAPlayer node) =>
         (node.Attachment == Attachment.Equipped ? Equipped : Enchanted)
         + (node.Damage == DealtDamage.Combat ? " deals combat damage to " : " deals damage to ")
-        + (node.Damaged == TriggerPlayer.AnOpponent ? "an opponent" : "a player");
+        + (node.Recipient switch
+        {
+            CombatHitRecipient.DefendingPlayer => "defending player",
+            CombatHitRecipient.PlayerOrBattle => "a player or battle",
+            _ => node.Damaged == TriggerPlayer.AnOpponent ? "an opponent" : "a player",
+        });
 
     public string Render(TriggerDef.AttachedCreatureHitsAPlayer node, IRenderer renderer) => Prefix + node.Words;
 }

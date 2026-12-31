@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ChemistersInsight", "name": "Chemister's Insight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "from": "Graveyard", "exileOnExit": true, "castKeyword": "Jump-start"
+    }],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "RonaSheoldredsFaithful", "name": "Rona, Sheoldred's Faithful",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Wizard"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+      },
+      {"$type": "CastWayDef", "costs": [{"$type": "Discard", "count": 2}], "from": "Graveyard"}
+    ]
+  }]}
+}

@@ -320,7 +320,7 @@ internal static partial class TargetedDamageActivationGame
             using var game = Table.New(variant, TargetedRemovalSpellGame.Deck);
             var table = Table.Of(game);
             ControlStateEventGame.SustainForOtherLines(game, name);
-            var source = variant == Variant.Copy ? Copy(table, name) : table.Put(name);
+            var source = variant == Variant.Copy ? Copy(game, table, name) : CreatureAuraEnchantGame.PlaceSource(game, table, name);
             await PlayLine(game, table.You, source, line, twist);
         }
     }
@@ -328,9 +328,11 @@ internal static partial class TargetedDamageActivationGame
     internal static IEnumerable<string> Lines(string name) =>
         FamilyRegistry.LineFamily(TargetedDamageActivationFamily.FamilyName).LinesOf(name).Select(l => l.Text).Distinct();
 
-    private static Permanent Copy(Table table, string name)
+    private static Permanent Copy(TestGame game, Table table, string name)
     {
-        var copy = table.TakeNow(table.Stage(name));
+        var staged = table.Stage(name);
+        if (staged.HasSubtype(CardSubtype.Aura)) game.Place(table.You, "Grizzly Bears");
+        var copy = table.TakeNow(staged);
         copy.ClearSummoningSickness();
         if (copy.IsTapped) copy.Untap();
         return copy;

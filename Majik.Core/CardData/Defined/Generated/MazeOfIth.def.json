@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "MazeOfIth", "name": "Maze of Ith",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "PreventAllDamageThisTurn",
+            "damage": {
+              "from": {"kind": "Target"},
+              "to": {"kind": "Target"},
+              "kind": "Combat", "eitherEnd": true
+            },
+            "wording": {"order": "PassiveTurnLast", "from": "ThatCreature", "to": "ThatCreature"}
+          },
+          "join": "Sentence", "subject": "ThatCreature"
+        }
+      ]},
+      "targets": [{
+        "description": "target attacking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}

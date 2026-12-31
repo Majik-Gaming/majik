@@ -1,0 +1,5 @@
+card	line	proved by	text
+Web of Life and Destiny	hash	f6d9e54ac47a7c6e	
+Web of Life and Destiny	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G}{G} Enchantment
+Web of Life and Destiny	1	family:convoke(convoke)	Convoke
+Web of Life and Destiny	2	family:triggered(watched-event;At the beginning of combat on your turn^ look at the top five cards of your library. You may put a creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.)	At the beginning of combat on your turn, look at the top five cards of your library. You may put a creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.

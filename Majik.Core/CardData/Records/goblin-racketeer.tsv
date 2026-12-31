@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Racketeer	hash	32223f1b7902147f	
+Goblin Racketeer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Rogue 4/2
+Goblin Racketeer	1	family:triggered(watched-event;Whenever ~ attacks^ you may goad target creature defending player controls.)	Whenever this creature attacks, you may goad target creature defending player controls.

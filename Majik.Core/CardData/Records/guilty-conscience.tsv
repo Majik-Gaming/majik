@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guilty Conscience	hash	fe463ec1d74cc682	
+Guilty Conscience	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Guilty Conscience	1	WatchedDamagePrintedGames.EachPrintedDamageLinePlaysAtTwoAndFourSeats, family:enchant-creature(creature)	Enchant creature
+Guilty Conscience	2	family:triggered(watched-event;Whenever enchanted creature deals damage^ ~ deals that much damage to that creature.)	Whenever enchanted creature deals damage, this Aura deals that much damage to that creature.

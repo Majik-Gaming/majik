@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sphere Grid	hash	9ef5400c5d6ef9fd	
+Sphere Grid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Sphere Grid	1	family:triggered(watched-event;Whenever a creature you control deals combat damage to a player^ put a +1/+1 counter on that creature.)	Whenever a creature you control deals combat damage to a player, put a +1/+1 counter on that creature.
+Sphere Grid	2	family:static-bonus(group-clause Unlock Ability — Creatures you control with +1/+1 counters on them have reach and trample.)	Unlock Ability — Creatures you control with +1/+1 counters on them have reach and trample.
