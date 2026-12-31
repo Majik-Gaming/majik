@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Majik.Core.Effects;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.Effects;
@@ -13,7 +14,8 @@ public sealed class ReadCachesGuardTests
     [Fact]
     public void EveryGenerationCacheIsHiddenDuringAProjectionAndRestoredAfterward()
     {
-        var service = new ContinuousEffectsService();
+        using var game = new TestGame();
+        var service = game.Services.Effects;
         var fields = typeof(ContinuousEffectsService).GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
             .Where(IsGenerationCache).OrderBy(field => field.Name, StringComparer.Ordinal).ToArray();
         Assert.NotEmpty(fields);
