@@ -45,7 +45,7 @@ public static class SpeedRules
             && card.HasEffectiveKeyword(Start);
     }
 
-    /// <summary>CR 702.179e: "Max speed" as a condition on abilities.</summary>
+    /// <summary>CR 702.178a, 702.179e: "Max speed" as a condition on abilities.</summary>
     internal static Effects.AbilityCondition Condition { get; } = new(
         HasMaxSpeed, Effects.GrantMutation.All, MaxSpeed, MaxSpeed, MaxSpeedPrefix, Effects.Layer.Abilities,
         static frame => new Definitions.MaxSpeedDef(frame))

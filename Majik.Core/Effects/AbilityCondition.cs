@@ -9,7 +9,7 @@ namespace Majik.Core.Effects;
 
 /// <summary>
 /// CR 611.3a — what must be true for an object to have the abilities printed under a condition: max speed
-/// (CR 702.179e), a station symbol (CR 722.2) or a level symbol (CR 711.2). Each
+/// (CR 702.178a), a station symbol (CR 722.2) or a level symbol (CR 711.2). Each
 /// ability under it is a <see cref="ConditionalSelfGrant"/>.
 /// </summary>
 /// <param name="Holds">Asked of the permanent that prints the condition.</param>
@@ -75,9 +75,9 @@ internal sealed record AbilityCondition(
     };
 
     private int? ChargeThreshold { get; init; }
-    /// <summary>The same test as data for the live and projected layer passes.
-    /// A callback with no filter has unknown payment inputs.</summary>
-    internal ObjectFilter? ConditionFilter { get; init; }
+    /// <summary>The same test as data for the live and projected layer passes. Required: the filter says what
+    /// a payment can change (<see cref="ManaRead.InputsOf"/>), and a callback alone says nothing.</summary>
+    internal required ObjectFilter ConditionFilter { get; init; }
 
     private sealed record ChargeGate(int Count)
     {

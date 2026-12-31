@@ -1,11 +1,14 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Payments;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -130,6 +133,75 @@ public sealed class ManaPaymentSpeedTests(ITestOutputHelper output)
         Assert.Same(source, plan[0].Source);
         await Produce(game, plan, cost);
         Assert.Equal(ZoneType.Graveyard, source.Zone);
+    }
+
+    // CR 605.3b, 702.178a. The line is gone once the card is sacrificed, so it has to be tapped for its mana first.
+    [Theory]
+    [InlineData(true, 3, false)]
+    [InlineData(true, 4, true)]
+    [InlineData(false, 4, false)]
+    public async Task AMaxSpeedManaLineIsUsedBeforeItsCreatureIsSacrificed(bool own, int speed, bool pays)
+    {
+        using var game = new TestGame();
+        var controller = own ? game.Alice : game.Bob;
+        var catalyzer = Ready(game, controller, "Endrider Catalyzer");
+        Ready(game, game.Alice, "Phyrexian Altar");
+        Ready(game, game.Alice, "Grizzly Bears");
+        SpeedRules.Change(controller, speed);
+        SpeedRules.Change(own ? game.Bob : game.Alice, 4);
+
+        var cost = ManaCost.Parse("{U}{R}{R}{G}");
+        var plan = CompareWithAllOrders(game, cost);
+        Assert.Equal(pays, plan is not null);
+        if (plan is null) return;
+        Assert.Same(catalyzer, plan[0].Source);
+        await Produce(game, plan, cost);
+        Assert.Equal(ZoneType.Graveyard, catalyzer.Zone);
+    }
+
+    // CR 711.2b, 605.3b. What a level symbol gives the other Elves ends with the creature that has the symbol.
+    [Theory]
+    [InlineData(4, false)]
+    [InlineData(5, true)]
+    public async Task ALevelSymbolsGrantIsUsedBeforeItsCreatureIsSacrificed(int level, bool pays)
+    {
+        using var game = new TestGame();
+        var treespeaker = Ready(game, game.Alice, "Joraga Treespeaker");
+        Ready(game, game.Alice, "Llanowar Elves");
+        Ready(game, game.Alice, "Phyrexian Altar");
+        CountersService.Add(treespeaker, CounterType.Level, level);
+
+        var cost = ManaCost.Parse("{G}{G}{G}{G}{U}{U}");
+        var plan = CompareWithAllOrders(game, cost);
+        Assert.Equal(pays, plan is not null);
+        if (plan is not null) await Produce(game, plan, cost);
+    }
+
+    // CR 717.2a. The level 2 section of this Class gives each Treasure a second mana ability.
+    [Theory]
+    [InlineData(1, 128)]
+    [InlineData(2, 16)]
+    [InlineData(3, 16)]
+    public void AClassThatGrantsManaStaysBounded(int level, int most)
+    {
+        using var game = new TestGame(orderedManaSearchStateLimit: 1_500);
+        var talent = Ready(game, game.Alice, "Alchemist's Talent");
+        for (var next = 2; next <= level; next++) Assert.True(talent.ClassState!.LevelUpTo(next));
+        game.Services.Effects.BumpGeneration();
+        for (var i = 0; i < 3; i++) TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+        foreach (var companion in new[] { "Citanul Hierophants", "Fellwar Stone", "Rakdos Signet", "Graven Cairns" })
+            Ready(game, game.Alice, companion);
+        for (var i = 0; i < 10; i++)
+            game.Place(game.Alice, new Creature($"Creature {i}", "{1}{G}", i + 1, 2)).ClearSummoningSickness();
+
+        var cost = ManaCost.Parse("{B}{B}{B}{R}");
+        var before = ManaPaymentResolver.OrderedSearchStatesTotal;
+        var plan = Search(game, Options(game, cost), cost);
+        var states = ManaPaymentResolver.OrderedSearchStatesTotal - before;
+        output.WriteLine($"Class level {level}: {states} states");
+        Assert.InRange(states, 0, most);
+        Assert.NotNull(plan);
+        Assert.True(Payment.PoolAfter(game.Alice, plan)?.CanPay(cost));
     }
 
     [Fact]

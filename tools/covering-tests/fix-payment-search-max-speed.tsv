@@ -3,3 +3,4 @@ Majik.Core/Effects/ConditionalSelfGrant.cs	Majik.Core.Tests	class	Costs.ManaPaym
 Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Tests	class	Costs.ManaPaymentSpeedTests	-	Keep an undeclared grant condition opaque during payment
 Majik.Core/Keywords/SpeedRules.cs	Majik.Core.Tests	class	Costs.ManaPaymentSpeedTests	-	Pay at speed zero through four with either controller
 Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Tests	class	Costs.ManaPaymentPoolRegressionTests	-	Try the full payment beside two tap grants with many color choices
+Majik.Core/Effects/AbilityCondition.cs	Majik.Core.Tests	class	Costs.ManaPaymentConditionGuardTests	-	Every condition says what a payment can change
