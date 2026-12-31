@@ -19,6 +19,7 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 public sealed class StaticKeywordGrantInAGameTests(ITestOutputHelper output)
 {
     [Theory]
