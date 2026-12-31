@@ -65,6 +65,10 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     {
         var text = phrase.Text;
         if (Printing(text) is { } number) return number;
+        if (text == "that much")
+            return QuantityDef.TriggeringEventAmount.DamageOf(phrase.EventAmount)
+                ?? (phrase.EventAmount == TriggerAmountKind.LifeGain
+                    ? new QuantityDef.TriggeringEventAmount(phrase.EventAmount) : null);
         if (text == GreatestControlledCommanderWords) return ControlledCommanderMaximum;
         if (SharedQuantityWords.Read(text) is { } shared) return shared;
         if (text.StartsWith(Number, StringComparison.Ordinal)) return Counted(text[Number.Length..], plural: true);
@@ -103,5 +107,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     public string Render(QuantityDef node, IRenderer renderer) =>
         node is QuantityDef.Fixed { Value: >= 1 and <= Largest } count
             ? count.Value.ToString(CultureInfo.InvariantCulture)
+            : node is QuantityDef.TriggeringCombatDamage || node is QuantityDef.TriggeringEventAmount
+                { Kind: not TriggerAmountKind.Discard } ? "that much"
             : CountedWords(node) ?? throw new InvalidOperationException($"{Id} does not write {node}.");
 }

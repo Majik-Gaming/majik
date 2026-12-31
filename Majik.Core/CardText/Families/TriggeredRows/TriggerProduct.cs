@@ -105,6 +105,12 @@ internal enum TriggerOffer : long
     /// <summary>The individual creature that entered or left, able to deal damage even after departure (CR 608.2h).</summary>
     DamageDealer = 1L << 36,
 
+    /// <summary>Actual damage to or from the bearer of a trigger in one event (CR 120.4, 603.2c).</summary>
+    DamageReceivedAmount = Amount | (1L << 37),
+    CombatDamageReceivedAmount = Amount | (1L << 38),
+    DamageDealtAmount = Amount | (1L << 39),
+    CombatDamageDealtAmount = Amount | (1L << 40),
+
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,
@@ -138,6 +144,10 @@ internal enum TriggerAmountKind : byte
     CastTargetCount,
     Discard,
     LifeGain,
+    DamageReceived,
+    CombatDamageReceived,
+    DamageDealt,
+    CombatDamageDealt,
 }
 
 /// <summary>
@@ -398,10 +408,10 @@ internal static class TriggerProduct
     internal static Phrase EffectWords(string words, CardEntity? card, TriggerDef trigger, ConditionDef? condition = null)
     {
         var offers = OffersOf(trigger);
-        return new(words, card, EffectReferent(trigger, condition))
+        return new(words, card, EffectReferent(trigger, condition, words))
         {
             EventAmount = words.Contains("that many", StringComparison.Ordinal)
-                || words.Contains("that much damage to " + DamageRow.OtherOpponents, StringComparison.Ordinal)
+                || words.Contains("that much", StringComparison.Ordinal)
                 ? AmountKind(offers) : TriggerAmountKind.None,
             HasExactCast = (offers & TriggerOffer.ExactCast) != 0,
             HasTargetingSpell = (offers & TriggerOffer.TargetingSpell) != 0,
@@ -410,7 +420,7 @@ internal static class TriggerProduct
         };
     }
 
-    private static Referent EffectReferent(TriggerDef trigger, ConditionDef? condition)
+    private static Referent EffectReferent(TriggerDef trigger, ConditionDef? condition, string? words = null)
     {
         // CR 201.5, 603.4. A condition that explicitly names the original permanent can supply "it".
         // An event whose source is already gone supplies only its own departed-source reference.
@@ -419,7 +429,7 @@ internal static class TriggerProduct
             && trigger.Referent != Referent.DepartedSource && EventOf(trigger) is { } on
             && Asks(on, trigger, condition))
             return Referent.Source;
-        return trigger.Referent;
+        return words is null ? trigger.Referent : trigger.ReferentInInstruction(words);
     }
 
     private static TriggerOffer OffersOf(TriggerDef trigger) => trigger is TriggerDef.SpellCastFromHand
@@ -431,6 +441,10 @@ internal static class TriggerProduct
 
     private static TriggerAmountKind AmountKind(TriggerOffer offers) => offers switch
     {
+        _ when offers.HasFlag(TriggerOffer.DamageReceivedAmount) => TriggerAmountKind.DamageReceived,
+        _ when offers.HasFlag(TriggerOffer.CombatDamageReceivedAmount) => TriggerAmountKind.CombatDamageReceived,
+        _ when offers.HasFlag(TriggerOffer.DamageDealtAmount) => TriggerAmountKind.DamageDealt,
+        _ when offers.HasFlag(TriggerOffer.CombatDamageDealtAmount) => TriggerAmountKind.CombatDamageDealt,
         _ when (offers & TriggerOffer.CombatDamageAmount) == TriggerOffer.CombatDamageAmount => TriggerAmountKind.CombatDamage,
         _ when (offers & TriggerOffer.CastTargetCountAmount) == TriggerOffer.CastTargetCountAmount => TriggerAmountKind.CastTargetCount,
         _ when (offers & TriggerOffer.DiscardAmount) == TriggerOffer.DiscardAmount => TriggerAmountKind.Discard,
@@ -446,6 +460,7 @@ internal static class TriggerProduct
             {
                 CastManaValuePermanentSelector => TriggerOffer.SpellManaValueAmount,
                 GraveyardManaValueSelector live => live.Maximum.EventAmountOffer,
+                TriggeringPlayerPermanentSelector => TriggerOffer.Player,
                 _ => TriggerOffer.None,
             };
         if (effect is EffectDef.Modal modal)

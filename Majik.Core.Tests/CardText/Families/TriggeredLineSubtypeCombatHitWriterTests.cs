@@ -44,9 +44,19 @@ public sealed class TriggeredLineSubtypeCombatHitWriterTests
     [InlineData("Whenever a creature you control deals combat damage to one of your opponents, draw a card.")]
     [InlineData("Whenever a creature you control deals combat damage to a player, untap that creature.")]
     [InlineData("Whenever a creature you control deals combat damage to a player, put a +1/+1 counter on it.")]
-    [InlineData("Whenever a creature you control deals combat damage to a player, you gain that much life.")]
+    [InlineData("Whenever a creature you control deals combat damage to a player, you gain twice that much life.")]
     public void UnprovedTriggerOrEffectShapesHaveNoWholeLineClaim(string text) =>
         Family.Read(Row("Fixture", "Creature — Dinosaur", text), text).Should().BeNull();
+
+    [Fact]
+    public void TheLifeGainUsesTheAmountOfTheCombatHit()
+    {
+        const string text = "Whenever a creature you control deals combat damage to a player, you gain that much life.";
+        var reading = Family.Read(Row("Fixture", "Creature — Dinosaur", text), text);
+        reading.Should().NotBeNull();
+        Family.TryRender(reading!).Should().Be(text);
+        TriggeredLineFamily.Frame(reading!)!.Effect.Should().Be(new EffectDef.GainLife(new QuantityDef.TriggeringCombatDamage()));
+    }
 
     [Fact]
     public void TheOwnedOccurrenceSurvivesAnIdenticalQuotedCopy()

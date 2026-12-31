@@ -21,7 +21,7 @@ public abstract partial record Affected
         public Each(Selector filter, bool distributive = false, string? sourceReference = null)
         {
             ArgumentNullException.ThrowIfNull(filter);
-            if (!filter.ReadsCharacteristicsView)
+            if (!filter.ReadsCharacteristicsView && filter is not TriggeringPlayerPermanentSelector)
                 throw new ArgumentException(
                     "A definition holds a selector read from the characteristics view (Selector.Permanents, Source, AttachedTo): "
                     + "a runtime-bound selector is not data.", nameof(filter));
@@ -39,7 +39,8 @@ public abstract partial record Affected
         /// or an ability of <paramref name="source"/>. A bound of X is not known before the announcement, so it does not narrow
         /// the answer.</summary>
         public bool Includes(Permanent permanent, Players.Player caster, Permanent? source = null) =>
-            LiveDefinition.Picks(Filter, new LiveScope(source, caster, null), permanent)
+            Filter is not TriggeringPlayerPermanentSelector
+            && LiveDefinition.Picks(Filter, new LiveScope(source, caster, null), permanent)
             && (ManaValue?.Known(source) is not { } known || Within(permanent, known));
 
         /// <summary>Whether the group of <paramref name="waiting"/>, a spell or ability on the stack, includes this permanent. Its X
@@ -47,6 +48,8 @@ public abstract partial record Affected
         /// 608.2h).</summary>
         internal bool IncludesFor(IStackObject waiting, Permanent permanent)
         {
+            if (Filter is TriggeringPlayerPermanentSelector eventGroup)
+                return waiting is TriggeredAbility firing && eventGroup.Matches(permanent, firing.TriggeringPlayer);
             var (source, named, x) = waiting switch
             {
                 ActivatedAbility activation => (activation.Source as Permanent, activation.SourceObject, activation.AnnouncedX),
@@ -91,6 +94,9 @@ public abstract partial record Affected
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
+            if (Filter is TriggeringPlayerPermanentSelector eventGroup)
+                return writer.Using("Majik.Core.Targeting", writer.Using("Majik.Core.Cards.Types",
+                    $"new Affected.Each(new TriggeringPlayerPermanentSelector(CardType.{eventGroup.Type}))"));
             if (Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield, Filter: var held }
                 || Filter != Selector.Permanents(held) || writer.Filter(held) is not { } filter) return null;
             var each = Distributive ? ", distributive: true" : "";
@@ -129,6 +135,8 @@ public abstract partial record Affected
 
         internal IReadOnlyList<object> Resolve(EffectContext context, Players.Player relativeTo)
         {
+            if (Filter is TriggeringPlayerPermanentSelector eventGroup)
+                return eventGroup.ControlledPermanents(context.Resolution.TriggeringPlayer);
             // What the source was attached to when it has left is what "enchanted creature" names (CR 608.2h).
             // Which objects are affected is fixed now, once (CR 611.2c), from the characteristics they have now.
             var scope = context.PermanentScope with { You = relativeTo };

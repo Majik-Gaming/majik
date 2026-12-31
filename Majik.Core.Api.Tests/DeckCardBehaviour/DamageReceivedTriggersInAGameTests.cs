@@ -12,6 +12,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "DeckCardBehaviour")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("Damage-received trigger ordering after state-based actions, including target prompts and players leaving.")]
 public sealed class DamageReceivedTriggersInAGameTests
 {
     [Theory]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sergeant John Benton	hash	6813a5cd2da07389	
+Sergeant John Benton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Legendary Creature — Human Soldier 2/4
+Sergeant John Benton	1	family:combat-keyword(trample;haste)	Trample, haste
+Sergeant John Benton	2	family:triggered(watched-event;Share Intelligence — Whenever ~ deals combat damage to a player^ you and that player each draw that many cards.)	Share Intelligence — Whenever Sergeant John Benton deals combat damage to a player, you and that player each draw that many cards.

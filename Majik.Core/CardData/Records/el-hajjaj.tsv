@@ -1,0 +1,4 @@
+card	line	proved by	text
+El-Hajjâj	hash	86d5d7cb2618b112	
+El-Hajjâj	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Human Wizard 1/1
+El-Hajjâj	1	family:triggered(watched-event;Whenever ~ deals damage^ you gain that much life.)	Whenever this creature deals damage, you gain that much life.

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "HornedCheetah", "name": "Horned Cheetah",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{W}", "types": ["Creature"], "subtypes": ["Cat"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageDealtSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainLife", "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"}}
+    }]
+  }]}
+}
