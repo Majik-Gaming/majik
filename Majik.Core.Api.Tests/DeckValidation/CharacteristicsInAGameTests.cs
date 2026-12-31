@@ -947,7 +947,7 @@ public sealed partial class CharacteristicsInAGameTests
             ? new[] { "Elite Vanguard" } : [];
         // A spell that returns a card from its caster's graveyard has one of each description there (CR 601.2c).
         var ownGraveyardTarget = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell is
-            { Effect: EffectDef.Instructions } joined && joined.Targets.Any(target =>
+            { } returnSpell && returnSpell.Targets.Any(target =>
                 target is { Min: > 0, Filter: ZoneSelector { Zone: ZoneType.Graveyard } }
                 && target.Description.EndsWith(" from your graveyard", StringComparison.Ordinal));
         string[] own = ownGraveyardTarget || card is not null

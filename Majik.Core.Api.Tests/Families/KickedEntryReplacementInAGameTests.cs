@@ -1,6 +1,7 @@
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
@@ -15,6 +16,22 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class KickedEntryReplacementInAGameTests
 {
+    internal static bool IsSweep(TriggeredAbilityDef? frame) => frame?.Effect is EffectDef.InsteadIf
+        { If: ConditionDef.SourceWasKicked, Usually: EffectDef.Destroy, Instead: EffectDef.Destroy };
+
+    internal static async Task PlayReading(TestGame game, string name, bool sweepsLand, TriggeredAbilityDef? ability)
+    {
+        var caster = game.Alice;
+        var boards = PlaceBoards(game, sweepsLand);
+        var definition = CardDefinition.Creature(name, "{2}", 4, 4).WithAbility(new KickerDef("{W}{W}"));
+        if (ability is not null) definition.WithAbility(ability);
+        var source = (Card)game.Place(caster, DefinitionBuild.Build(definition.Build(), caster), ZoneType.Hand);
+        await KickedConditionGame.Enter(game, caster, source);
+        await game.ResolveAsync();
+        CheckBoards(boards, caster, kicked: true);
+        Assert.Equal(ZoneType.Battlefield, source.Zone);
+    }
+
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [InlineData("Desolation Angel")]
@@ -46,9 +63,7 @@ public sealed class KickedEntryReplacementInAGameTests
         var controller = variant == Variant.Copy ? table.You : caster;
         var sweepsLand = EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!
             .Contains("destroy all lands", StringComparison.Ordinal);
-        var boards = game.Players.Select(player => new Board(player,
-            game.Place(player, sweepsLand ? "Forest" : "Grizzly Bears"),
-            game.Place(player, sweepsLand ? "Grizzly Bears" : "Forest"))).ToArray();
+        var boards = PlaceBoards(game, sweepsLand);
 
         var source = (Permanent)game.Place(caster, name, ZoneType.Hand);
         if (withoutCast)
@@ -77,12 +92,21 @@ public sealed class KickedEntryReplacementInAGameTests
         if (variant == Variant.ControlChange) game.Services.Effects.Register(ControlEffects.Gain(source, table.You));
         await game.ResolveAsync();
 
+        CheckBoards(boards, controller, kicked);
+        Assert.Equal(sourceLeaves ? ZoneType.Exile : ZoneType.Battlefield, source.Zone);
+    }
+
+    private static Board[] PlaceBoards(TestGame game, bool sweepsLand) => game.Players.Select(player => new Board(player,
+        game.Place(player, sweepsLand ? "Forest" : "Grizzly Bears"),
+        game.Place(player, sweepsLand ? "Grizzly Bears" : "Forest"))).ToArray();
+
+    private static void CheckBoards(IEnumerable<Board> boards, Player controller, bool kicked)
+    {
         foreach (var board in boards)
         {
             Assert.Equal(kicked || board.Seat == controller ? ZoneType.Graveyard : ZoneType.Battlefield, board.Affected.Zone);
             Assert.Equal(ZoneType.Battlefield, board.Unaffected.Zone);
         }
-        Assert.Equal(sourceLeaves ? ZoneType.Exile : ZoneType.Battlefield, source.Zone);
     }
 
     private sealed record Board(Player Seat, Card Affected, Card Unaffected);

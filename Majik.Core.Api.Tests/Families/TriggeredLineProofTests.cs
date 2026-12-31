@@ -29,6 +29,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     private const string Expected = "expected";
     private const string DiscoveredReading = "discovered-reading";
     private const string LandAndTurnFacts = "land-and-turn-facts";
+    private const string KickedSweep = "kicked-sweep";
 
     /// <summary>The line of a reading with the source as "~", which is how the games read it.</summary>
     internal static string Line(LineReading node) =>
@@ -79,6 +80,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
+        if (KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.Frame(node)))
+        {
+            scene.Facts[KickedSweep] = Line(node).Contains("destroy all lands", StringComparison.Ordinal);
+            return;
+        }
         if (TriggeredLineFamily.Frame(node) is { } frame
             && LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, frame, frame) is not null)
         {
@@ -130,6 +136,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
+        if (scene.Facts.TryGetValue(KickedSweep, out var sweep) && sweep is bool sweepsLand)
+            return KickedEntryReplacementInAGameTests.PlayReading(scene.Game, node.Rest!, sweepsLand, omitLine ? null : frame);
         if (scene.Facts.TryGetValue(LandAndTurnFacts, out var wording) && wording is TriggeredAbilityDef expected)
             return LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, expected, omitLine ? null : frame)!();
         if (scene.Facts.TryGetValue(DiscoveredReading, out var original) && original is LineReading printed
@@ -726,8 +734,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         var lines = Family.LinesOf(name).ToArray();
         foreach (var line in lines)
         {
-            if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading)?.Effect is EffectDef.InsteadIf
-                { If: ConditionDef.SourceWasKicked, Usually: EffectDef.Destroy, Instead: EffectDef.Destroy })
+            if (row is not null && KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.FrameOn(row, line.Reading)))
             {
                 await KickedEntryReplacementInAGameTests.Play(name, Table.MinimumSeats, variant);
                 continue;
