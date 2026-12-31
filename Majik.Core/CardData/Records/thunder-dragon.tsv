@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunder Dragon	hash	60c1f0d0fe073887	
+Thunder Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Dragon 5/5
+Thunder Dragon	1	family:combat-keyword(flying)	Flying
+Thunder Dragon	2	family:triggered(watched-event;When ~ enters^ it deals 3 damage to each creature without flying.)	When this creature enters, it deals 3 damage to each creature without flying.

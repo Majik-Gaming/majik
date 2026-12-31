@@ -9,6 +9,24 @@ internal abstract class ActivationCheck(int engine, int client = 0) : DecisionPo
 {
     internal abstract bool Allows(GameContext game, Player self, IActivatedAbility ability);
 
+    // A repeated offer still has to pass the ordinary activation checks on the current position.
+    internal virtual bool Reconsiders(IActivatedAbility ability) => false;
+    internal virtual bool Urgent(GameContext game, IActivatedAbility ability) => false;
+
+    internal static bool MayRepeat(ImmutableArray<ActivationCheck> rules, IActivatedAbility ability)
+    {
+        foreach (var rule in rules)
+            if (rule.Reconsiders(ability)) return true;
+        return false;
+    }
+
+    internal static bool AnyUrgent(ImmutableArray<ActivationCheck> rules, GameContext game, IActivatedAbility ability)
+    {
+        foreach (var rule in rules)
+            if (rule.Urgent(game, ability)) return true;
+        return false;
+    }
+
     /// <summary>Adds activations the ordinary battlefield scan would miss.</summary>
     internal virtual void AddCandidates(Player self, ref List<IActivatedAbility>? candidates) { }
 

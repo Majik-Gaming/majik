@@ -1,0 +1,5 @@
+card	line	proved by	text
+Festering Evil	hash	120cb2a99aa4074a	
+Festering Evil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Enchantment
+Festering Evil	1	family:triggered(watched-event;At the beginning of your upkeep^ ~ deals 1 damage to each creature and each player.)	At the beginning of your upkeep, this enchantment deals 1 damage to each creature and each player.
+Festering Evil	2	family:simple-activation(damage;{B}{B}%2C Sacrifice this enchantment: It deals 3 damage to each creature and each player.)	{B}{B}, Sacrifice this enchantment: It deals 3 damage to each creature and each player.

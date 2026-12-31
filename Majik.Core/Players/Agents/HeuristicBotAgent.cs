@@ -603,19 +603,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (groupTapOnly)
             abilities = abilities.Where(static a => a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
                 && GroupTapPolicy.IsGroup(frame.Effect));
+        var checks = CoreBotPolicies.ActivationCheckList.Engine;
         var candidates = abilities
-            // Once a turn, but a sacrifice that wins is repeated until it has, and station while it is paid.
-            .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
-                || _station.Allows(a, self)
-                || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
-            .Where(a => ActivationCheck.AllAllow(CoreBotPolicies.ActivationCheckList.Engine, ctx, self, a))
+            .Where(a => !_abilityFiredThisTurn.Contains(a.Id) || _station.Allows(a, self)
+                || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers) || ActivationCheck.MayRepeat(checks, a))
+            .Where(a => ActivationCheck.AllAllow(checks, ctx, self, a))
             .ToList();
-        // Prefer abilities whose TargetRequests resolve cleanly (we have
-        // an opponent / creature / etc. to point at). Simple "first
-        // affordable" works at v1; better scoring (Walking Ballista
-        // damage first, draw second, etc.) is future work.
-        return candidates.FirstOrDefault(a => CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
-            ?? candidates.FirstOrDefault();
+        // Take an immediate winning activation before another otherwise legal and useful one.
+        return candidates.FirstOrDefault(a => CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers)
+            || ActivationCheck.AnyUrgent(checks, ctx, a)) ?? candidates.FirstOrDefault();
     }
 
     /// <summary>
