@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "LuminousRebuke", "name": "Luminous Rebuke",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 3,
+      "targets": {"predicate": {
+        "description": "target tapped creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsTappedNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }}
+    }],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

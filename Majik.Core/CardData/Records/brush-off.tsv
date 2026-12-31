@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brush Off	hash	e618e3e902698e80	
+Brush Off	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Brush Off	1	family:own-spell-cost(This spell costs {1}{U} less to cast if it targets an instant or sorcery spell.)	This spell costs {1}{U} less to cast if it targets an instant or sorcery spell.
+Brush Off	2	family:spell-instruction(counter;counter target spell)	Counter target spell.

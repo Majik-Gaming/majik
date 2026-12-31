@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cobbled Lancer	hash	679ce37771cc943c	
+Cobbled Lancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Zombie Horse 3/3
+Cobbled Lancer	1	family:printed-sacrifice-cost(exile a creature card from your graveyard)	As an additional cost to cast this spell, exile a creature card from your graveyard.
+Cobbled Lancer	2	family:zone-ability(graveyard;{3}{U};Exile this card from your graveyard)	{3}{U}, Exile this card from your graveyard: Draw a card.

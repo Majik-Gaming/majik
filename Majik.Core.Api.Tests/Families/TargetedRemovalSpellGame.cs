@@ -8,6 +8,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -245,7 +246,8 @@ internal static class TargetedRemovalSpellGame
 
     internal static bool AnnouncesExactCount(string words) => words.StartsWith("X target ", StringComparison.Ordinal);
 
-    private static void Pay(TestGame game, Player caster, CardEntity row, string words, int count, string additional = "")
+    private static void Pay(TestGame game, Player caster, CardEntity row, string words, int count, string additional = "",
+        int? fullPool = null)
     {
         var cost = row.ManaCost;
         if (AnnouncesExactCount(words))
@@ -254,6 +256,14 @@ internal static class TargetedRemovalSpellGame
             cost = ManaCost.Parse(cost ?? "").WithX(count).ToString();
         }
         game.AddMana(caster, SpellLines.Mana(cost) + additional);
+        foreach (var price in NamedCardFactory.DeclaredDefinitionOf(row.Name)?.Faces[0].Abilities.OfType<CostModifierDef>() ?? [])
+        {
+            if (price is not { Operation: CostOperation.Increase, Targets: { } tax }) continue;
+            var times = tax.Beyond is { } free ? Math.Max(0, (fullPool ?? count) - free) : 1;
+            var pips = price.Pips;
+            game.AddMana(caster, ManaCost.Zero.WithPlainPips(price.Generic, pips.White, pips.Blue, pips.Black, pips.Red, pips.Green)
+                .TimesFixed(times).ToBraceString());
+        }
     }
 
     // "sacrifice a creature or pay {3}{B}": the mana that pays instead.
@@ -295,7 +305,7 @@ internal static class TargetedRemovalSpellGame
             // CR 108.3, 109.5: another player's card, cast from where it may be, is a spell its caster controls.
             spell = game.Place(owner, name, ZoneType.Exile);
             ExilePlayPermission.Grant(spell, you, PermittedCastPrice.ItsManaCost);
-            Pay(game, you, row, words, targets.Count);
+            Pay(game, you, row, words, targets.Count, fullPool: named.Count);
             var way = PlayPermissions.Casts(you, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost;
             game.Script(you).QueueTargets([.. targets]);
             (await game.ActAsync(you, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should().BeTrue($"{name} is cast");
@@ -303,7 +313,7 @@ internal static class TargetedRemovalSpellGame
         else
         {
             spell = game.Place(caster, name, ZoneType.Hand);
-            Pay(game, caster, row, words, targets.Count);
+            Pay(game, caster, row, words, targets.Count, fullPool: named.Count);
             game.Script(caster).QueueTargets([.. targets]);
             (await game.CastAsync(caster, spell)).Should()
                 .BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");

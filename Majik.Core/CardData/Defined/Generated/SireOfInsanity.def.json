@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SireOfInsanity", "name": "Sire of Insanity",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{R}", "types": ["Creature"], "subtypes": ["Demon"], "power": 6, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachPlayerStep", "step": "End", "wording": "Each"},
+      "effect": {"$type": "PlayersDiscard",
+        "who": {"$type": "Each", "group": "Each"},
+        "count": 1, "amount": "Hand"
+      }
+    }]
+  }]}
+}

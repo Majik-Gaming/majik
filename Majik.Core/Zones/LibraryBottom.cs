@@ -52,17 +52,19 @@ internal static class LibraryBottom
         IReadOnlyList<ICard> order = StillThere(owner, cards, showing);
         if (order.Count > 1 && ctx.DecisionsOf(owner) is { } decisions && decisions.IsSeated(owner))
         {
-            order = await decisions.Ask(
-                new ChooseOrder<ICard>(owner,
-                    new DecisionContext(DecisionReason.ReorderLibrary, "Order the cards put on the bottom of your library")
-                    {
-                        View = ctx.Game,
-                        Intent = BotIntent.LibraryReorder,
-                    },
-                    order),
-                ctx.Ct).ConfigureAwait(false);
+            order = await decisions.Ask(Offer(order), ctx.Ct).ConfigureAwait(false);
         }
         return order;
+
+        ChooseOrder<ICard> Offer(IReadOnlyList<ICard> offered) =>
+            new(owner, ctx.ForObject(new DecisionContext(DecisionReason.ReorderLibrary, "Order the cards put on the bottom of your library")
+            {
+                View = ctx.Game,
+                Intent = BotIntent.LibraryReorder,
+            }), offered)
+            {
+                RebuildAfterDeparture = _ => owner.IsInGame ? Offer(StillThere(owner, offered, showing)) : null,
+            };
     }
 
     private static List<ICard> StillThere(Player owner, IEnumerable<ICard> cards, HiddenZoneReveals.Scope showing) =>

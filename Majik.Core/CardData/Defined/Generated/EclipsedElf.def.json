@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "EclipsedElf", "name": "Eclipsed Elf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B/G}{B/G}{B/G}", "types": ["Creature"], "subtypes": ["Elf", "Scout"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 4,
+        "what": {"$type": "Either",
+          "left": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Elf"},
+            "right": {"$type": "Subtype", "value": "Swamp"},
+            "usesAnd": false
+          },
+          "right": {"$type": "Subtype", "value": "Forest"},
+          "usesAnd": false
+        }
+      }
+    }]
+  }]}
+}

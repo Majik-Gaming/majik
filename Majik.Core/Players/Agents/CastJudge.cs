@@ -138,7 +138,7 @@ public static partial class CastJudge
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(card);
         var self = game.Self;
-        if (WaitsForPhasingEntry(game, card)) return false;
+        if (WaitsForPhasingEntry(game, card) || StaticDeclarationPolicy.HoldsPermanent(game, card)) return false;
         if (HoldOwnSourceSacrificeCast.HoldsCast(game, card, definition)) return false;
         if (!EntryReturnPolicy.WorthCasting(card, self, game, free) || (free && WastedAtZero(card))) return false;
         if (CreatureSacrificeActivationPolicy.NetCast(card, alternative, offered: null, game) <= 0) return false;

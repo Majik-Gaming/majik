@@ -1,0 +1,4 @@
+card	line	proved by	text
+Graxiplon	hash	852af44d0b45ba4b	
+Graxiplon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Beast 3/4
+Graxiplon	1	family:conditional-combat-restriction(unblockable-unless;defending player controls three or more creatures that share a creature type)	This creature can't be blocked unless defending player controls three or more creatures that share a creature type.

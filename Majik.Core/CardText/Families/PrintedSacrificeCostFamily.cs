@@ -68,6 +68,25 @@ public sealed class PrintedSacrificeCostFamily : WholeLineFamily, IAbilitySource
 
     internal static string? Write(CostDef cost, string cardName, SortedSet<string> namespaces)
     {
+        if (cost is CostDef.CastChoice choice)
+        {
+            var options = choice.Options.Select(option => Write(option, cardName, namespaces)).ToArray();
+            return options.Any(option => option is null) ? null
+                : $"new CostDef.CastChoice(Seq.Of<CostDef>({string.Join(", ", options)}))";
+        }
+        if (cost is CostDef.RevealCastCard reveal)
+        {
+            if (reveal.Subtype is not { } subtype)
+                return reveal.Colorless ? "new CostDef.RevealCastCard(Colorless: true)" : "new CostDef.RevealCastCard()";
+            namespaces.Add("Majik.Core.Cards.Types");
+            return $"new CostDef.RevealCastCard(CardSubtype.{subtype})";
+        }
+        if (cost is CostDef.BeholdCastCard behold)
+        {
+            namespaces.Add("Majik.Core.Cards.Types");
+            return $"new CostDef.BeholdCastCard(CardSubtype.{behold.Subtype})";
+        }
+        if (cost is CostDef.Forage) return "new CostDef.Forage()";
         if (cost is CostDef.ExileGraveyardCards exile)
         {
             var count = DefinitionLiterals.Number(exile.Count);
@@ -76,6 +95,8 @@ public sealed class PrintedSacrificeCostFamily : WholeLineFamily, IAbilitySource
             var or = exile.OrType is { } other ? $", CardType.{other}" : "";
             return $"new CostDef.ExileGraveyardCards({count}, CardType.{type}{or})";
         }
+        if (cost is CostDef.PutCounters { Blights: true } blight)
+            return $"CostDef.PutCounters.Blight({DefinitionLiterals.Number(blight.Count)})";
         if (cost is CostDef.PutCounters put)
         {
             namespaces.Add("Majik.Core.Counters");

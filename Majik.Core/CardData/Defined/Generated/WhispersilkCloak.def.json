@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WhispersilkCloak", "name": "Whispersilk Cloak",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantBeBlocked"],
+        "characteristics": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "Keyword", "name": "Shroud"
+        }]}}]
+      },
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

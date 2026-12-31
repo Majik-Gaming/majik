@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "HaraldKingOfSkemfar", "name": "Harald, King of Skemfar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Harald"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 5,
+          "what": {"$type": "Either",
+            "left": {"$type": "Either",
+              "left": {"$type": "Subtype", "value": "Elf"},
+              "right": {"$type": "Subtype", "value": "Warrior"},
+              "usesAnd": false
+            },
+            "right": {"$type": "Subtype", "value": "Tyvar"},
+            "usesAnd": false
+          }
+        }
+      }
+    ]
+  }]}
+}

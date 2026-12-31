@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spellwild Ouphe	hash	2a8ae2fc9ba2cab1	
+Spellwild Ouphe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Ouphe 1/3
+Spellwild Ouphe	1	family:battlefield-spell-price(Spells that target ~ cost {2} less to cast.)	Spells that target this creature cost {2} less to cast.

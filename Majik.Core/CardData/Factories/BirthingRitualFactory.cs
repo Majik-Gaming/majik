@@ -93,7 +93,7 @@ namespace Majik.Core.CardData.Factories;
 ///   per-card tuning.
 /// - <b>Reveal events</b>: the peek does not publish a per-card reveal
 ///   event. Same gap as the rest of the look-at-top-N family
-///   (<see cref="CollectedCompanyFactory"/> / <see cref="AncientStirringsFactory"/>).
+///   (<see cref="CollectedCompanyFactory"/> / <c>Ancient Stirrings</c>).
 /// </summary>
 [CardName("Birthing Ritual")]
 public static class BirthingRitualFactory

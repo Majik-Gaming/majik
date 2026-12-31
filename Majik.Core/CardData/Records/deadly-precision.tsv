@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deadly Precision	hash	6aa4e77631fe43f8	
+Deadly Precision	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Deadly Precision	1	family:printed-sacrifice-cost(pay {4} or sacrifice an artifact or creature)	As an additional cost to cast this spell, pay {4} or sacrifice an artifact or creature.
+Deadly Precision	2	family:destroy-target(creature)	Destroy target creature.

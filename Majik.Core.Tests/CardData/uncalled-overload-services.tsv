@@ -34,7 +34,6 @@ Ashiok, Dream Render	ReplacementBus	Factory:owner/name/args	-	-
 Asmoranomardicadaistinaculdacar	TriggerManager	Factory:owner/name/args	-	-
 Asylum Visitor	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Asylum Visitor	TriggerManager	Factory:owner/name/args	-	replacement:MadnessReplacement
-Augur of Bolas	TriggerManager	Factory:owner/name/args	-	-
 Bandit's Talent	TriggerManager	Factory:owner/name/args	-	-
 Bane of Bala Ged	TriggerManager	Factory:owner/name/args	-	-
 Beastbond Outcaster	TriggerManager	Factory:owner/name/args	-	-
@@ -195,7 +194,6 @@ Glen Elendra Archmage	Stack	Factory:effects	-	-
 Glint Hawk	TriggerManager	Factory:owner/name/args	-	-
 Glint Hawk	ZoneService	Factory:owner/name/args	-	-
 Glint-Horn Buccaneer	TriggerManager	Factory:owner/name/args	-	-
-Glint-Nest Crane	TriggerManager	Factory:owner/name/args	-	-
 Glint-Sleeve Siphoner	TriggerManager	Factory:owner/name/args	-	-
 Glissa Sunslayer	TriggerManager	Factory:owner/name/args	-	-
 Goblin Lackey	TriggerManager	Factory:owner/name/args	-	-
@@ -293,8 +291,6 @@ Liliana, the Last Hope	ContinuousEffectsService	Factory:owner/name/args	-	-
 Liliana, the Last Hope	TriggerManager	Factory:owner/name/args	-	-
 Lonis, Cryptozoologist	TriggerManager	Factory:owner/name/args	-	-
 Lonis, Cryptozoologist	ZoneService	Factory:owner/name/args	-	-
-Lord Skitter, Sewer King	TriggerManager	Factory:owner/name/args	-	-
-Lord Skitter, Sewer King	ZoneService	Factory:owner/name/args	-	-
 Lotleth Troll	ReplacementBus	Factory:owner/name/args	-	-
 Lumbering Worldwagon	TriggerManager	Factory:owner/name/args	-	-
 Lumra, Bellow of the Woods	TriggerManager	Factory:owner/name/args	-	-
@@ -483,7 +479,6 @@ Sheoldred, Whispering One	ZoneService	Factory:owner/name/args	-	-
 Shriekmaw	TriggerManager	Factory:owner/name/args	-	-
 Shrine of Burning Rage	TriggerManager	Factory:effects	-	-
 Sigarda's Aid	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
-Silvergill Adept	TriggerManager	Factory:owner/name/args	-	-
 Simulacrum Synthesizer	ContinuousEffectsService	Factory:owner/name/args	-	-
 Simulacrum Synthesizer	TriggerManager	Factory:owner/name/args	-	-
 Simulacrum Synthesizer	ZoneService	Factory:owner/name/args	-	-

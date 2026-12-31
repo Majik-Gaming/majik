@@ -1,0 +1,7 @@
+card	line	proved by	text
+Hookblade	hash	26af0e054a0a6f77	
+Hookblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Equipment
+Hookblade	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Hookblade	2	family:equipped-creature-gets(+1/+0)	Equipped creature gets +1/+0.
+Hookblade	3	family:static-bonus(attachment-clause During your turn%2C equipped creature has flying.)	During your turn, equipped creature has flying.
+Hookblade	4	family:equip({2})	Equip {2}

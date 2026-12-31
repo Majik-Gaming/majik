@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jund Charm	hash	5d589679f399c950	
+Jund Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R}{G} Instant
+Jund Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Exile target player's graveyard|group-damage~Jund Charm deals 2 damage to each creature|put-counters-spell~Put two +1/+1 counters on target creature)	Choose one — • Exile target player's graveyard. • Jund Charm deals 2 damage to each creature. • Put two +1/+1 counters on target creature.

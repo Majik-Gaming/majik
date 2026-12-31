@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MagusOfTheMoat", "name": "Magus of the Moat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 0,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+      ]}},
+      "changes": ["CantAttack"]
+    }]
+  }]}
+}

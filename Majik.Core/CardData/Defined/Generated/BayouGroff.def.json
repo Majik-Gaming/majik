@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BayouGroff", "name": "Bayou Groff",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Plant", "Dog"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+      {"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Creature"},
+        "count": 1, "noun": "a creature"
+      },
+      {"$type": "Mana", "cost": "{3}"}
+    ]}]}]
+  }]}
+}

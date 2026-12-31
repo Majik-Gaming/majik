@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silence the Echo	hash	c45df4206ed65fef	
+Silence the Echo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Silence the Echo	1	family:printed-sacrifice-cost(sacrifice a creature or planeswalker or pay {3})	As an additional cost to cast this spell, sacrifice a creature or planeswalker or pay {3}.
+Silence the Echo	2	family:destroy-target(creature or planeswalker)	Destroy target creature or planeswalker.

@@ -1,6 +1,7 @@
 using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -16,32 +17,37 @@ namespace Majik.Core.Api.Tests;
 /// </summary>
 public partial class FactorySpellsInAGameTests
 {
-    /// <summary>Cascade finds Adventurous Impulse, whose text the engine binds
-    /// only in part (PartialTemplateBinds), so it is refused. TurnDriver's free-cast guard skips it before the
-    /// cast begins. Cascade explains the refusal and puts the card on the bottom with the rest.</summary>
+    /// <summary>TurnDriver skips a refused spell before the free cast begins. Cascade explains the
+    /// refusal and puts the card on the bottom with the rest (CR 702.85a).</summary>
     [Fact]
     public async Task Cascade_IntoACardTheEngineRefuses_SkipsIt_AtTheFreeCast()
     {
+        var candidates = Repo.SearchWithRules()
+            .Where(card => card.Layout == "normal" && card.Cmc is 1 or 2
+                && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")))
+            .Select(card => card.Name).Order(StringComparer.Ordinal);
+        var refused = CardPlayability.RefusedIn(candidates, Repo).FirstOrDefault()?.Name;
+        Assert.True(refused is not null, "Cascade needs an instant or sorcery of mana value 1 or 2 the deck gate refuses.");
         var alice = new Seat
         {
             Hand = ["Violent Outburst"],
-            LibraryTop = ["Mountain", "Adventurous Impulse", "Lightning Bolt"],
+            LibraryTop = ["Mountain", refused, "Lightning Bolt"],
             Lands = [CardSubtype.Mountain, CardSubtype.Forest, CardSubtype.Mountain],
         };
         var bob = new Seat();
-        var t = Build(alice, bob);
-        var impulse = t.Find(t.Alice, "Adventurous Impulse", ZoneType.Library)!;
+        var t = Build(alice, bob, playersGame: true);
+        var skipped = t.Find(t.Alice, refused, ZoneType.Library)!;
         var bolt = t.Find(t.Alice, "Lightning Bolt", ZoneType.Library)!;
 
         await Play(t, alice, bob, 1, 0, new Step(true, "Violent Outburst", () => true));
 
         t.Cast.Should().Contain("Violent Outburst");
-        t.Cast.Should().NotContain("Adventurous Impulse", "the engine refuses it, by any way to cast (#4156)");
-        impulse.Zone.Should().Be(ZoneType.Library, "a card cascade did not cast goes to the bottom (CR 702.85a)");
-        Bottom(t.Alice, 2).Should().Equal("Adventurous Impulse", "Mountain");
+        t.Cast.Should().NotContain(refused, "the engine refuses it, by any way to cast (#4156)");
+        skipped.Zone.Should().Be(ZoneType.Library, "a card cascade did not cast goes to the bottom (CR 702.85a)");
+        Bottom(t.Alice, 2).Should().Equal(refused, "Mountain");
         t.Alice.Zones.Exile.Count.Should().Be(0);
         bolt.Zone.Should().Be(ZoneType.Library, "cascade stopped at the first nonland card with a lesser mana value");
-        t.Prompts.Should().Contain(p => p.Contains("notice:") && p.Contains("Adventurous Impulse"),
+        t.Prompts.Should().Contain(p => p.Contains("notice:") && p.Contains(refused),
             "the caster is told why the exiled spell could not be cast");
     }
 

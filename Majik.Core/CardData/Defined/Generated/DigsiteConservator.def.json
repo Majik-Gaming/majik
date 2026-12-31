@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "DigsiteConservator", "name": "Digsite Conservator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Gnome"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to four target cards from a single graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard",
+            "graveyard": "Single"
+          },
+          "min": 0, "max": 4
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{4}"},
+          "then": {"$type": "Discover", "amount": 4}
+        }
+      }
+    ]
+  }]}
+}

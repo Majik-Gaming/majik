@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eclipsed Elf	hash	bf29158583a2714f	
+Eclipsed Elf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/G}{B/G}{B/G} Creature — Elf Scout 3/2
+Eclipsed Elf	1	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library. You may reveal an Elf^ Swamp^ or Forest card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	When this creature enters, look at the top four cards of your library. You may reveal an Elf, Swamp, or Forest card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

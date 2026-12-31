@@ -385,8 +385,10 @@ internal static class CountedSizeGame
         flipped = false;
 
         // CR 707.2: a copy of the source counts too.
+        mark = triggers.PendingCount;
         var copy = TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones,
             auraEntry: aura ? AuraEntry.AttachedTo(second) : null).Single();
+        triggers.Withdraw(triggers.QueuedSince(mark));
         if (members is null)
         {
             if (!aura) ((Permanent)copy).AttachTo(second);
@@ -529,8 +531,30 @@ internal static class CountedSizeGame
                 .Where(s => s is CardSubtype.Plains or CardSubtype.Island or CardSubtype.Swamp or CardSubtype.Mountain
                     or CardSubtype.Forest).Distinct().Count(),
             Quantity.CardTypesOf(var selector) => Among(selector).SelectMany(p => Types(p.Row).Types).Distinct().Count(),
+            Quantity.PartyOfYou => Party(puts),
             _ => throw new NotSupportedException($"no counted game is made for {quantity}"),
         };
+    }
+
+    // CR 700.8: use each creature in at most one of the four roles.
+    private static int Party(IEnumerable<Put> puts)
+    {
+        CardSubtype[] roles = [CardSubtype.Cleric, CardSubtype.Rogue, CardSubtype.Warrior, CardSubtype.Wizard];
+        var assignments = new HashSet<uint> { 0 };
+        foreach (var creature in puts.Where(p => p.Yours && p.Zone == ZoneType.Battlefield
+            && Types(p.Row).Types.Contains(CardType.Creature)))
+        {
+            var changeling = creature.Row.ScryfallKeywords.Contains("Changeling", StringComparer.OrdinalIgnoreCase);
+            var before = assignments.ToArray();
+            for (var i = 0; i < roles.Length; i++)
+            {
+                var role = 1u << i;
+                if (changeling || creature.Subtypes.Contains(roles[i]))
+                    foreach (var filled in before.Where(filled => (filled & role) == 0))
+                        assignments.Add(filled | role);
+            }
+        }
+        return assignments.Max(System.Numerics.BitOperations.PopCount);
     }
 
     internal static bool Matches(ObjectFilter filter, Put put, Player? you) => filter switch
@@ -601,6 +625,8 @@ internal static class CountedSizeGame
 
     private static IEnumerable<string> ExtraFixtures(Quantity count)
     {
+        if (count is Quantity.PartyOfYou)
+            return ["Universal Automaton", "Expedition Healer", "Merfolk Windrobber", "Expedition Champion", "Prodigal Sorcerer"];
         var names = new List<string>();
         if (count is Quantity.CountOf { Selector: ZoneSelector zone }) Collect(zone.Filter);
         if (FilterContains<ObjectFilter.IsAToken>(count)) return names;

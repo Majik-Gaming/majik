@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CopperCarapace", "name": "Copper Carapace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantBlock"],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}]
+      },
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

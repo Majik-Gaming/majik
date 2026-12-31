@@ -175,11 +175,12 @@ public partial class ThreeSeatAnOpponentControlsTests
     // ── When this dies, attacks or another creature enters ──────────────
 
     [Theory]
-    [ThreeSeatCase("Front Porch Sentries", 1, An)]
-    [ThreeSeatCase("Grim Physician", 1, An)]
-    [ThreeSeatCase("Shambling Goblin", 1, An)]
-    [ThreeSeatCase("Splatter Goblin", 1, An)]
-    public async Task WhenItDies_ItTargetsACreatureOfEitherOpponent(string card)
+    [ThreeSeatCase("Front Porch Sentries", 1, An, Hit.Weakened)]
+    [ThreeSeatCase("Grim Physician", 1, An, Hit.Weakened)]
+    [ThreeSeatCase("Shambling Goblin", 1, An, Hit.Weakened)]
+    [ThreeSeatCase("Splatter Goblin", 1, An, Hit.Weakened)]
+    [ThreeSeatCase("Mudbutton Cursetosser", 3, An, Hit.Destroyed)]
+    public async Task WhenItDies_ItTargetsACreatureOfEitherOpponent(string card, Hit how)
     {
         var each = GiveEach("Grizzly Bears");
         var source = (Permanent)_game.Place(Alice, card);
@@ -188,7 +189,7 @@ public partial class ThreeSeatAnOpponentControlsTests
         _game.Services.Zones.MoveCardTo(source, ZoneType.Graveyard);
         await _game.ResolveAsync();
 
-        OnlyCarolsWasHit(each, Hit.Weakened, tapped: false);
+        OnlyCarolsWasHit(each, how, tapped: false);
     }
 
     [Fact]

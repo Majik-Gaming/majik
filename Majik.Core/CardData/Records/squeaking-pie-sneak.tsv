@@ -1,0 +1,5 @@
+card	line	proved by	text
+Squeaking Pie Sneak	hash	e90bb67856953b25	
+Squeaking Pie Sneak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Goblin Rogue 2/2
+Squeaking Pie Sneak	1	family:printed-sacrifice-cost(reveal a Goblin card from your hand or pay {3})	As an additional cost to cast this spell, reveal a Goblin card from your hand or pay {3}.
+Squeaking Pie Sneak	2	family:color-evasion(fear)	Fear

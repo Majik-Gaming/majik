@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cagemail	hash	7b8f6d864fbd1f81	
+Cagemail	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Cagemail	1	family:enchant-creature(creature)	Enchant creature
+Cagemail	2	family:static-combat-restriction(declaration Enchanted creature gets +2/+2 and can't attack.)	Enchanted creature gets +2/+2 and can't attack.

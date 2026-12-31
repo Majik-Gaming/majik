@@ -29,9 +29,11 @@ public sealed class GraveyardHateInventoryTests
         ["Apostle of Purifying Light"] = 1,
         ["Carrion Beetles"] = 1,
         ["Cemetery Reaper"] = 1,
+        ["Conversion Chamber"] = 1, // the exile comes with a charge counter
         ["Creakwood Ghoul"] = 1,
         ["Crook of Condemnation"] = 2, // one card or every graveyard
         ["Crypt Creeper"] = 1,
+        ["Digsite Conservator"] = 1, // up to four cards of one graveyard
         ["Faerie Macabre"] = 1, // activated from the hand
         ["Famished Ghoul"] = 1,
         ["Grave Robbers"] = 1,

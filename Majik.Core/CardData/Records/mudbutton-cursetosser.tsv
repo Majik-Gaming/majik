@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mudbutton Cursetosser	hash	d3f3adaed52ecb4e	
+Mudbutton Cursetosser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Goblin Warlock 2/1
+Mudbutton Cursetosser	1	family:printed-sacrifice-cost(behold a Goblin or pay {2})	As an additional cost to cast this spell, behold a Goblin or pay {2}.
+Mudbutton Cursetosser	2	family:blocking-restriction(cant-block)	This creature can't block.
+Mudbutton Cursetosser	3	family:triggered(watched-event;When ~ dies^ destroy target creature an opponent controls with power 2 or less.)	When this creature dies, destroy target creature an opponent controls with power 2 or less.

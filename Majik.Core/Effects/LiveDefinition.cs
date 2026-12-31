@@ -143,6 +143,9 @@ internal static partial class LiveDefinition
         ObjectFilter.TurnCountAtLeast turn => liveOnlyConditions || staticPlayerFacts && turn.CanProject,
         ObjectFilter.PlayerCount count => staticPlayerFacts && !count.Condition.AsksTheEventObject,
         ObjectFilter.ControlsGreatest or ObjectFilter.LiveLifeGainedAtLeast => liveOnlyConditions,
+        ObjectFilter.ControlsMoreThanCombatOpponent or ObjectFilter.ControlsMostPermanents
+            or ObjectFilter.ControlsCreaturesOfOneType => inAttackRule,
+        ObjectFilter.DeclarationBattlefieldCount f => staticPlayerFacts && SupportsStatic(f.Matching),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
@@ -174,6 +177,8 @@ internal static partial class LiveDefinition
         ObjectFilter.YouControlOne f => ReadsDefendingPlayer(f.Matching),
         ObjectFilter.YouControlSeveral f => ReadsDefendingPlayer(f.Matching),
         ObjectFilter.AnyOnTheBattlefield f => ReadsDefendingPlayer(f.Matching),
+        ObjectFilter.DeclarationBattlefieldCount f => ReadsDefendingPlayer(f.Matching),
+        ObjectFilter.ControlsMoreThanCombatOpponent => true,
         ObjectFilter.ReadAs f => f.Who == PlayerRef.DefendingPlayer || ReadsDefendingPlayer(f.Condition),
         _ => false,
     };
@@ -244,6 +249,19 @@ internal static partial class LiveDefinition
         ObjectFilter.YouDeclaredAtLeastAttackers f => scope.You is { Game: { } game } you
             && game.Services.TurnState.CreaturesDeclaredAsAttackersBy(you) >= f.AtLeast,
         ObjectFilter.AnyOnTheBattlefield f => AnyOnTheBattlefield(f.Matching, scope),
+        ObjectFilter.DeclarationBattlefieldCount f => scope is
+            { AtDeclaration: true, BeforeTypeLayer: false, Entering: null, ProposedSpell: null, Roster: null, Effects: { } effects }
+            && IsBattlefieldTypeFilter(f.Matching)
+                ? effects.DeclarationBattlefieldMeets(f, scope)
+                : BattlefieldMeets(f, scope),
+        ObjectFilter.ControlsMoreThanCombatOpponent f => scope.You is { } ours
+            && (scope.CombatOpponent ?? scope.DefendingPlayer) is { } theirs
+            && scope.Effects is { } rules
+            && rules.DeclarationCount(ours, f.Type) > rules.DeclarationCount(theirs, f.Type),
+        ObjectFilter.ControlsMostPermanents f => scope.You is { } player && scope.Effects is { } rules
+            && rules.TiedForMostPermanents(player, f.Type),
+        ObjectFilter.ControlsCreaturesOfOneType f => scope.You is { } player && scope.Effects is { } rules
+            && rules.ControlsCreaturesOfOneType(player, f.Minimum),
         ObjectFilter.ReadAs f => Matches(f.Condition, scope with { You = PlayerFor(f.Who, scope) }, obj, counts),
         ObjectFilter.ExiledWithIt f => obj is Permanent holder && ExiledWithIt(holder, f.Card, scope, counts),
         ObjectFilter.IsAttachedToTheSource => obj is Permanent { AttachedTo: { } host } && ReferenceEquals(host, scope.Source),
@@ -879,6 +897,34 @@ internal static partial class LiveDefinition
 
         foreach (var player in scope.Players)
             if (AnyIn(player, matching, scope)) return true;
+        return false;
+    }
+
+    // Only settled type facts are shared across sources and proposed pairs (CR 508.5, 613.11).
+    private static bool IsBattlefieldTypeFilter(ObjectFilter matching) => matching switch
+    {
+        ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
+            or ObjectFilter.IsHistoricObject => true,
+        ObjectFilter.And and => IsBattlefieldTypeFilter(and.A) && IsBattlefieldTypeFilter(and.B),
+        ObjectFilter.Or or => IsBattlefieldTypeFilter(or.A) && IsBattlefieldTypeFilter(or.B),
+        ObjectFilter.Not not => IsBattlefieldTypeFilter(not.A),
+        _ => false,
+    };
+
+    internal static bool BattlefieldMeets(ObjectFilter.DeclarationBattlefieldCount filter, in LiveScope scope)
+    {
+        var remaining = filter.Minimum;
+        if (remaining <= 0 || scope.Entering is { } entering && Matches(filter.Matching, scope, entering) && --remaining == 0)
+            return true;
+        foreach (var player in scope.Players)
+        {
+            var cards = player.Zones.Battlefield.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+                if (cards[i] is Permanent { IsPresentOnBattlefield: true } permanent
+                    && !ReferenceEquals(permanent, scope.Entering) && !ReferenceEquals(permanent, scope.ProposedSpell)
+                    && Matches(filter.Matching, scope, permanent) && --remaining == 0)
+                    return true;
+        }
         return false;
     }
 

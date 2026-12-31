@@ -98,6 +98,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Soramaro, First to Dream"] = ((0, 0), (1, 1), (0, 0)),
             ["Kagemaro, First to Suffer"] = ((0, 0), (1, 1), (0, 0)),
             ["Sturmgeist"] = ((0, 0), (1, 1), (0, 0)),
+            ["Syr Elenora, the Discerning"] = ((0, 4), (1, 4), (0, 4)),
             ["Tishana, Voice of Thunder"] = ((0, 0), (1, 1), (0, 0)),
             ["Psychosis Crawler"] = ((0, 0), (1, 1), (0, 0)),
             ["Queen Allenal of Ruadach"] = ((4, 4), (3, 3), (3, 3)),

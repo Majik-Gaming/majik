@@ -1,0 +1,4 @@
+card	line	proved by	text
+Courageous Outrider	hash	3ba07f00ff87fcb9	
+Courageous Outrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Scout 3/4
+Courageous Outrider	1	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library. You may reveal a Human card from among them and put it into your hand. Put the rest on the bottom of your library in any order.)	When this creature enters, look at the top four cards of your library. You may reveal a Human card from among them and put it into your hand. Put the rest on the bottom of your library in any order.

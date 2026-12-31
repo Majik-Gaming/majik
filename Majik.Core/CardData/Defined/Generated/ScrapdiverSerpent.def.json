@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ScrapdiverSerpent", "name": "Scrapdiver Serpent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Serpent"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "RuleEffects.BlockPairRule", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+        "other": {"$type": "ReadAs", "who": "DefendingPlayer",
+          "condition": {"$type": "YouControlOne", "matching": {"$type": "HasCardType", "type": "Artifact"}}
+        }
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

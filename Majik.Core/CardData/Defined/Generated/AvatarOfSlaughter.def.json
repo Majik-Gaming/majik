@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AvatarOfSlaughter", "name": "Avatar of Slaughter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{R}{R}", "types": ["Creature"], "subtypes": ["Avatar"], "power": 8, "toughness": 8
+    },
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+      "changes": ["MustAttack"],
+      "characteristics": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+        "$type": "Keyword", "name": "Double strike"
+      }]}}]
+    }]
+  }]}
+}

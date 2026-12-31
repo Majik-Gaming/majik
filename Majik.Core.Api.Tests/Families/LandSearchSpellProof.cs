@@ -98,7 +98,6 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
         var others = game.Players.Where(p => p != you)
             .Select(p => (Player: p, Library: p.Zones.Library.GetCards().ToArray())).ToArray();
         var shuffled = game.Record<LibraryShuffledEvent>();
-        var revealed = game.Record<CardRevealedEvent>();
         var tops = new List<ICard>();
         var parts = reading.Parameters.Split(';');
         if (parts[0] == LandSearchSpellFamily.Top)
@@ -115,6 +114,7 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
         game.Services.Stack.GetAll().Should().ContainSingle();
         game.Script(you).LibraryPicksSeen.Should().HaveCount(seen, "a spell searches as it resolves, not as it is cast");
         shuffled.Should().BeEmpty();
+        var revealed = game.Record<CardRevealedEvent>();
         await game.ResolveAsync();
 
         Judge(reading, you, library, [.. game.Script(you).LibraryPicksSeen.Skip(seen).Select(p => p.Candidates)], picked);

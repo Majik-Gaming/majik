@@ -68,6 +68,7 @@ public class CopiedDefinitionCardsGuardTests
             var needsEquippedHost = face.Printed.Subtypes.Contains(CardSubtype.Equipment)
                 && face.Abilities.Any(ability => ability is RuleEffects.BlockPairRule { Definition.Affects: AttachedToSelector }
                     or RuleEffects.BlockPermission { Definition.Affects: AttachedToSelector }
+                    or RuleEffects.StaticCombatRule { Affects: AttachedToSelector }
                     or StaticTapManaGrant { Affected: ObjectFilter.And(ObjectFilter.IsTheAttachedHost, _) });
 
             // A token that's a copy.
@@ -89,7 +90,7 @@ public class CopiedDefinitionCardsGuardTests
                         new ResolutionContext(game.Alice, null, game.Context(game.Alice), []), 1, game.Services.Zones, except, auraEntry: entry)
                     : TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except, auraEntry: entry))
                     .Should().ContainSingle($"{name}: one token copy enters").Which;
-                if (needsEquippedHost) EquipCopy(game, token);
+                if (needsEquippedHost) EquipCopy(game, token, face);
                 problems.AddRange(FrameExpectations.CopyProblems($"{name}, token copy", face, token, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, token copy", statics, token);
                 if (except is not null)
@@ -106,7 +107,7 @@ public class CopiedDefinitionCardsGuardTests
                 var before = game.Services.Replacements.Count;
                 CopyEffects.RegisterCopy(game.Services.Effects, target, source);
                 if (aura) target.AttachAura(LegalHost(game, target));
-                if (needsEquippedHost) EquipCopy(game, target);
+                if (needsEquippedHost) EquipCopy(game, target, face);
                 game.Services.Effects.SyncAbilityGrants();
                 problems.AddRange(FrameExpectations.CopyProblems($"{name}, becomes a copy", face, target, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, becomes a copy", statics, target);
@@ -118,8 +119,14 @@ public class CopiedDefinitionCardsGuardTests
             "a case that says what a copy shows is proved by a card that has the frame");
     }
 
-    private static void EquipCopy(TestGame game, Permanent copy) =>
-        copy.AttachTo((Permanent)game.Place(game.Alice, "Grizzly Bears"));
+    private static void EquipCopy(TestGame game, Permanent copy, FaceDef face)
+    {
+        var bearer = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        if (face.Abilities.Any(ability => ability is RuleEffects.StaticCombatRule
+            { Affects: AttachedToSelector, Changes: [RuleChange.AttacksAsThoughNoDefender] }))
+            game.Services.Effects.Register(AbilityEffects.Grant(bearer, "Defender"));
+        copy.AttachTo(bearer);
+    }
 
     // Rule 707.9b: even a second-generation copy whose name is another real card's
     // keeps the exact original build. Two different definitions can have the same printed name.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guardians of Oboro	hash	066f490d8804b9a5	
+Guardians of Oboro	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Moonfolk Samurai 3/4
+Guardians of Oboro	1	family:combat-keyword(defender)	Defender
+Guardians of Oboro	2	family:static-combat-restriction(declaration Modified creatures you control can attack as though they didn't have defender.)	Modified creatures you control can attack as though they didn't have defender.

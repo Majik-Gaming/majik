@@ -16,7 +16,6 @@ namespace Majik.Core.Tests.CardData;
 /// Tests for Silvergill Adept and Cursecatcher — both Merfolk Wizards.
 ///
 /// Covers:
-///   - Silvergill Adept: ETB triggers a draw (top of library → hand).
 ///   - Cursecatcher activated: target spell controller cannot pay {1}
 ///     → spell countered.
 ///   - Cursecatcher activated: target spell controller can pay {1}
@@ -32,15 +31,6 @@ public class SilvergillAdeptTests
     // Helpers
     // ----------------------------------------------------------------
 
-    private static Card NewCardInLibrary(Player owner, string name = "LibraryCard")
-    {
-        var c = new Card(name, "");
-        c.SetOwner(owner);
-        owner.Zones.Library.AddCard(c);
-        c.SetZone(ZoneType.Library);
-        return c;
-    }
-
     /// <summary>
     /// Build a minimal <see cref="Instant"/> so Cursecatcher can target it.
     /// The card's owner and controller are both <paramref name="controller"/>.
@@ -51,33 +41,6 @@ public class SilvergillAdeptTests
         card.SetOwner(controller);
         card.SetController(controller);
         return card;
-    }
-
-    // ----------------------------------------------------------------
-    // Silvergill Adept — ETB draw
-    // ----------------------------------------------------------------
-
-    [Fact]
-    public void SilvergillAdept_Etb_DrawsTopOfLibraryIntoHand()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var adept = SilvergillAdeptFactory.Create(_alice, triggers);
-        adept.SetZone(ZoneType.Battlefield);
-
-        var top = NewCardInLibrary(_alice);
-
-        // Simulate Silvergill Adept entering the battlefield.
-        bus.Publish(new CardMovedEvent(adept, ZoneType.Library, ZoneType.Battlefield));
-
-        triggers.PendingCount.Should().Be(1);
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        _alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Should().BeSameAs(top);
-        _alice.Zones.Library.GetCards().Should().BeEmpty();
     }
 
     // ----------------------------------------------------------------
@@ -158,7 +121,7 @@ public class SilvergillAdeptTests
     [Fact]
     public void BothCards_HaveMerfolkAndWizardSubtypes()
     {
-        var adept = SilvergillAdeptFactory.Create(_alice);
+        var adept = NamedCardFactory.Create("Silvergill Adept", _alice);
         var cursecatcher = CursecatcherFactory.Create(_alice);
 
         adept.HasSubtype(CardSubtype.Merfolk).Should().BeTrue("Silvergill Adept is a Merfolk");

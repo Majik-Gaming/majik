@@ -87,6 +87,14 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.YouControlSeveral many when Filter(many.Matching) is { } matching =>
                 $"ObjectFilter.YouControlAtLeast({DefinitionLiterals.Number(many.Count)}, {matching})",
             ObjectFilter.AnyOnTheBattlefield any when Filter(any.Matching) is { } matching => $"ObjectFilter.OnTheBattlefield({matching})",
+            ObjectFilter.DeclarationBattlefieldCount count when Filter(count.Matching) is { } matching =>
+                $"new ObjectFilter.DeclarationBattlefieldCount({matching}, {DefinitionLiterals.Number(count.Minimum)})",
+            ObjectFilter.ControlsMoreThanCombatOpponent count => $"new ObjectFilter.ControlsMoreThanCombatOpponent(CardType.{count.Type})",
+            ObjectFilter.ControlsMostPermanents count => $"new ObjectFilter.ControlsMostPermanents(CardType.{count.Type})",
+            ObjectFilter.ControlsCreaturesOfOneType count => $"new ObjectFilter.ControlsCreaturesOfOneType({DefinitionLiterals.Number(count.Minimum)})",
+            ObjectFilter.ReadAs { Who: var player } read when player == Players.PlayerRef.DefendingPlayer
+                && Filter(read.Condition) is { } condition =>
+                Using("Majik.Core.Players", $"ObjectFilter.For(PlayerRef.DefendingPlayer, {condition})"),
             ObjectFilter.GraveyardQuantity count when Condition(count.Condition) is { } condition =>
                 $"new ObjectFilter.GraveyardQuantity({condition})",
             ObjectFilter.ReadAsController other when Filter(other.Condition) is { } condition =>

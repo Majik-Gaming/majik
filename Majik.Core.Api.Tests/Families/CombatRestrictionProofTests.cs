@@ -49,7 +49,9 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
     private static readonly CombatRestrictionProof Proof = new();
 
     public static IPlaysLine LineGame => new CardLineGame(
-        (name, lines) => PlaysReboundPump(name)
+        (name, lines) => name == "Blinding Flare"
+            ? TargetSpellPriceInAGameTests.OwnPrice(name)
+            : PlaysReboundPump(name)
             ? ReboundPump(name, lines)
             : lines.Any(IsGroundBlockRestriction)
                 ? StormResolutionInAGameTests.PlaysGroundBlockRestriction(name)
@@ -58,7 +60,7 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
                     : lines.Any(IsHasteAndUnblockableActivation)
                         ? PlayHasteAndUnblockableActivation(name, lines)
                         : Plays(name, Variant.Plain),
-        canPlay: name => Proof.CardsIn(Partition).Contains(name) || Family.LinesOf(name).Any(IsGroundBlockRestriction)
+        canPlay: name => name == "Blinding Flare" || Proof.CardsIn(Partition).Contains(name) || Family.LinesOf(name).Any(IsGroundBlockRestriction)
             || Family.LinesOf(name).Any(IsSacrificeDamageRestriction)
             || Family.LinesOf(name).Any(IsHasteAndUnblockableActivation) || PlaysReboundPump(name) || PlaysCascadeBlockRestriction(name));
 
@@ -196,13 +198,17 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         var (you, foe) = (table.You, table.Foe);
         var subjectWords = CombatRestrictionProof.Subject(reading);
         var costs = CombatRestrictionProof.Costs(reading);
-        var source = table.Arrive(name);
+        Permanent source;
         Permanent? host = null;
         if (subjectWords == "enchanted creature")
         {
             host = CombatRestrictionGames.Match(game, foe, subjectWords);
+            var original = table.Stage(name);
+            original.AttachTo(host);
+            source = variant == Variant.Plain ? original : table.TakeNow(original);
             source.AttachTo(host);
         }
+        else source = table.Arrive(name);
 
         source.ClearSummoningSickness();
         if (source.IsTapped) source.Untap();

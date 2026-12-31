@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Goon	hash	8926f814c6eb63ba	
+Goblin Goon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Mutant 6/6
+Goblin Goon	1	family:conditional-combat-restriction(attack-unless;you control more creatures than defending player)	This creature can't attack unless you control more creatures than defending player.
+Goblin Goon	2	family:conditional-combat-restriction(block-unless;you control more creatures than attacking player)	This creature can't block unless you control more creatures than attacking player.

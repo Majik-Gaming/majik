@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mogg Conscripts	hash	784ee2184e413de7	
+Mogg Conscripts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin 2/2
+Mogg Conscripts	1	family:conditional-combat-restriction(attack-unless;you've cast a creature spell this turn)	This creature can't attack unless you've cast a creature spell this turn.
