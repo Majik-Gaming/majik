@@ -184,10 +184,10 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
         var blocker = (Permanent)game.Place(game.Alice, "Giant Badger");
         var attacks = new AttackerDeclaration[] { new(attacker, game.Alice) };
         var forecast = WatchedCombatForecast.For(game.Bob)!;
-        forecast.DeclarationValue(attacks, out var changes);
-        Assert.Equal((1, 1), changes![attacker]);
-        Assert.Equal((0, Math.Max(0, SacrificeTradePolicy.GiveUpValue(attacker) - SacrificeTradePolicy.GiveUpValue(blocker))),
-            DeclaredAttackBlocks.Estimate(attacks, [blocker], changes));
+        forecast.Declaration(attacks, out var changes);
+        Assert.Equal(new AttackChange(1, 1), changes![attacker]);
+        var net = SacrificeTradePolicy.GiveUpValue(blocker) - SacrificeTradePolicy.GiveUpValue(attacker);
+        Assert.Equal((Math.Min(4, net), false), new DeclaredAttackBlocks(game.Alice).Estimate(attacks, changes));
         game.SetAgent(game.Alice, Bot(game.Alice, shipped));
         var hits = game.Record<CombatDamageDealtEvent>();
         game.Script(game.Bob).QueueAttackers(new CombatPlan(attacks));

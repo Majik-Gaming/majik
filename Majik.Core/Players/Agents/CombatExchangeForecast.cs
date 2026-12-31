@@ -10,7 +10,8 @@ internal static class CombatExchangeForecast
     internal readonly record struct Hit(Permanent Source, object Recipient, int Amount, bool FirstStrike);
     internal sealed record Outcome(List<Hit> Hits, List<Permanent> Departures, int EarlyDeaths);
 
-    internal static Outcome Play(Player defender, IReadOnlyList<Permanent> attackers, BlockPlan plan, object? defending = null)
+    internal static Outcome Play(Player defender, IReadOnlyList<Permanent> attackers, BlockPlan plan, object? defending = null,
+        AttackChange attackChange = default)
     {
         var blocks = plan.Blockers.ToLookup(block => block.Attacker, block => block.Blocker);
         var blockedBy = plan.Blockers.ToLookup(block => block.Blocker, block => block.Attacker);
@@ -28,7 +29,7 @@ internal static class CombatExchangeForecast
         var hits = new List<Hit>();
         var arrival = StandingDamageForecast.Preview(defender, card => card is Permanent permanent && dead.Contains(permanent));
         RecordDeaths();
-        if (combatants.Keys.Any(DepartureWatchValue.StrikesFirst))
+        if (attackChange.DoubleStrike || attackChange.FirstStrike || combatants.Keys.Any(DepartureWatchValue.StrikesFirst))
         {
             AssignStep(first: true);
             RecordDeaths();
@@ -40,7 +41,8 @@ internal static class CombatExchangeForecast
 
         void Add(Permanent creature)
         {
-            var change = changes?.GetValueOrDefault(creature) ?? default;
+            var attack = DeclarationChange(creature);
+            var change = (changes?.GetValueOrDefault(creature) ?? default) + new BlockKeywordForecast.Size(attack.Power, attack.Toughness);
             combatants.Add(creature, (change.CombatDamage(creature), creature.GetEffectiveToughness() + change.Toughness));
         }
 
@@ -65,8 +67,12 @@ internal static class CombatExchangeForecast
             // it assigns its own damage in this step.
             for (var i = firstHit; i < hits.Count; i++) Mark(hits[i]);
 
-            bool Deals(Permanent creature) => InCombat(creature)
-                && (CombatAbilities.HasDoubleStrike(creature) || CombatAbilities.HasFirstStrike(creature) == first);
+            bool Deals(Permanent creature)
+            {
+                var attack = DeclarationChange(creature);
+                return InCombat(creature) && (attack.DoubleStrike || CombatAbilities.HasDoubleStrike(creature)
+                    || (attack.FirstStrike || CombatAbilities.HasFirstStrike(creature)) == first);
+            }
         }
 
         void Assign(Permanent source, IEnumerable<Permanent> targets, object? spill, bool first, bool attacking)
@@ -116,6 +122,9 @@ internal static class CombatExchangeForecast
                 prior.Deathtouch || CombatAbilities.HasDeathtouch(hit.Source));
         }
 
+        AttackChange DeclarationChange(Permanent creature) =>
+            attackChange != default && attackers.Count == 1 && attackers[0] == creature ? attackChange : default;
+
         bool InCombat(Permanent creature) => !dead.Contains(creature) && regenerated?.Contains(creature) != true;
 
         void RecordDeaths()
@@ -127,7 +136,7 @@ internal static class CombatExchangeForecast
                 var toughness = stats.Toughness - marked.Counters;
                 if (toughness > 0)
                 {
-                    if (CombatAbilities.HasIndestructible(creature)
+                    if (DeclarationChange(creature).Indestructible || CombatAbilities.HasIndestructible(creature)
                         || (!marked.Deathtouch && creature.MarkedDamage + marked.Amount < toughness)) continue;
                     // CR 701.19a: regeneration keeps the permanent and its effects on the battlefield.
                     if (creature.HasRegenerationShield)
