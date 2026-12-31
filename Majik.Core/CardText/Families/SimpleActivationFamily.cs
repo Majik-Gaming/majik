@@ -77,6 +77,9 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override bool AcceptsCondition(ConditionDef condition) => true;
 
     // A turn change that gives a quoted ability reads the quote (CR 113.2c); no other instruction of this family does.
+    private protected override bool MayGiveQuote(string line) =>
+        line.IndexOf(" gain", StringComparison.Ordinal) is >= 0 and var at && at < line.IndexOf('"', StringComparison.Ordinal);
+
     private protected override bool ReadsQuote(EffectDef effect) =>
         effect is EffectDef.GrantQuotedThisTurn or EffectDef.Sequence { Steps: [.., EffectDef.GrantQuotedThisTurn] };
 

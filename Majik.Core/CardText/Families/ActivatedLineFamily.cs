@@ -112,12 +112,16 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
             && PartitionOfFrame(frame) == partition && Render(frame) == line ? frame : null;
     }
 
-    private bool Fits(string line) => Candidate(line) && !line.Contains('\n');
+    private bool Fits(string line) => Candidate(line) && !line.Contains('\n')
+        && (!line.Contains('"') || MayGiveQuote(line));
 
     // A quoted ability is a whole line of its own inside this one, so a family claims one only for an instruction that reads it.
     private bool QuoteIsRead(string line, ActivatedAbilityDef frame) => !line.Contains('"') || ReadsQuote(frame.Effect);
 
     private protected virtual bool ReadsQuote(EffectDef effect) => false;
+
+    // Asked before the line is parsed: a family with no instruction for a quote leaves a quoted line unread.
+    private protected virtual bool MayGiveQuote(string line) => false;
 
     private ActivatedAbilityDef? Parse(CardEntity card, string line) =>
         ActivatedFrameFamily.Read(new Phrase(line, card), Grammar.Engine.Start(card), ReadInstruction, allowEnergy: ReadsEnergyCost);
