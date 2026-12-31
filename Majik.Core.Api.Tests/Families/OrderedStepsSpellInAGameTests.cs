@@ -190,7 +190,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private static bool HasDungeonStep(string printed) => Clauses(printed).Any(words => words is Venture or TakeInitiative);
 
     // What the printed words say happens to whom, in order: a card drawn, discarded or milled, a library looked at, a token
-    // created, or a change of a life total.
+    // created, a change of a life total, or turns scheduled to be skipped.
     private static List<string> Expected(string printed, TestGame game)
     {
         var (caster, target) = (game.Alice, game.Bob);
@@ -198,6 +198,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         if (IsPaidCounter(printed)) printed = printed.Replace("gain X life", $"gain {TaxX} life", StringComparison.Ordinal);
         foreach (var words in Clauses(printed))
         {
+            if (SkipTurnsEffectGame.Count(words) is > 0 and var skips)
+            {
+                events.Add($"skip {caster.Name} {skips}");
+                continue;
+            }
             if (words is Venture or TakeInitiative)
             {
                 events.Add($"{words} {caster.Name}");
@@ -425,14 +430,6 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await TopOrderJoinedSpells.Play(name, printed, seats);
             return;
         }
-        if (printed.Split(". ", StringSplitOptions.None) is [var draw, var skip]
-            && SkipTurnsEffectGame.Count(skip) is > 0 and var skips
-            && draw == "Draw four cards")
-        {
-            foreach (var seats in new[] { 2, 4 })
-                await SkippedTurnsInAGameTests.PlayDrawAndSkip(name, seats, 4, skips);
-            return;
-        }
         if (JoinedBoardLine.ReadSpell(printed, name) is { } joined)
         {
             foreach (var seats in new[] { 2, 4 }) await PlayJoinedBoard(name, joined, seats);
@@ -446,7 +443,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             var untap = LiveHoldBoard(game, text);
             var topSearch = IsTopSearch(text);
             if (topSearch) await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
-            var events = Watch(game);
+            var events = Watch(game, text);
             WatchTopSearch(game, text, events);
             var damage = game.Record<DamageDealtEvent>();
             var countered = game.Record<SpellCounteredEvent>();
@@ -712,7 +709,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         ArrangeObjects(game, line.Text);
         game.AddMana(game.Alice, FaceCast.PoolMana(face.ManaCost));
         (await game.ActAsync(game.Alice, face.Cast(card))).Should().BeTrue("{0} casts independently", face.Name);
-        var events = Watch(game);
+        var events = Watch(game, line.Text);
         await game.ResolveAsync();
 
         events.Should().Equal(Expected(line.Text, game), "{0}: {1}", row.Name, line.Text);
@@ -963,6 +960,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 game.Services.EventBus.Subscribe<VentureMarkerMovedEvent>(e => events.Add($"{Venture} {e.Player.Name}"));
             if (clauses.Contains(TakeInitiative))
                 game.Services.EventBus.Subscribe<InitiativeTakenEvent>(e => events.Add($"{TakeInitiative} {e.Taker.Name}"));
+            if (clauses.Any(words => SkipTurnsEffectGame.Count(words) > 0))
+                WatchScheduledSkips(game, events);
         }
         game.Services.EventBus.Subscribe<CardDrawnEvent>(e => events.Add($"draw {e.Player.Name}"));
         game.Services.EventBus.Subscribe<LifeChangedEvent>(e => events.Add($"life {e.Player.Name} {e.NewLife - e.PreviousLife:+0;-0}"));
@@ -992,6 +991,23 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.Add($"token {token.Controller!.Name} {token.Name.ToLowerInvariant().Replace(" token", "")}");
         });
         return events;
+    }
+
+    private static void WatchScheduledSkips(TestGame game, List<string> events)
+    {
+        var turns = game.Services.ExtraTurns;
+        var scheduled = game.Players.ToDictionary(player => player, turns.SkipsScheduledFor);
+        // Sample before typed handlers record draws. The spell leaving the stack exposes the final queue.
+        game.Services.EventBus.SubscribeObserver(_ =>
+        {
+            foreach (var player in game.Players)
+            {
+                var count = turns.SkipsScheduledFor(player);
+                if (count == scheduled[player]) continue;
+                events.Add($"skip {player.Name} {count - scheduled[player]}");
+                scheduled[player] = count;
+            }
+        });
     }
 
     private static async Task<Card> Cast(TestGame game, string name, Player? target)
