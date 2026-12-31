@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HoodedHorror", "name": "Hooded Horror",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "RuleEffects.BlockPairRule", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+        "other": {"$type": "ReadAs", "who": "DefendingPlayer",
+          "condition": {"$type": "ControlsMostPermanents", "type": "Creature"}
+        }
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

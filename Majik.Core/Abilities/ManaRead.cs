@@ -345,6 +345,7 @@ internal static class ManaRead
         ObjectFilter.YouControlOne(var matching) => InputsOf(matching),
         ObjectFilter.YouControlSeveral(_, var matching) => InputsOf(matching),
         ObjectFilter.AnyOnTheBattlefield(var matching) => InputsOf(matching),
+        ObjectFilter.DeclarationBattlefieldCount(var matching, _) => InputsOf(matching),
         ObjectFilter.ReadAs(_, var inner) => InputsOf(inner),
         ObjectFilter.ReadAsController(var condition) => InputsOf(condition),
         ObjectFilter.GraveyardQuantity count => InputsOf(count.Condition.Cards.Filter),

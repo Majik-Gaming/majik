@@ -596,6 +596,11 @@ public sealed partial class ContinuousEffectsService
         private readonly (long Generation, Dictionary<(Layers.Quantity Quantity, Player? You), int>? Values) _counts;
         private readonly (long Generation, Permanent? Of, IReadOnlySet<Majik.Core.ValueObjects.ManaColor>? Values) _colors;
         private readonly (long Generation, Permanent? Of, IReadOnlySet<string>? Values) _keywords;
+        private readonly (long Generation, Dictionary<(Player Player, CardType Type), int>? Counts,
+            Dictionary<Player, int>? LargestKinds, Dictionary<ObjectFilter.DeclarationBattlefieldCount, bool>? Battlefield)
+            _declarations;
+        private readonly PlayerGuardMemo? _playerGuards;
+        private readonly (long Generation, Dictionary<Player, bool>? Answers) _flashback;
 
         internal ReadCaches(ContinuousEffectsService service)
         {
@@ -607,6 +612,10 @@ public sealed partial class ContinuousEffectsService
             (_counts, service._sharedCounts) = (service._sharedCounts, default);
             (_colors, service._passColors) = (service._passColors, default);
             (_keywords, service._passKeywords) = (service._passKeywords, default);
+            // A projection can change types, player predicates or attached ability receipts without changing the generation.
+            (_declarations, service._declarationCounts) = (service._declarationCounts, default);
+            (_playerGuards, service._playerGuards) = (service._playerGuards, null);
+            (_flashback, service._effectiveFlashbackGrants) = (service._effectiveFlashbackGrants, (-1, null));
             service._cache = new(ReferenceEqualityComparer.Instance);
             service._ptCache = new(ReferenceEqualityComparer.Instance);
             service._typesCache = new(ReferenceEqualityComparer.Instance);
@@ -618,6 +627,8 @@ public sealed partial class ContinuousEffectsService
             (_service._cache, _service._ptCache, _service._typesCache, _service._typeLayer, _service._lostCache, _service._sharedCounts) =
                 (_layered, _powerToughness, _types, _typeLayer, _lost, _counts);
             (_service._passColors, _service._passKeywords) = (_colors, _keywords);
+            (_service._declarationCounts, _service._playerGuards, _service._effectiveFlashbackGrants) =
+                (_declarations, _playerGuards, _flashback);
             _service._typeCollision = _collision;
         }
     }
@@ -633,8 +644,14 @@ public sealed partial class ContinuousEffectsService
         _ptCache.Clear();
         _typesCache.Clear();
         _typeLayer = default;
+        _typeCollision = (-1, false);
         _lostCache = null;
         _sharedCounts = default;
+        _passColors = default;
+        _passKeywords = default;
+        _declarationCounts = default;
+        _playerGuards = null;
+        _effectiveFlashbackGrants = (-1, null);
         BumpGeneration();
     }
 
@@ -2213,7 +2230,12 @@ public sealed partial class ContinuousEffectsService
             // (IsLive reads the creature's abilities) or the other creature's characteristics are read.
             if (onItsAnchor && !ReferenceEquals(data.Anchor, affected)) continue;
             if (!DefinedEffects.PicksAtDeclaration(effect, this, affected) || !IsInForce(effect)
-                || !LiveDefinition.Matches(rule.Other, new LiveScope(data.Anchor, data.You, this) { AtDeclaration = true }, other)) continue;
+                || !LiveDefinition.Matches(rule.Other, new LiveScope(data.Anchor, data.You, this)
+                {
+                    AtDeclaration = true,
+                    DefendingPlayer = blocker.Controller,
+                    CombatOpponent = other.Controller,
+                }, other)) continue;
             return effect;
         }
         return null;

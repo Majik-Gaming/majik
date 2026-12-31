@@ -1,0 +1,7 @@
+card	line	proved by	text
+Demon Wall	hash	e56a4fe2453cee2d	
+Demon Wall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact Creature — Demon Wall 3/3
+Demon Wall	1	family:combat-keyword(defender)	Defender
+Demon Wall	2	family:combat-keyword(menace)	Menace
+Demon Wall	3	family:conditional-self-static(first;;#can attack as though it didn't have defender;this creature has a counter on it;)	As long as this creature has a counter on it, it can attack as though it didn't have defender.
+Demon Wall	4	family:put-counters-activation({5}{B};2;this)	{5}{B}: Put two +1/+1 counters on this creature.

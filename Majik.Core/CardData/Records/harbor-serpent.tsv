@@ -1,0 +1,5 @@
+card	line	proved by	text
+Harbor Serpent	hash	31ce207c602a0d00	
+Harbor Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Serpent 5/5
+Harbor Serpent	1	family:landwalk(islandwalk)	Islandwalk
+Harbor Serpent	2	family:conditional-combat-restriction(attack-unless;there are five or more Islands on the battlefield)	This creature can't attack unless there are five or more Islands on the battlefield.

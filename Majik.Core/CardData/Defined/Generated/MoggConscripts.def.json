@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MoggConscripts", "name": "Mogg Conscripts",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "TurnCountAtLeast",
+        "count": {"fact": "CreatureSpellsCast"},
+        "minimum": 1
+      }}},
+      "changes": ["CantAttack"]
+    }]
+  }]}
+}

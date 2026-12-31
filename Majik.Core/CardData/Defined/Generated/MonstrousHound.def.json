@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MonstrousHound", "name": "Monstrous Hound",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Dog"], "power": 4, "toughness": 4},
+    "abilities": [
+      {"$type": "RuleEffects.StaticAttackRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Any",
+          "when": {"$type": "Not", "a": {"$type": "ControlsMoreThanCombatOpponent", "type": "Land"}}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "RuleEffects.BlockPairRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Blocker",
+          "other": {"$type": "Not", "a": {"$type": "ControlsMoreThanCombatOpponent", "type": "Land"}}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

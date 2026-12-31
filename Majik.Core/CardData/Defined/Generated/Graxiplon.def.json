@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Graxiplon", "name": "Graxiplon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "RuleEffects.BlockPairRule", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+        "other": {"$type": "Not", "a": {"$type": "ReadAs", "who": "DefendingPlayer",
+          "condition": {"$type": "ControlsCreaturesOfOneType", "minimum": 3}
+        }}
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

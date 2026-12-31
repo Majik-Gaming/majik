@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "HazoretTheFervent", "name": "Hazoret the Fervent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["God"], "supertypes": ["Legendary"],
+      "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "PlayerCount",
+          "condition": {"who": "You", "measure": "Hand", "comparison": "AtMost", "count": 1}
+        }}},
+        "changes": ["CantAttack", "CantBlock"]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{R}"}, {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents", "printedSource": "Hazoret"}
+      }
+    ]
+  }]}
+}

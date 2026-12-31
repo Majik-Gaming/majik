@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BubblingBeebles", "name": "Bubbling Beebles",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Beeble"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "RuleEffects.BlockPairRule", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+        "other": {"$type": "ReadAs", "who": "DefendingPlayer",
+          "condition": {"$type": "YouControlOne", "matching": {"$type": "HasCardType", "type": "Enchantment"}}
+        }
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}
