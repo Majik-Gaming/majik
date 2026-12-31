@@ -16,7 +16,7 @@ internal sealed class PopulateKeywordCase : KeywordActionCase<KeywordActionKind.
     internal override string Prefix => "populate";
     internal override InstructionHost Hosts => InstructionHost.Spell | InstructionHost.Activation | InstructionHost.Trigger;
     // CR 608.2c, 701.36a: it may follow another instruction without adding a target.
-    internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
+    internal override InstructionHost JoinedHosts => Hosts;
     internal override string JoinedPrefix => Prefix;
 
     internal override EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session) =>
@@ -25,6 +25,8 @@ internal sealed class PopulateKeywordCase : KeywordActionCase<KeywordActionKind.
     internal override bool Matches(EffectDef.KeywordAction effect) => effect is { Subject: null, Amount: null };
     internal override TriggerOffer Needs(EffectDef.KeywordAction effect) => TriggerOffer.Once;
     internal override string Render(EffectDef.KeywordAction effect, IRenderer renderer) => Prefix;
+
+    internal override bool UsesOnlyWhatIsThere => true;
 
     internal override int ActivationValue(EffectDef.KeywordAction effect, Game.GameContext game,
         Cards.ICard source, Func<Cards.Permanent, bool>? givesUp)

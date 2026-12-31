@@ -249,7 +249,7 @@ public sealed class DamageRecipientResultsTests : IDisposable
         var source = Source(kind);
         source.AddAbility(new KeywordAbility("Deathtouch", source, _game.Alice));
         source.AddAbility(new KeywordAbility("Lifelink", source, _game.Alice));
-        var shield = new PreventNextNDamageToCreatureShield(walker, 1);
+        var shield = new FiniteDamageShield(walker, 1);
         _game.Services.Replacements.Register<DamageIntent>(shield);
         var trigger = new TriggeredAbility(walker, _game.Bob, Triggers.DamageReceived());
         _game.Services.Triggers.RegisterTriggeredAbility(trigger);

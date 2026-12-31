@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fuel for the Cause	hash	8e7df3588fa7e1d0	
+Fuel for the Cause	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Fuel for the Cause	1	family:ordered-steps-spell(counter target spell; then proliferate)	Counter target spell, then proliferate.

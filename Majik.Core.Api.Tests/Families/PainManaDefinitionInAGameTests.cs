@@ -78,7 +78,7 @@ public sealed class PainManaDefinitionInAGameTests
         using var game = new TestGame(alice: new(Life: 1));
         var land = (Permanent)game.Place(game.Alice, SaltFlats);
         var hits = game.Record<DamageDealtEvent>();
-        if (prevent) game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        if (prevent) game.Services.Replacements.Register(new UnboundFinitePrevention(1));
 
         (await Activate(game, game.Alice, land, "B")).Should().BeTrue();
 
@@ -224,7 +224,7 @@ public sealed class PainManaDefinitionInAGameTests
         var land = table.In(table.Alice, ZoneType.Battlefield, SaltFlats);
         var lions = table.In(table.Alice, ZoneType.Hand, "Savannah Lions");
         table.ManaAnswer = _ => new ChooseManaCommand([land.InstanceId]);
-        var shield = new PreventNextNDamageToAnyTargetShield(1);
+        var shield = new UnboundFinitePrevention(1);
         facade.Replacements.Register(shield);
         var hits = new List<DamageDealtEvent>();
         facade.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
@@ -265,7 +265,7 @@ public sealed class PainManaDefinitionInAGameTests
         var land = (Permanent)table.In(table.Bob, ZoneType.Battlefield, SaltFlats);
         var lions = (Card)table.In(table.Alice, ZoneType.Hand, "Savannah Lions");
         facade.Game.Services.Effects.Register(ControlEffects.Gain(land, table.Alice));
-        facade.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        facade.Replacements.Register(new UnboundFinitePrevention(1));
         table.ManaAnswer = _ => new ChooseManaCommand([land.InstanceId]);
         Task? departure = null;
         table.Observe = prompt =>

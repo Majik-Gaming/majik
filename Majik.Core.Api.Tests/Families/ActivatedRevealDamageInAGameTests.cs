@@ -39,7 +39,7 @@ public sealed partial class ActivatedRevealDamageInAGameTests
         game.SetTurn(game.Bob);
         var source = (Permanent)game.Place(game.Alice, Alexander);
         game.Place(game.Bob, "Leyline of Sanctity");
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(2));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(2));
         var hits = game.Record<DamageDealtEvent>();
         var random = GameRandomRegistry.ForPublic(game.Alice);
 

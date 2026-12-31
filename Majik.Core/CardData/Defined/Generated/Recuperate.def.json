@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Recuperate", "name": "Recuperate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {"text": "You gain 6 life.", "targets": [], "effect": {"$type": "GainLife", "amount": 6}},
+        {
+          "text": "Prevent the next 6 damage that would be dealt to target creature this turn.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 6}
+        }
+      ]
+    }}
+  }]}
+}

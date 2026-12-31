@@ -1,0 +1,4 @@
+card	line	proved by	text
+Proft, Consulting Detective	hash	773595b0f0c07335	
+Proft, Consulting Detective	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Legendary Creature — Human Detective 2/2
+Proft, Consulting Detective	1	JoinedKeywordActionCardGames.ProftOffersEachLookItsOwnPaymentAndPutsTheCounterBeforeDrawing, family:triggered(watched-event;Whenever you scry or surveil^ you may pay {2}. If you do^ put a +1/+1 counter on ~ and draw a card.)	Whenever you scry or surveil, you may pay {2}. If you do, put a +1/+1 counter on Proft and draw a card.

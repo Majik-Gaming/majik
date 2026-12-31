@@ -10,6 +10,8 @@ public abstract partial record EffectDef
     public sealed record RepeatWhile(EffectDef Before, ResultAction Action, ActionResultCondition Condition,
         EffectDef OnMatch) : EffectDef
     {
+        internal override IEnumerable<EffectDef> InnerEffects => [Before, Action, OnMatch];
+
         internal override string? SelfWords => OnMatch.SelfWords ?? Action.SelfWords ?? Before.SelfWords;
 
         internal override Cards.BotIntent Intent => Before.Intent;

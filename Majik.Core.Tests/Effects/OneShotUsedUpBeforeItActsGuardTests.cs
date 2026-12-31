@@ -363,7 +363,7 @@ public sealed class OneShotUsedUpBeforeItActsGuardTests : IDisposable
     [InlineData(5, 0, 2)]
     public void PointShieldKeepsItsBalanceAndOnlyExcessSpendsTheNextInstance(int first, int second, int excess)
     {
-        var pool = new PreventNextNDamageToAnyTargetShield(3);
+        var pool = new UnboundFinitePrevention(3);
         var prevented = 0;
         var once = new PreventNextDamageFromChosenSourceShield(Alice, (amount, _) => prevented += amount);
         Bus.Register(once);

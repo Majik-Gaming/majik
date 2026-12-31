@@ -950,6 +950,9 @@ public sealed partial class CharacteristicsInAGameTests
             || text.Contains("target white or blue creature", StringComparison.Ordinal) ? new[] { "Air Elemental" } : [];
         var multicolored = text.Contains("target multicolored creature", StringComparison.OrdinalIgnoreCase)
             ? new[] { "Watchwolf" } : [];
+        // One of the two creatures above is an artifact, so a second target is needed (CR 601.2c).
+        var nonartifact = text.Contains("two target nonartifact creatures", StringComparison.OrdinalIgnoreCase)
+            ? new[] { "Elite Vanguard" } : [];
         // A spell that returns a card from its caster's graveyard has one of each description there (CR 601.2c).
         var ownGraveyardTarget = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell is
             { Effect: EffectDef.Instructions } joined && joined.Targets.Any(target =>
@@ -983,7 +986,7 @@ public sealed partial class CharacteristicsInAGameTests
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held, .. recentTarget],
                 Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
                 Graveyard: [.. counted, .. own, .. ForPrice(ZoneType.Graveyard)]),
-            new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. multicolored, .. plains, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
+            new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. multicolored, .. nonartifact, .. plains, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
         // CR 704.5f. A creature with a life-total penalty needs to enter while the caster's life is low enough.
         if (text.Contains(" gets -X/-X, where X is your life total", StringComparison.Ordinal)) t.Alice.SetLifeTotal(9);
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.

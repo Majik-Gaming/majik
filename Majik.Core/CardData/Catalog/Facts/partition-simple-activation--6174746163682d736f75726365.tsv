@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	attach-source	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	attach-source	ControlChange	passed	SimpleActivationProofTests.SharedInstructionUnderAnotherController	-
+simple-activation	attach-source	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	attach-source	ThreeSeats	passed	SimpleActivationProofTests.SharedInstructionAtThreeSeats	-
+simple-activation	attach-source	Replacement	excluded	-	CR 614.1, 701.3: no replacement effect replaces attaching.
+simple-activation	attach-source	Copy	passed	SimpleActivationProofTests.SharedInstructionAsATokenCopy	-

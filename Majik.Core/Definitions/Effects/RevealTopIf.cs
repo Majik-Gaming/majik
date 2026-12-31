@@ -25,7 +25,8 @@ public abstract partial record EffectDef
         internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds | (Otherwise?.EventAmountNeeds ?? TriggerOffer.None)
             | (Before?.EventAmountNeeds ?? TriggerOffer.None);
         internal override IEnumerable<LinkDef> Links => Then.Links.Concat(Otherwise?.Links ?? []);
-        internal override bool ContainsModalChoice => Then.ContainsModalChoice || Otherwise?.ContainsModalChoice == true;
+        internal override IEnumerable<EffectDef> InnerEffects => Present(Before, Then, Otherwise);
+
         internal override bool ReadsAnnouncedX => Then.ReadsAnnouncedX || Otherwise?.ReadsAnnouncedX == true || Before?.ReadsAnnouncedX == true;
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower || Otherwise?.ReadsCastSpellPower == true;
         internal override string? SelfWords => Then.SelfWords ?? Otherwise?.SelfWords;

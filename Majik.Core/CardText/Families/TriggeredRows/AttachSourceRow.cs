@@ -11,11 +11,21 @@ internal sealed class AttachSourceRow : TriggerInstructionRow
 {
     private const string Attach = "attach ";
     private const string To = " to ";
+    private const string ToToken = " to it";
 
-    internal override string Id => "attach-source";
+    private static readonly (string Before, Affected.TokenAttachWording Wording)[] TokenJoins =
+    [
+        (" and ", Affected.TokenAttachWording.And),
+        (", then ", Affected.TokenAttachWording.Then),
+        (". You may ", Affected.TokenAttachWording.Optional),
+    ];
+
+    internal const string Partition = "attach-source";
+
+    internal override string Id => Partition;
 
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.AttachSource),
-        InstructionHost.Trigger, [Attach], RequiredText: To);
+        InstructionHost.Trigger | InstructionHost.Activation, [Attach], RequiredText: To);
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.AttachSource;
 
@@ -59,7 +69,9 @@ internal sealed class AttachSourceRow : TriggerInstructionRow
     internal override bool MayBeOptional(EffectDef effect) => ((EffectDef.AttachSource)effect).Bearer is Affected.TriggeringPermanent;
     internal override bool Joins(EffectDef effect) => false;
 
-    internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => ReadMove(phrase, session);
+
+    internal static EffectDef.AttachSource? ReadMove(Phrase phrase, IGrammar session, Affected.TokenAttachWording? created = null)
     {
         var text = phrase.Text;
         if (!text.StartsWith(Attach, StringComparison.OrdinalIgnoreCase)) return null;
@@ -74,15 +86,38 @@ internal sealed class AttachSourceRow : TriggerInstructionRow
         var destination = text[(split + To.Length)..].TrimEnd('.');
         Affected? bearer = destination switch
         {
+            "it" when created is { } wording => new Affected.CreatedToken(wording),
             "it" or "that creature" when phrase.Referent == Referent.TriggeringPermanent => new Affected.TriggeringPermanent(destination),
-            _ => session.Read<Affected.Target>(NodeKind.Filter, phrase with { Text = destination }),
+            _ => created is null ? session.Read<Affected.Target>(NodeKind.Filter, phrase with { Text = destination }) : null,
         };
         return bearer is null ? null : new EffectDef.AttachSource(source, bearer);
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        effect is EffectDef.AttachSource attach
-            ? Attach + attach.PrintedSource + To + (attach.Bearer is Affected.TriggeringPermanent entrant
-                ? entrant.PrintedReference : renderer.Render(NodeKind.Filter, attach.Bearer))
-            : null;
+        effect is EffectDef.AttachSource { Bearer: not Affected.CreatedToken } attach ? RenderMove(attach, renderer) : null;
+
+    internal static string RenderMove(EffectDef.AttachSource attach, IRenderer renderer) =>
+        Attach + attach.PrintedSource + To + (attach.Bearer is Affected.TriggeringPermanent entrant
+            ? entrant.PrintedReference : attach.Bearer is Affected.CreatedToken ? "it" : renderer.Render(NodeKind.Filter, attach.Bearer));
+
+    internal static EffectDef.AttachSource? ReadTokenMove(ref string text, Phrase phrase, IGrammar grammar)
+    {
+        if (!text.EndsWith(ToToken, StringComparison.Ordinal)) return null;
+        var attachAt = text.LastIndexOf(Attach, StringComparison.Ordinal);
+        if (attachAt < 0) return null;
+        foreach (var (before, wording) in TokenJoins)
+        {
+            if (!text.AsSpan(0, attachAt).EndsWith(before, StringComparison.Ordinal)) continue;
+            var attach = ReadMove(phrase with { Text = text[attachAt..] }, grammar, wording);
+            if (attach is not { PrintedSource: "this Equipment", Bearer: Affected.CreatedToken }) return null;
+            text = text[..(attachAt - before.Length)];
+            return attach;
+        }
+        return null;
+    }
+
+    internal static string RenderTokenMove(EffectDef.AttachSource attach, IRenderer renderer) =>
+        attach.Bearer is Affected.CreatedToken token
+            ? TokenJoins.Single(join => join.Wording == token.Wording).Before + RenderMove(attach, renderer)
+            : throw new InvalidOperationException("A creation can attach only to one of its own entrants.");
 }

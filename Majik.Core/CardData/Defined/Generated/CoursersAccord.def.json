@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CoursersAccord", "name": "Coursers' Accord",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+        "colors": ["Green"], "subtypes": ["Centaur"], "keywords": []
+      }},
+      {"effect": {"$type": "KeywordAction", "action": "Populate"}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

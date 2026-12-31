@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Atomize", "name": "Atomize",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "KeywordAction", "action": "Proliferate"}, "join": "Sentence"}
+      ]},
+      "targets": [{"description": "target nonland permanent"}]
+    }
+  }]}
+}

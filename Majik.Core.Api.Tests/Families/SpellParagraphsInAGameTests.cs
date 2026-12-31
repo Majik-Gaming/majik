@@ -178,6 +178,8 @@ public sealed partial class SpellParagraphsInAGameTests
         else if (lines is [var returnLine, var amass]
             && FixedKeywordWords.Read(amass.TrimEnd('.')) is { Game: AmassKeywordGame } action)
             await ReturnsThenAmasses(name, seats, returnLine, action.Count);
+        else if (JoinedBoardLine.ReadActionSpell(string.Join(" ", lines), name) is { } actions)
+            await OrderedStepsSpellInAGameTests.PlayJoinedBoard(name, actions, seats);
         else if (LandfallAfterDamage(name) is { } landfall)
         {
             await DamageThenLandfallToken(name, seats, landfall, leaves: false);

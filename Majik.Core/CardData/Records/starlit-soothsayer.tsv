@@ -1,0 +1,5 @@
+card	line	proved by	text
+Starlit Soothsayer	hash	21701d13814c6db8	
+Starlit Soothsayer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Bat Cleric 2/2
+Starlit Soothsayer	1	family:combat-keyword(flying)	Flying
+Starlit Soothsayer	2	family:triggered(watched-event;At the beginning of your end step^ if you gained or lost life this turn^ surveil 1.)	At the beginning of your end step, if you gained or lost life this turn, surveil 1.

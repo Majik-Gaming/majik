@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "NobleVestige", "name": "Noble Vestige",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 1},
+        "targets": [{"description": "target player or planeswalker"}]
+      }
+    ]
+  }]}
+}

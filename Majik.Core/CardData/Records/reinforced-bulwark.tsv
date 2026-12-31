@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reinforced Bulwark	hash	7e24826620e01a24	
+Reinforced Bulwark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Wall 0/4
+Reinforced Bulwark	1	family:combat-keyword(defender)	Defender
+Reinforced Bulwark	2	family:simple-activation(prevent-damage;{T}: Prevent the next 1 damage that would be dealt to you this turn.)	{T}: Prevent the next 1 damage that would be dealt to you this turn.

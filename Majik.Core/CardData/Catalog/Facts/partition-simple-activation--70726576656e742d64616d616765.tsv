@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	prevent-damage	Baseline	passed	SimpleActivationProofTests.DamageShield_Baseline	-
+simple-activation	prevent-damage	ControlChange	passed	SimpleActivationProofTests.DamageShield_ControlChange	-
+simple-activation	prevent-damage	LastKnownInformation	passed	SimpleActivationProofTests.DamageShield_SourceLeaves	-
+simple-activation	prevent-damage	ThreeSeats	passed	SimpleActivationProofTests.DamageShield_Multiplayer	-
+simple-activation	prevent-damage	Replacement	passed	SimpleActivationProofTests.DamageShield_Replacement	-
+simple-activation	prevent-damage	Copy	passed	SimpleActivationProofTests.DamageShield_Copy	-

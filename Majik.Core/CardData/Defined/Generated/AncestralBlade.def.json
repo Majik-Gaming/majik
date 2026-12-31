@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "AncestralBlade", "name": "Ancestral Blade",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Equipment"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Soldier"], "keywords": [],
+          "attachment": {
+            "printedSource": "this Equipment",
+            "bearer": {"$type": "CreatedToken", "wording": "Then"}
+          }
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

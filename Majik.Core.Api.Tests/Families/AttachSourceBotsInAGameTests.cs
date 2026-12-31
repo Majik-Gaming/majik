@@ -24,6 +24,62 @@ public sealed class AttachSourceBotsInAGameTests
         : new HeuristicBotAgent();
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotMovesToTheStrongerCreatureBeforeCombatAndDoesNotMoveBack(bool desktop)
+    {
+        using var game = new TestGame();
+        game.SetAgent(game.Alice, Bot(game, desktop));
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var wurm = (Permanent)game.Place(game.Bob, "Craw Wurm");
+        var cell = (Permanent)game.Place(game.Alice, "Stasis Cell");
+        cell.AttachTo(bears);
+        var activations = game.Record<AbilityActivatedEvent>();
+        game.SetTurn(game.Bob, turn: 2);
+        game.AddMana(game.Alice, "3U");
+        await game.ResolveAsync();
+        Assert.Empty(activations);
+
+        game.SetTurn(game.Alice, turn: 3);
+        game.AddMana(game.Alice, "6UU");
+        await game.ResolveAsync();
+        Assert.Same(wurm, cell.AttachedTo);
+        game.Place(game.Bob, "Runeclaw Bear");
+        game.AddMana(game.Alice, "3U");
+        await game.ResolveAsync();
+        Assert.Same(wurm, cell.AttachedTo);
+        Assert.Single(activations);
+    }
+
+    // A creature that never untaps is worth most when it is the one that hits hardest; a wall of the same size is not.
+    [Theory]
+    [InlineData(false, "Indomitable Ancients")]
+    [InlineData(false, "Wall of Stone")]
+    [InlineData(true, "Indomitable Ancients")]
+    [InlineData(true, "Wall of Stone")]
+    public async Task TheBotHoldsDownTheHardestHitterAndKeepsItThere(bool desktop, string wall)
+    {
+        using var game = new TestGame(carol: new());
+        game.SetAgent(game.Alice, Bot(game, desktop));
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Place(game.Bob, wall);
+        var angel = (Permanent)game.Place(game.Carol, "Serra Angel");
+        game.Place(game.Alice, "Craw Wurm");
+        var cell = (Permanent)game.Place(game.Alice, "Stasis Cell");
+        cell.AttachTo(bears);
+        var activations = game.Record<AbilityActivatedEvent>();
+        for (var turn = 1; turn <= 10; turn += 3)
+        {
+            game.SetTurn(game.Alice, turn: turn);
+            game.AddMana(game.Alice, "9UUU");
+            await game.ResolveAsync();
+        }
+
+        Assert.Same(angel, cell.AttachedTo);
+        Assert.Single(activations);
+    }
+
+    [Theory]
     [InlineData(false, "Forest")]
     [InlineData(false, "Naturalize")]
     [InlineData(true, "Forest")]

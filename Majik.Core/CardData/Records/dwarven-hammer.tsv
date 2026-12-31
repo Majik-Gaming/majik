@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dwarven Hammer	hash	dc7c4dcc53502f59	
+Dwarven Hammer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Artifact — Equipment
+Dwarven Hammer	1	family:triggered(watched-event;When ~ enters^ you may pay {2}. If you do^ create a 2/1 red Dwarf Berserker creature token^ then attach ~ to it.)	When this Equipment enters, you may pay {2}. If you do, create a 2/1 red Dwarf Berserker creature token, then attach this Equipment to it.
+Dwarven Hammer	2	family:static-bonus(equipped +3/+0 trample)	Equipped creature gets +3/+0 and has trample.
+Dwarven Hammer	3	family:equip({3})	Equip {3}

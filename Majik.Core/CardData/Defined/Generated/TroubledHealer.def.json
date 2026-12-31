@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TroubledHealer", "name": "Troubled Healer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Land"},
+        "count": 1, "noun": "a land"
+      }],
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 2},
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

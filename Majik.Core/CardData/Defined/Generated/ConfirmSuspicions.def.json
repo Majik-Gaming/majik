@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ConfirmSuspicions", "name": "Confirm Suspicions",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "CounterSpell", "slot": 0}},
+        {
+          "effect": {"$type": "CreatePredefinedTokens", "count": 3, "token": "Clue", "investigate": true},
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

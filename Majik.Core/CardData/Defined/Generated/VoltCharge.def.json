@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "VoltCharge", "name": "Volt Charge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "KeywordAction", "action": "Proliferate"}, "join": "Sentence"}
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

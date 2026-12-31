@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sanctum Custodian	hash	3d724b11578fe2ef	
+Sanctum Custodian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Cleric 1/2
+Sanctum Custodian	1	family:simple-activation(prevent-damage;{T}: Prevent the next 2 damage that would be dealt to any target this turn.)	{T}: Prevent the next 2 damage that would be dealt to any target this turn.

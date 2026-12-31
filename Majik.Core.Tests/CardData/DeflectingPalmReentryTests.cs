@@ -479,7 +479,7 @@ public class DeflectingPalmReentryTests : IDisposable
     // Its own damage can use the remaining points. Only the next-instance family is OneShot.
     private sealed class PointRider(Player beneficiary, object source, int points = 3, int? oneRider = null) : IDamagePrevention
     {
-        private readonly PreventNextNDamageToAnyTargetShield _pool = new(points);
+        private readonly UnboundFinitePrevention _pool = new(points);
         public bool OneShot => false;
         public object? Tag => this;
         public int Remaining => _pool.RemainingPool;
@@ -528,7 +528,7 @@ public class DeflectingPalmReentryTests : IDisposable
     [Fact]
     public async Task ShieldsReservedDuringAQuestionStayReservedInThatGameOnly()
     {
-        var shield = new PreventNextNDamageToAnyTargetShield(2);
+        var shield = new UnboundFinitePrevention(2);
         Bus.Register(shield);
         Bus.Register(new LambdaReplacement<DamageIntent>((i, _) => i.TargetPlayer == Carol, (i, _) => i with { Amount = i.Amount + 1 }, tag: "add"));
         Bus.Register(new LambdaReplacement<DamageIntent>((i, _) => i.TargetPlayer == Carol, (i, _) => i with { Amount = i.Amount * 2 }, tag: "double"));
@@ -541,9 +541,9 @@ public class DeflectingPalmReentryTests : IDisposable
             using var copy = new GameCopy(_game, withStack: false);
             copy.Services.Replacements.PreparingDamage.Should().BeNull();
             var inCopy = DamageFunnel.Deal(copy.Of(Alice), 1, copy.Of(Bob));
-            var pool = copy.Services.Replacements.Registered<DamageIntent>().OfType<PreventNextNDamageToAnyTargetShield>().Single().RemainingPool;
+            var pool = copy.Services.Replacements.Registered<DamageIntent>().OfType<UnboundFinitePrevention>().Single().RemainingPool;
             using var second = new TestGame();
-            second.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(4));
+            second.Services.Replacements.Register(new UnboundFinitePrevention(4));
             int inSecond;
             using (second.Game.EnterScope()) inSecond = DamageFunnel.Deal(second.Alice, 3, second.Bob);
             int same;

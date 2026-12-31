@@ -26,11 +26,19 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     private const string XDamage = SourceDamagePhrase.AnnouncedX + SourceDamagePhrase.To;
 
     internal override string Id => "damage";
-    internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation | InstructionHost.Spell;
+    internal override bool MatchesJoined(EffectDef effect, InstructionHost host) => MatchesJoined(effect)
+        && (host != InstructionHost.Spell || effect is EffectDef.DealDamage { Players: DamagedPlayers.You });
     internal override IReadOnlyList<string> JoinedWords { get; } = [" deals "];
     internal override bool MatchesJoined(EffectDef effect) => Matches(effect)
         && effect is EffectDef.DealDamage { Amount: QuantityDef.Fixed } damage
         && (damage.Players == DamagedPlayers.You || damage.Recipient is Affected.Target);
+
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
+        host == InstructionHost.Spell && grammar is Grammar.Session session
+        && phrase.Text.EndsWith(SourceDamagePhrase.To + You, StringComparison.Ordinal)
+        && ReadDamage(phrase with { Text = SliceInfo.Sentence(phrase.Text) }, session) is { } damage
+        && MatchesJoined(damage, host) ? damage : null;
 
     internal override InstructionExposure Exposure { get; } =
         new(typeof(EffectDef.WhereX), InstructionHost.Spell | InstructionHost.Activation, [],

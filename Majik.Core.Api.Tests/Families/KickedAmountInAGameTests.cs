@@ -155,7 +155,7 @@ public sealed class KickedAmountInAGameTests
         game.Script(game.Bob).QueueYesNo(false); // Decline the Firewalker’s life gain.
         var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");
         var spell = game.Place(game.Alice, "Breath of Darigaaz", ZoneType.Hand);
-        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(wall, 1));
+        game.Services.Replacements.Register(new FiniteDamageShield(wall, 1));
         var hits = game.Record<DamageDealtEvent>();
         game.AddMana(game.Alice, "3R");
         Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(spell, [],

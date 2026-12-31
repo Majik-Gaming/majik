@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spread the Sickness	hash	e18b2b5ede85b56d	
+Spread the Sickness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Sorcery
+Spread the Sickness	1	family:ordered-steps-spell(destroy target creature; then proliferate)	Destroy target creature, then proliferate.

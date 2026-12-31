@@ -1,0 +1,5 @@
+card	line	proved by	text
+Serra Paladin	hash	8945c5aaa07a9a7d	
+Serra Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Knight 2/2
+Serra Paladin	1	family:simple-activation(prevent-damage;{T}: Prevent the next 1 damage that would be dealt to any target this turn.)	{T}: Prevent the next 1 damage that would be dealt to any target this turn.
+Serra Paladin	2	family:pump-activation(target;{1}{W}{W}%2C {T}: Target creature gains vigilance until end of turn.)	{1}{W}{W}, {T}: Target creature gains vigilance until end of turn.

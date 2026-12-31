@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SunfireBalm", "name": "Sunfire Balm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}{W}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 1},
+        "targets": [{"description": "any target"}],
+        "optional": true
+      }
+    ],
+    "spell": {
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 4},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

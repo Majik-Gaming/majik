@@ -100,6 +100,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>How many the controller chooses as the ability resolves (CR 608.2d); 0 when the words choose none.</summary>
     public int Chooses { get; init; }
 
+    internal static bool ExcludesEnchantedCreature(string subject) =>
+        subject.Contains("other than enchanted creature", StringComparison.Ordinal);
+
     /// <summary>The life each opponent of the controller loses (CR 119.3).</summary>
     public int Loses { get; init; }
 
@@ -275,6 +278,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|" + PlayerDiscardsEventGame.YouDiscard + @"|" + PlayerDiscardsEventGame.OpponentDiscards
         + @"|" + PlayerDiscardsEventGame.AnyoneDiscards
         + @"|" + GraveyardDepartureEventGame.Head
+        + @"|" + ActionCompletedEventGame.Surveil + @"|" + ActionCompletedEventGame.ScryOrSurveil
+        + @"|" + ActionCompletedEventGame.Explore + @"|" + ActionCompletedEventGame.Connive
         + @"|" + TriggeredLineGames.SacrificeHead + @"[^,]+"
         + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+| with mana value [^,]+)?"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card(?: except the first one they draw in each of their draw steps)?|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
@@ -490,8 +495,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             };
         if (Deals().Match(effect) is { Success: true } deals)
             return new(trigger, "", 0, 0, [], null, 0, []) { Damage = Number(deals) };
-        if (effect is "investigate" or "you may investigate")
-            return new(trigger, "", 0, 0, [], null, 0, []) { Made = ("Clue Token", 1, false), Optional = effect != "investigate" };
+        if (PredefinedTokenWords.Read(effect == "you may investigate" ? "investigate" : effect) is { Investigate: true } investigation)
+            return new(trigger, "", 0, 0, [], null, 0, [])
+                { Made = (investigation.Name, investigation.Count, false), Optional = effect == "you may investigate" };
         if (Makes().Match(effect) is { Success: true } made)
             return new(trigger, "", 0, 0, [], null, 0, []) { Made = (Named(made.Groups["name"].Value),
                 made.Groups["n"].Value == "a" ? 1 : 2, made.Groups["tapped"].Success) };
@@ -688,6 +694,12 @@ internal static partial class TriggeredLineGames
         if (Take(@"\bwith a \+1/\+1 counter on (it|them)\b")) ok &= p.Counters.Count(CounterType.PlusOnePlusOne) > 0;
         if (Take(@"\bwith a counter on (it|them)\b")) ok &= p.Counters.Count(CounterType.PlusOnePlusOne) > 0;
         if (Take(@"\bwith counters on (it|them)\b")) ok &= p.Counters.Count(CounterType.PlusOnePlusOne) > 0;
+        if (Take(@"\bother than enchanted creature\b") && source is not null)
+        {
+            var host = source.IsPresentOnBattlefield ? source.AttachedTo
+                : Hosts.TryGetValue(source, out var last) ? last : null;
+            ok &= !ReferenceEquals(p, host);
+        }
         if (Take(@"\b(other|another)\b")) ok &= !ReferenceEquals(p, source);
         if (Take(@"\battacking or blocking\b")) ok &= p.IsAttacking() || p.IsBlocking();
         else if (Take(@"\battacking\b")) ok &= attackers.Contains(p);
@@ -820,7 +832,11 @@ internal static partial class TriggeredLineGames
             pool = [.. pool, .. yours ? first : second];
         }
         var picked = pool.Where(p => p.Zone == ZoneType.Battlefield && Picks(filter, p, source, you, pool.ToArray(), defender))
-            .OrderBy(p => p.GetEffectiveToughness() + words.Toughness <= 0).Take(count).ToArray();
+            .OrderBy(p => p.GetEffectiveToughness() + words.Toughness <= 0)
+            // The first eligible creature can already have both the printed keyword and its mutation.
+            .ThenBy(p => words.Keywords.Count > 0 && TriggeredWords.ExcludesEnchantedCreature(subject)
+                && Watched(words).Any(k => CombatAbilities.HasKeyword(p, k)))
+            .Take(count).ToArray();
         // "Up to seven" and "one or two" take what there is.
         if (Regex.IsMatch(subject, @"^(one or two|up to \w+|each of up to \w+) ")) picked.Should().NotBeEmpty($"the board holds what '{subject}' can name");
         else picked.Should().HaveCount(count, $"the board holds what '{subject}' can name");
@@ -1072,9 +1088,10 @@ internal static partial class TriggeredLineGames
                 LiveAttack.Block(board.Yours.First(p => p.IsEffectivelyCreature()), attacker);
             }
 
-            // The targets are answered before there is a source: none of the board's creatures is it.
-            var chosen = Chosen(words, board, null, you);
-            Target(game, you, words, chosen, () => source);
+            // The Aura's host is known only after it enters, before its waiting trigger chooses a target.
+            var excludesHost = TriggeredWords.ExcludesEnchantedCreature(words.Subject);
+            var chosen = excludesHost ? null : Chosen(words, board, null, you);
+            if (!excludesHost) Target(game, you, words, chosen, () => source);
             if (words.Optional) game.Script(you).QueueYesNo(true);
             // A card that enters during combat finds the attackers already declared (CR 508.1).
             if (!aimsAtCombatant && words.Subject.Contains("attacking", StringComparison.Ordinal))
@@ -1092,10 +1109,28 @@ internal static partial class TriggeredLineGames
                 game.Services.Triggers.PendingCount.Should().Be(firings, "only an untapped entry triggers");
             }
             Attach(source, words, board);
+            if (excludesHost)
+            {
+                chosen = Chosen(words, board, source, you);
+                Target(game, you, words, chosen, () => source);
+            }
             if (sourceLeaves) Leave(game, source);
             var before = Look(game, words, source, you, chosen, [], board);
             await game.ResolveAsync();
             Compare(game, you, words, before, Capture(game, words), firings);
+            if (excludesHost && !words.WhileSource && chosen is not null
+                && (words.Power != 0 || words.Toughness != 0 || words.Keywords.Count > 0))
+            {
+                // CR 514.2: the boost and keyword grant must both end in cleanup.
+                game.Services.Effects.ExpireEndOfTurn();
+                foreach (var target in chosen.Where(p => p.IsPresentOnBattlefield))
+                {
+                    var restored = Read(game, target, words);
+                    var original = before.States[target];
+                    (restored.Power, restored.Toughness, restored.Keywords).Should()
+                        .Be((original.Power, original.Toughness, original.Keywords));
+                }
+            }
             // A source that has left is there to attack no more.
             if (sourceLeaves) return;
         }
@@ -1174,6 +1209,10 @@ internal static partial class TriggeredLineGames
                 return;
             case GraveyardDepartureEventGame.Head:
                 await Happens(game, you, words, bearer, board, () => LeaveGraveyard(game, you), sourceLeaves);
+                return;
+            case ActionCompletedEventGame.Surveil or ActionCompletedEventGame.ScryOrSurveil
+                or ActionCompletedEventGame.Explore or ActionCompletedEventGame.Connive:
+                await Happens(game, you, words, bearer, board, () => ActionCompletedEventGame.Publish(game, you, words.Trigger), sourceLeaves);
                 return;
             case var sacrificeHead when sacrificeHead.StartsWith(SacrificeHead, StringComparison.Ordinal):
                 await PlaySacrifice(game, you, words, bearer, board, sourceLeaves);
@@ -1516,7 +1555,7 @@ internal static partial class TriggeredLineGames
     {
         var aura = source.GetEffectiveSubtypes().Contains(CardSubtype.Aura);
         if (!IsHost(words.Subject) && !aura
-            && !IsAttachedDamage(words.Trigger)) return;
+            && !IsAttachedDamage(words.Trigger) && !TriggeredWords.ExcludesEnchantedCreature(words.Subject)) return;
         // CR 303.4c: use a legal host when the Aura asks for a land or a creature with specific characteristics.
         var host = aura && (words.Own is TapHostEffectGame || AuraEnchant.Printed(source)?.Description == "target land")
             ? board.Yours.First(p => AuraEnchant.CanEnchant(source, p))

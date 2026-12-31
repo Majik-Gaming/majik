@@ -16,6 +16,8 @@ public abstract partial record EffectDef
     /// actually went from their hand to exile (CR 201.3, 608.2c, 614.6, 701.23a–b, 701.24a).</summary>
     public sealed record ChooseNameThenExile(int Slot, int? AtMost, EffectDef? Then = null) : EffectDef
     {
+        internal override IEnumerable<EffectDef> InnerEffects => Present(Then);
+
         internal override BotIntent Intent => BotIntent.HandHate;
         internal override TriggerOffer EventAmountNeeds => Then?.EventAmountNeeds ?? TriggerOffer.None;
 
