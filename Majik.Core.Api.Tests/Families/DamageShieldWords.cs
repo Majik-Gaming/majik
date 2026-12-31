@@ -41,7 +41,7 @@ internal sealed partial record DamageShieldWords(int Amount, string Subject, boo
         yield return combat.Success ? words.Remove(combat.Index, combat.Length) : words.Insert(amount.Index + amount.Length, " combat");
         if (match.Groups["count"] is { Success: true } count)
         {
-            var counted = count.Value == "creatures you control" ? "lands you control" : "creatures you control";
+            var counted = count.Value == "lands you control" ? "creatures you control" : "lands you control";
             yield return words[..count.Index] + counted + ".";
             yield return words[..amount.Index] + "7" + words[(amount.Index + amount.Length)..words.IndexOf(", where X", StringComparison.Ordinal)] + ".";
         }
