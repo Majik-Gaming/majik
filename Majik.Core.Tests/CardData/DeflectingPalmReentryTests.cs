@@ -523,12 +523,12 @@ public class DeflectingPalmReentryTests : IDisposable
         shield.Remaining.Should().Be(remaining);
     }
 
-    // CR 615.7, 616.1. While Carol orders her replacements, Alice's four points are reserved in this game only: a copy
+    // CR 615.7, 616.1. While Carol orders her replacements, the shield's two points are reserved for Bob in this game only: a copy
     // of the game (what a bot searches in) has its own shield, which nothing has used, and a second game knows of none.
     [Fact]
     public async Task ShieldsReservedDuringAQuestionStayReservedInThatGameOnly()
     {
-        var shield = new PreventNextNDamageToAnyTargetShield(4);
+        var shield = new PreventNextNDamageToAnyTargetShield(2);
         Bus.Register(shield);
         Bus.Register(new LambdaReplacement<DamageIntent>((i, _) => i.TargetPlayer == Carol, (i, _) => i with { Amount = i.Amount + 1 }, tag: "add"));
         Bus.Register(new LambdaReplacement<DamageIntent>((i, _) => i.TargetPlayer == Carol, (i, _) => i with { Amount = i.Amount * 2 }, tag: "double"));
@@ -540,7 +540,7 @@ public class DeflectingPalmReentryTests : IDisposable
             Bus.PreparingDamage.Should().NotBeNull();
             using var copy = new GameCopy(_game, withStack: false);
             copy.Services.Replacements.PreparingDamage.Should().BeNull();
-            var inCopy = DamageFunnel.Deal(copy.Of(Alice), 3, copy.Of(Bob));
+            var inCopy = DamageFunnel.Deal(copy.Of(Alice), 1, copy.Of(Bob));
             var pool = copy.Services.Replacements.Registered<DamageIntent>().OfType<PreventNextNDamageToAnyTargetShield>().Single().RemainingPool;
             using var second = new TestGame();
             second.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(4));
@@ -550,15 +550,15 @@ public class DeflectingPalmReentryTests : IDisposable
             using (_game.Game.EnterScope()) same = DamageFunnel.Deal(Alice, 1, Bob);
             during = (inCopy, pool, inSecond, same);
         };
-        _game.AddMana(Bob, "RR");
+        _game.AddMana(Bob, "RRR");
         _game.SetTurn(Bob);
-        (await _game.CastAsync(Bob, _game.Place(Bob, "Flame Rift", ZoneType.Hand))).Should().BeTrue();
+        (await _game.CastAsync(Bob, _game.Place(Bob, "Steam Blast", ZoneType.Hand))).Should().BeTrue();
 
         await _game.ResolveAsync();
 
         during.Should().Be((0, 1, 0, 1));
         // Bob is the active player, so his replacements come first: the shield went to him.
-        (Alice.LifeTotal + Bob.LifeTotal).Should().Be(20 + 20 - 1 - 4);
+        (Alice.LifeTotal + Bob.LifeTotal).Should().Be(20 + 20 - 1 - 2);
         shield.RemainingPool.Should().Be(0);
         Bus.PreparingDamage.Should().BeNull();
     }

@@ -42,6 +42,38 @@ public sealed partial class FixedGroupDamageInAGameTests
         Assert.Equal(ZoneType.Graveyard, flyer.Zone);
     }
 
+    /// <summary>CR 608.2h: the group is who is there when the ability resolves.</summary>
+    [Fact]
+    public async Task ACreatureThatArrivesAfterTheActivationIsHitAndOneThatLeftIsNot()
+    {
+        using var game = new TestGame();
+        var colossus = game.Place(game.Alice, "Bloodfire Colossus");
+        var gone = game.Place(game.Bob, "Darksteel Colossus");
+        game.AddMana(game.Alice, "R");
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(colossus.Abilities.OfType<ActivatedAbility>())));
+        var late = (Permanent)game.Place(game.Bob, "Darksteel Colossus");
+        game.Leave(gone, ZoneType.Exile);
+        var damage = game.Record<DamageDealtEvent>();
+
+        await game.ResolveAsync();
+
+        Assert.Equal(6, late.MarkedDamage);
+        Assert.Equal(3, damage.Count);
+    }
+
+    /// <summary>CR 201.5: "other" leaves out the source object, not another creature with its name.</summary>
+    [Fact]
+    public async Task OtherSparesTheSourceButNotItsTwin()
+    {
+        using var game = new TestGame();
+        var twin = (Permanent)game.Place(game.Alice, "Chaos Maw");
+
+        var maw = (Permanent)await game.EnterAsync(game.Alice, "Chaos Maw");
+        await game.ResolveAsync();
+
+        Assert.Equal((3, 0), (twin.MarkedDamage, maw.MarkedDamage));
+    }
+
     [Theory]
     [InlineData(false, false, 1)]
     [InlineData(true, false, 1)]
