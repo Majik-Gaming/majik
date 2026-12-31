@@ -201,13 +201,30 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
 
     private AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
     {
-        var writer = new DefinitionSourceWriter(cardName, turnChangeFilters:
+        var writer = SourceWriter(frame, cardName);
+        return FrameSource(frame, writer, CostSourceSeparator) is { } source
+            ? AbilitySourceCall.Needing($"WithAbility({source})", [.. writer.Namespaces]) : null;
+    }
+
+    internal static string? StaticGrantSource(ActivatedAbilityDef frame, DefinitionSourceWriter outer)
+    {
+        var writer = SourceWriter(frame, outer.CardName);
+        var source = FrameSource(frame, writer, ", ");
+        if (source is not null) outer.Namespaces.UnionWith(writer.Namespaces);
+        return source;
+    }
+
+    private static DefinitionSourceWriter SourceWriter(ActivatedAbilityDef frame, string cardName) =>
+        new(cardName, turnChangeFilters:
             frame.Effect is EffectDef.ModifyPt or EffectDef.GrantKeywords or EffectDef.Sequence
                 or EffectDef.WhereX { AmountPlacement: not null } or EffectDef.Destroy);
+
+    private static string? FrameSource(ActivatedAbilityDef frame, DefinitionSourceWriter writer, string costSeparator)
+    {
         var costs = new List<string>(frame.Costs.Count);
         foreach (var cost in frame.Costs)
         {
-            if (ActivationCostSource.Write(cost, cardName, writer.Namespaces) is not { } source) return null;
+            if (ActivationCostSource.Write(cost, writer.CardName, writer.Namespaces) is not { } source) return null;
             costs.Add(source);
         }
 
@@ -230,9 +247,8 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
             writer.Namespaces.Add("Majik.Core.Layers");
             initializer = $" {{ CostsLess = new ActivationCostReduction({DefinitionLiterals.Number(reduction.GenericEach)}, {count}) }}";
         }
-        return AbilitySourceCall.Needing(
-            $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(CostSourceSeparator, costs)}),\n"
+        return $"new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(costSeparator, costs)}),\n"
             + $"            {(targets.Count == 0 ? "default" : $"Seq.Of({string.Join(", ", targets)})")},\n"
-            + $"            {effect}, {timing}{word}){initializer})", [.. writer.Namespaces]);
+            + $"            {effect}, {timing}{word}){initializer}";
     }
 }

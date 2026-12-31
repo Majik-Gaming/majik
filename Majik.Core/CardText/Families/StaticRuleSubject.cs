@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -23,6 +24,20 @@ internal static class StaticRuleSubject
         return subject == "Equipped creature" ? types.Contains(CardSubtype.Equipment)
             // A Licid's restriction is dormant until it has a host.
             : types.Contains(CardSubtype.Aura) || types.Contains(CardSubtype.Licid);
+    }
+
+    internal static Affected.Each? QuotedGroup(string subject)
+    {
+        // A token without a type can be any permanent (CR 111.1). A group of creature tokens is read normally.
+        if (subject == "Tokens you control") return new(Selector.Permanents(ObjectFilter.Token & ObjectFilter.YouControl));
+        // "All Sliver creatures" makes explicit the same scope as "Sliver creatures".
+        if (subject.StartsWith("All ", StringComparison.Ordinal)
+            && AffectedGroupFamily.ReadDeclarationGroup(subject[4..]) is { } all) return new(all);
+        var grammar = Grammar.Engine.Start();
+        if (grammar.Read<Affected>(NodeKind.Filter, new Phrase(subject)) is not Affected.Each
+            { Filter: ZoneSelector } group) return null;
+        var printed = grammar.Render(NodeKind.Filter, group);
+        return printed.Length > 0 && char.ToUpperInvariant(printed[0]) + printed[1..] == subject ? group : null;
     }
 
     internal static ZoneSelector? Group(string subject, bool modifiers = false, bool attackGroup = false)

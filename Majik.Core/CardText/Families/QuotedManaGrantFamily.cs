@@ -11,7 +11,6 @@ public sealed class QuotedManaGrantFamily : WholeLineFamily, IAbilitySourceWrite
 {
     public const string FamilyName = "quoted-mana-grant";
     private const string TapForMana = "{T}: Add ";
-    private const string OwnedTokens = "Tokens you control";
     private const string Comma = "%2C";
 
     public QuotedManaGrantFamily() : base(FamilyName, "CR 303.4e", "CR 302.6", "CR 605.1a", "CR 611.3a", "CR 613.1f") =>
@@ -32,9 +31,8 @@ public sealed class QuotedManaGrantFamily : WholeLineFamily, IAbilitySourceWrite
     {
         if (card is null || !FixedManaActivation.IsPermanent(card)) return null;
         var line = LineText.Bare(text);
-        var open = QuotedAbility.OpeningOf(line);
-        if (open <= 1 || line[open - 1] != ' ' || line[^1] != '"' || line.Length <= open + 1) return null;
-        var reading = new LineReading(Name, line[..(open - 1)] + ";" + line[(open + 1)..^1]);
+        if (!QuotedAbility.TrySplitStatic(line, out var head, out var quote)) return null;
+        var reading = new LineReading(Name, head + ";" + quote);
         return Parse(reading, card) is not null ? reading : null;
     }
 
@@ -83,7 +81,8 @@ public sealed class QuotedManaGrantFamily : WholeLineFamily, IAbilitySourceWrite
         }
         else
         {
-            if (and || ReadGroup(subject) is not { Filter: ZoneSelector group } recipients
+            if (and || StaticRuleSubject.QuotedGroup(subject) is not { Filter: ZoneSelector group } recipients
+                || !GroupFilter(group.Filter)
                 || head[end..] != (recipients.Distributive ? " has" : " have")) return null;
             filter = group.Filter;
         }
@@ -91,17 +90,6 @@ public sealed class QuotedManaGrantFamily : WholeLineFamily, IAbilitySourceWrite
         if (QuotedAbility.ReadTapMana(quote, StaticGrantFamily.Bearer(filter).TypeLine) is not { } mana) return null;
         var grant = new StaticTapManaGrant(filter, mana);
         return CanWrite(grant) ? new(head, quote, grant, bonus) : null;
-    }
-
-    private static Affected.Each? ReadGroup(string subject)
-    {
-        // A token without a type can be any permanent (CR 111.1). A group of creature tokens is read normally.
-        if (subject == OwnedTokens) return new(Selector.Permanents(ObjectFilter.Token & ObjectFilter.YouControl));
-        var grammar = Grammar.Engine.Start();
-        if (grammar.Read<Affected>(NodeKind.Filter, new Phrase(subject)) is not Affected.Each
-            { Filter: ZoneSelector { Filter: var filter } } group || !GroupFilter(filter)) return null;
-        var printed = grammar.Render(NodeKind.Filter, group);
-        return printed.Length > 0 && char.ToUpperInvariant(printed[0]) + printed[1..] == subject ? group : null;
     }
 
     private static bool GroupFilter(ObjectFilter filter) => filter switch

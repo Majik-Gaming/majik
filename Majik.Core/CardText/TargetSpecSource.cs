@@ -23,6 +23,7 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.OpposingNonlandPermanentWithinCastManaValue)
             return "TargetSpec.OpposingNonlandPermanentWithinCastManaValue";
         if (spec == TargetSpec.CreaturePermanent) return "TargetSpec.CreaturePermanent";
+        if (effect is EffectDef.Tap && spec == TargetSpec.Creature()) return "TargetSpec.Creature()";
         // "target permanent" and "target nonland permanent" have factories of their own.
         if (spec == TargetSpec.Permanent()) return "TargetSpec.Permanent()";
         if (spec == TargetSpec.NonlandPermanent()) return "TargetSpec.NonlandPermanent()";

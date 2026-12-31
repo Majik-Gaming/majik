@@ -534,16 +534,14 @@ public sealed class FrameBuildContext
             {
                 if (part.Change is not AbilityChange.AddAbilities add
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
-                        && !(grantsToOthers && (a is TriggeredAbilityDef || IsGrantableTriggeredKeyword(a)))
-                        && !(ability.Effect.Affects == Selector.AttachedTo && (IsAttachedObject(a)
-                            || a is ActivatedAbilityDef activation && StaticActivatedAbilityGrant.CopiesItsBearer(activation)))
+                        && !(grantsToOthers && (a is TriggeredAbilityDef or ActivatedAbilityDef || IsGrantableTriggeredKeyword(a)))
+                        && !(ability.Effect.Affects == Selector.AttachedTo && IsAttachedObject(a))
                         && !(onItself && (changesType ? a is ActivatedAbilityDef : a is TriggeredAbilityDef)))
                     || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef || IsGrantableTriggeredKeyword(a)) > 1)
                     throw new NotSupportedException(
                         animatesGroup
                             ? $"{_card.Name}: a static animation can grant keyword markers and one fixed combat-damage draw trigger (CR 613.1f)."
-                            : $"{_card.Name}: only an added keyword that works from its marker alone, one quoted trigger, or on the "
-                                + "source itself one quoted activation in an animation, have a static ability frame yet "
+                            : $"{_card.Name}: only an added keyword that works from its marker alone, one quoted trigger or activation has a static ability frame here "
                                 + "(CR 613.1f, #3842).");
             }
         }

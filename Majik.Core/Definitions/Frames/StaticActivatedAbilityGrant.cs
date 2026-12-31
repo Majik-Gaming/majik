@@ -26,10 +26,10 @@ internal sealed record StaticActivatedAbilityGrant(
     {
         // A quoted ability is offered and shown by its printed words (CR 113.1).
         var text = Words(activation);
-        return GrantedAbility.Activated(text, bearer =>
+        return new GrantedAbility(activation, bearer =>
         {
             var you = bearer.Controller ?? bearer.Owner!;
-            return activation.Bind(bearer, you, text);
+            return [activation.Bind(bearer, you, text)];
         });
     }
 
@@ -41,7 +41,8 @@ internal sealed record StaticActivatedAbilityGrant(
     /// <summary>The printed words of a quoted activated ability. A copy of the bearer with a delayed instruction about the
     /// token has words no standalone line is read by.</summary>
     internal static string Words(ActivatedAbilityDef activation) =>
-        ActivatedFrameFamily.Render(activation, Grammar.Engine.Start(), static (effect, renderer) =>
+        (!CopiesItsBearer(activation) ? AbilitySource.PrintedLine(activation, out _) : null)
+        ?? ActivatedFrameFamily.Render(activation, Grammar.Engine.Start(), static (effect, renderer) =>
             effect is EffectDef.CreateTokenCopies copy && TokenCopyPhrase.WriteSelfWithFate(copy) is { } words
                 ? words : renderer.Render(NodeKind.Effect, effect));
 }

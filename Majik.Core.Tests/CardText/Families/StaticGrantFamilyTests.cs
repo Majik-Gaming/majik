@@ -30,6 +30,8 @@ public sealed class StaticGrantFamilyTests
     [InlineData("Creatures you control have haste and " + Draws)]
     [InlineData("Elves you control have " + Draws)] // A creature type alone names creatures (CR 205.3m).
     [InlineData("Lands you control have \"When this land enters, draw a card.\"")]
+    [InlineData("Creatures you control have \"{T}: Draw a card.\"")]
+    [InlineData("All Slivers have \"{2}, Sacrifice this permanent: You gain 3 life.\"")]
     public void ALineItReadsBuildsACard(string line)
     {
         var (host, parameters) = Read(line);
@@ -54,7 +56,7 @@ public sealed class StaticGrantFamilyTests
     [InlineData("Creatures you control have " + Draws + " and " + Draws)]
     [InlineData("Creatures you control have ward {1} and " + Draws)]
     [InlineData("Creatures you control get +X/+X and have " + Draws)]
-    [InlineData("Creatures you control have \"{T}: Draw a card.\"")]
+    [InlineData("Creatures you control have \"{T}: Draw a card. Activate when you feel lucky.\"")]
     [InlineData("Artifacts you control have " + Draws)] // The bearer is not "this creature" (CR 201.5).
     [InlineData("Creatures you control have \"Whenever Fixture Overseer deals combat damage to a player, draw a card.\"")]
     // No frame applies an ability change to a group its own abilities, power or toughness choose (CR 613.8).
@@ -114,7 +116,7 @@ public sealed class StaticGrantFamilyTests
     [InlineData(Aura, "Enchanted creature has ward {1} and " + Draws)]
     [InlineData(Aura, "Enchanted creature gets +X/+X and has " + Draws)]
     [InlineData(Aura, "Enchanted creature gets +1/+1, has " + Draws + ", and is a Wizard in addition to its other types.")]
-    [InlineData(Aura, "Enchanted creature has \"{T}: Draw a card.\"")]
+    [InlineData(Aura, "Enchanted creature has \"{T}: Draw a card. Activate when you feel lucky.\"")]
     public void AnAttachedNearMissIsUnread(string typeLine, string line) => Attached(typeLine, line).Parameters.Should().BeNull();
 
     // CR 201.5: "this creature" in the quote is the creature that has the ability, never the Aura.

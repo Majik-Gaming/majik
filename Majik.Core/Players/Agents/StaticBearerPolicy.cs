@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -33,7 +34,7 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
             // An Aura that makes a land a Swamp has a guard on its bearer too, but nothing this score knows.
             if (face.Abilities[i] is StaticAttachedBonuses
                 || face.Abilities[i] is RuleEffects.StaticCombatRule rule && ScoresRules(rule)
-                || face.Abilities[i] is AbilityDef.Static { Effect.Affects: AttachedToSelector { Filter: not ObjectFilter.AnyObject } } bonus
+                || face.Abilities[i] is AbilityDef.Static { Effect.Affects: AttachedToSelector } bonus
                     && Scored(bonus))
                 return new(source, you, [.. face.Abilities.SelectMany(AttachedEffects)],
                     [.. face.Abilities.OfType<RuleEffects.StaticCombatRule>().Where(ScoresRules)]);
@@ -68,7 +69,9 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         && bonus.Effect.Parts.All(part => part is LayerPart.PtModify
             { Delta: { Power: Quantity.Constant, Toughness: Quantity.Constant } }
             || part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant }
-                && grant.Added.All(ability => ability is AbilityDef.Keyword));
+                && grant.Added.All(ability => ability is AbilityDef.Keyword or ActivatedAbilityDef)
+                && (bonus.Effect.Affects is AttachedToSelector { Filter: not ObjectFilter.AnyObject }
+                    || grant.Added.Any(ability => ability is ActivatedAbilityDef)));
 
     /// <summary>What the bonus is worth on this creature of the source's controller, now or once it is attached there.</summary>
     internal int ValueAt(Permanent bearer)
@@ -143,12 +146,21 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
                 if (part is LayerPart.PtModify { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } })
                     (power, toughness) = (power + p.Value, toughness + t.Value);
                 else if (part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant })
+                {
                     skills += grant.Added.OfType<AbilityDef.Keyword>().Count(keyword =>
                         source.AttachedTo == bearer || !bearer.HasEffectiveKeyword(keyword.Name));
+                    skills += grant.Added.OfType<ActivatedAbilityDef>().Sum(ability => ActivationAccess(ability, bearer));
+                }
             }
         }
         return (power, toughness, skills);
     }
+
+    // CR 302.6, 602.5a: a tap ability is more useful on a bearer that can use it immediately.
+    // Score access directly so a potential attachment cannot call back into the bot's ability or spell evaluator.
+    private static int ActivationAccess(ActivatedAbilityDef ability, Permanent bearer) =>
+        ability.Costs.Any(cost => cost is CostDef.TapSelf)
+            && (bearer.IsTapped || !SummoningSicknessTapGate.CanTapForAbility(bearer)) ? 1 : 2;
 
     private static bool Dies(Permanent bearer, int toughness)
     {
