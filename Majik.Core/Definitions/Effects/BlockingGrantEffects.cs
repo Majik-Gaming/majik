@@ -20,6 +20,13 @@ public abstract partial record EffectDef
         internal override EffectDef? AtJoinedTarget(int slot) =>
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
 
+        internal override int AttackInstructionValue(in Players.Agents.AttackInstructionWorth worth) =>
+            Who is Affected.TriggeringPermanent && Counter == CounterType.PlusOnePlusOne
+                && worth.AttackerController is { } recipient
+                ? Count * Players.Agents.CreatureSacrificeActivationPolicy.CounterBonus
+                    * (CardData.ContextOpponents.AreOpposed(worth.Actor, recipient) ? -1 : 1)
+                : 0;
+
         internal override int? ChangedTargetSlot => Who is Affected.Target target ? target.Slot : null;
 
         internal override Affected? PermanentForFollowingStep() => IsSupport ? null : Who;

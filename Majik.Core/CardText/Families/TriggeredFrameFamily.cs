@@ -205,7 +205,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             || TriggerProduct.EventOf(trigger) is { RoutesThroughWatchedProduct: true }
             || trigger is TriggerDef.EachUpkeep or TriggerDef.ObjectLeaves or TriggerDef.ObjectAttacks { Host: not null }
                 or TriggerDef.AttachedCreatureHitsAPlayer
-                or TriggerDef.ObjectHitsAPlayer { Whose: not null } or TriggerDef.ObjectHitsAPlayer { Recipient: not CombatHitRecipient.Player })
+            || WatchedCombatDamageRow.NeedsProduct(trigger))
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)
             return taking;

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "LatullasOrders", "name": "Latulla's Orders",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttachedCreatureHitsAPlayer", "attachment": "Enchanted",
+          "recipient": "DefendingPlayer"
+        },
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target artifact that player controls",
+          "filter": {"$type": "TriggeringPlayerPermanentSelector", "type": "Artifact"}
+        }],
+        "optional": true
+      }
+    ]
+  }]}
+}

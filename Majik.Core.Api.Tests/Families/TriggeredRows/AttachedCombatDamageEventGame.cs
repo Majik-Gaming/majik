@@ -9,6 +9,9 @@ internal sealed class AttachedCombatDamageEventGame : TriggerEventGame
     internal const string Equipped = "Whenever equipped creature deals combat damage to a player";
     internal const string Enchanted = "Whenever enchanted creature deals combat damage to a player";
 
+    internal const string PlayerOrBattle = Equipped + " or battle";
+    internal const string DefendingPlayer = "Whenever enchanted creature deals combat damage to defending player";
+
     internal override string Id => "attached-combat-damage";
     internal override string? CannotChangeSource => "CR 201.5: the fixture is an attachment, and the hit identifies its bearer.";
 
@@ -24,22 +27,29 @@ internal sealed class AttachedCombatDamageEventGame : TriggerEventGame
             ? "CR 707.2: no token copy is proved for an attached creature's damage."
             : null;
 
-    internal override bool NamesPlayer(string head) => true;
+    internal override bool NamesPlayer(string head) => head != PlayerOrBattle;
 
     internal override string? NoCombatDamageAmount(string head) => null;
     internal override IReadOnlyList<string> Heads => [Equipped, Enchanted];
 
-    internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch) =>
-        Hit(game, you, source, watch);
+    internal override bool PlaysPrintedHead(string head) =>
+        head is PlayerOrBattle or DefendingPlayer || base.PlaysPrintedHead(head);
+
+    internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
+    {
+        var defender = head == PlayerOrBattle
+            ? await CombatDamageHits.Battle(game, you) : null;
+        await Hit(game, you, source, watch, defender);
+    }
 
     /// <summary>One attached creature and one without the attachment hit the same player: one trigger (CR 603.2).</summary>
-    internal static Task Hit(TestGame game, Player you, Permanent source, Func<Action<int>> watch)
+    internal static Task Hit(TestGame game, Player you, Permanent source, Func<Action<int>> watch, object? defender = null)
     {
         var host = CombatDamageHits.Attacker(game, you, "", power: 5);
         var other = Creature(game, you);
         host.ClearSummoningSickness();
         other.ClearSummoningSickness();
         source.AttachTo(host);
-        return CombatDamageHits.Attack(game, you, [host, other], 1, watch);
+        return CombatDamageHits.Attack(game, you, [host, other], 1, watch, defender);
     }
 }

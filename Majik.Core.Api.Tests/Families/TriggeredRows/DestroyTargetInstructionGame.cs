@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -35,7 +36,8 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
     {
         var picks = Picks(words);
         // "an opponent controls" in the head is the only side watched beside yours; the victims take the other one.
-        var owner = words.Contains("you own", StringComparison.Ordinal) ? you
+        var namedPlayer = words.EndsWith("that player controls", StringComparison.Ordinal);
+        var owner = namedPlayer ? InstructionGame.Opponent(game, you) : words.Contains("you own", StringComparison.Ordinal) ? you
             : words.Contains("opponent controls", StringComparison.Ordinal)
             || !(head.Contains("an opponent controls", StringComparison.Ordinal)
                 || head.Contains("an opponent's graveyard", StringComparison.Ordinal))
@@ -45,7 +47,10 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
             : words.Contains("creature", StringComparison.Ordinal) ? TriggerEventGame.Creature(game, owner)
             : words.Contains("target enchantment", StringComparison.Ordinal)
                 ? (Permanent)game.Place(owner, DefinitionBuild.Build(CardDefinition.Enchantment("Fixture Enchantment", "").Build(), owner))
-                : Trinket(game, owner)).ToArray();
+                : words.Contains("target Equipment", StringComparison.Ordinal)
+                    ? (Permanent)game.Place(owner, DefinitionBuild.Build(
+                        CardDefinition.Artifact("Fixture Equipment", "").WithSubtype(CardSubtype.Equipment).Build(), owner))
+                    : Trinket(game, owner)).ToArray();
         foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargetChoice(request => chosen.All(request.LegalCandidates.Contains)
             && chosen.Length >= request.MinTargets && chosen.Length <= request.MaxTargets
                 ? [.. chosen] : [.. request.LegalCandidates.Take(request.MinTargets)]);

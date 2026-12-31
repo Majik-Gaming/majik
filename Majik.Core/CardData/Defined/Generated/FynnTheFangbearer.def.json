@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "FynnTheFangbearer", "name": "Fynn, the Fangbearer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Warrior"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "deathtouch"}
+        ]}},
+        "effect": "CombatHitPoison"
+      }
+    ]
+  }]}
+}

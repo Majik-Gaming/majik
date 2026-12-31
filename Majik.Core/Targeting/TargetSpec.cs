@@ -160,6 +160,14 @@ public sealed record TargetSpec(
         new(new DefendingPlayerPermanentSelector(CardType.Creature), 1, 1, TargetRules.None)
             { Description = "target creature defending player controls" };
 
+    internal static TargetSpec ArtifactThatPlayerControls { get; } =
+        new(new TriggeringPlayerPermanentSelector(CardType.Artifact), 1, 1, TargetRules.None)
+            { Description = "target artifact that player controls" };
+
+    internal static TargetSpec EquipmentThatPlayerControls { get; } =
+        new(new TriggeringPlayerPermanentSelector(CardType.Artifact, CardSubtype.Equipment), 1, 1, TargetRules.None)
+            { Description = "target Equipment that player controls" };
+
     internal static TargetSpec ArtifactThatOpponentControls { get; } =
         new(new TriggeringPlayerPermanentSelector(CardType.Artifact), 1, 1, TargetRules.None)
             { Description = "target artifact that opponent controls" };

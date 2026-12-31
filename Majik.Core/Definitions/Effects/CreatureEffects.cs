@@ -234,7 +234,9 @@ public abstract partial record EffectDef
             Attachment is not null ? "create the creature token and attach the Equipment"
                 : Count is QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived }
                 ? "create that many creature tokens"
-                : Abilities is [QuotedAbilityDef] ? "create the creature tokens" : null;
+                : Abilities is [QuotedAbilityDef] ? "create the creature tokens"
+                : Count is QuantityDef.Fixed { Value: > 0 } && Abilities.Count == 0 && Fate is null
+                    ? "create the creature tokens" : null;
 
         internal override async ValueTask Resolve(EffectContext context)
         {

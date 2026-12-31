@@ -13,8 +13,11 @@ internal static class CombatHitValue
         If: null,
         Targets.Count: 0,
         When: TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
-            or TriggerDef.AttachedCreatureHitsAPlayer { Damage: DealtDamage.Combat },
+            or TriggerDef.AttachedCreatureHitsAPlayer,
     };
+
+    internal static bool IncludesOptional(TriggeredAbilityDef frame) =>
+        Watches(frame) && frame.Effect.OpenHitReward > 0;
 
     internal static double OnHit(TriggeredAbility trigger, Permanent attacker, Player defender)
     {
@@ -27,7 +30,8 @@ internal static class CombatHitValue
         var matches = frame.When switch
         {
             TriggerDef.ObjectHitsAPlayer hit => hit.Recipient.Matches(hit.To, controller, watcher, defender, null)
-                && hit.Subject.Matches(attacker, watcher, controller, atDeclaration: true),
+                && (hit.IncludesSource && ReferenceEquals(watcher, attacker)
+                    || hit.Subject.Matches(attacker, watcher, controller, atDeclaration: true)),
             TriggerDef.YourCreatureSubtypeHitsAPlayer hit => actor == controller
                 && CurrentCharacteristics.HasSubtype(attacker, hit.Subtype),
             TriggerDef.AttachedCreatureHitsAPlayer hit => ReferenceEquals(watcher.AttachedTo, attacker)

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ray Fillet, Wave Warrior	hash	e8e6358f18e7cb43	
+Ray Fillet, Wave Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Fish Mutant 0/2
+Ray Fillet, Wave Warrior	1	family:combat-keyword(flying)	Flying
+Ray Fillet, Wave Warrior	2	family:evolve(1)	Evolve
+Ray Fillet, Wave Warrior	3	family:triggered(watched-event;Whenever a creature you control with a counter on it deals combat damage to a player^ draw a card.)	Whenever a creature you control with a counter on it deals combat damage to a player, draw a card.

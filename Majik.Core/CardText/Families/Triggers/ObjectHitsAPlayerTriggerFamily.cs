@@ -12,6 +12,7 @@ public sealed class ObjectHitsAPlayerTriggerFamily : INodeFamily<TriggerDef.Obje
     private const string PlayerSuffix = " deals combat damage to a player";
     private const string YouSuffix = " deals combat damage to you";
     private const string Creature = "a creature";
+    private const string ThisOr = "this creature or ";
     private const string OpponentSuffix = " deals combat damage to an opponent";
     private const string YourOpponentsSuffix = " deals combat damage to one of your opponents";
 
@@ -38,12 +39,16 @@ public sealed class ObjectHitsAPlayerTriggerFamily : INodeFamily<TriggerDef.Obje
         var suffix = DamageTo(to, recipient);
         if (text.Length <= Prefix.Length + suffix.Length || !text.EndsWith(suffix, StringComparison.Ordinal)) return null;
         var printed = text[Prefix.Length..^suffix.Length];
-        if (PermanentPhrase.Read(printed, phrase.Card, either: true, atAttack: true) is not { } subject
+        var includesSource = printed.StartsWith(ThisOr, StringComparison.Ordinal);
+        if (includesSource) printed = printed[ThisOr.Length..];
+        if (printed.StartsWith("an equipped creature ", StringComparison.Ordinal)
+            || PermanentPhrase.Read(printed, phrase.Card, either: true, atAttack: true) is not { } subject
+            || includesSource && subject is not { Whose: TriggerPlayer.You, Another: true }
             || !ObjectAttacksTriggerFamily.IsAttacker(subject.What)
             || to == TriggerPlayer.APlayer && recipient == CombatHitRecipient.Player && subject is { Whose: TriggerPlayer.You, Another: false }
                 && ObjectAttacksTriggerFamily.IsCreatureSubtype(subject.What)) return null;
         return new(subject.What, to, subject.Whose == TriggerPlayer.You ? null : subject.Whose,
-            subject.Another, recipient);
+            subject.Another, recipient, includesSource);
     }
 
     internal static string WordsOf(TriggerDef.ObjectHitsAPlayer node)
@@ -51,7 +56,8 @@ public sealed class ObjectHitsAPlayerTriggerFamily : INodeFamily<TriggerDef.Obje
         var subject = node.Subject;
         var noun = node.To == TriggerPlayer.You ? Creature
             : PermanentPhrase.Print(new(subject.What, subject.Whose, subject.Another), either: true, atAttack: true);
-        return (noun ?? throw new InvalidOperationException("The combat damage trigger requires a printed permanent phrase."))
+        return (node.IncludesSource ? ThisOr : "")
+            + (noun ?? throw new InvalidOperationException("The combat damage trigger requires a printed permanent phrase."))
             + DamageTo(node.To, node.Recipient);
     }
 

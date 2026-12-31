@@ -10,7 +10,8 @@ internal sealed class WatchedEntersOrAttacksRow : WatchedTriggerEventRow<Trigger
     internal override string Id => Name;
     internal override TriggerOffer Offers(TriggerDef trigger) =>
         TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Object | TriggerOffer.WatchedEntryOrAttack;
-    internal override TriggerOffer RequiredInstructionOffers(EffectDef effect) => TriggerOffer.WatchedEntryOrAttack;
+    internal override TriggerOffer RequiredInstructionOffers(EffectDef effect) =>
+        effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent } ? TriggerOffer.None : TriggerOffer.WatchedEntryOrAttack;
     internal override IEnumerable<TriggerDef> Examples => [new TriggerDef.WatchedEntersOrAttacks(TriggerPlayer.You, new ObjectFilter.IsCommander())];
 
     protected override string? SourceIn(TriggerDef.WatchedEntersOrAttacks trigger, DefinitionSourceWriter writer) =>

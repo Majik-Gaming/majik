@@ -93,6 +93,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string Unblockable = Counter + ". It can't be blocked this turn";
     private const string LifeGain = Counter + " and you gain 1 life";
     private const string CounterThenLife = Counter + " and you gain ";
+    private const string HitCounter = "put a +1/+1 counter on that creature";
+    private const string Blood = "create a Blood token";
     internal const string CounterThenDraw = Counter + " and draw a card";
     private const string SourcePowerDamage = Counter + ", then it deals damage equal to its power to target opponent";
 
@@ -166,6 +168,19 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             _group.Arrange(game, you, source, head, GroupPump);
         _victims[game] = words.Contains("destroy ", StringComparison.Ordinal)
             ? DestroyTargetInstructionGame.Victims(game, you, head, words) : [];
+    }
+
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words)
+    {
+        if (words != HitCounter + " and " + Blood) return Watch(game, you, source, words);
+        var counter = new SourceCountersInstructionGame().WatchFor(at, game, you, source, head, HitCounter);
+        var blood = new PredefinedTokensInstructionGame().Watch(game, you, source, Blood);
+        return times =>
+        {
+            counter(times);
+            blood(times);
+        };
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)

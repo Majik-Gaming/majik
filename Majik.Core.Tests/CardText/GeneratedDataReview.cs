@@ -212,6 +212,7 @@ internal static class GeneratedDataReview
     [
         TargetSpec.CreatureThatPlayerControls, TargetSpec.CreatureDefendingPlayerControls, TargetSpec.ArtifactThatOpponentControls,
         TargetSpec.OpposingNonlandPermanentWithinCastManaValue, TargetSpec.PlaneswalkerThatPlayerControls,
+        TargetSpec.ArtifactThatPlayerControls, TargetSpec.EquipmentThatPlayerControls,
         TargetSpec.CreaturePermanentYouDontControl,
         TargetSpec.CreatureOrPlaneswalkerYouDontControl, TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl,
         GraveyardTargetPhrase.AnyGraveyardCard, GraveyardTargetPhrase.UpToOnePermanent,

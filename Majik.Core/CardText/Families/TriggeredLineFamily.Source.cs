@@ -210,7 +210,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.ObjectHitsAPlayer t => writer.Filter(t.What) is { } filter
             ? $"new TriggerDef.ObjectHitsAPlayer({filter}{(t.To == TriggerPlayer.APlayer ? "" : $", TriggerPlayer.{t.To}")}"
                 + $"{(t.Whose is { } whose ? $", Whose: TriggerPlayer.{whose}" : "")}"
-                + $"{(t.Another ? ", Another: true" : "")}{(t.Recipient == CombatHitRecipient.Player ? "" : $", Recipient: CombatHitRecipient.{t.Recipient}")})" : null,
+                + $"{(t.Another ? ", Another: true" : "")}{(t.Recipient == CombatHitRecipient.Player ? "" : $", Recipient: CombatHitRecipient.{t.Recipient}")}"
+                + $"{(t.IncludesSource ? ", IncludesSource: true" : "")})" : null,
         TriggerDef.EachCombat => "new TriggerDef.EachCombat()",
         TriggerDef.EachUpkeep upkeep => upkeep.NamesEachPlayer
             ? "new TriggerDef.EachUpkeep(NamesEachPlayer: true)" : "new TriggerDef.EachUpkeep()",

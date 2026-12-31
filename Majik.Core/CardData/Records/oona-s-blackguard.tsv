@@ -1,0 +1,6 @@
+card	line	proved by	text
+Oona's Blackguard	hash	be49392b0efd7f67	
+Oona's Blackguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Faerie Rogue 1/1
+Oona's Blackguard	1	family:combat-keyword(flying)	Flying
+Oona's Blackguard	2	family:additional-entry-counters(Each other Rogue creature you control;an)	Each other Rogue creature you control enters with an additional +1/+1 counter on it.
+Oona's Blackguard	3	family:triggered(watched-event;Whenever a creature you control with a +1/+1 counter on it deals combat damage to a player^ that player discards a card.)	Whenever a creature you control with a +1/+1 counter on it deals combat damage to a player, that player discards a card.

@@ -53,6 +53,12 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // .OnAnOpponentsCreature_YouAndAnOpponentAreCuriositysController, and
         // the real-game AuraSpellsInAGameTests Curiosity tests).
         ["Curiosity"] = "the Aura's controller",
+        ["Keen Sense"] = "the Aura's controller",
+        ["Ophidian Eye"] = "the Aura's controller",
+        ["Sleeper's Robe"] = "the Aura's controller",
+        ["Elder Mastery"] = "the damaged player",
+        ["Latulla's Orders"] = "the Aura's controller chooses a defending player's artifact",
+        ["Necromantic Thirst"] = "the Aura's controller",
         // The departure games change the Aura's controller and leave the host's controller in place.
         ["Dying Wail"] = "the player chosen by the Aura's controller",
         ["Elephant Guide"] = "the Aura's controller",

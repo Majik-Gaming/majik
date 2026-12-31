@@ -31,6 +31,10 @@ internal sealed class GainLifeRow : TriggerInstructionRow
         | (effect is EffectDef.GainLife { Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer } }
             ? TriggerOffer.Player : TriggerOffer.None);
 
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        effect is not EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
+        || trigger is TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer;
+
     internal override bool MayBeOptional(EffectDef effect) => Matches(effect) && effect is EffectDef.GainLife { Who: null or Drawers.You };
     internal override string OptionalWords(string words) => words["you ".Length..];
 

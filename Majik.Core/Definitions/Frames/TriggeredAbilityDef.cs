@@ -368,7 +368,8 @@ public abstract partial record TriggerDef : IDefinitionData
     /// <summary>One firing per matching creature that deals combat damage to the named player (CR 510.2, 603.2c).
     /// The player it hit and the creature's controller are separate roles (CR 109.5, 608.2h).</summary>
     public sealed record ObjectHitsAPlayer(ObjectFilter What, TriggerPlayer To = TriggerPlayer.APlayer,
-        TriggerPlayer? Whose = null, bool Another = false, CombatHitRecipient Recipient = CombatHitRecipient.Player) : TriggerDef
+        TriggerPlayer? Whose = null, bool Another = false, CombatHitRecipient Recipient = CombatHitRecipient.Player,
+        bool IncludesSource = false) : TriggerDef
     {
         public TriggerPlayer To { get; } = To is TriggerPlayer.APlayer or TriggerPlayer.AnOpponent
             || To == TriggerPlayer.You && What is ObjectFilter.HasCardType { Type: CardType.Creature }
@@ -388,7 +389,7 @@ public abstract partial record TriggerDef : IDefinitionData
                 var you = Triggers.You(ability, builtFor);
                 var watcher = ability.Source as Permanent;
                 if (!Recipient.Matches(To, you, watcher, hit.TargetPlayer, hit.TargetCard as Permanent)
-                    || !Subject.Matches(hit.Source, watcher, you)) return false;
+                    || !(IncludesSource && ReferenceEquals(watcher, hit.Source) || Subject.Matches(hit.Source, watcher, you))) return false;
                 firing.SetTriggeringObject(hit.Source);
                 if (To != TriggerPlayer.You && Recipient.NamesPlayer() && hit.TargetPlayer is { } damaged)
                     firing.SetTriggeringPlayer(damaged);
