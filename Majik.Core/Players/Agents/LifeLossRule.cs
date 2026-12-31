@@ -69,9 +69,18 @@ public static partial class LifeLossRule
     private static bool LethalUpkeepLoss(GameContext game, Player caster, ICard card)
     {
         if (!IsLow(caster) || card is not Permanent { Definition.Faces: [var face] }) return false;
+        foreach (var ability in face.Abilities)
+            if (ability is TriggeredAbilityDef
+                { When: TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep }, Optional: false, If: null, Effect: var own }
+                && own.RefusesOwnUpkeep(caster)) return true;
+        return LethalEachUpkeepLoss(game, caster, card, face.Abilities);
+    }
+
+    private static bool LethalEachUpkeepLoss(GameContext game, Player caster, ICard card, Seq<Layers.AbilityDef> abilities)
+    {
         List<EffectDef>? taking = null;
-        for (var index = 0; index < face.Abilities.Count; index++)
-            if (face.Abilities[index] is TriggeredAbilityDef
+        for (var index = 0; index < abilities.Count; index++)
+            if (abilities[index] is TriggeredAbilityDef
                 {
                     When: TriggerDef.EachUpkeep, Optional: false, If: null, Targets.Count: 0, Effect: var effect,
                 } && effect.TakesLife()) (taking ??= []).Add(effect);

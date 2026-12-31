@@ -104,6 +104,7 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     // Only a row that takes the dependent clause together with its instruction may read it.
     private protected override bool ReadsLeaning(string paragraph)
     {
+        if (ParleyRow.IsSpell(paragraph) || LookAndTakePhrase.HasFallback(paragraph)) return true;
         foreach (var row in SpellInstructionRow.All)
             if (row.ReadsLeaning(paragraph)) return true;
         return false;

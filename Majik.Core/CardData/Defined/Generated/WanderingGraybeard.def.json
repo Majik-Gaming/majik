@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WanderingGraybeard", "name": "Wandering Graybeard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Giant", "Wizard"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "RevealTopIf", "filter": "AnyObject",
+        "then": {"$type": "GainLife", "amount": 4},
+        "lookFirst": true, "mayLook": true, "sharesCreatureType": true
+      },
+      "word": "Kinship"
+    }]
+  }]}
+}

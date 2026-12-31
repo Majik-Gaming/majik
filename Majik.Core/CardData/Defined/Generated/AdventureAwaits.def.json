@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AdventureAwaits", "name": "Adventure Awaits",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndTakeToHand", "count": 5,
+      "what": {"$type": "Type", "value": "Creature"},
+      "onMiss": {"$type": "Draw", "count": 1}
+    }}
+  }]}
+}

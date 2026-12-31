@@ -11,6 +11,7 @@ using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
@@ -30,6 +31,10 @@ public abstract partial record EffectDef
     /// </summary>
     public sealed record DealDamage : EffectDef
     {
+        internal override bool WantsTopReveal(Game.GameContext game, ICard? source) =>
+            Recipient is not Affected.Each || Amount is not QuantityDef.Fixed amount
+                || TopCardWorth.GoodCreatureSweep(game, amount.Value);
+
         internal override int? JoinedTargetSlot => Dealer is null && Recipient is Affected.Target target ? target.Slot : null;
 
         internal override EffectDef? AtJoinedTarget(int slot) => !Amount.ReadsTargetSlot && Dealer is null && Recipient is Affected.Target target

@@ -24,7 +24,7 @@ internal sealed partial class LookAndTakeEffectGame : TriggeredEffectGame
     {
         var observer = new TopTakeObserver(game, you, words.OwnWords!);
         _observations.AddOrUpdate(game, observer);
-        observer.Queue();
+        for (var offer = 0; offer < 8; offer++) observer.Queue();
     }
 
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,

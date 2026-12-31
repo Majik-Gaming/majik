@@ -6,6 +6,7 @@ internal sealed class WatchedDeathDepartureCases : DepartureCase.Named
 {
     internal override IEnumerable<NamedDeparture> Faces() =>
     [
+        new("Archghoul of Thraben", DepartureFirings.Dies),
         new("Headless Rider", DepartureFirings.Dies),
         new("Nick Valentine, Private Eye", DepartureFirings.Dies),
         new("Pawn of Ulamog", DepartureFirings.Dies),

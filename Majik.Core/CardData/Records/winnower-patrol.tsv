@@ -1,0 +1,4 @@
+card	line	proved by	text
+Winnower Patrol	hash	ad529e5a280b4b33	
+Winnower Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Warrior 3/2
+Winnower Patrol	1	family:triggered(watched-event;Kinship — At the beginning of your upkeep^ you may look at the top card of your library. If it shares a creature type with ~^ you may reveal it. If you do^ put a +1/+1 counter on ~.)	Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, put a +1/+1 counter on this creature.

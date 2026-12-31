@@ -16,6 +16,15 @@ public abstract partial record EffectDef
     /// done in full before the next (CR 608.2c).</summary>
     public record Sequence : EffectDef
     {
+        internal override bool WantsTopReveal(Game.GameContext game, ICard? source)
+        {
+            if (Steps is [PlayersDiscard { IsWholeHand: true, Who: Drawers.Each { Group: DamagedPlayers.Each } },
+                PlayersDraw { Who: Drawers.Each { Group: DamagedPlayers.Each }, Count: QuantityDef.Fixed count }])
+                return game.Self.Zones.Library.Count >= count.Value && game.Opponents.Any(opponent =>
+                    opponent.Zones.Hand.Count > game.Self.Zones.Hand.Count);
+            return Steps.All(step => step.WantsTopReveal(game, source));
+        }
+
         internal override bool ActsOnNothing(Cards.ICard source, Game.GameContext game) =>
             Steps.All(step => step.ActsOnNothing(source, game));
 

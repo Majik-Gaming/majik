@@ -105,7 +105,6 @@ Curator of Mysteries	TriggerManager	Factory:owner/name/args	LivingEnd	-
 Curious Cadaver	TriggerManager	Factory:owner/name/args	-	-
 Curious Cadaver	ZoneService	Factory:owner/name/args	-	-
 Cursecatcher	Stack	Factory:effects	-	-
-Dark Confidant	TriggerManager	Factory:owner/name/args	-	-
 Darksteel Reactor	TriggerManager	Factory:owner/name/args	-	-
 Decree of Pain	TriggerManager	Factory:owner/name/args	-	-
 Desolation Twin	TriggerManager	Factory:owner/name/args	-	-

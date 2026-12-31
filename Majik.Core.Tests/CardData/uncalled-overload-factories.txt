@@ -135,7 +135,6 @@ CuratorOfMysteriesFactory
 CuriousCadaverFactory
 CursecatcherFactory
 DalkovanEncampmentFactory
-DarkConfidantFactory
 DarkslickShoresFactory
 DarksteelForgeFactory
 DarksteelReactorFactory

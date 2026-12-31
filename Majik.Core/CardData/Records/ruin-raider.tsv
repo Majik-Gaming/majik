@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ruin Raider	hash	77c6f9aa9db01f62	
+Ruin Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Orc Pirate 3/2
+Ruin Raider	1	family:triggered(watched-event;Raid — At the beginning of your end step^ if you attacked this turn^ reveal the top card of your library and put that card into your hand. You lose life equal to the card's mana value.)	Raid — At the beginning of your end step, if you attacked this turn, reveal the top card of your library and put that card into your hand. You lose life equal to the card's mana value.

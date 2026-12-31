@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
@@ -10,6 +11,9 @@ public sealed class JoinedConditionFamily : INodeFamily<ConditionDef.Joined>
     private static readonly ConditionDef.Joined BothLifeChanges = new(
         new ConditionDef.CountAtLeast(new QuantityDef.LifeGainedThisTurn(), 1),
         new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.YourLifeLost), 1), Either: false);
+
+    private const string HandPrefix = "You have exactly ";
+    private const string HandSuffix = " cards in hand";
 
     private const string PluralVerb = " are ";
     private const string SingularVerb = " is ";
@@ -29,6 +33,13 @@ public sealed class JoinedConditionFamily : INodeFamily<ConditionDef.Joined>
         var text = phrase.Text;
         if (text == GainedAndLostLife) return BothLifeChanges;
         if (text == GainedOrLostLife) return BothLifeChanges with { Either = true };
+        if (text.StartsWith(HandPrefix, StringComparison.Ordinal) && text.EndsWith(HandSuffix, StringComparison.Ordinal)
+            && text[HandPrefix.Length..^HandSuffix.Length].Split(" or ") is ["zero", var count]
+            && CardCount.Read(count + " cards", extended: true) is { } n)
+            return new(new ConditionDef.PlayerCount(ConditionDef.CountSubject.You, ConditionDef.CountMeasure.Hand,
+                    ConditionDef.CountComparison.None, 0),
+                new ConditionDef.PlayerCount(ConditionDef.CountSubject.You, ConditionDef.CountMeasure.Hand,
+                    ConditionDef.CountComparison.Exactly, n), Either: true, SharedPredicate: true);
         foreach (var conjunction in (ReadOnlySpan<string>)[" or ", " and "])
         {
             for (var at = text.IndexOf(conjunction, StringComparison.Ordinal); at > 0;
@@ -53,6 +64,13 @@ public sealed class JoinedConditionFamily : INodeFamily<ConditionDef.Joined>
     {
         if (node == BothLifeChanges) return GainedAndLostLife;
         if (node == BothLifeChanges with { Either = true }) return GainedOrLostLife;
+        if (node is { Either: true, SharedPredicate: true,
+            Left: ConditionDef.PlayerCount { Who: ConditionDef.CountSubject.You, Measure: ConditionDef.CountMeasure.Hand,
+                Comparison: ConditionDef.CountComparison.None, Count: 0 },
+            Right: ConditionDef.PlayerCount { Who: ConditionDef.CountSubject.You, Measure: ConditionDef.CountMeasure.Hand,
+                Comparison: ConditionDef.CountComparison.Exactly, Count: var count } }
+            && CardCount.Words(count, extended: true) is { } number)
+            return HandPrefix + "zero or " + number[..^" cards".Length] + HandSuffix;
         var left = renderer.Render(NodeKind.Condition, node.Left);
         var right = renderer.Render(NodeKind.Condition, node.Right);
         var conjunction = node.Either ? " or " : " and ";

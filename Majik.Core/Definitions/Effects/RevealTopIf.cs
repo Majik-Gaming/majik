@@ -17,11 +17,17 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
+    internal virtual bool WantsTopReveal(Game.GameContext game, ICard? source) =>
+        !EmptiesLibrary(new(game.Self, source!, 0, game, []), game.Self);
+
     /// <summary>CR 701.20a, 608.2c. Offer to reveal the current top card, then follow the matching
     /// instruction only if this effect revealed it. Looking first is a separate instruction, as on Delver.</summary>
     public sealed record RevealTopIf(ObjectFilter Filter, EffectDef Then, EffectDef? Otherwise = null,
         bool LookFirst = false, LibraryLook? Before = null, int MinimumManaValue = 0) : EffectDef
     {
+        public bool MayLook { get; init; }
+        public bool SharesCreatureType { get; init; }
+
         internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds | (Otherwise?.EventAmountNeeds ?? TriggerOffer.None)
             | (Before?.EventAmountNeeds ?? TriggerOffer.None);
         internal override IEnumerable<LinkDef> Links => Then.Links.Concat(Otherwise?.Links ?? []);
@@ -52,7 +58,9 @@ public abstract partial record EffectDef
             if (Before is not null && before is null) return null;
             var preparation = before is null ? "" : $", Before: {before}";
             var minimum = MinimumManaValue == 0 ? "" : $", MinimumManaValue: {DefinitionLiterals.Number(MinimumManaValue)}";
-            return $"new EffectDef.RevealTopIf({filter}, {then}{alternative}{look}{preparation}{minimum})";
+            var choices = SharesCreatureType ? " { MayLook = true, SharesCreatureType = true }"
+                : MayLook ? " { MayLook = true }" : "";
+            return $"new EffectDef.RevealTopIf({filter}, {then}{alternative}{look}{preparation}{minimum}){choices}";
         }
 
         internal override async ValueTask Resolve(EffectContext context)
@@ -79,8 +87,16 @@ public abstract partial record EffectDef
             var rc = context.Resolution;
             var reference = top.Ref;
             var reason = context.SourceName is { Length: > 0 } source ? source : "Reveal";
+            if (MayLook && (!await rc.Decisions.Ask(new YesNo(player,
+                    new OptionalTopRevealPolicy.LookAtTopOffer("Look at the top card of your library?")
+                        { View = rc.Game?.AsSeenBy(player), SourceName = reason }), rc.Ct).ConfigureAwait(false)
+                || !StillOnTop())) return false;
+
             using var looking = LookFirst ? RevealAndChoose.ShowLibraryCards(player, [top], reason, reveals: false) : null;
             if (LookFirst) LookAt.Publish(ResolvingGame.EventBus(rc, null), player, player, ZoneType.Library, [top], reason);
+            if (MayLook && (!StillOnTop() || !Matches(top, context.Scope) || SharesCreatureType && !SharesWith(top, context)))
+                return false;
+
             var known = SeatCardView.Of(player, top);
             var prompt = LookFirst && known.MayKnowFace ? $"Reveal {known.Name} from the top of your library?"
                 : "Reveal the top card of your library?";
@@ -90,18 +106,38 @@ public abstract partial record EffectDef
                 Source = context.Source,
                 SourceName = reason,
             };
-            if (!await rc.Decisions.Ask(new YesNo(player, offer), rc.Ct).ConfigureAwait(false)
-                || player.HasLost || library.Count == 0 || !ReferenceEquals(library[0], top) || top.Ref != reference)
-                return false;
+            var agreed = MayLook
+                ? await rc.Decisions.Ask(RevealChoice(), rc.Ct).ConfigureAwait(false) is not null
+                : await rc.Decisions.Ask(new YesNo(player, offer), rc.Ct).ConfigureAwait(false);
+            if (!agreed || !StillOnTop()) return false;
 
             var matches = Matches(top, context.Scope);
-            var revealed = new RevealedTopCard(reference, player.Id, CurrentCharacteristics.HasType(top, CardType.Land),
-                CurrentCharacteristics.HasType(top, CardType.Creature), SpellManaValue.With(top, x: 0));
+            var revealed = RevealedTopCard.Of(top, player);
             using var showing = RevealAndChoose.ShowLibraryCards(player, [top], reason, reveals: true,
                 eventBus: ResolvingGame.EventBus(rc, null), knownAfterDraw: true);
             if (!matches) return false;
             await Then.Resolve(context.WithRevealedTopCards([revealed])).ConfigureAwait(false);
             return true;
+
+            bool StillOnTop() => player.IsInGame && library.Count != 0
+                && ReferenceEquals(library[0], top) && top.Ref == reference;
+
+            ChooseOne<ICard> RevealChoice() => new(player, offer with { MatchAlreadyChecked = true, Reason = DecisionReason.LookedAt }, [top], Optional: true)
+            {
+                Shown = [top],
+                RebuildAfterDeparture = _ => StillOnTop() ? RevealChoice() : null,
+            };
+        }
+
+        private static bool SharesWith(Card top, EffectContext context)
+        {
+            if (context.Source is not { } source) return false;
+            // CR 113.7a, 205.3m, 608.2h, 702.73a. This also applies to kindred cards and changelings.
+            var sourceTypes = context.SourceView is ObjectSnapshot snapshot
+                ? snapshot.DamageCharacteristics?.Subtypes
+                : CurrentCharacteristics.Subtypes(source);
+            return sourceTypes is not null && sourceTypes.Any(type =>
+                CreatureTypes.IsCreatureType(type) && CurrentCharacteristics.HasSubtype(top, type));
         }
     }
 

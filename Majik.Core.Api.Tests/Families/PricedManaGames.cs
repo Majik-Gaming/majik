@@ -148,6 +148,7 @@ internal static partial class PricedManaGames
             ["cast a Knight or Equipment spell"] = (Changeling, "Grizzly Bears", null, null),
             ["cast a Ninja or Turtle spell"] = (Changeling, "Grizzly Bears", null, null),
             ["cast Dwarf, Equipment, and Saga spells"] = (Changeling, "Grizzly Bears", null, null),
+            ["cast a Mount spell"] = (Changeling, "Grizzly Bears", null, null),
             ["cast Mount or Vehicle spells"] = ("Smuggler's Copter", "Mind Stone", null, null),
             ["cast a Lesson or Shrine spell"] = ("Introduction to Prophecy", "Mind Stone", null, null),
             ["cast an artifact spell or activate an ability"] = ("Darksteel Ingot", "Centaur Courser", Changeling, null),

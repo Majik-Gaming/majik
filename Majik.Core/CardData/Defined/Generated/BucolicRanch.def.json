@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BucolicRanch", "name": "Bucolic Ranch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Desert"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "spendOnly": {"spells": {"$type": "Subtype", "value": "Mount"}, "words": "cast a Mount spell"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+        "effect": {"$type": "LookAndTakeToHand", "count": 1,
+          "what": {"$type": "Subtype", "value": "Mount"},
+          "mayMoveSingleRest": true, "singleRest": "ChosenBottom"
+        }
+      }
+    ]
+  }]}
+}

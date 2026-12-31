@@ -52,7 +52,7 @@ public sealed class LookAndTakeActivationFamily : WholeLineFamily, IAbilitySourc
 
     private static ActivatedAbilityDef? Read(string text, CardEntity card) =>
         ActivatedFrameFamily.Read(new Phrase(text, card), Grammar.Engine.Start(), static (effect, _) =>
-            LookAndTakeRow.Read(effect.Text)) is { } frame && Supports(frame) && Print(frame) == text ? frame : null;
+            LookAndTakeRow.Read(effect.Text) is { Count: > 1, OnMiss: null } look ? look : null) is { } frame && Supports(frame) && Print(frame) == text ? frame : null;
 
     // Written from the frame alone; a frame whose costs are in another order than mana, {T}, sacrifice reads back as
     // another line, so it is refused by the comparison with the print.
@@ -88,7 +88,7 @@ public sealed class LookAndTakeActivationFamily : WholeLineFamily, IAbilitySourc
 
     private static bool Supports(ActivatedAbilityDef frame) =>
         frame is { Targets.Count: 0, FlavorWord: null, Boast: false, MaxSpeed: false, ActivatedFrom: null, CostsLess: null,
-            Effect: EffectDef.LookAndTakeToHand { Reveals: false, AnyOrder: false, Then: false, ThatCard: false } effect }
+            Effect: EffectDef.LookAndTakeToHand { Count: > 1, OnMiss: null, Reveals: false, AnyOrder: false, Then: false, ThatCard: false } effect }
         && frame.Timing == TimingDef.AnyTime && LookAndTakePhrase.HasLegacyKind(effect.What)
         && LookAndTakePhrase.Print(effect) is not null
         && frame.Costs.Count > 0 && frame.Costs.All(cost => cost is CostDef.TapSelf

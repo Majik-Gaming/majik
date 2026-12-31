@@ -21,9 +21,24 @@ internal sealed class RevealTopAndPlaceInstructionGame : TriggerInstructionGame
     private const string Defenders = "defending player reveals the top card of their library. "
         + "If it's a land card, that player puts it into their hand";
 
+    private const string Hand = "reveal the top card of your library and put that card into your hand. ";
+    private static readonly string[] LifeVariants =
+    [
+        Hand + "You lose life equal to its mana value",
+        Hand + "You lose life equal to that card's mana value",
+        Hand + "You lose life equal to the card's mana value",
+        Hand + "You gain life equal to its mana value",
+        Hand + "Each opponent loses life equal to its mana value",
+    ];
+
+    internal bool Plays(string words) => Words.Contains(words) || LifeVariants.Contains(words);
+
+    internal override bool IsControllerOnlyInstruction(string words) =>
+        LifeVariants.Contains(words) && !words.Contains("Each opponent", StringComparison.Ordinal);
+
     internal override string Id => "reveal-top-and-place";
 
-    internal override IReadOnlyList<string> Words => [Lands, Artifacts, Permanents, Defenders];
+    internal override IReadOnlyList<string> Words => [Lands, Artifacts, Permanents, Defenders, LifeVariants[0]];
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         words == Defenders && at is not (SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame)
@@ -35,7 +50,7 @@ internal sealed class RevealTopAndPlaceInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         foreach (var seat in game.Players)
-            LookAndTakeEffectGame.Stock(game, seat, ["Memnite", "Howling Mine"]);
+            LookAndTakeEffectGame.Stock(game, seat, LifeVariants.Contains(words) ? ["Air Elemental"] : ["Memnite", "Howling Mine"]);
         if (words == Permanents)
             for (var i = 0; i < 8; i++) game.Script(you).QueueYesNo(true);
     }
@@ -43,6 +58,8 @@ internal sealed class RevealTopAndPlaceInstructionGame : TriggerInstructionGame
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var libraries = game.Players.ToDictionary(seat => seat, seat => seat.Zones.Library.CardsView.ToList());
+        var life = game.Players.ToDictionary(seat => seat, seat => seat.LifeTotal);
+        var loseOrGain = LifeVariants.Contains(words);
         var reveals = game.Record<CardRevealedEvent>();
         var draws = game.Record<CardDrawnEvent>();
         return times =>
@@ -61,7 +78,15 @@ internal sealed class RevealTopAndPlaceInstructionGame : TriggerInstructionGame
                 Assert.Equal(zone, reveal.Card.Zone);
             }
 
-            foreach (var (seat, library) in libraries) Assert.Equal(library, seat.Zones.Library.CardsView);
+            foreach (var (seat, library) in libraries)
+            {
+                Assert.Equal(library, seat.Zones.Library.CardsView);
+                if (!loseOrGain) continue;
+                var affects = words.Contains("Each opponent", StringComparison.Ordinal) ? seat != you : seat == you;
+                var direction = words.Contains("gain", StringComparison.Ordinal) ? 1 : -1;
+                var mana = reveals.Count(reveal => reveal.Card.Name == "Air Elemental") * 5;
+                Assert.Equal(life[seat] + (affects ? direction * mana : 0), seat.LifeTotal);
+            }
         };
     }
 
@@ -71,6 +96,7 @@ internal sealed class RevealTopAndPlaceInstructionGame : TriggerInstructionGame
         Artifacts => CurrentCharacteristics.HasType(card, CardType.Artifact) ? ZoneType.Hand : ZoneType.Graveyard,
         // Wastes, Memnite and Howling Mine are all permanent cards of mana value 3 or less.
         Permanents => ZoneType.Battlefield,
+        _ when LifeVariants.Contains(words) => ZoneType.Hand,
         _ => CurrentCharacteristics.HasType(card, CardType.Land) ? ZoneType.Hand : null,
     };
 }

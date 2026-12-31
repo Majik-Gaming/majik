@@ -14,10 +14,14 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Arrange eligible cards, a near miss, and an eligible card just beyond the printed prefix.</summary>
 internal sealed partial class TopTakeObserver
 {
-    [GeneratedRegex(@"\b(?<verb>[Ll]ook at|[Rr]eveal) the top (?<count>\w+) cards of your library\. You may (?:reveal|put) an? (?<kind>[^.]+?) card from among them(?: and put (?:it|that card))? into your hand\. (?:Then )?(?:[Pp]ut the rest on the bottom of your library in (?<order>any order|a random order)|[Pp]ut the rest into your graveyard)\b")]
+    [GeneratedRegex(@"\b(?<verb>[Ll]ook at|[Rr]eveal) the top (?<count>\w+) cards of your library\. You may (?:reveal|put) an? (?<kind>[^.]+?) card from among them(?: and put (?:it|that card))? into your hand\. (?:Then )?(?:[Pp]ut the rest on the bottom of your library in (?<order>any order|a random order)|[Pp]ut the rest into your graveyard)(?:\. If you didn't put a card into your hand this way, [^.]+)?")]
     private static partial Regex Printed();
 
-    internal static Match Match(string words) => Printed().Match(words);
+    [GeneratedRegex(@"\b[Ll]ook at the top card of your library\. If (?:it's an? (?<kind>[^.]+?) card|that card is (?<kind>snow)), you may reveal it and put it into your hand(?:\. If you don't put (?:it|the card) into your hand, (?<rest>(?:you may )?put it (?:into your graveyard|on the bottom of your library)))?")]
+    private static partial Regex Single();
+
+    internal static Match Match(string words) => Printed().Match(words) is { Success: true } prefix
+        ? prefix : Single().Match(words);
     internal static bool Reads(string words) => Match(words) is { Success: true } read
         && read.Length == words.TrimEnd('.').Length && Witnesses(words).Length > 0;
 
@@ -36,6 +40,7 @@ internal sealed partial class TopTakeObserver
         "permanent" or "creature" or "green" => "Grizzly Bears",
         "enchantment" or "Aura" => "Pacifism",
         "land" or "Forest" => "Forest",
+        "snow" => "Snow-Covered Forest", "Mount" => "Trained Arynx", "Zombie" => "Walking Corpse",
         "Swamp" => "Swamp", "Mountain" => "Mountain", "Island" => "Island", "Plains" => "Plains",
         "Human" or "Soldier" or "white" => "Elite Vanguard",
         "instant" or "red" => "Lightning Bolt",
@@ -65,7 +70,7 @@ internal sealed partial class TopTakeObserver
     internal static int Count(Match printed) => printed.Groups["count"].Value switch
     {
         "two" => 2, "three" => 3, "four" => 4, "five" => 5, "six" => 6, "seven" => 7, "eight" => 8,
-        "nine" => 9, "ten" => 10, _ => throw new ArgumentException($"Missing count in {printed.Value}."),
+        "" => 1, "nine" => 9, "ten" => 10, _ => throw new ArgumentException($"Missing count in {printed.Value}."),
     };
 
     // These whole-card line games call Check, which requires a public reveal from the library.
@@ -89,14 +94,22 @@ internal sealed partial class TopTakeObserver
         };
 
         var count = Count(match);
-        if (count < 10) yield return Replace(match.Groups["count"], Spelled(count + 1));
+        if (count is > 1 and < 10) yield return Replace(match.Groups["count"], Spelled(count + 1));
         if (count > 2) yield return Replace(match.Groups["count"], Spelled(count - 1));
         var kind = match.Groups["kind"];
         var otherKind = Kinds(match).All(word => word is "artifact" or "legendary artifact" or "colorless"
             or "Equipment" or "Spacecraft" or "Vehicle")
             ? "instant" : "artifact";
+        if (kind.Value == "snow" && count == 1)
+        {
+            yield return line.Replace("that card is snow", "it's an artifact card", StringComparison.Ordinal);
+            yield break;
+        }
         var article = line[(kind.Index - 3)..kind.Index] == "an " ? 3 : 2;
         yield return line[..(kind.Index - article)] + "an " + otherKind + line[(kind.Index + kind.Length)..];
+        if (count == 1) yield break;
+        if (line.EndsWith("If you didn't put a card into your hand this way, draw a card", StringComparison.Ordinal))
+            yield return line[..^"draw a card".Length] + "draw two cards";
 
         if (count > 2 && match.Groups["order"] is { Success: true } order)
             yield return Replace(order, order.Value == "any order" ? "a random order" : "any order");
@@ -125,6 +138,8 @@ internal sealed partial class TopTakeObserver
     private readonly bool _public;
     private readonly bool _chosenOrder;
     private readonly bool _decline;
+    private readonly string _singleRest;
+    private readonly bool _drawIfDeclined;
     private ICard[]? _atChoice;
     private int _checkedPrompts;
 
@@ -133,12 +148,15 @@ internal sealed partial class TopTakeObserver
         _game = game;
         _you = you;
         _decline = decline;
+        _drawIfDeclined = decline && words.EndsWith("If you didn't put a card into your hand this way, draw a card",
+            StringComparison.Ordinal);
         var printed = Match(words);
         var kinds = Kinds(printed);
         var count = Count(printed);
         _public = printed.Groups["verb"].Value.Equals("reveal", StringComparison.OrdinalIgnoreCase);
         _chosenOrder = printed.Groups["order"].Value == "any order";
-        var names = Witnesses(words).Take(count - 1).ToArray();
+        _singleRest = printed.Groups["rest"].Value;
+        var names = Witnesses(words).Take(Math.Max(1, count - 1)).ToArray();
         Assert.NotEmpty(names);
         var miss = kinds.Contains("legendary Turtle") ? "Horned Turtle"
             : kinds.Contains("historic") || kinds.Contains("Bat") ? "Grizzly Bears"
@@ -162,6 +180,8 @@ internal sealed partial class TopTakeObserver
         if (_public) _game.Script(_you).QueueFromRevealed((_, offered) => Answer(offered));
         else _game.Script(_you).QueueLibraryPick(Answer);
         if (_chosenOrder) _game.Script(_you).QueueChoice(cards => cards.Reverse().ToArray());
+        if (_decline && _singleRest.StartsWith("you may ", StringComparison.Ordinal))
+            _game.Script(_you).QueueYesNo(true);
 
         ICard? Answer(IReadOnlyList<ICard> offered)
         {
@@ -192,16 +212,32 @@ internal sealed partial class TopTakeObserver
         Assert.Equal(prefix, prompt.Shown);
         Assert.Equal(eligible, prompt.Options);
         var picked = _decline ? null : eligible.LastOrDefault();
-        var reveals = _revealed.Where(e => e.Player == _you && e.From == ZoneType.Library).ToArray();
+        var reveals = _revealed.Where(e => e.Player == _you && e.From == ZoneType.Library && e.Viewers is null).ToArray();
         Assert.Equal(_public ? prefix : picked is null ? [] : [picked], reveals.Select(e => e.Card));
         Assert.All(reveals, reveal => Assert.Null(reveal.Viewers));
         Assert.DoesNotContain(_drawn, e => prefix.Contains(e.Card));
+        if (_drawIfDeclined)
+        {
+            Assert.Contains(_drawn, draw => draw.Card == outside[0]);
+            outside = outside[1..];
+        }
         if (picked is not null) Assert.Equal(ZoneType.Hand, picked.Zone);
         var rest = prefix.Where(card => card != picked).ToArray();
         var orders = _decisions.Entries.Where(entry => entry.Decision.For == _you
             && entry.Decision.Context.Reason == DecisionReason.ReorderLibrary);
         if (_chosenOrder && rest.Length > 1) Assert.Single(orders);
         else Assert.Empty(orders);
+        if (_prefix.Length == 1)
+        {
+            var expected = picked is not null ? outside : _singleRest switch
+            {
+                var text when text.EndsWith("graveyard", StringComparison.Ordinal) => outside,
+                var text when text.EndsWith("library", StringComparison.Ordinal) => [.. outside, .. rest],
+                _ => rest.Concat(outside).ToArray(),
+            };
+            Assert.Equal(expected, _you.Zones.Library.CardsView);
+            return;
+        }
         if (_public)
         {
             var restInPeace = _game.Players.Any(p => p.Zones.Battlefield.CardsView.Any(c => c.Name == ScenarioKit.GraveyardReplacement));

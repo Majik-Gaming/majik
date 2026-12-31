@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pulsar Squadron Ace	hash	bd74e7f61250a061	
+Pulsar Squadron Ace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Pilot 1/2
+Pulsar Squadron Ace	1	family:triggered(watched-event;When ~ enters^ look at the top five cards of your library. You may reveal a Spacecraft card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way^ put a +1/+1 counter on ~.)	When this creature enters, look at the top five cards of your library. You may reveal a Spacecraft card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way, put a +1/+1 counter on this creature.

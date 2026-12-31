@@ -17,6 +17,7 @@ internal sealed partial class TopOrderObserver(TestGame game, Player viewer, str
     private static partial Regex Opening();
 
     internal static bool Reads(string words) => Opening().IsMatch(words)
+        && !TopTakeObserver.Reads(words)
         && !words.Contains(" from among them", StringComparison.OrdinalIgnoreCase)
         && !words.Contains("Exile the rest", StringComparison.Ordinal)
         && (!LookAssignmentsObserver.Reads(words)
