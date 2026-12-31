@@ -30,7 +30,7 @@ internal static class DamageEventCombatRisk
         var stopped = 0;
         foreach (var attacker in ordered)
         {
-            if (stopped < blocks && blockers.Any(blocker => BlockLegality.CanBlock(blocker, attacker, null)))
+            if (stopped < blocks && Able(attacker, blockers).Count > 0)
             {
                 stopped++;
                 continue;
@@ -58,33 +58,97 @@ internal static class DamageEventCombatRisk
             var attack = ForecastOpenAttack(you, attacker, attacker.CombatDamagePower(), defending);
             if (attack.DestroysDealer || attack.Poison > 0 && attack.Poison + you.PoisonCounters >= Player.LethalPoisonCounters
                 || attack.Board > 0 && attack.Board >= attacker.CombatDamagePower()
-                || defenders.Any(blocker => BlockLegality.CanBlock(blocker, attacker, null)
-                    && OfBlock(you, blocker, attacker).Poison is > 0 and var poison
+                || Able(attacker, defenders).Any(blocker => OfBlock(you, blocker, attacker).Poison is > 0 and var poison
                     && poison + you.PoisonCounters >= Player.LethalPoisonCounters)) return true;
         }
-        var loss = MostDealt(you, attacker, defenders, defending);
-        foreach (var other in sent) loss += MostDealt(you, other, defenders, defending);
-        foreach (var blocker in defenders)
+        return MostLost(you, [new(attacker, defenders, defending), .. sent.Select(other => new Sent(other, defenders, defending))])
+            >= you.LifeTotal;
+    }
+
+    private readonly record struct Sent(Permanent Attacker, IReadOnlyList<Permanent> Blockers, Player? Defending);
+
+    /// <summary>The greatest loss of life of a whole attack: each attacker deals its damage where it costs the most, and each
+    /// creature that can block it does so where that costs the most.</summary>
+    private static int MostLost(Player you, IReadOnlyList<Sent> attacks)
+    {
+        var loss = 0;
+        var taken = new Dictionary<Permanent, int>(ReferenceEqualityComparer.Instance);
+        foreach (var (attacker, blockers, defending) in attacks)
         {
-            var most = MostTaken(you, blocker, attacker);
-            foreach (var other in sent) most = Math.Max(most, MostTaken(you, blocker, other));
+            var most = OnOpenAttack(you, attacker, attacker.CombatDamagePower(), defending);
+            foreach (var blocker in Able(attacker, blockers))
+            {
+                var pair = new DamageProposal(attacker, blocker);
+                var duel = BlockKeywordForecast.ForPair(attacker, blocker);
+                most = Math.Max(most, ForHit(you, attacker, blocker, duel.AttackAssigned(attacker), pair));
+                taken[blocker] = Math.Max(taken.GetValueOrDefault(blocker),
+                    ForHit(you, blocker, attacker, duel.BlockAssigned(blocker), pair));
+            }
             loss += most;
         }
-        return loss >= you.LifeTotal;
+        return loss + taken.Values.Sum();
+    }
 
-        static int MostDealt(Player seat, Permanent dealer, IReadOnlyList<Permanent> blockers, Player? defender)
+    // CR 509.1b, 702.111b: fewer creatures than the attacker asks for don't block it at all.
+    private static IReadOnlyList<Permanent> Able(Permanent attacker, IReadOnlyList<Permanent> blockers)
+    {
+        var able = blockers.Where(blocker => BlockLegality.CanBlock(blocker, attacker, null)).ToList();
+        return able.Count < CombatDeclarationRules.MinBlockers(attacker) ? [] : able;
+    }
+
+    /// <summary>Sends the creatures that must attack and that the plan leaves out or sends at the wrong player (CR 508.1d,
+    /// 701.15b), each where its damage can cost the player least. Calls back the others that make the loss lethal with them.</summary>
+    internal static CombatPlan WithRequired(AttackRequest request, CombatPlan plan) =>
+        CanMatter(request.Attacker) ? AddRequired(request, plan) : plan;
+
+    private static CombatPlan AddRequired(AttackRequest request, CombatPlan plan)
+    {
+        var you = request.Attacker;
+        var added = request.MustAttack.Select(Required).OfType<AttackerDeclaration>().ToList();
+        if (added.Count == 0) return plan;
+        plan = plan with { Attackers = [.. plan.Attackers.Where(attack => added.All(other => other.Attacker != attack.Attacker))] };
+
+        var forced = added.Select(Of).ToList();
+        var kept = new List<AttackerDeclaration>();
+        var voluntary = new List<Sent>();
+        var saves = MostLost(you, forced) < you.LifeTotal && !Wins();
+        foreach (var attack in plan.Attackers)
         {
-            var dealt = dealer.CombatDamagePower();
-            var most = OnOpenAttack(seat, dealer, dealt, defender);
-            foreach (var blocker in blockers)
-                if (BlockLegality.CanBlock(blocker, dealer, null))
-                    most = Math.Max(most, ForHit(seat, dealer, blocker, BlockKeywordForecast.ForPair(dealer, blocker).AttackAssigned(dealer),
-                        new(dealer, blocker)));
-            return most;
+            List<Sent> with = [.. voluntary, Of(attack)];
+            if (saves && MostLost(you, [.. forced, .. with]) >= you.LifeTotal && MostLost(you, with) < you.LifeTotal) continue;
+            voluntary = with;
+            kept.Add(attack);
+        }
+        return plan with { Attackers = [.. kept, .. added] };
+
+        // The attack the engine would have to add or turn elsewhere, or null when the plan obeys the requirement.
+        AttackerDeclaration? Required(Permanent creature)
+        {
+            var defenders = request.DefendersFor(creature);
+            var obeyed = request.RequirementsByDefender(creature, defenders);
+            var free = defenders.Select((defender, i) => (Attack: new AttackerDeclaration(creature, defender), Obeyed: obeyed[i]))
+                .Where(choice => request.CostOf(new CombatPlan([choice.Attack])) is null).ToList();
+            if (free.Count == 0) return null;
+            var most = free.Max(choice => choice.Obeyed);
+            free.RemoveAll(choice => choice.Obeyed < most);
+            return plan.Attackers.Any(attack => attack.Attacker == creature
+                    && request.RequirementsObeyed(creature, attack.DefendingPlayerOrPlaneswalker) >= most)
+                ? null : free.MinBy(choice => MostLost(you, [Of(choice.Attack)])).Attack;
         }
 
-        static int MostTaken(Player seat, Permanent blocker, Permanent blocked) => BlockLegality.CanBlock(blocker, blocked, null)
-            ? ForHit(seat, blocker, blocked, BlockKeywordForecast.ForPair(blocked, blocker).BlockAssigned(blocker), new(blocked, blocker)) : 0;
+        Sent Of(AttackerDeclaration attack)
+        {
+            var defending = attack.DefendingPlayerOrPlaneswalker as Player;
+            var blocking = defending ?? (attack.DefendingPlayerOrPlaneswalker as Permanent)?.Controller;
+            return new(attack.Attacker, blocking is null ? [] : Untapped(blocking), defending);
+        }
+
+        bool Wins() => plan.Attackers.Select(attack => attack.DefendingPlayerOrPlaneswalker).OfType<Player>().Distinct().Any(defender =>
+            WinsThroughBlocks(you, defender, plan.Attackers.Where(attack => attack.DefendingPlayerOrPlaneswalker == defender)
+                .Select(attack => attack.Attacker), Untapped(defender)));
+
+        static IReadOnlyList<Permanent> Untapped(Player player) => [.. player.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Where(card => card.IsEffectivelyCreature() && !card.IsTapped)];
     }
 
     /// <summary>The triggers of this block would take the last life, or draw more cards than the library holds (CR 704.5a–b),

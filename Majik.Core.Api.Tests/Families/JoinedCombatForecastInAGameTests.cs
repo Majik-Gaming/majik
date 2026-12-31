@@ -9,6 +9,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Keywords;
 using Majik.Core.StateMachine;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Layers;
@@ -765,6 +766,73 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
         Assert.Empty(attacks);
         Assert.Equal(ZoneType.Hand, confidant.Zone);
         Assert.Equal(2, game.Bob.LifeTotal);
+    }
+
+    /// <summary>CR 701.15b: it must attack a player other than the one who goaded it. One has a blocker whose damage would be
+    /// lethal, the other has none.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsSendAGoadedAttackerWhereItsDamageTriggersCostLeast(bool shipped)
+    {
+        using var game = Seats(4);
+        game.Place(game.Alice, "Repercussion");
+        var attacker = Fixture(game, game.Bob, 1, 5);
+        Fixture(game, game.Carol, 3, 4);
+        using (game.Game.EnterScope()) Assert.True(game.Game.Goad(game.Alice, attacker));
+        game.Bob.LoseLife(17);
+        game.SetAgent(game.Bob, Bot(game.Bob, shipped));
+        game.SetAgent(game.Carol, Bot(game.Carol, shipped));
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Equal(19, game.Players[3].LifeTotal);
+        Assert.Equal(3, game.Bob.LifeTotal);
+    }
+
+    /// <summary>CR 508.1d: the goaded creature attacks whatever the bot would like, so its damage trigger counts first.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task BothBotsCountAGoadedAttackerBeforeTheySendAnother(bool shipped, bool goaded)
+    {
+        using var game = Seats(2);
+        var free = Fixture(game, game.Bob, 4, 9);
+        var other = Fixture(game, game.Bob, 4, 9);
+        foreach (var creature in new[] { free, other })
+            ((Permanent)game.Place(game.Alice, "Backfire")).AttachTo(creature);
+        if (goaded)
+            using (game.Game.EnterScope()) Assert.True(game.Game.Goad(game.Alice, other));
+        game.Bob.LoseLife(13);
+        game.SetAgent(game.Bob, Bot(game.Bob, shipped));
+        var attacks = game.Record<CreatureAttacksEvent>();
+
+        await game.RunTurnAsync(game.Bob);
+
+        if (goaded) Assert.Same(other, Assert.Single(attacks).Attacker);
+        Assert.False(game.Bob.HasLost);
+    }
+
+    /// <summary>CR 509.1b, 701.60c, 702.111b: one creature can't block a suspected attacker, so its damage never arrives.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task TheEngineBotFearsTheBlockersOfASuspectedAttackerOnlyInPairs(int blockers)
+    {
+        using var game = Seats(2);
+        game.Place(game.Alice, "Repercussion");
+        var attacker = Fixture(game, game.Bob, 3, 9);
+        for (var i = 0; i < blockers; i++) Fixture(game, game.Alice, 3, 9, "Defender");
+        Assert.True(SuspectAction.Apply(attacker, attacker.Ref));
+        game.Bob.LoseLife(17);
+        game.SetAgent(game.Bob, new HeuristicBotAgent());
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Equal(blockers == 1 ? 17 : 20, game.Alice.LifeTotal);
+        Assert.Equal(3, game.Bob.LifeTotal);
     }
 
     private static async Task<CombatExchangeForecast.Outcome> Compare(TestGame game, Permanent attacker, object side,
