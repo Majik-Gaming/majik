@@ -1,0 +1,5 @@
+card	line	proved by	text
+Liliana's Devotee	hash	9c742b1f46e8ce5b	
+Liliana's Devotee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Warlock 2/3
+Liliana's Devotee	1	family:static-bonus(of Zombies_you_control +1/+0)	Zombies you control get +1/+0.
+Liliana's Devotee	2	family:triggered(watched-event;At the beginning of your end step^ if a creature died this turn^ you may pay {1}{B}. If you do^ create a 2/2 black Zombie creature token.)	At the beginning of your end step, if a creature died this turn, you may pay {1}{B}. If you do, create a 2/2 black Zombie creature token.

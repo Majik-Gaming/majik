@@ -1,0 +1,6 @@
+card	line	proved by	text
+Vashta Nerada	hash	34a21bb6e4dc2923	
+Vashta Nerada	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Alien Horror 1/1
+Vashta Nerada	1	family:indestructible(this)	Indestructible
+Vashta Nerada	2	family:combat-keyword(shadow)	Shadow
+Vashta Nerada	3	family:triggered(watched-event;Morbid — At the beginning of each end step^ if a creature died this turn^ put a +1/+1 counter on ~.)	Morbid — At the beginning of each end step, if a creature died this turn, put a +1/+1 counter on this creature.

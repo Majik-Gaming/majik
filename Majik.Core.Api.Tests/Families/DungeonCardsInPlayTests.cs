@@ -61,7 +61,7 @@ public sealed class DungeonCardsInPlayTests
 
     /// <summary>CR 400.7: a card that left the graveyard and came back while its trigger waited is another object.</summary>
     [Fact]
-    public async Task ACrawlerThatLeftTheGraveyardAndReturnedStays()
+    public async Task ACrawlerThatLeftTheGraveyardAndReturnedStaysThere()
     {
         using var game = new TestGame();
         var you = game.Alice;

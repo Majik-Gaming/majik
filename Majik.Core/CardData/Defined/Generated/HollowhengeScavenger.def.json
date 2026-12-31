@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HollowhengeScavenger", "name": "Hollowhenge Scavenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainLife", "amount": 5},
+      "if": {"$type": "CountAtLeast",
+        "count": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+        "minimum": 1
+      },
+      "word": "Morbid"
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Death-Priest of Myrkul	hash	7b26ee580a13ce91	
+Death-Priest of Myrkul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Tiefling Cleric 2/2
+Death-Priest of Myrkul	1	family:static-bonus(group-clause Skeletons%2C Vampires%2C and Zombies you control get +1/+1.)	Skeletons, Vampires, and Zombies you control get +1/+1.
+Death-Priest of Myrkul	2	family:triggered(watched-event;At the beginning of your end step^ if a creature died this turn^ you may pay {1}. If you do^ create a 1/1 black Skeleton creature token.)	At the beginning of your end step, if a creature died this turn, you may pay {1}. If you do, create a 1/1 black Skeleton creature token.

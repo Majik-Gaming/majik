@@ -3,6 +3,8 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Effects;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -112,6 +114,8 @@ public sealed class IndestructibleLinesInAGameTests
                 using var game = new TestGame(alice: new(Deck: KeywordLines.Library), bob: new(Deck: KeywordLines.Library));
                 var card = (Permanent)game.Place(game.Alice, blocker);
                 var rats = (Permanent)game.Place(game.Bob, "Typhoid Rats");
+                // A creature with shadow blocks only another one (CR 702.28b).
+                if (CombatAbilities.HasShadow(card)) game.Services.Effects.Register(AbilityEffects.Grant(rats, "Shadow"));
                 if (hasDeathtouch && blocker == name) game.Place(game.Alice, "Craw Wurm");
                 var fought = await KeywordLines.Fight(game, game.Bob, [rats], (card, rats));
                 fought.Blocked(card, rats).Should().BeTrue($"{blocker} blocks Typhoid Rats");
