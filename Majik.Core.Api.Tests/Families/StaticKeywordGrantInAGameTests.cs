@@ -142,7 +142,7 @@ public sealed class StaticKeywordGrantInAGameTests(ITestOutputHelper output)
         Assert.DoesNotContain(acolyte.EffectiveAbilities.OfType<KeywordAbility>(), ability => ability.Keyword == "Ward");
     }
 
-    // CR 702.16b, 702.16c, 704.5m. The rule holds for creatures of every player.
+    // CR 702.16b–e, 608.2b, 704.5m. The rule holds for creatures of every player.
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -164,9 +164,24 @@ public sealed class StaticKeywordGrantInAGameTests(ITestOutputHelper output)
         game.AddMana(game.Alice, "B");
         Assert.False(Targetability.CanTarget(target, game.Alice, black));
 
+        var blocked = (Creature)game.Place(game.Alice, "Walking Corpse");
+        var unblocked = (Creature)game.Place(game.Alice, "Walking Corpse");
+        var combat = await KeywordLines.Fight(game, game.Alice, game.Bob, [blocked, unblocked], (target, blocked));
+        Assert.True(combat.Blocked(target, blocked));
+        Assert.Equal(0, combat.DealtBy(blocked, target));
+        Assert.Equal(2, combat.DealtBy(unblocked, game.Bob));
+
         using var scope = game.Game.EnterScope();
         game.Leave(grace, ZoneType.Graveyard);
-        Assert.True(await game.CastAsync(game.Alice, black, target));
+        Assert.True(Targetability.CanTarget(target, game.Alice, black));
+        var pending = game.Place(game.Alice, "Dead Weight", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "B");
+        Assert.True(await game.CastAsync(game.Alice, pending, target));
+        game.Place(game.Alice, "Absolute Grace");
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, pending.Zone);
+        Assert.Empty(target.Attachments);
     }
 
     // CR 603.10a, 702.79a. Persist sees its own grant immediately before simultaneous deaths.
@@ -280,11 +295,11 @@ public sealed class StaticKeywordGrantInAGameTests(ITestOutputHelper output)
         Assert.False(CombatAbilities.HasHaste(second));
     }
 
-    // CR 702.16h. Each color excludes sources of that color, including multicolored sources.
+    // CR 702.16h, 509.1h. Each color excludes sources of that color. Losing metalcraft keeps an existing block.
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public void EtchedChampionHasFiveProtectionsOnlyWhileMetalcraftHolds(int seats)
+    public async Task EtchedChampionHasFiveProtectionsOnlyWhileMetalcraftHolds(int seats)
     {
         using var game = GrantTable(seats, "Etched Champion");
         var champion = (Creature)game.Place(game.Alice, "Etched Champion");
@@ -299,10 +314,17 @@ public sealed class StaticKeywordGrantInAGameTests(ITestOutputHelper output)
         Assert.True(BlockLegality.CanBlock(colorless, champion, out _));
         Assert.False(BlockLegality.CanBlock(green, champion, out _));
         Assert.False(Targetability.CanTarget(champion, game.Bob, multicolored));
-        using var scope = game.Game.EnterScope();
-        game.Leave(third, ZoneType.Graveyard);
+        game.Script(game.Bob).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            game.Leave(third, ZoneType.Graveyard);
+            Assert.True(Targetability.CanTarget(champion, game.Bob, multicolored));
+            return PriorityAction.Pass;
+        });
+        var fight = await KeywordLines.Fight(game, game.Bob, game.Alice, [green], (champion, green));
+        Assert.True(fight.Blocked(champion, green));
+        Assert.Equal(2, fight.DealtBy(green, champion));
+        Assert.Equal(ZoneType.Graveyard, champion.Zone);
         Assert.Equal(ZoneType.Battlefield, sword.Zone);
-        Assert.True(Targetability.CanTarget(champion, game.Bob, multicolored));
     }
 
     // Dominaria United release notes (2022-08-26): the enchanted creature's controller draws, even after control changes.
