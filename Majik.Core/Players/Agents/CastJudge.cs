@@ -494,7 +494,7 @@ public static partial class CastJudge
         return HarmsOnlyItsOwnGroup(effect, game) || !RequiredTargetsPolicy.WorthCasting(effect, requests, card, self, game);
     }
 
-    /// <summary>Whether the cast's optional kicker has a useful entry instruction in the visible position.</summary>
+    /// <summary>Whether the announced kicker has a useful instruction in the visible position.</summary>
     public static bool WorthKicking(GameContext game, ICard card, IReadOnlyList<IAdditionalCost>? additional)
     {
         if (additional?.Any(cost => cost is KickerAdditionalCost) != true) return true;
@@ -504,7 +504,8 @@ public static partial class CastJudge
         if (TokenCopyPolicy.WorthKicking(game, card) is { } copies) return copies;
 
         if (game.SpellDefinitions?.Invoke(card, game.Self) is { Kicked: not null } printed
-            && DoubleCountersPolicy.WorthKicker(printed, card, game) is { } doubling) return doubling;
+            && (DoubleCountersPolicy.WorthKicker(printed, card, game)
+                ?? KickedSpellWorth.Worth(game, card, printed, additional!)) is { } worth) return worth;
 
         var hasKickedEntry = false;
         foreach (var ability in card.Abilities)

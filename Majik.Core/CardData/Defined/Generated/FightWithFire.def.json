@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "FightWithFire", "name": "Fight with Fire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{5}{R}"}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "kicked": {
+        "effect": {"$type": "DivideDamage", "targetSlot": 0, "amount": 10},
+        "targets": [{"description": "any target", "min": 0, "max": 10}]
+      },
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

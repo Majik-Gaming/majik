@@ -1,0 +1,4 @@
+card	line	proved by	text
+Death's Duet	hash	bf46c8dbdd686eef	
+Death's Duet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Death's Duet	1	family:graveyard-return-spell(hand;two target creature cards)	Return two target creature cards from your graveyard to your hand.

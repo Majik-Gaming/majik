@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -60,6 +61,9 @@ internal sealed partial class KickedSpellGame : SpellRowGame
             new(Nonland, Giant, Leaves: true, ToHand: true), new(Nonland, Giant, Leaves: true, ToHand: true, Drawn: 1)),
         ["destroy target artifact or enchantment. If this spell was kicked, draw two cards"] = new(
             new(Permanents, Ring, Leaves: true), new(Permanents, Ring, Leaves: true, Drawn: 2)),
+        ["return target creature to its owner's hand. Draw a card. If this spell was kicked, you gain 3 life"] = new(
+            new([Bears, Giant, Courser], Giant, Leaves: true, ToHand: true, Drawn: 1),
+            new([Bears, Giant, Courser], Giant, Leaves: true, ToHand: true, Drawn: 1, Life: 3)),
         [DestroyTappedAndScry] = new(
             new([Giant], Giant, Leaves: true), new([Giant], Giant, Leaves: true) { Scry = 2 }),
         ["draw two cards. If this spell was kicked, each opponent discards a card"] = new(
@@ -119,8 +123,8 @@ internal sealed partial class KickedSpellGame : SpellRowGame
     private static string WordsOf(string name, Scene? scene)
     {
         var words = scene is null
-            ? EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!.Split('\n')
-                .Single(line => line.Contains("was kicked,", StringComparison.Ordinal)).TrimEnd('.')
+            ? LineSplitter.WithoutReminderText(EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!.Split('\n')
+                .Single(line => line.Contains("was kicked,", StringComparison.Ordinal))).TrimEnd('.')
             : (string)scene.Facts["words"]!;
         var self = scene is null ? name : (string?)scene.Facts["self"];
         if (self is not null) words = words.Replace(self, "~", StringComparison.Ordinal);
@@ -221,9 +225,23 @@ internal sealed partial class KickedSpellGame : SpellRowGame
             return card;
         }
 
+        if (HasAdditionalBoard(words))
+        {
+            await CastAdditional(at, table, PlaceSpell(), words, kicked, restInPeace, countered, scene,
+                omitLine: scene is not null && fixture is null);
+            return;
+        }
+
         if (AmountOf(words) is { } amount)
         {
             await CastAmount(at, table, PlaceSpell(), amount, kicked, restInPeace, countered, scene,
+                omitLine: scene is not null && fixture is null);
+            return;
+        }
+
+        if (HasReferenceBoard(words))
+        {
+            await CastReference(at, table, PlaceSpell(), words, kicked, restInPeace, countered, scene,
                 omitLine: scene is not null && fixture is null);
             return;
         }

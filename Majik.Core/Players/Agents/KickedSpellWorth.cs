@@ -1,0 +1,96 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Game.Offering;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>Values both announced forms of a spell on the same public board (CR 601.2b–c, 702.33g).</summary>
+internal static class KickedSpellWorth
+{
+    internal static bool? Worth(GameContext game, ICard card, SpellDefinition printed,
+        IReadOnlyList<IAdditionalCost> additional)
+    {
+        var kicked = printed.AsAnnounced(additional);
+        if (printed.HasVariableX || kicked.Modes.Count > 0 || printed.Effect is not { } plainEffect
+            || kicked.Effect is not { } paidEffect) return null;
+        if (!TargetFeasibility.HasLegalTargets(kicked, game, card)) return false;
+
+        var plain = Value(game, card, printed, plainEffect);
+        var paid = Value(game, card, kicked, paidEffect);
+        if (plain is null || paid is null) return null;
+
+        var extraMana = additional.OfType<KickerAdditionalCost>().Sum(cost => cost.KickerCost.CheapestTotal);
+        return paid > 0 && paid - plain > extraMana * 0.25;
+    }
+
+    internal static IReadOnlyList<IAdditionalCost>? Payable(ICard card, IAlternativeCost? alternative, GameContext game)
+    {
+        if (PrintedCastCosts.Kicker(card) is null
+            || game.SpellDefinitions?.Invoke(card, game.Self) is not { Kicked: not null } printed) return null;
+        var way = CastOptions.Candidates(game.Self, game).FirstOrDefault(candidate =>
+            candidate.Card == card && candidate.Kind == CastOptions.KickedKind && Equals(candidate.Alternative, alternative));
+        if (way?.Additional is not { } costs
+            || (DoubleCountersPolicy.WorthKicker(printed, card, game) ?? Worth(game, card, printed, costs)) != true)
+            return null;
+        return new OfferDryRun(game, game.Self.Game?.Services.Effects).Offer(way)?.Additional;
+    }
+
+    private static double? Value(GameContext game, ICard card, SpellDefinition form, EffectDef effect)
+    {
+        var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
+        var specs = new Seq<TargetSpec>(form.TargetRequests.Select(request => request.Spec));
+        var pools = specs.Select(spec => TargetEvaluator.Candidates(spec, game, chooser)).ToList();
+        if (effect is EffectDef.Instructions joined)
+        {
+            if (specs.Count == 2 && JoinedTargetWorth.Value(joined, slot => specs[slot], game, chooser) is { } pair)
+                return Cards(pair.Value);
+            if (specs is [var target] && SequenceWorth.Supports(joined))
+            {
+                var alone = target.Min == 0 ? SequenceWorth.Of(joined, game, card, null) : int.MinValue;
+                return Cards(pools[0].Select(candidate => SequenceWorth.Of(joined, game, card, candidate))
+                    .Append(alone).Max());
+            }
+        }
+
+        return Step(effect, new ModeJudge.View(game, game.Self, specs, pools, trackRemoved: false));
+
+        double? Step(EffectDef step, ModeJudge.View view)
+        {
+            if (step is EffectDef.Sequence sequence) return Sum(sequence.Steps, view);
+
+            if (JoinedTargets.Slot(step) is int slot && (uint)slot < pools.Count
+                && (step.HasInstructionValue || JoinedTargetWorth.SupportsStep(step)))
+            {
+                var values = pools[slot].Select(candidate => JoinedTargetWorth.Score(step, game, candidate))
+                    .OrderDescending().Take(specs[slot].Max)
+                    .Where((value, index) => index < specs[slot].Min || value > 0);
+                return Cards(values.Sum());
+            }
+            // CR 400.2: the hand is the bot's own to read.
+            if (step is EffectDef.MayPutFromHand { MaximumManaValue: null, MaximumCount: null } entry)
+                return HandEntryPolicy.Best(entry.Eligible(game.Self, cap: null)) is { } best
+                    ? Cards(SacrificeTradePolicy.Value(best)) : 0;
+            if (TurnChangeRows.Of(step) is { Who: Affected.Each })
+                return Cards(JoinedTargetWorth.Project(step, game, card, null, null));
+            var worth = step.ModeWorth(view);
+            return worth != view.Unread ? worth : step is EffectDef.Instructions ordered ? Sum(ordered.Steps, view) : null;
+        }
+
+        double? Sum(IEnumerable<EffectDef> parts, ModeJudge.View view)
+        {
+            double total = 0;
+            foreach (var part in parts)
+            {
+                if (Step(part, view) is not { } value) return null;
+                total += value;
+            }
+            return total;
+        }
+    }
+
+    private static double Cards(int value) => value / (double)CreatureSacrificeActivationPolicy.PointsPerCard;
+}

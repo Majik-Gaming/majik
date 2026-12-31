@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fires of Victory	hash	cd11b4f713d2f1f9	
+Fires of Victory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Fires of Victory	1	family:kicker-keyword({2}{U})	Kicker {2}{U}
+Fires of Victory	2	family:spell-instruction(kicked;if this spell was kicked%2C draw a card. Fires of Victory deals damage to target creature or planeswalker equal to the number of cards in your hand)	If this spell was kicked, draw a card. Fires of Victory deals damage to target creature or planeswalker equal to the number of cards in your hand.
