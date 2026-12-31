@@ -1,0 +1,74 @@
+using Majik.TestSupport;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Xunit;
+
+namespace Majik.Core.Tests.TestSupportGuards;
+
+[Trait("Category", "Guard")]
+public sealed class SubscriberAssertionGuardTests
+{
+    [Fact]
+    public void AssertingSubscribersUseACheckedBus()
+    {
+        var projects = Directory.EnumerateDirectories(Ratchet.RepoRoot(), "Majik.*.Tests*")
+            .Select(Path.GetFileName).Append("Majik.TestSupport").OfType<string>().ToArray();
+        var violations = Ratchet.Working.Sources(projects, ".cs")
+            .Where(file => file.Text.Contains("EventBus", StringComparison.Ordinal)
+                        && file.Text.Contains("Subscribe", StringComparison.Ordinal))
+            .SelectMany(file => UncheckedSubscriptions(file.Text).Select(line => $"{file.Path}:{line}"))
+            .ToArray();
+
+        Assert.True(violations.Length == 0, "Use TestGame or TestBus.Create() for asserting subscribers:"
+            + Environment.NewLine + string.Join(Environment.NewLine, violations));
+    }
+
+    [Theory]
+    [InlineData("var bus = new EventBus(); bus.Subscribe<Move>(_ => Assert.True(false));", true)]
+    [InlineData("EventBus bus = new(); bus.SubscribeAll(_ => actual.Should().Be(expected));", true)]
+    [InlineData("var bus = new EventBus(); bus.SubscribeObserver(_ => seen++);", false)]
+    [InlineData("var bus = TestBus.Create(); bus.Subscribe<Move>(_ => Assert.True(false));", false)]
+    public void ScanRecognizesTheSubscriberAndItsBus(string body, bool expectViolation) =>
+        Assert.Equal(expectViolation, UncheckedSubscriptions($"class Test {{ void Run() {{ {body} }} }}").Any());
+
+    private static IEnumerable<int> UncheckedSubscriptions(string source)
+    {
+        var root = CSharpSyntaxTree.ParseText(source).GetRoot();
+        var rawBuses = root.DescendantNodes().OfType<VariableDeclaratorSyntax>().Where(IsRawBus)
+            .ToLookup(declaration => declaration.Identifier.ValueText);
+        foreach (var call in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
+        {
+            if (call.Expression is not MemberAccessExpressionSyntax subscribe
+                || subscribe.Name.Identifier.ValueText is not ("Subscribe" or "SubscribeAll" or "SubscribeObserver")
+                || !call.ArgumentList.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(IsAssertion))
+                continue;
+            var receiver = subscribe.Expression switch
+            {
+                IdentifierNameSyntax name => name.Identifier.ValueText,
+                MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } member => member.Name.Identifier.ValueText,
+                _ => "",
+            };
+            if (subscribe.Expression is ObjectCreationExpressionSyntax created && IsEventBus(created.Type)
+                || rawBuses[receiver].Any(bus => InSameScope(bus, call)))
+                yield return call.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+        }
+    }
+
+    private static bool IsRawBus(VariableDeclaratorSyntax bus) =>
+        bus.Initializer?.Value is ObjectCreationExpressionSyntax created && IsEventBus(created.Type)
+        || bus.Initializer?.Value is ImplicitObjectCreationExpressionSyntax
+            && bus.Parent is VariableDeclarationSyntax declaration && IsEventBus(declaration.Type);
+
+    private static bool IsEventBus(TypeSyntax type) => type.GetLastToken().ValueText == "EventBus";
+
+    private static bool IsAssertion(InvocationExpressionSyntax call) =>
+        call.Expression is MemberAccessExpressionSyntax member
+        && (member.Expression.GetLastToken().ValueText == "Assert" || member.Name.Identifier.ValueText == "Should");
+
+    private static bool InSameScope(VariableDeclaratorSyntax bus, InvocationExpressionSyntax call)
+    {
+        var scope = bus.Ancestors().FirstOrDefault(node => node is BaseMethodDeclarationSyntax or TypeDeclarationSyntax);
+        return call.Ancestors().Contains(scope);
+    }
+}

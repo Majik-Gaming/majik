@@ -5,6 +5,7 @@ using Majik.Core.Game;
 using Xunit.Sdk;
 
 [assembly: Majik.Core.Api.Tests.FailOnUnexpectedContainedFault]
+[assembly: Majik.TestSupport.CheckSubscriberFailures]
 
 namespace Majik.Core.Api.Tests;
 

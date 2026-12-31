@@ -247,6 +247,9 @@ public class EventBus : IEventBus
     /// </summary>
     public Action<Exception, GameEvent>? OnHandlerError { get; set; }
 
+    // TestGame opts in so its forks report to the same test. A live host's sink belongs to its match.
+    internal bool CarryHandlerErrorIntoCopies { get; set; }
+
     public void Subscribe<T>(Action<T> handler) where T : GameEvent
     {
         ArgumentNullException.ThrowIfNull(handler);

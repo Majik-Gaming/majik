@@ -1,0 +1,149 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
+using Majik.TestSupport;
+using Xunit;
+using Xunit.Sdk;
+
+namespace Majik.Core.Tests.TestSupport;
+
+public class TestGameSubscriberTests
+{
+    [Fact]
+    public async Task ResolvingTheTableRethrowsTheSubscriberAssertionWithItsStack()
+    {
+        using var game = new TestGame();
+        game.Services.EventBus.Subscribe<GameStartedEvent>(FailInsideSubscriber);
+        game.Services.EventBus.Publish(new GameStartedEvent());
+
+        var failure = await Assert.ThrowsAsync<FailException>(game.ResolveAsync);
+        Assert.Contains(nameof(FailInsideSubscriber), failure.StackTrace);
+    }
+
+    [Fact]
+    public async Task AwaitingTheStepRethrowsAnAssertionFromAnEventItPublishes()
+    {
+        using var game = new TestGame();
+        game.Services.EventBus.Subscribe<StepStartedEvent>(FailInsideSubscriber);
+
+        await Assert.ThrowsAsync<FailException>(() => game.BeginStepAsync(StepStateType.Upkeep));
+    }
+
+    [Fact]
+    public async Task PlayingFromTheStartRethrowsAnAwaitedSubscriberAssertion()
+    {
+        var deck = Enumerable.Repeat("Plains", 7).ToArray();
+        using var game = new TestGame(alice: new(Deck: deck), bob: new(Deck: deck));
+        game.Services.EventBus.Subscribe<OpeningHandCheckEvent>(async check =>
+        {
+            await Task.Yield();
+            if (ReferenceEquals(check.Player, game.Alice)) FailInsideSubscriber(check);
+        });
+
+        await Assert.ThrowsAsync<FailException>(() => game.PlayFromStartAsync(turns: 0));
+    }
+
+    [Fact]
+    public void DisposingTheTableRethrowsTheSubscriberAssertion()
+    {
+        var game = new TestGame();
+        game.Services.EventBus.Subscribe<GameStartedEvent>(FailInsideSubscriber);
+        game.Services.EventBus.Publish(new GameStartedEvent());
+
+        Assert.Throws<FailException>(game.Dispose);
+    }
+
+    [Fact]
+    public void DisposalDuringUnwindPreservesTheTestException()
+    {
+        var hook = new CheckSubscriberFailuresAttribute();
+        var method = (MethodInfo)MethodBase.GetCurrentMethod()!;
+        hook.Before(method);
+        try
+        {
+            var original = new ArgumentException("test body");
+            Assert.Same(original, Assert.Throws<ArgumentException>((Action)(() =>
+            {
+                using var game = new TestGame();
+                game.Services.EventBus.Subscribe<GameStartedEvent>(FailInsideSubscriber);
+                game.Services.EventBus.Publish(new GameStartedEvent());
+                throw original;
+            })));
+        }
+        finally
+        {
+            Assert.Throws<FailException>(() => hook.After(method));
+        }
+    }
+
+    [Fact]
+    public void DisposalReportsTheFirstFailureAndTheNumberOfOtherFailures()
+    {
+        var first = new ArgumentException("first subscriber");
+        var game = new TestGame();
+        var bus = game.Services.EventBus;
+        Action<GameStartedEvent> firstSubscriber = _ => throw first;
+        bus.Subscribe(firstSubscriber);
+        bus.Subscribe<GameStartedEvent>(FailInsideSubscriber);
+        bus.Publish(new GameStartedEvent());
+        bus.Publish(new GameStartedEvent());
+
+        var failure = Assert.Throws<InvalidOperationException>(game.Dispose);
+        Assert.Same(first, failure.InnerException);
+        Assert.Contains("Additional subscriber failures: 3.", failure.Message);
+    }
+
+    [Fact]
+    public async Task TheTestBoundaryChecksAStandaloneBusAndAnUndisposedTable()
+    {
+        var hook = new CheckSubscriberFailuresAttribute();
+        var method = (MethodInfo)MethodBase.GetCurrentMethod()!;
+        hook.Before(method);
+        var game = new TestGame();
+        game.Services.EventBus.Subscribe<GameStartedEvent>(FailInsideSubscriber);
+        game.Services.EventBus.Publish(new GameStartedEvent());
+        await Assert.ThrowsAsync<FailException>(game.ResolveAsync);
+
+        var bus = TestBus.Create();
+        bus.Subscribe<GameStartedEvent>(_ => Assert.Fail("first unchecked subscriber"));
+        bus.Publish(new GameStartedEvent());
+        game.Services.EventBus.Publish(new GameStartedEvent());
+
+        var failure = Assert.Throws<InvalidOperationException>(() => hook.After(method));
+        Assert.IsType<FailException>(failure.InnerException);
+        Assert.Contains("first unchecked subscriber", failure.Message);
+        Assert.Contains("Additional subscriber failures: 1.", failure.Message);
+        game.Dispose();
+    }
+
+    [Fact]
+    public async Task AFailureOnTheForkReachesTheSourceTable()
+    {
+        using var game = new TestGame();
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent());
+        fork.Bus.Subscribe<GameStartedEvent>(FailInsideSubscriber);
+        fork.Bus.Publish(new GameStartedEvent());
+
+        await Assert.ThrowsAsync<FailException>(game.ResolveAsync);
+    }
+
+    [Fact]
+    public async Task AFailureOnTheSecondTableBelongsToThatTable()
+    {
+        using var first = new TestGame();
+        using var second = new TestGame();
+        second.Services.EventBus.Subscribe<GameStartedEvent>(FailInsideSubscriber);
+        second.Services.EventBus.Publish(new GameStartedEvent());
+
+        await first.ResolveAsync();
+        await Assert.ThrowsAsync<FailException>(second.ResolveAsync);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void FailInsideSubscriber(GameEvent _) => Assert.Fail("subscriber assertion");
+}

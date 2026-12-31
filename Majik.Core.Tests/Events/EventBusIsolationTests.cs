@@ -20,6 +20,7 @@ public class EventBusIsolationTests
     [Fact]
     public void Publish_ThrowingHandler_DoesNotAbortOtherHandlers()
     {
+        // The bus must keep publishing with no error sink.
         var bus = new EventBus();
         var observed = new List<string>();
         bus.Subscribe<TestEvent>(_ => throw new InvalidOperationException("bad subscriber"));
@@ -33,6 +34,7 @@ public class EventBusIsolationTests
     [Fact]
     public void Publish_ThrowingHandler_InvokesOnHandlerError()
     {
+        // This test installs and checks its own error sink.
         var bus = new EventBus();
         Exception? captured = null;
         bus.OnHandlerError = (ex, _) => captured = ex;
@@ -47,6 +49,7 @@ public class EventBusIsolationTests
     [Fact]
     public async Task PublishAsync_AwaitsAsyncHandlers_AndContinuesAfterFailure()
     {
+        // The bus must keep awaiting subscribers after a failure.
         var bus = new EventBus();
         var sawFirst = false;
         var sawSecond = false;
@@ -77,6 +80,7 @@ public class EventBusIsolationTests
     [Fact]
     public void SubscribeAll_ThrowingGlobalHandler_DoesNotAbortOthers()
     {
+        // The bus must keep publishing to its global subscribers after a failure.
         var bus = new EventBus();
         var observed = new List<GameEvent>();
         bus.SubscribeAll(_ => throw new Exception("global boom"));

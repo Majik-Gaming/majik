@@ -1,0 +1,5 @@
+Majik.Core/Events/EventBus.cs	Majik.Core.Tests	class	Events.EventBusIsolationTests	-	Subscriber error reporting keeps production dispatch isolated
+Majik.Core/Game/GameBuilder.cs	Majik.Core.Tests	class	TestSupport.TestGameSubscriberTests	-	Sandbox copies carry the harness subscriber error sink
+Majik.TestSupport/SubscriberFailures.cs	Majik.Core.Tests	class	TestSupport.TestGameSubscriberTests	-	Subscriber exceptions surface with their original stacks
+Majik.TestSupport/SubscriberFailures.cs	Majik.Core.Tests	class	TestSupportGuards.SubscriberAssertionGuardTests	-	Assertions on standalone buses need the subscriber error sink
+Majik.TestSupport/TestGame.cs	Majik.Core.Tests	class	TestSupport.TestGameSubscriberTests	-	Awaiting a step or disposing the table checks its subscriber failures
