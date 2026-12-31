@@ -1,0 +1,4 @@
+card	line	proved by	text
+Taunt from the Rampart	hash	9890420e1cc224d7	
+Taunt from the Rampart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Sorcery
+Taunt from the Rampart	1	family:spell-instruction(keyword-action;goad all creatures your opponents control. Until your next turn%2C those creatures can't block)	Goad all creatures your opponents control. Until your next turn, those creatures can't block.

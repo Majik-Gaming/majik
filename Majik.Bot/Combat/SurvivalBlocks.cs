@@ -53,8 +53,10 @@ internal static class SurvivalBlocks
     public static int Through(Permanent attacker, IReadOnlyList<BlockerDeclaration> blocks,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null, Player? defender = null)
     {
+        // Damage to a blocker may reach its player instead (CR 614.9).
         if (defender is not null && boosted is null && (BlockKeywordForecast.HasPrintedChanges(attacker)
-            || StandingDamageForecast.Active(defender) && CombatAbilities.HasTrample(attacker)))
+            || StandingDamageForecast.Active(defender) && CombatAbilities.HasTrample(attacker)
+            || defender.Replacements?.HasDamageRedirectionToAPlayer() == true))
         {
             var source = attacker;
             var pairs = blocks.Where(block => block.Attacker == source).ToArray();
@@ -113,6 +115,8 @@ internal static class SurvivalBlocks
         OpponentThreat.Harm alreadyTaken = default,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
     {
+        if (CombatHitBlockValue.CanPoison(player))
+            return KillsWithSharedBlocks(player, attackers, new BlockPlan(blocks), boosted, alreadyTaken: alreadyTaken);
         var harm = alreadyTaken;
         for (var i = 0; i < attackers.Count; i++)
         {
@@ -125,16 +129,30 @@ internal static class SurvivalBlocks
     }
 
     public static bool KillsWithSharedBlocks(Player player, IReadOnlyList<Permanent> attackers, BlockPlan plan,
-        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null, StaticCombatPolicy.Projection? combat = null)
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null,
+        StaticCombatPolicy.Projection? combat = null, OpponentThreat.Harm alreadyTaken = default)
     {
-        var harm = new OpponentThreat.Harm();
+        var harm = alreadyTaken;
         var through = new Dictionary<Permanent, int>();
         // Each first-strike or regular hit applies its own toxic counters (CR 702.164c).
-        BlockCombatEval.ProjectDamage(plan, attackers, recordThrough: (attacker, damage) =>
+        var watched = CombatHitBlockValue.CanPoison(player);
+        BlockCombatEval.ProjectDamage(plan, attackers, recordThrough: watched ? null : Record,
+            boosted: boosted, combat: combat?.WithBlocks(plan), defendingPlayer: player,
+            recordDamage: watched ? Arrived : null, includeSpendable: watched);
+
+        void Arrived(Permanent attacker, object recipient, int damage)
         {
-            harm += OpponentThreat.HarmOf(attacker, damage);
+            if (recipient != player) return;
+            Record(attacker, damage);
+            harm += new OpponentThreat.Harm(0, CombatHitBlockValue.For(player, attacker, damage).Poison);
+        }
+
+        void Record(Permanent attacker, int damage)
+        {
+            harm += OpponentThreat.HarmOf(attacker, damage, singleHit: true);
             through[attacker] = through.GetValueOrDefault(attacker) + damage;
-        }, boosted: boosted, combat: combat?.WithBlocks(plan), defendingPlayer: player);
+        }
+
         return harm.Kills(player) || through.Any(hit => OpponentThreat.CommanderKills(player, hit.Key, hit.Value));
     }
 
@@ -183,10 +201,19 @@ internal static class SurvivalBlocks
         {
             // The attacker to stop first: a lethal commander, then, while the
             // poison coming is lethal, the most counters, then the most damage.
-            var poisoned = (alreadyTaken + Taken(attackers, completed, boosted, player)).PoisonsOut(player);
+            var harm = alreadyTaken + Taken(attackers, completed, boosted, player);
+            if (CombatHitBlockValue.CanPoison(player))
+            {
+                CombatSearch.WatchedBlockCost(player, attackers, new BlockPlan(completed), out _, out var watched, out var dealt,
+                    boosted: boosted);
+                harm = new(harm.Life, alreadyTaken.Poison + watched + dealt);
+            }
+            var poisoned = harm.PoisonsOut(player);
             var attacker = open
                 .OrderByDescending(a => OpponentThreat.CommanderKills(player, a, Through(a, completed, boosted, player)))
-                .ThenByDescending(a => poisoned ? OpponentThreat.HarmOf(a, Through(a, completed, boosted, player)).Poison : 0)
+                .ThenByDescending(a => poisoned
+                    ? OpponentThreat.HarmOf(a, Through(a, completed, boosted, player)).Poison
+                        + CombatHitBlockValue.For(player, a, Through(a, completed, boosted, player)).Poison : 0)
                 .ThenByDescending(a => Through(a, completed, boosted, player))
                 .First();
             open.Remove(attacker);

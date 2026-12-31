@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shadewing Laureate	hash	6461ce84d443d8d6	
+Shadewing Laureate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W/B}{B} Creature — Human Warlock 2/2
+Shadewing Laureate	1	family:combat-keyword(flying)	Flying
+Shadewing Laureate	2	family:triggered(watched-event;Whenever another creature you control with flying dies^ put a +1/+1 counter on target creature you control.)	Whenever another creature you control with flying dies, put a +1/+1 counter on target creature you control.

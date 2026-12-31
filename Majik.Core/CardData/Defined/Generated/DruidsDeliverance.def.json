@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DruidsDeliverance", "name": "Druid's Deliverance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {"from": {"kind": "Any"}, "to": {"kind": "You"}, "kind": "Combat"},
+        "wording": {"order": "PassiveTurnLast"}
+      }},
+      {"effect": {"$type": "KeywordAction", "action": "Populate"}, "join": "Sentence"}
+    ]}}
+  }]}
+}

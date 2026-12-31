@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pariah's Shield	hash	9af2bba5b9e4f519	
+Pariah's Shield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact — Equipment
+Pariah's Shield	1	family:static-damage-redirection(All damage that would be dealt to you is dealt to equipped creature instead.)	All damage that would be dealt to you is dealt to equipped creature instead.
+Pariah's Shield	2	family:equip({3})	Equip {3}

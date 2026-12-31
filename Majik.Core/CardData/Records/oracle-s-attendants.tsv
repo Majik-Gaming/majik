@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oracle's Attendants	hash	d65877435c642989	
+Oracle's Attendants	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 1/5
+Oracle's Attendants	1	family:simple-activation(redirect-damage;{T}: All damage that would be dealt to target creature this turn by a source of your choice is dealt to this creature instead.)	{T}: All damage that would be dealt to target creature this turn by a source of your choice is dealt to this creature instead.

@@ -85,7 +85,9 @@ public static class InstructionWorth
                         ? DamageShieldWorth.ForActivation(game, shield, candidate, ability)
                         : frame.Effect is EffectDef.PreventAllDamageThisTurn turnShield
                             ? TurnDamageWorth.For(game, turnShield, source, candidate, givesUp)
-                            : frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
+                            : frame.Effect is EffectDef.RedirectDamage redirect
+                                ? DamageRedirectTargets.Value(game, redirect, source, candidate)
+                                : frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
                 if (value > unchosen && Prefers(candidate, value, best.Aim, best.Value, frame.Effect))
                     best = (value, candidate);
             }
@@ -130,7 +132,7 @@ public static class InstructionWorth
         var selfSacrifice = ability.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf or CostDef.ExileSelf);
         if (OfActivation(ability, game, selfSacrifice ? p => p == source : null) is not { } judged) return null;
         var price = LifeGainRiderPolicy.ManaPrice(effect, ability, game.Self);
-        if (effect is EffectDef.CounterSpell or EffectDef.PreventAllDamageThisTurn or EffectDef.PreventDamage)
+        if (effect is EffectDef.CounterSpell or EffectDef.PreventAllDamageThisTurn or EffectDef.PreventDamage or EffectDef.RedirectDamage)
             price += ability.Costs.OfType<ManaCostCost>().Sum(cost => cost.CostFor(game.Self).CheapestTotal);
         if (effect is EffectDef.PreventDamage && judged.Aim is not null)
             price += BotLifePolicy.LifePaidBy(new PriorityAction.ActivateAbility(ability, []));

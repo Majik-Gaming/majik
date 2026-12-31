@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shimian Night Stalker	hash	9f1618d87c8ceae2	
+Shimian Night Stalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Nightstalker 4/4
+Shimian Night Stalker	1	family:simple-activation(redirect-damage;{B}%2C {T}: All damage that would be dealt to you this turn by target attacking creature is dealt to this creature instead.)	{B}, {T}: All damage that would be dealt to you this turn by target attacking creature is dealt to this creature instead.

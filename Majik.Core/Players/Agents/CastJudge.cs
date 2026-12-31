@@ -143,7 +143,7 @@ public static partial class CastJudge
         if (!EntryReturnPolicy.WorthCasting(card, self, game, free) || (free && WastedAtZero(card))) return false;
         if (CreatureSacrificeActivationPolicy.NetCast(card, alternative, offered: null, game) <= 0) return false;
         definition ??= game.SpellDefinitions?.Invoke(card, self);
-        if (CastWayDef.RequiredOf(card) is not null
+        if ((CastWayDef.RequiredOf(card) is not null || CastWayDef.SelectedGraveyardWay(card, alternative, null) is not null)
             && BotPolicies.HoldRequiredCastPayment.Holds(game, card, definition, alternative, additional: null)) return false;
         if (LifeLossRule.RefusesCast(game, self, card, definition, free, alternative: alternative)) return false;
         if (definition is null)
@@ -474,6 +474,7 @@ public static partial class CastJudge
             return !BotPolicies.LibraryMoveWorth.WorthTargeting(move, libraryTarget.Spec, card, game, pool);
         var self = game.Self;
         var slots = requests.Count;
+        var redirectAura = BotPolicies.DamageRedirectTargets.RedirectsToBearer(card);
         var attachment = slots > 0 && StaticBearerPolicy.Of(card, self) is { } conditional
             && (conditional.CanShrink || conditional.ScoresWholeCard) ? conditional : null;
         for (var slot = 0; slot < slots; slot++)
@@ -482,13 +483,16 @@ public static partial class CastJudge
             // Words that name only the bot's own leave no choice of side (the bot's creature in a fight).
             if (request.MinTargets <= 0 || request.Spec.Description.Contains("you control", StringComparison.OrdinalIgnoreCase)) continue;
             var harmful = Harms(effect, slot) ?? Read(card, request, slot, slots);
-            if (attachment is null && (harmful is null || harmOnly && harmful == false)) continue;
+            if (!redirectAura && attachment is null && (harmful is null || harmOnly && harmful == false)) continue;
+            var gainsFromEnemyAttackers = harmful == false && WatchedDamageTargets.IsDefensiveLifeAura(card);
             var chooser = new TargetChooser(self, card, SourceIsSpell: true);
             var asked = request.Spec.Filter == CreaturePhrase ? request.Spec with { Filter = Creatures } : request.Spec;
             if (!TargetEvaluator.AnyCandidate(
                     request.Spec, pool?.Invoke(asked, chooser) ?? TargetEvaluator.Pool(asked, game, chooser), chooser,
-                    candidate => attachment is not null ? attachment.Score(candidate) > 0
-                        : IsOf(candidate, self) is not { } own || own != harmful)) return true;
+                    candidate => redirectAura ? BotPolicies.DamageRedirectTargets.BearerValue(self, candidate) > 0
+                        : attachment is not null ? attachment.Score(candidate) > 0
+                        : IsOf(candidate, self) is not { } own || own != harmful
+                            || gainsFromEnemyAttackers && candidate is Permanent host && WatchedDamageTargets.IsAttacker(host))) return true;
         }
         // CR 601.2c: nor fill a number of targets it must have with its own for less than the others lose.
         return HarmsOnlyItsOwnGroup(effect, game) || !RequiredTargetsPolicy.WorthCasting(effect, requests, card, self, game);

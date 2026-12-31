@@ -51,6 +51,7 @@ internal static class DrawSpellGame
         (FamilyOf(card, other) is { } name && (DrivenFamilies.Contains(name)
             || name == FlashbackKeywordFamily.FamilyName && NamedCardFactory.DeclaredDefinitionOf(card.Name)
                 ?.Faces[0].Abilities.OfType<CastWayDef>().Any() == true
+            || name == PricedGraveyardCastFamily.FamilyName && PricedGraveyardCastInAGameTests.Selects(card)
             || name == DiscardCastFamily.FamilyName && DiscardCastLineGames.Selects(card)
             || name == AdditionalLandPlaySpellFamily.FamilyName && AdditionalLandPlaySpellInAGameTests.Plays(card, other)
             || name == OwnSpellCostFamily.FamilyName && OwnSpellCostInAGameTests.PlaysCost(card, other)

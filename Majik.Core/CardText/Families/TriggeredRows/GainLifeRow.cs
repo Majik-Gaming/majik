@@ -27,11 +27,14 @@ internal sealed class GainLifeRow : TriggerInstructionRow
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
         effect is not EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness or QuantityDef.TriggeringCreaturePower }
         || trigger is TriggerDef.ObjectLeaves { OneOrMore: false, OrSelf: false } death
-            && TriggerDef.ObjectLeaves.OnlyType(death.What, Cards.Types.CardType.Creature);
+            && TriggerDef.ObjectLeaves.OnlyType(death.What, Cards.Types.CardType.Creature)
+        || effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
+            && trigger is TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer;
     internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.GainLife
         { Who: null or Drawers.You or Drawers.Target or Drawers.Each or Drawers.ObjectController or Drawers.DefendingPlayer or Drawers.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: > 0 } };
 
-    internal override TriggerOffer Needs(EffectDef effect) => effect.EventAmountNeeds | NamedPlayerWords.Needs((effect as EffectDef.GainLife)?.Who)
+    internal override TriggerOffer Needs(EffectDef effect) =>
+        effect.EventAmountNeeds | NamedPlayerWords.Needs((effect as EffectDef.GainLife)?.Who)
         | (effect is EffectDef.GainLife { Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer } }
             ? TriggerOffer.Player : TriggerOffer.None);
 
@@ -48,6 +51,8 @@ internal sealed class GainLifeRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
+        if (phrase.Text == "you gain life equal to that creature's toughness")
+            return session.Read<EffectDef.GainLife>(NodeKind.Effect, phrase);
         if (QuantityDef.TriggeringEventAmount.DamageOf(phrase.EventAmount) is not { } amount)
             return phrase.Text.StartsWith("its controller gains ", StringComparison.Ordinal)
                 || phrase.Text.StartsWith("that creature's controller gains ", StringComparison.Ordinal)
@@ -57,18 +62,26 @@ internal sealed class GainLifeRow : TriggerInstructionRow
                 : null;
         return phrase.Text switch
         {
-            Both when amount is QuantityDef.TriggeringCombatDamage =>
+            Both when QuantityDef.TriggeringEventAmount.IsCombatDamage(amount) =>
                 new EffectDef.GainLife(amount, new Drawers.YouAnd(new Drawers.TriggeringPlayer())),
             Opponents => new EffectDef.GainLife(amount, new Drawers.Each(DamagedPlayers.Opponents)),
             "you gain that much life" => session.Read<EffectDef.GainLife>(NodeKind.Effect, phrase),
+            _ when GainsDamage(phrase.Text, session) is { } who => new EffectDef.GainLife(amount, who),
             _ => null,
         };
     }
 
+    private static Drawers? GainsDamage(string words, Grammar.Session session) =>
+        GainLifeEffectFamily.Players.Read(words, session.Targets.Count) is { } named
+            && named.Who is Drawers.ObjectController or Drawers.TriggeringPlayer
+            && words.AsSpan(named.Offset).SequenceEqual("that much life") ? named.Who : null;
+
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.GainLife { Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer },
-            Amount: QuantityDef.TriggeringCombatDamage } ? Both :
+            Amount: var paired } && QuantityDef.TriggeringEventAmount.IsCombatDamage(paired) ? Both :
         effect is EffectDef.GainLife { Who: Drawers.Each { Group: DamagedPlayers.Opponents }, Amount: var amount }
             && QuantityDef.TriggeringEventAmount.IsDamage(amount) ? Opponents :
-        MatchesExposed(effect) ? GainLifeEffectFamily.RenderFixed((EffectDef.GainLife)effect, renderer) : null;
+        effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness } ? renderer.Render(NodeKind.Effect, effect) :
+        MatchesExposed(effect)
+            ? GainLifeEffectFamily.RenderFixed((EffectDef.GainLife)effect, renderer) : null;
 }

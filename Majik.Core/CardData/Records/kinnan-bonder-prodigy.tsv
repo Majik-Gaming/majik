@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kinnan, Bonder Prodigy	hash	d80963c7c283856c	
+Kinnan, Bonder Prodigy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Legendary Creature — Human Druid 2/2
+Kinnan, Bonder Prodigy	1	family:tapped-for-mana(YouTap;nonland-permanent;mana;produced;plain)	Whenever you tap a nonland permanent for mana, add one mana of any type that permanent produced.
+Kinnan, Bonder Prodigy	2	family:simple-activation(look-assignments;{5}{G}{U}: Look at the top five cards of your library. You may put a non-Human creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.)	{5}{G}{U}: Look at the top five cards of your library. You may put a non-Human creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.

@@ -1597,6 +1597,13 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 Intent = Players.Agents.GroupDamageWorth.ForResolution(damage, seen, dealer, context.DefendingPlayer) > 0
                     ? BotIntent.Removal : BotIntent.NoBenefit,
             };
+        if (frame.Effect is Definitions.EffectDef.KeywordAction action && context.Game is { } game
+            && action.Action is Definitions.KeywordActionKind.Goad or Definitions.KeywordActionKind.Suspect)
+        {
+            var subject = action.Subject?.Resolve(new Definitions.EffectContext(context, Source as ICard));
+            var helps = subject?.Any(item => action.InstructionTargetValue(game, item) > 0) == true;
+            return offered with { Intent = helps ? BotIntent.Removal : BotIntent.NoBenefit };
+        }
         if (frame.Effect is Definitions.EffectDef.Mill mill)
             return Players.Agents.MillWorth.Offer(mill, new Definitions.EffectContext(context, Source as ICard), offered);
         if (frame.Effect is Definitions.EffectDef.GainLife gain && Source is ICard gainSource)

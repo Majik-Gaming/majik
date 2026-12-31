@@ -5,6 +5,7 @@ using Majik.Core.Decisions;
 using Majik.Core.Rules;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Players.Agents.BotPolicies;
 
 namespace Majik.Core.Definitions;
@@ -20,12 +21,15 @@ public abstract partial record EffectDef
         Bare = 4,
         Inline = 8,
         Then = 16,
+        StrangeNewWorlds = 32,
     }
 
-    internal enum TopTake { Numbered, All, Any, Capped, Slots, Optional, ChosenKind }
+    internal enum TopTake { Numbered, All, Any, Capped, Slots, Optional, ChosenKind, RequiredOne }
+    internal enum BattlefieldEntry { Untapped, Tapped, Attacking }
+    internal enum TopHandSlot { None, BeforeEntry, WithEntry, IfNoEntry }
     internal enum TopHandReference { It, Them, ThoseCards, RevealedCards }
 
-    /// <summary>Reserve cards for the hand, then move the printed complement in the same event, or after it when it is a sentence of its own
+    /// <summary>Reserve cards for their printed destination, then move the printed complement in the same event, or after it when it is a sentence of its own
     /// (CR 603.2c, 608.2c, 609.3). The look and keep amounts are determined as this instruction begins (CR 608.2h).</summary>
     internal sealed record LookAssignments(QuantityDef Count, QuantityDef? Keep, LookRemainder Remainder) : EffectDef
     {
@@ -43,12 +47,27 @@ public abstract partial record EffectDef
         internal bool FromAmong { get; init; }
         internal TopHandReference HandReference { get; init; }
 
-        internal bool RestrictsKinds => Kind is not null || Kinds.Count > 0 || MaximumPower is not null || MaximumManaValue is not null;
+        internal LookDestination Destination { get; init; }
+        internal BattlefieldEntry Entry { get; init; }
+        internal int? MinimumPower { get; init; }
+        internal bool ManaValueUsesX { get; init; }
+        internal int? TotalManaValue { get; init; }
+        internal bool RemainderIncludesFailedEntries { get; init; }
+        internal TopHandSlot HandSlot { get; init; }
+        internal CostSpellFilter? HandKind { get; init; }
+
+
+        internal bool RestrictsKinds => Kind is not null || Kinds.Count > 0 || MaximumPower is not null || MinimumPower is not null
+            || MaximumManaValue is not null || ManaValueUsesX || TotalManaValue is not null;
 
         internal override BotIntent Intent => BotIntent.CardAdvantage;
-        internal override bool ReadsAnnouncedX => Count.XMultiplier is > 0 || Keep?.XMultiplier is > 0;
+        internal override bool ReadsAnnouncedX => Count.XMultiplier is > 0 || Keep?.XMultiplier is > 0 || ManaValueUsesX;
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer | (Keep?.EventAmountOffer ?? default);
         internal override bool HasInstructionValue => true;
+
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
+            Destination == LookDestination.Battlefield && worth.Controller.Zones.Library.Count > 0
+                ? worth.ForController(BattlefieldTopSelection.Forecast(this, worth.Controller, Keep?.Printed ?? 1)) : 0;
 
         internal override int InstructionValue(GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             TopSelection.Gain(game, this, source);
@@ -60,6 +79,8 @@ public abstract partial record EffectDef
             if (keep is null) return null;
             var kind = Kind is null ? null : CardKindPhrase.SourceIn(Kind, writer);
             if (Kind is not null && kind is null) return null;
+            var handKind = HandKind is null ? null : CardKindPhrase.SourceIn(HandKind, writer);
+            if (HandKind is not null && handKind is null) return null;
             var source = $"new EffectDef.LookAssignments({count}, {keep}, EffectDef.LookRemainder.{Remainder})";
             var wording = Wording == AssignmentWording.Default ? null : "Wording = " + string.Join(" | ",
                 Enum.GetValues<AssignmentWording>().Where(value => value != 0 && Wording.HasFlag(value))
@@ -74,12 +95,21 @@ public abstract partial record EffectDef
                 MaximumManaValue is { } mv ? $"MaximumManaValue = {DefinitionLiterals.Number(mv)}" : null,
                 SeparateRemainder ? "SeparateRemainder = true" : null, RevealedRemainder ? "RevealedRemainder = true" : null,
                 FromAmong ? "FromAmong = true" : null,
+                Destination == default ? null : $"Destination = EffectDef.LookDestination.{Destination}",
+                Entry == default ? null : $"Entry = EffectDef.BattlefieldEntry.{Entry}",
+                MinimumPower is { } minimum ? $"MinimumPower = {DefinitionLiterals.Number(minimum)}" : null,
+                ManaValueUsesX ? "ManaValueUsesX = true" : null,
+                TotalManaValue is { } total ? $"TotalManaValue = {DefinitionLiterals.Number(total)}" : null,
+                RemainderIncludesFailedEntries ? "RemainderIncludesFailedEntries = true" : null,
+                HandSlot == default ? null : $"HandSlot = EffectDef.TopHandSlot.{HandSlot}",
+                handKind is null ? null : $"HandKind = {handKind}",
+
                 HandReference == default ? null : $"HandReference = EffectDef.TopHandReference.{HandReference}"];
             return attributes.All(value => value is null) ? source
                 : source + $" {{ {string.Join(", ", attributes.OfType<string>())} }}";
         }
 
-        /// <summary>The cards that would go to the hand, as far as the library reaches (CR 609.3).</summary>
+        /// <summary>The cards that would go to the chosen destination, as far as the library reaches (CR 609.3).</summary>
         internal int CardsKept(LibraryTakeProbe probe, Player player) =>
             ReferenceEquals(player, probe.Controller) ? CardsKept(probe.Context(), player) : 0;
 
@@ -99,7 +129,8 @@ public abstract partial record EffectDef
             if (probe.DrawsOnly || !ReferenceEquals(player, probe.Controller)) return 0;
             var context = probe.Context();
             return Remainder is LookRemainder.ChosenBottom or LookRemainder.RandomBottom
-                ? CardsKept(context, player) : CardsSeen(context, player);
+                ? Math.Min(player.Zones.Library.Count, CardsKept(context, player) + (HandSlot == TopHandSlot.None ? 0 : 1))
+                : CardsSeen(context, player);
         }
 
         internal override async ValueTask Resolve(EffectContext context)
@@ -113,14 +144,21 @@ public abstract partial record EffectDef
                 if (Take == TopTake.ChosenKind && kind is null) return;
                 var slots = Take == TopTake.Slots ? Kinds : default;
                 // A remainder with a sentence of its own waits until the taken cards have moved (CR 608.2c).
-                _ = await new LibrarySelection(count, kind, Reveal, Remainder, 0, keep, OrderAfterTake: SeparateRemainder)
+                _ = await new LibrarySelection(count, kind, Reveal, Remainder, Take == TopTake.RequiredOne ? 1 : 0, keep, OrderAfterTake: SeparateRemainder)
                 {
                     TakeAll = Take is TopTake.All or TopTake.ChosenKind,
                     Slots = slots,
                     MaximumPower = MaximumPower,
-                    MaximumManaValue = MaximumManaValue,
-                    RevealChosen = !Reveal,
-                    PrintedPrompt = TopManyPhrase.Print(this),
+                    Destination = Destination,
+                    Entry = Entry,
+                    MinimumPower = MinimumPower,
+                    MaximumManaValue = ManaValueUsesX ? new QuantityDef.X().Evaluate(context) : MaximumManaValue,
+                    TotalManaValue = TotalManaValue,
+                    RemainderIncludesFailedEntries = RemainderIncludesFailedEntries,
+                    HandSlot = HandSlot,
+                    HandKind = HandKind,
+                    RevealChosen = !Reveal && Destination == LookDestination.Hand,
+                    PrintedPrompt = LookAssignmentsPhrase.Print(this),
                     SkipEmptyChoice = true,
                 }.Resolve(context).ConfigureAwait(false);
                 return;

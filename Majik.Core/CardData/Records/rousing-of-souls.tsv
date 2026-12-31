@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rousing of Souls	hash	35985068ba7ebc37	
+Rousing of Souls	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Rousing of Souls	1	family:spell-instruction(parley;parley — Each player reveals the top card of their library. For each nonland card revealed this way%2C you create a 1/1 white Spirit creature token with flying. Then each player draws a card)	Parley — Each player reveals the top card of their library. For each nonland card revealed this way, you create a 1/1 white Spirit creature token with flying. Then each player draws a card.

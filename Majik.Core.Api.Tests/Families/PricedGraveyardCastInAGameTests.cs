@@ -24,10 +24,25 @@ public sealed class PricedGraveyardCastInAGameTests
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
     {
-        Assert.Equal(Name, name);
+        if (name != Name)
+        {
+            await GraveyardPriceLineGames.Play(name);
+            return;
+        }
         await new PricedGraveyardCastInAGameTests().DemilichPaysFourInstantsOrSorceries(false, false);
         await new PricedGraveyardCastInAGameTests().DemilichPaysFourInstantsOrSorceries(true, false);
     });
+
+    public static bool Selects(CardEntity row) => NamedCardFactory.DeclaredDefinitionOf(row.Name)?.Faces[0].Abilities
+        .Any(frame => frame is CastWayDef { From: ZoneType.Graveyard }) == true;
+
+    public static TheoryData<string> Cards() => FamilyRegistry.LineFamily(PricedGraveyardCastFamily.FamilyName).Cards();
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(Cards))]
+    public Task EveryClaimedCardPaysForItsPrintedWay(string name) =>
+        name == Name ? DemilichPaysFourInstantsOrSorceries(false, false) : GraveyardPriceLineGames.Play(name);
 
     [Theory]
     [InlineData(false, false)]

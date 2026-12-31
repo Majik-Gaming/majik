@@ -1,0 +1,7 @@
+card	line	proved by	text
+Convenient Target	hash	f60715393c882d86	
+Convenient Target	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Convenient Target	1	family:enchant-creature(creature)	Enchant creature
+Convenient Target	2	family:triggered(watched-event;When ~ enters^ suspect enchanted creature.)	When this Aura enters, suspect enchanted creature.
+Convenient Target	3	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
+Convenient Target	4	family:zone-ability(graveyard;{2}{R})	{2}{R}: Return this card from your graveyard to your hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gideon's Sacrifice	hash	c282148effab4dc5	
+Gideon's Sacrifice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Gideon's Sacrifice	1	family:spell-instruction(redirect-damage;choose a creature or planeswalker you control. All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead )	Choose a creature or planeswalker you control. All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead .

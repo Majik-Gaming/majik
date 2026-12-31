@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "BloodboilSorcerer", "name": "Bloodboil Sorcerer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman", "Sorcerer"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "TakeInitiative"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{R}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "count": 1, "noun": "an artifact or creature"
+          }
+        ],
+        "effect": {"$type": "KeywordAction", "action": "Goad", "subject": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "flavorWord": "Crown of Madness"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "WickerfolkIndomitable", "name": "Wickerfolk Indomitable",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Scarecrow"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "CastWayDef",
+      "costs": [
+        {"$type": "Life", "amount": 2},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "count": 1, "noun": "an artifact or creature"
+        }
+      ],
+      "from": "Graveyard"
+    }]
+  }]}
+}

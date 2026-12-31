@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wolfwillow Haven	hash	87b16b64c6047f57	
+Wolfwillow Haven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Wolfwillow Haven	1	family:enchant-creature(land)	Enchant land
+Wolfwillow Haven	2	family:tapped-for-mana(attached;land;{G})	Whenever enchanted land is tapped for mana, its controller adds an additional {G}.
+Wolfwillow Haven	3	family:simple-activation(creature-token;{4}{G}%2C Sacrifice this Aura: Create a 2/2 green Wolf creature token. Activate only during your turn.)	{4}{G}, Sacrifice this Aura: Create a 2/2 green Wolf creature token. Activate only during your turn.

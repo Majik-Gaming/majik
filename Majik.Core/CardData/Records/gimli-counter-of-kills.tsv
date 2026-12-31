@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gimli, Counter of Kills	hash	b4dfcd9158723cf4	
+Gimli, Counter of Kills	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Dwarf Warrior 4/3
+Gimli, Counter of Kills	1	family:combat-keyword(trample)	Trample
+Gimli, Counter of Kills	2	family:triggered(watched-event;Whenever a creature an opponent controls dies^ ~ deals 1 damage to that creature's controller.)	Whenever a creature an opponent controls dies, Gimli deals 1 damage to that creature's controller.

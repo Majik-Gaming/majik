@@ -1,0 +1,4 @@
+card	line	proved by	text
+Insufferable Balladeer	hash	ee8a3a6144ed200f	
+Insufferable Balladeer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Dwarf Bard 2/1
+Insufferable Balladeer	1	family:triggered(watched-event;Vicious Mockery — When ~ enters^ target creature an opponent controls can't block this turn. Goad it.)	Vicious Mockery — When this creature enters, target creature an opponent controls can't block this turn. Goad it.

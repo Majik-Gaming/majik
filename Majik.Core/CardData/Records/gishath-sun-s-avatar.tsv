@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gishath, Sun's Avatar	hash	748718352ac53801	
+Gishath, Sun's Avatar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{G}{W} Legendary Creature — Dinosaur Avatar 7/6
+Gishath, Sun's Avatar	1	family:combat-keyword(vigilance;trample;haste)	Vigilance, trample, haste
+Gishath, Sun's Avatar	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ reveal that many cards from the top of your library. Put any number of Dinosaur creature cards from among them onto the battlefield and the rest on the bottom of your library in a random order.)	Whenever Gishath deals combat damage to a player, reveal that many cards from the top of your library. Put any number of Dinosaur creature cards from among them onto the battlefield and the rest on the bottom of your library in a random order.

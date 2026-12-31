@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mire Blight	hash	4ef5c627b459f138	
+Mire Blight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Mire Blight	1	WatchedDamageCardsInAGameTests.ACreatureHasOneReceiptOfTheDamageActuallyDealt, family:enchant-creature(creature)	Enchant creature
+Mire Blight	2	WatchedDamageCardsInAGameTests.ACreatureHasOneReceiptOfTheDamageActuallyDealt, family:triggered(watched-event;When enchanted creature is dealt damage^ destroy it.)	When enchanted creature is dealt damage, destroy it.

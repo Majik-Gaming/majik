@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "BlindingFog", "name": "Blinding Fog",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {
+          "from": {"kind": "Any"},
+          "to": {"kind": "Filtered", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        },
+        "wording": {"order": "PassiveTurnLast"}
+      }},
+      {
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "keywords": [{"name": "Hexproof"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

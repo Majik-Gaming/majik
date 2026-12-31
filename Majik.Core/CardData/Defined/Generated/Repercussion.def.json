@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Repercussion", "name": "Repercussion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Any"},
+        "to": {"kind": "Permanent", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "frequency": "Recipient", "receiving": true
+      },
+      "effect": {"$type": "DealDamage",
+        "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
+        "recipient": {"$type": "TriggeringPermanentController",
+          "printedReference": "that creature's controller"
+        },
+        "printedSource": "this enchantment"
+      }
+    }]
+  }]}
+}

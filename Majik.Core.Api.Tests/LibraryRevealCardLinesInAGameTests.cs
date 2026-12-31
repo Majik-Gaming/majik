@@ -273,8 +273,7 @@ public sealed class LibraryRevealCardLinesInAGameTests
         using var game = Table(["Soul Warden", "Grizzly Bears", "Elvish Mystic"]);
         var script = game.Script(game.Alice);
         script.QueueX(3);
-        foreach (var name in new[] { "Grizzly Bears", "Elvish Mystic", "Soul Warden" })
-            script.QueueLibraryPick(found => found.First(card => card.Name == name));
+        script.QueueChoice(cards => cards.ToArray());
 
         (await game.CastAsync(game.Alice, game.Place(game.Alice, "Genesis Wave", ZoneType.Hand))).Should().BeTrue();
         await game.ResolveAsync();

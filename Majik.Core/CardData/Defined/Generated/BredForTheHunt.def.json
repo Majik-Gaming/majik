@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BredForTheHunt", "name": "Bred for the Hunt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "WithCounters", "kind": {"name": "+1/+1"}}
+      ]}},
+      "effect": {"$type": "Draw", "count": 1},
+      "optional": true
+    }]
+  }]}
+}

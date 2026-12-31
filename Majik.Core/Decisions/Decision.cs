@@ -203,6 +203,9 @@ public sealed record LibraryDistributionPick(bool Bottom, IReadOnlyList<ICard> P
 
     /// <summary>The chosen card enters directly, so its mana cost does not limit its value.</summary>
     public bool ToBattlefield { get; init; }
+
+    /// <summary>With <see cref="ToBattlefield"/>: the card is one of a shown library prefix, not found by a search.</summary>
+    internal bool FromTop { get; init; }
 }
 
 // CR 800.4f–h. An each-player instruction has no remaining choice for

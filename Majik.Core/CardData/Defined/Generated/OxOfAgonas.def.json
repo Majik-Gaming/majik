@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "OxOfAgonas", "name": "Ox of Agonas",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Ox"], "power": 4, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DiscardThenDrawThatMany", "selection": "WholeHand", "drawCount": 3}
+      },
+      {"$type": "EscapeDef", "cost": "{R}{R}", "others": 8},
+      {"$type": "EscapedEntryCountersDef", "kind": {"name": "+1/+1"}, "count": 1}
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shieldmage Elder	hash	ff9773deeb409ca2	
+Shieldmage Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Human Cleric Wizard 2/3
+Shieldmage Elder	1	family:simple-activation(prevent-combat-damage;Tap two untapped Clerics you control: Prevent all damage target creature would deal this turn.)	Tap two untapped Clerics you control: Prevent all damage target creature would deal this turn.
+Shieldmage Elder	2	family:simple-activation(prevent-combat-damage;Tap two untapped Wizards you control: Prevent all damage target spell would deal this turn.)	Tap two untapped Wizards you control: Prevent all damage target spell would deal this turn.

@@ -58,7 +58,8 @@ internal sealed class TopTakeSpellGame : BoardSpellGame
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
-        var observers = casters.Select(caster => new TopTakeObserver(game, caster, words)).ToArray();
+        var decline = words.EndsWith("If you didn't put a card into your hand this way, draw a card", StringComparison.Ordinal);
+        var observers = casters.Select(caster => new TopTakeObserver(game, caster, words, decline)).ToArray();
         foreach (var observer in observers) observer.Queue();
         return new(() => "look checked", "look checked")
         {

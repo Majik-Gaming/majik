@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "AbsolvingLammasu", "name": "Absolving Lammasu",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Lammasu"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "ClearSuspect",
+          "subject": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": ["IsSuspected", {"$type": "HasCardType", "type": "Creature"}]
+          }}}
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainLife", "amount": 3}},
+          {
+            "effect": {"$type": "KeywordAction", "action": "Suspect",
+              "subject": {"$type": "Target", "slot": 0}
+            },
+            "join": "And"
+          }
+        ]},
+        "targets": [{
+          "description": "up to one target creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}},
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

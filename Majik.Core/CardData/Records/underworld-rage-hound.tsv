@@ -1,0 +1,6 @@
+card	line	proved by	text
+Underworld Rage-Hound	hash	7e463578acfc7c4f	
+Underworld Rage-Hound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Elemental Dog 3/1
+Underworld Rage-Hound	1	family:attack-each-combat(this)	This creature attacks each combat if able.
+Underworld Rage-Hound	2	family:escape-keyword({3}{R};3)	Escape—{3}{R}, Exile three other cards from your graveyard.
+Underworld Rage-Hound	3	family:escaped-entry-counters(a +1/+1 counter)	This creature escapes with a +1/+1 counter on it.

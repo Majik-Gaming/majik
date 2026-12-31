@@ -74,6 +74,8 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual int ControllerLifeThreat => 0;
     internal virtual Players.Agents.AttachedHostActionWorth.Action? HostAction => null;
     internal virtual bool TakesHostAction(Players.Agents.AttachedHostActionWorth.Action action) => HostAction == action;
+    internal virtual bool GoadsTarget(int slot) => false;
+
     internal virtual int? InstructionTargetValue(Game.GameContext game, object candidate) => null;
     internal virtual bool? PrefersTiedTarget(Players.Player proposed, Players.Player current, int value) => null;
     internal virtual int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) => 0;
@@ -97,6 +99,8 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The public value of this instruction when it watches a permanent leave (CR 603.6c, 603.10a).</summary>
     internal virtual void ProjectDepartureWorth(ref Players.Agents.DepartureWatchValue worth,
         in Players.Agents.DepartureForecast departure) { }
+
+    internal virtual int? CombatHitTargetValue(object target, Players.Player controller) => null;
 
     internal virtual void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) { }
 

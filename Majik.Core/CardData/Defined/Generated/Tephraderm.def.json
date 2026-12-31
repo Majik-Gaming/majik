@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "Tephraderm", "name": "Tephraderm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Permanent", "what": {"$type": "HasCardType", "type": "Creature"}},
+          "to": {"kind": "Self", "self": "this creature"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"},
+          "recipient": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "printedSource": "this creature"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Spell"},
+          "to": {"kind": "Self", "self": "this creature"},
+          "frequency": "Pair"
+        },
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"},
+          "recipient": {"$type": "TriggeringPlayer", "wording": "DamageSpellController"},
+          "printedSource": "this creature"
+        }
+      }
+    ]
+  }]}
+}

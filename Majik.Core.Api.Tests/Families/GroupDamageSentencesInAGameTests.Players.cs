@@ -104,7 +104,7 @@ public sealed partial class GroupDamageSentencesInAGameTests
         var creatures = OneEach(game);
         game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, foe)]));
         var left = false;
-        game.Script(game.Alice).QueuePriorityAt(step, _ =>
+        game.Script(game.Alice).QueuePriorityAt(step, context =>
         {
             left = true;
             _ = game.Game.ConcedeWhenNextChecked(foe);

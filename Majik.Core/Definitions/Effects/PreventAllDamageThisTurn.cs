@@ -12,7 +12,7 @@ namespace Majik.Core.Definitions;
 
 public enum DamageWordOrder { PassiveTurnFirst, PassiveTurnLast, PassiveTurnBeforeSource, Active, ActiveThat, Exception }
 
-public enum DamageEndWords { Usual, ThisCreature, It, ThatCreature, Sources, SourceAnd, SourceAndOr, CreatureAnd }
+public enum DamageEndWords { Usual, ThisCreature, It, ThatCreature, Sources, SourceAnd, SourceAndOr, CreatureAnd, Equipped, YouFirst, AndOr }
 
 /// <summary>Where the sentence puts the source, recipient and duration. Resolution uses the damage match alone.</summary>
 public readonly record struct DamageWording(DamageWordOrder Order, DamageEndWords From = default, DamageEndWords To = default);

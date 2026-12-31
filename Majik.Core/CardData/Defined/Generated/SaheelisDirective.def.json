@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SaheelisDirective", "name": "Saheeli's Directive",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Improvise"}],
+    "spell": {"effect": {"$type": "LookAssignments", "count": "X", "keep": null, "remainder": "ToGraveyard",
+      "destination": "Battlefield", "fromAmong": true,
+      "kind": {"$type": "Type", "value": "Artifact"},
+      "manaValueUsesX": true, "remainderIncludesFailedEntries": true, "reveal": true,
+      "separateRemainder": true, "take": "Any", "upTo": true
+    }}
+  }]}
+}

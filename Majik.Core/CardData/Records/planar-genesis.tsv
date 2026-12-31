@@ -1,0 +1,4 @@
+card	line	proved by	text
+Planar Genesis	hash	799df87e27431c36	
+Planar Genesis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Instant
+Planar Genesis	1	family:spell-instruction(look-assignments;look at the top four cards of your library. You may put a land card from among them onto the battlefield tapped. If you don't%2C put a card from among them into your hand. Put the rest on the bottom of your library in a random order)	Look at the top four cards of your library. You may put a land card from among them onto the battlefield tapped. If you don't, put a card from among them into your hand. Put the rest on the bottom of your library in a random order.

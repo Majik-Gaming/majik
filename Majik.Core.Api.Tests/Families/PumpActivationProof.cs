@@ -148,6 +148,11 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
     internal void PreparePayment()
     {
         source.ClearSummoningSickness();
+        if (Line(frame).Contains("Sacrifice a suspected creature:", StringComparison.Ordinal))
+        {
+            var suspect = ActivationCostGame.Fodder(game, you, "suspected creature");
+            game.Services.Effects.Register(AbilityEffects.LoseAll(suspect));
+        }
         foreach (var cost in frame.Costs)
         {
             if (cost is CostDef.RemoveCounters removal)

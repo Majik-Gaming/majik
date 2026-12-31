@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "ReasonableDoubt", "name": "Reasonable Doubt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{2}"},
+          "otherwise": {"$type": "CounterSpell", "slot": 0},
+          "who": {"$type": "StackTargetController", "slot": 0},
+          "form": "Unless"
+        }},
+        {
+          "effect": {"$type": "KeywordAction", "action": "Suspect",
+            "subject": {"$type": "Target", "slot": 1}
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [
+        {"description": "target spell", "filter": {"$type": "SpellSelector", "filter": "AnyObject"}},
+        {
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }
+      ]
+    }
+  }]}
+}

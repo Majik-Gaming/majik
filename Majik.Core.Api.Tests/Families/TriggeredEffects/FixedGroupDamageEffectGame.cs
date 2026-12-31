@@ -75,8 +75,11 @@ internal class FixedGroupDamageEffectGame : TriggeredEffectGame
         var witness = _games.GetValue(game, _ => throw new InvalidOperationException("The damage game was not arranged."));
         var source = witness.Source();
         var hits = witness.Receipts.Skip(witness.Before)
-            // A card that was cycled is no permanent: its words' hits are every ability hit.
-            .Where(hit => hit.DamageType == DamageType.Ability && (source is null || hit.SourceCard == source)).ToArray();
+            // A card that was cycled is no permanent: its words' hits are every noncombat hit,
+            // and an instant or sorcery card's are labelled as a spell's (DamageFunnel).
+            .Where(hit => source is null
+                ? hit.DamageType != DamageType.Combat
+                : hit.DamageType == DamageType.Ability && hit.SourceCard == source).ToArray();
         witness.Printed.Check(hits, firings, witness.Recipients);
         for (var i = 0; i < game.Players.Count; i++)
         {

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SqueakingPieGrubfellows", "name": "Squeaking Pie Grubfellows",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "RevealTopIf", "filter": "AnyObject",
+        "then": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Opponents"}, "count": 1},
+        "lookFirst": true, "mayLook": true, "sharesCreatureType": true
+      },
+      "word": "Kinship"
+    }]
+  }]}
+}

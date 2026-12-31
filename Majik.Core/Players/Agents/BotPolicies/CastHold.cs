@@ -48,7 +48,7 @@ internal abstract class CastHold(int engine, int client = 0, int beforeAttackers
 }
 
 internal struct CastHoldQuestion(GameContext game, Player self, ICard card, IAlternativeCost? alternative,
-    IReadOnlyList<IAdditionalCost>? additional = null)
+    IReadOnlyList<IAdditionalCost>? additional = null, string? permissionId = null)
 {
     private SpellDefinition? _definition;
     private bool _readDefinition;
@@ -58,10 +58,11 @@ internal struct CastHoldQuestion(GameContext game, Player self, ICard card, IAlt
     internal ICard Card => card;
     internal IAlternativeCost? Alternative => alternative;
     internal IReadOnlyList<IAdditionalCost>? Additional => additional;
+    internal string? PermissionId => permissionId;
 
     /// <summary>The same question of one half of a fused spell.</summary>
     internal readonly CastHoldQuestion Of(SpellDefinition half) =>
-        new(game, self, card, alternative, additional) { _definition = half, _readDefinition = true };
+        new(game, self, card, alternative, additional, permissionId) { _definition = half, _readDefinition = true };
 
     /// <summary>The spell as it is announced: a kicked one is judged by what it does kicked (CR 702.33g).</summary>
     internal SpellDefinition? Definition

@@ -34,6 +34,13 @@ public abstract partial record EffectDef
     {
         internal override int? TargetPlayerSlot => Who == LifeLosers.Target ? Slot : null;
 
+        internal override string? RevealedLifeWords() => Amount is QuantityDef.RevealedTopMaxManaValue ? Who switch
+        {
+            LifeLosers.You => "You lose life",
+            LifeLosers.EachOpponent => "Each opponent loses life",
+            _ => null,
+        } : null;
+
         internal override EffectDef? AboutTargetPlayer(int slot) =>
             Who == LifeLosers.Target ? new LoseLife(LifeLosers.Target, Amount, slot) : null;
 
@@ -49,6 +56,10 @@ public abstract partial record EffectDef
             }, departure.Amount(Amount), departure);
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
+        internal override int WatchedDamageLifeCost(Player player, Player controller, Player? namedController,
+            Player? namedPlayer, int damage) => Amount is QuantityDef.TriggeringEventAmount
+            && Who is LifeLosers.ItsController or LifeLosers.ThatCreaturesController && player == namedController ? damage : 0;
+
 
         internal override bool HasInstructionValue => Amount is QuantityDef.Fixed;
 
@@ -142,6 +153,15 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
+            if (Who == LifeLosers.EachPlayer && Amount is QuantityDef.RevealedTopMaxManaValue { ForController: true })
+            {
+                var revealed = context.RevealedTopCards;
+                var players = ApnapOrdering.PlayersThisTurn([.. context.Scope.Players])
+                    .Where(player => revealed.Any(card => card.PlayerId == player.Id)).ToArray();
+                Fx.ChangeLifeTogether(context.Controller, players, 0,
+                    player => -revealed.First(card => card.PlayerId == player.Id).ManaValue);
+                return ValueTask.CompletedTask;
+            }
             var amount = Amount.Evaluate(context);
             if (amount <= 0) return ValueTask.CompletedTask;
             if (Who is LifeLosers.EachPlayer or LifeLosers.EachOpponent)

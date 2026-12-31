@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
@@ -38,8 +39,9 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     {
         if (card is not Permanent { Definition.Faces: [var face, ..] } source) return null;
         // CR 303.4a. An Aura that stops its bearer (it can't attack, it doesn't untap) is for an opponent's permanent. The
-        // ability it gives is that player's way out, never a reason to stop one of the bot's own.
-        var givesToAVictim = face.Abilities.Any(static ability => ability is AbilityDef.Static bonus && GrantsActivation(bonus))
+        // ability it gives is that player's way out, never a reason to stop one of the bot's own. An Equipment is attached only
+        // to a creature its controller has (CR 702.6a), so what it gives counts against what it stops.
+        var givesToAVictim = !CurrentCharacteristics.HasSubtype(source, CardSubtype.Equipment) && face.Abilities.Any(static ability => ability is AbilityDef.Static bonus && GrantsActivation(bonus))
             && face.Abilities.Any(static ability => ability is RuleEffects.StaticCombatRule { Affects: AttachedToSelector })
             && TargetEffect.PermanentAuraPolarity(source) == TargetPolarity.Harmful;
         // What it does to the bearer is not all known here: the polarity decides, as for the same Aura without the ability.

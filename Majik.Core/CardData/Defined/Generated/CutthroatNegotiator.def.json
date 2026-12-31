@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "CutthroatNegotiator", "name": "Cutthroat Negotiator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{R}", "types": ["Creature"], "subtypes": ["Orc", "Pirate"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "RevealTopBatch", "then": {"$type": "Sequence", "steps": [
+        {"$type": "CreatePredefinedTokens",
+          "count": {"$type": "RevealedTopCount", "filter": "Nonland"},
+          "token": "Treasure", "tapped": true
+        },
+        {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+      ]}},
+      "word": "Parley"
+    }]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ebony Horse	hash	6ef3430433bc9ac4	
+Ebony Horse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Ebony Horse	1	family:joined-activation(;{2}%2C {T}: Untap target attacking creature you control. Prevent all combat damage that would be dealt to and dealt by that creature this turn.)	{2}, {T}: Untap target attacking creature you control. Prevent all combat damage that would be dealt to and dealt by that creature this turn.

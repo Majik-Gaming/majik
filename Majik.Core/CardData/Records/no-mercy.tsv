@@ -1,0 +1,4 @@
+card	line	proved by	text
+No Mercy	hash	be7fb44f522798ae	
+No Mercy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Enchantment
+No Mercy	1	WatchedDamageCardsInAGameTests.NoMercyDestroysOnlyTheCreatureThatActuallyHitYou, family:triggered(watched-event;Whenever a creature deals damage to you^ destroy it.)	Whenever a creature deals damage to you, destroy it.

@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "AngelheartVial", "name": "Angelheart Vial",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Any"},
+          "to": {"kind": "Player", "whose": "You"},
+          "frequency": "Recipient", "receiving": true
+        },
+        "effect": {"$type": "PutCountedCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this artifact"},
+          "counter": {"name": "Charge"},
+          "count": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"}
+        },
+        "optional": true
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Charge"},
+            "count": 4, "printedReference": "this artifact"
+          }
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainLife", "amount": 2}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

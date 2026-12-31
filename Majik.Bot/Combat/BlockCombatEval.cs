@@ -1,5 +1,6 @@
 using Majik.Bot.Evaluation;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Combat;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -107,7 +108,7 @@ internal static class BlockCombatEval
         IReadOnlyList<Permanent> attackers,
         int defenderLife,
         ArchetypeWeights weights,
-        IReadOnlySet<Permanent>? lifeAttackers = null)
+        IReadOnlySet<Permanent>? lifeAttackers = null, Player? defender = null)
     {
         if (candidates.Count == 0)
             return BlockPlan.None;
@@ -118,12 +119,13 @@ internal static class BlockCombatEval
             || candidates.Any(plan => plan.Blockers.Count > 1
                 && plan.Blockers.Select(d => d.Blocker).Distinct().Count() < plan.Blockers.Count);
         var statics = attackers.FirstOrDefault()?.Controller is { } active ? StaticCombatPolicy.For(active) : null;
+        var hitWatchers = defender is not null && CombatHitValue.CanMatter(defender);
         var best = candidates[0];
-        var bestScore = ScorePlan(best, attackers, defenderLife, weights, damageSteps, lifeAttackers, statics);
+        var bestScore = ScorePlan(best, attackers, defenderLife, weights, damageSteps, lifeAttackers, statics, defender, hitWatchers);
 
         for (int i = 1; i < candidates.Count; i++)
         {
-            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, damageSteps, lifeAttackers, statics);
+            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, damageSteps, lifeAttackers, statics, defender, hitWatchers);
             if (score > bestScore)
             {
                 bestScore = score;
@@ -166,17 +168,28 @@ internal static class BlockCombatEval
         ArchetypeWeights weights,
         bool damageSteps,
         IReadOnlySet<Permanent>? lifeAttackers,
-        StaticCombatPolicy? statics)
+        StaticCombatPolicy? statics, Player? defender, bool hitWatchers)
     {
-        var (through, attackersLost, blockersLost) = damageSteps || statics is not null
-            ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities, combat: statics?.After(allAttackers, plan))
-            : ProjectSingleBlocks(plan, allAttackers, weights.Abilities);
+        var watched = allAttackers.FirstOrDefault()?.Controller?.Game?.Services.Triggers.HasWatchedDamage == true;
+        var combat = statics?.After(allAttackers, plan);
+        var projects = damageSteps || combat is not null || watched || hitWatchers;
+        var (hitPoints, poison, own) = (0, 0, 0);
+        var (through, attackersLost, blockersLost) = hitWatchers && defender is not null
+            ? CombatSearch.WatchedBlockCost(defender, allAttackers, plan, out hitPoints, out poison, out own,
+                lifeAttackers, combat, abilities: weights.Abilities)
+            : projects
+                ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities, combat: combat, defendingPlayer: defender)
+                : ProjectSingleBlocks(plan, allAttackers, weights.Abilities);
         if (through >= defenderLife) return double.MinValue;
-        var totalAttackPower = ((damageSteps || statics is not null) && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
+        var totalAttackPower = (projects && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
             .Sum(a => a.CombatDamagePower());
+        // Toxic and infect give their counters with the same hits (CR 702.90b, 702.164c).
+        if (defender is not null && poison > 0 && defender.PoisonCounters + poison + own >= Player.LethalPoisonCounters)
+            return double.MinValue;
         var threatScale = Math.Clamp((double)totalAttackPower / defenderLife, 0, 5);
         return weights.LifeDelta * (totalAttackPower - through) * threatScale
-             + weights.BoardPower * (attackersLost - blockersLost);
+             + weights.BoardPower * (attackersLost - blockersLost)
+             - hitPoints / (double)CreatureSacrificeActivationPolicy.PointsPerCard;
     }
 
     private static (int Through, double AttackersLost, double BlockersLost) ProjectSingleBlocks(
@@ -233,34 +246,45 @@ internal static class BlockCombatEval
         Action<Permanent, int>? recordThrough = null, double abilities = 1, DamageProjection? projection = null,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null,
         StaticCombatPolicy.Projection? combat = null, Player? defendingPlayer = null,
-        Action<Permanent, object, int>? recordDamage = null)
+        Action<Permanent, object, int>? recordDamage = null,
+        Action<WatchedDamageValue.Cost>? recordWatchedCost = null, bool includeSpendable = false)
     {
         var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
         HashSet<Permanent>? departed = null;
         var active = attackers.FirstOrDefault()?.Controller;
+        var watched = active?.Game?.Services.Triggers.HasWatchedDamage == true;
         var blockTriggers = plan.Blockers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(plan.Blockers[0].Attacker);
         // A caller that records each hit prices what arrives: a doubled hit counts there as well.
         var everyReplacement = blockTriggers || recordDamage is not null;
-        var standing = projection is null && (StandingDamageForecast.Active(active) || everyReplacement)
-            ? StandingDamageForecast.Preview(active, card => card is Permanent p && departed?.Contains(p) == true, everyReplacement) : null;
+        var standing = projection is null && (StandingDamageForecast.Active(active) || everyReplacement || watched || includeSpendable)
+            ? StandingDamageForecast.Preview(active, card => card is Permanent p && departed?.Contains(p) == true,
+                includeBlockTriggers: everyReplacement || watched, includeSpendable: watched || includeSpendable) : null;
         var forecastsDealt = projection is not null || standing is not null;
         var attackersByBlocker = plan.Blockers.ToLookup(d => d.Blocker, d => d.Attacker);
         var blockers = attackersByBlocker.Select(g => g.Key).ToArray();
         var remaining = attackers.Concat(blockers).ToDictionary(c => c, c =>
             (boosted is not null && boosted.TryGetValue(c, out var stats) ? stats.Toughness : c.GetEffectiveToughness() + (combat?.SizeDelta(c).Toughness ?? 0))
             - c.MarkedDamage);
-        var blockChanges = BlockKeywordForecast.ForPlan(plan.Blockers, standing);
+        var defenderForTriggers = defendingPlayer ?? (plan.Blockers.Count > 0 ? plan.Blockers[0].Blocker.Controller : null);
+        var blockChanges = defenderForTriggers?.Replacements?.HasDamageRedirection() == true
+            ? BlockKeywordForecast.ForPlanWithRedirection(defenderForTriggers, attackers, plan, standing, out _)
+            : BlockKeywordForecast.ForPlan(plan.Blockers, standing);
         if (blockChanges is not null)
             foreach (var (creature, change) in blockChanges)
-                if (remaining.TryGetValue(creature, out var toughness))
+            {
+                if (!remaining.TryGetValue(creature, out var toughness))
                 {
-                    remaining[creature] = (int)Math.Clamp((long)toughness + change.Toughness - change.Counters - change.Marked,
-                        int.MinValue, int.MaxValue);
-                    if (change.Deathtouch && !Has(creature, "Indestructible"))
-                        remaining[creature] = Math.Min(0, remaining[creature]);
+                    if (change.Marked == 0 && change.Counters == 0 && !change.Deathtouch) continue;
+                    toughness = creature.GetEffectiveToughness() + (combat?.SizeDelta(creature).Toughness ?? 0) - creature.MarkedDamage;
                 }
+                remaining[creature] = (int)Math.Clamp((long)toughness + change.Toughness - change.Counters - change.Marked,
+                    int.MinValue, int.MaxValue);
+                if (change.Deathtouch && !Has(creature, "Indestructible"))
+                    remaining[creature] = Math.Min(0, remaining[creature]);
+            }
         var through = 0;
         var initialCombat = combat;
+        HashSet<Permanent>? destroyedByTrigger = null;
         StaticPlayerPolicy.DamageFacts? earlyPlayerDamage = null;
         HashSet<Permanent>? firstStrikers = null;
         var hasEarlyStep = false;
@@ -278,11 +302,18 @@ internal static class BlockCombatEval
         {
             earlyPlayerDamage = combat?.TrackPlayerDamage();
             DamageStep(first: true);
-            if (combat is not null || standing is not null) AfterEarlyDamage();
+            if (combat is not null || standing is not null || destroyedByTrigger is not null) AfterEarlyDamage();
         }
         DamageStep(first: false);
-        return (through, Lost(attackers), Lost(blockers));
+        return remaining.Count == attackers.Count + blockers.Length ? (through, Lost(attackers), Lost(blockers))
+            : (through, Lost(attackers) + Lost(RedirectedLosses(activeSide: true)),
+                Lost(blockers) + Lost(RedirectedLosses(activeSide: false)));
 
+        IEnumerable<Permanent> RedirectedLosses(bool activeSide) => remaining.Keys.Where(creature =>
+            (creature.Controller == active) == activeSide && !attackers.Contains(creature) && !attackersByBlocker.Contains(creature));
+
+        // Include destruction known to the watcher forecast. Other triggered changes, such as counters,
+        // choices and damage outside its modeled deaths, resolve in the game (CR 510.4, 603.3).
         void AfterEarlyDamage()
         {
             if (combat is not null) Update(combat.AfterDamage(earlyPlayerDamage));
@@ -306,7 +337,7 @@ internal static class BlockCombatEval
             }
         }
 
-        bool IsLethal(Permanent creature) => remaining[creature] <= 0
+        bool IsLethal(Permanent creature) => destroyedByTrigger?.Contains(creature) == true || remaining[creature] <= 0
             && (combat is null && !forecastsDealt && blockChanges is null
                 || !Has(creature, "Indestructible") || ProjectedToughness(creature) <= 0);
 
@@ -325,6 +356,7 @@ internal static class BlockCombatEval
         void DamageStep(bool first)
         {
             var dealt = new Dictionary<Permanent, int>();
+            HashSet<Permanent>? toDestroy = null;
             var assigned = forecastsDealt ? new Dictionary<Permanent, int>() : dealt;
             if (!forecastsDealt) AssignBlockers();
             foreach (var attacker in attackers)
@@ -333,6 +365,7 @@ internal static class BlockCombatEval
             if (forecastsDealt) AssignBlockers();
             foreach (var (creature, amount) in dealt)
                 remaining[creature] -= amount;
+            if (toDestroy is not null) (destroyedByTrigger ??= []).UnionWith(toDestroy);
 
             void AssignBlockers()
             {
@@ -345,6 +378,18 @@ internal static class BlockCombatEval
             bool DealsDamage(Permanent creature)
                 => Alive(creature) && (Has(creature, "Double strike")
                     || (combat is null ? Has(creature, "First strike") : firstStrikers?.Contains(creature) == true) == first);
+
+            void RecordArrival(Permanent dealer, (object? Target, int Amount) hit)
+            {
+                if (hit is not { Target: { } recipient, Amount: > 0 and var amount }) return;
+                recordDamage?.Invoke(dealer, recipient, amount);
+                if (!watched || active is null) return;
+                var cost = WatchedDamageValue.AfterDamage(active, dealer, recipient, amount);
+                if (cost.DestroysDealer && !Has(dealer, "Indestructible")) (toDestroy ??= []).Add(dealer);
+                if (cost.DestroysRecipient && recipient is Permanent permanent && !Has(permanent, "Indestructible"))
+                    (toDestroy ??= []).Add(permanent);
+                recordWatchedCost?.Invoke(cost);
+            }
 
             void Assign(Permanent source, IEnumerable<Permanent> recipients, bool spill)
             {
@@ -365,33 +410,40 @@ internal static class BlockCombatEval
                     // A creature without trample assigns any excess to the last creature (CR 510.1c–d).
                     if (--unassignedRecipients == 0) damage = power;
                     assigned[recipient] = already + (deathtouch && damage > 0 ? lethal : damage);
-                    var actual = damage;
+                    (object? Target, int Amount) hit = (recipient, damage);
                     if (forecastsDealt && damage > 0)
                     {
-                        actual = projection?.Replace(source, recipient, damage) ?? (blockersByAttacker.Contains(source)
-                            ? standing!(source, recipient, damage, source, recipient)
-                            : standing!(source, recipient, damage, recipient, source));
-                        var loss = deathtouch && actual > 0 && !Has(recipient, "Indestructible")
-                            ? Math.Max(actual, remaining[recipient]) : actual;
-                        dealt[recipient] = dealt.GetValueOrDefault(recipient) + loss;
+                        hit = projection is not null ? (recipient, projection.Replace(source, recipient, damage))
+                            : blockersByAttacker.Contains(source) ? standing!(source, recipient, damage, source, recipient)
+                            : standing!(source, recipient, damage, recipient, source);
+                        RecordCreature(hit);
+                        if (hit is { Target: Player player, Amount: > 0 } && player == defenderForTriggers)
+                        {
+                            through += hit.Amount;
+                            recordThrough?.Invoke(source, hit.Amount);
+                        }
                     }
-                    if (actual > 0) recordDamage?.Invoke(source, recipient, actual);
+                    if (watched || recordDamage is not null) RecordArrival(source, hit);
                     if (first && earlyPlayerDamage is not null)
-                        earlyPlayerDamage.Add(source.Controller, null, actual, Has(source, "Lifelink"), infect: false);
+                        earlyPlayerDamage.Add(source.Controller, hit.Target as Player, hit.Amount, Has(source, "Lifelink"),
+                            Has(source, "Infect"), toxic: CombatAbilities.GetToxic(source));
                     power -= damage;
                     if (power == 0) break;
                 }
                 if (spill && power > 0 && (lifeAttackers is null || lifeAttackers.Contains(source)))
                 {
-                    if (standing is not null || recordDamage is not null || first && earlyPlayerDamage is not null)
+                    if (standing is not null || watched || recordDamage is not null || first && earlyPlayerDamage is not null)
                     {
                         var combatState = CombatStatus.Of(source);
                         var defender = combatState?.IsAttacking(source) == true ? combatState.DefenderOf(source) : defendingPlayer;
-                        if (standing is not null && defender is not null)
-                            power = standing(source, defender, power, source, null);
-                        if (power > 0 && defender is not null) recordDamage?.Invoke(source, defender, power);
-                        if (first) earlyPlayerDamage?.Add(source.Controller, defender as Player, power, Has(source, "Lifelink"),
+                        var hit = standing is not null && defender is not null
+                            ? standing(source, defender, power, source, null,
+                                blockersByAttacker.Contains(source) || combatState?.IsBlocked(source) == true) : (defender, power);
+                        if (standing is not null) RecordCreature(hit);
+                        if (watched || recordDamage is not null) RecordArrival(source, hit);
+                        if (first) earlyPlayerDamage?.Add(source.Controller, hit.Item1 as Player, hit.Item2, Has(source, "Lifelink"),
                             Has(source, "Infect"), toxic: CombatAbilities.GetToxic(source));
+                        power = hit.Item1 == defender ? hit.Item2 : 0;
                     }
                     through += power;
                     recordThrough?.Invoke(source, power);
@@ -400,6 +452,15 @@ internal static class BlockCombatEval
                 // More than lethal damage to a creature, or damage to a planeswalker, still gains the life (CR 120.3f, 510.1c).
                 else if (first && power > 0 && (spill || fights))
                     earlyPlayerDamage?.Add(source.Controller, null, power, Has(source, "Lifelink"), infect: false);
+
+                void RecordCreature((object? Target, int Amount) hit)
+                {
+                    if (hit is not { Target: Permanent recipient, Amount: > 0 } || !recipient.IsEffectivelyCreature()) return;
+                    if (!remaining.ContainsKey(recipient))
+                        remaining.Add(recipient, ProjectedToughness(recipient) - recipient.MarkedDamage);
+                    var loss = deathtouch && !Has(recipient, "Indestructible") ? Math.Max(hit.Amount, remaining[recipient]) : hit.Amount;
+                    dealt[recipient] = dealt.GetValueOrDefault(recipient) + loss;
+                }
             }
         }
 

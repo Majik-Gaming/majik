@@ -355,6 +355,12 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             var count = amount is "an" or "another" ? 1 : Array.IndexOf(CostDef.TapPermanents.CountWords, amount) + 1;
             return instruction with { TapsToPay = (count, paid.Groups["noun"].Value, amount == "another" || paid.Groups["other"].Success) };
         }
+        if (KinshipEffectGame.Reads(effect)
+            && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<KinshipEffectGame>()) is { } kinship)
+            return kinship;
+        if (LookAndTakePhrase.HasFallback(effect)
+            && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<LookAndTakeEffectGame>()) is { } take)
+            return take;
         if (effect.StartsWith("you may look at the top ", StringComparison.OrdinalIgnoreCase)
             && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<TopOrderEffectGame>()) is { } privateLook)
             return privateLook;
