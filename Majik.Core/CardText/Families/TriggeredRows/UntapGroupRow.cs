@@ -23,7 +23,7 @@ internal sealed class UntapGroupRow : TriggerInstructionRow
 
     internal override InstructionHost JoinedHosts => InstructionHost.Spell;
     internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.Untap { Who: Affected.Each } && Matches(effect);
-    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) =>
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
         grammar is Grammar.Session session && Read(phrase, session) is EffectDef.Untap untap ? untap : null;
 
     internal override bool UsesOnlyController => true;

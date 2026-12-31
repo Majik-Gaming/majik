@@ -8,5 +8,7 @@ internal sealed class EffectDefExileFromGraveyardsCase : RecordCase<EffectDef.Ex
 
     internal override IEnumerable<object> Different() =>
         [new EffectDef.ExileFromGraveyards(new GraveyardCards.Target(1)),
-            new EffectDef.ExileFromGraveyards(new GraveyardCards.ChosenBy(0))];
+            new EffectDef.ExileFromGraveyards(new GraveyardCards.ChosenBy(0)),
+            new EffectDef.ExileFromGraveyards(new GraveyardCards.TargetPlayers(0),
+                new EffectDef.LoseLife(LifeLosers.EachOpponent, new QuantityDef.ExiledGraveyardCount(ExiledGraveyardFilter.Creature)))];
 }

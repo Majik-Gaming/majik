@@ -441,8 +441,12 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             // CR 115.3, 601.2b–c: each counted slot needs X distinct legal targets.
             foreach (var request in requests)
                 if (request is { CountIsX: true })
-                    largestTargetCount = Math.Min(largestTargetCount, Targeting.TargetEvaluator.Candidates(request.Spec, ctx, chooser)
-                        .Distinct(ReferenceEqualityComparer.Instance).Count());
+                {
+                    var candidates = Targeting.TargetEvaluator.Candidates(request.Spec, ctx, chooser);
+                    largestTargetCount = Math.Min(largestTargetCount, request.SameGraveyard
+                        ? Targeting.TargetCandidateService.LargestGraveyard(candidates)
+                        : candidates.Distinct(ReferenceEqualityComparer.Instance).Count());
+                }
         }
         if (costBeingPaid.HasX && SharedPaymentX.TryLargest(card, caster, ctx, definition, alternativeCost,
             mergedAdditional, out var shared, largestTargetCount))

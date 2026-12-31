@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Players;
 
 namespace Majik.Core.Targeting;
 
@@ -88,6 +89,29 @@ public static partial class TargetCandidateService
         var kept = picks.Where(o => TargetManaValue(o) is not int mv || seen.Add(mv)).ToList();
         return kept.Count == picks.Count ? picks : kept;
     }
+
+    // CR 601.2c: the first picked card fixes the owner. Group the pool only when determining feasibility.
+    internal static IReadOnlyList<object> FromFirstGraveyard(IReadOnlyList<object> picks)
+    {
+        if (picks.Count < 2 || picks[0] is not ICard first) return picks;
+        List<object>? kept = null;
+        for (var i = 1; i < picks.Count; i++)
+        {
+            if (picks[i] is ICard card && ReferenceEquals(card.Owner, first.Owner))
+            {
+                kept?.Add(card);
+                continue;
+            }
+            kept ??= picks.Take(i).ToList();
+        }
+        return kept ?? picks;
+    }
+
+    internal static IEnumerable<IGrouping<Player?, ICard>> ByGraveyard(IReadOnlyList<object> pool) =>
+        pool.OfType<ICard>().GroupBy(card => card.Owner);
+
+    internal static int LargestGraveyard(IReadOnlyList<object> pool) =>
+        ByGraveyard(pool).Select(group => group.Count()).DefaultIfEmpty().Max();
 
     internal static bool RequiresDifferentManaValues(string? description) =>
         DifferentManaValues.IsMatch(description ?? string.Empty);

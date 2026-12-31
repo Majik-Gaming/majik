@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rats' Feast	hash	b264f26b1a960a34	
+Rats' Feast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{B} Sorcery
+Rats' Feast	1	family:spell-instruction(exile-graveyard;exile X target cards from a single graveyard)	Exile X target cards from a single graveyard.

@@ -23,6 +23,8 @@ internal sealed class ExileGraveyardInstructionGame : TriggerInstructionGame
         "exile target card from a graveyard", "you may exile target card from a graveyard",
         "exile up to one target card from a graveyard", "exile all graveyards", "exile each opponent's graveyard",
         "target player exiles a card from their graveyard", "target opponent exiles a card from their graveyard",
+        "exile target player's graveyard", "exile target opponent's graveyard",
+        "exile all cards from all graveyards",
     ];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
@@ -31,10 +33,11 @@ internal sealed class ExileGraveyardInstructionGame : TriggerInstructionGame
         var cards = new[] { you }.Concat(Opponents(game, you))
             .Select(seat => game.Place(seat, "Grizzly Bears", ZoneType.Graveyard)).Cast<ICard>().ToList();
         _cards[game] = cards;
-        if (words.Contains(" all graveyards", StringComparison.Ordinal)
-            || words.Contains("opponent's graveyard", StringComparison.Ordinal)) return;
+        if (words.EndsWith("all graveyards", StringComparison.Ordinal)
+            || words.EndsWith("each opponent's graveyard", StringComparison.Ordinal)) return;
         var last = Opponents(game, you)[^1];
-        if (words.StartsWith("target ", StringComparison.Ordinal))
+        if (words.StartsWith("target ", StringComparison.Ordinal)
+            || words is "exile target player's graveyard" or "exile target opponent's graveyard")
         {
             for (var i = 0; i < Firings; i++) game.Script(you).QueueTargets([last]);
             return;
@@ -53,8 +56,8 @@ internal sealed class ExileGraveyardInstructionGame : TriggerInstructionGame
         return times =>
         {
             ICard[] exiled = times == 0 ? []
-                : words.EndsWith(" all graveyards", StringComparison.Ordinal) ? [.. cards]
-                : words.EndsWith("opponent's graveyard", StringComparison.Ordinal) ? [.. cards.Skip(1)]
+                : words.EndsWith("all graveyards", StringComparison.Ordinal) ? [.. cards]
+                : words.EndsWith("each opponent's graveyard", StringComparison.Ordinal) ? [.. cards.Skip(1)]
                 : _named.TryGetValue(game, out var named) ? [.. named.Take(times)]
                 : [cards[^1]];
             Assert.All(cards.Union(_named.GetValueOrDefault(game, [])),

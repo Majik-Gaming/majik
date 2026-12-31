@@ -1,0 +1,47 @@
+# Spells and abilities exile chosen cards or whole graveyards.
+
+Afterthought Sentry
+Agent of Erebos
+Angel of Finality
+Apostle of Purifying Light
+Arashin Sunshield
+Ashnod's Harvester
+Bojuka Bog
+Carrion Beetles
+Cemetery Reaper
+Coffin Purge
+Creakwood Ghoul
+Cremate
+Decompose
+Disposal Mummy
+Disruptor Wanderglyph
+Ebony Charm
+Fade from Memory
+Famished Ghoul
+Grave Robbers
+Graven Abomination
+Griffnaut Tracker
+Honored Heirloom
+Jirina, Dauntless General
+Lantern of the Lost
+Leonin of the Lost Pride
+Morningtide
+Necrogenesis
+Nihil Spellbomb
+Purify the Grave
+Rag Dealer
+Rapid Decay
+Rats' Feast
+Remorseful Cleric
+Rooftop Percher
+Ruin Rat
+Scarab Feast
+Scavenging Harpy
+Selesnya Eulogist
+Shamble Back
+Stonespeaker Crystal
+Thraben Heretic
+Tormod's Crypt
+Tormod's Cryptkeeper
+Vile Rebirth
+Zombie Cannibal

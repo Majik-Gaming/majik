@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (this card fires on EVERY cast, not the first/second of the turn). On
 ///   resolution the optional {1} is paid via <see cref="Player.PayMana"/>
 ///   (atomic — deducts only when affordable; v1 auto-pays when able, same
-///   posture as <see cref="NihilSpellbombFactory"/>'s "may pay {B}"); if paid,
+///   posture as <c>Nihil Spellbomb</c>'s "may pay {B}"); if paid,
 ///   1 damage is dealt to the chosen "target player or planeswalker" via
 ///   <see cref="Fx.DealDamageAny(object,int)"/> (Player → life loss,
 ///   Planeswalker → loyalty removal, CR 306.7). A 1..1 target request is

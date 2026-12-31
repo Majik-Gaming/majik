@@ -317,6 +317,16 @@ internal sealed partial class PrintedModeOutcome
             // Any player's graveyard (CR 404.2); the board picks one card.
             Pick(AnyGraveyardCard, picks, offered, ref slot)!.Zone = ZoneType.Exile;
         }
+        else if (words == ExileThreeFromOneGraveyard)
+        {
+            var named = _rows.Where(row => row is { Announced: ZoneType.Graveyard, Live: not null }).ToList();
+            offered[slot++].Should().BeEquivalentTo(named.Select(row => row.Live),
+                options => options.ComparingByValue<object>());
+            picks.Count.Should().Be(3);
+            var chosen = picks.Select(pick => named.Single(row => ReferenceEquals(row.Live, pick))).ToArray();
+            chosen.Select(row => row.Owner).Distinct().Should().ContainSingle();
+            foreach (var row in chosen) row.Zone = ZoneType.Exile;
+        }
         else if (Regrowth().Match(words) is { Success: true } back)
         {
             var card = Pick(back.Groups["what"].Value + back.Groups["bound"].Value + " card in your graveyard", picks, offered, ref slot)!;
@@ -495,6 +505,7 @@ internal sealed partial class PrintedModeOutcome
     }
 
     private const string AnyGraveyardCard = "card from a graveyard";
+    internal const string ExileThreeFromOneGraveyard = "Exile up to three target cards from a single graveyard";
 
     private const string CantBeBlocked = " can't be blocked this turn";
 
@@ -624,7 +635,7 @@ internal sealed partial class PrintedModeOutcome
             + string.Concat(row.Keywords.Order(StringComparer.Ordinal).Select(keyword => $" {keyword}"));
 
     private static readonly string[] Gained =
-        ["deathtouch", "double strike", "first strike", "flying", "haste", "hexproof", "indestructible", "lifelink",
+        ["deathtouch", "double strike", "fear", "first strike", "flying", "haste", "hexproof", "indestructible", "lifelink",
             "prowess", "trample", "vigilance"];
 
     private string Live(Player owner, ZoneType zone, ICard card)

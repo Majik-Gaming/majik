@@ -1,0 +1,5 @@
+card	line	proved by	text
+Purify the Grave	hash	f0a754ace0cb7eda	
+Purify the Grave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Purify the Grave	1	family:spell-instruction(exile-graveyard;exile target card from a graveyard)	Exile target card from a graveyard.
+Purify the Grave	2	family:flashback-keyword({W})	Flashback {W}

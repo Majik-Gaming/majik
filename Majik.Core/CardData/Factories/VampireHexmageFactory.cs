@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///       the cost surface registers the intent; the actual battlefield →
 ///       graveyard zone move is performed inside the effect closure (the
 ///       generic <see cref="AdditionalCost.Pay"/> sacrifice path is a no-op
-///       stub, same pattern as <see cref="NihilSpellbombFactory"/> /
+///       stub, same pattern as <c>Nihil Spellbomb</c> /
 ///       <see cref="InsolentNeonateFactory"/>).</item>
 ///     <item>Effect — remove ALL counters of every type from the target
 ///       permanent (CR 122.5 / CR 121.6). Unlike Glissa's "up to three", this

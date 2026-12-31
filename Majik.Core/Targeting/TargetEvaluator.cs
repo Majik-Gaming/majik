@@ -168,6 +168,14 @@ public static class TargetEvaluator
         List<object>? selected = null;
         if (selector.IsOwnedGraveyard)
             Scan(view.Viewer);
+        else if (selector.Graveyard == GraveyardTargetScope.DefendingPlayer)
+        {
+            if (view.DefendingPlayer is { IsInGame: true } defending) Scan(defending);
+        }
+        else if (selector.Graveyard == GraveyardTargetScope.TriggeringPlayer)
+        {
+            if (view.ThatPlayer is { IsInGame: true } named) Scan(named);
+        }
         else
             for (var seat = 0; seat < view.Game.AllPlayers.Count; seat++)
                 Scan(view.Game.AllPlayers[seat]);
@@ -175,6 +183,8 @@ public static class TargetEvaluator
 
         void Scan(Player owner)
         {
+            if (!owner.IsInGame || selector.Graveyard == GraveyardTargetScope.Opponent
+                && !CardData.ContextOpponents.AreOpposed(view.Viewer, owner)) return;
             var cards = owner.Zones.Graveyard.CardsView;
             for (var i = 0; i < cards.Count; i++)
                 if (MatchesGraveyard(selector, cards[i], view.Viewer, maximum))
@@ -229,6 +239,15 @@ public static class TargetEvaluator
             return o is Player { HasLost: false };
         if (spec.Filter is SpellSelector spells)
             return spells.Matches(o, chooser.Controller, chooser.X);
+        if (spec.Filter is ZoneSelector { Zone: ZoneType.Graveyard } graveyard)
+            return MatchesGraveyard(graveyard, o, chooser.Controller) && o is Card { Owner: { IsInGame: true } owner }
+                && (graveyard.Graveyard switch
+                {
+                    GraveyardTargetScope.Opponent => CardData.ContextOpponents.AreOpposed(chooser.Controller, owner),
+                    GraveyardTargetScope.DefendingPlayer => ReferenceEquals(owner, chooser.DefendingPlayer),
+                    GraveyardTargetScope.TriggeringPlayer => ReferenceEquals(owner, chooser.ThatPlayer),
+                    _ => true,
+                });
         if (spec.Filter is StackObjectSelector stackObjects)
             return StackObjectSelector.Matches(o, stackObjects.Kinds);
         if (spec.Filter is SpellOrPermanentSelector alternatives)
@@ -274,6 +293,8 @@ public static class TargetEvaluator
             return MatchesBattlefield(battlefield, permanent, chooser);
         if (spec.Filter is StackObjectSelector)
             return target is Majik.Core.Stack.IStackObject entry && game.Stack.Contains(entry);
+        if (spec.Filter is ZoneSelector { Zone: ZoneType.Graveyard })
+            return target is Card { Owner: { } owner } && game.AllPlayers.Contains(owner);
         return Pool(spec, game, chooser).Any(c => Majik.Core.Stack.StackEntry.SameTarget(c, target));
     }
 
@@ -318,7 +339,11 @@ public static class TargetEvaluator
     /// <see cref="TargetSpec.Min"/> candidates exist. "Up to" needs none.
     /// </summary>
     public static bool HasEnough(TargetSpec spec, GameContext game, TargetChooser chooser) =>
-        spec.Min <= 0 || Candidates(spec, game, chooser).Count >= spec.Min;
+        spec.Min <= 0 || Enough(spec, Candidates(spec, game, chooser));
+
+    internal static bool Enough(TargetSpec spec, IReadOnlyList<object> candidates) =>
+        (spec is { Max: > 1, Filter: ZoneSelector { UsesOneGraveyard: true } }
+            ? TargetCandidateService.LargestGraveyard(candidates) : candidates.Count) >= spec.Min;
 
     /// <summary>
     /// CR 608.2b for an ability's targets as it resolves, by requirement: each

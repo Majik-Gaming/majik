@@ -60,6 +60,8 @@ internal sealed partial class JoinedBoardLine
         var parts = Joints().Split(words.TrimEnd('.')).Select(ReadPart).ToArray();
         if (parts.Length is < 2 or > 3 || parts.Any(part => part is null)) return null;
         var known = parts.OfType<Part>().ToArray();
+        // Cards exiled from a graveyard are JoinedInstructionObservation's to arrange, not a permanent of this board.
+        if (known.Any(part => part.Verb == "exile" && part.Who.Contains("graveyard", StringComparison.Ordinal))) return null;
         if (known.Any(part => part.Quoted is not null) && !known.Any(part => part.Graveyard)) return null;
         return known.Count(part => part.Aims) == 2
             || known.Any(part => part.Graveyard || part.AGroup)

@@ -26,21 +26,36 @@ public sealed class GraveyardHateInventoryTests
 
     private static readonly Dictionary<string, int> Expected = new(StringComparer.Ordinal)
     {
+        ["Apostle of Purifying Light"] = 1,
+        ["Carrion Beetles"] = 1,
+        ["Cemetery Reaper"] = 1,
+        ["Creakwood Ghoul"] = 1,
         ["Crook of Condemnation"] = 2, // one card or every graveyard
         ["Crypt Creeper"] = 1,
         ["Faerie Macabre"] = 1, // activated from the hand
+        ["Famished Ghoul"] = 1,
+        ["Grave Robbers"] = 1,
         ["Heap Doll"] = 1,
+        ["Honored Heirloom"] = 1,
+        ["Lantern of the Lost"] = 1,
         ["Magic Pot"] = 1,
         ["Merrow Bonegnawer"] = 1, // the targeted player chooses a card to exile
         ["Mortiphobia"] = 2,
+        ["Necrogenesis"] = 1,
         ["Nihil Spellbomb"] = 1,
+        ["Rag Dealer"] = 1,
         ["Relic of Progenitus"] = 2, // one card or every graveyard
+        ["Remorseful Cleric"] = 1,
         ["Scavenger Grounds"] = 1,
+        ["Selesnya Eulogist"] = 1,
         ["Sentinel Totem"] = 1,
         ["Sewerdreg"] = 1, // sacrificed from the battlefield
         ["Soul-Guide Lantern"] = 1, // its draw mode is not hate
         ["Steamclaw"] = 2,
+        ["Stonespeaker Crystal"] = 1,
+        ["Thraben Heretic"] = 1,
         ["Tormod's Crypt"] = 1,
+        ["Tormod's Cryptkeeper"] = 1,
         ["Withered Wretch"] = 1,
     };
 

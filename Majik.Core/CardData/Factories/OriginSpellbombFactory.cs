@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   is <see cref="ManaCostCost"/>("{1}") + <see cref="AdditionalCost"/>.Tap +
 ///   self-sacrifice (Battlefield → Graveyard). The sacrifice is performed by
 ///   the effect closure (the generic <see cref="AdditionalCost.Pay"/> sacrifice
-///   path is a no-op stub — same posture as <see cref="NihilSpellbombFactory"/>
+///   path is a no-op stub — same posture as <c>Nihil Spellbomb</c>
 ///   / <see cref="AetherSpellbombFactory"/>). On resolution a 1/1 colourless
 ///   Myr artifact-creature token is minted under the controller via
 ///   <see cref="TokenFactory.CreateOnBattlefield"/> (CR 111.1 / CR 111.4) — the
@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   this card (<see cref="Triggers.OnDies"/>). v1 auto-pays {W} from the
 ///   controller's mana pool when it can cover it ("you may" defaults to
 ///   accepting when mana is available — identical posture to
-///   <see cref="NihilSpellbombFactory"/>'s {B} leg); draws one card on success.
+///   <c>Nihil Spellbomb</c>'s {B} leg); draws one card on success.
 ///   The ability triggers from the battlefield immediately before the move (CR 603.10a).
 ///
 /// ## Deferred (v1 gaps)

@@ -60,9 +60,9 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
     /// <summary>The effect nodes this family claims. A node joins only with a real game of it in a chapter.</summary>
     private static bool IsProved(ChapterDef frame) => frame.Targets switch
     {
-        [] => frame.Effect?.HasChapterGame == true && frame.Effect is not EffectDef.ExileGraveyard,
+        [] => frame.Effect?.HasChapterGame == true && frame.Effect is not EffectDef.ExileFromGraveyards,
         [var target] when target == TargetSpec.Player() =>
-            frame.Effect is EffectDef.ExileGraveyard { TargetSlot: 0, HasChapterGame: true },
+            frame.Effect is EffectDef.ExileFromGraveyards { What: GraveyardCards.TargetPlayers { Slot: 0 }, HasChapterGame: true },
         [var target] when IsProvedRemovalTarget(target) => frame.Effect is
             EffectDef.Destroy { Who: Affected.Target { Slot: 0, JoinedSource: null }, CantBeRegenerated: false }
             or EffectDef.Exile { Who: Affected.Target { Slot: 0, JoinedSource: null }, ForLinked: false },
@@ -131,7 +131,7 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
         if (ability is not ChapterDef frame || !IsProved(frame)) return null;
         var writer = new DefinitionSourceWriter(cardName);
         if (frame.Effect!.SourceIn(writer) is not { } effect) return null;
-        var targets = frame.Targets.Select(spec => TargetSpecSource.TryWrite(spec, writer)).ToArray();
+        var targets = frame.Targets.Select((spec, slot) => TargetSpecSource.TryWrite(spec, writer, frame.Effect, slot)).ToArray();
         if (targets.Contains(null)) return null;
         var targetSource = targets.Length == 0 ? "" : $", Seq.Of({string.Join(", ", targets)})";
         var namespaces = writer.Namespaces.Append("Majik.Core.Definitions");

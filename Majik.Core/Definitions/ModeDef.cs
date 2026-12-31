@@ -10,7 +10,7 @@ public sealed record ModeDef : IDefinitionData
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
         ArgumentNullException.ThrowIfNull(effect);
-        DefinitionTargets.RefuseRuntimeBound(targets);
+        DefinitionTargets.RefuseRuntimeBound(targets, effect);
         Text = text;
         Targets = targets;
         Effect = effect;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scavenging Harpy	hash	5a4cf42158393ccb	
+Scavenging Harpy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Harpy 2/1
+Scavenging Harpy	1	family:combat-keyword(flying)	Flying
+Scavenging Harpy	2	family:triggered(watched-event;When ~ enters^ exile target card from an opponent's graveyard.)	When this creature enters, exile target card from an opponent's graveyard.

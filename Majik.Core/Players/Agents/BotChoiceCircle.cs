@@ -125,7 +125,7 @@ internal sealed class BotChoiceCircle(
 
         if (remaining is null) return request;
         // Keep enough of the old pool for requirements that need several targets together.
-        for (var i = 0; ChooseTargets.TogetherLegal(remaining, request.Description).Count < request.MinTargets
+        for (var i = 0; ChooseTargets.AvailableCount(remaining, request) < request.MinTargets
             && i < request.LegalCandidates.Count; i++)
         {
             var candidate = request.LegalCandidates[i];
