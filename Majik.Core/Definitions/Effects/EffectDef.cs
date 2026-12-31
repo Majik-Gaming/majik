@@ -71,6 +71,8 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual bool HasInstructionValue => false;
     internal virtual Players.Agents.AttachedHostActionWorth.Action? HostAction => null;
     internal virtual bool TakesHostAction(Players.Agents.AttachedHostActionWorth.Action action) => HostAction == action;
+    internal virtual bool GoadsTarget(int slot) => false;
+
     internal virtual int? InstructionTargetValue(Game.GameContext game, object candidate) => null;
     internal virtual int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) => 0;
     internal virtual int UntargetedInstructionValue(Game.GameContext game, ICard source) =>

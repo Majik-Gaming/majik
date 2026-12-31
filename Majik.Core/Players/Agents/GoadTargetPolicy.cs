@@ -1,6 +1,5 @@
 using Majik.Core.Cards;
 using Majik.Core.Combat;
-using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 
@@ -9,15 +8,6 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Use goad to send an opponent's attacker at a different opponent.</summary>
 public static class GoadTargetPolicy
 {
-    // CR 608.2c. The instruction can be an entire effect or one of its ordered steps.
-    private static bool Goads(EffectDef? effect, int slot) => effect switch
-    {
-        EffectDef.Goad { Who: Affected.Target target } => target.Slot == slot,
-        EffectDef.KeywordAction { Action: KeywordActionKind.Goad, Subject: Affected.Target target } => target.Slot == slot,
-        EffectDef.Sequence sequence => sequence.Steps.Any(step => Goads(step, slot)),
-        _ => false,
-    };
-
     internal static int Value(GameContext context, Player self, Permanent creature)
     {
         if (self.Game is not { } game || creature.Controller is not { } controller
@@ -45,7 +35,10 @@ public static class GoadTargetPolicy
     /// <summary>Returns the picks for an optional goad or a mandatory goad pair, or null for other requests.</summary>
     public static IReadOnlyList<object>? Pick(GameContext context, Player self, TargetRequest request)
     {
-        if (!Goads(request.Effect, request.RequirementIndex) || self.Game is null) return null;
+        if (self.Game is null) return null;
+        var (printed, slot) = request.Effect is { } effect ? (effect, request.RequirementIndex)
+            : TargetEffect.PlayerInstruction(context, request);
+        if (printed?.GoadsTarget(slot) != true) return null;
         var ranked = request.LegalCandidates.OfType<Permanent>()
             .Select(creature => (Creature: creature, Value: Value(context, self, creature)))
             .OrderByDescending(choice => choice.Value).ToArray();

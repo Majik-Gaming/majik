@@ -67,6 +67,11 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private readonly PerGame<Permanent[]> _victims = new();
     private readonly PerGame<ICard> _graveyardTargets = new();
     private readonly PerGame<Permanent> _stunTargets = new();
+    private const string SuspectAndToken = "suspect it. Create a 2/2 white and blue Detective creature token";
+    private const string LifeAndSuspect = "you gain 3 life and suspect up to one target creature an opponent controls";
+    private const string TapAndGoad = "tap target creature an opponent controls. Goad it";
+    private readonly PerGame<Permanent> _designated = new();
+    internal static bool Designation(string words) => words is SuspectAndToken or LifeAndSuspect or TapAndGoad;
     private const string TapAndStun = "tap up to one target artifact or creature. Put a stun counter on it";
     private readonly TurnChangeGroupInstructionGame _group = new();
     private readonly PhaseOutInstructionGame _phasing = new();
@@ -123,6 +128,21 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words is LifeAndSuspect or TapAndGoad)
+        {
+            var foe = Opponents(game, you)[^1];
+            var target = TriggerEventGame.Creature(game, foe);
+            var yours = TriggerEventGame.Creature(game, you);
+            _designated[game] = target;
+            game.Script(you).OtherTargets = request =>
+            {
+                Assert.Equal((words == LifeAndSuspect ? 0 : 1, 1), (request.MinTargets, request.MaxTargets));
+                Assert.Contains(target, request.LegalCandidates);
+                Assert.DoesNotContain(yours, request.LegalCandidates);
+                return [target];
+            };
+            return;
+        }
         if (words == TapAndStun)
         {
             var foe = Opponents(game, you)[0];
@@ -199,6 +219,36 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words == SuspectAndToken)
+        {
+            var detective = TriggeredCreatureToken.Read(words[(words.IndexOf(". ", StringComparison.Ordinal) + 2)..])!;
+            var before = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
+            var multiplier = TokenAndCounterMultiplier(you);
+            return times =>
+            {
+                Assert.Equal(times > 0, source.IsSuspected);
+                detective.Compare(you, DeathTokenBatchEffectGame.Tokens(game).Where(created => !before.Contains(created)),
+                    times * multiplier);
+            };
+        }
+        if (words is LifeAndSuspect or TapAndGoad)
+        {
+            var target = _designated[game];
+            var life = you.LifeTotal;
+            return times =>
+            {
+                if (words == LifeAndSuspect)
+                {
+                    Assert.Equal(life + 3 * times, you.LifeTotal);
+                    Assert.Equal(times > 0, target.IsSuspected);
+                }
+                else
+                {
+                    Assert.Equal(times > 0, target.IsTapped);
+                    Assert.Equal(times > 0, game.Game.IsGoadedBy(you, target));
+                }
+            };
+        }
         if (words == TapAndStun)
         {
             var target = _stunTargets[game];

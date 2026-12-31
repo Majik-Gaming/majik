@@ -7,7 +7,7 @@ namespace Majik.Core.Definitions;
 public abstract partial record ConditionDef
 {
     /// <summary>CR 603.4, 608.2h, 701.60b. Read the designation on the source's own incarnation.</summary>
-    internal sealed record SourceSuspected(Affected.ThisObject Source, bool Suspected) : ConditionDef
+    public sealed record SourceSuspected(Affected.ThisObject Source, bool Suspected) : ConditionDef
     {
         internal override bool AsksTheSource => true;
         internal override ObjectFilter AsFilter() => Suspected ? ObjectFilter.Suspected : !ObjectFilter.Suspected;

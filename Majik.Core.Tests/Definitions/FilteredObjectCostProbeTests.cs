@@ -6,6 +6,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
@@ -595,15 +596,18 @@ public sealed class FilteredObjectCostProbeTests
     }
 
     [Fact]
-    public void SuspectedIsRefusedEvenInAnAlternativeBranch()
+    public void ADesignationMatchesInAnAlternativeCost()
     {
         using var game = new TestGame();
-        var source = new Creature("Rune-Brand Juggler", "{B}{R}", 2, 2);
+        var payer = game.Alice;
+        var source = game.Place(payer, "Grizzly Bears");
         var cost = new CostDef.Sacrifice(ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Suspected, 1,
             "an artifact or a suspected creature");
-        var bind = () => cost.Bind(new CostContext(source, game.Alice));
+        var bound = cost.Bind(new CostContext(source, payer));
+        bound.CanPay(payer).Should().BeFalse();
 
-        bind.Should().Throw<NotSupportedException>().WithMessage("*suspected*#5560*");
+        SuspectAction.Apply((Permanent)source);
+        bound.CanPay(payer).Should().BeTrue();
     }
 
     private sealed class FailingCost : ICost

@@ -31,6 +31,7 @@ internal static class SuspectAction
             permanent.LiveState.IsSuspected = false;
             cleared.Add(permanent);
         }
+        using var together = effects.ChangeTogether();
         var registered = effects.RegisteredEffects;
         for (var i = registered.Count - 1; cleared.Count > 0 && i >= 0; i--)
             if (registered[i] is DefinedEffect { Anchor: { } anchor } grant

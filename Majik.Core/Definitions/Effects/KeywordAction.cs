@@ -53,6 +53,9 @@ public abstract partial record EffectDef
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
             Action is KeywordActionKind.Proliferate ? view.Proliferation : base.ModeWorth(view);
+        internal override bool GoadsTarget(int slot) =>
+            Action is KeywordActionKind.Goad && Subject is Affected.Target target && target.Slot == slot;
+
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
             KeywordActionCase.Of(Action).TargetValue(this, game, candidate);
 

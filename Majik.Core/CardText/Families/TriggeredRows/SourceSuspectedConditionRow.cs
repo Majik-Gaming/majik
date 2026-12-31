@@ -10,7 +10,7 @@ internal sealed class SourceSuspectedConditionRow : TriggerConditionRow
     internal override TriggerOffer Needs(ConditionDef condition) => TriggerOffer.SourcePermanent;
 }
 
-internal sealed class SourceSuspectedConditionFamily : INodeFamily<ConditionDef.SourceSuspected>
+public sealed class SourceSuspectedConditionFamily : INodeFamily<ConditionDef.SourceSuspected>
 {
     private const string Yes = " is suspected";
     private const string No = " is not suspected";

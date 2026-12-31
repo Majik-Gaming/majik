@@ -105,7 +105,7 @@ internal static partial class LiveDefinition
             or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.PowerEqualsToughness or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatest
             or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow
-            or ObjectFilter.IsMonstrous or ObjectFilter.IsModified or ObjectFilter.IsTransformed
+            or ObjectFilter.IsMonstrous or ObjectFilter.IsModified or ObjectFilter.IsTransformed or ObjectFilter.IsSuspected
             or ObjectFilter.IsAttackingNow or ObjectFilter.EnteredThisTurn or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
         _ => false,
     };
@@ -155,7 +155,7 @@ internal static partial class LiveDefinition
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
             or ObjectFilter.HasChosenColor
             or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow
-            or ObjectFilter.IsModified or ObjectFilter.IsTransformed
+            or ObjectFilter.IsModified or ObjectFilter.IsTransformed or ObjectFilter.IsSuspected
             or ObjectFilter.EnteredThisTurn or ObjectFilter.Blocking
             or ObjectFilter.IsBlockedNow or ObjectFilter.HasName or ObjectFilter.SharesTheSourcesName
             or ObjectFilter.IsAttackingAlone or ObjectFilter.BlocksSource or ObjectFilter.IsCommander or ObjectFilter.ExactPt

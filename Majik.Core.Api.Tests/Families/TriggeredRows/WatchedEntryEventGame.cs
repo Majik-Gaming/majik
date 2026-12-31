@@ -34,7 +34,7 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
     ];
 
     internal override bool PlaysPrintedHead(string head) =>
-        head is AnotherDemon or YourToken or TokenBatch || base.PlaysPrintedHead(head);
+        head is AnotherDemon or YourToken or TokenBatch or "Whenever a land you control enters" || base.PlaysPrintedHead(head);
 
     internal static void CheckOwnEntry(TestGame game, Player you, Permanent source, string head)
     {

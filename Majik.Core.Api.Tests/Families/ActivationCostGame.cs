@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Keywords;
 using Majik.Core.Services;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -47,6 +48,7 @@ internal static partial class ActivationCostGame
     internal static Permanent Fodder(TestGame game, Player you, string noun) => noun switch
     {
         "creature" or "artifact or creature" or "nonland permanent" => (Permanent)game.Place(you, "Grizzly Bears"),
+        "suspected creature" => SuspectedFodder(game, you),
         "creature with defender" => (Permanent)game.Place(you, "Wall of Stone"),
         "artifact" => (Permanent)game.Place(you, "Mind Stone"),
         "land" => (Permanent)game.Place(you, "Forest"),
@@ -54,6 +56,13 @@ internal static partial class ActivationCostGame
         "enchantment" => (Permanent)game.Place(you, "Glorious Anthem"),
         _ => Typed(game, you, Enum.Parse<CardSubtype>(noun)),
     };
+
+    private static Permanent SuspectedFodder(TestGame game, Player you)
+    {
+        var suspect = (Permanent)game.Place(you, "Grizzly Bears");
+        SuspectAction.Apply(suspect);
+        return suspect;
+    }
 
     internal static CounterType CounterOf(string word) => CounterWords.ForDoubling(word)?.Counter ?? new CounterType(word);
 

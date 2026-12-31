@@ -108,21 +108,21 @@ internal sealed class GoadKeywordCase : KeywordActionCase<KeywordActionKind.Goad
 
     internal static EffectDef.KeywordAction For(Affected subject) => new(new KeywordActionKind.Goad(), subject);
 
-    internal override bool Matches(EffectDef.KeywordAction effect) => effect is { Amount: null } && effect switch
+    internal override bool Matches(EffectDef.KeywordAction effect) => effect.Amount is null && (effect.Action, effect.Subject) switch
     {
-        { Action: KeywordActionKind.Goad { Count: GoadCount.Creatures, CounterRecipient: not null, Block: GoadBlockTiming.None, Count: GoadCount.None, CounterRecipient: null },
-            Subject: Affected.Each group } => group == EnchantedOpponents,
-        { Action: KeywordActionKind.Goad { Count: GoadCount.Power, CounterRecipient: not null, Block: GoadBlockTiming.None }
+        (KeywordActionKind.Goad { Count: GoadCount.Creatures, CounterRecipient: not null, Block: GoadBlockTiming.None },
+            Affected.Each group) => group == EnchantedOpponents,
+        (KeywordActionKind.Goad { Count: GoadCount.Power, CounterRecipient: not null, Block: GoadBlockTiming.None }
             or KeywordActionKind.Goad { Block: GoadBlockTiming.GoadThenBlock, Count: GoadCount.None, CounterRecipient: null },
-            Subject: Affected.Target { JoinedSource: null, Distributive: true, NoEach: false } } => true,
-        { Action: KeywordActionKind.Goad { Block: GoadBlockTiming.Unblockable, Count: GoadCount.None, CounterRecipient: null },
-            Subject: Affected.Target { JoinedSource: null, Distributive: false, NoEach: false } } => true,
-        { Action: KeywordActionKind.Goad { Block: GoadBlockTiming.UntilYourNextTurn, Count: GoadCount.None, CounterRecipient: null }, Subject: Affected.Each group }
+            Affected.Target { JoinedSource: null, Distributive: true, NoEach: false }) => true,
+        (KeywordActionKind.Goad { Block: GoadBlockTiming.Unblockable, Count: GoadCount.None, CounterRecipient: null },
+            Affected.Target { JoinedSource: null, Distributive: false, NoEach: false }) => true,
+        (KeywordActionKind.Goad { Block: GoadBlockTiming.UntilYourNextTurn, Count: GoadCount.None, CounterRecipient: null }, Affected.Each group)
             => AffectedGroupFamily.PrintSweepGroup(group) == "all creatures your opponents control",
-        { Action: KeywordActionKind.Goad { Block: GoadBlockTiming.BlockThenGoad, Count: GoadCount.None, CounterRecipient: null }, Subject: Affected.Target target }
+        (KeywordActionKind.Goad { Block: GoadBlockTiming.BlockThenGoad, Count: GoadCount.None, CounterRecipient: null }, Affected.Target target)
             => target.JoinedSource is null && target.Distributive == target.NoEach,
-        { Action: KeywordActionKind.Goad { Block: GoadBlockTiming.None },
-            Subject: Affected.ThisObject or Affected.Target { JoinedSource: null, Distributive: false, NoEach: false } } => true,
+        (KeywordActionKind.Goad { Block: GoadBlockTiming.None, Count: GoadCount.None, CounterRecipient: null },
+            Affected.ThisObject or Affected.Target { JoinedSource: null, Distributive: false, NoEach: false }) => true,
         _ => false,
     };
 

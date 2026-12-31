@@ -33,7 +33,7 @@ internal sealed partial class SuspectKeywordGame : FixedKeywordGame
 
 internal sealed partial class GoadKeywordGame : FixedKeywordGame
 {
-    [GeneratedRegex(@"^(?:you may )?goad (?<subject>target creature(?: an opponent controls| defending player controls)?)$",
+    [GeneratedRegex(@"^(?:(?:you may )?goad (?<subject>target creature(?: an opponent controls| defending player controls)?)|(?<unblockable>until your next turn, )(?<subject>target creature an opponent controls) can\x27t be blocked\. Goad that creature)$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Shape();
 
@@ -43,7 +43,12 @@ internal sealed partial class GoadKeywordGame : FixedKeywordGame
     internal override Action<int> Watch(TestGame game, Player you, FixedKeywordWords words, Permanent? source, Permanent? subject)
     {
         var target = Assert.IsAssignableFrom<Permanent>(subject);
-        return times => Assert.Equal(times > 0 && target.IsPresentOnBattlefield, game.Game.IsGoadedBy(you, target));
+        return times =>
+        {
+            Assert.Equal(times > 0 && target.IsPresentOnBattlefield, game.Game.IsGoadedBy(you, target));
+            if (words.AlsoUnblockable)
+                Assert.Equal(times > 0, game.Services.Effects.HasRestriction(target, Effects.CombatRestriction.CannotBeBlocked));
+        };
     }
 }
 

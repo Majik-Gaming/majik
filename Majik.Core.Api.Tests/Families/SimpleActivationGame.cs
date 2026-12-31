@@ -216,8 +216,10 @@ internal sealed partial record PrintedActivation(
         if (dash >= 0) printedCosts = printedCosts[(dash + 3)..];
         var (costs, effect) = (printedCosts.Split(", "), line[(colon + 2)..]);
         var endOfInstruction = effect.IndexOf(". Activate ", StringComparison.Ordinal);
+        var whole = effect[..(endOfInstruction >= 0 ? endOfInstruction : effect.Length)].TrimEnd('.');
         var instruction = TopTakeObserver.Reads(effect) || TopOrderObserver.Reads(effect) || LookAssignmentsObserver.Reads(effect)
-            ? effect[..(endOfInstruction >= 0 ? endOfInstruction : effect.Length)].TrimEnd('.')
+            || FixedKeywordWords.Read(whole) is not null
+            ? whole
             : effect[..effect.IndexOf('.')];
         static int Word(string n) => n switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => 5 };
         static int Digits(Regex shape, string words) => shape.Match(words) is { Success: true } match

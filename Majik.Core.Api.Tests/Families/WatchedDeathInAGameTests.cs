@@ -550,7 +550,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         }
         var returnToHand = frame is { Effect: EffectDef.ReturnSelfToOwnersHand, When:
             TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers } or TriggerDef.SpellCast { SaysWhen: true } };
-        if (!KeywordActionGame.Designation(words.TrimEnd('.')) && controlCondition is null && damageCondition is null && !returnToHand
+        var instruction = words.TrimEnd('.');
+        if (!KeywordActionGame.Designation(instruction) && !JoinedInstructionGame.Designation(instruction)
+            && instruction != UpToGoadInstructionGame.PlayerGroup && controlCondition is null && damageCondition is null && !returnToHand
             && frame.When is not TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers }
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }

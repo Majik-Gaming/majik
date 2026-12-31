@@ -55,9 +55,6 @@ internal class ObjectCostSelection
         if (_group.Range?.Maximum is { } maximum) ArgumentOutOfRangeException.ThrowIfLessThan(maximum, count);
         if (!_group.Slots.IsDefaultOrEmpty && (_group.Slots.Length != count || _group.Range is not null))
             throw new ArgumentException("The number of slot filters must equal the payment count.", nameof(group));
-        ValidateFilter(filter);
-        if (!_group.Slots.IsDefault)
-            foreach (var requirement in _group.Slots) ValidateFilter(requirement);
     }
 
     public ObjectCostAction Action { get; }
@@ -80,30 +77,6 @@ internal class ObjectCostSelection
     internal bool IsUnboundedPower => Count == 0 && MaximumCount == int.MaxValue
         && UsesOnlyCountAndPower && MinimumPower is not null;
     internal bool UsesOnlyCountAndPower => _group.Slots.IsDefaultOrEmpty && _group.Names == CostNames.Unrestricted;
-
-    private static void ValidateFilter(ObjectFilter filter)
-    {
-        switch (filter)
-        {
-            case ObjectFilter.And and:
-                ValidateFilter(and.A);
-                ValidateFilter(and.B);
-                break;
-            case ObjectFilter.Or or:
-                ValidateFilter(or.A);
-                ValidateFilter(or.B);
-                break;
-            case ObjectFilter.Not not:
-                ValidateFilter(not.A);
-                break;
-            case ObjectFilter.YouControlOne control:
-                ValidateFilter(control.Matching);
-                break;
-            case ObjectFilter.YouControlSeveral several:
-                ValidateFilter(several.Matching);
-                break;
-        }
-    }
 
     internal bool SourceHasLeft { get; set; }
     internal virtual Definitions.ReturnedUnder? ReturnSacrificedUnder => null;
