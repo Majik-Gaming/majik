@@ -36,6 +36,7 @@ Giant Badger
 Gloom Sower
 Goblin Elite Infantry
 Goblin Swine-Rider
+Goldenglow Moth
 Guardian of the Gateless
 Heat of Battle
 Hedron Blade
@@ -45,6 +46,7 @@ Johtull Wurm
 Jukai Trainee
 Jungle Wurm
 Kangee, Sky Warden
+Karplusan Wolverine
 Leery Fogbeast
 Luminous Wake
 Merchant Ship
@@ -53,6 +55,8 @@ Noble Stand
 Norwood Warrior
 Perimeter Captain
 Powerstone Minefield
+Pride Guardian
+Psychic Membrane
 Pygmy Troll
 Rabid Elephant
 Rabid Wolverines
@@ -72,10 +76,13 @@ Silkenfist Order
 Sinister Possession
 Skystinger
 Slashing Tiger
+Slate Street Ruffian
+Slith Strider
 Snarespinner
 Snorting Gahr
 Somberwald Alpha
 Sparring Golem
+Spincrusher
 Spined Sliver
 Sustainer of the Realm
 Tattered Ratter

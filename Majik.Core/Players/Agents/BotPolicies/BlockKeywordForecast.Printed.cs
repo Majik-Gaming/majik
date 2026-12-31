@@ -48,6 +48,15 @@ internal static partial class BlockKeywordForecast
             ? change : null;
     }
 
+    // CR 120.3e: damage that the combatant itself takes as it blocks or becomes blocked counts against its toughness.
+    private static int DamageToSubject(TriggeredAbilityDef? frame) => frame is
+    {
+        When: TriggerDef.BlockChange { Kind: not Kind.Unblocked, PrintedReference: null }, Optional: false, If: null, Targets.Count: 0,
+        Effect: EffectDef.DealDamage { Recipient: Affected.TriggeringPermanent, Amount: QuantityDef.Fixed { Value: > 0 and var amount } },
+    } ? amount : 0;
+
+    internal static bool ChangesSize(TriggeredAbilityDef? frame) => SizeChange(frame) is not null || DamageToSubject(frame) > 0;
+
     internal static Duel ForPair(Permanent attacker, Permanent blocker)
     {
         var changes = HasPrintedChanges(attacker) ? PrintedChanges([new(blocker, attacker)]) : null;
@@ -118,27 +127,39 @@ internal static partial class BlockKeywordForecast
         for (var i = 0; i < triggers.Count; i++)
         {
             var trigger = triggers[i];
-            var frame = trigger.Definition;
-            if (SizeChange(frame) is not { } change || frame?.When is not TriggerDef.BlockChange when
-                || trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
-                || !trigger.IsActiveFace() || !source.EffectiveAbilities.Contains(trigger)) continue;
+            // Most abilities of this kind watch their own creature: one outside the plan is passed over first.
+            if (trigger.Definition is not { When: TriggerDef.BlockChange when } frame || trigger.Source is not Permanent source
+                || when.PrintedReference is not null && !TakesPart(blocks, source)) continue;
+            var change = SizeChange(frame);
+            var damage = change is null ? DamageToSubject(frame) : 0;
+            if (change is null && damage == 0) continue;
 
-            var (pump, amount) = change;
+            var (pump, amount) = change.GetValueOrDefault();
             var owner = trigger.Controller;
-            var matches = new WatchedSubjectMatches();
+            bool? works = null;
             if (when.Includes(Kind.Blocks)) Project(Kind.Blocks);
-            if (when.Includes(Kind.BecomesBlocked)) Project(Kind.BecomesBlocked);
+            // An attack that is only planned has yet to meet the first half of "attacks or blocks" (CR 508.3a).
+            if (when.Includes(Kind.BecomesBlocked) || when.Kind == Kind.AttacksOrBlocks
+                && CombatStatus.Of(blocks[0].Attacker)?.IsAttacking(blocks[0].Attacker) != true) Project(Kind.BecomesBlocked);
 
             void Project(Kind direction)
             {
                 for (var j = 0; j < blocks.Count; j++)
                 {
                     var (subject, other) = Combatants(blocks[j], direction);
-                    if (!when.IncludesSubject(subject, source, owner)
+                    if (works == false || !when.IncludesSubject(subject, source, owner)
+                        || !when.Subject.MatchesFilter(subject, source, owner, atDeclaration: true)
                         || !when.MatchesOpposite(other, source, owner)
-                        || !matches.For(when.Subject, subject, source, owner, atDeclaration: true)) continue;
-                    if (!when.PerPair && j != FirstMatching(blocks, subject, direction, when, source, owner)) continue;
+                        || !when.PerPair && j != FirstMatching(blocks, subject, direction, when, source, owner)
+                        || !(works ??= source.IsPresentOnBattlefield && trigger.IsActiveFace() && source.EffectiveAbilities.Contains(trigger)))
+                        continue;
                     var named = when.PrintedReference is not null && when.PerPair ? other : subject;
+                    if (damage > 0)
+                    {
+                        var taken = CombatAbilities.HasIndestructible(named) ? 0 : BlockChangeValue.DamageTo(owner, named, source, damage);
+                        if (taken > 0) Add(ref changes, named, new(0, -taken));
+                        continue;
+                    }
                     var affected = pump.Who is Affected.ThisObject ? source : named;
                     var x = 0;
                     if (amount is { Inner: QuantityDef.CreaturesBlockingIt count })
@@ -154,6 +175,13 @@ internal static partial class BlockKeywordForecast
             }
         }
         return changes;
+    }
+
+    private static bool TakesPart(IReadOnlyList<BlockerDeclaration> blocks, Permanent creature)
+    {
+        for (var i = 0; i < blocks.Count; i++)
+            if (blocks[i].Blocker == creature || blocks[i].Attacker == creature) return true;
+        return false;
     }
 
     private static int FirstMatching(IReadOnlyList<BlockerDeclaration> blocks, Permanent who, Kind direction,

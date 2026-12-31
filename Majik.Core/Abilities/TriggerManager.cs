@@ -455,7 +455,7 @@ public class TriggerManager
         if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
         {
             (_combatForecastTriggers ??= []).Add(trigger);
-            if (BlockKeywordForecast.SizeChange(trigger.Definition) is not null) _blockSizeListeners++;
+            if (BlockKeywordForecast.ChangesSize(trigger.Definition)) _blockSizeListeners++;
             if (trigger.Definition?.When.CombatForecast is not null) _watchedCombatCount++;
         }
         if (ability is TriggeredAbility state && state.Condition is StateChangeTriggerCondition)
@@ -487,7 +487,7 @@ public class TriggerManager
             if (ability is TriggeredAbility trigger && _combatForecastTriggers?.Remove(trigger) == true)
             {
                 if (trigger.Definition?.When.CombatForecast is not null) _watchedCombatCount--;
-                if (BlockKeywordForecast.SizeChange(trigger.Definition) is not null) _blockSizeListeners--;
+                if (BlockKeywordForecast.ChangesSize(trigger.Definition)) _blockSizeListeners--;
             }
             if (ability is TriggeredAbility state && _stateTriggers?.Remove(state) == true)
                 _stateTriggerSnapshot = null;

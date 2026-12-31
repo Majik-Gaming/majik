@@ -158,6 +158,63 @@ public sealed class PrintedBlockForecastInAGameTests
         }
     }
 
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task AGahrWithoutItsAbilitiesIsAOneOneThatDoesNotGrow(int seats, bool shipped)
+    {
+        using var game = Seats(seats);
+        var foe = game.Players[^1];
+        var gahr = (Permanent)game.Place(foe, "Snorting Gahr");
+        ((Permanent)game.Place(game.Alice, "Frogify")).AttachAura(gahr);
+        var bear = Bear(game, game.Alice);
+        await Declare(game, foe, (gahr, game.Alice));
+
+        var plan = await Bot(game.Alice, shipped).DeclareBlockersAsync(game.Context(game.Alice), [gahr], [bear]);
+
+        Assert.Equal(new BlockerDeclaration(bear, gahr), Assert.Single(plan.Blockers));
+        Assert.Equal(default, BlockKeywordForecast.ForPair(gahr, bear).Attacker);
+    }
+
+    /// <summary>The damage of a third player's permanent counts like that of one's own.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AThirdPlayersMinefieldKeepsASmallBlockerHome(bool shipped)
+    {
+        using var game = Seats(4);
+        game.Place(game.Carol, "Powerstone Minefield");
+        var attacker = new WatchedCreatureFixtures.Creature(1, 3).Place(game, game.Bob);
+        var bear = Bear(game, game.Alice);
+        await Declare(game, game.Bob, (attacker, game.Alice));
+
+        var plan = await Bot(game.Alice, shipped).DeclareBlockersAsync(game.Context(game.Alice), [attacker], [bear]);
+
+        Assert.Empty(plan.Blockers);
+    }
+
+    /// <summary>One watcher answers for each attacker of a plan by itself, whichever of them the plan names first.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MurlodontChangesOnlyTheBeastOfTwoBlockedAttackers(bool beastFirst)
+    {
+        using var game = Seats(2);
+        var bear = new WatchedCreatureFixtures.Creature(3, 3, Type: CardSubtype.Bear).Place(game, game.Bob);
+        var beast = new WatchedCreatureFixtures.Creature(3, 3, Type: CardSubtype.Beast).Place(game, game.Bob);
+        game.Place(game.Bob, "Berserk Murlodont");
+        await Declare(game, game.Bob, (bear, game.Alice), (beast, game.Alice));
+        BlockerDeclaration[] plan = [new(Bear(game, game.Alice), bear), new(Bear(game, game.Alice), beast)];
+
+        var changes = BlockKeywordForecast.ForPlan(beastFirst ? [.. plan.Reverse()] : plan);
+
+        Assert.NotNull(changes);
+        Assert.Equal(new BlockKeywordForecast.Size(1, 1), Assert.Single(changes, entry => entry.Value != default).Value);
+        Assert.Equal(new BlockKeywordForecast.Size(1, 1), changes[beast]);
+    }
+
     [Fact]
     public async Task GuardianCountsBothAttackersInTheSameDeclaration()
     {

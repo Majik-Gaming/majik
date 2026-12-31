@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "KarplusanWolverine", "name": "Karplusan Wolverine",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Wolverine", "Beast"], "supertypes": ["Snow"],
+      "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BlockChange", "kind": "BecomesBlocked",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "printedReference": "this creature"
+      },
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "it"
+      },
+      "targets": [{"description": "any target"}],
+      "optional": true
+    }]
+  }]}
+}

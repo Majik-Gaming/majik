@@ -3,3 +3,8 @@ Majik.Core/Definitions/Frames/TriggerDef.BlockChange.cs	Majik.Core.Api.Tests	cla
 Majik.Core/CardText/Families/TriggeredRows/BlockChangeRow.cs	Majik.Core.Api.Tests	class	Families.BlockChangeInAGameTests	-	Printed block qualifications and effects
 Majik.Core/Players/Agents/BlockChangeValue.cs	Majik.Core.Api.Tests	class	Families.BlockChangeBotInAGameTests	-	Public damage and life loss change blocking decisions in both bots
 Majik.Core/Players/Agents/BlockWatchTargets.cs	Majik.Core.Api.Tests	class	Families.BlockChangeBotInAGameTests	-	Both bots cast the Aura on the affected opponent
+Majik.Core/Combat/CombatState.BlockChange.cs	Majik.Core.Api.Tests	class	Families.BlockEventTableInAGameTests	-	How often each block ability triggers, for declared, added, copied and departed creatures (CR 509.3a-g)
+Majik.Core/Domain/DomainEvents/BlockChangeEvent.cs	Majik.Core.Api.Tests	class	Families.BlockEventTableInAGameTests	-	The qualification is asked as blockers are declared (CR 509.3f)
+Majik.Core/Combat/CombatState.BlockChange.cs	Majik.Core.Api.Tests	class	Families.BlockChangeReplayTests	-	A save with block abilities on the stack replays to the same game
+Majik.Core/Players/Agents/BlockChangeValue.cs	Majik.Core.Api.Tests	class	Families.BlockPriceBotInAGameTests	-	Both bots pay for a block or an attack only what it is worth
+Majik.Core/Players/Agents/BotPolicies/BlockKeywordForecast.Printed.cs	Majik.Core.Api.Tests	class	Families.BlockPriceBotInAGameTests	-	Damage and sizes beside a keyword count in the forecast of a block

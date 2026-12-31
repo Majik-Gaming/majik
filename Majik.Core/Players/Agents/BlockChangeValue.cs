@@ -5,6 +5,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Rules;
 using Kind = Majik.Core.Definitions.TriggerDef.BlockEventKind;
 
 namespace Majik.Core.Players.Agents;
@@ -12,6 +13,8 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Public consequences of a complete block proposal (CR 509.3, 603.2c).</summary>
 internal sealed class BlockChangeValue : CombatForecastRule
 {
+    private const int PlentyOfLife = 10;
+
     internal static BlockChangeValue Instance { get; } = new();
 
     internal override bool IncludesOptional(EffectDef effect) => effect is EffectDef.GainLife { Who: null };
@@ -50,19 +53,29 @@ internal sealed class BlockChangeValue : CombatForecastRule
         if (initial.TriggerCost <= 0) return plan;
         var best = plan;
         var bestScore = initial;
-        foreach (var assignment in plan.Blockers)
+        // The blockers of one attacker go together: a part of a group would only die.
+        foreach (var group in plan.Blockers.GroupBy(pair => pair.Attacker, pair => pair.Blocker))
+            GiveUp(pair => pair.Attacker == group.Key, Gain(group.Key, [.. group]));
+        if (bestScore.LifeCost < actor.LifeTotal) return best;
+
+        // Fewer blockers can still hold a lethal attacker and cost less life.
+        foreach (var assignment in plan.Blockers) GiveUp(pair => pair == assignment, gain: 0);
+        if (bestScore.LifeCost < actor.LifeTotal) return best;
+        return request.Check(BlockPlan.None) is null && Score(BlockPlan.None).LifeCost < actor.LifeTotal ? BlockPlan.None : plan;
+
+        void GiveUp(Func<BlockerDeclaration, bool> blocks, int gain)
         {
-            var without = new BlockPlan(best.Blockers.Where(pair => pair != assignment).ToArray());
-            if (without.Blockers.Count == best.Blockers.Count || request.Check(without) is not null) continue;
+            var without = new BlockPlan(best.Blockers.Where(pair => !blocks(pair)).ToArray());
+            if (without.Blockers.Count == best.Blockers.Count || request.Check(without) is not null) return;
             var score = Score(without);
-            if (score.TriggerCost >= bestScore.TriggerCost || score.LifeCost >= actor.LifeTotal
-                || score.LifeCost >= bestScore.LifeCost) continue;
+            var saved = bestScore.LifeCost - score.LifeCost;
+            if (score.TriggerCost >= bestScore.TriggerCost || saved <= 0) return;
+            // A won creature is worth its size in life, and less the closer the block's price brings the player to 0.
+            var left = actor.LifeTotal - bestScore.LifeCost;
+            if (left > 0 && saved * PlentyOfLife < gain * Math.Min(left, PlentyOfLife)) return;
             best = without;
             bestScore = score;
         }
-        if (bestScore.LifeCost >= actor.LifeTotal && request.Check(BlockPlan.None) is null
-            && Score(BlockPlan.None).LifeCost < actor.LifeTotal) return BlockPlan.None;
-        return best;
 
         (int LifeCost, int TriggerCost) Score(BlockPlan current)
         {
@@ -118,6 +131,18 @@ internal sealed class BlockChangeValue : CombatForecastRule
         }
     }
 
+    private static int Gain(Permanent attacker, Permanent[] blockers)
+    {
+        var killed = blockers is [var only] ? HeuristicBotAgent.CanKill(only, attacker, attackerDeathtouch: false)
+            : !CombatAbilities.HasIndestructible(attacker) && BlockKeywordForecast.GangKills(attacker, blockers);
+        if (!killed) return 0;
+        var first = CombatAbilities.HasFirstOrDoubleStrike(attacker);
+        var lost = blockers.Where(blocker => !HeuristicBotAgent.CanSurvive(blocker, attacker, first)).Select(Size).DefaultIfEmpty().Max();
+        return Math.Max(0, Size(attacker) - lost);
+
+        static int Size(Permanent creature) => creature.GetEffectivePower() + creature.GetEffectiveToughness();
+    }
+
     private static int LifeCost(Player actor, Permanent source, Player controller, Permanent named, EffectDef effect)
     {
         if (effect is EffectDef.Instructions joined)
@@ -135,11 +160,12 @@ internal sealed class BlockChangeValue : CombatForecastRule
         return cost > 0 && actor.Replacements?.Prohibits(new LifeLossIntent(actor, cost)) != true ? cost : 0;
     }
 
-    private static int DamageTo(Player actor, object target, Permanent dealer, int amount)
+    internal static int DamageTo(Player actor, object target, Permanent dealer, int amount)
     {
+        // CR 702.16e.
+        if (Protection.IsProtectedFrom(target, dealer)) return 0;
+        if (actor.Game?.Services.Replacements is not { } bus || !bus.Has<DamageIntent>()) return amount;
         if (DamageFunnel.IntentFor(target, amount, dealer, combat: false) is not { } hit) return 0;
-        var bus = actor.Game?.Services.Replacements;
-        var result = bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: true)(hit) : hit;
-        return result is { } dealt && (dealt.TargetCreature == target || dealt.TargetPlayer == target) ? dealt.Amount : 0;
+        return bus.PreviewDamageSequence(greatest: true)(hit) is { } dealt && (dealt.TargetCreature == target || dealt.TargetPlayer == target) ? dealt.Amount : 0;
     }
 }

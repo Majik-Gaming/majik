@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spincrusher	hash	44e81e3319be32cd	
+Spincrusher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct 0/2
+Spincrusher	1	family:triggered(watched-event;Whenever ~ blocks^ put a +1/+1 counter on it.)	Whenever this creature blocks, put a +1/+1 counter on it.
+Spincrusher	2	family:simple-activation(restrict-combat;Remove a +1/+1 counter from this creature: This creature can't be blocked this turn.)	Remove a +1/+1 counter from this creature: This creature can't be blocked this turn.

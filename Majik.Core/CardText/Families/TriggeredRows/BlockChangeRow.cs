@@ -26,9 +26,16 @@ internal sealed class BlockChangeRow : WatchedTriggerEventRow<TriggerDef.BlockCh
         return offers;
     }
 
-    internal override bool AcceptsPair(TriggerDef trigger, EffectDef effect) =>
-        trigger is not TriggerDef.BlockChange { Kind: BlockKind.AttacksOrBlocks }
-        || effect is EffectDef.DealDamage or EffectDef.GainLife or EffectDef.LoseLife;
+    internal override bool AcceptsPair(TriggerDef trigger, EffectDef effect) => trigger switch
+    {
+        TriggerDef.BlockChange { Kind: BlockKind.AttacksOrBlocks } => effect is EffectDef.DealDamage or EffectDef.GainLife or EffectDef.LoseLife,
+        // Two creatures stand in the sentence of a watched pair, and the ability holds one of them.
+        TriggerDef.BlockChange { PerPair: true, PrintedReference: null } watched => watched.NamesPartner(effect) || !NamesACreature(effect),
+        _ => true,
+    };
+
+    private static bool NamesACreature(EffectDef effect) => TriggerProduct.InstructionOf(effect) is not { } row
+        || (row.Needs(effect) & (TriggerOffer.Object | TriggerOffer.BattlefieldCreature | TriggerOffer.WatchedSubject | TriggerOffer.ObjectController)) != 0;
 
     internal override string? PrintedReference(TriggerDef trigger) => ((TriggerDef.BlockChange)trigger).PrintedReference;
     internal override string SourceReferenceParameter => nameof(TriggerDef.BlockChange.PrintedReference);
