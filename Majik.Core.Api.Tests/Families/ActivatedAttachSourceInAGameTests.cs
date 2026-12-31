@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -11,6 +12,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "Guard")]
+[OwnCardRows("The printed attach activations carry the bot's attachment marker and can be activated on an opponent's turn.")]
 public sealed class ActivatedAttachSourceInAGameTests
 {
     private static readonly SimpleActivationFamily Family = new();
