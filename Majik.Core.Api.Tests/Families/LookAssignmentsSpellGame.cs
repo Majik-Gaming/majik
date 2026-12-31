@@ -31,7 +31,7 @@ internal sealed partial class LookAssignmentsSpellGame : BoardSpellGame
 
     internal static async Task PlayJoined(string name, string printed, int seats)
     {
-        using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        using var game = Table.New(atLeast: seats);
         var you = game.Alice;
         LookAssignmentsObserver.Stock(game, you, printed);
         var lifeAfter = LifeAfterLook().Match(printed);
