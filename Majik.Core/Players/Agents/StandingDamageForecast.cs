@@ -86,6 +86,14 @@ internal static class StandingDamageForecast
             : Arriving(bus, recipient, assigned, dealer, combat: true, new DamageProposal(attacker, blocker));
     }
 
+    /// <summary>Damage from an ability that reaches a player (CR 614-616). A shield that is used up may be gone by then, so it
+    /// lowers no loss.</summary>
+    internal static int ToPlayer(Player player, Permanent source, int amount)
+    {
+        var arriving = BlockChangeValue.DamageTo(player, player, source, amount);
+        return arriving < amount && player.Replacements?.HasSpendableDamageReplacement() == true ? amount : arriving;
+    }
+
     /// <summary>Damage that reaches the recipient. A null attacker denotes a noncombat block-trigger packet.</summary>
     internal delegate int CombatPreview(Permanent dealer, object recipient, int assigned, Permanent? attacker, Permanent? blocker);
 

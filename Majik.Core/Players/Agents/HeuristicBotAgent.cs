@@ -1330,7 +1330,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .ToList();
 
         var standing = StandingDamageForecast.Active(ctx.Self);
-        var incomingDamage = standing ? attackers.Sum(OpenDamage) : attackers.Sum(a => a.CombatDamagePower());
+        // What comes in and what a block stops are counted alike: each hit of double strike, or neither.
+        var countsHits = standing || BlockKeywordForecast.CanChangeCombat(attackers);
+        var incomingDamage = countsHits ? attackers.Sum(OpenDamage) : attackers.Sum(a => a.CombatDamagePower());
         var lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
         var departures = ctx.Self.Game?.Services.Triggers;
         var watched = departures?.HasWatchedDepartures == true;
@@ -1462,7 +1464,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         int DamageStopped(Permanent attacker, bool trample, List<BlockerDeclaration> blocks, Permanent? chump = null)
         {
-            if (standing || BlockKeywordForecast.CanChangeCombat(attacker))
+            if (countsHits)
             {
                 var pairs = blocks.Where(block => block.Attacker == attacker).ToArray();
                 var hits = CombatExchangeForecast.Play(ctx.Self, [attacker], new BlockPlan(pairs)).Hits;

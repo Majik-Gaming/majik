@@ -42,16 +42,21 @@ internal static partial class BlockKeywordForecast
     {
         // Apply the block's size changes before forecasting the assigned packet (CR 509.3, 510.1, 615).
         internal int AttackDamage(Permanent attacker, int? damage = null, int? toughness = null, int? guardToughness = null) =>
-            !Attacker.CanFight(attacker, toughness ?? attacker.GetEffectiveToughness())
-            || !Blocker.CanFight(Guard, guardToughness ?? Guard.GetEffectiveToughness()) ? 0
-            : StandingDamageForecast.Combat(attacker, Guard, Guard, damage is { } projected
-                ? Math.Max(0, projected + Attacker.DamageOf(attacker)) : Attacker.CombatDamage(attacker));
+            StandingDamageForecast.Combat(attacker, Guard, Guard, AttackAssigned(attacker, damage, toughness, guardToughness));
 
         internal int BlockDamage(Permanent blocker, int? toughness = null, int? damage = null, int? guardToughness = null) =>
+            StandingDamageForecast.Combat(Source, blocker, Source, BlockAssigned(blocker, toughness, damage, guardToughness));
+
+        /// <summary>What the attacker assigns, for a caller that reads every damage replacement itself (CR 510.1, 616).</summary>
+        internal int AttackAssigned(Permanent attacker, int? damage = null, int? toughness = null, int? guardToughness = null) =>
+            !Attacker.CanFight(attacker, toughness ?? attacker.GetEffectiveToughness())
+            || !Blocker.CanFight(Guard, guardToughness ?? Guard.GetEffectiveToughness()) ? 0
+            : damage is { } projected ? Math.Max(0, projected + Attacker.DamageOf(attacker)) : Attacker.CombatDamage(attacker);
+
+        internal int BlockAssigned(Permanent blocker, int? toughness = null, int? damage = null, int? guardToughness = null) =>
             !Blocker.CanFight(blocker, guardToughness ?? blocker.GetEffectiveToughness())
             || !Attacker.CanFight(Source, toughness ?? Source.GetEffectiveToughness()) ? 0
-            : StandingDamageForecast.Combat(Source, blocker, Source, damage is { } projected
-                ? Math.Max(0, projected + Blocker.DamageOf(blocker)) : Blocker.CombatDamage(blocker));
+            : damage is { } projected ? Math.Max(0, projected + Blocker.DamageOf(blocker)) : Blocker.CombatDamage(blocker);
 
         internal int BlockToughness(Permanent blocker, int? toughness = null) =>
             Blocker.Left(blocker, toughness ?? blocker.GetEffectiveToughness());

@@ -293,6 +293,96 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
         Assert.True(game.Alice.LifeTotal > 0);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ADoubledHitIsNoSafeBlockForAWatcherOfItsOwnDamage(bool shipped, bool doubled)
+    {
+        using var game = Seats(2);
+        if (doubled) game.Place(game.Bob, "Gratuitous Violence");
+        var wall = (Permanent)game.Place(game.Alice, "Wall of Hope");
+        var attacker = Fixture(game, game.Bob, 2, 5);
+        Assert.Equal(doubled, DamageReceivedWorth.OfSafeBlock(wall, attacker) is null);
+        Assert.Equal(!doubled, (await Blocks(game, shipped, attacker, wall)).Blockers.Count == 1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NoBotBlocksForAPlaneswalkerWhenTheDoubledHitCostsItTheGame(bool shipped)
+    {
+        using var game = Seats(2);
+        game.Alice.LifeTotal = 5;
+        game.Place(game.Bob, "Gratuitous Violence");
+        var walker = (Permanent)await game.EnterAsync(game.Alice, "Jace Beleren");
+        var pup = (Permanent)game.Place(game.Alice, "Jackal Pup");
+        var attacker = Fixture(game, game.Bob, 3, 1);
+        // CR 120.3, 616.1: the Pup is dealt 6, and its controller 6 for it.
+        Assert.Equal(6, DamageEventCombatRisk.ForBlock(game.Alice, pup, attacker));
+        Assert.True(DamageEventCombatRisk.BlockLoses(game.Alice, pup, attacker));
+        await Declare(game, game.Bob, (attacker, walker));
+        var plan = await Bot(game.Alice, shipped).DeclareBlockersAsync(game.Context(game.Alice), [attacker], [pup]);
+        Assert.Empty(plan.Blockers);
+    }
+
+    [Theory]
+    [InlineData(false, "", 2)]
+    [InlineData(true, "", 2)]
+    [InlineData(false, "Urza's Armor", 1)]
+    [InlineData(true, "Urza's Armor", 1)]
+    [InlineData(false, "Dictate of the Twin Gods", 4)]
+    [InlineData(true, "Dictate of the Twin Gods", 4)]
+    public async Task TheLossForADeathIsWhatStillArrives(bool shipped, string table, int loss)
+    {
+        foreach (var life in new[] { loss, loss + 1 })
+        {
+            using var game = Seats(2);
+            game.Alice.LifeTotal = life;
+            game.Place(game.Bob, "Dingus Staff");
+            if (table != "") game.Place(game.Alice, table);
+            var walker = (Permanent)await game.EnterAsync(game.Alice, "Jace Beleren");
+            var blocker = Fixture(game, game.Alice, 2, 2);
+            var attacker = Fixture(game, game.Bob, 2, 2);
+            var watched = game.Services.Triggers.WatchedDeparture(blocker, game.Alice);
+            Assert.Equal((loss, life == loss), (watched.LifeLost, watched.LosesGame()));
+            Assert.Equal(life == loss, DepartureWatchValue.BlockLoses(game.Alice, blocker, attacker));
+            await Declare(game, game.Bob, (attacker, walker));
+            var plan = await Bot(game.Alice, shipped).DeclareBlockersAsync(game.Context(game.Alice), [attacker], [blocker]);
+            if (life == loss) Assert.Empty(plan.Blockers);
+        }
+
+        using var played = Seats(2);
+        played.Place(played.Bob, "Dingus Staff");
+        if (table != "") played.Place(played.Alice, table);
+        var hit = Fixture(played, played.Bob, 2, 9);
+        played.Script(played.Bob).QueueAttackers(new CombatPlan([new(hit, played.Alice)]));
+        played.Script(played.Alice).QueueBlockers(new BlockPlan([new(Fixture(played, played.Alice, 0, 1), hit)]));
+        await played.RunTurnAsync(played.Bob);
+        Assert.Equal(20 - loss, played.Alice.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ABlockedDoubleStrikerLeavesTheOtherAttackersLethal(bool shipped)
+    {
+        using var game = Seats(2);
+        game.Alice.LifeTotal = 8;
+        // Its ability puts the forecast of block changes to work for every creature on the table.
+        ((Permanent)game.Place(game.Bob, "Giant Badger")).Tap();
+        var striker = Fixture(game, game.Bob, 5, 9, "Double strike");
+        var second = Fixture(game, game.Bob, 4, 9);
+        var third = Fixture(game, game.Bob, 4, 9);
+        Permanent[] chumps = [Fixture(game, game.Alice, 0, 1), Fixture(game, game.Alice, 0, 1)];
+        await Declare(game, game.Bob, (striker, game.Alice), (second, game.Alice), (third, game.Alice));
+        var plan = await Bot(game.Alice, shipped).DeclareBlockersAsync(game.Context(game.Alice), [striker, second, third], chumps);
+        game.Game.Combat!.DeclareBlockers(plan.Blockers);
+        Assert.True(CombatExchangeForecast.Play(game.Alice, [striker, second, third], plan).Hits
+            .Where(hit => hit.Recipient == game.Alice).Sum(hit => hit.Amount) < game.Alice.LifeTotal);
+    }
+
     [Fact]
     public void OrdinaryPairsAllocateNothingAndStandingPreventionUsesTheDecisionMemo()
     {

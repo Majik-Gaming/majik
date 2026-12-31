@@ -239,8 +239,10 @@ internal static class BlockCombatEval
         HashSet<Permanent>? departed = null;
         var active = attackers.FirstOrDefault()?.Controller;
         var blockTriggers = plan.Blockers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(plan.Blockers[0].Attacker);
-        var standing = projection is null && (StandingDamageForecast.Active(active) || blockTriggers)
-            ? StandingDamageForecast.Preview(active, card => card is Permanent p && departed?.Contains(p) == true, blockTriggers) : null;
+        // A caller that records each hit prices what arrives: a doubled hit counts there as well.
+        var everyReplacement = blockTriggers || recordDamage is not null;
+        var standing = projection is null && (StandingDamageForecast.Active(active) || everyReplacement)
+            ? StandingDamageForecast.Preview(active, card => card is Permanent p && departed?.Contains(p) == true, everyReplacement) : null;
         var forecastsDealt = projection is not null || standing is not null;
         var attackersByBlocker = plan.Blockers.ToLookup(d => d.Blocker, d => d.Attacker);
         var blockers = attackersByBlocker.Select(g => g.Key).ToArray();

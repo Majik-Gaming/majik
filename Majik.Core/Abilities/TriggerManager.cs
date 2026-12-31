@@ -1086,10 +1086,10 @@ public class TriggerManager
                 || trigger.OnceEachTurnLine is not null && UsedUp(trigger, source.TurnLedger)) continue;
             var first = Matches(leaving, ref destination);
             var watcherSurvives = source != leaving && source != simultaneous;
-            if (first) effect.ProjectDepartureWorth(ref value, new(departure, leaving, watcher, optional, watcherSurvives));
+            if (first) effect.ProjectDepartureWorth(ref value, new(departure, leaving, watcher, optional, watcherSurvives, source));
             if (simultaneous is not null && !(first && (departure.OneOrMore || trigger.OnceEachTurnLine is not null))
                 && Matches(simultaneous, ref secondDestination))
-                effect.ProjectDepartureWorth(ref value, new(departure, simultaneous, watcher, optional, watcherSurvives));
+                effect.ProjectDepartureWorth(ref value, new(departure, simultaneous, watcher, optional, watcherSurvives, source));
 
             bool Matches(Permanent card, ref ZoneType? zone)
             {
@@ -1134,7 +1134,7 @@ public class TriggerManager
                     departure.Host is null || source.AttachedTo == card)) continue;
                 zones[i] ??= Players.Agents.ReturningCreaturePolicy.IsExiledInstead(card) ? ZoneType.Exile : ZoneType.Graveyard;
                 if (!departure.LeavesFor(zones[i].GetValueOrDefault())) continue;
-                effect.ProjectDepartureWorth(ref value, new(departure, card, watcher, optional, survives));
+                effect.ProjectDepartureWorth(ref value, new(departure, card, watcher, optional, survives, source));
                 matchedBatch = true;
                 if (trigger.OnceEachTurnLine is not null) break;
             }

@@ -325,8 +325,8 @@ internal sealed class StaticCombatPolicy
             var baseBlockDamage = blocking.Damage(blocker);
             attackToughness = duel.AttackToughness(attacker, baseAttackToughness);
             var blockToughness = duel.BlockToughness(blocker, baseBlockToughness);
-            var attackFirst = blocking.Has(attacker, "First strike") || blocking.Has(attacker, "Double strike");
-            var blockFirst = blocking.Has(blocker, "First strike") || blocking.Has(blocker, "Double strike");
+            var attackFirst = duel.Attacker.FirstStrike || blocking.Has(attacker, "First strike") || blocking.Has(attacker, "Double strike");
+            var blockFirst = duel.Blocker.FirstStrike || blocking.Has(blocker, "First strike") || blocking.Has(blocker, "Double strike");
             var firstIn = blockFirst ? duel.BlockDamage(blocker, baseAttackToughness, baseBlockDamage, baseBlockToughness) : 0;
             var firstOut = attackFirst ? duel.AttackDamage(attacker, attackDamage, baseAttackToughness, baseBlockToughness) : 0;
             var next = blocking;

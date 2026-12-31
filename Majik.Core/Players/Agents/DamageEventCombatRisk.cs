@@ -55,12 +55,13 @@ internal static class DamageEventCombatRisk
             var most = OnOpenAttack(you, dealer, dealt);
             foreach (var blocker in defenders)
                 if (BlockLegality.CanBlock(blocker, dealer, null))
-                    most = Math.Max(most, ForArrival(you, dealer, blocker, BlockKeywordForecast.ForPair(dealer, blocker).AttackDamage(dealer)));
+                    most = Math.Max(most, ForHit(you, dealer, blocker, BlockKeywordForecast.ForPair(dealer, blocker).AttackAssigned(dealer),
+                        new(dealer, blocker)));
             return most;
         }
 
         int MostTaken(Permanent blocker, Permanent blocked) => BlockLegality.CanBlock(blocker, blocked, null)
-            ? ForArrival(you, blocker, blocked, BlockKeywordForecast.BlockerDamage(blocker, blocked)) : 0;
+            ? ForHit(you, blocker, blocked, BlockKeywordForecast.ForPair(blocked, blocker).BlockAssigned(blocker), new(blocked, blocker)) : 0;
     }
 
     /// <summary>The triggers of this block would take the last life, or draw more cards than the library holds (CR 704.5a–b).</summary>
@@ -77,13 +78,13 @@ internal static class DamageEventCombatRisk
                 || !ReferenceEquals(you, controller)) continue;
             var hit = frame.When switch
             {
-                TriggerDef.DamageReceivedSelf => duel.AttackDamage(attacker),
-                TriggerDef.DamageDealtSelf => duel.BlockDamage(blocker),
-                _ => 0,
+                TriggerDef.DamageReceivedSelf => Dealt(you, attacker, blocker, duel.AttackAssigned(attacker), new(attacker, blocker)),
+                TriggerDef.DamageDealtSelf => Dealt(you, blocker, attacker, duel.BlockAssigned(blocker), new(attacker, blocker)),
+                _ => null,
             };
-            if (hit > 0)
+            if (hit is { Amount: > 0 and var amount })
                 taken += frame.Effect.CardsTakenFromLibrary(
-                    new LibraryTakeProbe(you, blocker, 0, null, [], DrawsOnly: true) { TriggeringAmount = hit }, you);
+                    new LibraryTakeProbe(you, blocker, 0, null, [], DrawsOnly: true) { TriggeringAmount = amount }, you);
         }
         return taken > you.Zones.Library.Count && you.Replacements?.SavesFromEmptyLibrary(you) != true;
     }
@@ -92,25 +93,28 @@ internal static class DamageEventCombatRisk
     {
         if (!CanMatter(you)) return 0;
         var duel = BlockKeywordForecast.ForPair(attacker, blocker);
-        return ForArrival(you, blocker, attacker, duel.BlockDamage(blocker))
-            + ForArrival(you, attacker, blocker, duel.AttackDamage(attacker));
+        var pair = new DamageProposal(attacker, blocker);
+        return ForHit(you, blocker, attacker, duel.BlockAssigned(blocker), pair)
+            + ForHit(you, attacker, blocker, duel.AttackAssigned(attacker), pair);
     }
 
+    /// <summary>The loss for damage that has already met its replacements.</summary>
     internal static int ForArrival(Player you, Permanent source, object recipient, int damage) =>
         damage > 0 && CanMatter(you) ? Loss(you, source, damage, receiving: false)
             + (recipient is Permanent target ? Loss(you, target, damage, receiving: true) : 0) : 0;
 
-    internal static int ForHit(Player you, Permanent source, Permanent recipient, int assigned)
+    /// <summary>The loss for damage that is only assigned: every replacement counts, one that doubles it too (CR 614-616).</summary>
+    internal static int ForHit(Player you, Permanent source, Permanent recipient, int assigned, DamageProposal? pair = null)
     {
-        if (!CanMatter(you) || Dealt(you, source, recipient, assigned) is not { Amount: > 0, Target: Permanent hit } dealt) return 0;
+        if (!CanMatter(you) || Dealt(you, source, recipient, assigned, pair) is not { Amount: > 0, Target: Permanent hit } dealt) return 0;
         return Loss(you, source, dealt.Amount, receiving: false) + Loss(you, hit, dealt.Amount, receiving: true);
     }
 
-    private static DamageIntent? Dealt(Player you, Permanent source, Permanent recipient, int assigned)
+    private static DamageIntent? Dealt(Player you, Permanent source, Permanent recipient, int assigned, DamageProposal? pair)
     {
         if (assigned <= 0 || DamageFunnel.IntentFor(recipient, assigned, source, combat: true) is not { } intent) return null;
         var bus = you.Game?.Services.Replacements;
-        return bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: true)(intent) : intent;
+        return bus is null ? intent : bus.PreviewSingleDamage(intent, pair, greatest: true);
     }
 
     internal static int OnOpenAttack(Player you, Permanent source, int assigned) =>

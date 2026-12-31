@@ -8,7 +8,7 @@ using Majik.Core.Rules;
 namespace Majik.Core.Players.Agents;
 
 internal readonly record struct DepartureForecast(TriggerDef.ObjectLeaves Trigger, Permanent Leaving, Player Watcher,
-    bool Optional, bool WatcherSurvives)
+    bool Optional, bool WatcherSurvives, Permanent Source)
 {
     internal Player? NamedPlayer => !Trigger.NamesPlayer ? null
         : Trigger.GraveyardOf == TriggerPlayer.APlayer ? Leaving.Owner : Leaving.Controller;

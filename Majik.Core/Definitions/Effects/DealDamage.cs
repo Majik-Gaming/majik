@@ -46,8 +46,8 @@ public abstract partial record EffectDef
 
         internal override void ProjectDepartureWorth(ref DepartureWatchValue worth, in DepartureForecast departure)
         {
-            if (Recipient is Affected.TriggeringPermanentController)
-                worth.Lose(departure.Leaving.Controller, departure.Amount(Amount), departure);
+            if (Recipient is Affected.TriggeringPermanentController && departure.Leaving.Controller is { } player)
+                worth.Lose(player, Majik.Core.Players.Agents.StandingDamageForecast.ToPlayer(player, departure.Source, departure.Amount(Amount)), departure);
         }
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;

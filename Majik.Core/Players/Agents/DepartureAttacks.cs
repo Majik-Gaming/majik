@@ -33,8 +33,7 @@ internal static class DepartureAttacks
             var blockers = Ready(defender);
             // A creature blocks one attacker, so no more of them die here than there are blockers.
             if (risks.GetValueOrDefault(defender) >= blockers.Count
-                || !blockers.Exists(blocker => Kills(defender, blocker, attack,
-                    changes?.GetValueOrDefault(attack.Attacker) ?? default))) return false;
+                || !Dies(defender, blockers, attack, changes?.GetValueOrDefault(attack.Attacker) ?? default)) return false;
             risked.Add(attack.Attacker);
             if (triggers.WatchedDeparture(risked, you).LosesGame())
             {
@@ -53,6 +52,10 @@ internal static class DepartureAttacks
         List<Permanent> Ready(Player defender) => ready.TryGetValue(defender, out var known) ? known
             : ready[defender] = [.. defender.Zones.Battlefield.CardsView.Creatures().Where(creature => !creature.IsTapped)];
     }
+
+    // Apart from the loop above, whose locals a lambda there would move to the heap for every attack.
+    private static bool Dies(Player defender, List<Permanent> blockers, AttackerDeclaration attack, AttackChange change) =>
+        blockers.Exists(blocker => Kills(defender, blocker, attack, change));
 
     private static bool Kills(Player defender, Permanent blocker, AttackerDeclaration attack, AttackChange change)
     {
