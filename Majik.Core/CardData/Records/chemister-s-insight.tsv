@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chemister's Insight	hash	aa94713fbb5c982f	
+Chemister's Insight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Chemister's Insight	1	family:draw-cards(2)	Draw two cards.
+Chemister's Insight	2	family:priced-graveyard-cast(Jump-start)	Jump-start

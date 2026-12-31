@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oona's Grace	hash	6a121e99e83c3bd4	
+Oona's Grace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Oona's Grace	1	family:spell-instruction(target-draws;target player draws a card)	Target player draws a card.
+Oona's Grace	2	family:priced-graveyard-cast(Retrace)	Retrace

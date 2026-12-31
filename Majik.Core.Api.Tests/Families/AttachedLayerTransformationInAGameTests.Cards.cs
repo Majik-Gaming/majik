@@ -27,6 +27,7 @@ public sealed partial class AttachedLayerTransformationInAGameTests
 
     private static readonly IReadOnlyDictionary<string, Result> Expected = new Dictionary<string, Result>(StringComparer.Ordinal)
     {
+        ["Alien Symbiosis"] = new(9, 10, "Symbiote", "Menace"),
         ["Almost Perfect"] = new(9, 10, Keyword: "Indestructible"),
         ["Amorphous Axe"] = new(11, 9, "all"),
         ["Amphibian Downpour"] = new(1, 1, "Frog", Color: ManaColor.Blue, LosesAll: true, ReplacesSubtypes: true, ReplacesCardTypes: true),
@@ -34,6 +35,7 @@ public sealed partial class AttachedLayerTransformationInAGameTests
         ["Arachnoform"] = new(10, 11, "all", "Reach"),
         ["Colossus Hammer"] = new(18, 19, LosesFlying: true),
         ["Deep Freeze"] = new(0, 4, "Wall", "Defender", ManaColor.Blue, AddsColor: true, LosesAll: true),
+        ["Demonic Embrace"] = new(11, 10, "Demon", "Flying"),
         ["Dub"] = new(10, 11, "Knight", "First strike"),
         ["Eaten by Piranhas"] = new(1, 1, "Skeleton", Color: ManaColor.Black, LosesAll: true, ReplacesSubtypes: true, ReplacesCardTypes: true),
         ["Fog on the Barrow-Downs"] = new(8, 9, "Spirit", ReplacesSubtypes: true, CantAttack: true, CantBlock: true),

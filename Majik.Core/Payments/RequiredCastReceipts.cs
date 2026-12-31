@@ -13,10 +13,13 @@ internal static class RequiredCastReceipts
         if (part is IRecordsPaidObjects
             || cost.Spend.ObjectNominations?.GetValueOrDefault(index) is not { Objects.Count: > 0 } choice)
             return null;
-        if (cost.Spell is not { } spell || CastWayDef.RequiredOf(spell) is null) return null;
+        if (cost.Spell is not { } spell || CastWayDef.RequiredOf(spell) is null
+            && (spell is not Card { PrintedGraveyardCastCost: not null }
+                || cost.Alternative?.PermissionCost is not GraveyardCastAlternativeCost { PaysPrintedCost: true }
+                && spell.Owner?.Game?.Services.Stack.FindCast(spell)?.GraveyardTerms?.PaysPrintedCost != true)) return null;
         ObjectCostAction? action = part switch
         {
-            DiscardACardAdditionalCost or DiscardCardsAdditionalCost => ObjectCostAction.Discard,
+            IChooseCardToDiscardCost or DiscardCardsAdditionalCost => ObjectCostAction.Discard,
             ExileGraveyardCardsAdditionalCost or ExileCardsFromGraveyardAdditionalCost => ObjectCostAction.Exile,
             ReturnAPermanentAdditionalCost or ReturnPermanentYouControlAdditionalCost => ObjectCostAction.Return,
             MinusCounterOnCreatureAdditionalCost => ObjectCostAction.Counter,

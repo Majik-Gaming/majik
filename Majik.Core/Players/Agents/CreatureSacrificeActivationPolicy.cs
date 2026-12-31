@@ -106,7 +106,7 @@ public static class CreatureSacrificeActivationPolicy
         return action switch
         {
             PriorityAction.ActivateAbility a => WorthActivating(a.Ability, ctx.Self, ctx.AllPlayers) == false,
-            PriorityAction.CastSpell c => NetCast(c.Card, c.AlternativeCost, c.AdditionalCosts, ctx) <= 0,
+            PriorityAction.CastSpell c => NetCast(c.Card, c.AlternativeCost, c.AdditionalCosts, ctx, c.ZonePermissionId) <= 0,
             _ => false,
         };
     }
@@ -119,7 +119,7 @@ public static class CreatureSacrificeActivationPolicy
         ArgumentNullException.ThrowIfNull(ctx);
         object? aim = null;
         if (action is PriorityAction.ActivateAbility a) Trade(a.Ability, ctx.Self, ctx.AllPlayers, out aim);
-        if (action is PriorityAction.CastSpell c) NetCast(c.Card, c.AlternativeCost, c.AdditionalCosts, ctx, out aim);
+        if (action is PriorityAction.CastSpell c) NetCast(c.Card, c.AlternativeCost, c.AdditionalCosts, ctx, out aim, c.ZonePermissionId);
         return aim;
     }
 
@@ -149,10 +149,10 @@ public static class CreatureSacrificeActivationPolicy
     /// <summary>The net worth of casting <paramref name="card"/> for a cost that sacrifices chosen permanents,
     /// or null when the bot would not sacrifice a permanent for it.</summary>
     public static int? NetCast(ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered,
-        GameContext ctx) => NetCast(card, alternative, offered, ctx, out _);
+        GameContext ctx, string? permissionId = null) => NetCast(card, alternative, offered, ctx, out _, permissionId);
 
     private static int? NetCast(ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered,
-        GameContext ctx, out object? aim)
+        GameContext ctx, out object? aim, string? permissionId)
     {
         aim = null;
         ArgumentNullException.ThrowIfNull(card);
@@ -160,7 +160,8 @@ public static class CreatureSacrificeActivationPolicy
         var self = ctx.Self;
         // Every cast a bot is offered comes through here: a card that prints no sacrifice is left before its
         // definition is looked up.
-        if (alternative is not ISacrificeChoiceCost && offered is not { Count: > 0 }
+        var graveyard = Definitions.CastWayDef.SelectedGraveyardWay(card, alternative, permissionId);
+        if (graveyard is null && alternative is not ISacrificeChoiceCost && offered is not { Count: > 0 }
             && PrintedOracle(card)?.Contains("acrifice", StringComparison.Ordinal) != true)
             return null;
         List<Permanent>? given = null;
@@ -179,7 +180,8 @@ public static class CreatureSacrificeActivationPolicy
         var definition = ctx.SpellDefinitions?.Invoke(card, self);
         foreach (var additional in (definition?.AdditionalCostsOrEmpty ?? Array.Empty<IAdditionalCost>())
                      .Concat(offered ?? Array.Empty<IAdditionalCost>())
-                     .Concat(Game.Casting.CastCosts.FlashbackParts(alternative, card)))
+                     .Concat(Game.Casting.CastCosts.FlashbackParts(alternative, card))
+                     .Concat(graveyard?.Additions().Select(part => part.AsAdditionalCost()) ?? []))
             if (BotPolicies.PriceBranchValue.Payment(ctx, card, alternative, additional) is ISacrificeChoiceCost sacrifice)
                 Give(sacrifice.EligiblePermanents(self), sacrifice.SacrificeCount);
 

@@ -65,7 +65,6 @@ public static class UnimplementedCards
         ["Sandworm"] = new(4731, "When this creature enters, destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle."),
         ["White Orchid Phantom"] = new(4731, "When this creature enters, destroy up to one target nonbasic land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle."),
         // #4878 — text that depends on having escaped (CR 702.138c-d), beyond a fixed number of +1/+1 counters.
-        ["Tizerus Charger"] = new(4878, "This creature escapes with your choice of a +1/+1 counter or a flying counter on it."),
         ["Pharika's Spawn"] = new(4878, "When it enters this way, each opponent sacrifices a non-Gorgon creature of their choice."),
         // #4873 — an escape cost other than "exile N other cards" (CR 702.138a) is never offered. Refused, not
         // listed in CastWays (as for #4804, owner decision, 2026-12-07).
@@ -264,7 +263,6 @@ public static class UnimplementedCards
         ["Emerge"] = CastKeywordsNeverOffered,
         ["Foretell"] = CastKeywordsNeverOffered,
         ["Freerunning"] = CastKeywordsNeverOffered,
-        ["Jump-start"] = CastKeywordsNeverOffered,
         ["Megamorph"] = CastKeywordsNeverOffered,
         ["Miracle"] = CastKeywordsNeverOffered,
         ["Morph"] = CastKeywordsNeverOffered,
@@ -272,7 +270,6 @@ public static class UnimplementedCards
         ["Overload"] = CastKeywordsNeverOffered,
         ["Prototype"] = CastKeywordsNeverOffered,
         ["Prowl"] = CastKeywordsNeverOffered,
-        ["Retrace"] = CastKeywordsNeverOffered,
         ["Surge"] = CastKeywordsNeverOffered,
         ["Web-slinging"] = CastKeywordsNeverOffered,
         // #4859 — optional additional costs.

@@ -104,6 +104,8 @@ internal static class GeneratedDataReview
         (FaceParagraph paragraph, nameof(FaceParagraph.Text)) =>
             text.StartsWith(SpeedRules.MaxSpeedPrefix, StringComparison.Ordinal)
             && PrintedLines.Of(row).Any(line => line.Number == paragraph.Number && line.Text == text),
+        (CastWayDef { From: ZoneType.Graveyard }, nameof(CastWayDef.CastKeyword)) =>
+            text is "Retrace" or "Jump-start" && PrintedLines.Of(row).Any(line => line.Text == text),
         (CostDef.Mana or EquipDef or HarmonizeDef or EscapeDef, "Cost") => IsManaCost(text),
         (KickerDef price, nameof(KickerDef.ManaText)) => PrintedCastCosts.OracleKickers(row).Contains(price),
         (ConditionDef.SourceWasKicked { KickerIndex: { } index }, nameof(ConditionDef.SourceWasKicked.KickerPrice)) =>

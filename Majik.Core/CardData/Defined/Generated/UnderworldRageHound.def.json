@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "UnderworldRageHound", "name": "Underworld Rage-Hound",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Dog"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "AttacksEachCombat"},
+      {"$type": "EscapeDef", "cost": "{3}{R}", "others": 3},
+      {"$type": "EscapedEntryCountersDef", "kind": {"name": "+1/+1"}, "count": 1}
+    ]
+  }]}
+}

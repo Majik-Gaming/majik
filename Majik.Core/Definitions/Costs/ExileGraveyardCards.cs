@@ -8,9 +8,12 @@ namespace Majik.Core.Definitions;
 public abstract partial record CostDef
 {
     /// <summary>CR 118.8, 701.13a: exile cards of the stated type from the caster's graveyard.</summary>
-    public sealed record ExileGraveyardCards(int Count, CardType? Type = null, CardType? OrType = null) : CostDef
+    public sealed record ExileGraveyardCards(int Count, CardType? Type = null, CardType? OrType = null, bool Other = false) : CostDef
     {
-        internal string Noun => (Type, OrType) switch
+        internal string Noun => Other ? Count == 1
+            ? $"another {(Type is null ? "" : "creature ")}card"
+            : $"{CastCostRows.CountWord(Count)} other {(Type is null ? "" : "creature ")}cards"
+            : (Type, OrType) switch
         {
             (CardType.Instant, CardType.Sorcery) => Count == 1 ? "an instant or sorcery card"
                 : $"{CastCostRows.CountWord(Count)} instant and/or sorcery cards",
@@ -21,6 +24,7 @@ public abstract partial record CostDef
 
         internal override string? RequiredCastWords() =>
             Count is >= 1 and <= 10 &&
+                (!Other || OrType is null && Type is null or CardType.Creature) &&
                 (OrType is null && Type is null or CardType.Creature
                     || (Type, OrType) == (CardType.Instant, CardType.Sorcery))
                 ? $"exile {Noun} from your graveyard" : null;

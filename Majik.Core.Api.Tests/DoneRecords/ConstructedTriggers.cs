@@ -350,6 +350,14 @@ internal static class ConstructedTriggers
                         else if (card.Definition is not { HasFusableSpellFaces: true } || Marker(name, value))
                             Count(found.Compared, $"keyword: {name}");
                     }
+                    else if (name is "Retrace" or "Jump-start")
+                    {
+                        var discard = CastCostRows.ReadPart(name == "Retrace" ? "discard a land card" : "discard a card");
+                        if (CastWayDef.GraveyardOf(card) is { Costs: [var cost] } way
+                            && cost == discard && way.ExileOnExit == (name == "Jump-start"))
+                            Count(found.Compared, $"keyword: {name}");
+                        else Report($"the printed {name} price or stack exit is missing");
+                    }
                     else if (name == "Spectacle")
                     {
                         if (PrintedCastCostParser.Spectacle(line.Text) is { } spectacle && card.PrintedSpectacleCost == spectacle)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cenn's Enlistment	hash	d6aff1e6ce5712ad	
+Cenn's Enlistment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Cenn's Enlistment	1	family:fixed-creature-token-spell(Create two 1/1 white Kithkin Soldier creature tokens.)	Create two 1/1 white Kithkin Soldier creature tokens.
+Cenn's Enlistment	2	family:priced-graveyard-cast(Retrace)	Retrace
