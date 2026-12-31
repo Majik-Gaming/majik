@@ -1,0 +1,6 @@
+card	line	proved by	text
+General Kudro of Drannith	hash	93e27ae13adaded9	
+General Kudro of Drannith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Legendary Creature — Human Soldier 3/3
+General Kudro of Drannith	1	family:static-bonus(group-pt-other Human +1/+1)	Other Humans you control get +1/+1.
+General Kudro of Drannith	2	family:triggered(watched-event;Whenever ~ or another Human you control enters^ exile target card from an opponent's graveyard.)	Whenever General Kudro or another Human you control enters, exile target card from an opponent's graveyard.
+General Kudro of Drannith	3	family:targeted-removal-activation(destroy;{2}%2C Sacrifice two Humans: Destroy target creature with power 4 or greater.)	{2}, Sacrifice two Humans: Destroy target creature with power 4 or greater.

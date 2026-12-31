@@ -1,6 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -45,6 +46,29 @@ public sealed class GraveyardExileBotGames
 
         Assert.Equal((ZoneType.Exile, ZoneType.Graveyard), (spare.Zone, unearth.Zone));
         Assert.Equal(tokens + 1, Tokens(game));
+    }
+
+    /// <summary>The charge counter pays for a Golem, so a spare artifact card of any graveyard is enough. The bot keeps one it can
+    /// use itself, and spends the counter before it earns another.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheClientBotChargesAConversionChamberAndSpendsTheCounter(bool own)
+    {
+        using var game = Four(client: true);
+        var chamber = (Permanent)game.Place(game.Alice, "Conversion Chamber");
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Forest");
+        var useful = game.Place(game.Alice, "Scrapheap Scrounger", ZoneType.Graveyard);
+
+        await game.RunTurnAsync(game.Alice);
+        Assert.Equal((ZoneType.Graveyard, 0), (useful.Zone, chamber.Counters.Count(CounterType.Charge)));
+
+        for (var i = 0; i < 3; i++) game.Place(own ? game.Alice : game.Players[^1], "Mind Stone", ZoneType.Graveyard);
+        await game.RunTurnAsync(game.Alice, turn: 6);
+        Assert.Equal((1, 0), (chamber.Counters.Count(CounterType.Charge), Tokens(game)));
+        await game.RunTurnAsync(game.Alice, turn: 10);
+        Assert.Equal((0, 1), (chamber.Counters.Count(CounterType.Charge), Tokens(game)));
+        Assert.Equal(ZoneType.Graveyard, useful.Zone);
     }
 
     [Fact]
