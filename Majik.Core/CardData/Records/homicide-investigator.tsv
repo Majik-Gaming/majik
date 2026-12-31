@@ -1,0 +1,4 @@
+card	line	proved by	text
+Homicide Investigator	hash	1b183254162e9b28	
+Homicide Investigator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Detective 2/2
+Homicide Investigator	1	family:triggered(watched-event;Whenever one or more nontoken creatures you control die^ investigate. This ability triggers only once each turn.)	Whenever one or more nontoken creatures you control die, investigate. This ability triggers only once each turn.

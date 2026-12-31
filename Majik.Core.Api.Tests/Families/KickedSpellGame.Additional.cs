@@ -73,6 +73,8 @@ internal sealed partial class KickedSpellGame
                 kicked = false;
             }
             await Cast(kicked);
+            if (words == ShieldPair && kicked)
+                Assert.DoesNotContain(original.Creature, game.Script(caster).TargetRequestsSeen[^1].LegalCandidates);
             if (restInPeace && words != ReturnPair) game.Place(original.Foe, ScenarioKit.GraveyardReplacement);
             if (copied is not null)
             {
@@ -149,8 +151,8 @@ internal sealed partial class KickedSpellGame
                     break;
                 case ShieldPair:
                     // CR 615.1a: only the damage these creatures deal, and only in combat.
-                    Assert.Equal(0, Hit(board.Creature, combat: true));
-                    Assert.Equal(kicked ? 0 : 1, Hit(board.Second, combat: true));
+                    Assert.Equal(plays ? 0 : 1, Hit(board.Creature, combat: true));
+                    Assert.Equal(kick ? 0 : 1, Hit(board.Second, combat: true));
                     Assert.Equal(1, Hit(board.Creature, combat: false));
                     Assert.Equal(1, Hit(board.Second, combat: false));
                     break;

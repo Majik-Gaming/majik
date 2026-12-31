@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vraan, Executioner Thane	hash	abc8d85cb3f1fe0e	
+Vraan, Executioner Thane	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Legendary Creature — Phyrexian Vampire 2/2
+Vraan, Executioner Thane	1	family:triggered(watched-event;Whenever one or more other creatures you control die^ each opponent loses 2 life and you gain 2 life. This ability triggers only once each turn.)	Whenever one or more other creatures you control die, each opponent loses 2 life and you gain 2 life. This ability triggers only once each turn.

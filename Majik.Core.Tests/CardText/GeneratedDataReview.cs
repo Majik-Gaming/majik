@@ -178,7 +178,8 @@ internal static class GeneratedDataReview
                 .SelectMany(cost => cost is CostDef.CastChoice choice ? choice.Options : Seq.Of(cost)).Contains(put)
             || put.Blights && put.RequiredCastWords() is { } price && PrintedLines.Of(row).Any(line =>
                 line.Text.Contains(price + ".", StringComparison.OrdinalIgnoreCase)
-                || line.Text.Contains(price + ":", StringComparison.OrdinalIgnoreCase)),
+                || line.Text.IndexOf(':') is var colon && colon >= 0
+                    && line.Text[..colon].Split(',').Any(cost => cost.Trim().Equals(price, StringComparison.OrdinalIgnoreCase))),
         (TriggerDef or Affected.ThisObject or CopiedObject.ThisObject or ConditionDef.SelfHasFewerCounters
             or QuantityDef.SourcePower or QuantityDef.SourceToughness or QuantityDef.SourceCounters
             or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters

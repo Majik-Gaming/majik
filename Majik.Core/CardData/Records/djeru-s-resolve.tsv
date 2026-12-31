@@ -1,0 +1,5 @@
+card	line	proved by	text
+Djeru's Resolve	hash	ada563d19312ea78	
+Djeru's Resolve	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Djeru's Resolve	1	family:ordered-steps-spell(untap target creature. Prevent all damage that would be dealt to it this turn)	Untap target creature. Prevent all damage that would be dealt to it this turn.
+Djeru's Resolve	2	family:cycling({2})	Cycling {2}

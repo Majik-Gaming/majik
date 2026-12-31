@@ -26,9 +26,25 @@ public static class LandPlayPreference
         _ => null,
     };
 
-    /// <summary>False for a land that is sacrificed as it arrives unless a price is paid, when its player cannot pay it now
-    /// (CR 118.12a). It stays in hand for a later turn.</summary>
+    /// <summary>Leaves an unaffordable entry price for a later turn (CR 118.12a) and saves a land with no mana ability
+    /// when the hand has a land that develops mana and can stay on the battlefield.</summary>
     internal static bool Survives(ICard land, GameContext game)
+    {
+        if (land.Zone == ZoneType.Hand && !CanDevelopMana(land))
+        {
+            var hand = game.Self.Zones.Hand.CardsView;
+            for (var i = 0; i < hand.Count; i++)
+            {
+                var other = hand[i];
+                if (CurrentCharacteristics.HasType(other, CardType.Land)
+                    && CanDevelopMana(other) && WillSurvive(other, game) && SparesCreatures(other, game.Self))
+                    return false;
+            }
+        }
+        return WillSurvive(land, game);
+    }
+
+    private static bool WillSurvive(ICard land, GameContext game)
     {
         var player = game.Self;
         var abilities = land.Abilities;
@@ -123,4 +139,17 @@ public static class LandPlayPreference
         ZoneType.Hand => 2,
         _ => 3,
     });
+
+    private static bool CanDevelopMana(ICard land)
+    {
+        var abilities = land.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is IManaAbility
+                or ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.SearchForLands
+                    { To: FoundLandsGo.OntoTheBattlefield or FoundLandsGo.OntoTheBattlefieldTapped } } }
+                or TriggeredAbility { Definition: { Effect: EffectDef.SearchForLands
+                    { To: FoundLandsGo.OntoTheBattlefield or FoundLandsGo.OntoTheBattlefieldTapped } } })
+                return true;
+        return false;
+    }
 }
