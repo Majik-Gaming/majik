@@ -37,6 +37,15 @@ public static class AttackRewardPolicy
         }
         if (declaration is not null)
         {
+            if (DungeonChoices.InitiativePrey(attacker) is { } holder)
+                foreach (var creature in declaration.Eligible)
+                {
+                    if (!declaration.DefendersFor(creature, declaration.Defenders).Contains(holder)
+                        || !CanHitPlayerUnblocked(creature, holder)) continue;
+                    rewards ??= [];
+                    rewards[holder] = rewards.GetValueOrDefault(holder) + DungeonChoices.InitiativeValue;
+                    break;
+                }
             if (SpeedChoices.CanAdvance(attacker))
                 foreach (var defender in declaration.Defenders.OfType<Player>())
                     if (declaration.Eligible.Any(source => declaration.DefendersFor(source, declaration.Defenders).Contains(defender)

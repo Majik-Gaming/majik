@@ -34,7 +34,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         $"Creatures you control;+1/+1;flying;{Draws}");
 
     private sealed record Seen((int, int, string) Mine, int Triggers, (int, int, string) Theirs, int TheirTriggers, int Drawn,
-        int Countered, int Exiled, int TriggersAfter, int FoughtDamage, bool Died, int Discarded);
+        int Countered, int Exiled, int TriggersAfter, int FoughtDamage, bool Died, int Discarded, int Ventures);
 
     public override IEnumerable<LineReading> PoolReadings => [.. PrintedReadings, Fixture];
 
@@ -59,6 +59,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
     public override void Arrange(LineReading node, Scene scene)
     {
         for (var i = 0; i < 4; i++) scene.Game.Place(scene.You, "Forest", ZoneType.Library);
+        DungeonGameBoard.Arrange(scene.Game);
     }
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
@@ -91,6 +92,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         var (library, counters) = (you.Zones.Library.Count, mine.Counters.Count(CounterType.PlusOnePlusOne));
         var draws = game.Record<CardDrawnEvent>();
         var discards = game.Record<DiscardedEvent>();
+        var ventures = game.Record<VentureMarkerMovedEvent>();
         // An attached reading's subject mutant brings its "you may" quote here.
         if (parts.Quote.Contains("you may ", StringComparison.Ordinal))
             game.Script(you).QueueYesNo(true);
@@ -112,7 +114,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         game.CheckStateBasedActions();
         scene.Facts[Observed] = new Seen(seen, triggers, theirsSeen, theirTriggers, drawn, countered, exiled,
             theirs.Abilities.OfType<ITriggeredAbility>().Count() + (died ? 0 : mine.Abilities.OfType<ITriggeredAbility>().Count()),
-            fought, died, discards.Count(e => e.Player == you));
+            fought, died, discards.Count(e => e.Player == you), ventures.Count(e => e.Player == you));
     }
 
     private static (int, int, string) Read(Permanent card)
@@ -194,6 +196,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
                 quote.Contains("exile the top card", StringComparison.Ordinal) ? 1 : 0,
                 quote.Contains("discard a card", StringComparison.Ordinal) ? 1 : 0),
             "the quoted trigger does what is printed, once");
+        seen.Ventures.Should().Be(quote.Contains("venture into the dungeon", StringComparison.Ordinal) ? 1 : 0);
         // The group's 1/1 and the 3/5 granter deal each other damage (CR 701.14a).
         (seen.FoughtDamage, seen.Died).Should().Be(StaticGrantLinesInAGameTests.IsAttackFight(quote) ? (1, true) : (0, false));
     }

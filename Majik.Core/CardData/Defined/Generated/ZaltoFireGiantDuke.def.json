@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ZaltoFireGiantDuke", "name": "Zalto, Fire Giant Duke",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Giant", "Barbarian"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageReceivedSelf", "printedReference": "Zalto"},
+        "effect": {"$type": "KeywordAction", "action": "Venture"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Triumphant Adventurer	hash	f688ee4d6e6d08b8	
+Triumphant Adventurer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Creature — Human Knight 1/1
+Triumphant Adventurer	1	family:combat-keyword(deathtouch)	Deathtouch
+Triumphant Adventurer	2	family:conditional-self-static(during;;first strike;during your turn;)	During your turn, this creature has first strike.
+Triumphant Adventurer	3	family:triggered(watched-event;Whenever ~ attacks^ venture into the dungeon.)	Whenever this creature attacks, venture into the dungeon.

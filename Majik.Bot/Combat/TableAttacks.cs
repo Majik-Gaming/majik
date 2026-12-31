@@ -61,6 +61,7 @@ internal static class TableAttacks
         }
 
         var rewards = AttackRewardPolicy.ByDefender(ctx, self);
+        var initiative = Majik.Core.Players.Agents.BotPolicies.DungeonChoices.InitiativePrey(self);
         HashSet<ICard>? committedReturns = null;
         foreach (var attack in declared)
             GraveyardReturnPolicy.ReserveBest(GraveyardReturnPolicy.AttackOffers(attack.Attacker), ref committedReturns);
@@ -77,6 +78,8 @@ internal static class TableAttacks
                     out var damageWorth, accompanied: declared.Count > 0, committedReturns: committedReturns);
                 if (plan.Attackers.Count == 0) continue;
                 var reward = rewards?.GetValueOrDefault(opponent) ?? 0;
+                if (opponent == initiative)
+                    reward += Majik.Core.Players.Agents.BotPolicies.DungeonChoices.InitiativeReward(opponent, plan.Attackers);
                 // Weight the direct fight by its defender. The hit trigger already prices each extra recipient.
                 var value = (score - damageWorth) * open[i].Score / top + damageWorth + reward;
                 if (best is null || value > best.Value.Value) best = (i, plan, value);
