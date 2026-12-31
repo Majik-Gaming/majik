@@ -19,16 +19,14 @@ internal static class TurnDamageWorth
         var damage = shield.Damage;
         var picks = candidate is null ? null : ImmutableHashSet.Create(EffectDef.PreventAllDamageThisTurn.DamageObjectOf(candidate));
         var bindings = new DamageMatchBindings(game.Self, (source as Card)?.Ref, source as Permanent, picks, picks);
-        var alreadyProtected = game.Self.Replacements?.Registered<DamageIntent>()
-            .OfType<TurnDamageShield>().Any(active => active.WasPlayedForCombat(game.Self,
-                (game.TurnState ?? game.Self.Game?.Services.TurnState)?.CombatPhasesThisTurn)) == true;
         if (damage.From.Kind != DamageEndpointKind.ChosenSource) return Score(bindings);
         return Choices(game).Where(choice => choice.Matches(damage.From.Filter))
             .Select(choice => Score(bindings with { Chosen = choice })).DefaultIfEmpty(0).Max();
 
         int Score(DamageMatchBindings bound)
         {
-            var combat = damage.Kind == DamageKind.Noncombat || alreadyProtected ? 0
+            // A hit an earlier shield stops saves nothing more, so a second one is worth only what still arrives.
+            var combat = damage.Kind == DamageKind.Noncombat ? 0
                 : InteractionWorth.Fog(game, givesUp, damage, bound);
             return damage.Kind == DamageKind.Combat ? combat : combat + OnStack(game, damage, bound);
         }
@@ -80,7 +78,7 @@ internal static class TurnDamageWorth
             if (StackEntry.Unwrap(entry) is not IStackObject item || PublishedEffect(item) is not { } effect
                 || DamageSourceScope.SourceOf(item) is not Card card) continue;
             using var resolving = DamageSourceScope.Enter(item);
-            foreach (var recipient in OntoTheStack.TargetsOf(item).Append(game.Self).Distinct())
+            foreach (var recipient in Recipients(item, effect))
             {
                 if (recipient is not (Player or Permanent)) continue;
                 var amount = DamageShieldWorth.ComingFrom(effect, item, card, recipient);
@@ -102,5 +100,13 @@ internal static class TurnDamageWorth
             }
         }
         return value;
+
+        // A sweep names no targets, so everything its instruction can reach is asked.
+        IEnumerable<object> Recipients(IStackObject item, EffectDef effect) =>
+            effect.IncludesDamage(static damage => damage.Recipient is Affected.Each || damage.Players != DamagedPlayers.None)
+                ? game.AllPlayers.Where(player => !player.HasLost).Cast<object>()
+                    .Concat(game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView))
+                    .Concat(OntoTheStack.TargetsOf(item)).Distinct()
+                : OntoTheStack.TargetsOf(item);
     }
 }

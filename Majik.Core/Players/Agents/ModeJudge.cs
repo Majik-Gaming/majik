@@ -439,13 +439,14 @@ public static class ModeJudge
                         && (entries ??= new(source)).Repeats(permanent, self, ctx.AllPlayers) ? 1
                     : -BoardWorth(permanent)).DefaultIfEmpty(0).Max();
 
-        /// <summary>What the shield saves now (CR 615.7): life on the scale of a gain, a creature on the scale of a
-        /// removal, the game above both. Nothing while no damage is on its way.</summary>
+        /// <summary>The damage this shield would stop now, for the best candidate of its slot (CR 615.1).</summary>
         internal double TurnDamageShield(EffectDef.PreventAllDamageThisTurn shield) =>
             shield.JoinedTargetSlot is int slot && (uint)slot < (uint)pools.Count
                 ? pools[slot].Select(candidate => TurnDamageWorth.For(ctx, shield, source, candidate)).DefaultIfEmpty(0).Max()
                 : TurnDamageWorth.For(ctx, shield, source, null);
 
+        /// <summary>What the shield saves now (CR 615.7): life on the scale of a gain, a creature on the scale of a
+        /// removal, the game above both. Nothing while no damage is on its way.</summary>
         internal double DamageShield(EffectDef.PreventDamage shield)
         {
             if (shield.Recipient is Affected.Target target)
