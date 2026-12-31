@@ -1,4 +1,5 @@
 Majik.Core/Effects/ContinuousEffectsService.ActivationBans.cs	Majik.Core.Tests	class	Effects.PermanentBanInAGameTests	-	Project item 361693406: mana and regular activations, turn cleanup and fork
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.ActivationBan.cs	Majik.Core.Api.Tests	class	Families.PermanentBanProofInAGameTests	-	Project item 361693406: printed Auras at two and four seats
 Majik.Core/Definitions/Effects/KeywordAction.Detain.cs	Majik.Core.Api.Tests	class	Families.PermanentBanProofInAGameTests	-	Project item 361693406: detain at two and four seats
+Majik.Core/Definitions/Effects/KeywordAction.Detain.cs	Majik.Core.Tests	class	Multiplayer.PermanentBanThreeSeatTests	-	Project item 361693406: both opponents are available to detain
 Majik.Core/Definitions/Effects/TapAndForbidActivation.cs	Majik.Core.Api.Tests	class	Families.TurnProhibitionActivationProofTests	-	Project item 361693406: paid activation and turn cleanup

@@ -1,3 +1,4 @@
+# Arrest, detain and Deadlock Trap stop the affected permanent's abilities for the printed duration.
 Archon of the Triumvirate
 Arrest
 Azorius Arrester

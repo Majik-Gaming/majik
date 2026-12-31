@@ -61,8 +61,8 @@ public sealed class TurnProhibitionActivationProofTests
         await game.RunTurnAsync(game.Alice, turn: 2);
         game.SetTurn(game.Bob, StepStateType.PreCombatMain, turn: 3);
         var target = PermanentBanGame.Druid(game, game.Bob);
-        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>()
-            .Where(ability => ability.Definition is ActivatedAbilityDef { Effect: EffectDef.TapAndForbidActivation }));
+        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>(),
+            ability => ability.Definition is ActivatedAbilityDef { Effect: EffectDef.TapAndForbidActivation });
         Assert.True(await game.ActivateAsync(game.Alice, ability, target));
         await game.ResolveAsync();
         Assert.True(target.IsTapped);

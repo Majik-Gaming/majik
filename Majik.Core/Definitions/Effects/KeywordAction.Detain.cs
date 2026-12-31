@@ -19,6 +19,7 @@ internal abstract partial record KeywordActionKind
 internal sealed class DetainKeywordCase : KeywordActionCase<KeywordActionKind.Detain>
 {
     private const string Word = "detain ";
+    private const string Sweep = "each nonland permanent your opponents control with mana value ";
     internal override string Id => KeywordActionFamilies.Detain;
     internal override string Prefix => Word;
     internal override InstructionHost Hosts => InstructionHost.Spell | InstructionHost.Activation | InstructionHost.Trigger;
@@ -30,8 +31,8 @@ internal sealed class DetainKeywordCase : KeywordActionCase<KeywordActionKind.De
         var words = phrase.Text[Word.Length..];
         var who = words switch
         {
-            "each nonland permanent your opponents control with mana value 4 or less" =>
-                AffectedGroupFamily.ReadSweepGroup(words, phrase.Card),
+            _ when words.StartsWith(Sweep, StringComparison.Ordinal)
+                && AffectedGroupFamily.ReadSweepGroup(words, phrase.Card) is { ManaValue: { AtLeast: false, Value.Printed: not null } } group => group,
             "target creature an opponent controls" or "target nonland permanent an opponent controls"
                 or "up to two target creatures your opponents control" or "up to two target nonland permanents your opponents control" =>
                 (Affected?)session.Read<Affected.Target>(NodeKind.Filter, phrase with { Text = words }),
@@ -42,10 +43,16 @@ internal sealed class DetainKeywordCase : KeywordActionCase<KeywordActionKind.De
 
     internal override bool Matches(EffectDef.KeywordAction effect) => effect is { Amount: null, Subject: Affected.Target
         { JoinedSource: null } or Affected.Each { Distributive: true, SourceReference: null } }
-        && (effect.Subject is not Affected.Each each || AffectedGroupFamily.PrintSweepGroup(each) is not null);
+        && (effect.Subject is not Affected.Each each || each.ManaValue is { AtLeast: false, Value.Printed: not null }
+            && AffectedGroupFamily.PrintSweepGroup(each)?.StartsWith(Sweep, StringComparison.Ordinal) == true);
 
     internal override bool TakesTarget(Affected.Target subject, TargetSpec target) =>
-        (target.Max > 1) == subject.Distributive && subject.NoEach == subject.Distributive;
+        subject.Distributive && subject.NoEach
+            ? target is { Min: 0, Max: 2, Description: "up to two target creatures your opponents control"
+                or "up to two target nonland permanents your opponents control" }
+            : !subject.Distributive && !subject.NoEach
+                && target is { Min: 1, Max: 1, Description: "target creature an opponent controls"
+                    or "target nonland permanent an opponent controls" };
 
     internal override string Render(EffectDef.KeywordAction effect, IRenderer renderer) =>
         Word + (effect.Subject is Affected.Each group ? AffectedGroupFamily.PrintSweepGroup(group)

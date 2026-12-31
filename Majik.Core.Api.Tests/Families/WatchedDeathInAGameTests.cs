@@ -348,6 +348,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (TriggeredLineFamily.Frame(printed) is { } growth && EntrantGrowthLineGame.Plays(growth))
             return EntrantGrowthLineGame.PlayFrame(game, growth, frame, doubled, sourceLeaves);
         var line = TriggeredLineProof.Line(printed);
+        if (PermanentBanGame.IsDetain(line))
+            return PermanentBanGame.PlayTriggerFixture(game, line, frame, sourceLeaves);
         if (IsReturningAura(printed))
             return PlayReturningAuraFixture(game, frame, changeObject: sourceLeaves);
         if (line.Contains(GraveyardReturnTriggerInAGameTests.BatchedReturn, StringComparison.Ordinal))

@@ -198,6 +198,7 @@ internal sealed partial record PrintedActivation(
     internal InteractionInstructionGame? Interaction { get; init; }
 
     internal ExileGraveyardActivation? Exiling { get; init; }
+    internal bool Detains { get; init; }
 
     internal static PrintedActivation Of(string line)
     {
@@ -228,6 +229,7 @@ internal sealed partial record PrintedActivation(
             ?? (DiscardInstructionGame.Read(instruction) is not null
                 || !graveyard.Success && LibraryMoveObserver.Read(instruction) is not null ? new InstructionGame(instruction) : null);
         var interaction = InteractionInstructionGame.Read(instruction);
+        var detains = instruction == "Detain target nonland permanent an opponent controls";
         var taps = instruction.StartsWith("Tap ", StringComparison.Ordinal)
             || instruction.StartsWith("Untap ", StringComparison.Ordinal) && shared?.UntapsSource != true
             ? TapWordsRead.Of(instruction) : null;
@@ -257,7 +259,7 @@ internal sealed partial record PrintedActivation(
         if (draws + life + scry + surveil + mill == 0 && shared is null && exiling is null && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
             && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut
-            && interaction is null && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
+            && interaction is null && !detains && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -320,6 +322,7 @@ internal sealed partial record PrintedActivation(
             SharedInstruction = shared,
             Interaction = interaction,
             Exiling = exiling,
+            Detains = detains,
         };
     }
 }
@@ -514,6 +517,8 @@ internal sealed partial class SimpleActivationGame
         }
         ArrangeSearchOrPlay();
         if (_printed.Exiling is { } exiling) _instructionTarget = exiling.Arrange(_game, _you);
+        if (_printed.Detains)
+            _instructionTarget = PermanentBanGame.Druid(_game, _game.Players.Last(seat => seat != _you));
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
@@ -650,6 +655,9 @@ internal sealed partial class SimpleActivationGame
                 { Effect: EffectDef.ExileFromGraveyards or EffectDef.ExileTargetThenByType } frame && Render(frame) == _line);
         if (_printed.Interaction is not null)
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame && Render(frame) == _line);
+        if (_printed.Detains)
+            return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef
+                { Effect: EffectDef.KeywordAction { Action: KeywordActionKind.Detain } });
         if (_printed.SharedInstruction is { AddsABlock: false })
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame
                 && InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation,
@@ -827,6 +835,8 @@ internal sealed partial class SimpleActivationGame
         if (_instructionTarget is not ActivationTurnChangeBoard)
             _observeInstruction = _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
                 ?? _printed.Exiling?.Watch(_game, _you, _source);
+        if (_printed.Detains && _instructionTarget is Permanent detained)
+            _observeInstruction = _ => PermanentBanGame.AssertBan(_game, detained, attack: true, block: true, stopsMana: true);
         if (_printed.Interaction is not null)
             _observeInstruction = times =>
             {

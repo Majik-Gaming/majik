@@ -123,7 +123,8 @@ public sealed partial class StaticCombatRestrictionFamily
 
     private static AbilitySourceCall? WriteDeclaration(RuleEffects.StaticCombatRule rule, string cardName)
     {
-        if (rule.Affects is not (AttachedToSelector or ZoneSelector { Zone: Zones.ZoneType.Battlefield })) return null;
+        if (rule.Affects is not (AttachedToSelector or ZoneSelector { Zone: Zones.ZoneType.Battlefield })
+            || rule is { Changes: [RuleChange.CantUntapDuringStep], Characteristics.Count: 0 }) return null;
         var writer = new DefinitionSourceWriter(cardName);
         var filter = rule.Affects is AttachedToSelector host ? host.Filter : ((ZoneSelector)rule.Affects).Filter;
         var selector = writer.Filter(filter);

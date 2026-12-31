@@ -83,6 +83,11 @@ public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWrite
     protected override string? PrintLine(LineReading reading) =>
         reading is { Self: null, Rest: null } && Hosts.ContainsKey(reading.Parameters) ? $"Enchant {reading.Parameters}" : null;
 
+    public override string Cite(LineReading reading) => base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
+
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card);
+
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         TryRender(reading) is not null ? Seq.Of<AbilityDef>(new EnchantCreatureDef(Hosts[reading.Parameters])) : null;
 

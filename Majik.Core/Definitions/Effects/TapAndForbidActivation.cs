@@ -16,9 +16,9 @@ public abstract partial record EffectDef
         internal override bool HasInstructionValue => true;
 
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
-            candidate is Permanent { ActiveEffects: { } effects, Controller: { } controller } permanent
+            candidate is Permanent { Controller: { } controller } permanent
             && ContextOpponents.AreOpposed(game.Self, controller)
-                ? Players.Agents.PermanentBanWorth.Activations(permanent, effects, excludesMana: false, alreadyAttached: false)
+                ? Players.Agents.PermanentBanWorth.Activations(permanent, excludesMana: false, alreadyAttached: false)
                     + (permanent.IsTapped ? 0 : Math.Max(0, permanent.GetEffectivePower()))
                 : 0;
 
@@ -28,6 +28,7 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             var chosen = Who.Resolve(context);
+            using var change = Fx.ChangeTogether(context.Controller);
             Fx.TapTogether(chosen, context.Controller);
             var effects = context.Controller.Game?.Services.Effects;
             foreach (var permanent in chosen.OfType<Permanent>())

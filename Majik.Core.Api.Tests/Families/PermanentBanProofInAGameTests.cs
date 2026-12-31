@@ -1,12 +1,16 @@
 using Majik.Bot;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
+using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.TestSupport;
@@ -14,6 +18,8 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("NotAGuard", "Uses printed cards as fixtures for ban and bot games.")]
+[OwnCardRows("The ban follows its permanent and expires at the printed time at two and four seats.")]
 public sealed class PermanentBanProofInAGameTests
 {
     public static TheoryData<string> Cards() =>
@@ -57,13 +63,15 @@ public sealed class PermanentBanProofInAGameTests
 
         Assert.Equal(chooseTwo, game.Services.Effects.HasActivationRestriction(second));
         Assert.False(game.Services.Effects.HasActivationRestriction(first));
-        var action = Assert.Single(receipts.Where(receipt => receipt.Action == KeywordActionFamilies.Detain));
+        var action = Assert.Single(receipts, receipt => receipt.Action == KeywordActionFamilies.Detain);
         if (chooseTwo) Assert.Same(second, Assert.Single(action.Objects));
         else Assert.Empty(action.Objects);
     }
 
-    [Fact]
-    public async Task DetainOutlivesThePlayerUntilTheirNextTurnWouldHaveBegun()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DetainEndsAtTheNextTurnOfItsControllerIncludingAnExtraTurn(bool leaves)
     {
         using var game = Table.New(deck: ScenarioKit.Library, atLeast: 3);
         using var scope = game.Game.EnterScope();
@@ -74,26 +82,67 @@ public sealed class PermanentBanProofInAGameTests
         Assert.True(await game.CastAsync(game.Alice, source));
         await game.ResolveAsync();
 
-        game.Game.Leave([game.Alice], LeaveReason.Conceded);
         Assert.True(game.Services.Effects.HasActivationRestriction(target));
-        var states = new List<bool>();
-        game.Services.EventBus.Subscribe<TurnStartedEvent>(_ => states.Add(game.Services.Effects.HasActivationRestriction(target)));
-        await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: 4);
-        Assert.Equal([true, false], states);
+        var states = new List<(Player Seat, bool Detained)>();
+        game.Services.EventBus.Subscribe<TurnStartedEvent>(turn =>
+            states.Add((turn.Player, game.Services.Effects.HasActivationRestriction(target))));
+        if (leaves)
+        {
+            game.Game.Leave([game.Alice], LeaveReason.Conceded);
+            await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: 4);
+            Assert.Equal([true, false], states.Select(state => state.Detained));
+        }
+        else
+        {
+            game.Services.ExtraTurns.EnqueueExtraTurn(game.Alice);
+            await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: 3);
+            Assert.Equal((game.Alice, false), Assert.Single(states));
+        }
+    }
+
+    [Fact]
+    public async Task AFlashAuraLeavesAnActivationOnTheStackAndTheCreatureCanCrewAnotherPermanent()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        using var scope = game.Game.EnterScope();
+        game.SetTurn(game.Bob);
+        var druid = PermanentBanGame.Druid(game, game.Bob);
+        druid.Tap();
+        var untap = Assert.Single(druid.Abilities.OfType<ActivatedAbility>(), ability => ability is not IManaAbility);
+        Assert.True(await game.ActivateAsync(game.Bob, untap));
+
+        var aura = game.Place(game.Alice, "Lawmage's Binding", ZoneType.Hand);
+        game.AddMana(game.Alice, "1WU");
+        Assert.True(await game.CastAsync(game.Alice, aura, druid));
+        await game.ResolveAsync();
+        Assert.False(druid.IsTapped);
+        Assert.False(await game.ActivateAsync(game.Bob, untap));
+
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(druid, 2, 2));
+        var copter = game.Place(game.Bob, "Smuggler's Copter");
+        var crew = Assert.Single(copter.Abilities.OfType<ActivatedAbility>());
+        var tapOthers = Assert.Single(crew.Costs.OfType<ITapChoiceCost>());
+        Assert.Contains(druid, tapOthers.EligibleToTap(game.Bob));
+        Assert.True(await game.ActivateAsync(game.Bob, crew));
+        Assert.True(druid.IsTapped);
     }
 
     [Theory]
-    [InlineData(false, "Arrest", "2W")]
-    [InlineData(true, "Arrest", "2W")]
-    [InlineData(false, "Lyev Decree", "1W")]
-    [InlineData(true, "Lyev Decree", "1W")]
-    public async Task BothBotsTargetTheUsefulEnemyPermanent(bool client, string name, string cost)
+    [InlineData(false, "Arrest", "2W", 2)]
+    [InlineData(true, "Arrest", "2W", 2)]
+    [InlineData(false, "Lyev Decree", "1W", 2)]
+    [InlineData(true, "Lyev Decree", "1W", 2)]
+    [InlineData(false, "Arrest", "2W", 4)]
+    [InlineData(true, "Arrest", "2W", 4)]
+    [InlineData(false, "Lyev Decree", "1W", 4)]
+    [InlineData(true, "Lyev Decree", "1W", 4)]
+    public async Task BothBotsTargetTheUsefulEnemyPermanent(bool client, string name, string cost, int seats)
     {
-        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
         using var scope = game.Game.EnterScope();
         var locked = (Permanent)game.Place(game.Bob, "Colossal Dreadmaw");
-        var ordinary = (Permanent)game.Place(game.Carol, "Grizzly Bears");
-        var druid = PermanentBanGame.Druid(game, game.Players[3]);
+        var ordinary = (Permanent)game.Place(seats == 4 ? game.Carol : game.Bob, "Memnite");
+        var druid = PermanentBanGame.Druid(game, game.Players[^1]);
         var ourDruid = PermanentBanGame.Druid(game, game.Alice);
         var effects = game.Services.Effects;
         effects.Register(RuleEffects.Cant(CombatRestriction.CannotAttack, locked));

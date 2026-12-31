@@ -1,8 +1,11 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Game.Activating;
+using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
+using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -66,7 +69,7 @@ public sealed class PermanentBanInAGameTests
         var effects = game.Services.Effects;
         effects.Register(RuleEffects.CantActivate(first, excludesManaAbilities: false, untilEndOfTurn: true));
         effects.Register(RuleEffects.CantActivate(second, excludesManaAbilities: false, untilEndOfTurn: true));
-        effects.Register(RuleEffects.CantActivate(second, excludesManaAbilities: false).UntilNextTurnOf(game.Bob));
+        effects.Register(RuleEffects.CantActivate(second, excludesManaAbilities: false).UntilNextTurnOf(game.Alice));
 
         Assert.False(firstMana.CanActivate());
         Assert.False(secondMana.CanActivate());
@@ -74,23 +77,80 @@ public sealed class PermanentBanInAGameTests
         Assert.True(firstMana.CanActivate());
         Assert.False(secondMana.CanActivate());
         await game.RunTurnAsync(game.Alice, turn: 2);
-        Assert.False(secondMana.CanActivate());
-        await game.RunTurnAsync(game.Bob, turn: 3);
         Assert.True(secondMana.CanActivate());
     }
 
-    [Fact]
-    public void QueryingAPlayerWithoutAnActivationBanAllocatesNothing()
+    [Theory]
+    [InlineData("Bonesplitter")]
+    [InlineData("Smuggler's Copter")]
+    [InlineData("Jace Beleren")]
+    public async Task AnAuraRefusesActivationsUntilItLeaves(string name)
+    {
+        using var game = new TestGame();
+        using var scope = game.Game.EnterScope();
+        game.SetTurn(game.Alice);
+        var target = (Permanent)game.Place(game.Bob, name);
+        var creature = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var aura = game.Place(game.Alice, "Planar Disruption", ZoneType.Hand);
+        game.AddMana(game.Alice, "1W");
+        Assert.True(await game.CastAsync(game.Alice, aura, target));
+        await game.ResolveAsync();
+
+        game.SetTurn(game.Bob);
+        game.AddMana(game.Bob, "1");
+        var ordinary = target.Abilities.OfType<ActivatedAbility>().SingleOrDefault();
+        var loyalty = target.Abilities.OfType<LoyaltyAbility>().FirstOrDefault(ability => ability.LoyaltyChange > 0);
+        Assert.True(ordinary is not null || loyalty is not null);
+        Assert.NotNull(Refusal());
+        Assert.False(await Activate());
+
+        game.Leave(aura, ZoneType.Graveyard);
+        Assert.Null(Refusal());
+        Assert.True(await Activate());
+
+        ActivationRefusal? Refusal() => (ordinary is null ? Activatable.Of(loyalty!) : Activatable.Of(ordinary))
+            .WhyNot(game.Bob, game.Context(game.Bob));
+        Task<bool> Activate() => ordinary is null
+            ? game.ActAsync(game.Bob, new PriorityAction.ActivateLoyaltyAbility(loyalty!, []))
+            : name == "Bonesplitter"
+                ? game.ActivateAsync(game.Bob, ordinary, creature)
+                : game.ActivateAsync(game.Bob, ordinary);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(10)]
+    [InlineData(100)]
+    public void ActivationQueriesAllocateNothingAndVisitOnlyActivationRules(int bans)
     {
         using var game = new TestGame();
         using var scope = game.Game.EnterScope();
         var forest = (Permanent)game.Place(game.Alice, "Forest");
         var effects = game.Services.Effects;
+        var otherVisits = 0;
+        var banVisits = 0;
+        effects.Register(RuleEffects.Cant(CombatRestriction.CannotAttack, _ => { otherVisits++; return true; }));
+        Assert.True(effects.HasRestriction(forest, CombatRestriction.CannotAttack));
+        var target = (Permanent)game.Place(game.Bob, "Llanowar Elves");
+        var definition = RuleEffects.CantActivate(target, excludesManaAbilities: false).Def;
+        for (var i = 0; i < bans; i++)
+            effects.Register(new DefinedEffect(definition, Layer.Rules, target)
+            {
+                Rule = new RuleBinding(candidate =>
+                {
+                    banVisits++;
+                    return ReferenceEquals(candidate, target);
+                }),
+            });
+
         AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 100; i++)
                 if (effects.HasActivationRestriction(forest, isManaAbility: true))
                     throw new InvalidOperationException("An unrestricted Forest cannot be banned.");
-        }).AtMost(0);
+        }, () => (otherVisits, banVisits) = (0, 0)).AtMost(0);
+        Assert.Equal(0, otherVisits);
+        Assert.Equal(100 * bans, banVisits);
     }
 }

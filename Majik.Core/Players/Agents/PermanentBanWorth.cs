@@ -5,6 +5,8 @@ using Majik.Core.Definitions;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Rules;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
@@ -15,7 +17,7 @@ internal static class PermanentBanWorth
     {
         if (bearer.Controller is not { } controller || !ContextOpponents.AreOpposed(you, controller)
             || bearer.ActiveEffects is not { } effects) return 0;
-        var value = Activations(bearer, effects, excludesMana: false, alreadyAttached: false);
+        var value = Activations(bearer, excludesMana: false, alreadyAttached: false);
         if (!bearer.IsEffectivelyCreature()) return value;
 
         var power = Math.Max(0, bearer.GetEffectivePower());
@@ -25,18 +27,18 @@ internal static class PermanentBanWorth
         return value;
     }
 
-    internal static int Activations(Permanent bearer, ContinuousEffectsService effects, bool excludesMana, bool alreadyAttached)
+    internal static int Activations(Permanent bearer, bool excludesMana, bool alreadyAttached)
     {
-        var nonmana = alreadyAttached || !effects.HasActivationRestriction(bearer);
-        var mana = !excludesMana && (alreadyAttached || !effects.HasActivationRestriction(bearer, isManaAbility: true));
         var value = 0;
         foreach (var ability in bearer.Abilities)
         {
             value = Math.Max(value, ability switch
             {
-                IManaAbility => mana ? 10 : 0,
-                LoyaltyAbility when nonmana => 16,
-                IActivatedAbility when nonmana => 8,
+                IManaAbility mana => !excludesMana && ActivationZone.WorksFrom(mana, ZoneType.Battlefield)
+                    && (alreadyAttached || !ActivatedAbilityRestrictions.IsManaAbilityRestricted(mana)) ? 10 : 0,
+                LoyaltyAbility loyalty when alreadyAttached || !ActivatedAbilityRestrictions.IsLoyaltyAbilityRestricted(loyalty) => 16,
+                IActivatedAbility activated when ActivationZone.WorksFrom(activated, ZoneType.Battlefield)
+                    && (alreadyAttached || !ActivatedAbilityRestrictions.IsActivatedAbilityRestricted(activated)) => 8,
                 _ => 0,
             });
         }

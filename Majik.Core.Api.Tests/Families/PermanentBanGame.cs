@@ -86,8 +86,17 @@ internal static class PermanentBanGame
         var targets = opponents.Select(foe => Druid(game, foe)).Append(Druid(game, opponents[0])).ToArray();
         var wide = line.Contains("detain each ", StringComparison.Ordinal);
         var spell = line.StartsWith("Detain ", StringComparison.Ordinal);
+        Creature? token = null;
+        if (wide)
+        {
+            token = new Creature("Soldier", "", 1, 1);
+            token.MarkAsToken();
+            game.Place(opponents[^1], token);
+            Assert.True(token.IsPresentOnBattlefield);
+        }
         var expected = wide ? targets : targets.Take(line.Contains("up to two", StringComparison.Ordinal) ? 2 : 1).ToArray();
-        Permanent? costly = wide ? (Permanent)game.Place(opponents[0], "Colossal Dreadmaw") : null;
+        Permanent? atLimit = wide ? (Permanent)game.Place(opponents[0], "Hill Giant") : null;
+        Permanent? costly = wide ? (Permanent)game.Place(opponents[0], "Baneslayer Angel") : null;
         Permanent? land = wide ? (Permanent)game.Place(opponents[0], "Forest") : null;
         var actions = game.Record<KeywordActionEvent>();
         game.Script(table.You).OtherTargets = request => expected.Where(request.LegalCandidates.Contains).Cast<object>().ToArray();
@@ -108,8 +117,8 @@ internal static class PermanentBanGame
             source = permanent;
             if (line.Contains(": Detain ", StringComparison.Ordinal))
             {
-                var ability = Assert.Single(permanent.Abilities.OfType<ActivatedAbility>().Where(a =>
-                    a.Definition is ActivatedAbilityDef { Effect: EffectDef.KeywordAction { Action: KeywordActionKind.Detain } }));
+                var ability = Assert.Single(permanent.Abilities.OfType<ActivatedAbility>(), a =>
+                    a.Definition is ActivatedAbilityDef { Effect: EffectDef.KeywordAction { Action: KeywordActionKind.Detain } });
                 KeywordLines.Give(game, table.You, KeywordLines.Mana(line[..line.IndexOf(':')]));
                 Assert.True(await game.ActivateAsync(table.You, ability));
             }
@@ -117,15 +126,18 @@ internal static class PermanentBanGame
         }
 
         await game.ResolveAsync();
-        var detained = Assert.Single(actions.Where(action => action.Action == KeywordActionFamilies.Detain)).Objects;
-        Assert.Equal(expected.Length, detained.Count);
+        var detained = Assert.Single(actions, action => action.Action == KeywordActionFamilies.Detain).Objects;
+        Assert.Equal(expected.Length + (wide ? 2 : 0), detained.Count);
         Assert.All(expected, target => Assert.Contains(target, detained));
+        if (token is not null) Assert.Contains(token, detained);
+        if (atLimit is not null) Assert.Contains(atLimit, detained);
         foreach (var target in expected)
             AssertBan(game, target, attack: true, block: true, stopsMana: true);
         foreach (var free in targets.Except(expected).Append(own))
             AssertFree(game, free);
         if (costly is not null) Assert.False(game.Services.Effects.HasActivationRestriction(costly));
         if (land is not null) Assert.True(Assert.Single(land.Abilities.OfType<IManaAbility>()).CanActivate());
+        if (wide) AssertFree(game, Druid(game, opponents[0]));
         if (spell && PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!).Any(p => p.Text == "Draw a card."))
             Assert.Equal(before + 1, table.You.Zones.Hand.CardsView.Count);
 
@@ -138,7 +150,8 @@ internal static class PermanentBanGame
         foreach (var target in expected) AssertFree(game, target);
     }
 
-    internal static async Task PlayTriggerFixture(TestGame game, string line, TriggeredAbilityDef? frame)
+    internal static async Task PlayTriggerFixture(TestGame game, string line, TriggeredAbilityDef? frame,
+        bool sourceLeaves = false)
     {
         using var scope = game.Game.EnterScope();
         var table = Table.Of(game);
@@ -152,6 +165,7 @@ internal static class PermanentBanGame
             .Where(request.LegalCandidates.Contains).Take(request.MaxTargets).ToArray();
         var source = (Permanent)game.Enter(table.You, built);
         await FireTrigger(game, table, line, source);
+        if (sourceLeaves) game.Leave(source, ZoneType.Graveyard);
         await game.ResolveAsync();
 
         AssertBan(game, one, attack: true, block: true, stopsMana: true);
@@ -186,12 +200,12 @@ internal static class PermanentBanGame
     private static void AssertFree(TestGame game, Permanent host) =>
         AssertBan(game, host, attack: false, block: false, stopsMana: false, stopsAbility: false);
 
-    private static void AssertBan(TestGame game, Permanent host, bool attack, bool block, bool stopsMana, bool stopsAbility = true)
+    internal static void AssertBan(TestGame game, Permanent host, bool attack, bool block, bool stopsMana, bool stopsAbility = true)
     {
         var effects = game.Services.Effects;
         Assert.Equal(attack, effects.HasRestriction(host, CombatRestriction.CannotAttack));
         Assert.Equal(block, effects.HasRestriction(host, CombatRestriction.CannotBlock));
-        var ordinary = Assert.Single(host.Abilities.OfType<IActivatedAbility>().Where(ability => ability is not IManaAbility));
+        var ordinary = Assert.Single(host.Abilities.OfType<IActivatedAbility>(), ability => ability is not IManaAbility);
         Assert.Equal(stopsAbility, ActivatedAbilityRestrictions.IsActivatedAbilityRestricted(ordinary));
         var mana = Assert.Single(host.Abilities.OfType<IManaAbility>());
         Assert.Equal(stopsMana, ActivatedAbilityRestrictions.IsManaAbilityRestricted(mana));
