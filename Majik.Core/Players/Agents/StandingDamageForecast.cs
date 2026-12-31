@@ -91,9 +91,9 @@ internal static class StandingDamageForecast
 
     /// <summary>Reads one projected combat hit by hit. A shield that is used up covers the earlier hits, and one whose permanent
     /// has <paramref name="departed"/> covers no more (CR 611.3b, 615.7).</summary>
-    internal static CombatPreview? Preview(Player? player, Func<ICard, bool> departed)
+    internal static CombatPreview? Preview(Player? player, Func<ICard, bool> departed, bool includeFiniteShields = false)
     {
-        if (!Active(player)) return null;
+        if (!Active(player) && (!includeFiniteShields || player?.Replacements?.HasFiniteDamageShield() != true)) return null;
         var bus = player!.Replacements!;
         var forecast = bus.CombatDecision;
         Func<DamageIntent, DamageProposal, DamageIntent?>? sequence = null;

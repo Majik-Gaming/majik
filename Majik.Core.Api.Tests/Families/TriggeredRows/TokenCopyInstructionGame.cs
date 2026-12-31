@@ -1,9 +1,9 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
-using Majik.Core.Tokens;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -18,9 +18,6 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     private const int Spares = 4;
     private const string ArtifactToken = "create a token that's a copy of target artifact token you control";
     private readonly PerGame<Permanent> _artifact = new();
-
-    private const string ArtifactToken = "create a token that's a copy of target artifact token you control";
-    private readonly PerGame<Artifact> _artifacts = new();
 
     internal override string Id => "token-copy";
 
@@ -57,11 +54,16 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
             var token = TokenFactory.CreateTreasure(you, game.Services.Zones, entersTapped: true);
             token.Counters.Add(CounterType.Stun);
             _artifact[game] = token;
-            game.Place(you, "Mind Stone");
-            TokenFactory.CreateTreasure(Opponents(game, you)[0], game.Services.Zones);
-            game.Script(you).OtherTargets = request =>
+            var nontoken = game.Place(you, "Mind Stone");
+            var foreign = TokenFactory.CreateTreasure(Opponents(game, you)[0], game.Services.Zones);
+            var script = game.Script(you);
+            var other = script.OtherTargets;
+            script.OtherTargets = request =>
             {
-                Assert.Same(token, Assert.Single(request.LegalCandidates));
+                if (request.Description != "target artifact token you control") return other?.Invoke(request) ?? [];
+                Assert.Contains(token, request.LegalCandidates);
+                Assert.DoesNotContain(nontoken, request.LegalCandidates);
+                Assert.DoesNotContain(foreign, request.LegalCandidates);
                 return [token];
             };
             return;
@@ -78,22 +80,7 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
             }
             return;
         }
-        if (words == ArtifactToken)
-        {
-            var token = (Artifact)game.Place(you, TokenFactory.CreateClue(you));
-            var foreign = game.Place(InstructionGame.Opponent(game, you), TokenFactory.CreateFood(InstructionGame.Opponent(game, you)));
-            _artifacts[game] = token;
-            var script = game.Script(you);
-            var other = script.OtherTargets;
-            script.OtherTargets = request =>
-            {
-                if (request.Description != "target artifact token you control") return other?.Invoke(request) ?? [];
-                Assert.Contains(token, request.LegalCandidates);
-                Assert.DoesNotContain(foreign, request.LegalCandidates);
-                return [token];
-            };
-        }
-        else if (words.Contains("target creature token that entered", StringComparison.Ordinal))
+        if (words.Contains("target creature token that entered", StringComparison.Ordinal))
         {
             var original = TriggerEventGame.Creature(game, you);
             var token = TokenFactory.CreateCopies(original, you, zones: game.Services.Zones).First();
@@ -107,27 +94,7 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
-        if (words == ArtifactToken)
-        {
-            var original = _artifact[game];
-            return times =>
-            {
-                var copies = you.Zones.Battlefield.GetCards().OfType<Permanent>()
-                    .Where(token => token.IsToken && token != original).ToArray();
-                Assert.Equal(times * TokenAndCounterMultiplier(you), copies.Length);
-                foreach (var copy in copies)
-                {
-                    // CR 707.2: a copy gets the printed ability, without the tapped status or counters.
-                    Assert.Equal(original.Name, copy.Name);
-                    var mana = copy.Abilities.OfType<IManaAbility>().ToArray();
-                    Assert.Equal(original.Abilities.OfType<IManaAbility>().Select(ability => ability.ManaGenerated),
-                        mana.Select(ability => ability.ManaGenerated));
-                    Assert.All(mana, ability => Assert.True(ability.TapsAsCost && ability.CostSacrificesOnlyItsSource));
-                    Assert.False(copy.IsTapped);
-                    Assert.Equal(0, copy.Counters.Count(CounterType.Stun));
-                }
-            };
-        }
+        if (words == ArtifactToken) return WatchArtifact(game, you);
         if (at is ActionCompletedEventGame completed && ActionCompletedEventGame.NamesCreature(head)
             && (words.EndsWith("of it", StringComparison.Ordinal) || words.EndsWith("of that creature", StringComparison.Ordinal)))
         {
@@ -144,11 +111,34 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
                 ObjectAttackEventGame when head != ObjectAttackEventGame.Yours => InstructionGame.Opponent(game, you),
                 _ => null,
             } : null;
-        return Watch(game, you, source, words, namedController, words == ArtifactToken ? _artifacts[game] : null);
+        return Watch(game, you, source, words, namedController);
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
-        Watch(game, you, source, words, null, words == ArtifactToken ? _artifacts[game] : null);
+        words == ArtifactToken ? WatchArtifact(game, you) : Watch(game, you, source, words, null);
+
+    private Action<int> WatchArtifact(TestGame game, Player you)
+    {
+        var original = _artifact[game];
+        return times =>
+        {
+            var copies = you.Zones.Battlefield.GetCards().OfType<Permanent>()
+                .Where(token => token.IsToken && token != original).ToArray();
+            Assert.Equal(times * TokenAndCounterMultiplier(you), copies.Length);
+            foreach (var copy in copies)
+            {
+                // CR 707.2: a copy gets the printed ability, without the tapped status or counters.
+                Assert.Equal(original.Name, copy.Name);
+                Assert.Same(you, copy.Owner);
+                var mana = copy.Abilities.OfType<IManaAbility>().ToArray();
+                Assert.Equal(original.Abilities.OfType<IManaAbility>().Select(ability => ability.ManaGenerated),
+                    mana.Select(ability => ability.ManaGenerated));
+                Assert.All(mana, ability => Assert.True(ability.TapsAsCost && ability.CostSacrificesOnlyItsSource));
+                Assert.False(copy.IsTapped);
+                Assert.Equal(0, copy.Counters.Count(CounterType.Stun));
+            }
+        };
+    }
 
     private static Action<int> Watch(TestGame game, Player you, Permanent source, string words, Player? namedController,
         Permanent? named = null)
@@ -185,17 +175,6 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
             else
             {
                 Assert.NotEmpty(made);
-                if (named is Artifact artifact)
-                {
-                    Assert.Equal(times * each * TokenAndCounterMultiplier(you), made.Count);
-                    Assert.All(made, token =>
-                    {
-                        Assert.Equal(artifact.Name, token.Name);
-                        Assert.IsAssignableFrom<Artifact>(token);
-                        Assert.Same(you, token.Owner);
-                    });
-                    return;
-                }
                 Assert.All(made, token => Assert.Contains(token.Name, new[] { original, "Fixture Grunt" }));
                 // A copy of the source can trigger on later events (CR 707.2).
                 foreach (var creator in creators)

@@ -168,7 +168,8 @@ internal static class CombatSearch
     }
 
     internal static (int Points, int Poison) WatchedBlockCost(Player defender, IReadOnlyList<Permanent> attackers,
-        BlockPlan blocks, IReadOnlySet<Permanent>? lifeAttackers)
+        BlockPlan blocks, IReadOnlySet<Permanent>? lifeAttackers = null, StaticCombatPolicy.Projection? combat = null,
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
     {
         var points = 0;
         var poison = 0;
@@ -177,7 +178,7 @@ internal static class CombatSearch
             var cost = CombatHitBlockValue.For(defender, attacker, damage);
             points += cost.Points;
             poison += cost.Poison;
-        }, defendingPlayer: defender);
+        }, boosted: boosted, combat: combat, defendingPlayer: defender, includeFiniteShields: true);
         return (points, poison);
     }
 

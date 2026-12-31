@@ -12,8 +12,8 @@ internal static class CombatHitBlockValue
 
     internal static Cost For(Player defender, Permanent attacker, int damage, int strikes = 1)
     {
-        if (damage <= 0 || defender.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers
-            || !AttackRewardPolicy.CanDealCombatDamage(attacker, defender)) return default;
+        if (damage <= 0 || defender.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers)
+            return default;
         var points = 0;
         var poison = 0;
         for (var i = 0; i < triggers.Count; i++)
@@ -34,5 +34,7 @@ internal static class CombatHitBlockValue
     }
 
     internal static Cost Unblocked(Player defender, Permanent attacker) =>
-        For(defender, attacker, attacker.CombatDamagePower(), CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1);
+        AttackRewardPolicy.CanDealCombatDamage(attacker, defender)
+            ? For(defender, attacker, attacker.CombatDamagePower(), CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1)
+            : default;
 }

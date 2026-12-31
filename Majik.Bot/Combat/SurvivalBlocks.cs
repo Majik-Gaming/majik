@@ -103,14 +103,8 @@ internal static class SurvivalBlocks
         IReadOnlyList<BlockerDeclaration> blocks, IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted)
     {
         if (!CombatHitValue.CanMatter(player)) return default;
-        var poison = 0;
-        foreach (var attacker in attackers)
-        {
-            var damage = Through(attacker, blocks, boosted, player);
-            var strikes = CombatAbilities.HasDoubleStrike(attacker) && damage > attacker.CombatDamagePower() ? 2 : 1;
-            poison += CombatHitBlockValue.For(player, attacker, damage, strikes).Poison;
-        }
-        return new(0, poison);
+        var cost = CombatSearch.WatchedBlockCost(player, attackers, new BlockPlan(blocks), boosted: boosted);
+        return new(0, cost.Poison);
     }
 
     public static bool KillsWithSharedBlocks(Player player, IReadOnlyList<Permanent> attackers, BlockPlan plan,
@@ -125,7 +119,7 @@ internal static class SurvivalBlocks
             harm += OpponentThreat.HarmOf(attacker, damage);
             if (watched) harm += new OpponentThreat.Harm(0, CombatHitBlockValue.For(player, attacker, damage).Poison);
             through[attacker] = through.GetValueOrDefault(attacker) + damage;
-        }, boosted: boosted, combat: combat?.WithBlocks(plan), defendingPlayer: player);
+        }, boosted: boosted, combat: combat?.WithBlocks(plan), defendingPlayer: player, includeFiniteShields: watched);
         return harm.Kills(player) || through.Any(hit => OpponentThreat.CommanderKills(player, hit.Key, hit.Value));
     }
 

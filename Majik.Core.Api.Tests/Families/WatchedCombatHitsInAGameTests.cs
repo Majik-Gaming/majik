@@ -8,6 +8,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
+using Majik.Core.Effects;
 using Majik.Core.Counters;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -23,13 +24,15 @@ public sealed class WatchedCombatHitsInAGameTests
         "Whenever a creature deals combat damage to one of your opponents, its controller may draw a card.";
 
     [Theory]
-    [InlineData(false, null)]
-    [InlineData(false, "Edric, Spymaster of Trest")]
-    [InlineData(false, "Fynn, the Fangbearer")]
-    [InlineData(true, null)]
-    [InlineData(true, "Edric, Spymaster of Trest")]
-    [InlineData(true, "Fynn, the Fangbearer")]
-    public async Task BothBotsChumpOnlyWhenTheWatchedPoisonHitIsLethal(bool shipped, string? watcher)
+    [InlineData(false, null, false)]
+    [InlineData(false, "Edric, Spymaster of Trest", false)]
+    [InlineData(false, "Fynn, the Fangbearer", false)]
+    [InlineData(false, "Fynn, the Fangbearer", true)]
+    [InlineData(true, null, false)]
+    [InlineData(true, "Edric, Spymaster of Trest", false)]
+    [InlineData(true, "Fynn, the Fangbearer", false)]
+    [InlineData(true, "Fynn, the Fangbearer", true)]
+    public async Task BothBotsChumpOnlyWhenTheWatchedPoisonHitIsLethal(bool shipped, string? watcher, bool shielded)
     {
         using var game = WatchedAttackCohortInAGameTests.Seats(2);
         if (watcher is not null) game.Place(game.Alice, watcher);
@@ -38,6 +41,7 @@ public sealed class WatchedCombatHitsInAGameTests
         var attacker = CombatDamageHits.Attacker(game, game.Alice, "with deathtouch");
         var blocker = new WatchedCreatureFixtures.Creature(Power: 0, Toughness: 1).Place(game, game.Bob);
         game.Bob.AddPoisonCounters(8);
+        if (shielded) game.Services.Replacements.Register(new FiniteDamageShield(game.Bob, 1));
         game.SetAgent(game.Bob, shipped ? BotSeat.Create(game.Bob, "Midrange", seed: 7570) : new HeuristicBotAgent());
         game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
 
@@ -45,7 +49,7 @@ public sealed class WatchedCombatHitsInAGameTests
 
         Assert.Equal(8, game.Bob.PoisonCounters);
         Assert.Equal(fynn ? 20 : 19, game.Bob.LifeTotal);
-        Assert.Equal(!fynn, blocker.IsPresentOnBattlefield);
+        Assert.Equal(!fynn || shielded, blocker.IsPresentOnBattlefield);
     }
 
     [Theory]

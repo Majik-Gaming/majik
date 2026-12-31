@@ -169,14 +169,15 @@ internal static class BlockCombatEval
         IReadOnlySet<Permanent>? lifeAttackers,
         StaticCombatPolicy? statics, Player? defender)
     {
+        var combat = statics?.After(allAttackers, plan);
         var (through, attackersLost, blockersLost) = damageSteps || statics is not null
-            ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities, combat: statics?.After(allAttackers, plan))
+            ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities, combat: combat, defendingPlayer: defender)
             : ProjectSingleBlocks(plan, allAttackers, weights.Abilities);
         if (through >= defenderLife) return double.MinValue;
         var totalAttackPower = ((damageSteps || statics is not null) && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
             .Sum(a => a.CombatDamagePower());
         var (hitPoints, poison) = defender is null ? default
-            : CombatSearch.WatchedBlockCost(defender, allAttackers, plan, lifeAttackers);
+            : CombatSearch.WatchedBlockCost(defender, allAttackers, plan, lifeAttackers, combat);
         if (defender is not null && poison > 0 && defender.PoisonCounters + poison >= Player.LethalPoisonCounters)
             return double.MinValue;
         var threatScale = Math.Clamp((double)totalAttackPower / defenderLife, 0, 5);
@@ -245,13 +246,14 @@ internal static class BlockCombatEval
         BlockPlan plan, IReadOnlyList<Permanent> attackers, IReadOnlySet<Permanent>? lifeAttackers = null,
         Action<Permanent, int>? recordThrough = null, double abilities = 1, DamageProjection? projection = null,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null,
-        StaticCombatPolicy.Projection? combat = null, Player? defendingPlayer = null)
+        StaticCombatPolicy.Projection? combat = null, Player? defendingPlayer = null, bool includeFiniteShields = false)
     {
         var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
         HashSet<Permanent>? departed = null;
         var active = attackers.FirstOrDefault()?.Controller;
-        var standing = projection is null && StandingDamageForecast.Active(active)
-            ? StandingDamageForecast.Preview(active, card => card is Permanent p && departed?.Contains(p) == true) : null;
+        var standing = projection is null && (includeFiniteShields || StandingDamageForecast.Active(active))
+            ? StandingDamageForecast.Preview(active, card => card is Permanent p && departed?.Contains(p) == true, includeFiniteShields)
+            : null;
         var forecastsDealt = projection is not null || standing is not null;
         var attackersByBlocker = plan.Blockers.ToLookup(d => d.Blocker, d => d.Attacker);
         var blockers = attackersByBlocker.Select(g => g.Key).ToArray();
