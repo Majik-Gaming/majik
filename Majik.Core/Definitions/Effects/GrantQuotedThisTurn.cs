@@ -57,6 +57,9 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<EffectDef> InnerEffects => Inner is { } effect ? [effect] : [];
 
+        // The given ability has a firing of its own, so no amount of the giver's event reaches it (CR 603.2).
+        internal override TriggerOffer EventAmountNeeds => TriggerOffer.None;
+
         internal override int? ChangedTargetSlot => Who is Affected.Target target ? target.Slot : null;
 
         internal override Referent NextReferent => Who.AsAntecedent;
@@ -71,7 +74,11 @@ public abstract partial record EffectDef
         internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
             Who is Affected.Each group ? probe => group.PicksAny(probe.Caster, probe.X ?? 0) : null;
 
-        internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick;
+        // Each ability given this way is one its bearer's controller is glad of, so it is help like a keyword is.
+        public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: true, Temporary: true);
+
+        internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick
+            | (Who is Affected.Target ? Cards.BotIntent.BenefitsTarget : Cards.BotIntent.None);
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             TurnChangeRows.Question(this, targets);

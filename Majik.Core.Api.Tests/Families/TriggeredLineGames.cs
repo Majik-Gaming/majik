@@ -178,7 +178,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 words = words with
                 {
                     Subject = step.Subject, Counter = step.Counter, Counters = step.Counters, Keywords = step.Keywords,
-                    Gives = step.Gives,
+                    Quote = step.Quote,
                 };
                 continue;
             }
@@ -381,7 +381,11 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         {
             var lasting = TurnChangeWords.Unquote(lent.Groups["rest"].Value) + " until end of turn";
             var read = Of($"{trigger}, {lasting}.");
-            return read with { Keywords = TurnChangeWords.Named([.. read.Keywords]), Gives = true };
+            return read with
+            {
+                Keywords = TurnChangeWords.Named([.. read.Keywords]),
+                Quote = TurnChangeWords.Quoted(lent.Groups["rest"].Value),
+            };
         }
         if (InterpretBoost(trigger, effect) is { } boost) return boost;
         // A later instruction can name the entrants. The creation itself is no permanent subject.
@@ -562,7 +566,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     private static partial Regex QuotedGrant();
 
     /// <summary>Whether the words give a quoted ability (CR 113.2c).</summary>
-    public bool Gives { get; init; }
+    public bool Gives => Quote is not null;
+
+    /// <summary>The quoted words the ability given has, or null.</summary>
+    public string? Quote { get; init; }
 
     [GeneratedRegex(@"^you may (?:pay (?<mana>(?:\{[^}]+\})+)|tap (?<amount>[a-z]+)(?<other> other)? untapped (?<noun>[^.]+) you control|sacrifice (?<sacrifice>[^.]+))\. If you do, (?<then>.+)$")]
     private static partial Regex Paid();
@@ -1925,6 +1932,7 @@ internal static partial class TriggeredLineGames
                     || gained.Contains(k, StringComparer.OrdinalIgnoreCase) ? "True" : had[i])), label);
             now.Counters.Should().Be(was.Counters + counters, label);
             if (words.Gives) now.Given.Should().Be(was.Given + firings, label);
+            if (words.Quote is { } quote && firings > 0) TurnChangeWords.GivenAsQuoted(game.Services.Effects, quote);
             now.IgnoresDefender.Should().Be(was.IgnoresDefender || words.IgnoresDefender, label);
             now.Restrictions.Should().Be(string.Join(",", words.Restrictions.Select(_ => true)), label);
         }

@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -30,8 +31,16 @@ internal sealed class SelfReturnEffectGame : TriggeredEffectGame
         Assert.Equal(1, firings);
         SameSeats(was, now);
         var died = _sources.GetValue(game, _ => throw new InvalidOperationException("Missing source."))()!;
-        var back = Assert.IsType<Permanent>(Assert.Single(game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards()),
-            card => card.InstanceId == died.InstanceId), exactMatch: false);
+        var returned = game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards())
+            .Where(card => card.InstanceId == died.InstanceId).ToArray();
+        // CR 111.7, 400.7: a token, or a card that has left the graveyard meanwhile, is not returned.
+        if (died.IsToken || died.Zone == ZoneType.Exile)
+        {
+            Assert.Empty(returned);
+            return;
+        }
+
+        var back = Assert.IsType<Permanent>(Assert.Single(returned), exactMatch: false);
         Assert.Same(died.Owner, back.Controller);
         Assert.Equal(words.OwnWords!.Contains("tapped", StringComparison.Ordinal), back.IsTapped);
     }

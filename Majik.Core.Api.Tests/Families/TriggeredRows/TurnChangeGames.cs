@@ -1,10 +1,13 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.CardText;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -21,6 +24,9 @@ internal sealed record TurnChangeWords(int Power, int Toughness, string[] Keywor
     /// <summary>The abilities the words give with a quoted ability each time (CR 113.2c).</summary>
     internal int Gives { get; init; }
 
+    /// <summary>The quoted words, without a period at their end, or null.</summary>
+    internal string? Quote { get; init; }
+
     // The engine holds "one mana of any color" as one mana ability for each colour (CR 605.1a, 105.4).
     internal static int Given(string words) => !words.Contains('"', StringComparison.Ordinal) ? 0
         : words.Contains("mana of any color", StringComparison.Ordinal) ? 5 : 1;
@@ -28,6 +34,28 @@ internal sealed record TurnChangeWords(int Power, int Toughness, string[] Keywor
     /// <summary>The words with what stands in quotation marks taken for one item of the list: nothing in it names who
     /// changes or by how much.</summary>
     internal static string Unquote(string words) => Regex.Replace(words, "\"[^\"]*\"", QuotedWord);
+
+    internal static string? Quoted(string words) =>
+        Regex.Match(words, "\"([^\"]*)\"") is { Success: true } quoted ? quoted.Groups[1].Value.TrimEnd('.') : null;
+
+    /// <summary>Every ability given for the turn prints as the quote (CR 113.2c): a count alone takes any ability for the
+    /// quoted one.</summary>
+    internal static void GivenAsQuoted(ContinuousEffectsService effects, string quote)
+    {
+        var bearer = new CardEntity
+        {
+            Name = "",
+            TypeLine = quote.Contains("his land", StringComparison.Ordinal) ? "Land"
+                : quote.Contains("his permanent", StringComparison.Ordinal) ? "Permanent" : "Creature",
+        };
+        var given = effects.RegisteredEffects.OfType<DefinedEffect>()
+            .Where(effect => effect.Def.Duration == DurationDef.UntilEndOfTurn)
+            .Select(effect => DefinedEffects.GrantOf(effect)?.Ability.Def)
+            .Where(def => def is TriggeredAbilityDef or ActivatedAbilityDef or TapManaDef)
+            .ToArray();
+        Assert.NotEmpty(given);
+        Assert.All(given, def => Assert.Equal(quote, QuotedAbility.PrintGiven(def!, bearer)?.TrimEnd('.')));
+    }
 
     /// <summary>The abilities a permanent has that a quoted sentence can give.</summary>
     internal static int Held(Permanent permanent) =>
@@ -44,7 +72,7 @@ internal sealed record TurnChangeWords(int Power, int Toughness, string[] Keywor
         return new(pt.Success ? int.Parse(pt.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0,
             pt.Success ? int.Parse(pt.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) : 0,
             kw.Success ? Named(Regex.Split(kw.Groups[1].Value, ", and |, | and ")) : [])
-            { Gives = Given(printed) };
+            { Gives = Given(printed), Quote = Quoted(printed) };
     }
 
     /// <summary>Reads the creature now; the returned check asserts that it has the change this many times since.</summary>
@@ -56,6 +84,7 @@ internal sealed record TurnChangeWords(int Power, int Toughness, string[] Keywor
         return times =>
         {
             if (Gives > 0) Assert.Equal(held + Gives * times, Held(creature));
+            if (Quote is not null && times > 0) GivenAsQuoted(creature.ActiveEffects!, Quote);
             Assert.Equal((power + Power * times, toughness + Toughness * times),
                 (creature.GetEffectivePower(), creature.GetEffectiveToughness()));
             for (var i = 0; i < Keywords.Length; i++)

@@ -116,11 +116,15 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         };
     }
 
-    /// <summary>The line with the words of each quoted ability (CR 113.2c) blanked, so a colon or a period of the quote is
-    /// no part of the frame around it. A line that ends with a quoted sentence is closed by the quote's own period.</summary>
+    /// <summary>Whether the line's quoted words stand behind "gain": an ability something gains (CR 113.2c).</summary>
+    internal static bool GivesQuote(string line) =>
+        line.IndexOf(" gain", StringComparison.Ordinal) is >= 0 and var at && at < line.IndexOf('"', StringComparison.Ordinal);
+
+    /// <summary>The line with the words of each quoted ability blanked, so a colon or a period of the quote is no part of
+    /// the frame around it. A line that ends with a quoted sentence is closed by the quote's own period.</summary>
     private static string Unquoted(string text)
     {
-        if (!text.Contains('"')) return text;
+        if (!GivesQuote(text)) return text;
         var shape = text.ToCharArray();
         var quoted = false;
         for (var i = 0; i < shape.Length; i++)
