@@ -10,9 +10,10 @@ internal sealed class SkipTurnsRow : TriggerInstructionRow
     private const string Plural = " turns";
 
     internal override string Id => "skip-turns";
+    // Entry triggers can consist of this instruction. Spells and activations use it in a joined frame.
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.SkipTurns),
-        InstructionHost.Spell | InstructionHost.Trigger | InstructionHost.Activation, [Start]);
-    internal override InstructionHost JoinedHosts => Exposure.Hosts;
+        InstructionHost.Trigger, [Start]);
+    internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Trigger | InstructionHost.Activation;
     internal override IReadOnlyList<string> JoinedWords => [Start];
     internal override bool UsesOnlyController => true;
     internal override bool Joins(EffectDef effect) => Matches(effect);
@@ -32,10 +33,10 @@ internal sealed class SkipTurnsRow : TriggerInstructionRow
             ? new EffectDef.SkipTurns(count) : null;
     }
 
-    internal override string? Render(EffectDef effect, IRenderer renderer) => effect switch
+    internal override string? Render(EffectDef effect, IRenderer renderer)
     {
-        EffectDef.SkipTurns { Count: 1 } => Singular,
-        EffectDef.SkipTurns { Count: var count } when Matches(effect) => Start + LineText.NumberWord(count) + Plural,
-        _ => null,
-    };
+        if (effect is not EffectDef.SkipTurns { Count: var count }) return null;
+        if (count == 1) return Singular;
+        return LineText.NumberWord(count) is { } number ? Start + number + Plural : null;
+    }
 }

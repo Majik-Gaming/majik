@@ -42,6 +42,9 @@ public abstract partial record EffectDef
             Who is Drawers.Target && Count is QuantityDef.Fixed count && candidate is Player player
                 ? MillWorth.For(game.Self, player, count.Value) : null;
 
+        internal override bool? PrefersTiedTarget(Player proposed, Player current, int value) =>
+            MillWorth.PrefersTie(proposed, current, value);
+
         internal override int InstructionValue(GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             Who is Drawers.Each { Group: DamagedPlayers.Opponents } && Count is QuantityDef.Fixed count
                 ? MillWorth.ForOpponents(game, count.Value) : 0;

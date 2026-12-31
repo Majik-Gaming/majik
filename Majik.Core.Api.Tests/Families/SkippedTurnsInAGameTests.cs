@@ -3,7 +3,6 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
-using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
@@ -15,7 +14,6 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("NotAGuard", "Plays the printed cards over skipped and extra turns.")]
-[OwnCardRows("Checks skipped turns after spells, activated abilities and triggered abilities.")]
 public sealed class SkippedTurnsInAGameTests
 {
     [Theory]
@@ -31,9 +29,14 @@ public sealed class SkippedTurnsInAGameTests
 
         game.Services.ExtraTurns.EnqueueExtraTurn(game.Alice);
         var starts = game.Record<TurnStartedEvent>();
+        var upkeepAfter = new List<int>();
+        game.Services.Triggers.RegisterDelayed(new DelayedTriggeredAbility(eater, game.Alice,
+            Triggers.OnStepBegin(game.Alice, StepStateType.Upkeep), About.NoObject,
+            effects: [new Effect("Next upkeep", () => upkeepAfter.Add(starts.Count))]));
         await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: seats * 2 + 1);
         Assert.Equal(game.Players.Skip(1).Concat(game.Players.Skip(1)).Append(game.Alice), starts.Select(start => start.Player));
         Assert.Equal(0, game.Services.ExtraTurns.SkipsScheduledFor(game.Alice));
+        Assert.Equal(2 * seats - 1, Assert.Single(upkeepAfter));
     }
 
     [Theory]
@@ -76,6 +79,26 @@ public sealed class SkippedTurnsInAGameTests
     [InlineData(2)]
     [InlineData(4)]
     public Task MeditateDrawsFourBeforeSkippingTheCastersTurn(int seats) => PlayDrawAndSkip("Meditate", seats, 4, 1);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsMeditateOnAQuietBoardAndHoldItAgainstAttackers(bool client)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        IPlayerAgent bot = client ? new BotPlayerAgent(game.Alice, new BotConfig("Default", PrioritySearchEnabled: false))
+            : new HeuristicBotAgent();
+        var meditate = game.Place(game.Alice, "Meditate", ZoneType.Hand);
+        game.AddMana(game.Alice, "2U");
+        game.SetTurn(game.Alice);
+
+        var action = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context()));
+        Assert.Same(meditate, action.Card);
+        foreach (var opponent in game.Players.Skip(1))
+            game.Place(opponent, "Colossal Dreadmaw");
+
+        Assert.Equal(PriorityAction.Pass, await bot.ChoosePriorityActionAsync(game.Context()));
+    }
 
     [Theory]
     [InlineData(2, false)]

@@ -54,12 +54,7 @@ public static class InstructionWorth
     internal static bool Prefers(object candidate, int value, object? current, int currentValue, EffectDef? effect = null) =>
         current is null || value > currentValue || value == currentValue
             && candidate is Player player && current is Player before
-            && (effect switch
-            {
-                EffectDef.Mill => MillWorth.PrefersTie(player, before, value),
-                EffectDef.PlayersDiscard when player.Zones.Hand.Count != before.Zones.Hand.Count => player.Zones.Hand.Count > before.Zones.Hand.Count,
-                _ => OpponentThreat.HasLessLife(player, before),
-            });
+            && (effect?.PrefersTiedTarget(player, before, value) ?? OpponentThreat.HasLessLife(player, before));
 
     internal static (int Value, object? Aim)? OfActivation(ActivatedAbility ability, GameContext game,
         Func<Permanent, bool>? givesUp = null)

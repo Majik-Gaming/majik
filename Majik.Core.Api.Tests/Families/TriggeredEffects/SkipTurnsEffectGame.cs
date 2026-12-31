@@ -13,8 +13,6 @@ internal sealed class SkipTurnsEffectGame : TriggeredEffectGame
     internal override string Id => "skip-turns";
     internal override (string Trigger, string Effect) Example => ("When ~ enters", "you skip your next two turns");
 
-    private readonly PerGame<ICard> _bystanders = new();
-
     internal static int Count(string words) => words.TrimEnd('.').ToLowerInvariant() switch
     {
         "you skip your next turn" => 1,
@@ -24,15 +22,16 @@ internal sealed class SkipTurnsEffectGame : TriggeredEffectGame
 
     internal override TriggeredWords? Read(string trigger, string effect)
     {
-        var words = effect.StartsWith(ReturnOthers, StringComparison.Ordinal) ? effect[ReturnOthers.Length..] : effect;
-        return Count(words) > 0 ? new(trigger, "~", 0, 0, [], null, 0, [])
+        var returning = effect.StartsWith(ReturnOthers, StringComparison.Ordinal);
+        var words = returning ? effect[ReturnOthers.Length..] : effect;
+        return Count(words) > 0 ? new(trigger, returning ? "other creatures" : "~", 0, 0, [], null, 0, [])
             { Own = this, OwnWords = effect } : null;
     }
 
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
         if (words.OwnWords!.StartsWith(ReturnOthers, StringComparison.Ordinal))
-            _bystanders[game] = game.Place(InstructionGame.Opponent(game, you), "Grizzly Bears");
+            game.Place(InstructionGame.Opponent(game, you), "Grizzly Bears");
     }
 
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,
@@ -42,7 +41,11 @@ internal sealed class SkipTurnsEffectGame : TriggeredEffectGame
         var count = Count(returning ? words.OwnWords[ReturnOthers.Length..] : words.OwnWords);
         foreach (var seat in game.Players)
             Assert.Equal(seat == you ? count * firings : 0, game.Services.ExtraTurns.SkipsScheduledFor(seat));
-        if (returning && _bystanders.TryGetValue(game, out var witness))
-            Assert.Equal(firings > 0 ? ZoneType.Hand : ZoneType.Battlefield, witness.Zone);
+        if (!returning) return;
+        foreach (var creature in named)
+        {
+            Assert.Equal(firings > 0 ? ZoneType.Hand : ZoneType.Battlefield, creature.Zone);
+            if (firings > 0) Assert.Contains(creature, creature.Owner!.Zones.Hand.CardsView);
+        }
     }
 }
