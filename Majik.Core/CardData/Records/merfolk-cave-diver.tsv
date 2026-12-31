@@ -1,0 +1,4 @@
+card	line	proved by	text
+Merfolk Cave-Diver	hash	1867afb1d6f1c4ca	
+Merfolk Cave-Diver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Scout 2/4
+Merfolk Cave-Diver	1	family:triggered(watched-event;Whenever a creature you control explores^ ~ gets +1/+0 until end of turn and can't be blocked this turn.)	Whenever a creature you control explores, this creature gets +1/+0 until end of turn and can't be blocked this turn.

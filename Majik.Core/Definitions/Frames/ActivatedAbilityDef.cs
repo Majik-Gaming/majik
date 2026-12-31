@@ -103,6 +103,7 @@ public sealed record ActivatedAbilityDef : FrameDef
             damageDivision: (effect as EffectDef.DivideDamage)?.Division)
         {
             Definition = this,
+            AttachesSourceToTarget = effect is EffectDef.AttachSource { Bearer: Affected.Target },
             WouldChangeSourceSomething = effect.WouldChangeSource,
             ExilesGraveyardCards = ExilesFromGraveyards(effect),
             ActivatedFrom = ActivatedFrom,

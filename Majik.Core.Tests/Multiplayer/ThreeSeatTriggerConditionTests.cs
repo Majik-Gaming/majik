@@ -63,6 +63,28 @@ public class ThreeSeatTriggerConditionTests
         bobs.Zone.Should().Be(ZoneType.Battlefield);
     }
 
+    [Fact]
+    [ThreeSeatProof("Lurking Chupacabra", 1, OpponentWordings.AnOpponent)]
+    public async Task LurkingChupacabraShrinksOnlyTheChosenOpponentsCreatureAfterExplore()
+    {
+        _game.Place(_game.Alice, "Lurking Chupacabra");
+        var own = _game.Place(_game.Alice, "Grizzly Bears");
+        var firstOpponents = _game.Place(_game.Bob, "Grizzly Bears");
+        var secondOpponents = _game.Place(_game.Carol, "Grizzly Bears");
+
+        _game.Enter(_game.Carol, "Cenote Scout");
+        await _game.ResolveAsync();
+        secondOpponents.Zone.Should().Be(ZoneType.Battlefield);
+
+        _game.Script(_game.Alice).QueueTargets([secondOpponents]);
+        _game.Enter(_game.Alice, "Cenote Scout");
+        await _game.ResolveAsync();
+
+        secondOpponents.Zone.Should().Be(ZoneType.Graveyard);
+        firstOpponents.Zone.Should().Be(ZoneType.Battlefield);
+        own.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
     private async Task EachOpponentTakesTwo(string card)
     {
         var life = _game.Players.Select(player => player.LifeTotal).ToArray();

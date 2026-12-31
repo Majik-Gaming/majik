@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WanderersStrike", "name": "Wanderer's Strike",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "KeywordAction", "action": "Proliferate"}, "join": "CommaThen"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

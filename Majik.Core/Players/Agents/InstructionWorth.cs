@@ -23,6 +23,14 @@ public static class InstructionWorth
         optional && SequenceWorth.Of(steps, game, null, null) > 0
         || candidates.Any(candidate => SequenceWorth.Of(steps, game, null, candidate) > 0);
 
+    /// <summary>Whether the caster's own damage or life loss makes a joined cast undesirable (CR 704.5a).</summary>
+    internal static bool HoldsJoinedSelfCost(EffectDef? effect, ICard source, GameContext game) =>
+        effect is EffectDef.Instructions { Steps.Count: >= 2 } joined
+        && joined.Steps.Any(static step => step is EffectDef.DealDamage { Players: DamagedPlayers.You }
+            or EffectDef.LoseLife { Who: LifeLosers.You })
+        && SequenceWorth.Supports(joined)
+        && SequenceWorth.Of(joined, game, source, null) <= 0;
+
     internal static TurnChange? ObservedTurnChange(EffectDef? effect, Player you, ICard? spell = null,
         Permanent? source = null, bool sacrificesSource = false, Permanent? target = null, Permanent? payment = null)
     {
@@ -73,7 +81,9 @@ public static class InstructionWorth
                 if (candidate is Permanent p && givesUp?.Invoke(p) == true) continue;
                 var value = frame.Effect is EffectDef.Instructions joined
                     ? SequenceWorth.Of(joined, game, source, candidate, givesUp)
-                    : frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
+                    : frame.Effect is EffectDef.PreventDamage shield
+                        ? DamageShieldWorth.ForActivation(game, shield, candidate, ability)
+                        : frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
                 if (value > unchosen && Prefers(candidate, value, best.Aim, best.Value, frame.Effect))
                     best = (value, candidate);
             }
@@ -109,8 +119,10 @@ public static class InstructionWorth
         var selfSacrifice = ability.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf or CostDef.ExileSelf);
         if (OfActivation(ability, game, selfSacrifice ? p => p == source : null) is not { } judged) return null;
         var price = LifeGainRiderPolicy.ManaPrice(effect, ability, game.Self);
-        if (effect is EffectDef.CounterSpell or EffectDef.PreventCombatDamageThisTurn)
+        if (effect is EffectDef.CounterSpell or EffectDef.PreventCombatDamageThisTurn or EffectDef.PreventDamage)
             price += ability.Costs.OfType<ManaCostCost>().Sum(cost => cost.CostFor(game.Self).CheapestTotal);
+        if (effect is EffectDef.PreventDamage && judged.Aim is not null)
+            price += BotLifePolicy.LifePaidBy(new PriorityAction.ActivateAbility(ability, []));
         if (selfSacrifice && source is not null)
             price += effect is EffectDef.LookAndTakeToHand
                 && CurrentCharacteristics.HasType(source, Cards.Types.CardType.Land)

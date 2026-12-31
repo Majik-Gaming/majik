@@ -82,7 +82,7 @@ public sealed class TurnProhibitionsInAGameTests
         game.Place(game.Bob, "Boon Reflection");
         var spell = game.Place(game.Alice, name, ZoneType.Hand);
         var damage = game.Record<DamageDealtEvent>();
-        var finiteShield = new PreventNextNDamageToAnyTargetShield(2, walker);
+        var finiteShield = new UnboundFinitePrevention(2, walker);
         game.Services.Replacements.Register(finiteShield);
 
         game.AddMana(game.Alice, spell.ManaCost);

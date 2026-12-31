@@ -37,7 +37,6 @@ namespace Majik.Core.CardData.Definitions;
 [JsonDerivedType(typeof(ReturnToHandEffectDef), "return_to_hand")]
 [JsonDerivedType(typeof(UntapTargetEffectDef), "untap_target")]
 [JsonDerivedType(typeof(TapTargetEffectDef), "tap_target")]
-[JsonDerivedType(typeof(PreventDamageTargetEffectDef), "prevent_damage_target")]
 [JsonDerivedType(typeof(GainLifeSelfEffectDef), "gain_life_self")]
 [JsonDerivedType(typeof(GainEnergySelfEffectDef), "gain_energy_self")]
 [JsonDerivedType(typeof(LoseLifeSelfEffectDef), "lose_life_self")]
@@ -77,8 +76,7 @@ public abstract class EffectDefinition
     /// ability's <see cref="Majik.Core.Abilities.ResolutionContext.ChosenTargets"/>
     /// that a targeted effect reads its chosen target from. Untargeted effects
     /// ignore it; targeted effects (<see cref="DealDamageEffectDef"/> /
-    /// <see cref="DestroyTargetEffectDef"/> / <see cref="UntapTargetEffectDef"/> /
-    /// <see cref="PreventDamageTargetEffectDef"/>)
+    /// <see cref="DestroyTargetEffectDef"/> / <see cref="UntapTargetEffectDef"/>)
     /// emit a matching <see cref="ToTargetRequest"/> so the ability declares
     /// the target and the shared <see cref="Majik.Core.Targeting.TargetCollection"/>
     /// pipeline collects it (<see cref="ReturnToHandEffectDef"/> joins the same
@@ -770,36 +768,6 @@ public sealed class TapTargetEffectDef : EffectDefinition
     public override Majik.Core.Players.Agents.TargetRequest? ToTargetRequest() =>
         TargetFilters.ToTargetRequest(
             TargetFilter, "tap", Majik.Core.Cards.BotIntent.Removal);
-}
-
-/// <summary>
-/// "Prevent the next N damage that would be dealt to target [filter] this
-/// turn" — real targeted effect (PLAN 01 Slice F, replaces the former
-/// <c>prevent_damage_target_stub</c> no-op). At resolution the effect reads
-/// the chosen creature off
-/// <see cref="Majik.Core.Abilities.ResolutionContext.ChosenTargets"/> and
-/// registers a CR 615 prevention shield bound to that creature
-/// (<see cref="Majik.Core.Effects.PreventNextNDamageToCreatureShield"/>) on
-/// the controller-attached <see cref="Majik.Core.Effects.ReplacementBus"/>.
-/// The shield soaks up to <see cref="Amount"/> damage points aimed at the
-/// chosen creature this turn and auto-expires at cleanup (CR 514.2). CR 608.2b
-/// — an illegal target at resolution fizzles (no shield registered).
-///
-/// Canonical case: Eiganjo Castle — <c>"{W}, {T}: Prevent the next 2 damage
-/// that would be dealt to target legendary creature this turn."</c>
-///
-/// <see cref="TargetFilter"/> is the filter string the runtime translates into
-/// a <see cref="Majik.Core.Players.Agents.TargetRequest"/> (e.g.
-/// <c>"legendary_creature"</c>, <c>"creature"</c>).
-/// </summary>
-public sealed class PreventDamageTargetEffectDef : EffectDefinition
-{
-    public int Amount { get; set; } = 1;
-    public string TargetFilter { get; set; } = "creature";
-
-    /// <inheritdoc />
-    public override Majik.Core.Players.Agents.TargetRequest? ToTargetRequest() =>
-        TargetFilters.ToTargetRequest(TargetFilter, $"prevent {Amount} damage to");
 }
 
 /// <summary>

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.Core.Cards;
 using Majik.TestSupport;
 using Xunit;
 
@@ -11,7 +12,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed partial class TapHostEffectGame : TriggeredEffectGame
 {
     [GeneratedRegex(@"^(?:(?<tap>tap enchanted (?:creature|permanent))(?: and (?<crown>you become the monarch)| and (?<clue>investigate))?"
-        + @"(?:, then scry (?<scry>\d+))?|(?<crown>you become the monarch))$")]
+        + @"(?:, then (?:scry (?<scry>\d+)|proliferate))?|(?<crown>you become the monarch))$")]
     private static partial Regex Words();
 
     internal override string Id => "tap-host";
@@ -30,10 +31,21 @@ internal sealed partial class TapHostEffectGame : TriggeredEffectGame
         };
     }
 
+    private static bool Proliferates(TriggeredWords words) => words.OwnWords!.EndsWith("proliferate", StringComparison.Ordinal);
+
+    internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
+    {
+        if (!Proliferates(words)) return;
+        var opponent = InstructionGame.Opponent(game, you);
+        opponent.AddPoisonCounters(1);
+        game.Script(you).QueueChoice(_ => [opponent]);
+    }
+
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,
         Snapshot was, Snapshot now, int firings)
     {
         SameSeats(was, now);
+        if (Proliferates(words)) Assert.Equal(1 + firings, InstructionGame.Opponent(game, you).PoisonCounters);
         // CR 701.16a, 614.1a: one Clue a firing, two under Doubling Season.
         if (words.OwnWords!.EndsWith("investigate", StringComparison.Ordinal))
             Assert.Equal(firings * (words.Doubler == you ? 2 : 1),

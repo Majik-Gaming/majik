@@ -1,0 +1,4 @@
+card	line	proved by	text
+Revered Elder	hash	cdeb7bfd5a48c7c9	
+Revered Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Cleric 1/2
+Revered Elder	1	family:simple-activation(prevent-damage;{1}: Prevent the next 1 damage that would be dealt to this creature this turn.)	{1}: Prevent the next 1 damage that would be dealt to this creature this turn.

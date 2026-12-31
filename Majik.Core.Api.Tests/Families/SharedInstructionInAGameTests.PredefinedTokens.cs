@@ -39,13 +39,15 @@ public sealed partial class SharedInstructionInAGameTests
 
         var investigation = Assert.Single(actions, action => action.Action == KeywordActionFamilies.Investigate);
         Assert.Same(game.Alice, investigation.Player);
-        Assert.Same(game.Alice, Assert.Single(investigation.Objects).Owner);
-        Assert.Equal(2, game.Alice.Zones.Battlefield.CardsView.Count(card => card.Name == "Clue Token"));
+        var clues = game.Alice.Zones.Battlefield.CardsView.Where(card => card.Name == "Clue Token").ToArray();
+        Assert.Equal(2, clues.Length);
+        Assert.Equal(clues, investigation.Objects);
+        Assert.All(clues, clue => Assert.Same(game.Alice, clue.Owner));
         Assert.All(game.Players.Skip(1), seat =>
             Assert.DoesNotContain(seat.Zones.Battlefield.CardsView, card => card.Name == "Clue Token"));
 
         var top = game.Place(game.Alice, "Forest", ZoneType.Library);
-        var clue = (Permanent)Assert.Single(investigation.Objects);
+        var clue = (Permanent)clues[0];
         var draw = Assert.Single(clue.Abilities.OfType<ActivatedAbility>());
         game.AddMana(game.Alice, "1");
         Assert.False(await game.ActivateAsync(game.Alice, draw));
@@ -98,8 +100,8 @@ public sealed partial class SharedInstructionInAGameTests
         Assert.True(target.IsTapped);
         var investigation = Assert.Single(actions);
         Assert.Equal(KeywordActionFamilies.Investigate, investigation.Action);
-        Assert.Equal(replaceClue ? 0 : 1, investigation.Objects.Count);
         var created = Assert.Single(game.Alice.Zones.Battlefield.CardsView);
+        Assert.Same(created, Assert.Single(investigation.Objects));
         Assert.Equal(replaceClue ? "Food Token" : "Clue Token", created.Name);
         Assert.Same(game.Alice, created.Owner);
     }

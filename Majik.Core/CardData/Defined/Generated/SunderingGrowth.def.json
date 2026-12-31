@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SunderingGrowth", "name": "Sundering Growth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G/W}{G/W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "KeywordAction", "action": "Populate"}, "join": "CommaThen"}
+      ]},
+      "targets": [{
+        "description": "target artifact or enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}}
+      }]
+    }
+  }]}
+}

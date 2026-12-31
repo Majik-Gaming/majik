@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "KithkinHealer", "name": "Kithkin Healer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Kithkin", "Cleric"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 1},
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

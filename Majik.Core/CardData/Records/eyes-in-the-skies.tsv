@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eyes in the Skies	hash	5bb5b6e1b57872f5	
+Eyes in the Skies	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Eyes in the Skies	1	family:ordered-steps-spell(create a 1/1 white Bird creature token with flying; then populate)	Create a 1/1 white Bird creature token with flying, then populate.

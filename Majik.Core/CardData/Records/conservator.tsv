@@ -1,0 +1,4 @@
+card	line	proved by	text
+Conservator	hash	1d7b290307593955	
+Conservator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Conservator	1	family:simple-activation(prevent-damage;{3}%2C {T}: Prevent the next 2 damage that would be dealt to you this turn.)	{3}, {T}: Prevent the next 2 damage that would be dealt to you this turn.

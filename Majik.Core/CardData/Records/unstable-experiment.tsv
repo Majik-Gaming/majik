@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unstable Experiment	hash	b1ec2dbfc6f8a486	
+Unstable Experiment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Unstable Experiment	1	family:ordered-steps-spell(target player draws a card; then up to one target creature you control connives)	Target player draws a card, then up to one target creature you control connives.

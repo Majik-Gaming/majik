@@ -414,7 +414,7 @@ public sealed class EquipmentEntryInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DoubledGerms_EnterTogetherAndTheCurrentEquipmentControllerChooses(bool changeControl)
+    public async Task DoubledGerms_EnterTogetherAndTheResolvingAbilitysControllerChooses(bool changeControl)
     {
         using var game = new TestGame(carol: new TestSeat());
         var moves = game.Record<CardMovedEvent>();
@@ -422,9 +422,14 @@ public sealed class EquipmentEntryInAGameTests
         var equipment = (Permanent)await game.EnterAsync(game.Alice, "Batterskull");
         await StackWaiting(game);
         if (changeControl) equipment.ChangeController(game.Bob);
-        var chooser = changeControl ? game.Bob : game.Alice;
         var choices = 0;
-        game.Script(chooser).QueueFromBattlefield(candidates =>
+        var bobChoices = 0;
+        game.Script(game.Bob).QueueFromBattlefield(candidates =>
+        {
+            bobChoices++;
+            return candidates[0];
+        });
+        game.Script(game.Alice).QueueFromBattlefield(candidates =>
         {
             choices++;
             Assert.Equal(2, candidates.Count);
@@ -438,12 +443,13 @@ public sealed class EquipmentEntryInAGameTests
         await game.ResolveAsync();
 
         Assert.Equal(1, choices);
+        Assert.Equal(0, bobChoices);
         var germs = GermEntries(moves);
         Assert.Equal(2, germs.Length);
         Assert.NotNull(germs[0].Simultaneous);
         Assert.Same(germs[0].Simultaneous, germs[1].Simultaneous);
         Assert.All(germs, move => Assert.Same(game.Alice, move.Card.Owner));
-        Assert.Same(chooser, equipment.Controller);
+        Assert.Same(changeControl ? game.Bob : game.Alice, equipment.Controller);
         AssertAttached(equipment, (Permanent)germs[1].Card);
         AssertGermDeath(moves, germs[0].Card);
     }

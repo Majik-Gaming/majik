@@ -27,7 +27,7 @@ public sealed partial class ActivatedRevealDamageInAGameTests
         var source = (Permanent)await ScenarioKit.Cast(game, game.Alice, name, "3RW");
         await game.ResolveAsync();
         var hits = game.Record<DamageDealtEvent>();
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(1));
 
         // The creature entered this turn. Haste lets it pay the tap immediately (CR 302.6, 702.10).
         Assert.True(await Activate(game, game.Alice, source));

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Healing Leaves	hash	eb388a64fbffc0f5	
+Healing Leaves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Healing Leaves	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Target player gains 3 life|spell-instruction~Prevent the next 3 damage that would be dealt to any target this turn)	Choose one — • Target player gains 3 life. • Prevent the next 3 damage that would be dealt to any target this turn.

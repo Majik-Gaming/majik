@@ -24,3 +24,11 @@ internal sealed class CreatedTokenHasteCase : RecordCase<CreatedTokenHaste>
         Make() with { UntilEndOfTurn = false },
     ];
 }
+
+internal sealed class CreatedTokenCase : RecordCase<Affected.CreatedToken>
+{
+    protected override Affected.CreatedToken Make() => new(Affected.TokenAttachWording.Then);
+
+    internal override IEnumerable<object> Different() =>
+        [new Affected.CreatedToken(Affected.TokenAttachWording.And), new Affected.CreatedToken(Affected.TokenAttachWording.Optional)];
+}

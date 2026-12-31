@@ -1,0 +1,4 @@
+card	line	proved by	text
+Horncaller's Chant	hash	1d84b7a5cca8f7f7	
+Horncaller's Chant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{G} Sorcery
+Horncaller's Chant	1	family:ordered-steps-spell(create a 4/4 green Rhino creature token with trample; then populate)	Create a 4/4 green Rhino creature token with trample, then populate.

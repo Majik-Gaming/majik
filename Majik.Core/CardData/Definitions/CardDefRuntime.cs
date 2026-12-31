@@ -1506,7 +1506,6 @@ public static class CardDefRuntime
             ReturnToHandEffectDef bounce => BuildReturnToHandEffect(bounce, card, targetRequestIndex),
             UntapTargetEffectDef untap => BuildUntapTargetEffect(untap, card, targetRequestIndex),
             TapTargetEffectDef tap => BuildTapTargetEffect(tap, card, targetRequestIndex),
-            PreventDamageTargetEffectDef prevent => BuildPreventDamageTargetEffect(prevent, card, replacements, targetRequestIndex),
             GainControlEffectDef control => BuildGainControlEffect(control, card, controller, targetRequestIndex, continuous),
             FightEffectDef fight => BuildFightEffect(fight, card, targetRequestIndex),
             ExploreSelfEffectDef exploreSelf => BuildExploreSelfEffect(exploreSelf, card),
@@ -2863,33 +2862,6 @@ public static class CardDefRuntime
                     }
                 }
 
-                return ValueTask.CompletedTask;
-            });
-    }
-
-    private static IEffect BuildPreventDamageTargetEffect(
-        PreventDamageTargetEffectDef def, ICard card, ReplacementBus? replacements, int targetRequestIndex)
-    {
-        // PLAN 01 (Slice F) — real targeted damage prevention (CR 615). Reads
-        // the chosen creature off ChosenTargets at the reserved index and
-        // registers a per-turn prevention shield bound to it on the
-        // controller-attached ReplacementBus. CR 608.2b — fizzle (no shield)
-        // if the target is no longer a battlefield creature, or if no bus is
-        // attached. The shield auto-expires at cleanup via IEndOfTurnExpirable.
-        var amount = def.Amount;
-        return new Effect(
-            $"{card.Name}: prevent next {amount} damage to target {def.TargetFilter} this turn",
-            ctx =>
-            {
-                var replacementsInPlay = ResolvingGame.Replacements(ctx, replacements);
-                if (replacementsInPlay != null
-                    && ChosenTargetAt(ctx, targetRequestIndex) is Permanent creature
-                    && creature.IsEffectivelyCreature()
-                    && creature.IsPresentOnBattlefield)
-                {
-                    replacementsInPlay.Register(
-                        new PreventNextNDamageToCreatureShield(creature, amount, card));
-                }
                 return ValueTask.CompletedTask;
             });
     }

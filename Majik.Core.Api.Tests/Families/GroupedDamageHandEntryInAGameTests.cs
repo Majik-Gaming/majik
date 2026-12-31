@@ -184,7 +184,7 @@ public sealed class GroupedDamageHandEntryInAGameTests
         var nonDragon = Creature(game, you, "Unprevented dealer", 5, CardSubtype.Bear);
         var atTwo = game.Place(you, "Grizzly Bears", ZoneType.Hand);
         var atFour = game.Place(you, "Hill Giant", ZoneType.Hand);
-        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(2));
+        game.Services.Replacements.Register(new UnboundFinitePrevention(2));
         var shield = (Permanent)game.Place(game.Carol, "Sol Ring");
         game.Services.Replacements.Register(new PreventAllDamageToPlayerShield(shield));
         game.Script(you).QueueFromHand(options =>

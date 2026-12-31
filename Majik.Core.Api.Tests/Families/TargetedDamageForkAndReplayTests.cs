@@ -53,7 +53,7 @@ public sealed class TargetedDamageForkAndReplayTests
         var originalTarget = (Permanent)live.Place(live.Bob, "Darksteel Myr");
         var myr = (Permanent)live.Place(live.Bob, "Darksteel Myr");
         var pool = combat ? 1 : 2;
-        var shield = new PreventNextNDamageToCreatureShield(myr, pool);
+        var shield = new FiniteDamageShield(myr, pool);
         live.Services.Replacements.Register(shield);
         if (combat) LiveAttack.Declare(live.Bob, live.Alice, originalTarget, myr);
         if (counted)

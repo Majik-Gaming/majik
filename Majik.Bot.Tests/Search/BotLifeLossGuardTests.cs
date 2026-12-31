@@ -138,7 +138,8 @@ public sealed class BotLifeLossGuardTests
         var silent = typeof(EffectDef).Assembly.GetTypes()
             .Where(type => type.IsSubclassOf(typeof(EffectDef)) && !type.IsAbstract)
             .Where(type => type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                .Any(property => CarriesInstructions(property.PropertyType)))
+                // Every record has InnerEffects: it names what the other properties hold.
+                .Any(property => property.Name != nameof(EffectDef.InnerEffects) && CarriesInstructions(property.PropertyType)))
             .Where(type => !Says(type) && !Unread.Contains(type.Name))
             .Select(type => type.Name);
 

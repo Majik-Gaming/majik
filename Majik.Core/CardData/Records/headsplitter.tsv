@@ -1,0 +1,6 @@
+card	line	proved by	text
+Headsplitter	hash	5a4df823e8135503	
+Headsplitter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Equipment
+Headsplitter	1	family:triggered(watched-event;When ~ enters^ create a 1/1 black Assassin creature token with menace^ then attach ~ to it.)	When this Equipment enters, create a 1/1 black Assassin creature token with menace, then attach this Equipment to it.
+Headsplitter	2	family:equipped-creature-gets(+1/+0)	Equipped creature gets +1/+0.
+Headsplitter	3	family:equip({2})	Equip {2}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Benevolent Ancestor	hash	ed3e71574e45186d	
+Benevolent Ancestor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spirit 0/4
+Benevolent Ancestor	1	family:combat-keyword(defender)	Defender
+Benevolent Ancestor	2	family:simple-activation(prevent-damage;{T}: Prevent the next 1 damage that would be dealt to any target this turn.)	{T}: Prevent the next 1 damage that would be dealt to any target this turn.

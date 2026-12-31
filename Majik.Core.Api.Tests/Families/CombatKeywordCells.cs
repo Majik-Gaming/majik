@@ -370,7 +370,7 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
         using var game = NewGame();
         var attacker = KeywordSubject(keyword).Put(game);
         var blocker = Other(game, game.Bob, blockerName);
-        var shield = new PreventNextNDamageToCreatureShield(blocker, prevention);
+        var shield = new FiniteDamageShield(blocker, prevention);
         AtPriority(game, StepStateType.DeclareBlockers, () => game.Services.Replacements.Register(shield));
         // The priority between the two damage steps: a strike's shield is used, and the blocker has not hit back.
         var strikes = keyword is "first strike" or "double strike";

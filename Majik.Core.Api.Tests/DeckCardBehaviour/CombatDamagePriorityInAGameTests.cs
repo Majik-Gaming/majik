@@ -230,7 +230,7 @@ public sealed class CombatDamagePriorityInAGameTests
         CountersService.Add(striker, CounterType.PlusOnePlusOne, 1);
         table.Attack.Add(striker.InstanceId);
         var amounts = new List<int>();
-        var partial = new PreventNextNDamageToAnyTargetShield(1);
+        var partial = new UnboundFinitePrevention(1);
         facade.Replacements.Register(partial);
         facade.Replacements.Register(new PreventNextDamageFromChosenSourceShield(table.Bob, (n, _) => amounts.Add(n)));
         table.ModeAnswer = choice;
