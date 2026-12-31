@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hellraiser Goblin	hash	72a9b3f7f2024662	
+Hellraiser Goblin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Berserker 2/2
+Hellraiser Goblin	1	family:static-combat-restriction(declaration Creatures you control have haste and attack each combat if able.)	Creatures you control have haste and attack each combat if able.

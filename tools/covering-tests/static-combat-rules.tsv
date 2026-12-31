@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/StaticClause.Combat.cs	Majik.Core.Api.Tests	class	Families.StaticDeclarationInAGameTests	-	Conditional combat offers, legal declarations and later changes
+Majik.Core/CardText/Families/StaticCombatRestrictionFamily.Declarations.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionProofTests	-	Effects on the bearer and on groups at declaration
+Majik.Core/Effects/ContinuousEffectsService.DeclarationCounts.cs	Majik.Core.Api.Tests	class	Families.ConditionalCombatRestrictionProofTests	-	Proposed seats and independent condition comparisons
+Majik.Core/Players/Agents/StaticDeclarationPolicy.cs	Majik.Core.Api.Tests	class	Families.StaticDeclarationInAGameTests	-	Both bots use the same legal declarations

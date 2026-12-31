@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bubbling Beebles	hash	060027e201b3af16	
+Bubbling Beebles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Beeble 3/3
+Bubbling Beebles	1	family:conditional-combat-restriction(unblockable-while;defending player controls an enchantment)	This creature can't be blocked as long as defending player controls an enchantment.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Forced Worship	hash	8ca24e2a5477ce1b	
+Forced Worship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Forced Worship	1	family:enchant-creature(creature)	Enchant creature
+Forced Worship	2	family:static-combat-restriction(Enchanted creature;attack)	Enchanted creature can't attack.
+Forced Worship	3	family:simple-activation(return-self;{2}{W}: Return this Aura to its owner's hand.)	{2}{W}: Return this Aura to its owner's hand.

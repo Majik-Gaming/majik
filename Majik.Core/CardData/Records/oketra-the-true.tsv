@@ -1,0 +1,6 @@
+card	line	proved by	text
+Oketra the True	hash	384d4d665c0d774c	
+Oketra the True	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — God 3/6
+Oketra the True	1	family:combat-keyword(double strike;indestructible)	Double strike, indestructible
+Oketra the True	2	family:conditional-combat-restriction(attack-block-unless;you control at least three other creatures)	Oketra can't attack or block unless you control at least three other creatures.
+Oketra the True	3	family:simple-activation(creature-token;{3}{W}: Create a 1/1 white Warrior creature token with vigilance.)	{3}{W}: Create a 1/1 white Warrior creature token with vigilance.

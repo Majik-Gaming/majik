@@ -12,7 +12,8 @@ using Majik.Core.Targeting;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>CR 301.5, 303.4a. Judge a new attachment on each public candidate using the same selector as the live effect.</summary>
-internal sealed class StaticBearerPolicy(Permanent source, Player you, ContinuousEffectDef[] effects)
+internal sealed class StaticBearerPolicy(Permanent source, Player you, ContinuousEffectDef[] effects,
+    RuleEffects.StaticCombatRule[] rules)
 {
     // CR 508.1k, 611.3a. A bonus for an attacking creature is worth what it gives in the attack.
     private readonly (ContinuousEffectDef Effect, Selector InAttack)[] _arms = [.. effects.Select(effect =>
@@ -31,9 +32,11 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         for (var i = 0; i < face.Abilities.Count; i++)
             // An Aura that makes a land a Swamp has a guard on its bearer too, but nothing this score knows.
             if (face.Abilities[i] is StaticAttachedBonuses
+                || face.Abilities[i] is RuleEffects.StaticCombatRule rule && ScoresRules(rule)
                 || face.Abilities[i] is AbilityDef.Static { Effect.Affects: AttachedToSelector { Filter: not ObjectFilter.AnyObject } } bonus
                     && Scored(bonus))
-                return new(source, you, [.. face.Abilities.SelectMany(AttachedEffects)]);
+                return new(source, you, [.. face.Abilities.SelectMany(AttachedEffects)],
+                    [.. face.Abilities.OfType<RuleEffects.StaticCombatRule>().Where(ScoresRules)]);
         return null;
     }
 
@@ -41,6 +44,7 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     {
         AbilityDef.Static { Effect: { Affects: AttachedToSelector } effect } => [effect],
         StaticAttachedBonuses bonuses => bonuses.Bonuses.Select(bonus => bonus.Effect),
+        RuleEffects.StaticCombatRule rule when ScoresRules(rule) => rule.EntryStatics.Select(bonus => bonus.Effect),
         _ => [],
     };
 
@@ -52,9 +56,13 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     {
         EnchantCreatureFamily.EnchantCreatureDef or EquipDef or AbilityDef.Keyword { Name: "Flash" } => true,
         StaticAttachedBonuses arms => arms.Bonuses.All(Scored),
+        RuleEffects.StaticCombatRule rule => ScoresRules(rule) && rule.ActivationAlsoMana is null && rule.EntryStatics.All(Scored),
         AbilityDef.Static bonus => Scored(bonus),
         _ => false,
     });
+
+    private static bool ScoresRules(RuleEffects.StaticCombatRule rule) =>
+        rule.Affects is AttachedToSelector && rule.Changes.All(StaticDeclarationPolicy.ScoresAttachmentChange);
 
     private static bool Scored(AbilityDef.Static bonus) => bonus.Effect.Affects is AttachedToSelector
         && bonus.Effect.Parts.All(part => part is LayerPart.PtModify
@@ -68,7 +76,8 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         if (source.AttachedTo != bearer) return ValueOn(bearer, opposed: false);
         var (power, toughness, skills) = BonusAt(bearer, CanAttack(bearer));
         // The creature that lives only by the bonus dies when it moves away (CR 704.5f, 704.5g).
-        return Dies(bearer, -toughness) ? -Death(bearer) : Weight(power, toughness, skills);
+        return Dies(bearer, -toughness) ? -Death(bearer)
+            : Weight(power, toughness, skills) + RuleValue(bearer, power, toughness, alreadyAttached: true);
     }
 
     internal double Score(object candidate)
@@ -99,7 +108,14 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         // A creature can't lose power it doesn't have, and one that lives and hits harder is no loss to an opponent.
         power = Math.Max(power, -Math.Max(0, bearer.GetEffectivePower()));
         var value = Weight(power, toughness, skills);
-        return opposed && power > 0 ? Math.Max(value, power) : value;
+        return (opposed && power > 0 ? Math.Max(value, power) : value)
+            + RuleValue(bearer, power, toughness, alreadyAttached: false);
+    }
+
+    private int RuleValue(Permanent bearer, int power, int toughness, bool alreadyAttached)
+    {
+        var scope = new LiveScope(source, you, you.Game?.Services.Effects) { AtDeclaration = true, ProposedHost = bearer };
+        return StaticDeclarationPolicy.AttachmentValue(bearer, scope, rules, power, toughness, alreadyAttached);
     }
 
     private static bool CanAttack(Permanent bearer) => bearer.IsEffectivelyCreature() && !bearer.HasEffectiveKeyword("Defender");

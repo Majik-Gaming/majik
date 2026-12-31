@@ -1,0 +1,5 @@
+card	line	proved by	text
+Protective Bubble	hash	0c3b447d930b8d77	
+Protective Bubble	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Protective Bubble	1	family:enchant-creature(creature)	Enchant creature
+Protective Bubble	2	family:static-combat-restriction(declaration Enchanted creature can't be blocked and has shroud.)	Enchanted creature can't be blocked and has shroud.

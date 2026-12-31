@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CastIntoDarkness", "name": "Cast into Darkness",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantBlock"],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": -2, "toughness": 0}}]
+      }
+    ]
+  }]}
+}

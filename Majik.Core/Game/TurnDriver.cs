@@ -343,7 +343,8 @@ public sealed class TurnDriver
                 caster, Majik.Core.Cards.CardColors.GetColors(card), isNoncreature, isInstantOrSorcery,
                 Majik.Core.Cards.CurrentCharacteristics.HasType(card, Majik.Core.Cards.Types.CardType.Artifact),
                 (card as Majik.Core.Cards.Card)?.Ref ?? default,
-                e.Spell is Majik.Core.Spells.Spell { ManaSpent.Treasure: > 0 }, e.FromExile);
+                e.Spell is Majik.Core.Spells.Spell { ManaSpent.Treasure: > 0 }, e.FromExile,
+                Majik.Core.Cards.HistoricCharacteristics.Matches(card));
         }
     }
 

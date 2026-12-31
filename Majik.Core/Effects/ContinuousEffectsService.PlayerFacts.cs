@@ -24,12 +24,12 @@ public sealed partial class ContinuousEffectsService
     private sealed class PlayerGuardMemo
     {
         internal long Generation;
-        internal int Evaluations;
         internal readonly Dictionary<(ObjectFilter Filter, Player? You), bool> Answers = [];
     }
 
     private PlayerGuardMemo? _playerGuards;
-    internal int PlayerGuardEvaluations => _playerGuards?.Evaluations ?? 0;
+    // Count work from projected and live reads even though their answers are isolated.
+    internal int PlayerGuardEvaluations { get; private set; }
 
     internal bool ReadPlayerGuard(ObjectFilter filter, in LiveScope scope, Permanent source)
     {
@@ -43,7 +43,7 @@ public sealed partial class ContinuousEffectsService
         if (!memo.Answers.TryGetValue(key, out var answer))
         {
             memo.Answers.Add(key, answer = LiveDefinition.Matches(filter, scope, source));
-            memo.Evaluations++;
+            PlayerGuardEvaluations++;
         }
         return answer;
     }
