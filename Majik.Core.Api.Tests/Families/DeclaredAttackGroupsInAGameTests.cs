@@ -18,6 +18,7 @@ using static Majik.Core.Api.Tests.Families.WatchedAttackCohortInAGameTests;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 [OwnCardRows("Declared attackers and their actual defenders determine the printed reward at two and four seats.")]
 public sealed class DeclaredAttackGroupsInAGameTests
 {
