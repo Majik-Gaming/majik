@@ -5,6 +5,7 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.CardData;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Tokens;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -23,7 +24,8 @@ namespace Majik.Core.Api.Tests;
 [OwnCardRows("each card asks for an order and the resulting library follows the answer")]
 public sealed class AnyOrderInAGameTests
 {
-    public enum How { Enters, Cast, Activates, Charge, ReplacesDraw, TargetsSource, CastsAnother, SacrificesFood, HitsPlayer }
+    public enum How { Enters, Cast, Activates, Charge, ReplacesDraw, TargetsSource, CastsAnother, SacrificesFood, HitsPlayer,
+        CastKicked }
 
     /// <param name="Top">The cards on top of the library, top first.</param>
     /// <param name="Pick">The cards taken from the looked-at ones.</param>
@@ -62,10 +64,12 @@ public sealed class AnyOrderInAGameTests
         ["Omen"] = new(How.Cast, ["Shock", "Forest", "Island"], [], 3, OnTop: true, Drawn: 1, AcceptOptional: false),
         ["Peer Through Depths"] = new(How.Cast, Five, ["Shock"], 4),
         ["Ponder"] = new(How.Cast, ["Shock", "Forest", "Island"], [], 3, OnTop: true, Drawn: 1, AcceptOptional: false),
+        ["Prophetic Bolt"] = new(How.Cast, ["Shock", "Forest", "Island", "Swamp"], ["Shock"], 3),
         ["Raven Familiar"] = new(How.Enters, ["Shock", "Forest", "Island"], ["Shock"], 2),
         ["Recross the Paths"] = new(How.Cast, ["Shock", "Elvish Mystic", "Forest"], [], 2),
         ["Stock Up"] = new(How.Cast, Five, ["Shock", "Forest"], 3),
         ["Tezzeret, Agent of Bolas"] = new(How.Activates, ["Sol Ring", "Shock", "Forest", "Island", "Swamp"], ["Sol Ring"], 4),
+        ["Vineshaper Prodigy"] = new(How.CastKicked, ["Shock", "Forest", "Island"], ["Shock"], 2),
         ["Vivien, Champion of the Wilds"] = new(How.Charge, ["Shock", "Forest", "Island"], ["Shock"], 2),
         ["Worldly Counsel"] = new(How.Cast, ["Shock", "Forest", "Island"], ["Shock"], 2),
     };
@@ -274,6 +278,12 @@ public sealed class AnyOrderInAGameTests
                 if (name == "Worldly Counsel")
                     foreach (var land in new[] { "Island", "Swamp" }) game.Place(alice, land);
                 (await game.CastAsync(alice, game.Place(alice, name, ZoneType.Hand))).Should().BeTrue();
+                break;
+            case How.CastKicked:
+                var kicked = game.Place(alice, name, ZoneType.Hand);
+                game.AddMana(alice, "GGUU");
+                (await game.ActAsync(alice, new PriorityAction.CastSpell(kicked, [],
+                    AdditionalCosts: [PrintedCastCosts.Kicker(kicked)!]))).Should().BeTrue();
                 break;
             case How.HitsPlayer:
                 var attacker = (Permanent)game.Place(alice, name);

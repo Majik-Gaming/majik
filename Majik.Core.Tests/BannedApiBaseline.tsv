@@ -5943,10 +5943,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/VraskasContemptTests.cs
 new Player	CardData/VraskasContemptTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/VrynWingmareTests.cs	2
 new Player	CardData/VrynWingmareTests.cs	3
-Card.Zone.set	CardData/WakerOfWavesTests.cs	10
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/WakerOfWavesTests.cs	1
-new ContinuousEffectsService	CardData/WakerOfWavesTests.cs	4
-new Player	CardData/WakerOfWavesTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/WalkingBallistaTests.cs	4
 new Player	CardData/WalkingBallistaTests.cs	1
 new ReplacementBus	CardData/WalkingBallistaTests.cs	4

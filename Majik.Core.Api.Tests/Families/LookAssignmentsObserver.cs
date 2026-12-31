@@ -33,7 +33,7 @@ internal sealed partial class LookAssignmentsObserver
     [GeneratedRegex(@"(?:look at|reveal) (?:the top (?<count>\w+) cards of your library|(?<count>twice X|that many) cards from the top of your library)", RegexOptions.IgnoreCase)]
     private static partial Regex Look();
 
-    [GeneratedRegex(@"\bput (?<up>up to )?(?<keep>any number|one|two|three|four|five|six|seven|eight|nine|ten|X)(?: of them| of those cards| cards from among them)? into your hand", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\bput (?<up>up to )?(?<keep>one|two|three|four|five|six|seven|eight|nine|ten|X)(?: of them| of those cards| cards from among them)? into your hand", RegexOptions.IgnoreCase)]
     private static partial Regex Picks();
 
     internal static bool Reads(string words) => Look().IsMatch(words) && words.Contains(" into your hand", StringComparison.Ordinal)
@@ -82,11 +82,10 @@ internal sealed partial class LookAssignmentsObserver
         _public = words.StartsWith("reveal ", StringComparison.OrdinalIgnoreCase);
         _filtered = _public || words.Contains("You may reveal ", StringComparison.Ordinal);
         var picks = Picks().Match(words);
-        var any = picks.Groups["keep"].Value == "any number";
-        _upTo = any || picks.Groups["up"].Success || !_public && _filtered;
+        _upTo = picks.Groups["up"].Success || !_public && _filtered;
         var all = you.Zones.Library.CardsView.ToArray();
         var looked = count ?? Count(you, words, x);
-        _keep = any ? looked : picks.Success ? Number(picks.Groups["keep"].Value, x) : 1;
+        _keep = picks.Success ? Number(picks.Groups["keep"].Value, x) : 1;
         _prefix = all.Take(looked).ToArray();
         _outside = all.Skip(looked).ToArray();
         _eligible = _filtered ? _prefix.Where(card => card.HasType(CardType.Creature)

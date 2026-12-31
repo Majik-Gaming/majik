@@ -61,12 +61,32 @@ public sealed class HandDiscardActivationInAGameTests
     }
 
     [Theory]
+    [InlineData("Visionary's Dance", "{2}")]
+    [InlineData("Waker of Waves", "{1}{U}")]
+    public void ThePrintedLookDefinesAHandActivation(string name, string mana)
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var family = new ZoneAbilityFamily();
+        var line = PrintedLines.Of(row).Single(l => family.Read(row, l) is not null);
+
+        var frame = Assert.IsType<ActivatedAbilityDef>(family.Define(family.Read(row, line)!)?.Single());
+        frame.ActivatedFrom.Should().Be(ZoneType.Hand);
+        frame.Costs.Should().Equal(new CostDef.Mana(mana), new CostDef.DiscardSelf());
+        frame.Effect.Should().BeOfType<EffectDef.LookAssignments>().Which.Remainder.Should().Be(EffectDef.LookRemainder.ToGraveyard);
+        AbilitySource.PrintedLine(frame, out _).Should().Be(line.RecordText);
+        DefinitionGenerator.Generate(row).Refusals.Should().BeEmpty();
+    }
+
+    [Theory]
     [InlineData("{X}, Discard this card: Create a Treasure token.")]
     [InlineData("{U}, Discard this card: Create a Treasure token. Activate only as a sorcery.")]
     [InlineData("{U}, Discard this card, Discard a card: Create a Treasure token.")]
     [InlineData("{U}, Discard a card: Create a Treasure token.")]
     [InlineData("{U}, Discard this card: Draw a card.")]
     [InlineData("{U}, Discard this card: Create two Treasure tokens.")]
+    [InlineData("{2}, Discard this card: Look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.")]
+    [InlineData("{2}, Discard this card: Look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library.")]
+    [InlineData("{2}, Discard this card: Look at the top two cards of your library. Put one of them into your hand and the other into your graveyard. Activate only as a sorcery.")]
     public void NeighboringLinesAreNotDefined(string text) =>
         ZoneAbilityFamily.HandDiscardFrame(text).Should().BeNull();
 

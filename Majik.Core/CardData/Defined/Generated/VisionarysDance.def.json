@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "VisionarysDance", "name": "Visionary's Dance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "DiscardSelf"],
+      "effect": {"$type": "LookAssignments", "count": 2, "keep": 1, "remainder": "ToGraveyard",
+        "wording": "Other"
+      },
+      "activatedFrom": "Hand"
+    }],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 3, "toughness": 3,
+      "colors": ["Blue", "Red"], "subtypes": ["Elemental"], "keywords": ["Flying"]
+    }}
+  }]}
+}

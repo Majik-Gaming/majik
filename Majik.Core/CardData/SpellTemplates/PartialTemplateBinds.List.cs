@@ -1627,7 +1627,6 @@ public static partial class PartialTemplateBinds
         @"Viridescent Wisps",
         @"Virulent Wound",
         @"Vision of Love",
-        @"Visionary's Dance",
         @"Vital Surge",
         @"Voices from the Void",
         @"Voidwalk",

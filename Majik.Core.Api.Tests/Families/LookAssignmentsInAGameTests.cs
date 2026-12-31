@@ -143,4 +143,78 @@ public sealed class LookAssignmentsInAGameTests
         you.Zones.Hand.CardsView.Should().BeEmpty();
         decisions.Entries.Should().NotContain(entry => entry.Decision.Context.Reason == DecisionReason.LookedAt);
     }
+
+    // CR 608.2h: the artifacts are counted as the spell resolves, not as it is cast.
+    [Fact]
+    public async Task MachinateCountsTheArtifactsThatAreLeftWhenItResolves()
+    {
+        using var game = new TestGame(new(Deck: ScenarioKit.Library));
+        var you = game.Alice;
+        var artifacts = Enumerable.Range(0, 4).Select(_ => game.Place(you, "Memnite")).ToArray();
+        var top = you.Zones.Library.CardsView.Take(3).ToArray();
+        var decisions = new DecisionLog();
+        decisions.Attach(game.Game);
+        game.Script(you).QueueLibraryPick(offered => offered[^1]);
+
+        await ScenarioKit.Cast(game, you, "Machinate", "{1}{U}{U}");
+        ScenarioKit.Leave(game, artifacts[0]);
+        await game.ResolveAsync();
+
+        decisions.Entries.Select(entry => entry.Decision).OfType<ChooseOne<ICard>>()
+            .Single(choice => choice.Context.Reason == DecisionReason.LookedAt).Shown.Should().Equal(top);
+        you.Zones.Hand.CardsView.Should().Equal(top[2]);
+    }
+
+    // CR 701.20e: a look is private. The other players learn nothing about the cards, the unchosen ones included.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task OnlyTheCasterSeesTheLookedAtCards(int seats)
+    {
+        using var game = new TestGame(new(Deck: ScenarioKit.Library),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var you = game.Alice;
+        var top = you.Zones.Library.CardsView.Take(3).ToArray();
+        var revealed = game.Record<CardRevealedEvent>();
+        var asked = false;
+        game.Script(you).QueueLibraryPick(offered =>
+        {
+            asked = true;
+            game.Players.Where(player => top.Any(card => HiddenZoneReveals.GrantsSight(card, player))).Should().Equal(you);
+            return offered[1];
+        });
+
+        await ScenarioKit.Cast(game, you, "Anticipate", "{1}{U}");
+        await game.ResolveAsync();
+
+        asked.Should().BeTrue();
+        revealed.Should().BeEmpty();
+        you.Zones.Hand.CardsView.Should().Equal(top[1]);
+    }
+
+    // CR 800.4a: a player who leaves while choosing takes the cards along; nothing moves and the others play on.
+    [Theory]
+    [InlineData("Scattered Thoughts", "{3}{U}")]
+    [InlineData("Dig Through Time", "{6}{U}{U}")]
+    public async Task ThePlayerWhoLeavesWhileChoosingKeepsNothing(string name, string mana)
+    {
+        using var game = new TestGame(new(Deck: ScenarioKit.Library), carol: new(), dave: new());
+        var you = game.Alice;
+        var moves = game.Record<CardMovedEvent>();
+        var left = false;
+        game.Script(you).QueueChoice(offered =>
+        {
+            left = true;
+            game.Game.Leave(you, LeaveReason.Conceded);
+            return offered.Take(2).ToArray();
+        });
+
+        await ScenarioKit.Cast(game, you, name, mana);
+        await game.ResolveAsync();
+
+        left.Should().BeTrue();
+        you.IsInGame.Should().BeFalse();
+        moves.Should().NotContain(move => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Hand);
+        game.Services.Stack.IsEmpty.Should().BeTrue();
+    }
 }

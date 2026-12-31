@@ -20,7 +20,7 @@ internal static partial class LookAssignmentsPhrase
     [GeneratedRegex(@"^(?<domain>Domain — )?(?<verb>Look at|look at|Reveal) (?:(?:the top (?<top>\w+))|(?<from>twice X|that many) cards from the top) (?:(?(top)cards )of your library)(?:, where X is (?<where>[^.]+))?(?<join>\. Put |, then put |, put |\. You may reveal )(?<take>.+)$")]
     private static partial Regex Prefix();
 
-    [GeneratedRegex(@"^(?<up>up to )?(?<number>any number|\w+)(?<reference> of them| of those cards| cards from among them)? into your hand(?<rest> and the (?:rest|other) .+|, and exile the rest)$")]
+    [GeneratedRegex(@"^(?<up>up to )?(?<number>\w+)(?<reference> of them| of those cards| cards from among them)? into your hand(?<rest> and the (?:rest|other) .+|, and exile the rest)$")]
     private static partial Regex Unqualified();
 
     [GeneratedRegex(@"^(?<kind>.+) card from among them(?<hand> and put it)? into your hand(?<rest>\. Put the rest .+| and the rest into your graveyard)$")]
@@ -57,11 +57,9 @@ internal static partial class LookAssignmentsPhrase
             var choice = Unqualified().Match(take);
             if (!choice.Success) return null;
             var number = choice.Groups["number"].Value;
-            var any = number == "any number";
-            QuantityDef? keep = any ? count : number == "X" ? new QuantityDef.X() : ReadNumber(number);
+            QuantityDef? keep = number == "X" ? new QuantityDef.X() : ReadNumber(number);
             if (keep is null) return null;
             wording |= choice.Groups["reference"].Value switch { " of those cards" => ThoseCards, "" => Bare, _ => Default };
-            if (any) wording |= AnyNumber;
             var rest = choice.Groups["rest"].Value;
             if (rest.StartsWith(" and the other ", StringComparison.Ordinal)) wording |= Other;
             effect = new(count, keep, ReadRest(rest))
@@ -130,11 +128,9 @@ internal static partial class LookAssignmentsPhrase
         }
 
         if (effect.Reveal || where is null && effect.Remainder != Exile) return null;
-        var any = effect.Wording.HasFlag(AnyNumber);
-        if (any && (effect.Count != effect.Keep || effect.UpTo)) return null;
-        var keep = any ? "any number" : effect.Keep.XMultiplier == 1 ? "X" : Number(effect.Keep.Printed);
+        var keep = effect.Keep.XMultiplier == 1 ? "X" : Number(effect.Keep.Printed);
         if (keep is null) return null;
-        var reference = !any && effect.Keep is QuantityDef.X ? " cards from among them" : effect.Wording.HasFlag(Bare) ? ""
+        var reference = effect.Keep is QuantityDef.X ? " cards from among them" : effect.Wording.HasFlag(Bare) ? ""
             : effect.Wording.HasFlag(ThoseCards) ? " of those cards" : " of them";
         var join = effect.Wording.HasFlag(Then) ? ", then put " : effect.Wording.HasFlag(Inline) ? ", put " : ". Put ";
         var tail = effect.Remainder == Exile ? ", and exile the rest" : $" and the {(other ? "other" : "rest")}{where}";

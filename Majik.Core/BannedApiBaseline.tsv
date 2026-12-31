@@ -2152,7 +2152,6 @@ non-static card lambda	CardData/Factories/VraskasContemptFactory.cs	2
 non-static card lambda	CardData/Factories/VrynWingmareFactory.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/WailOfWarFactory.cs	1
 non-static card lambda	CardData/Factories/WailOfWarFactory.cs	3
-non-static card lambda	CardData/Factories/WakerOfWavesFactory.cs	1
 non-static card lambda	CardData/Factories/WallOfFrostFactory.cs	1
 non-static card lambda	CardData/Factories/WallOfRootsFactory.cs	1
 class test: Creature	CardData/Factories/WanderingFumaroleFactory.cs	1

@@ -78,6 +78,9 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
     private static bool GeneratedGraveyardExile(CardEntity row, PrintedLine line) =>
         GeneratedCardInventory.Contains(row.Name) && ZoneAbilityFamily.GraveyardExileFrame(line.RecordText) is not null;
 
+    private static bool GeneratedHandDiscard(CardEntity row, PrintedLine line) =>
+        GeneratedCardInventory.Contains(row.Name) && ZoneAbilityFamily.HandDiscardFrame(line.RecordText) is not null;
+
     internal static bool PlaysGraveyardReturnTapCost(CardEntity row) => PrintedLines.Of(row).Any(line =>
         GeneratedGraveyardReturn(row, line) && Reading.Of(Reminder.Replace(line.Text, "").Trim()) is { } ability
         && TapPermanentsCostFamily.Read(new Phrase(ability.Cost), resolving: false) is not null);
@@ -86,7 +89,8 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
     /// tapped", or one a test of the card proves.</summary>
     public static bool Plays(CardEntity row, PrintedLine line)
     {
-        if (GeneratedGraveyardReturn(row, line) || GeneratedGraveyardExile(row, line) || ChannelSearch(row, line)) return true;
+        if (GeneratedGraveyardReturn(row, line) || GeneratedGraveyardExile(row, line) || GeneratedHandDiscard(row, line)
+            || ChannelSearch(row, line)) return true;
         var combat = FamilyRegistry.LineFamily("combat-keyword");
         var tapped = FamilyRegistry.LineFamily("enters-tapped");
         foreach (var other in PrintedLines.Of(row).Where(l => l.Number > 0))
@@ -522,6 +526,7 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
         private const string Treasure = ZoneAbilityEffects.Treasure;
         private const string Draw = ZoneAbilityEffects.Draw;
         private const string DrawDiscard = ZoneAbilityEffects.DrawDiscard;
+        private const string KeepOneOfTwo = ZoneAbilityEffects.KeepOneOfTwo;
         private const string Gain = ZoneAbilityEffects.Gain;
         private const string GainSurveil = ZoneAbilityEffects.GainSurveil;
         private const string Scry = ZoneAbilityEffects.Scry;
@@ -624,6 +629,16 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
                     // The card itself went to exile to pay; the discard is the one new card there.
                     alice.Zones.Graveyard.GetCards().Should().HaveCount(buried, because);
                     alice.Zones.Library.GetCards().Should().HaveCount(4, because);
+                });
+            }
+            if (Is(KeepOneOfTwo))
+            {
+                var top = alice.Zones.Library.GetCards().Take(2).ToList();
+                game.Script(alice).QueueLibraryPick(offered => offered.Last());
+                return Sync([], (_, because) =>
+                {
+                    top[1].Zone.Should().Be(ZoneType.Hand, because);
+                    top[0].Zone.Should().Be(ZoneType.Graveyard, because);
                 });
             }
             if (Is(Gain))

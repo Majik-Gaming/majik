@@ -2,6 +2,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents.BotPolicies;
 
 namespace Majik.Core.Definitions;
@@ -17,7 +18,6 @@ public abstract partial record EffectDef
         Bare = 4,
         Inline = 8,
         Then = 16,
-        AnyNumber = 32,
     }
 
     /// <summary>Reserve cards for the hand, then move the printed complement in the same event
@@ -53,13 +53,34 @@ public abstract partial record EffectDef
                 : source + $" {{ {string.Join(", ", attributes.OfType<string>())} }}";
         }
 
+        /// <summary>The cards that would go to the hand, as far as the library reaches (CR 609.3).</summary>
+        internal int CardsKept(LibraryTakeProbe probe, Player player) =>
+            ReferenceEquals(player, probe.Controller) ? CardsKept(probe.Context(), player) : 0;
+
+        private int CardsKept(EffectContext context, Player player) =>
+            Math.Clamp(Keep.Evaluate(context), 0, CardsSeen(context, player));
+
+        private int CardsSeen(EffectContext context, Player player) =>
+            Math.Clamp(Count.Evaluate(context), 0, player.Zones.Library.Count);
+
+        /// <summary>What leaves the library: the kept cards, and the rest too unless it goes to the bottom. None of it is
+        /// drawn, so taking the last card doesn't lose the game by itself (CR 704.5b).</summary>
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player)
+        {
+            if (probe.DrawsOnly || !ReferenceEquals(player, probe.Controller)) return 0;
+            var context = probe.Context();
+            return Remainder is LookRemainder.ChosenBottom or LookRemainder.RandomBottom
+                ? CardsKept(context, player) : CardsSeen(context, player);
+        }
+
         internal override async ValueTask Resolve(EffectContext context)
         {
             var count = Math.Max(0, Count.Evaluate(context));
-            var any = Wording.HasFlag(AssignmentWording.AnyNumber);
-            var keep = any ? count : Math.Max(0, Keep.Evaluate(context));
-            _ = await new LibrarySelection(count, Kind, Reveal, Remainder, UpTo || any ? 0 : keep, keep)
-                .Resolve(context).ConfigureAwait(false);
+            var keep = Math.Max(0, Keep.Evaluate(context));
+            // "You may reveal ... and put it into your hand. Put the rest ..." is two sentences: the kept card has moved
+            // before the rest is ordered (CR 608.2c). One sentence that keeps some and puts the rest elsewhere is one move.
+            _ = await new LibrarySelection(count, Kind, Reveal, Remainder, UpTo ? 0 : keep, keep,
+                OrderAfterTake: Kind is not null && UpTo).Resolve(context).ConfigureAwait(false);
         }
     }
 }
