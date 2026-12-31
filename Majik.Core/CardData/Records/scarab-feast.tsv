@@ -1,5 +1,5 @@
 card	line	proved by	text
 Scarab Feast	hash	d1b956c0a44c345b	
-Scarab Feast	0	-	{B} Instant
-Scarab Feast	1	-	Exile up to three target cards from a single graveyard.
+Scarab Feast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Scarab Feast	1	family:spell-instruction(exile-graveyard;exile up to three target cards from a single graveyard)	Exile up to three target cards from a single graveyard.
 Scarab Feast	2	family:cycling({B})	Cycling {B}

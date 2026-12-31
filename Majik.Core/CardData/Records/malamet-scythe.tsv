@@ -1,0 +1,7 @@
+card	line	proved by	text
+Malamet Scythe	hash	9f9e34e178f8c2ab	
+Malamet Scythe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Artifact — Equipment
+Malamet Scythe	1	family:flash(this)	Flash
+Malamet Scythe	2	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Malamet Scythe	3	family:equipped-creature-gets(+2/+2)	Equipped creature gets +2/+2.
+Malamet Scythe	4	family:equip({4})	Equip {4}

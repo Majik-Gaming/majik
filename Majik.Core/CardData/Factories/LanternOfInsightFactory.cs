@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 701.20). The target player is read off
 ///   <see cref="ActivatedAbility.ChosenTargets"/>; v1 falls back to the
 ///   controller when no target was set (same deterministic posture as
-///   <see cref="NihilSpellbombFactory"/>).
+///   <c>Nihil Spellbomb</c>).
 ///
 /// ## Deferred (v1 gaps)
 /// - A continuous public top-card broadcast to clients is still deferred.

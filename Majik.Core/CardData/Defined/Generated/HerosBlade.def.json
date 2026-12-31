@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "HerosBlade", "name": "Hero's Blade",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardSupertype", "supertype": "Legendary"}
+          ]}
+        },
+        "effect": {"$type": "AttachSource", "printedSource": "this Equipment",
+          "bearer": {"$type": "TriggeringPermanent", "printedReference": "it"}
+        },
+        "optional": true
+      },
+      {"$type": "EquipDef", "cost": "{4}"}
+    ]
+  }]}
+}

@@ -21,7 +21,7 @@ public sealed record SpellDef : IDefinitionData
         KickedWording wording = KickedWording.Extra)
     {
         ArgumentNullException.ThrowIfNull(effect);
-        DefinitionTargets.RefuseRuntimeBound(targets, effect as EffectDef.PutIntoLibrary);
+        DefinitionTargets.RefuseRuntimeBound(targets, effect);
         if (effect is EffectDef.Modal && targets.Count > 0)
             throw new ArgumentException("A modal spell's targets belong to its modes (CR 700.2c).", nameof(targets));
         if (EffectDef.DivideDamage.In(effect) is { TargetSlot: var slot }
@@ -111,6 +111,7 @@ public sealed record SpellDef : IDefinitionData
                         || effect is EffectDef.InsteadIf { Usually: EffectDef.DealDamageTogether }
                         || effect is EffectDef.DealDamage { Dealer: Affected.Target, Amount: QuantityDef.TargetPower }
                         || effect is EffectDef.Fight or EffectDef.PutIntoLibrary or EffectDef.WhereX { AmountPlacement: not null }
+                        || HasGraveyardExile(effect)
                         || TokenCopyPolicy.Judges(effect)
                         || SpellCopyPolicy.Of(effect, slot) is not null || DoubleCountersPolicy.At(effect, slot) is not null
                         ? TargetRequest.For(spec, effect)
@@ -150,9 +151,12 @@ public sealed record SpellDef : IDefinitionData
             { ModeLimit = modal.Limit, Effect = modal, WouldChangeSomething = modal.WouldChangeSpell };
     }
 
+    private static bool HasGraveyardExile(EffectDef effect) => effect is EffectDef.ExileFromGraveyards
+        || effect is EffectDef.Instructions sequence && sequence.Steps.Any(step => step is EffectDef.ExileFromGraveyards);
+
     private static EffectDef? PromptEffect(EffectDef effect) =>
         effect is EffectDef.Fight or EffectDef.PutIntoLibrary or EffectDef.WhereX { AmountPlacement: not null }
-            || TokenCopyPolicy.Judges(effect) ? effect : null;
+            || TokenCopyPolicy.Judges(effect) || HasGraveyardExile(effect) ? effect : null;
 }
 
 /// <summary>The printed form of a spell's kicked part.</summary>

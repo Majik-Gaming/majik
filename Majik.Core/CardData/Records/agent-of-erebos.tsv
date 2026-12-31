@@ -1,0 +1,4 @@
+card	line	proved by	text
+Agent of Erebos	hash	9d853f33b6ccd16a	
+Agent of Erebos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment Creature — Zombie 2/2
+Agent of Erebos	1	family:triggered(watched-event;Constellation — Whenever ~ or another enchantment you control enters^ exile target player's graveyard.)	Constellation — Whenever this creature or another enchantment you control enters, exile target player's graveyard.

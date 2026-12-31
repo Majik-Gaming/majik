@@ -1,0 +1,6 @@
+card	line	proved by	text
+Rooftop Percher	hash	a43ebd070341f224	
+Rooftop Percher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Creature — Shapeshifter 3/3
+Rooftop Percher	1	family:changeling(changeling)	Changeling
+Rooftop Percher	2	family:combat-keyword(flying)	Flying
+Rooftop Percher	3	family:triggered(watched-event;When ~ enters^ exile up to two target cards from graveyards. You gain 3 life.)	When this creature enters, exile up to two target cards from graveyards. You gain 3 life.

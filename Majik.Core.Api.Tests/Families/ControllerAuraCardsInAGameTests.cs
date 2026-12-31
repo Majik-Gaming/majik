@@ -136,9 +136,11 @@ public sealed class ControllerAuraCardsInAGameTests
         var (power, toughness) = parts.Change ?? (0, 0);
         Assert.Equal((3 + power, 5 + toughness), StaticBonusProof.Stats(host));
         Assert.All(StaticBonusProof.Shown(parts), keyword => Assert.True(host.HasEffectiveKeyword(keyword), keyword));
-        Assert.Equal(hexproof || recentHexproof, host.HasEffectiveKeyword("Hexproof"));
+        var grantsHexproof = hexproof || recentHexproof
+            || StaticBonusProof.Shown(parts).Contains("Hexproof", StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(grantsHexproof, host.HasEffectiveKeyword("Hexproof"));
         if (hexproof) Assert.Equal(3, host.MarkedDamage);
-        if (hexproof || recentHexproof)
+        if (grantsHexproof)
         {
             var targets = TargetEvaluator.Candidates(TargetSpec.CreaturePermanent, game.Context(foe), new TargetChooser(foe));
             Assert.DoesNotContain(host, targets);

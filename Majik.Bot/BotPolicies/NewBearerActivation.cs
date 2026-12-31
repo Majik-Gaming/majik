@@ -10,6 +10,6 @@ namespace Majik.Bot.BotPolicies;
 internal sealed class NewBearerActivation() : ActivationCheck(0, 145)
 {
     internal override bool Allows(GameContext game, Player self, IActivatedAbility ability)
-        => ability is not ActivatedAbility { AttachesSourceToTarget: true } attaching
+        => ability is EquipActivatedAbility || ability is not ActivatedAbility { AttachesSourceToTarget: true } attaching
             || !LegalActionEnumerator.AimsAtTheCurrentBearer(attaching, game);
 }

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TormodsCryptkeeper", "name": "Tormod's Cryptkeeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this creature"}],
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "TargetPlayers", "slot": 0}},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

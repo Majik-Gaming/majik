@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "CemeteryReaper", "name": "Cemetery Reaper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSubtype", "subtype": "Zombie"},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{B}"}, "TapSelf"],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}}},
+          {
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+              "colors": ["Black"], "subtypes": ["Zombie"], "keywords": []
+            },
+            "join": "Sentence"
+          }
+        ]},
+        "targets": [{
+          "description": "target creature card from a graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Creature"},
+            "zone": "Graveyard"
+          }
+        }]
+      }
+    ]
+  }]}
+}

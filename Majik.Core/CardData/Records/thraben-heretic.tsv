@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thraben Heretic	hash	9bd2ba70f354ea4d	
+Thraben Heretic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Wizard 2/2
+Thraben Heretic	1	family:simple-activation(exile-graveyard;{T}: Exile target creature card from a graveyard.)	{T}: Exile target creature card from a graveyard.

@@ -16,7 +16,7 @@ internal sealed class RestrictCombatRow : TriggerInstructionRow
     internal override InstructionHost JoinedHosts => InstructionHost.Spell;
     internal override bool MatchesJoined(EffectDef effect) =>
         effect is EffectDef.RestrictCombat { Who: Affected.Target, Duration: null };
-    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) =>
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
         phrase.Text.EndsWith(" this turn", StringComparison.Ordinal)
         && grammar.Read<EffectDef.RestrictCombat>(NodeKind.Effect, phrase) is { } rule && MatchesJoined(rule) ? rule : null;
 

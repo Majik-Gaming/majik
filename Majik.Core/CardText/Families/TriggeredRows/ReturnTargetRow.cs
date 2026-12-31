@@ -14,7 +14,7 @@ internal sealed class ReturnTargetRow : TriggerInstructionRow
     internal override IReadOnlyList<string> JoinedWords { get; } = ["return "];
     internal override bool MatchesJoined(EffectDef effect) => Matches(effect);
 
-    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) =>
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
         phrase.Text.StartsWith("return ", StringComparison.Ordinal)
             && (phrase.Text.EndsWith(" owner's hand", StringComparison.Ordinal)
                 || phrase.Text.EndsWith(" owners' hands", StringComparison.Ordinal))

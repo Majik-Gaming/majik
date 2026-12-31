@@ -1,0 +1,5 @@
+card	line	proved by	text
+Remorseful Cleric	hash	613a4420f010a1c3	
+Remorseful Cleric	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Spirit Cleric 2/1
+Remorseful Cleric	1	family:combat-keyword(flying)	Flying
+Remorseful Cleric	2	family:simple-activation(exile-graveyard;Sacrifice this creature: Exile target player's graveyard.)	Sacrifice this creature: Exile target player's graveyard.

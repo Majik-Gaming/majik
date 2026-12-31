@@ -1,0 +1,7 @@
+card	line	proved by	text
+Dueling Rapier	hash	0275017352b286a5	
+Dueling Rapier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Artifact — Equipment
+Dueling Rapier	1	family:flash(this)	Flash
+Dueling Rapier	2	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Dueling Rapier	3	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Dueling Rapier	4	family:equip({4})	Equip {4}

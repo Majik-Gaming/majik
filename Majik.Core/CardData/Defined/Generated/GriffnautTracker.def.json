@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "GriffnautTracker", "name": "Griffnaut Tracker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Detective"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to two target cards from a single graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard",
+            "graveyard": "Single"
+          },
+          "min": 0, "max": 2
+        }]
+      }
+    ]
+  }]}
+}

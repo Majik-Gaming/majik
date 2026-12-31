@@ -239,7 +239,7 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     internal virtual IReadOnlyList<string> JoinedWords => [];
     internal virtual bool MatchesJoined(EffectDef effect) => Matches(effect) && Joins(effect);
     internal virtual bool TakesJoined(EffectDef effect, IReadOnlyList<TargetSpec> targets) => Takes(effect, targets);
-    internal virtual EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) => null;
+    internal virtual EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) => null;
 
     /// <summary>Whether the instruction has a proof for the event and condition (CR 603.2, 603.4).</summary>
     internal virtual bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => true;
@@ -504,8 +504,10 @@ internal static class TriggerProduct
             if (target.Filter is AnnouncedXSelector { Basis: ZoneSelector { Zone: ZoneType.Graveyard } })
                 needs |= TriggerOffer.AnnouncedX;
             var selector = target.Filter is AnnouncedXSelector bounded ? bounded.Basis : target.Filter;
-            if (selector is DefendingPlayerPermanentSelector)
+            if (selector is DefendingPlayerPermanentSelector or ZoneSelector { Graveyard: GraveyardTargetScope.DefendingPlayer })
                 needs |= TriggerOffer.DefendingPlayer;
+            if (selector is ZoneSelector { Graveyard: GraveyardTargetScope.TriggeringPlayer })
+                needs |= TriggerOffer.Player;
             if (target.Rules.NotItsSource || selector is GraveyardManaValueSelector { Maximum: QuantityDef.SourcePower }
                 || selector is ZoneSelector { Filter: var filter } && LiveDefinition.ReadsTheSource(filter))
                 needs |= TriggerOffer.Source;
