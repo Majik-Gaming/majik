@@ -211,7 +211,7 @@ internal static class GrantedKeywordDoes
             case "myriad":
                 // At two seats there are no additional opponents. At four, accept one copy and decline the rest (CR 702.116a).
                 var others = game.Players.Where(player => player != controller && player != other).ToArray();
-                var life = others.Select(player => player.LifeTotal).ToArray();
+                var opponentsLife = others.Select(player => player.LifeTotal).ToArray();
                 if (others.Length > 0)
                 {
                     game.Script(controller).QueueYesNo(true);
@@ -228,7 +228,7 @@ internal static class GrantedKeywordDoes
                 wentOnStack.Should().BeTrue(why);
                 if (others.Length > 0)
                 {
-                    others.Where((player, index) => player.LifeTotal < life[index]).Should().ContainSingle(why);
+                    others.Where((player, index) => player.LifeTotal < opponentsLife[index]).Should().ContainSingle(why);
                     controller.Zones.Battlefield.CardsView.OfType<Permanent>().Count(permanent => permanent.IsToken)
                         .Should().Be(tokens, "myriad exiles its copies at end of combat");
                 }
