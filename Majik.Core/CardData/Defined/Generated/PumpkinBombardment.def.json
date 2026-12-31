@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PumpkinBombardment", "name": "Pumpkin Bombardment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B/R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+      {"$type": "Discard", "count": 1},
+      {"$type": "Mana", "cost": "{2}"}
+    ]}]}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

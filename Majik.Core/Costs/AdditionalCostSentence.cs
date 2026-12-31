@@ -1,8 +1,6 @@
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
-using Majik.Core.Cards;
 using System.Text.RegularExpressions;
-using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.ValueObjects;
 
@@ -31,21 +29,10 @@ public static class AdditionalCostSentence
 
     private static readonly (Regex Wording, Func<Match, IEventBus?, IAdditionalCost> Build)[] Forms =
     {
-        (Form("sacrifice a creature or discard a card"), (_, _) => new SacrificeCreatureOrDiscardCardAdditionalCost()),
-        (Form("sacrifice an artifact or discard a card"), (_, _) => new SacrificeAnArtifactOrDiscardCardAdditionalCost()),
-        (Form("sacrifice a creature or pay " + Mana), (m, bus) => new SacrificeCreatureOrPayManaAdditionalCost(ManaCost.Parse(m.Groups[1].Value.ToUpperInvariant()), bus)),
         (Form("discard x cards"), (_, _) => new DiscardXCardsAdditionalCost()),
-        (Form("discard a card or pay " + DiscardACardOrPayLifeAdditionalCost.LifeAmount + " life"), (_, _) => new DiscardACardOrPayLifeAdditionalCost()),
-        // The cost class pays exactly {5} (DiscardACardOrPayManaAdditionalCost.ManaAmount).
-        (Form(@"discard a card or pay \{5\}"), (_, _) => new DiscardACardOrPayManaAdditionalCost()),
         (Form("pay x life"), (_, _) => new PayXLifeAdditionalCost()),
-        (Form(@"reveal an? (\w+) card from your hand or pay " + Mana), (m, _) => new RevealCardOrPayManaAdditionalCost(
-            Enum.Parse<CardSubtype>(m.Groups[1].Value, ignoreCase: true), ManaCost.Parse(m.Groups[2].Value.ToUpperInvariant()))),
         // A modified creature is a creature, so either choice sacrifices one.
         (Form("sacrifice a creature or sacrifice a modified creature"), (_, bus) => new SacrificeACreatureAdditionalCost(bus)),
-        (Form("reveal a creature card from your hand"), (_, _) => new RevealACardAdditionalCost("a creature card", c => CurrentCharacteristics.HasType(c, CardType.Creature))),
-        (Form("reveal a colorless creature card from your hand"), (_, _) => new RevealACardAdditionalCost("a colorless creature card", c => CurrentCharacteristics.HasType(c, CardType.Creature) && Majik.Core.Cards.CardColors.GetColors(c).Count == 0)),
-        (Form(@"behold an? (\w+)"), (m, _) => new BeholdAdditionalCost(Enum.Parse<CardSubtype>(m.Groups[1].Value, ignoreCase: true))),
     };
 
     private static readonly Regex ManaOnly = new("^pay " + Mana + "$", RegexOptions.CultureInvariant);
@@ -91,6 +78,12 @@ public static class AdditionalCostSentence
     public static IReadOnlyList<IAdditionalCost>? Parse(string clause, IEventBus? eventBus)
     {
         ArgumentNullException.ThrowIfNull(clause);
+        if (CastCostRows.ReadRequired(clause.Trim()) is { Count: > 0 } required)
+        {
+            var costs = new List<IAdditionalCost>(required.Count);
+            foreach (var part in required) costs.Add(part.BindLegacyAdditionalCost(eventBus));
+            return costs;
+        }
         var text = clause.Trim().ToLowerInvariant();
         if (Single(text, eventBus) is { } single) return new[] { single };
         // "A and B": both are paid (Ruthless Disposal).
@@ -107,7 +100,7 @@ public static class AdditionalCostSentence
 
     private static IAdditionalCost? Single(string text, IEventBus? eventBus)
     {
-        if (CastCostRows.ReadPart(text) is { } printed)
+        if (CastCostRows.ReadSingle(text) is { } printed)
             return printed.BindLegacyAdditionalCost(eventBus);
         foreach (var (wording, build) in Forms)
         {

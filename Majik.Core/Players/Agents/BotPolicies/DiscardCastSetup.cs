@@ -22,7 +22,7 @@ internal sealed class DiscardCastSetup() : CastSetup(20, 20)
             || outlet.AdditionalCostsOrEmpty.Any(cost => cost switch
             {
                 DiscardCardsAdditionalCost => true,
-                IChooseCardToDiscardCost single when single is not IChooseCostOption => single.EligibleDiscards(game.Self).Contains(next.Card),
+                IChooseCardToDiscardCost single => single.EligibleDiscards(game.Self).Contains(next.Card),
                 _ => false,
             });
         if (!discards || !CastJudge.WorthMaking(game, next.Card, new MadnessAlternativeCost(price), free: false))

@@ -124,7 +124,9 @@ public sealed class SacrificeChoiceEffectGuardTests
             var family = new OptionalCastPriceFamily();
             var problem = family.Read(row, instruction) is { } reading
                 && family.Define(reading) is [OptionalCastPriceDef printed]
-                ? MissingCastPriceChoice(definition, printed) : MissingChoice(definition);
+                ? MissingCastPriceChoice(definition, printed)
+                : instruction.StartsWith("(To forage,", StringComparison.Ordinal) && HasForageSacrifice(definition)
+                    ? null : MissingChoice(definition);
             problem.Should().BeNull($"{name}: '{instruction}' requires a shared sacrifice choice (CR 701.21a)");
             NotThroughTheChoice.Should().NotContainKey(name);
             return;
@@ -201,6 +203,18 @@ public sealed class SacrificeChoiceEffectGuardTests
     private static bool HasSharedChoiceFrame(ICard card) =>
         card.Abilities.OfType<TriggeredAbility>().Any(ability =>
             ability.Program is TriggerProgram.FrameProgram { Frame: var frame } && MissingChoice(frame) is null);
+
+    private static bool HasForageSacrifice(IDefinitionData definition) =>
+        StoredDefinitionRecords.OfType<CastWayDef>(definition)
+            .SelectMany(way => way.Costs).Any(ForagesThroughSharedChoice);
+
+    private static bool ForagesThroughSharedChoice(CostDef cost) => cost switch
+    {
+        CostDef.Forage forage => forage.AsAdditionalCost() is OneOfAdditionalCost payment
+            && payment.Options.Any(option => option is ISacrificeChoiceCost),
+        CostDef.CastChoice choice => choice.Options.Any(ForagesThroughSharedChoice),
+        _ => false,
+    };
 
     private static string? MissingCastPriceChoice(IDefinitionData definition, OptionalCastPriceDef printed)
     {

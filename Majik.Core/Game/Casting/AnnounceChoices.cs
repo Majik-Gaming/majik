@@ -44,6 +44,8 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             throw new InvalidOperationException(notItsCost);
         }
         var additional = EveryAdditionalCost(definition, announced);
+        if (reask)
+            foreach (var choice in additional.OfType<IChooseCostOption>()) choice.ChooseOption(null);
         if (WhyCantPay(additional, caster, card) is { } unpayable) throw new InvalidOperationException(unpayable);
         // CR 601.2b, 702.33g — kicker is announced before modes and targets, so it chooses the spell they are asked of.
         definition = definition.AsAnnounced(additional);

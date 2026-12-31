@@ -3,6 +3,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
 
@@ -22,8 +23,11 @@ internal sealed class HoldRequiredCastPayment() : CastHold(135, 35)
         var price = 0;
         foreach (var cost in definition.AdditionalCostsOrEmpty)
         {
-            switch (cost)
+            switch (PriceBranchValue.Payment(game, card, alternative, cost))
             {
+                // CR 601.2b: with no way to pay, the announced spell would only be taken back.
+                case null when new OfferDryRun(game, self.Game?.Services.Effects).WhyNotCast(card, alternative, additional) is not null:
+                    return true;
                 case PayLifeAdditionalCost payment:
                     life += payment.Amount;
                     break;

@@ -105,7 +105,7 @@ public sealed class PrintedAdditionalCostWordingsTests
         cost.CanPayToCast(alice, spell).Should().BeTrue();
         cost.Pay(alice).Should().BeTrue();
 
-        ((RevealACardAdditionalCost)cost).Revealed.Should().BeSameAs(memnite);
+        ((RevealACardAdditionalCost)cost).PaidObjects.Should().ContainSingle().Which.Object.Should().Be(memnite.Ref);
         memnite.Zone.Should().Be(ZoneType.Hand, "a revealed card stays in hand (CR 701.20a)");
     }
 

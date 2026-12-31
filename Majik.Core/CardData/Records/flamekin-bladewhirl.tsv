@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flamekin Bladewhirl	hash	5a14ef4d57c17445	
+Flamekin Bladewhirl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Elemental Warrior 2/1
+Flamekin Bladewhirl	1	family:printed-sacrifice-cost(reveal an Elemental card from your hand or pay {3})	As an additional cost to cast this spell, reveal an Elemental card from your hand or pay {3}.

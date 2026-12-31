@@ -1,0 +1,4 @@
+card	line	proved by	text
+Daring Buccaneer	hash	cd7369b33bfd4b9c	
+Daring Buccaneer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Human Pirate 2/2
+Daring Buccaneer	1	family:printed-sacrifice-cost(reveal a Pirate card from your hand or pay {2})	As an additional cost to cast this spell, reveal a Pirate card from your hand or pay {2}.

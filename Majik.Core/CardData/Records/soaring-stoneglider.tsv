@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soaring Stoneglider	hash	2c5c9c2d150bcda5	
+Soaring Stoneglider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Elephant Cleric 4/3
+Soaring Stoneglider	1	family:printed-sacrifice-cost(exile two cards from your graveyard or pay {1}{W})	As an additional cost to cast this spell, exile two cards from your graveyard or pay {1}{W}.
+Soaring Stoneglider	2	family:combat-keyword(flying;vigilance)	Flying, vigilance

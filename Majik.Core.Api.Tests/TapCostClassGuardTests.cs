@@ -278,7 +278,8 @@ public sealed class TapCostClassGuardTests
             return castLines == 0 && flashbackLines == 1 && name == BattleScreechFactory.CardName
                 && NamedSpellDefinitions.TryGetAdapted(name, out _);
 
-        return definition.Faces.Sum(face => CastWayDef.RequiredOf(face)?.Costs.OfType<CostDef.TapPermanents>().Count() ?? 0) >= castLines
+        return definition.Faces.Sum(face => CastWayDef.RequiredOf(face)?.Costs.Count(cost => cost is CostDef.TapPermanents
+            || cost is CostDef.CastChoice choice && choice.Options.OfType<CostDef.TapPermanents>().Any()) ?? 0) >= castLines
             && definition.Faces.Sum(face => face.Abilities.OfType<FlashbackDef>()
                 .Sum(flashback => flashback.Costs.OfType<CostDef.TapPermanents>().Count())) >= flashbackLines;
     }
