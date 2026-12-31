@@ -110,7 +110,7 @@ internal static partial class LookAssignmentsPhrase
 
     internal static string? Print(EffectDef.LookAssignments effect)
     {
-        if (effect.Take != EffectDef.TopTake.Legacy) return TopManyPhrase.Print(effect);
+        if (effect.Take != EffectDef.TopTake.Numbered) return TopManyPhrase.Print(effect);
         var top = TopWords(effect.Count);
         if (top is null || effect.Domain && effect.Count is not QuantityDef.InView { Expression: Quantity.BasicLandTypesOf }) return null;
         var prefix = effect.Reveal ? "Reveal " : effect.Domain ? DomainLabel + "Look at " : "Look at ";
@@ -136,7 +136,7 @@ internal static partial class LookAssignmentsPhrase
         }
 
         if (effect.Reveal || where is null && effect.Remainder != Exile) return null;
-        var keep = effect.Keep.XMultiplier == 1 ? "X" : Number(effect.Keep.Printed);
+        var keep = effect.Keep?.XMultiplier == 1 ? "X" : Number(effect.Keep?.Printed);
         if (keep is null) return null;
         var reference = effect.Keep is QuantityDef.X ? " cards from among them" : effect.Wording.HasFlag(Bare) ? ""
             : effect.Wording.HasFlag(ThoseCards) ? " of those cards" : " of them";

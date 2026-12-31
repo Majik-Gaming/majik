@@ -22,12 +22,12 @@ public abstract partial record EffectDef
         Then = 16,
     }
 
-    internal enum TopTake { Legacy, All, Any, Capped, Slots, Optional, Required, ChosenKind }
+    internal enum TopTake { Numbered, All, Any, Capped, Slots, Optional, ChosenKind = 7 }
     internal enum TopHandReference { It, Them, ThoseCards, RevealedCards }
 
     /// <summary>Reserve cards for the hand, then move the printed complement in the same event
     /// (CR 603.2c, 608.2c, 609.3). The look and keep amounts are determined as this instruction begins (CR 608.2h).</summary>
-    internal sealed record LookAssignments(QuantityDef Count, QuantityDef Keep, LookRemainder Remainder) : EffectDef
+    internal sealed record LookAssignments(QuantityDef Count, QuantityDef? Keep, LookRemainder Remainder) : EffectDef
     {
         internal AssignmentWording Wording { get; init; }
         internal bool UpTo { get; init; }
@@ -46,8 +46,8 @@ public abstract partial record EffectDef
         internal bool RestrictsKinds => Kind is not null || Kinds.Count > 0 || MaximumPower is not null || MaximumManaValue is not null;
 
         internal override BotIntent Intent => BotIntent.CardAdvantage;
-        internal override bool ReadsAnnouncedX => Count.XMultiplier is > 0 || Keep.XMultiplier is > 0;
-        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer | Keep.EventAmountOffer;
+        internal override bool ReadsAnnouncedX => Count.XMultiplier is > 0 || Keep?.XMultiplier is > 0;
+        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer | (Keep?.EventAmountOffer ?? default);
         internal override bool HasInstructionValue => true;
 
         internal override int InstructionValue(GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
@@ -55,7 +55,9 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            if (Count.SourceIn(writer) is not { } count || Keep.SourceIn(writer) is not { } keep) return null;
+            if (Count.SourceIn(writer) is not { } count) return null;
+            var keep = Keep is null ? "null" : Keep.SourceIn(writer);
+            if (keep is null) return null;
             var kind = Kind is null ? null : CardKindPhrase.SourceIn(Kind, writer);
             if (Kind is not null && kind is null) return null;
             var source = $"new EffectDef.LookAssignments({count}, {keep}, EffectDef.LookRemainder.{Remainder})";
@@ -66,7 +68,7 @@ public abstract partial record EffectDef
             if (kinds?.Any(value => value is null) == true) return null;
             string?[] attributes = [wording, UpTo ? "UpTo = true" : null, Domain ? "Domain = true" : null,
                 Reveal ? "Reveal = true" : null, kind is null ? null : $"Kind = {kind}",
-                Take == TopTake.Legacy ? null : $"Take = EffectDef.TopTake.{Take}",
+                Take == TopTake.Numbered ? null : $"Take = EffectDef.TopTake.{Take}",
                 kinds is null ? null : $"Kinds = Seq.Of<CostSpellFilter>({string.Join(", ", kinds)})",
                 MaximumPower is { } power ? $"MaximumPower = {DefinitionLiterals.Number(power)}" : null,
                 MaximumManaValue is { } mv ? $"MaximumManaValue = {DefinitionLiterals.Number(mv)}" : null,
@@ -81,9 +83,11 @@ public abstract partial record EffectDef
         internal int CardsKept(LibraryTakeProbe probe, Player player) =>
             ReferenceEquals(player, probe.Controller) ? CardsKept(probe.Context(), player) : 0;
 
-        private int CardsKept(EffectContext context, Player player) =>
-            Take is TopTake.All or TopTake.Any or TopTake.ChosenKind ? CardsSeen(context, player)
-                : Math.Clamp(Keep.Evaluate(context), 0, CardsSeen(context, player));
+        private int CardsKept(EffectContext context, Player player) => KeepCount(context, CardsSeen(context, player));
+
+        private int KeepCount(EffectContext context, int count) =>
+            Take is TopTake.All or TopTake.Any or TopTake.ChosenKind ? count
+                : Math.Clamp(Keep?.Evaluate(context) ?? 0, 0, count);
 
         private int CardsSeen(EffectContext context, Player player) =>
             Math.Clamp(Count.Evaluate(context), 0, player.Zones.Library.Count);
@@ -101,16 +105,14 @@ public abstract partial record EffectDef
         internal override async ValueTask Resolve(EffectContext context)
         {
             var count = Math.Max(0, Count.Evaluate(context));
-            var keep = Math.Max(0, Keep.Evaluate(context));
-            if (Take != TopTake.Legacy)
+            var keep = KeepCount(context, count);
+            if (Take != TopTake.Numbered)
             {
                 if (count == 0) return;
                 var kind = Take == TopTake.ChosenKind ? await ChooseKind(context).ConfigureAwait(false) : Kind;
                 if (Take == TopTake.ChosenKind && kind is null) return;
                 var slots = Take == TopTake.Slots ? Kinds : default;
-                var max = Take is TopTake.All or TopTake.Any or TopTake.ChosenKind ? count : keep;
-                var min = Take == TopTake.Required ? keep : 0;
-                _ = await new LibrarySelection(count, kind, Reveal, Remainder, min, max)
+                _ = await new LibrarySelection(count, kind, Reveal, Remainder, 0, keep)
                 {
                     TakeAll = Take is TopTake.All or TopTake.ChosenKind,
                     Slots = slots,

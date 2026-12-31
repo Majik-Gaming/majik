@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -49,6 +50,8 @@ internal sealed partial class LookAssignmentsObserver
         if (!words.Contains("where X is", StringComparison.Ordinal) && count.Success
             && !words.Contains(" and the other ", StringComparison.Ordinal))
             yield return words[..count.Index] + other + words[(count.Index + count.Length)..];
+        if (words.Contains("in a random order", StringComparison.Ordinal) && PrintedTake.Of(words) is not null)
+            yield return words.Replace("in a random order", "in any order", StringComparison.Ordinal);
         yield return words.TrimEnd('.') + ". Shuffle.";
     }
 
@@ -119,9 +122,18 @@ internal sealed partial class LookAssignmentsObserver
             if (_upTo || _eligible.Length > 1) script.QueueFromRevealed((_, offered) => offered.LastOrDefault());
         }
         else if (_keep == 1 && (_upTo || _eligible.Length > 1)) script.QueueLibraryPick(offered => offered.LastOrDefault());
-        else if (_keep > 1 && (_upTo || _eligible.Length > _keep))
-            script.QueueChoice(offered => _many is null ? offered.TakeLast(Math.Min(_keep, offered.Count)).ToArray() : _kept);
-        if (_chosen && _remainder.Length > 1) script.QueueChoice(offered => offered.Reverse().ToArray());
+        var prior = script.OtherDeclarativeChoice;
+        script.OtherDeclarativeChoice = request =>
+        {
+            if (request is { Kind: ChoiceKind.PickN, Shown: { } shown, Candidates: { } offered }
+                && shown.Any(_prefix.Contains))
+                return _many is null ? offered.TakeLast(request.Max).ToArray()
+                    : offered.OfType<ICard>().Where(_kept.Contains).Take(request.Max).ToArray();
+            if (_chosen && request is { Kind: ChoiceKind.Order, Candidates: { } cards }
+                && request.Intent.HasAny(BotIntent.LibraryReorder) && cards.OfType<ICard>().All(_prefix.Contains))
+                return cards.Reverse().ToArray();
+            return prior?.Invoke(request);
+        };
     }
 
     internal void Check(int times = 1)
@@ -174,8 +186,12 @@ internal sealed partial class LookAssignmentsObserver
             }
         }
         if (_bottom && !_chosen)
+        {
+            Assert.DoesNotContain(_questions.Entries, entry => entry.Decision is ChooseOrder<ICard> order
+                && order.For == _you && order.Context.Reason == DecisionReason.ReorderLibrary);
             Assert.Equal(_remainder.Select(card => card.InstanceId).Order(),
                 _you.Zones.Library.CardsView.Skip(_outside.Length).Select(card => card.InstanceId).Order());
+        }
         var revealed = _reveals.Where(reveal => reveal.Player == _you && reveal.From == ZoneType.Library && reveal.Viewers is null);
         Assert.Equal(_public ? _prefix : _filtered ? _kept : [], revealed.Select(reveal => reveal.Card));
     }

@@ -2,7 +2,7 @@
   "version": 1, "classKey": "WindingWay", "name": "Winding Way",
   "definition": {"faces": [{
     "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
-    "spell": {"effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "ToGraveyard",
+    "spell": {"effect": {"$type": "LookAssignments", "count": 4, "keep": null, "remainder": "ToGraveyard",
       "kinds": [{"$type": "Type", "value": "Creature"}, {"$type": "Type", "value": "Land"}],
       "reveal": true, "take": "ChosenKind"
     }}

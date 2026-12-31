@@ -42,7 +42,7 @@ internal sealed partial class LookAssignmentsObserver
             var followed = TypedPicks().Match(words);
             if (!followed.Success) return null;
             var noun = followed.Groups["noun"].Value;
-            if (noun is "card" or "cards") return null;
+            if (noun is "card" or "cards" || Picks().IsMatch(followed.Value + " into your hand")) return null;
             var how = followed.Groups["how"].Value;
             var bounded = noun.IndexOf(" with ", StringComparison.Ordinal);
             if (how.Length == 0 && bounded < 0 && !noun.StartsWith("a non", StringComparison.Ordinal)
@@ -90,11 +90,17 @@ internal sealed partial class LookAssignmentsObserver
             if (Prechoice is not null) nearMiss = "Grizzly Bears";
             else if (Kinds.Contains("land") || Kinds.Contains("Island")) nearMiss = "Shock";
             var extras = Slots ? Array.Empty<string>() : Enumerable.Repeat(matches[0], 4);
-            var prefix = words.Contains("in any order", StringComparison.Ordinal) && !Slots
-                ? All && Look().Match(words).Groups["count"].Value == "two"
+            var random = words.Contains("in a random order", StringComparison.Ordinal);
+            var ordered = words.Contains("in any order", StringComparison.Ordinal);
+            IEnumerable<string> prefix;
+            if (random && Slots)
+                prefix = matches.Take(2).Concat([nearMiss, nearMiss]).Concat(matches.Skip(2));
+            else if ((random || ordered) && !Slots)
+                prefix = All && Look().Match(words).Groups["count"].Value == "two"
                     ? new[] { nearMiss, nearMiss }.Concat(matches)
-                    : new[] { matches[0], nearMiss, nearMiss }.Concat(matches.Skip(1))
-                : Slots || matches.Length > 1 ? matches.Append(nearMiss) : new[] { matches[0], nearMiss };
+                    : new[] { matches[0], nearMiss, nearMiss }.Concat(matches.Skip(1));
+            else
+                prefix = Slots || matches.Length > 1 ? matches.Append(nearMiss) : [matches[0], nearMiss];
             return prefix.Concat(extras).Concat(["Mountain", "Shock", matches[0]])
                 .Select(name => game.Place(player, name, ZoneType.Library)).ToArray();
         }

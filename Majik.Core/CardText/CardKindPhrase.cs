@@ -48,7 +48,7 @@ internal static class CardKindPhrase
     {
         (CostSpellFilter.Both { Left: CostSpellFilter.Except left, Right: CostSpellFilter.Except right }, _) =>
             $"a {PrintBare(left)}, {PrintBare(right)}",
-        (_, EffectDef.TopTake.Optional or EffectDef.TopTake.Required) => Print(filter),
+        (_, EffectDef.TopTake.Optional) => Print(filter),
         (CostSpellFilter.Either pair, _) =>
             $"{PrintBare(pair.Left)} {(take == EffectDef.TopTake.All ? "and" : "and/or")} {PrintBare(pair.Right)}",
         _ => PrintBare(filter),

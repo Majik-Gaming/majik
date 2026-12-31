@@ -36,9 +36,9 @@ internal static partial class TopManyPhrase
             : take.StartsWith("any number of ", StringComparison.Ordinal) ? Any
             : take.StartsWith("up to ", StringComparison.Ordinal) ? Capped
             : take.Contains(" card and/or ", StringComparison.Ordinal) || take.Contains(", and/or ", StringComparison.Ordinal) ? Slots
-            : Part("verb") == "Put" ? Required : Optional;
+            : Optional;
         if (mode is not All && !take.EndsWith(" from among them", StringComparison.Ordinal)) return null;
-        if (mode == All && Part("verb") != "Put") return null;
+        if (mode == All && Part("verb") != "Put" || mode == Optional && Part("verb") == "Put") return null;
         var keep = 1;
         CostSpellFilter? kind = null;
         Seq<CostSpellFilter> kinds = default;
@@ -70,7 +70,7 @@ internal static partial class TopManyPhrase
                 All when take.EndsWith(" from among them", StringComparison.Ordinal) => take[4..^" from among them".Length],
                 Any => take["any number of ".Length..^" from among them".Length],
                 Capped => take["up to ".Length..^" from among them".Length],
-                Optional or Required => take[..^" from among them".Length],
+                Optional => take[..^" from among them".Length],
                 _ => "",
             };
             if (mode == Capped)
@@ -83,7 +83,7 @@ internal static partial class TopManyPhrase
             var card = CardNoun().Match(noun);
             if (!card.Success) return null;
             var words = card.Groups["noun"].Value;
-            kind = mode is Optional or Required ? CardKindPhrase.ReadTopNoun(words) : CardKindPhrase.ReadWords(words);
+            kind = mode == Optional ? CardKindPhrase.ReadTopNoun(words) : CardKindPhrase.ReadWords(words);
             if (kind is null || card.Groups["max"].Success && !int.TryParse(card.Groups["max"].Value, out _)) return null;
             if (int.TryParse(card.Groups["max"].Value, out var bound))
             {
@@ -93,7 +93,8 @@ internal static partial class TopManyPhrase
         }
 
         if (mode == Optional && power is null && manaValue is null && LookAndTakePhrase.Read(text) is not null) return null;
-        var effect = new LookAssignments(count, new QuantityDef.Fixed(keep), rest)
+        var limit = mode is All or Any or ChosenKind ? null : new QuantityDef.Fixed(keep);
+        var effect = new LookAssignments(count, limit, rest)
         {
             Reveal = reveals, Kind = kind, Take = mode, Kinds = kinds, MaximumPower = power, MaximumManaValue = manaValue,
             UpTo = Part("verb") == "You may put",
@@ -111,7 +112,7 @@ internal static partial class TopManyPhrase
     internal static string? Print(LookAssignments effect)
     {
         var top = LookAssignmentsPhrase.TopWords(effect.Count);
-        if (top is null || effect.Take == Legacy) return null;
+        if (top is null || effect.Take == Numbered) return null;
         var rest = effect.Remainder switch
         {
             ToGraveyard => "into your graveyard",
@@ -130,11 +131,11 @@ internal static partial class TopManyPhrase
             ChosenKind when slots.Length == 2 => "all cards of the chosen type revealed this way",
             All => $"all {noun} cards{bound} {(effect.FromAmong ? "from among them" : "revealed this way")}",
             Any => $"any number of {noun} cards{bound} from among them",
-            Capped when LookAssignmentsPhrase.Number(effect.Keep.Printed) is { } keep =>
+            Capped when LookAssignmentsPhrase.Number(effect.Keep?.Printed) is { } keep =>
                 $"up to {keep} {noun} cards{bound} from among them",
             Slots when slots.Length == 2 => $"{slots[0]} and/or {slots[1]} from among them",
             Slots when slots.Length > 2 => $"{string.Join(", ", slots[..^1])}, and/or {slots[^1]} from among them",
-            Optional or Required => $"{noun} card{bound} from among them",
+            Optional => $"{noun} card{bound} from among them",
             _ => null,
         };
         if (take is null) return null;

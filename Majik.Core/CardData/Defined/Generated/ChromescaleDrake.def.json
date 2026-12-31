@@ -15,7 +15,7 @@
       {"$type": "Keyword", "name": "Flying"},
       {"$type": "TriggeredAbilityDef",
         "when": {"$type": "EntersSelf", "printedReference": "this creature"},
-        "effect": {"$type": "LookAssignments", "count": 3, "keep": 1, "remainder": "ToGraveyard",
+        "effect": {"$type": "LookAssignments", "count": 3, "keep": null, "remainder": "ToGraveyard",
           "kind": {"$type": "Type", "value": "Artifact"},
           "reveal": true, "take": "All"
         }

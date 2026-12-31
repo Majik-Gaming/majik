@@ -6,7 +6,7 @@
     },
     "abilities": [{"$type": "TriggeredAbilityDef",
       "when": {"$type": "EntersSelf", "printedReference": "this creature"},
-      "effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "ChosenBottom",
+      "effect": {"$type": "LookAssignments", "count": 4, "keep": null, "remainder": "ChosenBottom",
         "kind": {"$type": "Subtype", "value": "Kavu"},
         "reveal": true, "take": "All"
       }

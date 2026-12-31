@@ -803,7 +803,6 @@ non-static card lambda	CardData/Factories/GoblinPiledriverFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/GoblinRabblemasterFactory.cs	1
 non-static card lambda	CardData/Factories/GoblinRabblemasterFactory.cs	1
 non-static card lambda	CardData/Factories/GoblinRecruiterFactory.cs	1
-non-static card lambda	CardData/Factories/GoblinRingleaderFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/GoblinSledderFactory.cs	1
 class test: Creature	CardData/Factories/GoblinSledderFactory.cs	1
 non-static card lambda	CardData/Factories/GoblinSledderFactory.cs	2
@@ -1410,7 +1409,6 @@ non-static card lambda	CardData/Factories/PiaAndKiranNalaarFactory.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/PiaNalaarFactory.cs	1
 non-static card lambda	CardData/Factories/PiaNalaarFactory.cs	2
 non-static card lambda	CardData/Factories/PickYourPoisonFactory.cs	6
-non-static card lambda	CardData/Factories/PiecesOfThePuzzleFactory.cs	2
 non-static card lambda	CardData/Factories/PilgrimsEyeFactory.cs	1
 class test: Creature	CardData/Factories/PillarOfFlameFactory.cs	1
 non-static card lambda	CardData/Factories/PillarOfFlameFactory.cs	2
@@ -1519,7 +1517,6 @@ non-static card lambda	CardData/Factories/RecommissionFactory.cs	1
 non-static card lambda	CardData/Factories/RecrossThePathsFactory.cs	2
 class test: Creature	CardData/Factories/RecruiterOfTheGuardFactory.cs	1
 non-static card lambda	CardData/Factories/RecruiterOfTheGuardFactory.cs	1
-non-static card lambda	CardData/Factories/RecruitmentOfficerFactory.cs	2
 non-static card lambda	CardData/Factories/RedElementalBlastFactory.cs	3
 class test: Creature	CardData/Factories/ReflectionOfKikiJikiFactory.cs	1
 non-static card lambda	CardData/Factories/ReflectionOfKikiJikiFactory.cs	3
@@ -1988,7 +1985,6 @@ non-static card lambda	CardData/Factories/ThrillOfPossibilityFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/ThroughTheBreachFactory.cs	1
 class test: Creature	CardData/Factories/ThroughTheBreachFactory.cs	2
 non-static card lambda	CardData/Factories/ThroughTheBreachFactory.cs	4
-non-static card lambda	CardData/Factories/ThundertrapTrainerFactory.cs	1
 non-static card lambda	CardData/Factories/TibaltsTrickeryFactory.cs	2
 non-static card lambda	CardData/Factories/TidebinderMageFactory.cs	3
 non-static card lambda	CardData/Factories/TidehollowScullerFactory.cs	3

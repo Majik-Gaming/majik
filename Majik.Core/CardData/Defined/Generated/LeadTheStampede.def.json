@@ -2,7 +2,7 @@
   "version": 1, "classKey": "LeadTheStampede", "name": "Lead the Stampede",
   "definition": {"faces": [{
     "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
-    "spell": {"effect": {"$type": "LookAssignments", "count": 5, "keep": 1, "remainder": "ChosenBottom",
+    "spell": {"effect": {"$type": "LookAssignments", "count": 5, "keep": null, "remainder": "ChosenBottom",
       "handReference": "RevealedCards",
       "kind": {"$type": "Type", "value": "Creature"},
       "separateRemainder": true, "take": "Any"
