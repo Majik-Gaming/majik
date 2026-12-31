@@ -34,8 +34,7 @@ internal sealed class GainLifeRow : TriggerInstructionRow
         { Who: null or Drawers.You or Drawers.Target or Drawers.Each or Drawers.ObjectController or Drawers.DefendingPlayer or Drawers.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: > 0 } };
 
     internal override TriggerOffer Needs(EffectDef effect) =>
-        (effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness } ? TriggerOffer.BattlefieldCreature : TriggerOffer.None)
-        | effect.EventAmountNeeds | NamedPlayerWords.Needs((effect as EffectDef.GainLife)?.Who)
+        effect.EventAmountNeeds | NamedPlayerWords.Needs((effect as EffectDef.GainLife)?.Who)
         | (effect is EffectDef.GainLife { Who: Drawers.YouAnd { Others: Drawers.TriggeringPlayer } }
             ? TriggerOffer.Player : TriggerOffer.None);
 

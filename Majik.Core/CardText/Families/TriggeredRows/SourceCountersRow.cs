@@ -30,7 +30,7 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         : effect is EffectDef.PutCountedCounters counted
             ? (counted.Who is Affected.TriggeringPermanent ? TriggerOffer.BattlefieldCreature : Changes(counted.Who))
                 | counted.EventAmountNeeds
-        : effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent } ? TriggerOffer.Object
+        : effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent } ? TriggerOffer.None
         : Changes((effect as EffectDef.PutCounters)?.Who);
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.PutCounters
@@ -56,7 +56,7 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
             || condition is ConditionDef.EntrantComparedWithSource
         : effect is EffectDef.PutCounters { Who: Affected.TriggeringPermanent, Counter: var kind }
             ? trigger is TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
-                || kind == CounterType.PlusOnePlusOne && trigger is TriggerDef.WatchedDamage
+                || kind == CounterType.PlusOnePlusOne && trigger is TriggerDef.WatchedDamage { Referent: Referent.TriggeringPermanent }
                 || kind == CounterType.PlusOnePlusOne
                     && TriggerProduct.OffersOf(trigger).HasFlag(TriggerOffer.WatchedEntryOrAttack)
             : effect is not EffectDef.PutCountedCounters || condition is null;
