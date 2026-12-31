@@ -167,7 +167,12 @@ internal sealed class StaticBonusGroupWorld
         var mana = terms.Keys.OfType<ObjectFilter.PermanentManaValue>().SingleOrDefault();
         var cost = mana is null ? 5 : terms[mana] ? mana.Value : Math.Max(0, mana.Value + (mana.AtLeast == true ? -1 : 1));
         var host = CardDefinition.Creature($"Fixture Host {++_hosts}", $"{{{cost}}}", 3, 5);
-        var permanent = _game.Place(controller, (Permanent)DefinitionBuild.Build(host.Build(), controller));
+        var commander = terms.Any(term => term is { Key: ObjectFilter.IsCommander, Value: true });
+        if (commander) host.WithSupertype(CardSupertype.Legendary);
+        var card = (Permanent)DefinitionBuild.Build(host.Build(), controller);
+        // CR 903.3. The card is already designated when it enters and the layers first see it.
+        if (commander) _game.Game.Commanders.Designate(card, controller, null);
+        var permanent = _game.Place(controller, card);
         if (terms.Any(term => term is { Key: ObjectFilter.EnteredThisTurn, Value: true }))
         {
             _game.Leave(permanent, ZoneType.Hand);
@@ -226,7 +231,6 @@ internal sealed class StaticBonusGroupWorld
                     break;
                 case ObjectFilter.IsTappedNow: permanent.Tap(); break;
                 case ObjectFilter.IsModified: permanent.Counters.Add(CounterType.Charge, 1); break;
-                case ObjectFilter.IsCommander: _game.Game.Commanders.Designate(permanent, controller, null); break;
                 case ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype a }:
                     Attach(permanent, controller, a.Subtype);
                     break;

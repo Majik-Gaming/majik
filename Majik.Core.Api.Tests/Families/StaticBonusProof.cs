@@ -277,7 +277,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var continuation = StaticBonusGroupWorld.Continuation(node.Parameters);
         var effects = scene.Game.Services.Effects.RegisteredEffects.OfType<DefinedStaticEffect>().Where(e => e.Anchor == source).ToArray();
         effects.Should().HaveCount(continuation is null ? 1 : 2);
-        var marker = source.Abilities.Should().ContainSingle().Subject;
+        var marker = source.Abilities.OfType<FrameBuildContext.StaticAbility>().Should().ContainSingle().Subject;
         effects.Should().OnlyContain(effect => effect.RequiredAbility!.Value.Ability == marker);
         if (continuation is { } grant)
         {
