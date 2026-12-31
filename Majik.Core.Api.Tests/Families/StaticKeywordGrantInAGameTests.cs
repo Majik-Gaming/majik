@@ -31,6 +31,8 @@ public sealed class StaticKeywordGrantInAGameTests(ITestOutputHelper output)
         Assert.NotEmpty(names);
         using var floor = TestGame.AtLeastSeats(seats);
         using var game = new TestGame(alice: new(Deck: names), playersGame: true);
+        Assert.Equal(seats, game.Players.Count);
+        Assert.Equal(names.Length, game.Alice.Zones.Library.CardsView.Count);
         Assert.All(game.Alice.Zones.Library.CardsView, card =>
             Assert.True(CardImplementation.IsPlayable(card, out var why), why));
     }

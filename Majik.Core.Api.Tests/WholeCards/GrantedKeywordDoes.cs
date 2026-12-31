@@ -208,6 +208,11 @@ internal static class GrantedKeywordDoes
                 flanking.Should().BePositive(why);
                 fight.DealtBy(flanked, holder).Should().Be(Math.Max(0, 3 - flanking), why);
                 break;
+            case "melee":
+                var withoutMelee = holder.GetEffectivePower();
+                var melee = await Attack(game, holder);
+                melee.DealtBy(holder, other).Should().Be(withoutMelee + 1, $"{why} (CR 702.121a)");
+                break;
             case "myriad":
                 // At two seats there are no additional opponents. At four, accept one copy and decline the rest (CR 702.116a).
                 var others = game.Players.Where(player => player != controller && player != other).ToArray();
