@@ -12,6 +12,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>The action expected from the printed words, independent of the engine's reader.</summary>
 internal sealed record FixedKeywordWords(FixedKeywordGame Game, int Count, string? Target, bool CountDeaths = false, int Repetitions = 1)
 {
+    internal bool AlsoUnblockable { get; init; }
+
     internal static FixedKeywordWords? Read(string words) => FixedKeywordGame.All
         .Where(game => game.Printed.IsMatch(words)).Select(game => game.Read(words)).SingleOrDefault();
 
@@ -47,7 +49,7 @@ internal abstract class FixedKeywordGame : ITriggeredPartition
             ? int.Parse(match.Groups["count"].ValueSpan, CultureInfo.InvariantCulture) : deaths ? 2 : 1;
         var subject = match.Groups["subject"].Value;
         return new(this, count, subject.StartsWith("target ", StringComparison.OrdinalIgnoreCase) ? subject[7..] : ImplicitTarget,
-            deaths, RepetitionsIn(words));
+            deaths, RepetitionsIn(words)) { AlsoUnblockable = match.Groups["unblockable"].Success };
     }
 
     internal virtual void Arrange(TestGame game, Player you, int count) { }

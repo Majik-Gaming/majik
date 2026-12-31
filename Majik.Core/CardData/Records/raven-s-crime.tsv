@@ -1,0 +1,5 @@
+card	line	proved by	text
+Raven's Crime	hash	670399d3eaa4902c	
+Raven's Crime	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Raven's Crime	1	family:spell-instruction(players-discard;target player discards a card)	Target player discards a card.
+Raven's Crime	2	family:priced-graveyard-cast(Retrace)	Retrace

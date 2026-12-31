@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "VisionsOfBrutality", "name": "Visions of Brutality",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantBlock"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {
+            "kind": "Permanent",
+            "what": {"$type": "HasCardType", "type": "Creature"},
+            "host": {"attachment": "Enchanted"}
+          },
+          "to": {"kind": "Any"},
+          "frequency": "Dealer"
+        },
+        "effect": {"$type": "LoseLife", "who": "ItsController",
+          "amount": {"$type": "TriggeringEventAmount", "kind": "DamageDealt"}
+        }
+      }
+    ]
+  }]}
+}

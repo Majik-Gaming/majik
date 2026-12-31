@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SelvalasCharge", "name": "Selvala's Charge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "RevealTopBatch",
+      "then": {"$type": "Sequence", "steps": [
+        {"$type": "CreateCreatureTokens",
+          "count": {"$type": "RevealedTopCount", "filter": "Nonland"},
+          "power": 3, "toughness": 3, "colors": ["Green"], "subtypes": ["Elephant"], "keywords": []
+        },
+        {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+      ]},
+      "parleySpell": true
+    }}
+  }]}
+}

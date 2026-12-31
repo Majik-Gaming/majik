@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "FrozenSolid", "name": "Frozen Solid",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Any"},
+          "to": {
+            "kind": "Permanent",
+            "what": {"$type": "HasCardType", "type": "Creature"},
+            "host": {"attachment": "Enchanted"}
+          },
+          "frequency": "Recipient", "receiving": true, "saysWhen": true
+        },
+        "effect": {"$type": "Destroy", "who": {"$type": "TriggeringPermanent", "printedReference": "it"}}
+      }
+    ]
+  }]}
+}

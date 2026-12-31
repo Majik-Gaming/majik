@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DragonbornChampion", "name": "Dragonborn Champion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{G}", "types": ["Creature"], "subtypes": ["Dragon", "Warrior"], "power": 5,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Source", "whose": "You"},
+          "to": {"kind": "Player"},
+          "frequency": "Pair", "minimum": 5
+        },
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

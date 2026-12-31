@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ChainwebAracnir", "name": "Chainweb Aracnir",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 1, "toughness": 2},
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "SourcePower", "printedReference": "its"},
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{
+          "description": "target creature with flying an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "flying"},
+            "ControlledByAnOpponent"
+          ]}}
+        }]
+      },
+      {"$type": "EscapeDef", "cost": "{3}{G}{G}", "others": 4},
+      {"$type": "EscapedEntryCountersDef", "kind": {"name": "+1/+1"}, "count": 3}
+    ]
+  }]}
+}

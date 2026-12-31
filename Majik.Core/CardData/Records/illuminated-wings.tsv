@@ -1,0 +1,6 @@
+card	line	proved by	text
+Illuminated Wings	hash	89792f5b28fd0535	
+Illuminated Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Illuminated Wings	1	family:enchant-creature(creature)	Enchant creature
+Illuminated Wings	2	family:static-bonus(enchanted flying)	Enchanted creature has flying.
+Illuminated Wings	3	family:simple-activation(draw;{2}%2C Sacrifice this Aura: Draw a card.)	{2}, Sacrifice this Aura: Draw a card.

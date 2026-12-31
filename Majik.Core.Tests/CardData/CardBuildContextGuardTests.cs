@@ -324,6 +324,7 @@ public sealed class CardBuildContextGuardTests
         if (AuraEnchant.Clause(Repo.GetByName(card.Name)?.OracleText) == "tapped creature")
             creature.Tap();
         game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Swamp");
         game.Place(game.Alice, "Mind Stone");
         game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard); // "enchant creature card in a graveyard"
     }

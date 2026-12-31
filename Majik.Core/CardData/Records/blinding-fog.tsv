@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blinding Fog	hash	ad00bc6efd124b7d	
+Blinding Fog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Blinding Fog	1	family:ordered-steps-spell(prevent all damage that would be dealt to creatures this turn. Creatures you control gain hexproof until end of turn)	Prevent all damage that would be dealt to creatures this turn. Creatures you control gain hexproof until end of turn.

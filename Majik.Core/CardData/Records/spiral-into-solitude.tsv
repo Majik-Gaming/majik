@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spiral into Solitude	hash	50746b77e47e855c	
+Spiral into Solitude	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Spiral into Solitude	1	family:enchant-creature(creature)	Enchant creature
+Spiral into Solitude	2	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.
+Spiral into Solitude	3	family:simple-activation(exile-host;{1}{W}%2C Blight 1%2C Sacrifice this Aura: Exile enchanted creature.)	{1}{W}, Blight 1, Sacrifice this Aura: Exile enchanted creature.

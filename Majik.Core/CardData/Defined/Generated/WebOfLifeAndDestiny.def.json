@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WebOfLifeAndDestiny", "name": "Web of Life and Destiny",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Convoke"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "LookAssignments", "count": 5, "keep": 1, "remainder": "RandomBottom",
+          "destination": "Battlefield", "fromAmong": true,
+          "kind": {"$type": "Type", "value": "Creature"},
+          "separateRemainder": true, "take": "Optional", "upTo": true
+        }
+      }
+    ]
+  }]}
+}

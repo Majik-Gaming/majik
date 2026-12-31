@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "HealersHeaddress", "name": "Healer's Headdress",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 0, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+            "$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+            "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 1},
+            "targets": [{"description": "any target"}]
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}{W}"}],
+        "effect": {"$type": "AttachSource", "printedSource": "this Equipment",
+          "bearer": {"$type": "Target", "slot": 0}
+        },
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

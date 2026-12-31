@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deploy the Gatewatch	hash	77b5e3ac392775c0	
+Deploy the Gatewatch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Sorcery
+Deploy the Gatewatch	1	family:spell-instruction(look-assignments;look at the top seven cards of your library. Put up to two planeswalker cards from among them onto the battlefield. Put the rest on the bottom of your library in a random order)	Look at the top seven cards of your library. Put up to two planeswalker cards from among them onto the battlefield. Put the rest on the bottom of your library in a random order.

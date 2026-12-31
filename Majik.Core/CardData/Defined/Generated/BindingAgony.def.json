@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "BindingAgony", "name": "Binding Agony",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Any"},
+          "to": {
+            "kind": "Permanent",
+            "what": {"$type": "HasCardType", "type": "Creature"},
+            "host": {"attachment": "Enchanted"}
+          },
+          "frequency": "Recipient", "receiving": true
+        },
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
+          "recipient": {"$type": "TriggeringPermanentController",
+            "printedReference": "that creature's controller"
+          },
+          "printedSource": "this Aura"
+        }
+      }
+    ]
+  }]}
+}

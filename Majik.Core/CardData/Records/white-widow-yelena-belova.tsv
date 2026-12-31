@@ -1,0 +1,5 @@
+card	line	proved by	text
+White Widow, Yelena Belova	hash	3e6e194bfdadb7c6	
+White Widow, Yelena Belova	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Legendary Creature — Human Assassin Villain 1/2
+White Widow, Yelena Belova	1	family:combat-keyword(deathtouch)	Deathtouch
+White Widow, Yelena Belova	2	family:triggered(watched-event;Whenever a creature you control with deathtouch deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever a creature you control with deathtouch deals combat damage to a player, put a +1/+1 counter on it.

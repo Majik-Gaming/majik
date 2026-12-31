@@ -58,13 +58,17 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         && (frame.If is null || TriggerProduct.Asks(on, frame.When, frame.If))
         && TriggerProduct.InstructionFor(frame) is { } then
         && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If)
-        && (!frame.Optional || frame.When is not TriggerDef.ControlState && then.MayBeOptional(frame.Effect))
+        && (!frame.Optional || frame.When is not TriggerDef.ControlState && (then.MayBeOptional(frame.Effect) || IsOptionalHitToken(frame)))
         && (frame.Effect is not EffectDef.ShareKeywords || frame is { If: null, Word: null })
         && (frame.Effect is not EffectDef.Goad { IsConditionalPair: true }
             || frame is { If: null, EachModeOncePerTurn: false })
         && (!JoinedRow.IsCounterThenTokens(frame.Effect) || frame is { If: null, When:
             TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: 2 }
             or TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep } });
+
+    private static bool IsOptionalHitToken(TriggeredAbilityDef frame) =>
+        frame.When is TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
+        && frame.Effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0, Fate: null };
 
     internal static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? Read(
         Phrase phrase, Grammar.Session session, TriggerDef trigger, string effect, string? word, ConditionDef? condition = null)
@@ -79,6 +83,8 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         var body = TriggerProduct.EffectWords(words, phrase.Card, trigger, condition);
         var on = TriggerProduct.EventOf(trigger);
         var read = own ?? (optionalGain ? GainLifeEffectFamily.ReadFixed(words, session, optional: true) : null)
+            ?? (optional && words.StartsWith(GoadKeywordCase.Word, StringComparison.Ordinal)
+                ? TriggerProduct.ReadExposed(body, session, trigger) : null)
             ?? on?.ReadSourceInstruction(words)
             ?? TriggerProduct.ReadOwnWords(body, session)
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(words, phrase.Card, body.Referent))

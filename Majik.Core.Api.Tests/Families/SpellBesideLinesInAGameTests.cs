@@ -164,6 +164,11 @@ public sealed partial class SpellBesideLinesInAGameTests
                 using var floor = TestGame.AtLeastSeats(seats);
                 await PrintedSacrificeProofTests.PlayByName(name);
             }
+            else if (FamilyRegistry.Reader<PricedGraveyardCastFamily>().Read(row, line) is not null)
+            {
+                using var floor = NodePilot.Table.SeatAtLeast(seats);
+                await GraveyardPriceLineGames.Play(name);
+            }
             else if (FamilyRegistry.Reader<EscapeKeywordFamily>().Read(row, line) is not null)
             {
                 using var floor = TestGame.AtLeastSeats(seats);

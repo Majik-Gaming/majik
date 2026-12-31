@@ -36,7 +36,7 @@ namespace Majik.Core.Abilities;
 ///     <see cref="CardMovedEvent"/> and registers/unregisters the card's triggered
 ///     abilities as it moves into/out of their ActiveZones (Rule 603.6a).
 /// </summary>
-public class TriggerManager
+public partial class TriggerManager
 {
     private readonly HashSet<ITriggeredAbility> _abilities = new();
     private List<TriggeredAbility>? _combatForecastTriggers;
@@ -44,9 +44,13 @@ public class TriggerManager
     private int _declarationForecastCount;
     private int _blockChangeListeners;
     private int _blockSizeListeners;
+    private int _hostTapListeners;
 
     internal bool HasBlockChangeListeners => _blockChangeListeners != 0;
     internal bool HasBlockSizeListeners => _blockSizeListeners != 0;
+
+    /// <summary>Whether an Aura or Equipment in this game watches its host become tapped (CR 603.2e).</summary>
+    internal bool HasHostTapListeners => _hostTapListeners != 0;
 
     internal bool HasWatchedCombatForecast => _watchedCombatCount != 0;
     internal bool HasDeclarationForecast => _declarationForecastCount != 0;
@@ -58,9 +62,10 @@ public class TriggerManager
 
     private static bool ForCombatForecast(TriggeredAbility ability) =>
         ability.Definition is { FunctionsIn: ZoneType.Battlefield } frame
-        && (frame.Targets.Count == 0 || frame.HasLiveAttackReturn)
+        && (frame.Targets.Count == 0 || frame.HasLiveAttackReturn || CombatHitValue.IncludesOptional(frame))
         && (!frame.Optional && ability.OptionalPrompt is null
-            || frame.When.CombatForecast?.IncludesOptional(frame.Effect) == true)
+            || frame.When.CombatForecast?.IncludesOptional(frame.Effect) == true
+            || CombatHitValue.IncludesOptional(frame))
         && (frame.When.CombatForecast is not null || WatchesCombat(ability.Condition.EventType));
 
     // As every published event is matched: "enters or attacks" and "attacks or blocks" watch a base type (CR 603.2).
@@ -455,10 +460,13 @@ public class TriggerManager
         var timing = ability.Condition.ZoneTiming;
         if (!_abilities.Add(ability)) return;
         if (ability.Condition is TriggerDef.BlockChangeCondition) _blockChangeListeners++;
+        if (ability is TriggeredAbility { Definition.When: TriggerDef.WatchedDamage } damage)
+            (_watchedDamage ??= []).Add(damage);
         if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
         {
             (_combatForecastTriggers ??= []).Add(trigger);
             if (BlockKeywordForecast.ChangesSize(trigger.Definition)) _blockSizeListeners++;
+            if (trigger.Definition?.When is TriggerDef.BecomesTapped { Attached: not null }) _hostTapListeners++;
             if (trigger.Definition?.When.CombatForecast is { } rule)
             {
                 _watchedCombatCount++;
@@ -495,6 +503,8 @@ public class TriggerManager
         if (_abilities.Remove(ability))
         {
             if (ability.Condition is TriggerDef.BlockChangeCondition) _blockChangeListeners--;
+            if (ability is TriggeredAbility { Definition.When: TriggerDef.WatchedDamage } damage)
+                _watchedDamage?.Remove(damage);
             _abilitiesDirty = true;
             if (ability is TriggeredAbility trigger && _combatForecastTriggers?.Remove(trigger) == true)
             {
@@ -504,6 +514,7 @@ public class TriggerManager
                     if (rule.ValuesDeclaration) _declarationForecastCount--;
                 }
                 if (BlockKeywordForecast.ChangesSize(trigger.Definition)) _blockSizeListeners--;
+                if (trigger.Definition?.When is TriggerDef.BecomesTapped { Attached: not null }) _hostTapListeners--;
             }
             if (ability is TriggeredAbility state && _stateTriggers?.Remove(state) == true)
                 _stateTriggerSnapshot = null;
@@ -1904,6 +1915,7 @@ public class TriggerManager
         _declarationForecastCount = 0;
         _blockChangeListeners = 0;
         _blockSizeListeners = 0;
+        _hostTapListeners = 0;
         _lookBack.Clear();
         _lookBackSnapshot = null;
         _watchedDepartures = 0;
@@ -1912,6 +1924,7 @@ public class TriggerManager
         _onDamageReceived = 0;
         _onDamageDealt = 0;
         _onCountedDamageReceived = 0;
+        _watchedDamage?.Clear();
         _onLandPlayed = 0;
         _onAttackedTarget = 0;
         _detachedTurn = 0;

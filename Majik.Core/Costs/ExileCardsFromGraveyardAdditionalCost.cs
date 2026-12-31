@@ -54,11 +54,11 @@ public sealed class ExileCardsFromGraveyardAdditionalCost : IAdditionalCost, ICh
             ? Array.Empty<ICard>()
             : GraveyardExileCostPolicy.LeastValuableFirst(player.Zones.Graveyard.GetCards());
 
-    public bool CanPay(Player caster)
-    {
-        if (caster == null) return false;
-        return caster.Zones.Graveyard.GetCards().Count() >= _count;
-    }
+    public bool CanPay(Player caster) => CanPayToCast(caster, null);
+
+    /// <summary>CR 601.2a, 601.2h. The spell is already on the stack when the player pays this price.</summary>
+    public bool CanPayToCast(Player caster, ICard? spell) =>
+        caster is not null && caster.Zones.Graveyard.GetCards().Count(card => !ReferenceEquals(card, spell)) >= _count;
 
     public bool Pay(Player caster)
     {

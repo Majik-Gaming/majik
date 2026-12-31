@@ -1,4 +1,5 @@
 using Majik.Core.CardText.Families;
+using Majik.Core.Keywords;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -25,6 +26,9 @@ public abstract partial record EffectDef
 
         internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
 
+        internal override int? CombatHitTargetValue(object target, Players.Player controller) =>
+            GraveyardReturnPolicy.TargetValue(this, target, controller);
+
         internal override EffectDef? AtJoinedTarget(int slot) =>
             Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
 
@@ -33,6 +37,8 @@ public abstract partial record EffectDef
 
         /// <summary>The controller chooses an opponent to pick one of the eligible cards (CR 102.3, 113.3, 608.2d).</summary>
         public bool OpponentChoosesOne { get; init; }
+
+        internal bool SuspectReturned { get; init; }
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
@@ -71,6 +77,9 @@ public abstract partial record EffectDef
                     ? $" {{ UnderOwnersControl = true, WithCounter = {writer.Using("Majik.Core.Counters", PutCountersEffectFamily.SourceOf(counter))} }}"
                     : " { UnderOwnersControl = true }";
             var choice = OpponentChoosesOne ? " { OpponentChoosesOne = true }" : MayReturn ? " { MayReturn = true }" : "";
+            if (SuspectReturned)
+                choice = choice == "" ? " { SuspectReturned = true }"
+                    : throw new NotSupportedException("Only a return without a choice suspects what it returned.");
             return $"new EffectDef.ReturnFromGraveyard({who}, {to}){choice}";
         }
 
@@ -97,7 +106,7 @@ public abstract partial record EffectDef
                 : MayReturn ? OfferReturn(context, picks) : Return(context, picks, To,
                     from: Who is Affected.ArrivedAfterDeparture
                         && context.Resolution.TriggeringObject is TriggeringObject.Departure departure
-                            ? departure.Destination : ZoneType.Graveyard);
+                            ? departure.Destination : ZoneType.Graveyard, suspectReturned: SuspectReturned);
         }
 
         private async ValueTask ReturnOpponentChoice(EffectContext context, IReadOnlyList<object> picks)
@@ -134,7 +143,7 @@ public abstract partial record EffectDef
     /// <summary>The one move of a graveyard return: every card in one call, so that what enters sees what enters with it
     /// (CR 603.6a). A card that left its graveyard, or is not a card, is left alone.</summary>
     private static ValueTask Return(EffectContext context, IReadOnlyList<object> picks, ReturnTo to,
-        ZoneType from = ZoneType.Graveyard)
+        ZoneType from = ZoneType.Graveyard, bool suspectReturned = false)
     {
         var you = context.Controller;
         var place = to.LibraryDestination();
@@ -158,8 +167,17 @@ public abstract partial record EffectDef
         var zones = ResolvingGame.Zones(context.Resolution, null) ?? you.Game?.Services.Zones
             ?? moves[0].Card.Owner?.Game?.Services.Zones
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
+        if (suspectReturned) return SuspectEntrant(zones, context, moves);
         return moves.Count > 1 && place is not null
             ? zones.MoveInLibraryOrderAsync(moves, context.Resolution)
             : zones.MoveCardsToAsync(moves, context.Resolution);
+    }
+    // CR 400.7e. The move reports the incarnation this spell returned, if it actually entered.
+    private static async ValueTask SuspectEntrant(ZoneService zones, EffectContext context, List<ZoneMove> moves)
+    {
+        var finished = await zones.MoveCardsReportingAsync(moves, context.Resolution).ConfigureAwait(false);
+        if (finished is [{ To: ZoneType.Battlefield, Result: { } entrant }]
+            && moves is [{ Card: Permanent permanent }] && permanent.Ref == entrant)
+            SuspectAction.Apply(permanent, permanent.Ref);
     }
 }

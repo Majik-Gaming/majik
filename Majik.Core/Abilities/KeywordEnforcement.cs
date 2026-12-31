@@ -187,6 +187,8 @@ public static class KeywordEnforcement
                 "spectacle" => PrintedCastCosts.SpectacleCost(card) is not null,
                 "escape" => card is Card { PrintedEscape: not null },
                 "harmonize" => PrintedCastCosts.Harmonize(card) is not null,
+                "jump-start" => Definitions.CastWayDef.GraveyardOf(card) is { CastKeyword: "Jump-start" },
+                "retrace" => Definitions.CastWayDef.GraveyardOf(card) is { CastKeyword: "Retrace" },
                 _ => false,
             },
             _ => true,

@@ -38,6 +38,9 @@ public sealed class TargetedGoadEffectFamily : INodeFamily<EffectDef.Goad>
 
     public EffectDef.Goad? Read(Phrase phrase, IGrammar grammar)
     {
+        if (phrase.Text == Prefix + "each creature target player controls")
+            return new(new Affected.ControlledByTarget(ReadGroup("each creature you control"),
+                grammar.DeclareTarget(TargetSpec.Player())), DurationDef.UntilYourNextTurn);
         Affected? who = phrase.Text switch
         {
             Wording => grammar.Read<Affected.Target>(NodeKind.Filter, phrase with { Text = "target creature" }),
@@ -100,6 +103,9 @@ public sealed class TargetedGoadEffectFamily : INodeFamily<EffectDef.Goad>
             return ChoosePair + subject + PairDuration + renderer.Render(NodeKind.Duration, node.Duration);
         }
         if (GroupWords(node) is { } group) return group;
+        if (node.Duration == DurationDef.UntilYourNextTurn && node.Who is Affected.ControlledByTarget byPlayer
+            && byPlayer.Group == ReadGroup("each creature you control") && renderer.Target(byPlayer.Slot) == TargetSpec.Player())
+            return Prefix + "each creature target player controls";
         if (node.Duration == DurationDef.UntilYourNextTurn
             && node.Who is Affected.Target { JoinedSource: null } target)
         {

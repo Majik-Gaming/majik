@@ -21,6 +21,7 @@ internal sealed class ExileThatCreatureInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or WatchedCombatDamageEventGame or ObjectAttackEventGame or AttachedAttackEventGame
             || head == BecomesTappedEventGame.AnotherCreature
+            || at is WatchedDamageEventGame && WatchedDamageEventGame.NamesCreature(head)
             || at is BlockChangeEventGame && BlockChangeEventGame.NamesOtherCreature(head) ? null
             : "CR 400.7, 608.2c: the event must name one creature on the battlefield.";
 
@@ -39,6 +40,12 @@ internal sealed class ExileThatCreatureInstructionGame : TriggerInstructionGame
                 creature => creature != source && creature.IsTapped);
             var tapMoves = game.Record<CardMovedEvent>();
             return times => ExpectExile(tapMoves, [tapped], times);
+        }
+        if (at is WatchedDamageEventGame)
+        {
+            var creature = WatchedDamageEventGame.NamedCreature(game, source);
+            var movesFromDamage = game.Record<CardMovedEvent>();
+            return times => ExpectExile(movesFromDamage, [creature], times);
         }
         if (at is not WatchedEntryEventGame) return Watch(game, you, source, words);
 

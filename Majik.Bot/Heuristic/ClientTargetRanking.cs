@@ -19,6 +19,9 @@ internal static class ClientTargetRanking
     {
         var delayed = request.Effect is Majik.Core.Definitions.EffectDef.ExileThenReturn;
 
+        if (request is { SourceIsSpell: not false, CopyRetarget: null }
+            && ctx.Stack.LatestCastBy(self)?.Card is { } aura
+            && WatchedDamageTargets.DefensiveLifeHost(aura, self, request) is { } host) return [host];
         var effect = TargetEffect.OfRequest(ctx, self, request);
         // A synthesized pool's label defaults all aim at the opponent: a spell
         // that helps its target is ranked within the pool instead.
@@ -30,9 +33,10 @@ internal static class ClientTargetRanking
         // A request carrying the amount of damage to this slot can rank a lethal hit against damage to a player.
         // An Aura or Equipment whose bonus asks about its bearer is judged on each candidate as well.
         var attachment = StaticBearerPolicy.For(ctx, request);
+        var watchedLand = StateChangeTargets.IsLandAura(ctx, request);
         var combatWard = TargetEffect.IsCombatWardCast(ctx, request);
         var labelDefaults = request.CandidatesSynthesized && attachment is null && effect.Polarity != TargetPolarity.Beneficial
-            && request.PreviewedDamage is null && !combatWard
+            && !watchedLand && request.PreviewedDamage is null && !combatWard
             && !(request.Effect is not null && effect.Damage > 0)
             && !(request.MinTargets == 0 && request.Intent is BotIntent.Removal or BotIntent.Tutor);
         if (request.LegalCandidates.Count == 0 || labelDefaults)
@@ -68,6 +72,7 @@ internal static class ClientTargetRanking
                         : StaticBearerPolicy.ScoreOfRemoving((Permanent)c) + Math.Clamp(removed * 0.01, -25, 25));
                 }
                 if (combatWard) return (candidate: c, score: TargetEffect.CombatWardValue(c, self));
+                if (watchedLand) return (candidate: c, score: StateChangeTargets.LandAuraScore(c, self, weights.Value));
                 var aimed = effect;
                 if (request.PreviewedDamage is { } forecast)
                 {

@@ -68,14 +68,11 @@ internal static class CastCosts
             required.Add(new PayLifeAdditionalCost(life.LifeCost));
 
         // CR 118.8 — the card's own "cast from your graveyard by …".
-        if (terms is { PaysPrintedCost: true })
-        {
-            if (Definitions.CastWayDef.GraveyardOf(card) is { } way)
-                required.AddRange(way.Costs.Select(cost => cost.AsAdditionalCost()));
-            else if (card is Card { PrintedGraveyardCastCost: { } clause }
-                && AdditionalCostSentence.Parse(clause, caster.Game?.Services.EventBus) is { } printedCosts)
-                required.AddRange(printedCosts);
-        }
+        if (proposal.Permission?.PrintedWay is { } way)
+            required.AddRange(way.Additions().Select(cost => cost.AsAdditionalCost()));
+        else if (terms is { PaysPrintedCost: true } && card is Card { PrintedGraveyardCastCost: { } clause }
+            && AdditionalCostSentence.Parse(clause, caster.Game?.Services.EventBus) is { } printedCosts)
+            required.AddRange(printedCosts);
 
         // CR 118.8, 702.81a — what the permission itself adds to the cast.
         if (terms?.AdditionalCost is { } added)

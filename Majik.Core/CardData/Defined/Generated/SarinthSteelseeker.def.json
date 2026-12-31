@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SarinthSteelseeker", "name": "Sarinth Steelseeker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Artificer", "Scout"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Artifact"}},
+      "effect": {"$type": "LookAndTakeToHand", "count": 1,
+        "what": {"$type": "Type", "value": "Land"},
+        "mayMoveSingleRest": true, "singleRest": "ToGraveyard", "thatCardOnMiss": true
+      }
+    }]
+  }]}
+}

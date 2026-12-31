@@ -1,0 +1,5 @@
+card	line	proved by	text
+Waves of Aggression	hash	1198c556377cc275	
+Waves of Aggression	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R/W}{R/W} Sorcery
+Waves of Aggression	1	family:spell-instruction(attacker-untap-phase-pair;untap all creatures that attacked this turn. After this main phase%2C there is an additional combat phase followed by an additional main phase)	Untap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase.
+Waves of Aggression	2	family:priced-graveyard-cast(Retrace)	Retrace

@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "Cryoshatter", "name": "Cryoshatter",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": -5, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "WatchedDamage",
+          "by": {"kind": "Any"},
+          "to": {
+            "kind": "Permanent",
+            "what": {"$type": "HasCardType", "type": "Creature"},
+            "host": {"attachment": "Enchanted"}
+          },
+          "frequency": "Recipient", "receiving": true, "saysWhen": true, "orTapped": true
+        },
+        "effect": {"$type": "Destroy", "who": {"$type": "TriggeringPermanent", "printedReference": "it"}}
+      }
+    ]
+  }]}
+}

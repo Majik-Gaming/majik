@@ -1,0 +1,5 @@
+card	line	proved by	text
+Master of Barbs	hash	9f3677b584ac3de9	
+Master of Barbs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Lizard Bard 2/1
+Master of Barbs	1	WatchedDamageCardsInAGameTests.OneOrMoreOpponentsIsOneEventRatherThanOnePerPlayer, family:combat-keyword(menace)	Menace
+Master of Barbs	2	WatchedDamageCardsInAGameTests.OneOrMoreOpponentsIsOneEventRatherThanOnePerPlayer, family:triggered(watched-event;Whenever one or more opponents are dealt noncombat damage^ creatures you control get +1/+0 until end of turn.)	Whenever one or more opponents are dealt noncombat damage, creatures you control get +1/+0 until end of turn.

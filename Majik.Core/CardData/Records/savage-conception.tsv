@@ -1,0 +1,5 @@
+card	line	proved by	text
+Savage Conception	hash	8dce806f85e459fc	
+Savage Conception	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Sorcery
+Savage Conception	1	family:fixed-creature-token-spell(Create a 3/3 green Beast creature token.)	Create a 3/3 green Beast creature token.
+Savage Conception	2	family:priced-graveyard-cast(Retrace)	Retrace

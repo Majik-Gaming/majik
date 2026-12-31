@@ -16,6 +16,27 @@ public abstract partial record EffectDef
     /// done in full before the next (CR 608.2c).</summary>
     public record Sequence : EffectDef
     {
+        internal override bool WantsTopReveal(Game.GameContext game, ICard? source)
+        {
+            if (Steps is [PlayersDiscard { IsWholeHand: true, Who: Drawers.Each { Group: DamagedPlayers.Each } },
+                PlayersDraw { Who: Drawers.Each { Group: DamagedPlayers.Each }, Count: QuantityDef.Fixed count }])
+            {
+                // Each player ends with the same hand, so the one who held less gains more. The bot asks whether it held less
+                // than its opponents did on average, and keeps a card for its next draw (CR 104.3c).
+                int held = 0, opponents = 0;
+                foreach (var opponent in game.Opponents)
+                {
+                    if (!opponent.IsInGame) continue;
+                    held += opponent.Zones.Hand.Count;
+                    opponents++;
+                }
+                return game.Self.Zones.Library.Count > count.Value && held > opponents * game.Self.Zones.Hand.Count;
+            }
+            return Steps.All(step => step.WantsTopReveal(game, source));
+        }
+
+        internal override bool GoadsTarget(int slot) => Steps.Any(step => step.GoadsTarget(slot));
+
         internal override bool ActsOnNothing(Cards.ICard source, Game.GameContext game) =>
             Steps.All(step => step.ActsOnNothing(source, game));
 
@@ -296,6 +317,13 @@ public abstract partial record EffectDef
         }
 
         internal override double OpenHitReward => Steps.Sum(step => step.OpenHitReward);
+
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth)
+        {
+            var value = 0;
+            foreach (var step in Steps) value += step.AttackInstructionValue(worth);
+            return value;
+        }
         internal override bool HasInstructionValue => SequenceWorth.Supports(this);
         internal override bool TakesHostAction(Players.Agents.AttachedHostActionWorth.Action action) =>
             Steps.Any(step => step.TakesHostAction(action));

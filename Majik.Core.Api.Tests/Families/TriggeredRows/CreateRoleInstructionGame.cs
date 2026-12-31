@@ -32,6 +32,7 @@ internal sealed class CreateRoleInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         words.EndsWith("attached to it", StringComparison.Ordinal) && !NamesACreature.Contains(at.Id)
             && !(at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head))
+            && !(at is WatchedDamageEventGame && WatchedDamageEventGame.NamesCreature(head))
             ? "CR 303.4i: the event leaves no one creature on the battlefield that \"it\" is." : null;
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
@@ -55,6 +56,7 @@ internal sealed class CreateRoleInstructionGame : TriggerInstructionGame
             ObjectAttackEventGame => ObjectAttackEventGame.MatchingAttacker(game, you, head),
             ActionCompletedEventGame completed => completed.Subject(game),
             BlockChangeEventGame => Assert.Single(BlockChangeEventGame.PronounSubjects(game, source, head, words)),
+            WatchedDamageEventGame when WatchedDamageEventGame.NamesCreature(head) => WatchedDamageEventGame.NamedCreature(game, source),
             _ => null,
         };
         if (named is null) return check;

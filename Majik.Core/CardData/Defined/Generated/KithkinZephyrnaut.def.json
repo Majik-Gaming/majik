@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "KithkinZephyrnaut", "name": "Kithkin Zephyrnaut",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Kithkin", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "RevealTopIf", "filter": "AnyObject",
+        "then": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "keywords": [{"name": "Flying"}, {"name": "Vigilance"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]},
+        "lookFirst": true, "mayLook": true, "sharesCreatureType": true
+      },
+      "word": "Kinship"
+    }]
+  }]}
+}

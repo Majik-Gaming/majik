@@ -155,7 +155,7 @@ public sealed class SiegeEntryProducersTests
             var wave = game.Place(game.Alice, "Genesis Wave", ZoneType.Hand);
             game.AddMana(game.Alice, "GGGGG");
             game.Script(game.Alice).QueueX(2);
-            game.Script(game.Alice).QueueFromRevealed((_, eligible) => eligible.FirstOrDefault());
+            game.Script(game.Alice).QueueChoice(cards => cards.ToArray());
             (await game.CastAsync(game.Alice, wave)).Should().BeTrue();
             ChooseCarol(game);
             await game.ResolveAsync();

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Targeting;

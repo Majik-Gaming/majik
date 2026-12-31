@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SavageConception", "name": "Savage Conception",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef",
+      "costs": [{"$type": "Discard", "count": 1, "filter": {"$type": "HasCardType", "type": "Land"}}],
+      "from": "Graveyard", "castKeyword": "Retrace"
+    }],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+      "colors": ["Green"], "subtypes": ["Beast"], "keywords": []
+    }}
+  }]}
+}

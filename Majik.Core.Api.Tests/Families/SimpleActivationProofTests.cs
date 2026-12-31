@@ -644,19 +644,28 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         var table = Table.Of(game);
         // What the card's other lines do when it is sacrificed is their own games' (CR 603.2).
         OtherLines.SilenceOwnEvents(game);
-        return (game, table, variant == Variant.Copy ? PutCopy(game, table, name) : table.Put(name));
+        var source = variant == Variant.Copy ? PutCopy(game, table, name) : table.Put(name);
+        if (source.AttachedTo is null && EnchantsLand(source))
+            source.AttachTo((Permanent)game.Place(table.You, "Forest"));
+        return (game, table, source);
     }
 
     // CR 303.4f: a token copy of an Aura enters only onto something it can enchant, so there is a creature for it.
     private static Permanent PutCopy(TestGame game, Table table, string name)
     {
         var staged = table.Stage(name);
-        if (staged.HasSubtype(CardSubtype.Aura)) game.Place(table.You, "Grizzly Bears");
+        if (staged.HasSubtype(CardSubtype.Aura))
+        {
+            game.Place(table.You, EnchantsLand(staged) ? "Forest" : "Grizzly Bears");
+        }
         var copy = table.TakeNow(staged);
         copy.ClearSummoningSickness();
         if (copy.IsTapped) copy.Untap();
         return copy;
     }
+
+    private static bool EnchantsLand(Permanent aura) =>
+        aura.Abilities.OfType<KeywordAbility>().Any(ability => ability.Keyword == "Enchant land");
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
         PlayCard(name, Family.LinesOf(name).Any(line => InstructionRows.Partitions(InstructionHost.Activation)

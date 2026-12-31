@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "OonasGrace", "name": "Oona's Grace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef",
+      "costs": [{"$type": "Discard", "count": 1, "filter": {"$type": "HasCardType", "type": "Land"}}],
+      "from": "Graveyard", "castKeyword": "Retrace"
+    }],
+    "spell": {
+      "effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

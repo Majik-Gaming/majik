@@ -200,7 +200,7 @@ public sealed partial class CharacteristicsInAGameTests
             if (WrongMana(inset) is { } wrongInset)
                 await InsetNotCastable(printed, inset, wrongInset, "the right amount of unsuitable mana");
         }
-        if (printed.Supertypes.Contains("Legendary"))
+        if (printed.IsPermanent && printed.Supertypes.Contains("Legendary"))
             await LegendRuleLeavesOne(printed);
     }
 
@@ -921,7 +921,7 @@ public sealed partial class CharacteristicsInAGameTests
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
         var costs = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities
-            .OfType<CastWayDef>().SelectMany(way => way.Costs).ToArray() ?? [];
+            .OfType<CastWayDef>().Where(way => way.From is null).SelectMany(way => way.Costs).ToArray() ?? [];
         var material = costs.Select(RequiredCastPaymentFixture.MaterialFor)
             .OfType<RequiredCastPaymentFixture.Material>().ToArray();
         IEnumerable<string> ForPrice(ZoneType zone) => material.Where(item => item.Origin == zone)
@@ -938,6 +938,9 @@ public sealed partial class CharacteristicsInAGameTests
             ? new[] { "Memnite" }
             : text.StartsWith("Two target creatures you control ", StringComparison.Ordinal) ? ["Memnite", "Memnite"] : [];
         var devotion = DevotionPermanents(text);
+        // CR 205.4e: the price check for a legendary sorcery needs a legendary creature or planeswalker.
+        string[] requiredLegend = printed.Types.Contains("Sorcery") && printed.Supertypes.Contains("Legendary")
+            ? ["Isamaru, Hound of Konda"] : [];
         // A spell that destroys or exiles "target enchantment" has one to aim at (#5374).
         var enchantment = text.Contains("target enchantment", StringComparison.Ordinal) ? new[] { "Glorious Anthem" } : [];
         // A spell that destroys "target blue permanent" has one to aim at (#4374).
@@ -996,12 +999,15 @@ public sealed partial class CharacteristicsInAGameTests
             ? ["Wastes"] : [];
         // A spell that removes "target Plains or Island" has one to aim at (CR 601.2c).
         var plains = text.Contains("target Plains or Island", StringComparison.Ordinal) ? new[] { "Plains" } : [];
+        // CR 303.4a. An Aura that enchants one basic land type has such a land to aim at when its caster controls none.
+        var enchantedLand = BasicLandMana.Select(land => land.Type)
+            .Where(type => AuraEnchant.Clause(text) == type && !lands.Contains(type)).ToArray();
         var t = LiveTable.Create(
             // The table finds a split card by its first half's name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held, .. recentTarget],
-                Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
+                Battlefield: [.. lands, .. fodder, .. devotion, .. requiredLegend, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
                 Graveyard: [.. counted, .. own, .. ForPrice(ZoneType.Graveyard)]),
-            new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. multicolored, .. nonartifact, .. plains, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
+            new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. multicolored, .. nonartifact, .. plains, .. enchantedLand, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
         // CR 704.5f. A creature with a life-total penalty needs to enter while the caster's life is low enough.
         if (text.Contains(" gets -X/-X, where X is your life total", StringComparison.Ordinal)) t.Alice.SetLifeTotal(9);
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.

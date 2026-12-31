@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "KinnanBonderProdigy", "name": "Kinnan, Bonder Prodigy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{U}", "types": ["Creature"], "subtypes": ["Human", "Druid"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TappedForManaDef", "wording": "YouTap",
+        "what": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+        "forColorless": false, "adds": null, "additional": false
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{5}{G}{U}"}],
+        "effect": {"$type": "LookAssignments", "count": 5, "keep": 1, "remainder": "RandomBottom",
+          "destination": "Battlefield", "fromAmong": true,
+          "kind": {"$type": "Both",
+            "left": {"$type": "Except", "filter": {"$type": "Subtype", "value": "Human"}},
+            "right": {"$type": "Type", "value": "Creature"}
+          },
+          "separateRemainder": true, "take": "Optional", "upTo": true
+        }
+      }
+    ]
+  }]}
+}

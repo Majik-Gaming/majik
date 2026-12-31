@@ -1,0 +1,5 @@
+card	line	proved by	text
+Choco, Seeker of Paradise	hash	f9453ef0c62d24a1	
+Choco, Seeker of Paradise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W}{U} Legendary Creature — Bird 3/5
+Choco, Seeker of Paradise	1	family:triggered(watched-event;Whenever one or more Birds you control attack^ look at that many cards from the top of your library. You may put one of them into your hand. Then put any number of land cards from among them onto the battlefield tapped and the rest into your graveyard.)	Whenever one or more Birds you control attack, look at that many cards from the top of your library. You may put one of them into your hand. Then put any number of land cards from among them onto the battlefield tapped and the rest into your graveyard.
+Choco, Seeker of Paradise	2	family:landfall-pump(1;0)	Landfall — Whenever a land you control enters, Choco gets +1/+0 until end of turn.

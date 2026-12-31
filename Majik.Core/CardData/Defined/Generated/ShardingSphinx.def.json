@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ShardingSphinx", "name": "Sharding Sphinx",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Sphinx"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Artifact"}
+        ]}},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Blue"], "subtypes": ["Thopter"], "keywords": ["Flying"], "extraTypes": ["Artifact"]
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

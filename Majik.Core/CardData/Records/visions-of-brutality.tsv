@@ -1,0 +1,7 @@
+card	line	proved by	text
+Visions of Brutality	hash	a5a35d6e4568b95c	
+Visions of Brutality	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Visions of Brutality	1	family:devoid(devoid)	Devoid
+Visions of Brutality	2	WatchedDamagePrintedGames.EachPrintedDamageLinePlaysAtTwoAndFourSeats, family:enchant-creature(creature)	Enchant creature
+Visions of Brutality	3	family:static-combat-restriction(Enchanted creature;block)	Enchanted creature can't block.
+Visions of Brutality	4	family:triggered(watched-event;Whenever enchanted creature deals damage^ its controller loses that much life.)	Whenever enchanted creature deals damage, its controller loses that much life.

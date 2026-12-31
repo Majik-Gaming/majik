@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DissipationField", "name": "Dissipation Field",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedDamage",
+        "by": {"kind": "Permanent"},
+        "to": {"kind": "Player", "whose": "You"},
+        "frequency": "Pair"
+      },
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "TriggeringPermanent",
+        "printedReference": "it"
+      }}
+    }]
+  }]}
+}

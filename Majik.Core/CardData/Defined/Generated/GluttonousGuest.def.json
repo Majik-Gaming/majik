@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "GluttonousGuest", "name": "Gluttonous Guest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Blood"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Blood"},
+          "IsAToken"
+        ]}},
+        "effect": {"$type": "GainLife", "amount": 1}
+      }
+    ]
+  }]}
+}
