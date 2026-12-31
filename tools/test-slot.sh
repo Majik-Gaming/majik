@@ -24,8 +24,9 @@
 # again between projects; the build is outside the slot, in a build slot. The whole sweep may
 # hold it for 60 minutes (#5795; -Timeout changes that). In a GitHub Actions
 # job on Linux there is no slot: the runner is its own machine and the slot
-# wrapper is Windows only, so the same projects and filter run directly, and so
-# does a --light command after the direct test-command check.
+# wrapper uses Windows slots, so the same projects and filter run directly, and so
+# does a --light command after the direct test-command check. An explicit
+# `dotnet test --no-build` also runs directly off Windows.
 #
 # --project <Name> (repeatable) limits the sweep to those test projects.
 # --shard <name>, with --project, runs one shard of each of them, or several
@@ -83,8 +84,11 @@ direct=
 
 unslotted=
 [[ ($guards || $light) && ${GITHUB_ACTIONS-} == true && $OSTYPE == linux* ]] && unslotted=1
-if [[ $direct || ($unslotted && $light) ]]; then
+direct_test=
+[[ ! $guards && ! $light && $OSTYPE != msys* && $OSTYPE != cygwin* ]] && direct_test=1
+if [[ $direct || ($unslotted && $light) || $direct_test ]]; then
     # The wrapper's own options go; what is left is the command.
+    original=("$@")
     while (($#)); do
         case ${1,,} in
             --light | -light | -slots:* | -timeout:* | -full:* | --full:*) shift ;;
@@ -94,6 +98,17 @@ if [[ $direct || ($unslotted && $light) ]]; then
         esac
     done
     [[ ! $direct ]] || exec "$@"
+    if [[ $direct_test ]]; then
+        if [[ ${1-} == dotnet && ${2-} == test ]]; then
+            for argument in "${@:3}"; do
+                [[ $argument != -- ]] || break
+                [[ $argument != --no-build ]] || exec "$@"
+            done
+        fi
+        set -- "${original[@]}"
+    fi
+fi
+if [[ $unslotted && $light ]]; then
     if (($# == 0)) || [[ $1 == -* ]]; then
         echo 'test-slot: usage: test-slot.sh [--light] -- <command> [arguments]' >&2
         exit 2
