@@ -3,7 +3,10 @@ using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Services;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -269,6 +272,34 @@ public sealed class WatchedDamageCardsInAGameTests
         await game.ResolveAsync();
         await game.ResolveAsync();
         Assert.Equal(game.Players.Count == 4 ? 4 : 3, dealer.GetEffectivePower());
+    }
+
+    [Fact]
+    public async Task FourDamageWatchersResolveAcrossTheTable()
+    {
+        using var game = Table.New(atLeast: 4);
+        var fourth = game.Players[3];
+        var dragon = (Permanent)game.Place(game.Alice, "Wrathful Red Dragon");
+        var raptors = (Permanent)game.Place(game.Bob, "Wrathful Raptors");
+        var host = (Permanent)game.Place(game.Carol, "Giant Spider");
+        var vial = (Permanent)game.Place(game.Carol, "Angelheart Vial");
+        var aura = (Permanent)game.Place(fourth, "Spiteful Shadows", ZoneType.Hand);
+        game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, fourth,
+            auraEntry: AuraEntry.AttachedTo(host));
+        game.SetTurn(fourth);
+        game.Script(game.Alice).QueueTargets([raptors]);
+        game.Script(game.Bob).QueueTargets([host]);
+        game.Script(game.Carol).QueueYesNo(true);
+        var damage = game.Record<DamageDealtEvent>();
+
+        await ScenarioKit.Cast(game, fourth, "Lightning Bolt", "R", dragon);
+        await game.ResolveAsync();
+
+        Assert.Equal(new Card[] { dragon, raptors, host }, damage.Skip(1).Select(hit => hit.SourceCard));
+        Assert.All(damage, hit => Assert.Equal(3, hit.Amount));
+        Assert.Equal(17, game.Carol.LifeTotal);
+        Assert.Equal(3, vial.Counters.Count(CounterType.Charge));
+        Assert.Empty(game.Services.Triggers.WaitingOrDelayed);
     }
 
     [Fact]

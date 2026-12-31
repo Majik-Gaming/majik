@@ -53,6 +53,37 @@ public sealed class WatchedDamageTurnGames
         Assert.Equal(0, game.Services.Decisions.IllegalAnswers(SeatKind.Bot));
     }
 
+    [Theory]
+    [InlineData(2, 289, true)]
+    [InlineData(2, 907, false)]
+    [InlineData(4, 641, true)]
+    [InlineData(4, 811, false)]
+    public async Task BothBotsWeighNoMercyWhenDecidingWhetherToAttack(int seats, int seed, bool client)
+    {
+        await Play(guarded: false);
+        await Play(guarded: true);
+
+        async Task Play(bool guarded)
+        {
+            var library = new TestSeat(Deck: Enumerable.Repeat("Forest", 9).ToArray());
+            using var game = new TestGame(library, library, seats == 4 ? library : null, seed,
+                dave: seats == 4 ? library : null, playersGame: true);
+            game.SetAgent(game.Alice, client
+                ? new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: seed, PrioritySearchEnabled: false))
+                : new HeuristicBotAgent());
+            var attacker = (Permanent)game.Place(game.Alice, "Ancient Brontodon");
+            attacker.ClearSummoningSickness();
+            if (guarded)
+                foreach (var defender in game.Players.Skip(1)) game.Place(defender, "No Mercy");
+            var attacks = game.Record<CreatureAttacksEvent>();
+
+            await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2).WaitAsync(HangGuard.Bound);
+
+            Assert.Equal(guarded ? 0 : 1, attacks.Count(hit => hit.Attacker == attacker));
+            Assert.Equal(ZoneType.Battlefield, attacker.Zone);
+        }
+    }
+
     [Fact]
     public async Task TheDamagedPlayerCanConcedeWhileTheDrawChoiceWaits()
     {
@@ -78,7 +109,7 @@ public sealed class WatchedDamageTurnGames
         await departure.WaitAsync(HangGuard.Bound);
         Assert.True(chooser.HasLost);
         Assert.Contains(hits, hit => hit.SourceCard == bolt && hit.TargetPlayer == chooser && hit.Amount == 3);
-        Assert.Single(table.Prompts.Where(prompt => prompt.PlayerId == chooser.Id && prompt.YesNoView is not null));
+        Assert.Single(table.Prompts, prompt => prompt.PlayerId == chooser.Id && prompt.YesNoView is not null);
         Assert.DoesNotContain(facade.Log.Actions, action => action.Command is ChooseYesNoCommand { PlayerId: var seat } && seat == chooser.Id);
         Assert.Empty(table.Problems);
         Assert.Equal(0, facade.Game.Services.Decisions.FallbacksTaken);

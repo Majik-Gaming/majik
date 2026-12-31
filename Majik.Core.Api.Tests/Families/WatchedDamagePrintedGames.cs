@@ -177,37 +177,37 @@ public sealed partial class WatchedDamagePrintedGames
         var staged = table.Variant is Variant.ControlChange or Variant.Copy;
         var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
         var source = staged && printed.TypeLine?.Contains("Aura", StringComparison.Ordinal) == true
-            ? StageAura() : staged ? table.Put(name) : (Permanent)game.Game.CreateCard(table.You, name);
+            ? StageAura(game, table, printed) : staged ? table.Put(name) : (Permanent)game.Game.CreateCard(table.You, name);
         return Play(game, source, ability, HitWords.Of(line), Miss.None, staged: staged);
+    }
 
-        Permanent StageAura()
+    internal static Permanent StageAura(TestGame game, Table table, CardEntity printed)
+    {
+        var ownHost = PrintedLines.Of(printed).Any(line => line.RecordText == "Enchant creature you control");
+        var host = new WatchedCreatureFixtures.Creature(Toughness: 15).Place(game, ownHost ? table.Owner : table.Foe);
+        var aura = (Permanent)game.Place(table.Owner, printed.Name, ZoneType.Hand);
+        var manager = game.Services.Triggers;
+        var beforeEntry = manager.PendingCount;
+        game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, table.Owner,
+            auraEntry: AuraEntry.AttachedTo(host));
+        if (table.Variant == Variant.Copy)
         {
-            var ownHost = PrintedLines.Of(printed).Any(line => line.RecordText == "Enchant creature you control");
-            var host = new WatchedCreatureFixtures.Creature(Toughness: 15).Place(game, ownHost ? table.Owner : table.Foe);
-            var aura = (Permanent)game.Place(table.Owner, name, ZoneType.Hand);
-            var manager = game.Services.Triggers;
-            var beforeEntry = manager.PendingCount;
-            game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, table.Owner,
-                auraEntry: AuraEntry.AttachedTo(host));
-            if (table.Variant == Variant.Copy)
-            {
-                var copyHost = ownHost
-                    ? new WatchedCreatureFixtures.Creature(Toughness: 15).Place(game, table.You) : host;
-                var token = Assert.Single(TokenFactory.CreateCopies(aura, table.You, zones: game.Services.Zones,
-                    auraEntry: AuraEntry.AttachedTo(copyHost)));
-                ScenarioKit.Leave(game, aura, ZoneType.Exile);
-                aura = token;
-            }
-            else
-            {
-                if (ownHost) host.ChangeController(table.You);
-                aura.ChangeController(table.You);
-            }
-            manager.Withdraw(manager.QueuedSince(beforeEntry));
-            Assert.Same(table.You, aura.Controller);
-            Assert.NotNull(aura.AttachedTo);
-            return aura;
+            var copyHost = ownHost
+                ? new WatchedCreatureFixtures.Creature(Toughness: 15).Place(game, table.You) : host;
+            var token = Assert.Single(TokenFactory.CreateCopies(aura, table.You, zones: game.Services.Zones,
+                auraEntry: AuraEntry.AttachedTo(copyHost)));
+            ScenarioKit.Leave(game, aura, ZoneType.Exile);
+            aura = token;
         }
+        else if (table.Variant == Variant.ControlChange)
+        {
+            if (ownHost) host.ChangeController(table.You);
+            aura.ChangeController(table.You);
+        }
+        manager.Withdraw(manager.QueuedSince(beforeEntry));
+        Assert.Same(table.You, aura.Controller);
+        Assert.NotNull(aura.AttachedTo);
+        return aura;
     }
 
     internal static async Task PlayFrame(TestGame game, LineReading line, TriggeredAbilityDef expected,

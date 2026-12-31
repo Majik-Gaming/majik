@@ -41,9 +41,8 @@ internal static class DamageEventCombatRisk
     {
         if (!CanMatter(you)) return false;
         if (defending is not null && you.Game?.Services.Triggers.HasWatchedDamage == true
-            && Dealt(you, attacker, defending, attacker.CombatDamagePower()) is { } open
-            && WatchedDamageValue.For(you, open).DestroysDealer
-            && !CombatAbilities.HasIndestructible(attacker) && !IndestructibleGrantRegistry.HasGrantedIndestructible(attacker)) return true;
+            && ForecastOpenAttack(you, attacker, attacker.CombatDamagePower(), defending).DestroysDealer)
+            return true;
         var loss = MostDealt(you, attacker, defenders, defending);
         foreach (var other in sent) loss += MostDealt(you, other, defenders, defending);
         foreach (var blocker in defenders)
@@ -109,13 +108,18 @@ internal static class DamageEventCombatRisk
         return bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: true)(intent) : intent;
     }
 
-    internal static int OnOpenAttack(Player you, Permanent source, int assigned, Player? defending = null)
+    internal static int OnOpenAttack(Player you, Permanent source, int assigned, Player? defending = null) =>
+        ForecastOpenAttack(you, source, assigned, defending).Life;
+
+    internal static WatchedDamageValue.Cost ForecastOpenAttack(Player you, Permanent source, int assigned, Player? defending)
     {
-        if (assigned <= 0 || !CanMatter(you)) return 0;
+        if (assigned <= 0 || !CanMatter(you)) return default;
         var life = Loss(you, source, assigned, receiving: false);
-        return defending is not null && you.Game?.Services.Triggers.HasWatchedDamage == true
-            && Dealt(you, source, defending, assigned) is { } dealt
-            ? life + WatchedDamageValue.For(you, dealt).Life : life;
+        if (defending is null || you.Game?.Services.Triggers.HasWatchedDamage != true
+            || Dealt(you, source, defending, assigned) is not { } dealt) return new(life, false);
+        var cost = WatchedDamageValue.For(you, dealt);
+        return new(life + cost.Life, cost.DestroysDealer
+            && !CombatAbilities.HasIndestructible(source) && !IndestructibleGrantRegistry.HasGrantedIndestructible(source));
     }
 
     private static int Loss(Player you, Permanent bearer, int amount, bool receiving)

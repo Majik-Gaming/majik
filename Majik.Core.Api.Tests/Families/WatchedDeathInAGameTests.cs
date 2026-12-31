@@ -904,9 +904,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 }
                 if (IsReturningAura(lines[i].Reading))
                 {
-                    var host = (Permanent)game.Place(at.You, "Grizzly Bears");
-                    var aura = AttachedCombatRestrictionInAGameTests.PlaceAura(game, at, card, host, textRoute: false);
-                    await GraveyardReturnTriggerInAGameTests.PlayAura(game, at.You, host, aura);
+                    var aura = WatchedDamagePrintedGames.StageAura(game, at, EmbeddedCardRepository.Shared.GetByName(card)!);
+                    await GraveyardReturnTriggerInAGameTests.PlayAura(game, at.You, Assert.IsAssignableFrom<Permanent>(aura.AttachedTo), aura);
                     continue;
                 }
                 if (line.Contains(GraveyardReturnTriggerInAGameTests.BatchedReturn, StringComparison.Ordinal))

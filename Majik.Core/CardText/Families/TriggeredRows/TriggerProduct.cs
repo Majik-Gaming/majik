@@ -423,10 +423,14 @@ internal static class TriggerProduct
     internal static Phrase EffectWords(string words, CardEntity? card, TriggerDef trigger, ConditionDef? condition = null)
     {
         var offers = OffersOf(trigger);
+        // "You create" keeps the watched-damage context even for a fixed number of tokens.
+        var namesTokenCreator = trigger is TriggerDef.WatchedDamage
+            && words.StartsWith(CreatureTokenEffectFamily.YouCreate, StringComparison.Ordinal);
         return new(words, card, EffectReferent(trigger, condition, words))
         {
             EventAmount = words.Contains("that many", StringComparison.Ordinal)
                 || words.Contains("that much", StringComparison.Ordinal)
+                || namesTokenCreator
                 ? AmountKind(offers) : TriggerAmountKind.None,
             HasExactCast = (offers & TriggerOffer.ExactCast) != 0,
             HasTargetingSpell = (offers & TriggerOffer.TargetingSpell) != 0,
