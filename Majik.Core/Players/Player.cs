@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Simulation;
@@ -638,8 +639,15 @@ public class Player
         Majik.Core.Abilities.TriggerManager? triggers = null,
         Func<IReadOnlyList<Player>>? allPlayersResolver = null)
     {
-        Ring ??= new RingState(this, eventBus, triggers, allPlayersResolver);
-        Ring.Tempt(chosenBearer);
+        StartRingTemptation(eventBus, triggers, allPlayersResolver).FinishTemptation(chosenBearer);
+    }
+
+    internal RingState StartRingTemptation(IEventBus? eventBus, TriggerManager? triggers,
+        Func<IReadOnlyList<Player>>? allPlayersResolver = null)
+    {
+        var ring = Ring ??= new RingState(this, eventBus, triggers, allPlayersResolver);
+        ring.Advance();
+        return ring;
     }
 
     /// <summary>

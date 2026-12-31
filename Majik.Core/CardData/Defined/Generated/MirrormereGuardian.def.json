@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MirrormereGuardian", "name": "Mirrormere Guardian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Dwarf", "Soldier"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Tempt"}
+    }]
+  }]}
+}

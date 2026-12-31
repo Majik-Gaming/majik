@@ -165,6 +165,9 @@ public static class StateSnapshotter
         {
             PhasedOut = SnapshotPhasedOut(battlefield, players, viewer, ref groupIds),
             Speed = p.Speed > 0 && !p.HasLost ? p.Speed : null,
+            Ring = p.Ring is { } ring && !p.HasLost
+                ? new RingDto(ring.TemptCount, ring.RingBearer is { } bearer ? IdFor(bearer, viewer) : null)
+                : null,
         };
     }
 

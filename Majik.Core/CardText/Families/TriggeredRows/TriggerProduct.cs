@@ -146,6 +146,9 @@ internal enum TriggerOffer : long
 
     /// <summary>The card object created by a discard (CR 400.7, 701.9a).</summary>
     DiscardedCard = 1 << 29,
+
+    /// <summary>The original object chosen during the temptation, if any (CR 701.54a,d).</summary>
+    RingChoice = 1L << 51,
 }
 
 internal enum TriggerAmountKind : byte

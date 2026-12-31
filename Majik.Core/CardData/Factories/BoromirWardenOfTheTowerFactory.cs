@@ -58,11 +58,6 @@ namespace Majik.Core.CardData.Factories;
 ///   ability grant indestructible + tempt off live services.
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>Ring-bearer choice prompt</b>: the sac ability tempts via the
-///   supplied <c>ringBearerChooser</c> (defaults to the first creature the
-///   controller controls). Agent-driven choice is deferred to the broader
-///   prompt pass — same posture as the rest of the "choose a creature"
-///   family.
 /// - <b>Indestructible scope</b>: grant is creatures-only (same limitation
 ///   as Boros Charm mode 1 / Selfless Spirit).
 /// </summary>
@@ -99,8 +94,7 @@ public static class BoromirWardenOfTheTowerFactory
     /// <param name="allPlayersResolver">Supplies the full table for the Ring's
     /// 4+ "each opponent loses 3 life" ability.</param>
     /// <param name="ringBearerChooser">Picks the creature to become the
-    /// Ring-bearer when Boromir tempts (CR 701.54a). Defaults to the first
-    /// creature the controller controls.</param>
+    /// Ring-bearer when Boromir tempts outside a live game (CR 701.54a).</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
@@ -230,15 +224,8 @@ public static class BoromirWardenOfTheTowerFactory
                     }
                 }
 
-                // CR 701.54a — "the Ring tempts you." Choose a creature the
-                // controller controls to become the Ring-bearer (v1: first
-                // creature, overridable via ringBearerChooser).
-                var chosen = ringBearerChooser?.Invoke(controller)
-                    ?? controller.Zones.Battlefield.GetCards()
-                        .Creatures()
-                        .FirstOrDefault();
-                controller.TheRingTemptsYou(chosen, eventBusInPlay, ResolvingGame.Triggers(ctx, triggers), allPlayersResolver);
-                return ValueTask.CompletedTask;
+                return Keywords.TemptAction.RunAsync(controller, ctx,
+                    controller.Game is null ? ringBearerChooser : null, triggers, allPlayersResolver);
             });
 
         var sacAbility = new ActivatedAbility(

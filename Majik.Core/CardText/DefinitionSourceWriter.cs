@@ -147,6 +147,9 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
             ConditionDef.CitysBlessing => "new ConditionDef.CitysBlessing()",
+            ConditionDef.NoRingBearer => "new ConditionDef.NoRingBearer()",
+            ConditionDef.ChoseOtherRingBearer choice =>
+                $"new ConditionDef.ChoseOtherRingBearer({Self(choice.Self)})",
             ConditionDef.CompletedDungeon => "new ConditionDef.CompletedDungeon()",
             ConditionDef.HasInitiative => "new ConditionDef.HasInitiative()",
             ConditionDef.GraveyardCount count => count.SourceIn(this),

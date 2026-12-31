@@ -101,6 +101,11 @@ internal sealed class KeywordActionSpellGame : BoardSpellGame
 
     private static Func<IEnumerable<string>> Observe(TestGame game, FixedKeywordWords action, Permanent? subject)
     {
+        if (action.Game is RingKeywordGame)
+        {
+            var completed = game.Record<RingTemptedEvent>();
+            return () => completed.Select(item => $"{action.Game.Id}:{item.Player.Id}:1");
+        }
         if (action.Game is VentureKeywordGame)
         {
             var moves = game.Record<VentureMarkerMovedEvent>();

@@ -18,7 +18,7 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
 
     internal override bool IsControllerOnlyInstruction(string words) =>
         words is "proliferate" or "proliferate twice" or "proliferate, then proliferate again"
-            or "venture into the dungeon" or "you take the initiative"
+            or "venture into the dungeon" or "you take the initiative" or "the Ring tempts you"
         || FixedKeywordWords.Read(words)?.Game is BolsterKeywordGame or BlightKeywordGame;
 
     internal override string? ExcludedByEvent(TriggerEventGame at, string head, string words) =>
