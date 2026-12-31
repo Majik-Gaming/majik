@@ -7,6 +7,9 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -76,5 +79,28 @@ public sealed class SuspectInAGameTests
         Assert.False(creature.IsSuspected);
         Assert.False(CombatAbilities.HasMenace(creature));
         Assert.False(CombatAbilities.HasCantBlock(creature));
+    }
+
+    [Fact]
+    public void AForkClearsItsOwnDesignationWithBothAbilities()
+    {
+        using var game = new TestGame();
+        var creature = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        Assert.True(SuspectAction.Apply(creature, creature.Ref));
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(7574), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        var copied = (Permanent)fork.State.CardMap[creature.InstanceId];
+        using (fork.Driver.Open())
+        {
+            Assert.True(CombatAbilities.HasMenace(copied));
+            SuspectAction.Clear([copied], fork.Game.Services.Effects);
+            Assert.False(copied.IsSuspected);
+            Assert.False(CombatAbilities.HasMenace(copied));
+            Assert.False(CombatAbilities.HasCantBlock(copied));
+        }
+
+        Assert.True(creature.IsSuspected);
+        Assert.True(CombatAbilities.HasMenace(creature));
     }
 }

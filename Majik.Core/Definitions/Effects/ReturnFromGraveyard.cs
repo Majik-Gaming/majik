@@ -71,7 +71,9 @@ public abstract partial record EffectDef
             if (To is ReturnTo.Battlefield { UnderOwnersControl: true })
                 to += " { UnderOwnersControl = true }";
             var choice = OpponentChoosesOne ? " { OpponentChoosesOne = true }" : MayReturn ? " { MayReturn = true }" : "";
-            if (SuspectReturned) choice = " { SuspectReturned = true }";
+            if (SuspectReturned)
+                choice = choice == "" ? " { SuspectReturned = true }"
+                    : throw new NotSupportedException("Only a return without a choice suspects what it returned.");
             return $"new EffectDef.ReturnFromGraveyard({who}, {to}){choice}";
         }
 

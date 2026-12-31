@@ -33,8 +33,9 @@ internal static class SuspectAction
         }
         using var together = effects.ChangeTogether();
         var registered = effects.RegisteredEffects;
+        // Compare the definition by value: a copied game binds its own instance of it.
         for (var i = registered.Count - 1; cleared.Count > 0 && i >= 0; i--)
             if (registered[i] is DefinedEffect { Anchor: { } anchor } grant
-                && ReferenceEquals(grant.Def, Grant) && cleared.Remove(anchor)) effects.Unregister(grant);
+                && grant.Def == Grant && cleared.Remove(anchor)) effects.Unregister(grant);
     }
 }

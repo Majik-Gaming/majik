@@ -42,6 +42,8 @@ public static class GoadTargetPolicy
         var ranked = request.LegalCandidates.Select(candidate => (Candidate: candidate, Value: candidate switch
         {
             Permanent creature => Value(context, self, creature),
+            // Goading the bot's own creatures would force them to attack this turn (CR 701.15b).
+            Player player when player == self => int.MinValue,
             Player player => player.Zones.Battlefield.CardsView.OfType<Permanent>()
                 .Where(card => card.IsEffectivelyCreature()).Sum(card => Value(context, self, card)),
             _ => 0,

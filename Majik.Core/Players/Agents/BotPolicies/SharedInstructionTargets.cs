@@ -27,9 +27,6 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
             var (printed, slot) = TargetEffect.PlayerInstruction(game, request);
             effect = LifeGainRiderPolicy.InstructionFor(printed, slot) ?? effect;
         }
-        if (effect is null && request.LegalCandidates is [Permanent, ..]
-            && TargetEffect.PlayerInstruction(game, request).Effect is EffectDef.KeywordAction { Action: KeywordActionKind.Suspect } suspect)
-            effect = suspect;
         if (effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate
                 or EffectDef.PlayersDiscard { Who: Drawers.Target, UnlessKind: null }
                 or EffectDef.Mill { Who: Drawers.Target }
@@ -38,7 +35,6 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
                 or EffectDef.GraveyardToLibraryBottom or EffectDef.ReorderLibraryTop { Owner: Drawers.Target }
                 or EffectDef.CounterSpell { HasInstructionValue: true }
                 or EffectDef.CreateRole
-                or EffectDef.KeywordAction { Action: KeywordActionKind.Suspect }
                 or EffectDef.Instructions { HasInstructionValue: true }))
             return null;
 

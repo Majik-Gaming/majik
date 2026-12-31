@@ -143,6 +143,13 @@ internal sealed class GoadKeywordCase : KeywordActionCase<KeywordActionKind.Goad
     internal override int? TargetValue(EffectDef.KeywordAction effect, GameContext game, object candidate) =>
         candidate is Permanent creature ? CombatDesignationWorth.Goad(game, creature) : null;
 
+    // CR 701.15d: the group needs a creature the caster hasn't goaded. A spell with targets needs one worth goading.
+    internal override Func<SpellEmptinessProbe, bool>? WouldChangeSpell(EffectDef.KeywordAction effect) => probe =>
+        probe.Ctx.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
+            .Any(creature => effect.Subject is Affected.Each group
+                ? group.Includes(creature, probe.Caster) && probe.Caster.Game?.IsGoadedBy(probe.Caster, creature) != true
+                : creature.IsEffectivelyCreature() && CombatDesignationWorth.Goad(probe.Ctx, creature) > 0);
+
     internal override int ActivationValue(EffectDef.KeywordAction effect, GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
         game.Opponents.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
             .Where(creature => creature.IsEffectivelyCreature() && givesUp?.Invoke(creature) != true)
