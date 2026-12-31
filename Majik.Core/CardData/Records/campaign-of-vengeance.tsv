@@ -1,4 +1,4 @@
 card	line	proved by	text
 Campaign of Vengeance	hash	ab01099af55a2f05	
 Campaign of Vengeance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{B} Enchantment
-Campaign of Vengeance	1	ObjectAttackInAGameTests.CounterKeepsItsObjectAndDrainKeepsItsDefendingSeat, family:triggered(watched-event;Whenever a creature you control attacks^ defending player loses 1 life and you gain 1 life.)	Whenever a creature you control attacks, defending player loses 1 life and you gain 1 life.
+Campaign of Vengeance	1	ObjectAttackInAGameTests.CounterKeepsItsObjectAndDrainFollowsTheAttackersDefender, family:triggered(watched-event;Whenever a creature you control attacks^ defending player loses 1 life and you gain 1 life.)	Whenever a creature you control attacks, defending player loses 1 life and you gain 1 life.
