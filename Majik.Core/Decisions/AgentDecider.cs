@@ -287,6 +287,12 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
                 var number = (ChooseNumber)d;
                 if ((number.UseGivenBounds || number.CanPayAmount is not null) && Agent is INumberPromptScreen screen)
                     return As<TAnswer, int>(screen.ShowNumberAsync(view, number, ct));
+                // A replacement's allocation is a rules choice. It does not need a card or an X cost.
+                if (cx.Reason == DecisionReason.ReplacementOrder && number.Suggested is { } share && Agent is ICastJudgingAgent)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    return As<TAnswer, int>(Task.FromResult(share));
+                }
                 var suggested = number.Suggested is { } x && view is not null ? view.WithSuggestedX(() => x) : view;
                 return As<TAnswer, int>(Agent.ChooseXAsync(suggested!, cx.Source!, ct));
             }

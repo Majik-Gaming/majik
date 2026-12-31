@@ -36,6 +36,12 @@ public sealed class DamageShieldInAGameTests
         var source = game.Place(game.Alice, "Sunfire Balm", ZoneType.Hand);
         var words = TriggeredWords.Of("When you cycle this card, you may prevent the next 1 damage that would be dealt to any target this turn.");
         await TriggeredLineGames.PlayCycling(game, game.Alice, game.Bob, words, source, accepts: accepts);
+
+        var target = InstructionGame.Opponent(game, game.Alice);
+        var life = target.LifeTotal;
+        await ScenarioKit.Cast(game, game.Alice, "Lightning Bolt", "R", target);
+        await game.ResolveAsync();
+        Assert.Equal(life - (accepts ? 2 : 3), target.LifeTotal);
     }
 
     [Theory]
