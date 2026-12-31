@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mystic Familiar	hash	fc502e46496e6493	
+Mystic Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Bird 1/2
+Mystic Familiar	1	family:combat-keyword(flying)	Flying
+Mystic Familiar	2	family:conditional-self-static(first;+1/+1;protection from black;there are seven or more cards in your graveyard;)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1 and has protection from black.

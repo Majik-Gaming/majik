@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// no equip ability, no dynamic attached-boost effect, no attached
 /// keyword-grant, and no Leyline-keyword marker shape (a JSON def alone
 /// produces only a vanilla Artifact shell — same posture as
-/// <see cref="ShadowspearFactory"/> / <see cref="LavaspurBootsFactory"/>).
+/// <see cref="ShadowspearFactory"/>).
 ///
 /// ## Implementation
 ///
