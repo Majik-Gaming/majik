@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Weatherlight", "name": "Weatherlight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Artifact"], "subtypes": ["Vehicle"], "supertypes": ["Legendary"],
+      "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Weatherlight"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 5, "what": "Historic"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 3, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

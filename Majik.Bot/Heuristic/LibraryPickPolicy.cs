@@ -46,6 +46,7 @@ public static class LibraryPickPolicy
         ArchetypeWeights weights,
         GameContext? ctx = null)
     {
+        if (ctx?.LibraryDistribution?.ToHandFromTop == true) return Majik.Core.Players.Agents.BotPolicies.TopSelection.Pick(self, candidates);
         if (ctx?.LibraryDistribution?.ToBattlefield == true) return HandEntryPolicy.Best(candidates);
         if (candidates.Count == 0) return null;
         if (candidates.Count == 1) return candidates[0];

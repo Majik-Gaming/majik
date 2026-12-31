@@ -3,6 +3,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
+using Majik.Core.CardData;
+using Majik.Core.Tokens;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -20,7 +22,7 @@ namespace Majik.Core.Api.Tests;
 [OwnCardRows("each card asks for an order and the resulting library follows the answer")]
 public sealed class AnyOrderInAGameTests
 {
-    public enum How { Enters, Cast, Activates, Charge, ReplacesDraw }
+    public enum How { Enters, Cast, Activates, Charge, ReplacesDraw, TargetsSource, CastsAnother, SacrificesFood }
 
     /// <param name="Top">The cards on top of the library, top first.</param>
     /// <param name="Pick">The cards taken from the looked-at ones.</param>
@@ -28,12 +30,13 @@ public sealed class AnyOrderInAGameTests
     /// <param name="OnTop">The cards go back on top rather than on the bottom.</param>
     /// <param name="Drawn">How many of the ordered cards are subsequently drawn.</param>
     /// <param name="AcceptOptional">Whether the scripted seat accepts optional instructions.</param>
+    /// <param name="DeclinePick">Decline the card so a two-card prefix still needs to be ordered.</param>
     public sealed record Row(How How, string[] Top, string[] Pick, int Ordered, bool OnTop = false,
-        int Drawn = 0, bool AcceptOptional = true);
+        int Drawn = 0, bool AcceptOptional = true, bool DeclinePick = false);
 
     private static readonly string[] Five = ["Shock", "Forest", "Island", "Swamp", "Plains"];
 
-    internal static readonly Dictionary<string, Row> Rows = new()
+    private static Dictionary<string, Row> EarlierRows() => new()
     {
         ["Abundance"] = new(How.ReplacesDraw, ["Shock", "Elvish Mystic", "Forest"], [], 2),
         ["Ancient Stirrings"] = new(How.Cast, ["Sol Ring", "Shock", "Forest", "Island", "Swamp"], ["Sol Ring"], 4),
@@ -59,6 +62,43 @@ public sealed class AnyOrderInAGameTests
         ["Vivien, Champion of the Wilds"] = new(How.Charge, ["Shock", "Forest", "Island"], ["Shock"], 2),
     };
 
+    internal static readonly Dictionary<string, Row> Rows = AllRows();
+
+    private static Dictionary<string, Row> AllRows()
+    {
+        var rows = EarlierRows();
+        foreach (var card in EmbeddedCardRepository.Shared.SearchWithRules())
+        {
+            if (rows.ContainsKey(card.Name) || card.OracleText is not { } oracle
+                || !oracle.Contains("in any order", StringComparison.Ordinal)) continue;
+            foreach (var line in oracle.Split('\n'))
+            {
+                var look = TopTakeObserver.Match(line);
+                if (!look.Success || look.Groups["order"].Value != "any order"
+                    || TopTakeObserver.Witnesses(look.Value) is not [var pick, ..]) continue;
+                var head = line[..look.Index];
+                How? how = head switch
+                {
+                    "" => How.Cast,
+                    _ when head.Contains("if you do", StringComparison.OrdinalIgnoreCase)
+                        && head.StartsWith("Whenever you sacrifice a Food,", StringComparison.Ordinal) => How.SacrificesFood,
+                    _ when head.Contains("spell that targets this", StringComparison.Ordinal) => How.TargetsSource,
+                    _ when head.Contains("cast or copy an instant or sorcery spell", StringComparison.Ordinal) => How.CastsAnother,
+                    _ when head.EndsWith("enters, ", StringComparison.Ordinal) => How.Enters,
+                    _ when head.EndsWith(": ", StringComparison.Ordinal) => How.Activates,
+                    _ => null,
+                };
+                if (how is not { } host) continue;
+                var count = TopTakeObserver.Count(look);
+                var top = new[] { pick }.Concat(Enumerable.Repeat("Forest", count - 1)).ToArray();
+                rows.Add(card.Name, count == 2 ? new(host, top, [], count, DeclinePick: true) : new(host, top, [pick], count - 1));
+                break;
+            }
+        }
+
+        return rows;
+    }
+
     public static TheoryData<string, int> Cards()
     {
         var data = new TheoryData<string, int>();
@@ -77,6 +117,7 @@ public sealed class AnyOrderInAGameTests
         var row = Rows[card];
         using var game = Table(row.Top.Concat(Enumerable.Repeat("Mountain", 20)).ToArray(), seats);
         var script = game.Script(game.Alice);
+        if (row.DeclinePick) script.QueueLibraryPick(_ => null);
         foreach (var name in row.Pick)
             script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
         var below = game.Alice.Zones.Library.CardsView.Skip(row.Ordered).ToArray();
@@ -217,6 +258,19 @@ public sealed class AnyOrderInAGameTests
             case How.ReplacesDraw:
                 await DrawReplacementInAGameTests.CastThenRevealForDraw(game, name);
                 return;
+            case How.TargetsSource:
+                var target = game.Place(alice, name);
+                await ScenarioKit.Cast(game, alice, "Giant Growth", "G", target);
+                break;
+            case How.CastsAnother:
+                game.Place(alice, name);
+                await ScenarioKit.Cast(game, alice, "Shock", "R", game.Bob);
+                break;
+            case How.SacrificesFood:
+                game.Place(alice, name);
+                var food = game.Place(alice, TokenFactory.CreateFood(alice), ZoneType.Battlefield);
+                Assert.True(await game.ActivateAsync(alice, Assert.Single(food.Abilities.OfType<IActivatedAbility>())));
+                break;
             default:
                 var source = (Permanent)game.Place(alice, name);
                 source.ClearSummoningSickness();

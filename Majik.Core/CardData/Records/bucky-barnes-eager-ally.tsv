@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bucky Barnes, Eager Ally	hash	569f24a91766238c	
+Bucky Barnes, Eager Ally	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Human Soldier Hero 2/2
+Bucky Barnes, Eager Ally	1	family:combat-keyword(vigilance)	Vigilance
+Bucky Barnes, Eager Ally	2	family:triggered(watched-event;When ~ dies^ look at the top four cards of your library. You may reveal an Equipment^ Hero^ or Soldier card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	When Bucky Barnes dies, look at the top four cards of your library. You may reveal an Equipment, Hero, or Soldier card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

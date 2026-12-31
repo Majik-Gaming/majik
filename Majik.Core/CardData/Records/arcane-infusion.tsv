@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arcane Infusion	hash	7673cb9c50be7c9b	
+Arcane Infusion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Instant
+Arcane Infusion	1	family:spell-instruction(look-and-take;look at the top four cards of your library. You may reveal an instant or sorcery card from among them and put it into your hand. Put the rest on the bottom of your library in a random order)	Look at the top four cards of your library. You may reveal an instant or sorcery card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+Arcane Infusion	2	family:flashback-keyword({3}{U}{R})	Flashback {3}{U}{R}

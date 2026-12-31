@@ -33,11 +33,28 @@ internal static class CardKindPhrase
         return filter.Matches(card, ref colors);
     }
 
+    internal static bool CanWrite(CostSpellFilter filter) => filter switch
+    {
+        CostSpellFilter.Type or CostSpellFilter.Subtype or CostSpellFilter.Supertype or CostSpellFilter.Color
+            or CostSpellFilter.PermanentCard or CostSpellFilter.Historic or CostSpellFilter.Multicolored => true,
+        CostSpellFilter.Both both => CanWrite(both.Left) && CanWrite(both.Right),
+        CostSpellFilter.Either { UsesAnd: false } either => CanWrite(either.Left) && CanWrite(either.Right),
+        _ => false,
+    };
+
     internal static string? SourceIn(CostSpellFilter filter, DefinitionSourceWriter writer) => filter switch
     {
         CostSpellFilter.Type type => writer.Using("Majik.Core.Cards.Types", $"new CostSpellFilter.Type(CardType.{type.Value})"),
         CostSpellFilter.Subtype subtype =>
             writer.Using("Majik.Core.Cards.Types", $"new CostSpellFilter.Subtype(CardSubtype.{subtype.Value})"),
+        CostSpellFilter.Supertype type =>
+            writer.Using("Majik.Core.Cards.Types", $"new CostSpellFilter.Supertype(CardSupertype.{type.Value})"),
+        CostSpellFilter.Color color =>
+            writer.Using("Majik.Core.ValueObjects", $"new CostSpellFilter.Color(ManaColor.{color.Value})"),
+        CostSpellFilter.Historic => "new CostSpellFilter.Historic()",
+        CostSpellFilter.Both both
+            when SourceIn(both.Left, writer) is { } left && SourceIn(both.Right, writer) is { } right =>
+            $"new CostSpellFilter.Both({left}, {right})",
         CostSpellFilter.PermanentCard => "new CostSpellFilter.PermanentCard()",
         CostSpellFilter.Multicolored => "new CostSpellFilter.Multicolored()",
         CostSpellFilter.Either { UsesAnd: false } either

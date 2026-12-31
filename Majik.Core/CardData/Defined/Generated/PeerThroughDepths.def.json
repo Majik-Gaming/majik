@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PeerThroughDepths", "name": "Peer Through Depths",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"], "subtypes": ["Arcane"]},
+    "spell": {"effect": {"$type": "LookAndTakeToHand", "count": 5,
+      "what": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Instant"},
+        "right": {"$type": "Type", "value": "Sorcery"},
+        "usesAnd": false
+      },
+      "anyOrder": true
+    }}
+  }]}
+}

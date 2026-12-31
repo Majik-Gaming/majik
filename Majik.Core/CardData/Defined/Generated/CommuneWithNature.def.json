@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CommuneWithNature", "name": "Commune with Nature",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndTakeToHand", "count": 5,
+      "what": {"$type": "Type", "value": "Creature"},
+      "anyOrder": true
+    }}
+  }]}
+}
