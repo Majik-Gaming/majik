@@ -1,0 +1,5 @@
+card	line	proved by	text
+Honored Heirloom	hash	e62c0f7595089085	
+Honored Heirloom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Honored Heirloom	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Honored Heirloom	2	family:simple-activation(exile-graveyard;{2}%2C {T}: Exile target card from a graveyard.)	{2}, {T}: Exile target card from a graveyard.

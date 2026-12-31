@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FleshmadSteed", "name": "Fleshmad Steed",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Horse"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies", "another": true
+      },
+      "effect": {"$type": "Tap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+    }]
+  }]}
+}

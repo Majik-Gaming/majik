@@ -1,0 +1,5 @@
+card	line	proved by	text
+Benthicore	hash	304719f233a2d802	
+Benthicore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U} Creature — Elemental 5/5
+Benthicore	1	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 blue Merfolk Wizard creature tokens.)	When this creature enters, create two 1/1 blue Merfolk Wizard creature tokens.
+Benthicore	2	family:joined-activation(;Tap two untapped Merfolk you control: Untap this creature. It gains shroud until end of turn.)	Tap two untapped Merfolk you control: Untap this creature. It gains shroud until end of turn.

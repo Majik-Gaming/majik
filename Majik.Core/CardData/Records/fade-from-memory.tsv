@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fade from Memory	hash	414f95a290ed5e38	
+Fade from Memory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Fade from Memory	1	family:spell-instruction(exile-graveyard;exile target card from a graveyard)	Exile target card from a graveyard.
+Fade from Memory	2	family:cycling({B})	Cycling {B}

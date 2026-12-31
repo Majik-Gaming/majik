@@ -1,0 +1,7 @@
+card	line	proved by	text
+Vibranium Strike Gauntlets	hash	a1c3bd1c5ddc71d8	
+Vibranium Strike Gauntlets	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Equipment
+Vibranium Strike Gauntlets	1	family:flash(this)	Flash
+Vibranium Strike Gauntlets	2	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Vibranium Strike Gauntlets	3	family:static-grant(Equipped creature;+3/+0;trample;Whenever this creature deals combat damage to a player%2C draw a card.)	Equipped creature gets +3/+0 and has trample and "Whenever this creature deals combat damage to a player, draw a card."
+Vibranium Strike Gauntlets	4	family:equip({3})	Equip {3}

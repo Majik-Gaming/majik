@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pirate's Cutlass	hash	68308fdeba644434	
+Pirate's Cutlass	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Pirate's Cutlass	1	family:triggered(watched-event;When ~ enters^ attach it to target Pirate you control.)	When this Equipment enters, attach it to target Pirate you control.
+Pirate's Cutlass	2	family:equipped-creature-gets(+2/+1)	Equipped creature gets +2/+1.
+Pirate's Cutlass	3	family:equip({2})	Equip {2}

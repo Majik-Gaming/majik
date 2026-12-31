@@ -1,0 +1,6 @@
+card	line	proved by	text
+Scavenged Blade	hash	fd651e4b41ca19d4	
+Scavenged Blade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Equipment
+Scavenged Blade	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Scavenged Blade	2	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Scavenged Blade	3	family:equip({2}{R})	Equip {2}{R}

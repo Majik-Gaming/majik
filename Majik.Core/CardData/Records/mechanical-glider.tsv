@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mechanical Glider	hash	e2764df49b1f8b76	
+Mechanical Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Mechanical Glider	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Mechanical Glider	2	family:static-bonus(equipped flying)	Equipped creature has flying.
+Mechanical Glider	3	family:equip({2})	Equip {2}

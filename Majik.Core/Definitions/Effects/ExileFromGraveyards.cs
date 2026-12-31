@@ -1,7 +1,9 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Decisions;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -18,12 +20,15 @@ public abstract record GraveyardCards : IDefinitionData
     public sealed record Target(int Slot) : GraveyardCards;
 
     /// <summary>Every card in the graveyards of the group: each player's, or each opponent's (CR 102.2, 109.5).</summary>
-    public sealed record AllOf(DamagedPlayers Group) : GraveyardCards
+    public sealed record AllOf(DamagedPlayers Group, bool ExplicitCards = false) : GraveyardCards
     {
         public DamagedPlayers Group { get; } = Group is DamagedPlayers.Each or DamagedPlayers.Opponents
             ? Group
             : throw new ArgumentOutOfRangeException(nameof(Group), Group, "All graveyards, or each opponent's.");
     }
+
+    /// <summary>All the cards in the graveyards of the players still legal in a target slot (CR 608.2b, 608.2h).</summary>
+    public sealed record TargetPlayers(int Slot) : GraveyardCards;
 
     /// <summary>A card of the target player's graveyard, chosen by that player as the instruction resolves
     /// (CR 608.2d). With no card nothing happens; with one there is nothing to ask.</summary>
@@ -36,31 +41,66 @@ public abstract partial record EffectDef
     /// graveyard" (CR 400.7, 404.2, 701.13a). Every card leaves in one event, so what watches the graveyard sees them
     /// leave together (CR 603.2c) and a replacement applies to each (CR 614.1). A card that left its graveyard and came
     /// back is another object and is left alone.</summary>
-    public sealed record ExileFromGraveyards(GraveyardCards What) : EffectDef
+    public sealed record ExileFromGraveyards(GraveyardCards What, EffectDef? Then = null) : EffectDef
     {
-        internal override BotIntent Intent => BotIntent.Removal;
+        public EffectDef? Then { get; } = Then is null || What is GraveyardCards.TargetPlayers
+            ? Then : throw new ArgumentException("A counted follow-up needs a targeted graveyard.", nameof(Then));
+
+        internal override BotIntent Intent => BotIntent.Removal | (Then?.Intent ?? BotIntent.None);
+        internal override TriggerOffer EventAmountNeeds => Then?.EventAmountNeeds ?? TriggerOffer.None;
+        internal override IEnumerable<LinkDef> Links => Then?.Links ?? [];
+        internal override string? SelfWords => Then?.SelfWords;
+        internal override bool ReadsAnnouncedX => Then?.ReadsAnnouncedX == true;
+        internal override bool ReadsCastSpellPower => Then?.ReadsCastSpellPower == true;
+        internal override bool ContainsModalChoice => Then?.ContainsModalChoice == true;
+        internal override bool HasChapterGame => GraveyardExileCountFamily.Reads(this);
+        internal override bool ExilesGraveyardTarget(int slot) => What is GraveyardCards.Target target && target.Slot == slot;
+        public override bool DrawsAnnouncedX() => Then?.DrawsAnnouncedX() == true;
+        public override bool TakesLife() => Then?.TakesLife() == true;
+        public override int LifeChange(LibraryTakeProbe probe, Player player) => Then?.LifeChange(Supposing(probe), player) ?? 0;
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Then?.CardsTakenFromLibrary(Supposing(probe), player) ?? 0;
+
+        private static LibraryTakeProbe Supposing(LibraryTakeProbe probe) => probe.Targeted is [{ IsInGame: true } target, ..]
+            ? probe with
+            {
+                ExiledGraveyardTypes = target.Zones.Graveyard.CardsView.Where(card => card is not Permanent { IsToken: true })
+                    .Select(card => CardTypeRules.Mask(CurrentCharacteristics.Types(card))).ToArray(),
+            }
+            : probe;
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             What is GraveyardCards.Target && targets is [var target] ? "exile " + target.Description : null;
 
-        internal override string? SourceIn(DefinitionSourceWriter writer) => What switch
+        internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            GraveyardCards.Target target =>
-                $"new EffectDef.ExileFromGraveyards(new GraveyardCards.Target({DefinitionLiterals.Number(target.Slot)}))",
-            GraveyardCards.AllOf group =>
-                $"new EffectDef.ExileFromGraveyards(new GraveyardCards.AllOf(DamagedPlayers.{group.Group}))",
-            GraveyardCards.ChosenBy chosen =>
-                $"new EffectDef.ExileFromGraveyards(new GraveyardCards.ChosenBy({DefinitionLiterals.Number(chosen.PlayerSlot)}))",
-            _ => null,
-        };
+            var selector = What switch
+            {
+                GraveyardCards.Target target =>
+                    $"new GraveyardCards.Target({DefinitionLiterals.Number(target.Slot)})",
+                GraveyardCards.AllOf group => $"new GraveyardCards.AllOf(DamagedPlayers.{group.Group}"
+                    + (group.ExplicitCards ? ", ExplicitCards: true)" : ")"),
+                GraveyardCards.TargetPlayers players =>
+                    $"new GraveyardCards.TargetPlayers({DefinitionLiterals.Number(players.Slot)})",
+                GraveyardCards.ChosenBy chosen =>
+                    $"new GraveyardCards.ChosenBy({DefinitionLiterals.Number(chosen.PlayerSlot)})",
+                _ => null,
+            };
+            if (selector is null) return null;
+            return Then is null ? $"new EffectDef.ExileFromGraveyards({selector})"
+                : Then.SourceIn(writer) is { } then ? $"new EffectDef.ExileFromGraveyards({selector}, {then})" : null;
+        }
 
         internal override async ValueTask Resolve(EffectContext context)
         {
             switch (What)
             {
                 case GraveyardCards.Target target:
-                    if (context.Target(target.Slot) is Card { Zone: ZoneType.Graveyard } card)
-                        await ExileCards([card], context).ConfigureAwait(false);
+                    await ExileCards(context.Targets(target.Slot).OfType<Card>().Where(IsGraveyardCard).ToArray(), context)
+                        .ConfigureAwait(false);
+                    break;
+                case GraveyardCards.TargetPlayers players:
+                    await ExilePlayers(players, context).ConfigureAwait(false);
                     break;
                 case GraveyardCards.AllOf group:
                     await ExileCards(CardsIn(Graveyards(group.Group, context)), context).ConfigureAwait(false);
@@ -70,6 +110,26 @@ public abstract partial record EffectDef
                         await ExileChosen(player, context).ConfigureAwait(false);
                     break;
             }
+        }
+
+        private async ValueTask ExilePlayers(GraveyardCards.TargetPlayers players, EffectContext context)
+        {
+            var cards = CardsIn(context.Targets(players.Slot).OfType<Player>());
+            if (Then is null)
+            {
+                await ExileCards(cards, context).ConfigureAwait(false);
+                return;
+            }
+
+            // CR 608.2h, 614.6: read the former card types and count only moves that reached exile.
+            var types = cards.ToDictionary(card => card.Ref, card => CardTypeRules.Mask(CurrentCharacteristics.Types(card)));
+            var committed = await ExileCards(cards, context).ConfigureAwait(false);
+            var exiled = new uint[committed.Count];
+            var count = 0;
+            foreach (var move in committed)
+                if (move is { From: ZoneType.Graveyard, To: ZoneType.Exile } && types.TryGetValue(move.Original, out var mask))
+                    exiled[count++] = mask;
+            await Then.Resolve(context.WithExiledGraveyard(exiled.AsMemory(0, count))).ConfigureAwait(false);
         }
 
         private static async ValueTask ExileChosen(Player player, EffectContext context)
@@ -97,14 +157,18 @@ public abstract partial record EffectDef
                 : ContextOpponents.Of(ApnapOrdering.PlayersThisTurn(players).ToArray(), you);
         }
 
+        private static bool IsGraveyardCard(Card card) =>
+            card is { Zone: ZoneType.Graveyard, HasLeftTheGame: false } and not Permanent { IsToken: true };
+
         private static List<Card> CardsIn(IEnumerable<Player> players)
         {
             var cards = new List<Card>();
             foreach (var player in players)
             {
+                if (!player.IsInGame) continue;
                 var graveyard = player.Zones.Graveyard.CardsView;
                 for (var i = 0; i < graveyard.Count; i++)
-                    if (graveyard[i] is Card card) cards.Add(card);
+                    if (graveyard[i] is Card card && IsGraveyardCard(card)) cards.Add(card);
             }
             return cards;
         }

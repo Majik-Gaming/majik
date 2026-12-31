@@ -1,0 +1,5 @@
+card	line	proved by	text
+Afterthought Sentry	hash	0f0950446ec1e0bf	
+Afterthought Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Gargoyle 2/2
+Afterthought Sentry	1	family:self-keyword-grant({2};Flying)	{2}: This creature gains flying until end of turn.
+Afterthought Sentry	2	family:triggered(watched-event;Whenever ~ attacks^ exile up to one target card from a graveyard.)	Whenever this creature attacks, exile up to one target card from a graveyard.

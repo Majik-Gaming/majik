@@ -34,11 +34,14 @@ public sealed class TriggerConditionAllocationTests(ITestOutputHelper output)
 
     // Both sides of the comparison pay for the same firings and resolutions; the board is small enough that one upkeep,
     // resolutions included, is usually free of collections.
-    [Fact]
-    public void FourConditionsOnAWideBoardAllocateAsFourTriggersDo()
+    [Theory]
+    [InlineData("if you control an artifact, you gain 1 life")]
+    [InlineData("if this creature didn't enter the battlefield this turn, you gain 1 life")]
+    [InlineData("if this creature has no charge counters on it, you gain 1 life")]
+    public void FourConditionsOnAWideBoardAllocateAsFourTriggersDo(string words)
     {
         var plain = Upkeeps("you gain 1 life").ForGrowthBaseline("4 upkeep triggers without a condition.");
-        var asked = Upkeeps("if you control an artifact, you gain 1 life")
+        var asked = Upkeeps(words)
             .AtMost(plain + plain / 100, $"4 upkeep triggers with a condition against {plain:N0} bytes without one.");
         output.WriteLine($"with the condition {asked:N0}, without {plain:N0}");
     }
@@ -48,6 +51,7 @@ public sealed class TriggerConditionAllocationTests(ITestOutputHelper output)
         const int triggers = 4;
         using var game = new TestGame();
         Stage(game, words, triggers, forests: 39);
+        game.Services.TurnState.ClearEntryHistory();
         var you = game.Alice;
         var upkeep = new StepStartedEvent(StepStateType.Upkeep, you);
         var life = you.LifeTotal;

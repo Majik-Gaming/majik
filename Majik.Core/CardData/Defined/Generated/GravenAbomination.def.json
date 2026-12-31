@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GravenAbomination", "name": "Graven Abomination",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Horror"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target card from defending player's graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard",
+          "graveyard": "DefendingPlayer"
+        }
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Necrogenesis	hash	f96654663fcc8ffd	
+Necrogenesis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Enchantment
+Necrogenesis	1	family:joined-activation(;{2}: Exile target creature card from a graveyard. Create a 1/1 green Saproling creature token.)	{2}: Exile target creature card from a graveyard. Create a 1/1 green Saproling creature token.

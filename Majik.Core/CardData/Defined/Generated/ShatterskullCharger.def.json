@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ShatterskullCharger", "name": "Shatterskull Charger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Giant", "Warrior"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "KickedEntryCountersDef", "count": 1, "grantedKeyword": null,
+        "linkedCardName": "Shatterskull Charger"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "it"},
+        "if": {"$type": "SelfHasFewerCounters",
+          "kind": {"name": "+1/+1"},
+          "below": 1, "printedReference": "this creature"
+        }
+      }
+    ]
+  }]}
+}

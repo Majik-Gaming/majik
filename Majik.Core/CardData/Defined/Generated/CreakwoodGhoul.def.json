@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CreakwoodGhoul", "name": "Creakwood Ghoul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Plant", "Zombie"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B/G}{B/G}"}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target card from a graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+      }]
+    }]
+  }]}
+}

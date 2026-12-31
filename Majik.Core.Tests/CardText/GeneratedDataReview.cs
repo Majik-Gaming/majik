@@ -153,7 +153,8 @@ internal static class GeneratedDataReview
         (Affected.TriggeringPermanent, "PrintedReference") or (CopiedObject.TriggeringPermanent, "Words") => EventNoun(text, "that "),
         (EffectDef.DoesNotUntapNextStep, nameof(EffectDef.DoesNotUntapNextStep.Subject)) =>
             text is "it" or "they" || EventNoun(text, "that ") || EventNoun(text, "those ") || Source(row, text, scope, token),
-        (EffectDef.DealDamage, nameof(EffectDef.DealDamage.PrintedSource)) =>
+        (EffectDef.DealDamage, nameof(EffectDef.DealDamage.PrintedSource))
+            or (EffectDef.AttachSource, nameof(EffectDef.AttachSource.PrintedSource)) =>
             text == SelfReference.Mark || Source(row, text, scope, token),
         (ConditionDef.SourceEnteredThisTurn, nameof(ConditionDef.SourceEnteredThisTurn.Subject)) => Source(row, text, scope, token),
         // A linked "when you do" prints the instruction the card itself prints.
@@ -206,7 +207,8 @@ internal static class GeneratedDataReview
         // Some fixed prompt labels also carry independent count and division restrictions.
         if (text.Length == 0 || CountIndependentTargets.Contains(target with { Min = 1, Max = 1 }) || FixedTargets.Contains(target))
             return true;
-        if (GraveyardTargetPhrase.PrintForLibrary(target) == text || StackTargetPhrase.Print(target) == text
+        if (GraveyardTargetPhrase.PrintForLibrary(target) == text || GraveyardTargetPhrase.PrintForExile(target) == text
+            || StackTargetPhrase.Print(target) == text
             || SpellOrPermanentTargetPhrase.Print(target) == text) return true;
         try { return TargetPhraseFamily.Print(target) == text; }
         catch (InvalidOperationException) { return false; }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fleshmad Steed	hash	2a11d93663664cde	
+Fleshmad Steed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Horse 2/2
+Fleshmad Steed	1	family:triggered(watched-event;Whenever another creature dies^ tap ~.)	Whenever another creature dies, tap this creature.

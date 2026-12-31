@@ -1,0 +1,11 @@
+card	line	proved by	text
+Kargan Dragonlord	hash	017b11c8528cb96f	
+Kargan Dragonlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R} Creature — Human Warrior 2/2
+Kargan Dragonlord	1	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack, family:level-up({R})	Level up {R}
+Kargan Dragonlord	2	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 4-7
+Kargan Dragonlord	3	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	4/4
+Kargan Dragonlord	4	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	Flying
+Kargan Dragonlord	5	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 8+
+Kargan Dragonlord	6	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	8/8
+Kargan Dragonlord	7	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	Flying, trample
+Kargan Dragonlord	8	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	{R}: This creature gets +1/+0 until end of turn.

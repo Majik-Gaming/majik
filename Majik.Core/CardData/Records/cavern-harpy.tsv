@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cavern Harpy	hash	560eff10e08fa3a6	
+Cavern Harpy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Creature — Harpy Beast 2/1
+Cavern Harpy	1	family:combat-keyword(flying)	Flying
+Cavern Harpy	2	family:triggered(watched-event;When ~ enters^ return a blue or black creature you control to its owner's hand.)	When this creature enters, return a blue or black creature you control to its owner's hand.
+Cavern Harpy	3	family:simple-activation(return-self;Pay 1 life: Return this creature to its owner's hand.)	Pay 1 life: Return this creature to its owner's hand.

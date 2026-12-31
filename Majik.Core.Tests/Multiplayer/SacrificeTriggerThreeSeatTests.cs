@@ -37,6 +37,32 @@ public sealed class SacrificeTriggerThreeSeatTests
     }
 
     [Fact]
+    [ThreeSeatProof("Popular Egotist", 2, OpponentWordings.TargetOpponent)]
+    public async Task TheEgotistsOwnSacrificeDrainsOnlyTheChosenThirdSeat()
+    {
+        using var game = new TestGame(carol: new());
+        var source = (Permanent)game.Place(game.Alice, "Popular Egotist");
+        var paid = game.Place(game.Alice, "Grizzly Bears");
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "1B");
+        game.Script(game.Alice).QueueTargets([game.Carol]);
+
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<IActivatedAbility>())));
+        Assert.Equal(ZoneType.Graveyard, paid.Zone);
+        await game.ResolveAsync();
+
+        var targets = Assert.Single(game.Script(game.Alice).TargetRequestsSeen).LegalCandidates;
+        Assert.Equal(2, targets.Count);
+        Assert.Contains(game.Bob, targets);
+        Assert.Contains(game.Carol, targets);
+        Assert.Equal(21, game.Alice.LifeTotal);
+        Assert.Equal(20, game.Bob.LifeTotal);
+        Assert.Equal(19, game.Carol.LifeTotal);
+        Assert.True(source.IsTapped);
+        Assert.True(source.HasEffectiveKeyword("Indestructible"));
+    }
+
+    [Fact]
     [ThreeSeatProof("Moonstone Eulogist", 2, OpponentWordings.AnOpponent)]
     public async Task ADeathOnEitherOpposingSideCreatesBlood()
     {

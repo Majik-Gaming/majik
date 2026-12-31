@@ -154,6 +154,8 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
                 && (triggeringOpponent is null || m.Object is not Permanent permanent
                     || !ReferenceEquals(permanent.Controller, triggeringOpponent))) continue;
             if (m.Kind == PrintedNoun.Card && phrase.GraveyardOwner != 0 && (phrase.GraveyardOwner > 0) != m.Mine) continue;
+            if (m.Kind == PrintedNoun.Card && phrase.EventPlayersGraveyard
+                && (triggeringOpponent is null || m.Object is not ICard card || !ReferenceEquals(card.Owner, triggeringOpponent))) continue;
             if (a.Battle) continue;
             if (!a.Types.IsSubsetOf(m.Types) || a.NotTypes.Overlaps(m.Types)) continue;
             if (!a.Supertypes.IsSubsetOf(m.Supertypes) || a.NotSupertypes.Overlaps(m.Supertypes)) continue;
@@ -207,7 +209,7 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
             var spells = SpellDefinitionResolverFactory.Create(repo, game.Services);
             var ctx = game.Context(game.Alice);
             // Model a trigger that captured Bob. Carol supplies equally typed objects controlled by another opponent.
-            var triggerChooser = new TargetChooser(game.Alice) { ThatPlayer = game.Bob };
+            var triggerChooser = new TargetChooser(game.Alice) { ThatPlayer = game.Bob, DefendingPlayer = game.Bob };
             var ordinaryChooser = new TargetChooser(game.Alice);
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var card in game.Alice.Zones.GetZone(ZoneType.Library).GetCards())

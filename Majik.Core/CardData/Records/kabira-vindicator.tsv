@@ -1,0 +1,10 @@
+card	line	proved by	text
+Kabira Vindicator	hash	56c2b23a0d955e9e	
+Kabira Vindicator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Knight 2/4
+Kabira Vindicator	1	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack, family:level-up({2}{W})	Level up {2}{W}
+Kabira Vindicator	2	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 2-4
+Kabira Vindicator	3	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	3/6
+Kabira Vindicator	4	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	Other creatures you control get +1/+1.
+Kabira Vindicator	5	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 5+
+Kabira Vindicator	6	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	4/8
+Kabira Vindicator	7	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	Other creatures you control get +2/+2.

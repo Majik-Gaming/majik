@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zombie Cannibal	hash	4fedd8ca1a8e6c21	
+Zombie Cannibal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie 1/1
+Zombie Cannibal	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may exile target card from that player's graveyard.)	Whenever this creature deals combat damage to a player, you may exile target card from that player's graveyard.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Iron-Shield Elf	hash	5b9b5dc12a4a4029	
+Iron-Shield Elf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Elf Warrior 3/1
+Iron-Shield Elf	1	family:joined-activation(;Discard a card: This creature gains indestructible until end of turn. Tap it.)	Discard a card: This creature gains indestructible until end of turn. Tap it.

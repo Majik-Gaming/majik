@@ -1,0 +1,4 @@
+card	line	proved by	text
+Graven Abomination	hash	3c9214e488203547	
+Graven Abomination	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Horror 3/1
+Graven Abomination	1	family:triggered(watched-event;Whenever ~ attacks^ exile target card from defending player's graveyard.)	Whenever this creature attacks, exile target card from defending player's graveyard.

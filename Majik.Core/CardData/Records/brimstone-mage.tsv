@@ -1,0 +1,10 @@
+card	line	proved by	text
+Brimstone Mage	hash	652134bf29e01bdf	
+Brimstone Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Shaman 2/2
+Brimstone Mage	1	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack, family:level-up({3}{R})	Level up {3}{R}
+Brimstone Mage	2	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 1-2
+Brimstone Mage	3	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	2/3
+Brimstone Mage	4	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	{T}: This creature deals 1 damage to any target.
+Brimstone Mage	5	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 3+
+Brimstone Mage	6	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	2/4
+Brimstone Mage	7	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	{T}: This creature deals 3 damage to any target.

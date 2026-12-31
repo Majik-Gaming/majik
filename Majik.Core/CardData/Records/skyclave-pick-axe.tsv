@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skyclave Pick-Axe	hash	af5e71e358a3f81b	
+Skyclave Pick-Axe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Artifact — Equipment
+Skyclave Pick-Axe	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Skyclave Pick-Axe	2	family:triggered(land-enters;Landfall — Whenever a land you control enters^ equipped creature gets +2/+2 until end of turn.)	Landfall — Whenever a land you control enters, equipped creature gets +2/+2 until end of turn.
+Skyclave Pick-Axe	3	family:equip({2}{G})	Equip {2}{G}
