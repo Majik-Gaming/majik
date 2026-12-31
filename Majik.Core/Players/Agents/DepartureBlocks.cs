@@ -32,9 +32,7 @@ internal static class DepartureBlocks
             foreach (var other in request.Attackers)
             {
                 if (other == attacker || kept.Exists(block => block.Attacker == other)
-                    || freed.Any(block => !BlockLegality.CanBlock(block.Blocker, other, request.Effects)
-                        || DamageEventCombatRisk.BlockLoses(game.Self, block.Blocker, other)
-                        || BlockChangeValue.BlockLoses(game.Self, block.Blocker, other))) continue;
+                    || freed.Any(block => !Allowed(block.Blocker, other))) continue;
                 var moved = new BlockPlan([.. kept, .. freed.Select(block => new BlockerDeclaration(block.Blocker, other))]);
                 if (Survives(moved)) return moved;
             }
@@ -65,11 +63,15 @@ internal static class DepartureBlocks
             if (proposed.Length > 0) options.Add([]);
             foreach (var attacker in request.Attackers)
                 if (!(proposed.Length == 1 && proposed[0].Attacker == attacker)
-                    && BlockLegality.CanBlock(blocker, attacker, request.Effects)
-                    && !DamageEventCombatRisk.BlockLoses(game.Self, blocker, attacker))
+                    && Allowed(blocker, attacker))
                     options.Add([new(blocker, attacker)]);
             return options;
         }
+
+        bool Allowed(Permanent blocker, Permanent attacker) =>
+            BlockLegality.CanBlock(blocker, attacker, request.Effects)
+            && !DamageEventCombatRisk.BlockLoses(game.Self, blocker, attacker)
+            && !BlockChangeValue.BlockLoses(game.Self, blocker, attacker);
 
         bool Survives(BlockPlan plan) => !Loses(game, request.Attackers, plan, triggers) && request.Check(plan) is null;
     }

@@ -14,6 +14,9 @@ internal static class DepartureAttacks
         var ready = new Dictionary<Player, List<Permanent>>();
         var risked = new List<Permanent>();
         var risks = new Dictionary<Player, int>();
+        Dictionary<Permanent, AttackChange>? changes = null;
+        if (WatchedCombatForecast.For(you) is { ValuesDeclaration: true } forecast)
+            forecast.Declaration(plan.Attackers, out changes);
         List<AttackerDeclaration>? kept = null;
         for (var i = 0; i < plan.Attackers.Count; i++)
         {
@@ -30,7 +33,8 @@ internal static class DepartureAttacks
             var blockers = Ready(defender);
             // A creature blocks one attacker, so no more of them die here than there are blockers.
             if (risks.GetValueOrDefault(defender) >= blockers.Count
-                || !blockers.Exists(blocker => Kills(blocker, attack.Attacker))) return false;
+                || !blockers.Exists(blocker => Kills(defender, blocker, attack,
+                    changes?.GetValueOrDefault(attack.Attacker) ?? default))) return false;
             risked.Add(attack.Attacker);
             if (triggers.WatchedDeparture(risked, you).LosesGame())
             {
@@ -50,13 +54,11 @@ internal static class DepartureAttacks
             : ready[defender] = [.. defender.Zones.Battlefield.CardsView.Creatures().Where(creature => !creature.IsTapped)];
     }
 
-    private static bool Kills(Permanent blocker, Permanent attacker)
+    private static bool Kills(Player defender, Permanent blocker, AttackerDeclaration attack, AttackChange change)
     {
-        if (!BlockLegality.CanBlock(blocker, attacker, null) || !DepartureWatchValue.DiesInCombat(attacker, blocker,
-            BlockKeywordForecast.BlockerDamage(blocker, attacker), attacker.GetEffectiveToughness() - attacker.MarkedDamage)) return false;
-        // CR 702.7b: a blocker that dies in the first damage step deals nothing in the second.
-        return !DepartureWatchValue.StrikesFirst(attacker) || DepartureWatchValue.StrikesFirst(blocker)
-            || !DepartureWatchValue.DiesInCombat(blocker, attacker, attacker.CombatDamagePower(),
-                BlockKeywordForecast.BlockerToughness(blocker, attacker) - blocker.MarkedDamage);
+        var attacker = attack.Attacker;
+        if (!BlockLegality.CanBlock(blocker, attacker, null)) return false;
+        return CombatExchangeForecast.Play(defender, [attacker], new BlockPlan([new(blocker, attacker)]),
+            attack.DefendingPlayerOrPlaneswalker, change).Departures.Contains(attacker);
     }
 }

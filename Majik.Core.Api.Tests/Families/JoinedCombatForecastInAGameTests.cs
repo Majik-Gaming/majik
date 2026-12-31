@@ -9,6 +9,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -194,6 +195,57 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
         await game.RunTurnAsync(game.Bob);
         Assert.Equal(4, Assert.Single(hits, hit => hit.TargetCard == blocker).Amount);
         Assert.Equal(4, Assert.Single(hits, hit => hit.TargetCard == attacker).Amount);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task TheDepartureForecastCountsMarkedDamageOnceAndUsesTheDeclarationAndWard(bool declaration, bool ward)
+    {
+        using var game = Seats(2);
+        game.Bob.LoseLife(18);
+        game.Place(game.Alice, "Dingus Staff");
+        if (declaration) game.Place(game.Bob, "Angelic Exaltation");
+        if (ward) game.Place(game.Bob, "Daunting Defender");
+        var attacker = new WatchedCreatureFixtures.Creature(2, declaration ? 3 : 4, Type: CardSubtype.Cleric).Place(game, game.Bob);
+        attacker.MarkDamage(1);
+        var blocker = Fixture(game, game.Alice, 3, 6);
+        var attack = new CombatPlan([new(attacker, game.Alice)]);
+        Assert.Equal(ward, DepartureAttacks.KeepHome(game.Bob, attack).Attackers.Count == 1);
+
+        game.Script(game.Bob).QueueAttackers(attack);
+        game.Script(game.Alice).QueueBlockers(new BlockPlan([new(blocker, attacker)]));
+        await game.RunTurnAsync(game.Bob);
+        Assert.Equal(ward, attacker.IsPresentOnBattlefield);
+        Assert.Equal(ward, game.Bob.LifeTotal == 2);
+    }
+
+    [Fact]
+    public async Task TheAlternateDepartureSearchSkipsTheLethalBlockTrigger()
+    {
+        using var game = Seats(2);
+        game.Alice.LifeTotal = 5;
+        game.Place(game.Bob, "Dingus Staff");
+        var when = new TriggerDef.BlockChange(TriggerDef.BlockEventKind.BecomesBlocked,
+            new ObjectFilter.HasCardType(CardType.Creature), PrintedReference: "Fixture Costly Attacker") { PerPair = true };
+        var cost = new TriggeredAbilityDef(when,
+            new EffectDef.LoseLife(LifeLosers.ThatCreaturesController, new QuantityDef.Fixed(5)));
+        var lethal = Put(game, game.Bob, CardDefinition.Creature("Fixture Costly Attacker", "", 2, 1).WithAbility(cost).Build());
+        var heavy = Fixture(game, game.Bob, 3, 4);
+        var harmless = Fixture(game, game.Bob, 2, 1);
+        var survivor = Fixture(game, game.Alice, 1, 3);
+        var chump = Fixture(game, game.Alice, 0, 2);
+        var request = new BlockRequest(game.Alice, [lethal, heavy, harmless], [survivor, chump]);
+        await Declare(game, game.Bob, (lethal, game.Alice), (heavy, game.Alice), (harmless, game.Alice));
+        Assert.True(BlockChangeValue.BlockLoses(game.Alice, survivor, lethal));
+
+        var plan = DepartureBlocks.KeepAlive(game.Context(game.Alice), request, new BlockPlan([new(survivor, heavy)]));
+        Assert.Equal([new BlockerDeclaration(survivor, harmless), new BlockerDeclaration(chump, heavy)], plan.Blockers);
+        game.Game.Combat!.DeclareBlockers(plan.Blockers);
+        await DefendingPlayerDamageInAGameTests.Announce(game, game.Bob);
+        await game.ResolveAsync();
+        Assert.Equal(5, game.Alice.LifeTotal);
     }
 
     [Fact]
