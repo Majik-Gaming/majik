@@ -57,12 +57,13 @@ internal static class CombatHitBlockValue
     /// (CR 615.7).</summary>
     internal static Dictionary<Permanent, Cost> Unblocked(Player defender, IReadOnlyList<Permanent> attackers)
     {
-        var shielded = StandingDamageForecast.Preview(defender, static _ => false, includeFiniteShields: true);
+        var shielded = StandingDamageForecast.Preview(defender, static _ => false, includeSpendable: true);
         var costs = new Dictionary<Permanent, Cost>();
         foreach (var attacker in attackers)
         {
             var arrives = shielded is null ? AttackRewardPolicy.CanDealCombatDamage(attacker, defender)
-                : shielded(attacker, defender, attacker.CombatDamagePower(), attacker, null) > 0;
+                : shielded(attacker, defender, attacker.CombatDamagePower(), attacker, null) is { Amount: > 0 } hit
+                    && hit.Target == defender;
             if (!arrives) continue;
             var watched = Connecting(defender, attacker);
             costs[attacker] = watched with

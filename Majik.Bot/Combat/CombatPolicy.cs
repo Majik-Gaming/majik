@@ -171,7 +171,7 @@ public sealed class CombatPolicy
         foreach (var blocker in available)
         {
             var payoff = TokenTriggerValue.DeathBatchPoints(blocker);
-            if (payoff == 0 && !WatchedDamageValue.DestroysAfterDamage(blocker, attacker, BlockHit(blocker, attacker))
+            if (payoff == 0 && !WatchedDamageValue.DestroysAfterDamage(blocker, attacker, BlockKeywordForecast.ForPair(attacker, blocker).BlockDamage(blocker))
                 || incoming?.ContainsKey(blocker) == true || !BlockLegality.CanBlock(blocker, attacker, null)
                 || !KillsBlocker(attacker, blocker) || !KillsAttacker(blocker, attacker)
                 || StrikesFirst(blocker) != StrikesFirst(attacker) || DamageEventCombatRisk.BlockLoses(defender, blocker, attacker)

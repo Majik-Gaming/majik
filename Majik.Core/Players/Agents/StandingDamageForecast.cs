@@ -142,7 +142,7 @@ internal static class StandingDamageForecast
         bool includeSpendable = false)
     {
         if (player?.Replacements is not { } bus
-            || !Active(player, includeSpendable) && !(includeBlockTriggers && bus.Has<DamageIntent>())) return null;
+            || !includeSpendable && !Active(player) && !(includeBlockTriggers && bus.Has<DamageIntent>())) return null;
         var forecast = bus.HasDamageRedirection() ? null : bus.CombatDecision;
         Func<DamageIntent, DamageProposal, DamageIntent?>? sequence = null;
         return (dealer, recipient, assigned, attacker, blocker, wasBlocked) =>

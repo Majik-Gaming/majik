@@ -6,6 +6,10 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Counters;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.StateMachine;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -481,6 +485,90 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
         Assert.Contains(new CombatExchangeForecast.Hit(attacker, giant, 1, true), forecast.Hits);
         Assert.Contains(new CombatExchangeForecast.Hit(badger, attacker, 4, false), forecast.Hits);
     }
+
+    [Theory]
+    [InlineData(2, true, false, false)]
+    [InlineData(4, false, true, false)]
+    [InlineData(4, true, false, true)]
+    public async Task TheWatchersSeeOnlyTheDamageThatArrived(int seats, bool doubled, bool prevented, bool doubleStrike)
+    {
+        using var game = Seats(seats);
+        var bob = game.Bob;
+        var alice = game.Alice;
+        var striker = CardDefinition.Creature("Fixture Sliver", "", 3, 8).WithSubtype(CardSubtype.Sliver)
+            .WithKeyword("Deathtouch").WithKeyword("Trample");
+        if (doubleStrike) striker.WithKeyword("Double strike");
+        var attacker = Put(game, bob, striker.Build());
+        var blocker = Fixture(game, alice, 1, 5);
+        blocker.MarkDamage(1);
+        var names = new HashSet<string>(StringComparer.Ordinal)
+            { "Fynn, the Fangbearer", "Synapse Sliver", "Repercussion", "Rite of Passage" };
+        var watchers = CardRecords.All.Values.Where(record => names.Contains(record.Card)
+            && record.Lines.Any(line => line.ProvedBy.Any(proof =>
+                proof.StartsWith("family:triggered(watched-event;", StringComparison.Ordinal)))).ToArray();
+        Assert.Equal(names.Count, watchers.Length);
+        foreach (var watcher in watchers) Put(game, bob, DefinitionOf(watcher.Card)!);
+        if (doubled)
+        {
+            game.Place(alice, "Gratuitous Violence");
+            game.Place(bob, "Gratuitous Violence");
+        }
+        if (prevented) game.Services.Replacements.Register(new TurnDamageShield());
+
+        var plan = new BlockPlan([new(blocker, attacker)]);
+        var forecast = CombatExchangeForecast.Play(alice, [attacker], plan);
+        var lifeCost = forecast.Hits.Sum(hit => WatchedDamageValue.AfterDamage(bob, hit.Source, hit.Recipient, hit.Amount).Life);
+        var counters = forecast.Hits.Where(hit => hit.Recipient == attacker).Sum(hit => hit.Amount);
+        var playerHits = forecast.Hits.Where(hit => hit.Recipient == alice).ToArray();
+        var hitCost = playerHits.Select(hit => CombatHitBlockValue.For(alice, hit.Source, hit.Amount)).ToArray();
+        var poison = hitCost.Sum(hit => hit.Poison);
+        var drawn = hitCost.Sum(hit => hit.Points) / CreatureSacrificeActivationPolicy.PointsPerCard;
+        var aliceDamage = playerHits.Sum(hit => hit.Amount)
+            + forecast.Hits.Where(hit => hit.Recipient == blocker).Sum(hit => hit.Amount);
+        var draws = game.Record<CardDrawnEvent>();
+        var beforeCombat = 0;
+        game.Script(bob).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            beforeCombat = draws.Count;
+            return PriorityAction.Pass;
+        });
+        game.Script(bob).QueueYesNo(true);
+        game.Script(bob).QueueYesNo(true);
+
+        await Compare(game, attacker, alice, plan, "damage, counters, poison and draws from the arriving packets");
+        Assert.Equal(20 - lifeCost, bob.LifeTotal);
+        Assert.Equal(20 - aliceDamage, alice.LifeTotal);
+        Assert.Equal(poison, alice.PoisonCounters);
+        Assert.Equal(counters, attacker.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(drawn, draws.Skip(beforeCombat).Count(draw => draw.Player == bob));
+        Assert.Equal(!prevented, !blocker.IsPresentOnBattlefield);
+        Assert.Equal(prevented ? 0 : doubleStrike ? 4 : 2, poison);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task BothBotsBlockThePoisonHitAtNineWithADamageWatcherOnTheTable(bool shipped, int seats)
+    {
+        using var game = Seats(seats);
+        game.Place(game.Bob, "Fynn, the Fangbearer");
+        game.Place(game.Bob, "Repercussion");
+        game.Alice.AddPoisonCounters(9);
+        var attacker = Fixture(game, game.Bob, 1, 5, "Deathtouch");
+        var blocker = Fixture(game, game.Alice, 0, 1);
+        game.SetAgent(game.Alice, Bot(game.Alice, shipped));
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.False(game.Alice.HasLost);
+        Assert.False(blocker.IsPresentOnBattlefield);
+        Assert.Equal(9, game.Alice.PoisonCounters);
+        Assert.Equal(19, game.Alice.LifeTotal);
+    }
+
 
     private static async Task<CombatExchangeForecast.Outcome> Compare(TestGame game, Permanent attacker, object side,
         BlockPlan plan, string description, Permanent? unblocked = null, Permanent? witness = null, bool priceBlocks = false)

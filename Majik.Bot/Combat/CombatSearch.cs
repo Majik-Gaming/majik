@@ -169,21 +169,30 @@ internal static class CombatSearch
         return (best, bestScore);
     }
 
-    internal static (int Points, int Poison, int OwnPoison) WatchedBlockCost(Player defender, IReadOnlyList<Permanent> attackers,
-        BlockPlan blocks, IReadOnlySet<Permanent>? lifeAttackers = null, StaticCombatPolicy.Projection? combat = null,
+    internal static (int Through, double AttackersLost, double BlockersLost) WatchedBlockCost(
+        Player defender, IReadOnlyList<Permanent> attackers, BlockPlan blocks,
+        out int points, out int poison, out int ownPoison, IReadOnlySet<Permanent>? lifeAttackers = null,
+        StaticCombatPolicy.Projection? combat = null, double abilities = 1,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
     {
-        var points = 0;
-        var poison = 0;
-        var own = 0;
-        BlockCombatEval.ProjectDamage(blocks, attackers, lifeAttackers, (attacker, damage) =>
+        var hitPoints = 0;
+        var hitPoison = 0;
+        var damagePoison = 0;
+        var projected = BlockCombatEval.ProjectDamage(blocks, attackers, lifeAttackers, abilities: abilities,
+            boosted: boosted, combat: combat, defendingPlayer: defender, recordDamage: Arrived, includeSpendable: true);
+        points = hitPoints;
+        poison = hitPoison;
+        ownPoison = damagePoison;
+        return projected;
+
+        void Arrived(Permanent attacker, object recipient, int damage)
         {
+            if (recipient != defender) return;
             var cost = CombatHitBlockValue.For(defender, attacker, damage);
-            points += cost.Points;
-            poison += cost.Poison;
-            own += OpponentThreat.HarmOf(attacker, damage).Poison;
-        }, boosted: boosted, combat: combat, defendingPlayer: defender, includeFiniteShields: true);
-        return (points, poison, own);
+            hitPoints += cost.Points;
+            hitPoison += cost.Poison;
+            damagePoison += OpponentThreat.HarmOf(attacker, damage).Poison;
+        }
     }
 
     private static List<Permanent> TopRewardingAttackers(List<Permanent> usable,
@@ -523,7 +532,7 @@ internal static class CombatSearch
         var watched = defender.Game?.Services.Triggers.HasWatchedDamage == true;
         var standing = StandingDamageForecast.Active(defender, includeSpendable: watched);
         var printedChanges = attackers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(attackers[0]);
-        List<BlockerDeclaration>? projectedBlocks = standing || printedChanges || memo.Combat is not null ? [] : null;
+        List<BlockerDeclaration>? projectedBlocks = standing || watched || printedChanges || memo.Combat is not null ? [] : null;
 
         int oppLifeLost = 0;
         double botPowerKilled = 0, oppPowerKilled = 0;
@@ -533,13 +542,13 @@ internal static class CombatSearch
         {
             var damage = boosted?[att].Damage ?? att.CombatDamagePower();
             var toughness = boosted?[att].Toughness ?? att.GetEffectiveToughness();
-            Func<Permanent, int> outgoing = standing || printedChanges ? Outgoing : static b => b.CombatDamagePower();
+            Func<Permanent, int> outgoing = watched || standing || printedChanges ? Outgoing : static b => b.CombatDamagePower();
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
-            var blocker = avail.Where(b => memo.CanBlock(b, att) && (printedChanges || standing
+            var blocker = avail.Where(b => memo.CanBlock(b, att) && (watched || printedChanges || standing
                 ? Survives(b) : b.GetEffectiveToughness() > damage))
                                .OrderByDescending(outgoing).FirstOrDefault();
             if (blocker == null)
-                blocker = avail.Where(b => memo.CanBlock(b, att) && (printedChanges || standing
+                blocker = avail.Where(b => memo.CanBlock(b, att) && (watched || printedChanges || standing
                     ? Kills(b) : b.CombatDamagePower() >= toughness))
                                .OrderByDescending(outgoing).FirstOrDefault();
             if (blocker == null)
@@ -631,8 +640,8 @@ internal static class CombatSearch
             IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted,
             StaticCombatPolicy.Projection? combat, Player defender)
     {
-        if (combat is not null || StandingDamageForecast.Active(defender,
-                includeSpendable: defender.Game?.Services.Triggers.HasWatchedDamage == true)
+        if (combat is not null || defender.Game?.Services.Triggers.HasWatchedDamage == true
+            || StandingDamageForecast.Active(defender)
             || attackers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(attackers[0]))
         {
             var blocks = new List<BlockerDeclaration>();

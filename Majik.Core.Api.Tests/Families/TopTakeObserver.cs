@@ -139,6 +139,7 @@ internal sealed partial class TopTakeObserver
     private readonly bool _public;
     private readonly bool _chosenOrder;
     private readonly bool _decline;
+    private readonly bool _singleCard;
     private readonly string _singleRest;
     private readonly bool _drawIfDeclined;
     private ICard[]? _atChoice;
@@ -157,6 +158,7 @@ internal sealed partial class TopTakeObserver
         var stockCount = printed.Groups["count"].Value == "X" ? 3 : count;
         _public = printed.Groups["verb"].Value.Equals("reveal", StringComparison.OrdinalIgnoreCase);
         _chosenOrder = printed.Groups["order"].Value == "any order";
+        _singleCard = printed.Groups["count"].Value.Length == 0;
         _singleRest = printed.Groups["rest"].Value;
         var names = Witnesses(words).Take(Math.Max(1, stockCount - 1)).ToArray();
         Assert.NotEmpty(names);
@@ -245,7 +247,7 @@ internal sealed partial class TopTakeObserver
             && entry.Decision.Context.Reason == DecisionReason.ReorderLibrary);
         if (_chosenOrder && rest.Length > 1) Assert.Single(orders);
         else Assert.Empty(orders);
-        if (_prefix.Length == 1)
+        if (_singleCard && _prefix.Length == 1)
         {
             var expected = picked is not null ? outside : _singleRest switch
             {

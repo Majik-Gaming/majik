@@ -277,16 +277,16 @@ public abstract partial record EffectDef
             if (MayByTriggeringController)
             {
                 var resolution = context.Resolution;
-                if (resolution.TriggeringObjectController is not { IsInGame: true } creator) return;
-                var question = new YesNo(creator, new DecisionContext(DecisionReason.May,
+                if (resolution.TriggeringObjectController is not { IsInGame: true } chooser) return;
+                var question = new YesNo(chooser, new DecisionContext(DecisionReason.May,
                     $"Create {new CreatureTokenEffectFamily().Render(this, Grammar.Engine.Start())[CreatureTokenEffectFamily.ControllerMayCreate.Length..]}?")
                 {
-                    View = resolution.Game?.AsSeenBy(creator),
+                    View = resolution.Game?.AsSeenBy(chooser),
                     Source = context.SourceCard,
                     Intent = BotIntent.Token,
                 });
                 if (await resolution.Decisions.Ask(question, resolution.Ct).ConfigureAwait(false))
-                    await TokenFactory.CreateOnBattlefieldAsync(spec, creator, count, resolution, EntersTapped).ConfigureAwait(false);
+                    await TokenFactory.CreateOnBattlefieldAsync(spec, chooser, count, resolution, EntersTapped).ConfigureAwait(false);
                 return;
             }
             if (TappedAndAttacking)

@@ -108,7 +108,8 @@ internal static class DamageEventCombatRisk
                 TriggerDef.DamageDealtSelf => Dealt(you, blocker, attacker, duel.BlockAssigned(blocker), new(attacker, blocker)),
                 _ => null,
             };
-            if (hit is { Amount: > 0 and var amount })
+            if (hit is { Amount: > 0 and var amount }
+                && (frame.When is not TriggerDef.DamageReceivedSelf || hit.Target == blocker))
                 taken += frame.Effect.CardsTakenFromLibrary(
                     new LibraryTakeProbe(you, blocker, 0, null, [], DrawsOnly: true) { TriggeringAmount = amount }, you);
         }
@@ -130,8 +131,10 @@ internal static class DamageEventCombatRisk
             + (recipient is Permanent target ? Loss(you, target, damage, receiving: true) : 0) : 0;
 
     /// <summary>The loss for damage that is only assigned: every replacement counts, one that doubles it too (CR 614-616).</summary>
-    internal static int ForHit(Player you, Permanent source, Permanent recipient, int assigned, DamageProposal? pair = null)
+    internal static int ForHit(Player you, Permanent source, Permanent recipient, int assigned,
+        DamageProposal? pair = null, Permanent? attacking = null)
     {
+        if (attacking is not null) pair ??= new DamageProposal(attacking, attacking == source ? recipient : source);
         if (!CanMatter(you) || Dealt(you, source, recipient, assigned, pair) is not { Amount: > 0 } dealt) return 0;
         return ForArrival(you, source, dealt.Target, dealt.Amount) + WatchedDamageValue.For(you, dealt).Life;
     }
@@ -150,7 +153,7 @@ internal static class DamageEventCombatRisk
         if (assigned <= 0 || !CanMatter(you)) return default;
         if (defending is null) return new(Loss(you, source, assigned, receiving: false), false);
         if (Dealt(you, source, defending, assigned, new(source, null)) is not { Amount: > 0 } dealt) return default;
-        var life = Loss(you, source, dealt.Amount, receiving: false);
+        var life = ForArrival(you, source, dealt.Target, dealt.Amount);
         var cost = WatchedDamageValue.For(you, dealt);
         return cost with
         {

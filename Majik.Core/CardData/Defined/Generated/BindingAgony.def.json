@@ -16,7 +16,9 @@
         },
         "effect": {"$type": "DealDamage",
           "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
-          "recipient": {"$type": "TriggeringPermanentController", "saysThatCreature": true},
+          "recipient": {"$type": "TriggeringPermanentController",
+            "printedReference": "that creature's controller"
+          },
           "printedSource": "this Aura"
         }
       }

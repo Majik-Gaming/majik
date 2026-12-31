@@ -56,8 +56,8 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
             : IsEventDraw(effect) ? TriggerOffer.Player | effect.EventAmountNeeds : TriggerOffer.None;
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        IsOptionalControllerDraw(effect) ? trigger is TriggerDef.ObjectHitsAPlayer
-        : effect is not EffectDef.PlayersDraw { Who: Drawers.ObjectController }
+        IsOptionalControllerDraw(effect) && trigger is TriggerDef.ObjectHitsAPlayer
+        || effect is not EffectDef.PlayersDraw { Who: Drawers.ObjectController }
         || trigger is TriggerDef.ObjectLeaves { OneOrMore: false, OrSelf: false } leaves
             && TriggerDef.ObjectLeaves.OnlyType(leaves.What, Cards.Types.CardType.Creature);
 
@@ -74,9 +74,9 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
         if (text.StartsWith(ControllerMayDraw, StringComparison.Ordinal) && phrase.Referent == Referent.TriggeringPermanent
             && DrawnCards.Read(text.AsSpan(ControllerMayDraw.Length)) is QuantityDef.Fixed { Value: > 0 } optionalCount)
             return new EffectDef.PlayersDraw(new Drawers.ObjectController(), optionalCount, MayDraw: true);
-        if (text == Both && QuantityDef.TriggeringEventAmount.DamageOf(phrase.EventAmount) is { } count
-            && QuantityDef.TriggeringEventAmount.IsCombatDamage(count))
-            return new EffectDef.PlayersDraw(new Drawers.YouAnd(new Drawers.TriggeringPlayer()), count);
+        if (text == Both && QuantityDef.TriggeringEventAmount.DamageOf(phrase.EventAmount) is { } damageCount
+            && QuantityDef.TriggeringEventAmount.IsCombatDamage(damageCount))
+            return new EffectDef.PlayersDraw(new Drawers.YouAnd(new Drawers.TriggeringPlayer()), damageCount);
         if (text == EachOpponent)
             return new EffectDef.PlayersDraw(new Drawers.Each(DamagedPlayers.Opponents), QuantityDef.Of(1));
         var controller = text.StartsWith(CreatureController, StringComparison.Ordinal) ? CreatureController

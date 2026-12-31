@@ -64,7 +64,7 @@ public abstract partial record EffectDef
                 ReferenceEqualityComparer.Instance);
             var reason = context.SourceName is { Length: > 0 } source ? source : "Reveal";
             using var showing = RevealAndChoose.ShowLibraryCards(controller, prefix, reason, publicPrefix);
-            if (!publicPrefix && (rememberOrder || SkipEmptyChoice || SingleCard))
+            if (!publicPrefix && (rememberOrder || SingleCard || SkipEmptyChoice))
                 LookAt.Publish(ResolvingGame.EventBus(resolution, null), controller, player, ZoneType.Library, prefix, reason);
             var shown = prefix.Where(IsOriginal).ToArray();
             if (shown.Length == 0 || !StillPlaying()) return LibrarySelectionResult.Empty;
@@ -77,7 +77,7 @@ public abstract partial record EffectDef
             var eligible = slots is not null ? shown.Where(slots.Includes).ToArray()
                 : kind is null && power is null && manaValue is null ? shown : shown.Where(Matches).ToArray();
             var takeAll = TakeAll;
-            var skipEmptyChoice = SkipEmptyChoice;
+            var skipEmptyChoice = SkipEmptyChoice || SingleCard;
             var revealsChosen = !publicPrefix && (RevealChosen || kind is not null);
 
             // The power is what the card's own abilities make it in the library, and X in its mana cost is zero (CR 208.2a, 202.3e).
@@ -103,7 +103,7 @@ public abstract partial record EffectDef
 
             IReadOnlyList<ICard> picked;
             if (takeAll) picked = eligible;
-            else if ((skipEmptyChoice || SingleCard) && eligible.Length == 0) picked = [];
+            else if (skipEmptyChoice && eligible.Length == 0) picked = [];
             else if (decisions is null && kind is not null && min == 0 && max == 1)
                 picked = eligible.Take(1).ToArray();
             else if (eligible.Length <= min && !(kind is not null && min == 0) || max == 0 || decisions is null)

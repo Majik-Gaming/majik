@@ -77,7 +77,7 @@ internal static class CombatHitValue
 
     internal static int Value(TriggeredAbilityDef frame, Player actor, Player controller, Permanent attacker, Player defender, ICard source)
     {
-        var worth = frame.Effect.AttackInstructionValue(new(actor, controller, attacker.Controller, defender, defender, frame.Optional));
+        var worth = frame.Effect.AttackInstructionValue(new(actor, controller, attacker.Controller, defender, defender, attacker, frame.Optional));
         if (frame.Targets.Count == 0) return worth;
         if (controller.Game is not { } game) return 0;
         var view = new GameContext(controller, game.Players, attacker.Controller!, game.TurnNumber, game.CurrentStep, game.Services.Stack);

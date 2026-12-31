@@ -64,6 +64,13 @@ internal sealed class WatchedCombatDamageEventGame : TriggerEventGame
             var secondRaider = CombatDamageHits.Attacker(game, attacker, head, toYou ? 1 : 3);
             var narrow = !toYou && !head.Contains("a creature you control deals", StringComparison.Ordinal);
             Permanent[] raiders = narrow ? [firstRaider, secondRaider, CombatDamageHits.Attacker(game, you, "")] : [firstRaider, secondRaider];
+            if (!toYou)
+            {
+                // Noncombat damage from a matching creature leaves this combat trigger silent.
+                var foe = game.Players.Last(seat => seat != you);
+                Majik.Core.Effects.DamageFunnel.Deal(foe, 1, firstRaider);
+                Assert.DoesNotContain(game.Services.Triggers.WaitingOrDelayed, firing => firing.Source == source);
+            }
             await Hit(raiders);
             return;
         }
