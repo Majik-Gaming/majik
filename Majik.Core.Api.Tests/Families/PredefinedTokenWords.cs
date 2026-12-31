@@ -19,7 +19,14 @@ internal sealed partial record PredefinedTokenWords(string Name, int Count, bool
 
     internal static PredefinedTokenWords? Read(string words)
     {
-        if (words.Equals("investigate", StringComparison.OrdinalIgnoreCase)) return new("Clue Token", 1, Investigate: true);
+        var investigations = words.ToLowerInvariant() switch
+        {
+            "investigate" => 1,
+            "investigate twice" => 2,
+            "investigate three times" => 3,
+            _ => 0,
+        };
+        if (investigations > 0) return new("Clue Token", investigations, Investigate: true);
         var match = Creation().Match(words);
         if (!match.Success) return null;
         var kind = match.Groups["kind"].Value.ToLowerInvariant();
@@ -51,7 +58,7 @@ internal sealed partial record PredefinedTokenWords(string Name, int Count, bool
             }
 
             if (actions is not null)
-                Assert.Equal(times, actions.Count(action => action.Action == KeywordActionFamilies.Investigate && action.Player == you));
+                Assert.Equal(times * Count, actions.Count(action => action.Action == KeywordActionFamilies.Investigate && action.Player == you));
         };
     }
 }

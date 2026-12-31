@@ -1152,15 +1152,12 @@ public static class Fx
 
     internal static async ValueTask InvestigateAsync(Player controller, ResolutionContext context, ZoneService? fallback = null)
     {
-        Permanent? clue = null;
+        List<ICard> created = [];
+        // CR 614.6, 701.16a: record the entire committed batch after token creation replacements.
         await TokenFactory.CreatePredefinedAsync(PredefinedToken.Clue, controller, 1, context, false, fallback,
-            onCommittedEntry: (card, _) =>
-            {
-                if (clue is null && ReferenceEquals(card.PrintedBuild, PredefinedToken.Clue))
-                    clue = card;
-            }).ConfigureAwait(false);
+            onCommittedEntry: (card, _) => created.Add(card)).ConfigureAwait(false);
         EventBusRegistry.Get(controller)?.Publish(
-            new KeywordActionEvent(KeywordActionFamilies.Investigate, controller, 1, clue is not null ? [clue] : []));
+            new KeywordActionEvent(KeywordActionFamilies.Investigate, controller, 1, created));
     }
 
     /// <summary>CR 111 — create a Food token. Aliases

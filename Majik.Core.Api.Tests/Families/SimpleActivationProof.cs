@@ -371,6 +371,8 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             var creation = effect[..end] == ": Create a Treasure token" ? ": Create a Food token" : ": Create a Treasure token";
             yield return With(costs + creation + effect[end..]);
         }
+        else if (partition == "keyword-action" && effect.StartsWith(": Proliferate twice.", StringComparison.Ordinal))
+            yield return With(costs + effect.Replace(": Proliferate twice.", ": Proliferate.", StringComparison.Ordinal));
         else if (partition == "keyword-action" && effect.StartsWith(": Venture into the dungeon.", StringComparison.Ordinal))
             yield return With(costs + effect.Replace(": Venture into the dungeon.", ": You take the initiative.", StringComparison.Ordinal));
         else if (partition == "keyword-action" && effect.StartsWith(": You take the initiative.", StringComparison.Ordinal))

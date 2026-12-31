@@ -6,6 +6,8 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Keywords;
+using Majik.Core.Tokens;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -30,7 +32,10 @@ internal sealed partial class JoinedBoardLine
     [GeneratedRegex(@"^put (?<count>a|two) (?<counter>[+-]1/[+-]1) counters? on (?<who>.+)$|^.+ deals (?<count>\d+) damage to (?<who>.+)$")]
     private static partial Regex Mark();
 
-    [GeneratedRegex(@"^(?<who>target player) draws (?<count>one|two|three|four|\d+) cards?$|^(?:you )?(?<verb>draw|discard|scry|gain) (?<count>a|one|two|three|four|\d+)(?: cards?| life)?$|^(?<who>each opponent) loses (?<count>\d+) life$")]
+    [GeneratedRegex(@"^amass (?<kind>[a-z]+) (?<count>\d+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Amass();
+
+    [GeneratedRegex(@"^(?<who>target player) draws (?<count>a|one|two|three|four|\d+) cards?$|^(?:you )?(?<verb>draw|discard|scry|surveil|gain) (?<count>a|one|two|three|four|\d+)(?: cards?| life)?$|^(?<who>each opponent) loses (?<count>\d+) life$")]
     private static partial Regex SeatVerb();
 
     [GeneratedRegex(@"^(?:up to (?<count>one|two|three) )?(?:another |other )?target(?: |$)|^any target$")]
@@ -63,7 +68,7 @@ internal sealed partial class JoinedBoardLine
         // Cards exiled from a graveyard are JoinedInstructionObservation's to arrange, not a permanent of this board.
         if (known.Any(part => part.Verb == "exile" && part.Who.Contains("graveyard", StringComparison.Ordinal))) return null;
         if (known.Any(part => part.Quoted is not null) && !known.Any(part => part.Graveyard)) return null;
-        return known.Count(part => part.Aims) == 2
+        return known.Any(part => IsAction(part.Verb)) || known.Count(part => part.Aims) == 2
             || known.Any(part => part.Graveyard || part.AGroup)
             || known.Any(part => part is { Verb: "tap" or "bounce" or "exile" or "change" or "return-self" })
                 && known.Any(part => part is { Verb: "scry" or "draw" or "gain" or "mark" or "return-self" or "create" })
@@ -71,10 +76,13 @@ internal sealed partial class JoinedBoardLine
     }
 
     internal static JoinedBoardLine? ReadSpell(string printed, string name) => Read(printed, name) is { } line
-        && (line._parts.Any(part => part.Graveyard)
+        && (line._parts.Any(part => part.Graveyard || IsAction(part.Verb))
             || line._parts.All(part => part.Verb != "discard")
                 && (line._parts.Count(part => part.Aims) > 1
                     || line._parts.Any(part => part.AGroup || part is { Verb: "bounce", Picks: > 1 }))) ? line : null;
+
+    internal static JoinedBoardLine? ReadActionSpell(string printed, string name) => Read(printed, name) is { } line
+        && line._parts.Any(part => IsAction(part.Verb)) ? line : null;
 
     internal bool PlaysTrigger => _parts.Count(part => part.Aims) == 2
         || _parts is [{ Verb: "change", Source: true }, { Verb: "scry" or "gain" }]
@@ -106,7 +114,15 @@ internal sealed partial class JoinedBoardLine
         if (SeatVerb().Match(words) is { Success: true } seat)
             return new(seat.Groups["verb"].Success ? Word(seat, "verb")
                 : Word(seat, "who") == "each opponent" ? "lose" : "draw", Word(seat, "who"), Number(Word(seat, "count")));
-        if (words == "investigate") return new("create", Count: 1, Detail: "Clue Token");
+        if (words is "proliferate" or "populate") return new(words, Count: 1);
+        if (Amass().Match(words) is { Success: true } amass)
+            return new("amass", Count: Number(Word(amass, "count")), Detail: Word(amass, "kind"));
+        if (words is "investigate" or "investigate twice" or "investigate three times")
+            return new("investigate", Count: words == "investigate" ? 1 : words == "investigate twice" ? 2 : 3);
+        const string connives = " connives";
+        if (words.EndsWith(connives, StringComparison.Ordinal) && words[..^connives.Length] is var subject
+            && KnownSubject(subject))
+            return new("connive", subject, 1);
         if (QuotedTokenEvidence.Read(words) is { } quoted)
             return new("create", Count: quoted.Token.Count, Quoted: quoted);
         if (TokenWords.Of(char.ToUpperInvariant(printed[0]) + printed[1..]) is { } tokens)
@@ -115,7 +131,9 @@ internal sealed partial class JoinedBoardLine
             ? new("create", Count: 1, Detail: "Food Token") : null;
     }
 
-    private static bool KnownSubject(string who) => Target().IsMatch(Normalize(who)) || Group().IsMatch(Normalize(who))
+    private static bool IsAction(string verb) => verb is "proliferate" or "populate" or "amass" or "investigate" or "surveil" or "connive";
+
+    private static bool KnownSubject(string who) => who == "you" || Target().IsMatch(Normalize(who)) || Group().IsMatch(Normalize(who))
         || Normalize(who) is "this creature" or "this artifact" or "~";
 
     private static string Normalize(string who) => who.StartsWith("Target ", StringComparison.Ordinal)
@@ -161,13 +179,15 @@ internal sealed partial class JoinedBoardLine
         if (_parts.Any(part => part is { AGroup: true, Verb: "untap" }))
             foreach (var creature in witnesses) creature.Tap();
 
+        var connives = _parts.Any(part => part.Verb == "connive");
+        if (connives) game.Place(foe, "Island", ZoneType.Library);
         foreach (var part in _parts.Where(part => part.Aims))
         {
             object[] Picks() => [.. Enumerable.Range(0, part.Picks).Select(_ => Pick(part))];
             object Pick(Part step)
             {
-                if (step.Who is "target player" or "any target") return step.Verb == "damage" ? foe : you;
-                if (step.Who == "target opponent or planeswalker") return foe;
+                if (step.Who is "target player" or "any target") return step.Verb == "damage" || connives ? foe : you;
+                if (step.Who is "target opponent or planeswalker" or "target opponent") return foe;
                 var side = step.Graveyard || step.Who.Contains(" you control", StringComparison.Ordinal) ? you : foe;
                 if (step.Graveyard)
                 {
@@ -186,6 +206,7 @@ internal sealed partial class JoinedBoardLine
                 if (step.Who.Contains("target land", StringComparison.Ordinal)) return game.Place(side, "Forest");
                 if (step.Who.Contains("target artifact", StringComparison.Ordinal)) return game.Place(side, "Ornithopter");
                 if (step.Who.Contains("target Zombie", StringComparison.Ordinal)) return Creature(game, side, CardSubtype.Zombie);
+                if (step.Who == "target creature with power 2 or less") return game.Place(side, "Grizzly Bears");
                 var creature = Creature(game, side);
                 if (step.Who.EndsWith(" that's attacking alone", StringComparison.Ordinal))
                 {
@@ -206,6 +227,11 @@ internal sealed partial class JoinedBoardLine
             else aimed[part] = Picks();
         }
 
+        var proliferates = _parts.Any(part => part.Verb == "proliferate");
+        if (proliferates) foe.AddPoisonCounters(1);
+        var populates = _parts.Any(part => part.Verb == "populate");
+        var seed = populates && !_parts.Any(part => part is { Verb: "create", Tokens: not null })
+            ? TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(2, 3, [CardSubtype.Bear]), you, game.Services.Zones) : null;
         var moves = game.Record<CardMovedEvent>();
         var draws = game.Record<CardDrawnEvent>();
         var damage = game.Record<Majik.Core.Domain.DomainEvents.DamageDealtEvent>();
@@ -216,6 +242,7 @@ internal sealed partial class JoinedBoardLine
         var startingCount = requests.Count;
         var checkOrder = WatchOrder(game, you, source, aimed, witnesses);
 
+        var conniveDiscard = connives ? game.Place(you, "Grizzly Bears", ZoneType.Hand) : null;
         var discard = _parts.Any(part => part.Verb == "discard")
             ? aimed.Values.SelectMany(picks => picks).OfType<ICard>().FirstOrDefault()
                 ?? game.Place(you, "Island", ZoneType.Hand) : null;
@@ -230,6 +257,9 @@ internal sealed partial class JoinedBoardLine
                     return legal.Length >= request.MinTargets ? legal : request.LegalCandidates.Take(request.MinTargets).ToArray();
                 });
             if (discard is not null) game.Script(you).QueueFromHand(discard);
+            if (conniveDiscard is not null) game.Script(you).QueueFromHand(conniveDiscard);
+            if (proliferates) game.Script(you).QueueChoice(options => [Assert.Single(options, pick => ReferenceEquals(pick, foe))]);
+            if (populates) game.Script(you).QueueChoice(options => [Assert.Single(options)]);
         }
 
         void Check()
@@ -318,7 +348,7 @@ internal sealed partial class JoinedBoardLine
                             counters.Where(add => add.Target == subject && add.CounterType == kind).Sum(add => add.Amount)));
                         break;
                     case "damage":
-                        Assert.All(picks, pick => Assert.Contains(damage, hit => hit.Amount == part.Count
+                        Assert.All(part.Who == "you" ? [you] : picks, pick => Assert.Contains(damage, hit => hit.Amount == part.Count
                             && (ReferenceEquals(hit.TargetCard, pick) || ReferenceEquals(hit.TargetPlayer, pick))));
                         break;
                     case "draw":
@@ -332,12 +362,52 @@ internal sealed partial class JoinedBoardLine
                                 && life.NewLife - life.PreviousLife == (part.Verb == "gain" ? part.Count : -part.Count));
                         break;
                     case "scry":
-                        Assert.Contains(looks, look => look.Player == you && look.Amount == part.Count
-                            && look.Action.Equals("scry", StringComparison.OrdinalIgnoreCase));
+                    case "surveil":
+                        Assert.Single(looks, look => look.Player == you && look.Amount == part.Count
+                            && look.Action == part.Verb);
+                        break;
+                    case "proliferate":
+                        Assert.Single(looks, look => look.Player == you && look.Action == KeywordActionFamilies.Proliferate);
+                        Assert.Equal(2, foe.PoisonCounters);
+                        break;
+                    case "amass":
+                        var amass = Assert.Single(looks, look => look.Player == you && look.Action == KeywordActionFamilies.Amass);
+                        var army = Assert.IsAssignableFrom<Permanent>(Assert.Single(amass.Objects));
+                        Assert.True(army.HasSubtype(CardSubtype.Army));
+                        Assert.True(army.HasSubtype(Enum.Parse<CardSubtype>(part.Detail.TrimEnd('s'), ignoreCase: true)));
+                        Assert.Equal(part.Count, army.Counters.Count(CounterType.PlusOnePlusOne));
+                        break;
+                    case "populate":
+                        var populated = Assert.Single(looks, look => look.Player == you && look.Action == KeywordActionFamilies.Populate);
+                        var copy = Assert.IsAssignableFrom<Permanent>(Assert.Single(populated.Objects));
+                        var original = seed ?? Assert.Single(you.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken && card != copy);
+                        Assert.True(copy.IsToken);
+                        Assert.Equal(original.Name, copy.Name);
+                        Assert.Equal(original.GetEffectivePower(), copy.GetEffectivePower());
+                        Assert.Equal(original.GetEffectiveToughness(), copy.GetEffectiveToughness());
+                        foreach (var keyword in new[] { "Flying", "Trample" })
+                            Assert.Equal(original.HasEffectiveKeyword(keyword), copy.HasEffectiveKeyword(keyword));
+                        break;
+                    case "connive":
+                        var connived = Assert.Single(looks, look => look.Player == you && look.Action == KeywordActionFamilies.Connive);
+                        var connivingCreature = Assert.Single(subjects);
+                        Assert.Same(connivingCreature, Assert.Single(connived.Objects));
+                        Assert.Equal(1, connived.Amount);
+                        Assert.Equal(ZoneType.Graveyard, conniveDiscard!.Zone);
+                        Assert.Equal(1, connivingCreature.Counters.Count(CounterType.PlusOnePlusOne));
+                        Assert.Single(draws, draw => draw.Player == you);
+                        break;
+                    case "investigate":
+                        var investigated = looks.Where(look => look.Player == you && look.Action == KeywordActionFamilies.Investigate).ToArray();
+                        Assert.Equal(part.Count, investigated.Length);
+                        Assert.All(investigated, look => Assert.Equal("Clue Token", Assert.Single(look.Objects).Name));
+                        Assert.Equal(part.Count, investigated.SelectMany(look => look.Objects).Distinct().Count());
                         break;
                     case "create":
                         var created = moves.Where(move => move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true }
                             && move.Card.Owner == you && move.Card != source()).Select(move => (Permanent)move.Card).ToArray();
+                        if (populates) created = created.Where(token => !looks.Any(look => look.Action == KeywordActionFamilies.Populate
+                            && look.Objects.Contains(token))).ToArray();
                         var expected = part.Count * (doubled ? 2 : 1);
                         if (part.Quoted is { } quote)
                         {
@@ -382,8 +452,8 @@ internal sealed partial class JoinedBoardLine
         bus.Subscribe<CardDrawnEvent>(_ => Note(part => part.Verb == "draw"));
         bus.Subscribe<Majik.Core.Domain.DomainEvents.DamageDealtEvent>(_ => Note(part => part.Verb == "damage"));
         bus.Subscribe<LifeChangedEvent>(life => Note(part => part.Verb == (life.NewLife > life.PreviousLife ? "gain" : "lose")));
-        bus.Subscribe<KeywordActionEvent>(look => Note(part => part.Verb == "scry"
-            && look.Action.Equals("scry", StringComparison.OrdinalIgnoreCase)));
+        bus.Subscribe<KeywordActionEvent>(look => Note(part => (IsAction(part.Verb) || part.Verb == "scry")
+            && look.Action == part.Verb));
         bus.Subscribe<CounterAddedEvent>(_ => Note(part => part.Verb == "mark"));
         return () =>
         {

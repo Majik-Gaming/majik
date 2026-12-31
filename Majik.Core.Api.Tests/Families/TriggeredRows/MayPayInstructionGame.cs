@@ -60,7 +60,9 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
             ? Enumerable.Range(0, Payers).Select(i => TapNouns.Fodder(game, you, "artifact", i))
             : IsSelf(words) ? new[] { source }
             : IsSacrifice(words) ? SacrificePriceFixture.Fund(game, you, "another creature or artifact", Payers)
-            : Enumerable.Range(0, Payers).Select(_ => (Permanent)game.Place(you, "Forest"));
+            : Enumerable.Range(0, Payers).Select(_ => (Permanent)game.Place(you,
+                words[..words.IndexOf(IfYouDo, StringComparison.Ordinal)].Contains("{U}", StringComparison.Ordinal)
+                    ? "Island" : "Forest"));
         _scenes[game] = ([.. payers], instruction);
         instruction.Arrange(game, you, source, head, Paid(words));
     }
@@ -100,6 +102,8 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         words.StartsWith("draw", StringComparison.Ordinal) ? new DrawInstructionGame()
         : words.StartsWith("destroy", StringComparison.Ordinal) ? new DestroyTargetInstructionGame()
         : words.StartsWith("search", StringComparison.Ordinal) ? new SearchInstructionGame()
+        : words == JoinedInstructionGame.CounterThenDraw ? new JoinedInstructionGame()
+        : words.StartsWith("create a token that's a copy", StringComparison.Ordinal) ? new TokenCopyInstructionGame()
         : words.StartsWith("create", StringComparison.Ordinal) ? new CreatureTokensInstructionGame()
         : new GainLifeInstructionGame();
 }

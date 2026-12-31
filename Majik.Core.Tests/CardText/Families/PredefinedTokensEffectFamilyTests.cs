@@ -52,15 +52,17 @@ public sealed class PredefinedTokensEffectFamilyTests
     }
 
     [Theory]
-    [InlineData("investigate")]
-    [InlineData("Investigate")]
-    public void Investigate_IsTheCluesInvestigation_NotTheCreationOfAClueByName(string text)
+    [InlineData("investigate", 1)]
+    [InlineData("Investigate", 1)]
+    [InlineData("investigate twice", 2)]
+    [InlineData("investigate three times", 3)]
+    public void Investigate_IsTheCluesInvestigation_NotTheCreationOfAClueByName(string text, int count)
     {
         var node = Read(text);
 
-        node.Should().Be(new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Clue, Investigate: true));
-        node.Should().NotBe(Tokens(1, PredefinedToken.Clue), "\"whenever you investigate\" sees the one and not the other (CR 701.16a)");
-        Render(node!).Should().Be("investigate");
+        node.Should().Be(new EffectDef.CreatePredefinedTokens(QuantityDef.Of(count), PredefinedToken.Clue, Investigate: true));
+        node.Should().NotBe(Tokens(count, PredefinedToken.Clue), "\"whenever you investigate\" sees the one and not the other (CR 701.16a)");
+        Render(node!).Should().Be(char.ToLowerInvariant(text[0]) + text[1..]);
     }
 
     [Theory]
@@ -81,8 +83,7 @@ public sealed class PredefinedTokensEffectFamilyTests
     [InlineData("each opponent creates a Treasure token")]
     [InlineData("create a Cursed Role token")]
     [InlineData("create a Mutagen token")]
-    [InlineData("investigate twice")]
-    [InlineData("investigate three times")]
+    [InlineData("investigate four times")]
     [InlineData("incubate 2")]
     [InlineData("draw two cards and create two Treasure tokens")]
     [InlineData("create a Treasure token.")]

@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "UltronUnlimited", "name": "Ultron, Unlimited",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Villain"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Ultron"},
+        "effect": {"$type": "KeywordAction", "action": "Connive",
+          "subject": {"$type": "ThisObject", "printedReference": "he"}
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ActionCompleted", "action": "Connive"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}"},
+          "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": [],
+            "subtypes": ["Robot", "Villain"], "keywords": [], "extraTypes": ["Artifact"]
+          }
+        }
+      }
+    ]
+  }]}
+}

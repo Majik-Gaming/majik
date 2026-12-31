@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "TruefireCaptain", "name": "Truefire Captain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{R}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Mentor"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "TriggeringEventAmount", "kind": "DamageReceived"},
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

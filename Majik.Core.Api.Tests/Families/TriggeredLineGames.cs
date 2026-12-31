@@ -278,6 +278,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|" + PlayerDiscardsEventGame.YouDiscard + @"|" + PlayerDiscardsEventGame.OpponentDiscards
         + @"|" + PlayerDiscardsEventGame.AnyoneDiscards
         + @"|" + GraveyardDepartureEventGame.Head
+        + @"|" + ActionCompletedEventGame.Surveil + @"|" + ActionCompletedEventGame.ScryOrSurveil
+        + @"|" + ActionCompletedEventGame.Explore + @"|" + ActionCompletedEventGame.Connive
         + @"|" + TriggeredLineGames.SacrificeHead + @"[^,]+"
         + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+| with mana value [^,]+)?"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card(?: except the first one they draw in each of their draw steps)?|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
@@ -493,8 +495,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             };
         if (Deals().Match(effect) is { Success: true } deals)
             return new(trigger, "", 0, 0, [], null, 0, []) { Damage = Number(deals) };
-        if (effect is "investigate" or "you may investigate")
-            return new(trigger, "", 0, 0, [], null, 0, []) { Made = ("Clue Token", 1, false), Optional = effect != "investigate" };
+        if (PredefinedTokenWords.Read(effect == "you may investigate" ? "investigate" : effect) is { Investigate: true } investigation)
+            return new(trigger, "", 0, 0, [], null, 0, [])
+                { Made = (investigation.Name, investigation.Count, false), Optional = effect == "you may investigate" };
         if (Makes().Match(effect) is { Success: true } made)
             return new(trigger, "", 0, 0, [], null, 0, []) { Made = (Named(made.Groups["name"].Value),
                 made.Groups["n"].Value == "a" ? 1 : 2, made.Groups["tapped"].Success) };
@@ -1206,6 +1209,10 @@ internal static partial class TriggeredLineGames
                 return;
             case GraveyardDepartureEventGame.Head:
                 await Happens(game, you, words, bearer, board, () => LeaveGraveyard(game, you), sourceLeaves);
+                return;
+            case ActionCompletedEventGame.Surveil or ActionCompletedEventGame.ScryOrSurveil
+                or ActionCompletedEventGame.Explore or ActionCompletedEventGame.Connive:
+                await Happens(game, you, words, bearer, board, () => ActionCompletedEventGame.Publish(game, you, words.Trigger), sourceLeaves);
                 return;
             case var sacrificeHead when sacrificeHead.StartsWith(SacrificeHead, StringComparison.Ordinal):
                 await PlaySacrifice(game, you, words, bearer, board, sourceLeaves);

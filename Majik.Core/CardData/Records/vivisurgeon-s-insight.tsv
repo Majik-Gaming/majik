@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vivisurgeon's Insight	hash	55dd3e2157cadfa9	
+Vivisurgeon's Insight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Sorcery
+Vivisurgeon's Insight	1	family:ordered-steps-spell(draw three cards. Proliferate)	Draw three cards. Proliferate.

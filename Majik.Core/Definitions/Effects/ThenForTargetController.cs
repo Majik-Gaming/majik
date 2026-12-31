@@ -45,7 +45,8 @@ public abstract partial record EffectDef
         internal override string? SelfWords => First.SelfWords ?? Rider.SelfWords;
         internal override bool ReadsAnnouncedX => First.ReadsAnnouncedX || Rider.ReadsAnnouncedX;
         internal override bool ReadsCastSpellPower => First.ReadsCastSpellPower || Rider.ReadsCastSpellPower;
-        internal override bool ContainsModalChoice => First.ContainsModalChoice || Rider.ContainsModalChoice;
+        internal override IEnumerable<EffectDef> InnerEffects => [First, Rider];
+
         public override RecipientChange? DescribeRecipientChange() => First.DescribeRecipientChange();
 
         // The rider is the target's controller's, who is not known until a target is.

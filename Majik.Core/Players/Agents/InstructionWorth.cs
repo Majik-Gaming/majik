@@ -23,6 +23,14 @@ public static class InstructionWorth
         optional && SequenceWorth.Of(steps, game, null, null) > 0
         || candidates.Any(candidate => SequenceWorth.Of(steps, game, null, candidate) > 0);
 
+    /// <summary>Whether the caster's own damage or life loss makes a joined cast undesirable (CR 704.5a).</summary>
+    internal static bool HoldsJoinedSelfCost(EffectDef? effect, ICard source, GameContext game) =>
+        effect is EffectDef.Instructions { Steps.Count: >= 2 } joined
+        && joined.Steps.Any(static step => step is EffectDef.DealDamage { Players: DamagedPlayers.You }
+            or EffectDef.LoseLife { Who: LifeLosers.You })
+        && SequenceWorth.Supports(joined)
+        && SequenceWorth.Of(joined, game, source, null) <= 0;
+
     internal static TurnChange? ObservedTurnChange(EffectDef? effect, Player you, ICard? spell = null,
         Permanent? source = null, bool sacrificesSource = false, Permanent? target = null, Permanent? payment = null)
     {

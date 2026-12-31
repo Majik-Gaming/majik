@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "HERBIELovableRobot", "name": "H.E.R.B.I.E., Lovable Robot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Scout"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1},
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "NoncreatureSpellsCast"},
+          "minimum": 1
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "price": {"cost": "{1}"}}
+    ]
+  }]}
+}

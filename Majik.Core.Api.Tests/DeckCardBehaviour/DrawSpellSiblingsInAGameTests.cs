@@ -13,6 +13,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
+[WholeCards.OwnCardRows("the order of draws and proliferate decisions, including a copy and a player who chooses nothing")]
 public sealed class DrawSpellSiblingsInAGameTests
 {
     private const string MentalJourney = "Mental Journey";

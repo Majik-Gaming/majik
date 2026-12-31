@@ -6,6 +6,7 @@ namespace Majik.Core.CardText.Families;
 public sealed class JoinedConditionFamily : INodeFamily<ConditionDef.Joined>
 {
     private const string GainedAndLostLife = "You gained and lost life this turn";
+    private const string GainedOrLostLife = "You gained or lost life this turn";
     private static readonly ConditionDef.Joined BothLifeChanges = new(
         new ConditionDef.CountAtLeast(new QuantityDef.LifeGainedThisTurn(), 1),
         new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.YourLifeLost), 1), Either: false);
@@ -27,6 +28,7 @@ public sealed class JoinedConditionFamily : INodeFamily<ConditionDef.Joined>
     {
         var text = phrase.Text;
         if (text == GainedAndLostLife) return BothLifeChanges;
+        if (text == GainedOrLostLife) return BothLifeChanges with { Either = true };
         foreach (var conjunction in (ReadOnlySpan<string>)[" or ", " and "])
         {
             for (var at = text.IndexOf(conjunction, StringComparison.Ordinal); at > 0;
@@ -50,6 +52,7 @@ public sealed class JoinedConditionFamily : INodeFamily<ConditionDef.Joined>
     public string Render(ConditionDef.Joined node, IRenderer renderer)
     {
         if (node == BothLifeChanges) return GainedAndLostLife;
+        if (node == BothLifeChanges with { Either = true }) return GainedOrLostLife;
         var left = renderer.Render(NodeKind.Condition, node.Left);
         var right = renderer.Render(NodeKind.Condition, node.Right);
         var conjunction = node.Either ? " or " : " and ";
