@@ -1185,7 +1185,7 @@ commits one entry event before the Equipment attaches. It identifies each actual
 entrant by its battlefield incarnation (Rule 400.7).
 
 If more than one of those entrants is a legal bearer, the resolving ability's controller
-chooses one without targeting (Rules 301.5c, 608.2câ€“d, and 701.3). An illegal attachment leaves the
+chooses one without targeting (Rules 301.5c, 608.2c–d, and 701.3). An illegal attachment leaves the
 former bearer in place. The trigger still creates tokens if the Equipment has left the
 battlefield. State-based actions check the tokens after resolution (Rules 113.7a and 704.4).
 
