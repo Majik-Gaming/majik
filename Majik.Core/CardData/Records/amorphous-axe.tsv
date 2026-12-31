@@ -1,0 +1,5 @@
+card	line	proved by	text
+Amorphous Axe	hash	7081fe5752665378	
+Amorphous Axe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Amorphous Axe	1	family:attached-layer-transformation(Equipped creature gets +3/+0 and is every creature type.)	Equipped creature gets +3/+0 and is every creature type.
+Amorphous Axe	2	family:equip({3})	Equip {3}

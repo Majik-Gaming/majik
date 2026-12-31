@@ -344,6 +344,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             var count = amount is "an" or "another" ? 1 : Array.IndexOf(CostDef.TapPermanents.CountWords, amount) + 1;
             return instruction with { TapsToPay = (count, paid.Groups["noun"].Value, amount == "another" || paid.Groups["other"].Success) };
         }
+        if (effect.StartsWith("you may look at the top ", StringComparison.OrdinalIgnoreCase)
+            && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<TopOrderEffectGame>()) is { } privateLook)
+            return privateLook;
         if (effect == "you may draw a card")
             return new(trigger, "", 0, 0, [], null, 0, []) { Draws = 1, Optional = true };
         if (trigger == "At the beginning of your upkeep" && TriggeredUpkeepIf.Read(effect) is { } upkeep)
@@ -406,6 +409,11 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 };
             return Of($"{trigger}, {exile}{rider}.") with { WhileSource = true };
         }
+        if (LookAssignmentsObserver.Reads(effect)
+            && TriggeredEffectGame.Reading(trigger, effect) is { } assignments) return assignments;
+        if (TimedTopPlayEffectGame.HasLeadingCounter(effect)
+            && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<TimedTopPlayEffectGame>()) is { } timed)
+            return timed;
         if (Joined(trigger, effect) is { } joined) return joined;
         if (CountedDamageEffectGame.Reading(trigger, effect) is { } countedDamage) return countedDamage;
         if (Dealing().Match(effect) is { Success: true } dealing)

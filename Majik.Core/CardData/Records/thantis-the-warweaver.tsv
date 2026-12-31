@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thantis, the Warweaver	hash	8211b8270da4dd04	
+Thantis, the Warweaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R}{G} Legendary Creature — Spider 5/5
+Thantis, the Warweaver	1	family:combat-keyword(reach;vigilance)	Reach, vigilance
+Thantis, the Warweaver	2	WatchedAttackCohortInAGameTests.ThantisRequiresAllEligibleCreaturesToAttack, family:static-combat-restriction(All creatures;each combat if able)	All creatures attack each combat if able.
+Thantis, the Warweaver	3	family:triggered(watched-event;Whenever a creature attacks you or a planeswalker you control^ put a +1/+1 counter on ~.)	Whenever a creature attacks you or a planeswalker you control, put a +1/+1 counter on Thantis.

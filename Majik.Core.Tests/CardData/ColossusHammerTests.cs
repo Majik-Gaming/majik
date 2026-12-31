@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -16,13 +15,13 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="ColossusHammerFactory"/>.
+/// Unit tests for <c>Colossus Hammer</c>.
 ///
 /// Covers:
 /// - Identity (name, type, mana cost, Equipment subtype, owner/controller).
 /// - NamedCardFactory dispatch.
 /// - Equip activated ability shape: {8} mana cost.
-/// - Static effect: equipped 2/2 Bear becomes 12/2.
+/// - Static effect: equipped 2/2 Bear becomes 12/12.
 /// - Static effect: equipped flyer loses Flying.
 /// - Detach: P/T returns to base and flying restored.
 /// </summary>
@@ -79,7 +78,7 @@ public class ColossusHammerTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void ColossusHammer_Equipped_Bear_Becomes_12_2()
+    public void ColossusHammer_Equipped_Bear_Becomes_12_12()
     {
         var svc = _game.Services.Effects;
         var bear = new Creature("Bear", "1G", 2, 2)
@@ -94,8 +93,8 @@ public class ColossusHammerTests
 
         hammer.AttachTo(bear);
 
-        bear.GetPower().Should().Be(12, "+10/+0 boost from Colossus Hammer");
-        bear.GetToughness().Should().Be(2, "Hammer adds +0 toughness");
+        bear.GetPower().Should().Be(12, "+10/+10 boost from Colossus Hammer");
+        bear.GetToughness().Should().Be(12, "Hammer adds +10 toughness");
     }
 
     [Fact]
@@ -121,7 +120,7 @@ public class ColossusHammerTests
 
         CombatAbilities.HasFlying(drake).Should().BeFalse(
             "Colossus Hammer strips Flying from the equipped creature");
-        drake.GetPower().Should().Be(12, "drake also gets +10/+0");
+        drake.GetPower().Should().Be(12, "drake also gets +10/+10");
     }
 
     [Fact]
@@ -141,7 +140,7 @@ public class ColossusHammerTests
         _game.Place(_alice, hammer);
         hammer.AttachTo(drake);
 
-        // While attached: 12/2 + no flying.
+        // While attached: 12/12 + no flying.
         drake.GetPower().Should().Be(12);
         CombatAbilities.HasFlying(drake).Should().BeFalse();
 

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Ghoulflesh", "name": "Ghoulflesh",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Zombie"],
+            "supertypes": []
+          }},
+          {"$type": "Color", "change": {"$type": "AddColors", "colors": ["Black"]}},
+          {"$type": "PtModify", "delta": {"power": -1, "toughness": -1}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

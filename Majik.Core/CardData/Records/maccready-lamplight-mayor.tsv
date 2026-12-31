@@ -1,0 +1,5 @@
+card	line	proved by	text
+MacCready, Lamplight Mayor	hash	e5c04291c2f4be27	
+MacCready, Lamplight Mayor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Legendary Creature — Human Advisor 1/3
+MacCready, Lamplight Mayor	1	family:triggered(watched-event;Whenever a creature you control with power 2 or less attacks^ it gains skulk until end of turn.)	Whenever a creature you control with power 2 or less attacks, it gains skulk until end of turn.
+MacCready, Lamplight Mayor	2	family:triggered(watched-event;Whenever a creature with power 4 or greater attacks you^ its controller loses 2 life and you gain 2 life.)	Whenever a creature with power 4 or greater attacks you, its controller loses 2 life and you gain 2 life.

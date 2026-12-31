@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "ParasiticImpetus", "name": "Parasitic Impetus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.GoadDesignation",
+        "definition": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "parts": [{"$type": "Rule", "change": "Goad"}],
+          "duration": "WhileAbilityExistsDuration"
+        },
+        "bonus": [2, 2]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Enchanted"}
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "ItsController", "amount": 2}},
+          {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

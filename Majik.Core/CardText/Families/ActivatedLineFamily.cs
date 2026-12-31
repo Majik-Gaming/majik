@@ -144,7 +144,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
         foreach (var cost in frame.Costs)
             if (((cost as CostDef.SacrificeSelf)?.PrintedReference ?? (cost as CostDef.ExileSelf)?.PrintedReference
                 ?? (cost as CostDef.RemoveCounters)?.PrintedReference
-                ?? (cost as CostDef.PutCounters)?.PrintedReference) is { } reference)
+                ?? (cost as CostDef.PutCounters)?.PrintedReference) is { Length: > 0 } reference)
                 yield return reference;
         if (frame.Effect.SelfWords is { } words) yield return words;
     }

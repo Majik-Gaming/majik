@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "LoneRevenant", "name": "Lone Revenant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Hexproof"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "ChosenBottom"},
+        "if": {"$type": "YouControlNone", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "NotTheSource"
+        ]}}
+      }
+    ]
+  }]}
+}

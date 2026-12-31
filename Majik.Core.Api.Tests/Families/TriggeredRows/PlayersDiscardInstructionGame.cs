@@ -13,7 +13,7 @@ internal sealed class PlayersDiscardInstructionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         words.StartsWith("that player ", StringComparison.Ordinal) ? at.NoNamedPlayer(head)
-        : words.StartsWith("defending player ", StringComparison.Ordinal) && at is not (SelfAttackEventGame or AttachedAttackEventGame)
+        : words.StartsWith("defending player ", StringComparison.Ordinal) && at is not (SelfAttackEventGame or AttachedAttackEventGame or ObjectAttackEventGame)
             ? "CR 508.5: this event does not identify a defending player." : null;
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
@@ -22,6 +22,12 @@ internal sealed class PlayersDiscardInstructionGame : TriggerInstructionGame
         if (DiscardInstructionGame.Read(words) is not { Targets: true }) return;
         for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([InstructionGame.Opponent(game, you)]);
     }
+
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words) =>
+        at is ObjectAttackEventGame && words.StartsWith("defending player ", StringComparison.Ordinal)
+            ? DiscardInstructionGame.Read(words)!.Watch(game, you, ObjectAttackEventGame.Defends(game, you, head))
+            : Watch(game, you, source, words);
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
         DiscardInstructionGame.Read(words)!.Watch(game, you, InstructionGame.Opponent(game, you));

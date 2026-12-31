@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "KasminasTransmutation", "name": "Kasmina's Transmutation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Abilities", "change": "RemoveAllAbilities"},
+          {"$type": "PtSet", "formula": {"power": 1, "toughness": 1}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

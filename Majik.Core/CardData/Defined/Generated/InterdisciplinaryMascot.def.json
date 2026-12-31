@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "InterdisciplinaryMascot", "name": "Interdisciplinary Mascot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{U}{U}", "types": ["Creature"], "subtypes": ["Elemental", "Fractal"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Convoke"},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{3}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "RandomBottom"}
+      }
+    ]
+  }]}
+}

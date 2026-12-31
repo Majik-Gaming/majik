@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ColossusHammer", "name": "Colossus Hammer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Abilities", "change": {"$type": "RemoveKeywordAbility", "keyword": "Flying"}},
+          {"$type": "PtModify", "delta": {"power": 10, "toughness": 10}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{8}"}
+    ]
+  }]}
+}

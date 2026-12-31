@@ -14,8 +14,8 @@ public sealed partial class ZoneAbilityFamily
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         TryRender(reading) is { } text
-            && (reading.Rest == Separator + TreasureInstruction + Separator
-                ? HandDiscardFrame(text) : reading.Rest?.StartsWith(Channel + Separator, StringComparison.Ordinal) == true
+            && (reading.Parameters.EndsWith(";" + DiscardSource, StringComparison.Ordinal) && HandDiscardFrame(text) is { } hand
+                ? hand : reading.Rest?.StartsWith(Channel + Separator, StringComparison.Ordinal) == true
                     ? ChannelSearchFrame(text) : GraveyardReturnFrame(text) ?? GraveyardExileFrame(text)) is { } frame
             ? Seq.Of<AbilityDef>(frame)
             : null;
@@ -24,15 +24,17 @@ public sealed partial class ZoneAbilityFamily
     // Other zone readings keep their existing proof until their complete frames are supported.
     internal static ActivatedAbilityDef? HandDiscardFrame(string text)
     {
-        if (!text.EndsWith(TreasureInstruction, StringComparison.Ordinal)
+        if (!text.Contains(DiscardSource + ": ", StringComparison.Ordinal)
             || ReadAbility(text) is not { Zone: ZoneType.Hand, Label.Length: 0, Riders.Count: 0 } line
-            || line.Cost.Split(", ") is not [var mana, DiscardSource] || line.Effect != TreasureInstruction)
+            || line.Cost.Split(", ") is not [var mana, DiscardSource])
             return null;
 
         var cost = new CostDef.Mana(mana);
-        var tokens = Grammar.Engine.Start().Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, new Phrase(line.Effect[..^1]));
-        return ActivationCostRows.Accepts(cost) && tokens is not null
-            ? new ActivatedAbilityDef(Seq.Of<CostDef>(cost, new CostDef.DiscardSelf()), default, tokens, TimingDef.AnyTime)
+        EffectDef? effect = line.Effect == TreasureInstruction
+            ? Grammar.Engine.Start().Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, new Phrase(line.Effect[..^1]))
+            : LookAssignmentsPhrase.Read(new Phrase(line.Effect[..^1]));
+        return ActivationCostRows.Accepts(cost) && effect is not null
+            ? new ActivatedAbilityDef(Seq.Of<CostDef>(cost, new CostDef.DiscardSelf()), default, effect, TimingDef.AnyTime)
                 { ActivatedFrom = ZoneType.Hand }
             : null;
     }
@@ -46,16 +48,18 @@ public sealed partial class ZoneAbilityFamily
             {
                 ActivatedFrom: ZoneType.Hand, Costs: [CostDef.Mana mana, CostDef.DiscardSelf],
                 Targets.Count: 0, FlavorWord: null, Boast: false, MaxSpeed: false, CostsLess: null, SourceParagraph: null,
-                Effect: EffectDef.CreatePredefinedTokens
-                {
-                    Count: QuantityDef.Fixed { Value: 1 }, Tapped: false, Investigate: false, ExplicitYou: false,
-                } tokens,
-            } frame || frame.Timing != TimingDef.AnyTime || tokens.Token != PredefinedToken.Treasure
-            || !IsMana(mana.Cost) || !ActivationCostRows.Accepts(mana))
+            } frame || frame.Timing != TimingDef.AnyTime || !IsMana(mana.Cost) || !ActivationCostRows.Accepts(mana))
             return null;
 
-        var effect = Grammar.Engine.Start().Render(NodeKind.Effect, tokens);
-        return $"{mana.Cost}, {DiscardSource}: {SliceInfo.Sentence(effect)}.";
+        var effect = frame.Effect is EffectDef.CreatePredefinedTokens
+            {
+                Count: QuantityDef.Fixed { Value: 1 }, Tapped: false, Investigate: false, ExplicitYou: false,
+            } tokens && tokens.Token == PredefinedToken.Treasure
+            ? SliceInfo.Sentence(Grammar.Engine.Start().Render(NodeKind.Effect, tokens))
+            : frame.Effect is EffectDef.LookAssignments look ? LookAssignmentsPhrase.Print(look) : null;
+        // Only a line the reader takes.
+        return effect is not null && $"{mana.Cost}, {DiscardSource}: {effect}." is var line && HandDiscardFrame(line) is not null
+            ? line : null;
     }
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)

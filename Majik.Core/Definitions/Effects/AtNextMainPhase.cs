@@ -63,6 +63,10 @@ public abstract partial record EffectDef
     {
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth) =>
+            Count is QuantityDef.Fixed { Value: > 0 } count
+                ? worth.ForController(SequenceWorth.DrawValue(worth.Controller, count.Value)) : 0;
+
         internal override Payments.PaymentPreference? PaymentWish => Count.PaymentWish;
 
         internal override int? CastPaymentValue(Game.GameContext game, Cards.ICard card, Game.SpellDefinition spell) =>

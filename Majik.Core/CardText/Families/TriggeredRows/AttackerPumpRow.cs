@@ -13,7 +13,7 @@ internal sealed class AttackerPumpRow : TriggerOwnEventRow
     internal override string Id => Name;
 
     internal override bool Reserves(TriggeredAbilityDef frame) => AttackerPump.Watches(frame.When)
-        && frame.Effect is EffectDef.ModifyPt { Who: Affected.TriggeringPermanent };
+        && frame.Effect is EffectDef.ModifyPt { Who: Affected.TriggeringPermanent { PrintedReference: null } };
 
     internal override bool Accepts(TriggeredAbilityDef frame) => AttackerPump.Of(frame) is not null;
 

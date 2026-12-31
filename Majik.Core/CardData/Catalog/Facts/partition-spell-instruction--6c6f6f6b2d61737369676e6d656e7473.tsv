@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	look-assignments	Baseline	passed	LookAssignmentsSpellProofTests.ThePrintedNumberGoesToHand	-
+spell-instruction	look-assignments	ControlChange	passed	LookAssignmentsSpellProofTests.UsesTheCastersLibrary	-
+spell-instruction	look-assignments	LastKnownInformation	passed	LookAssignmentsSpellProofTests.CounteredThenCastAgain	-
+spell-instruction	look-assignments	ThreeSeats	passed	LookAssignmentsSpellProofTests.AtThreeSeats	-
+spell-instruction	look-assignments	Replacement	passed	LookAssignmentsSpellProofTests.ReplacementRedirectsTheGraveyardRemainder	-
+spell-instruction	look-assignments	Copy	passed	LookAssignmentsSpellProofTests.CopyUsesItsControllersLibrary	-

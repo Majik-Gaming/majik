@@ -331,9 +331,11 @@ public sealed partial class StaticGrantLinesInAGameTests
         var other = quote.Contains("target attacking creature", StringComparison.Ordinal)
             ? (Permanent)game.Place(you, "Metallic Sliver")
             : null;
-        var tapped = quote.Contains("tap target creature an opponent controls", StringComparison.Ordinal)
+        var namesDefender = quote.Contains("tap target creature defending player controls", StringComparison.Ordinal);
+        var tapped = namesDefender || quote.Contains("tap target creature an opponent controls", StringComparison.Ordinal)
             ? (Permanent)game.Place(foe, "Metallic Sliver")
             : null;
+        var otherDefenderCreature = namesDefender ? (Permanent)game.Place(foe, "Grizzly Bears") : null;
         bool Starts(string words) => quote.StartsWith(words, StringComparison.Ordinal);
 
         Permanent? damagedCreature = null;
@@ -392,6 +394,8 @@ public sealed partial class StaticGrantLinesInAGameTests
         else throw new NotSupportedException($"A quote these games do not know: {quote}");
         await game.ResolveAsync();
         if (tapped is not null) tapped.IsTapped.Should().BeTrue($"'{quote}' taps its target (CR 701.26a)");
+        if (otherDefenderCreature is not null)
+            otherDefenderCreature.IsTapped.Should().BeFalse("only the chosen creature is tapped (CR 115.1d)");
 
         var made = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken && !tokens.Contains(p))
             .Select(p => p.Name.Replace(" Token", "", StringComparison.Ordinal).Split(' ')[^1]).ToArray();

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sage of Epityr	hash	62b4a823a6c691e7	
+Sage of Epityr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Human Wizard 1/1
+Sage of Epityr	1	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library^ then put them back in any order.)	When this creature enters, look at the top four cards of your library, then put them back in any order.

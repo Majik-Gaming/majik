@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spire Owl	hash	4bb081a84bafad4e	
+Spire Owl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Bird 1/1
+Spire Owl	1	family:combat-keyword(flying)	Flying
+Spire Owl	2	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library^ then put them back in any order.)	When this creature enters, look at the top four cards of your library, then put them back in any order.

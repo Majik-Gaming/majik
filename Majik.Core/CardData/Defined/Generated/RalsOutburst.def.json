@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RalsOutburst", "name": "Ral's Outburst",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "LookAssignments", "count": 2, "keep": 1, "remainder": "ToGraveyard",
+            "wording": "Other"
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

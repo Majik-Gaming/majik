@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "StingSlinger", "name": "Sting-Slinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{R}"},
+        "TapSelf",
+        {"$type": "PutCounters",
+          "counter": {"name": "-1/-1"},
+          "count": 1, "recipient": "ControlledCreature", "printedReference": ""
+        }
+      ],
+      "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents", "printedSource": "this creature"}
+    }]
+  }]}
+}

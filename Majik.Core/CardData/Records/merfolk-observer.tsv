@@ -1,0 +1,4 @@
+card	line	proved by	text
+Merfolk Observer	hash	277b21c51c42265f	
+Merfolk Observer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Rogue 2/1
+Merfolk Observer	1	family:triggered(watched-event;When ~ enters^ look at the top card of target player's library.)	When this creature enters, look at the top card of target player's library.

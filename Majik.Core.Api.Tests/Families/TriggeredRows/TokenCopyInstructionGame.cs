@@ -21,12 +21,12 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     {
         if (at.CopyEntersAgain(head) is { } repeats) return repeats;
         if (at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head)) return null;
-        if (words.EndsWith("of it", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame))
+        if (words.EndsWith("of it", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame))
         {
             if (!at.ItNamesSource) return "CR 603.2, 707.2: the event does not name the object to copy as 'it'.";
             if (at is SelfDeathEventGame or SelfLeavesEventGame) return "CR 400.7, 707.2: the departed-source 'it' wording has no copy proof.";
         }
-        return words.EndsWith("of that creature", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame)
+        return words.EndsWith("of that creature", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame)
             ? "CR 603.2, 707.2: the object to copy must be one creature the event names." : null;
     }
 
@@ -78,10 +78,15 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
                 ? named.Controller : you;
             return Watch(game, you, source, words, expectedController, named);
         }
-        var controller = at is SelfMeetsCreatureInCombatEventGame
-            && words.StartsWith("that creature's controller ", StringComparison.Ordinal)
-            ? SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source).Controller : null;
-        return Watch(game, you, source, words, controller);
+        Player? namedController = words.StartsWith("that creature's controller ", StringComparison.Ordinal)
+            ? at switch
+            {
+                AttachedAttackEventGame => AttachedAttackEventGame.NamedCreature(source).Controller,
+                SelfMeetsCreatureInCombatEventGame => SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source).Controller,
+                ObjectAttackEventGame when head != ObjectAttackEventGame.Yours => InstructionGame.Opponent(game, you),
+                _ => null,
+            } : null;
+        return Watch(game, you, source, words, namedController);
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>

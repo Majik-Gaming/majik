@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "AnafenzaUnyieldingLineage", "name": "Anafenza, Unyielding Lineage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Spirit", "Soldier"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": "IsAToken"}
+          ]},
+          "to": "Dies", "another": true
+        },
+        "effect": {"$type": "KeywordAction", "action": "Endure",
+          "subject": {"$type": "ThisObject", "printedReference": "Anafenza"},
+          "amount": 2
+        }
+      }
+    ]
+  }]}
+}

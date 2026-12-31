@@ -1,0 +1,5 @@
+card	line	proved by	text
+Genestealer Locus	hash	76fe6ae1574701f6	
+Genestealer Locus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Tyranid Human 3/3
+Genestealer Locus	1	family:triggered(watched-event;Neurotraumal Rod — Whenever a creature attacks you^ it gets -1/-0 until end of turn.)	Neurotraumal Rod — Whenever a creature attacks you, it gets -1/-0 until end of turn.
+Genestealer Locus	2	family:triggered(watched-event;Whenever a creature attacks one of your opponents^ it gets +0/+1 until end of turn.)	Whenever a creature attacks one of your opponents, it gets +0/+1 until end of turn.

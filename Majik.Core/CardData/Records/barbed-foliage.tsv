@@ -1,0 +1,5 @@
+card	line	proved by	text
+Barbed Foliage	hash	4ea4aad71ce49302	
+Barbed Foliage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Enchantment
+Barbed Foliage	1	family:triggered(watched-event;Whenever a creature attacks you^ it loses flanking until end of turn.)	Whenever a creature attacks you, it loses flanking until end of turn.
+Barbed Foliage	2	family:triggered(watched-event;Whenever a creature without flying attacks you^ ~ deals 1 damage to it.)	Whenever a creature without flying attacks you, this enchantment deals 1 damage to it.

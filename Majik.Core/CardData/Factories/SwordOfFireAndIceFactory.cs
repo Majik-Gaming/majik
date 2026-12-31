@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> at Layer 7c (CR 613 Layer 7c). The
 ///   effect reads <see cref="Permanent.AttachedTo"/> dynamically, so
 ///   re-equipping transfers the boost without re-registration. Mirrors
-///   <see cref="ColossusHammerFactory"/> / <see cref="SkullclampFactory"/>.
+///   <c>Colossus Hammer</c> / <see cref="SkullclampFactory"/>.
 /// - <b>"Protection from red and from blue"</b> — CR 702.16. With a
 ///   <see cref="ContinuousEffectsService"/> wired, two
 ///   <see cref="Majik.Core.Effects.AbilityEffects"/> grant instances (CR 613.1f, Layer 6)

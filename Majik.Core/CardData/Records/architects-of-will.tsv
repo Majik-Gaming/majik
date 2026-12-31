@@ -1,5 +1,5 @@
 card	line	proved by	text
 Architects of Will	hash	81a42a20ba0158ca	
-Architects of Will	0	-	{2}{U}{B} Artifact Creature — Human Wizard 3/3
-Architects of Will	1	-	When this creature enters, look at the top three cards of target player's library, then put them back in any order.
+Architects of Will	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Artifact Creature — Human Wizard 3/3
+Architects of Will	1	family:triggered(watched-event;When ~ enters^ look at the top three cards of target player's library^ then put them back in any order.)	When this creature enters, look at the top three cards of target player's library, then put them back in any order.
 Architects of Will	2	family:cycling({U/B})	Cycling {U/B}

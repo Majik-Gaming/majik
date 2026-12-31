@@ -1,0 +1,5 @@
+card	line	proved by	text
+Equilibrium Adept	hash	0b4d3ffbe97c5c71	
+Equilibrium Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Dog Monk 2/4
+Equilibrium Adept	1	family:triggered(watched-event;When ~ enters^ exile the top card of your library. Until the end of your next turn^ you may play that card.)	When this creature enters, exile the top card of your library. Until the end of your next turn, you may play that card.
+Equilibrium Adept	2	family:triggered(watched-event;Flurry — Whenever you cast your second spell each turn^ ~ gains double strike until end of turn.)	Flurry — Whenever you cast your second spell each turn, this creature gains double strike until end of turn.

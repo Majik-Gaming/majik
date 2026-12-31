@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sanctum Seeker	hash	adc8977644cc8bf4	
+Sanctum Seeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Vampire Knight 3/4
+Sanctum Seeker	1	family:triggered(watched-event;Whenever a Vampire you control attacks^ each opponent loses 1 life and you gain 1 life.)	Whenever a Vampire you control attacks, each opponent loses 1 life and you gain 1 life.

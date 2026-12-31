@@ -1,0 +1,5 @@
+card	line	proved by	text
+Master Symmetrist	hash	43536afff8562263	
+Master Symmetrist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Rhino Druid 4/4
+Master Symmetrist	1	family:combat-keyword(reach)	Reach
+Master Symmetrist	2	family:triggered(watched-event;Whenever a creature you control with power equal to its toughness attacks^ it gains trample until end of turn.)	Whenever a creature you control with power equal to its toughness attacks, it gains trample until end of turn.

@@ -82,6 +82,41 @@ public static class CountersService
         return placement.Amount;
     }
 
+    /// <summary>CR 614.1, 616.1. A resolving placement awaits a choice of replacement effects.</summary>
+    internal static async ValueTask AddAsync(CounterAddIntent intent, ResolutionContext resolution)
+    {
+        if (await PrepareAsync(intent, resolution).ConfigureAwait(false) is not { } placement) return;
+        var before = placement.Target.Counters.Count(placement.Type);
+        Commit(placement);
+        AnnouncePlacement(placement, before, EventsFor(placement.Target));
+    }
+
+    /// <summary>CR 101.4, 122.6. Commit placements with different players together after their replacements.</summary>
+    internal static async ValueTask AddTogetherAsync(IReadOnlyList<CounterAddIntent> intents, ResolutionContext resolution)
+    {
+        if (intents.Count == 0) return;
+        var placements = new List<(CounterAddIntent Intent, IEventBus? Events, int Before)>(intents.Count);
+        var prepared = new List<(CounterAddIntent Intent, ObjectRef Reference)>(intents.Count);
+        foreach (var intent in intents)
+            if (await PrepareAsync(intent, resolution).ConfigureAwait(false) is { } placement)
+                prepared.Add((placement, placement.Target.Ref));
+        foreach (var (placement, subject) in prepared)
+            if (placement.PutBy is not { HasLost: true } && TrackedObject.OnBattlefield(placement.Target, subject) is not null)
+                placements.Add((placement, EventsFor(placement.Target), placement.Target.Counters.Count(placement.Type)));
+        CommitTogether(placements.Select(p => (object)p.Intent.Target).ToArray(), placements);
+    }
+
+    private static async ValueTask<CounterAddIntent?> PrepareAsync(CounterAddIntent intent, ResolutionContext resolution)
+    {
+        var original = intent.Target.Ref;
+        if (!intent.Target.IsPresentOnBattlefield || intent.Amount <= 0 || intent.PutBy is { HasLost: true }) return null;
+        var bus = (intent.Target.Controller ?? intent.Target.Owner)?.Replacements;
+        var result = bus is null ? intent : await bus.ApplyAsync(intent, resolution).ConfigureAwait(false);
+        return result is { Amount: > 0, Target.IsPresentOnBattlefield: true }
+            && TrackedObject.OnBattlefield(intent.Target, original) is not null
+            && intent.PutBy is not { HasLost: true } ? result : null;
+    }
+
     /// <summary>Put counters on the selected permanents together (CR 608.2c, 122.6). Replacements apply to each
     /// recipient's placement (CR 614.16) and see the position before any recipient is changed. The group is
     /// committed in one layer change, and only then is each recipient's placement announced, once.</summary>

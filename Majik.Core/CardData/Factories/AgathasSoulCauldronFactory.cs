@@ -123,9 +123,7 @@ namespace Majik.Core.CardData.Factories;
 /// battlefield bearer (the imprinted card is in EXILE; the bearer is not a card in
 /// hand to discard). The grant therefore emits NOTHING for such an ability —
 /// encoded EXPLICITLY in <see cref="GrantedActivatedAbilities.WorksOffTheBattlefield"/> (which also leaves out
-/// graveyard-only abilities, CR 113.6), so the correct
-/// "never granted" outcome no longer relies on the accident that the Waker factory
-/// happens to leave the ability <see cref="ActivatedAbility.RebindSafe"/> = false.
+/// graveyard-only abilities, CR 113.6).
 ///
 /// ## Deferred (precise remaining gap)
 /// - <b>Bespoke <c>[CardName]</c>-factory activated abilities</b> whose effect

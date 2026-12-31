@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dream Seizer	hash	886f44cae76c7183	
+Dream Seizer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Faerie Rogue 3/2
+Dream Seizer	1	family:combat-keyword(flying)	Flying
+Dream Seizer	2	family:triggered(watched-event;When ~ enters^ you may blight 1. If you do^ each opponent discards a card.)	When this creature enters, you may blight 1. If you do, each opponent discards a card.

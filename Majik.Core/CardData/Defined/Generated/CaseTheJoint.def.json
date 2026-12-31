@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CaseTheJoint", "name": "Case the Joint",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}},
+      {
+        "effect": {"$type": "ReorderLibraryTop", "count": 1, "leaveOrder": true,
+          "owner": {"$type": "Each", "group": "Each"}
+        },
+        "join": "CommaThen"
+      }
+    ]}}
+  }]}
+}

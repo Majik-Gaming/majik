@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inspirited Vanguard	hash	7a0f03232799b074	
+Inspirited Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Human Soldier 3/2
+Inspirited Vanguard	1	family:triggered(watched-event;Whenever ~ enters or attacks^ it endures 2.)	Whenever this creature enters or attacks, it endures 2.

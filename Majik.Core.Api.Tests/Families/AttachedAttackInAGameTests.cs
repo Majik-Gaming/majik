@@ -347,14 +347,22 @@ public sealed class AttachedAttackInAGameTests
     [InlineData("Whenever enchanted creature attacks or blocks", "draw a card")]
     [InlineData("Whenever enchanted permanent attacks", "draw a card")]
     [InlineData("Whenever equipped creature you control attacks", "draw a card")]
-    [InlineData("Whenever equipped creature attacks", "put a +1/+1 counter on it")]
-    [InlineData("Whenever equipped creature attacks", "it gains flying until end of turn")]
     [InlineData("Whenever equipped creature attacks", "it deals 1 damage to defending player")]
-    [InlineData("Whenever enchanted creature attacks", "you scry 2")]
     [InlineData("Whenever enchanted creature attacks", "you create a Treasure token for each creature you control")]
     [InlineData("Whenever enchanted creature attacks", "each opponent creates a Treasure token")]
     public void MissingOrAdditionalWordsDoNotClaimAnAttachedAttack(string head, string words) =>
         Assert.Null(TriggerProductGame.TryFrame(head, words));
+
+    [Theory]
+    [InlineData("Whenever equipped creature attacks", "put a +1/+1 counter on it", typeof(EffectDef.PutCounters))]
+    [InlineData("Whenever equipped creature attacks", "it gains flying until end of turn", typeof(EffectDef.GrantKeywords))]
+    [InlineData("Whenever enchanted creature attacks", "you scry 2", typeof(EffectDef.LibraryLook))]
+    public void AttachedAttackBindsTheCompleteInstruction(string head, string words, Type effect)
+    {
+        var frame = TriggerProductGame.Frame(head, words);
+        Assert.True(frame.When is TriggerDef.ObjectAttacks { Host: not null });
+        Assert.Equal(effect, frame.Effect.GetType());
+    }
 
     private static Permanent Attachment(TestGame game, Player owner, string words = "you gain 1 life", bool aura = false)
     {

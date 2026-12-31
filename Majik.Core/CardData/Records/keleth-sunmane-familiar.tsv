@@ -1,0 +1,5 @@
+card	line	proved by	text
+Keleth, Sunmane Familiar	hash	c0445f54936efc0c	
+Keleth, Sunmane Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Horse 1/1
+Keleth, Sunmane Familiar	1	WatchedAttackCohortInAGameTests.KelethUsesTheCurrentControllerRatherThanTheCommandersOwner, family:triggered(watched-event;Whenever a commander you control attacks^ put a +1/+1 counter on it.)	Whenever a commander you control attacks, put a +1/+1 counter on it.
+Keleth, Sunmane Familiar	2	family:partner(this)	Partner

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mirri's Guile	hash	1e26d0c679f2c4fb	
+Mirri's Guile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment
+Mirri's Guile	1	family:triggered(watched-event;At the beginning of your upkeep^ you may look at the top three cards of your library^ then put them back in any order.)	At the beginning of your upkeep, you may look at the top three cards of your library, then put them back in any order.

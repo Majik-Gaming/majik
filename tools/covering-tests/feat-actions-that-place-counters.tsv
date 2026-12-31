@@ -1,0 +1,4 @@
+Majik.Core/Keywords/CounterActions.cs	Majik.Core.Api.Tests	class	Families.CounterActionGames	-	Project item 360861763: counter choices, replacement paths and simultaneous blight in games
+Majik.Core/Services/CountersService.cs	Majik.Core.Api.Tests	class	Families.CounterActionGames	-	Project item 360861763: replacement paths and simultaneous counter placements in games
+Majik.Core/CardText/Families/SupportCounters.cs	Majik.Core.Api.Tests	class	Families.CounterActionGames	-	Project item 360861763: X support chooses up to X creatures at cast time
+Majik.Core/Definitions/Effects/KeywordAction.Blight.cs	Majik.Core.Tests	class	Multiplayer.CounterActionThreeSeatTests	-	Project item 360861763: each opponent blights in a three-seat game

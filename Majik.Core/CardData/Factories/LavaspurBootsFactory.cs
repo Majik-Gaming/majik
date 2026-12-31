@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// produces only a vanilla Artifact shell (the shipped
 /// <c>lavaspur-boots.json</c> mirrors <c>nettlecyst.json</c> /
 /// <c>blade-of-the-bloodchief.json</c>, which carry zero abilities). The
-/// functioning equipment analogues (<see cref="ColossusHammerFactory"/>,
+/// functioning equipment analogues (<c>Colossus Hammer</c>,
 /// <see cref="SwordOfFireAndIceFactory"/>, <see cref="HammerOfNazahnFactory"/>,
 /// Nettlecyst) are themselves hand-rolled for exactly
 /// this reason, so Lavaspur Boots follows that established pattern.
@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> at Layer 7c (CR 613 Layer 7c). The
 ///   effect reads the source's <see cref="Permanent.AttachedTo"/>
 ///   dynamically, so re-equipping transfers the boost without
-///   re-registration. Mirrors <see cref="ColossusHammerFactory"/> /
+///   re-registration. Mirrors <c>Colossus Hammer</c> /
 ///   <see cref="SwordOfFireAndIceFactory"/>.
 /// - <b>"has haste"</b> (CR 702.10) — a Layer-6 <see cref="Majik.Core.Effects.AbilityEffects"/> grant
 ///   (CR 613.1f) re-projecting a fresh <see cref="KeywordAbility"/>("Haste")

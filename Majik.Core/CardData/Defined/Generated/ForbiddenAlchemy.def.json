@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "ForbiddenAlchemy", "name": "Forbidden Alchemy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{6}{B}"}]}],
+    "spell": {"effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "ToGraveyard"}}
+  }]}
+}
