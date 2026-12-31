@@ -113,13 +113,15 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     private static bool CanRead(CardEntity card) =>
         LineText.HasOneFace(card) && card.Faces.Count == 0 && LineText.IsA(card, "Creature");
 
+    private static readonly string[] OtherPermanentTypes = ["Artifact", "Battle", "Enchantment", "Land", "Planeswalker"];
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null) return null;
         if (!StaticClause.MayHaveGuard(text)) return ReadUnguarded(text, card);
         var creature = CanRead(card);
         if (!creature && (!LineText.HasOneFace(card) || card.Faces.Count != 0
-            || LineText.IsInstantOrSorcery(card) || !text.Contains(" has \"", StringComparison.Ordinal))) return null;
+            || !OtherPermanentTypes.Any(type => LineText.IsA(card, type)) || !text.Contains(" has \"", StringComparison.Ordinal))) return null;
         var bare = LineText.Bare(text);
         if (!StaticClause.TryStripLabel(bare, out var line, out var word)) return null;
         LineReading? accepted = null;
@@ -367,7 +369,8 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     }
 
     private static TriggeredAbilityDef? Quoted(string quote, CardEntity card) =>
-        QuotedAbility.ReadLiveTrigger(quote, card);
+        Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(quote, card, out var session) is { } trigger
+        && session.Render(NodeKind.Ability, trigger) == quote ? trigger : QuotedAbility.ReadLiveTrigger(quote, card);
 
     // A quoted activation that costs mana alone and pumps a group until end of turn: what the source writer can write.
     private static ActivatedAbilityDef? QuotedPump(string quote, CardEntity card) =>

@@ -424,9 +424,13 @@ public sealed partial class ContinuousEffectsService
 
     private void OnBusEvent(GameEvent e)
     {
-        // CR 603.2. A firing joins the pending queue without changing any characteristic.
-        // Keep the grants already attached so one batch of firings does not rescan the board for each one.
-        if (e is TriggeredAbilityTriggeredEvent) return;
+        // CR 603.2. The layer inputs of defined effects do not read the pending queue.
+        // Retain the grants across a batch of firings. Handwritten effects can supply their own inputs.
+        if (e is TriggeredAbilityTriggeredEvent
+            && !_effects.Exists(static effect => effect is not (DefinedStaticEffect or DefinedEffect)
+                || DefinedEffects.GrantOf(effect) is { } grant
+                    && (grant.While is not null || grant.Candidates is not null || grant.BuiltFrom is not null)))
+            return;
 
         // Any game event can shift an external CDA input (graveyard contents,
         // life totals, control, counts of artifacts/etc.). Bump unconditionally

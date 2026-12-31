@@ -6,6 +6,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Layers;
 using Majik.Core.Payments;
 using Majik.Core.StateMachine;
@@ -18,11 +19,11 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Values live grants from their definitions and the public board (CR 109.5, 611.3a, 903.3).</summary>
 internal static class StandingGrantPolicy
 {
-    internal static bool HarmsBearer(AbilityDef ability) => ability is TriggeredAbilityDef
-    {
-        When: TriggerDef.YourStep { Step: StepStateType.Upkeep },
-        Effect: EffectDef.LoseLife { Who: LifeLosers.You, Amount: QuantityDef.Fixed { Value: > 0 } },
-    } || UpkeepTax(ability) > 0;
+    internal static bool HarmsBearer(AbilityDef ability) => UpkeepHarm(ability) > 0 || UpkeepTax(ability) > 0;
+
+    private static int UpkeepHarm(AbilityDef ability) =>
+        ability is TriggeredAbilityDef { When: TriggerDef.YourStep { Step: StepStateType.Upkeep }, Effect: var effect }
+            ? effect.ControllerLifeThreat : 0;
 
     private static int UpkeepTax(AbilityDef ability) => ability is TriggeredAbilityDef
     {
@@ -46,36 +47,43 @@ internal static class StandingGrantPolicy
             {
                 if (part is not LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: var added } }) continue;
                 if (AffectedGroupFamily.IsOwnedCommanderGroup(selector.Filter))
-                    return !HasCommanderToUse(game, source, selector);
+                    return HoldsBackground(game, source, selector);
                 foreach (var grant in added)
                 {
-                    var tax = UpkeepTax(grant);
-                    if (tax > 0 && TaxesOwnBoardMore(game, source, selector, tax)) return true;
+                    var harm = Math.Max(UpkeepTax(grant), UpkeepHarm(grant));
+                    if (harm > 0 && HarmsOwnBoardMore(game, source, selector, harm)) return true;
                 }
             }
         }
         return false;
     }
 
-    private static bool HasCommanderToUse(GameContext game, Permanent source, ZoneSelector selector)
+    private static bool HoldsBackground(GameContext game, Permanent source, ZoneSelector selector)
     {
         var you = game.Self;
-        if (you.Game?.Commanders is not { Commanders.Count: > 0 } commanders) return false;
-        var scope = new LiveScope(source, you, you.Game.Services.Effects);
-        foreach (var permanent in BattlefieldGroupGatherer.ControlledBy(you))
-            if (permanent is Permanent { IsPresentOnBattlefield: true } bearer
-                && LiveDefinition.Picks(selector, scope, bearer)) return true;
+        if (you.Game is not { } live) return true;
+        var commanders = live.Commanders;
+        if (!commanders.Commanders.Any(info => info.Owner == you.Id)) return true;
+
+        var scope = new LiveScope(source, you, live.Services.Effects);
+        if (BattlefieldGroupGatherer.ControlledBy(you).Any(card => card is Permanent { IsPresentOnBattlefield: true } bearer
+            && LiveDefinition.Picks(selector, scope, bearer))) return false;
 
         // CR 903.8. The command zone and commander tax are public. One more land drop is a short wait.
-        var nearMana = new ManaAvailability(PaymentContext.For(you)).Potential + 1;
-        foreach (var card in you.Zones.Command.CardsView)
-            if (card != source && commanders.IsCommander(card) && CurrentCharacteristics.HasType(card, CardType.Creature)
-                && ManaCost.Parse(card.ManaCost ?? "").CheapestTotal + commanders.TaxOn(card, you) <= nearMana)
-                return true;
-        return false;
+        var dryRun = new OfferDryRun(game, live.Services.Effects);
+        var nearMana = dryRun.Mana.Potential + 1;
+        if (you.Zones.Command.CardsView.Any(card => commanders.Of(card)?.Owner == you.Id
+            && CurrentCharacteristics.HasType(card, CardType.Creature)
+            && ManaCost.Parse(card.ManaCost ?? "").CheapestTotal + commanders.TaxOn(card, you) <= nearMana))
+            return false;
+
+        // Lands and other Backgrounds don't compete for this turn's mana.
+        return you.Zones.Hand.CardsView.Any(card => card != source && !CurrentCharacteristics.HasType(card, CardType.Land)
+            && !CurrentCharacteristics.HasSubtype(card, CardSubtype.Background)
+            && dryRun.WhyNotCast(card, alternative: null, additional: null) is null);
     }
 
-    private static bool TaxesOwnBoardMore(GameContext game, Permanent source, ZoneSelector selector, int tax)
+    private static bool HarmsOwnBoardMore(GameContext game, Permanent source, ZoneSelector selector, int harm)
     {
         var you = game.Self;
         var scope = new LiveScope(source, you, you.Game?.Services.Effects);
@@ -84,13 +92,13 @@ internal static class StandingGrantPolicy
         foreach (var player in game.AllPlayers)
         {
             if (player != you && !ContextOpponents.AreOpposed(you, player)) continue;
-            var taxed = 0;
+            var affected = 0;
             foreach (var card in BattlefieldGroupGatherer.ControlledBy(player))
                 if (card is Permanent { IsPresentOnBattlefield: true } bearer && LiveDefinition.Picks(selector, scope, bearer))
-                    taxed++;
-            if (player == you) own = taxed;
-            else strongestOpponent = Math.Max(strongestOpponent, taxed);
+                    affected++;
+            if (player == you) own = affected;
+            else strongestOpponent = Math.Max(strongestOpponent, affected);
         }
-        return own > strongestOpponent && own * tax >= 3;
+        return own > strongestOpponent && own * harm >= 3;
     }
 }

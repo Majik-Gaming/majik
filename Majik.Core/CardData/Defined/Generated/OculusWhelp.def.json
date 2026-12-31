@@ -12,7 +12,8 @@
           "matching": "IsTransformed"
         }},
         "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
-          "$type": "TriggeredAbilityDef", "when": "DiesSelf",
+          "$type": "TriggeredAbilityDef",
+          "when": {"$type": "DiesSelf", "printedReference": "this creature"},
           "effect": {"$type": "Draw", "count": 1}
         }]}}],
         "duration": "WhileAbilityExistsDuration"

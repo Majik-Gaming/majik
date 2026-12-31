@@ -15,6 +15,7 @@ using Majik.Core.Primitives;
 using Majik.Core.Rules;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -183,6 +184,12 @@ internal static class QuotedLiveGrantGames
             if (createsToken && opponents.Length > 1)
                 game.Script(user).QueueChoice(options => [Assert.Single(options, option => ReferenceEquals(option, tokenDefender))]);
             Permanent? entrant = null;
+            var exiled = new List<StepStateType?>();
+            game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+            {
+                if (entrant is not null && move.Card == entrant && move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Exile)
+                    exiled.Add(game.Game.CurrentStep);
+            });
             await new SelfAttackEventGame().Cause(game, user, mine, "Whenever this creature attacks", () => _ =>
             {
                 if (!createsToken)
@@ -194,10 +201,14 @@ internal static class QuotedLiveGrantGames
                     token => token.IsToken && !alreadyPresent.Contains(token));
                 Assert.True(entrant.IsTapped);
                 Assert.Same(tokenDefender, LiveAttack.DefenderOf(entrant));
-                Assert.True(entrant.HasEffectiveKeyword("Flying"));
+                Assert.Equal("Flying", Assert.Single(game.Services.Effects.EffectiveKeywords(entrant)));
                 Assert.Equal(4, entrant.GetEffectivePower());
+                Assert.Equal(4, entrant.GetEffectiveToughness());
+                Assert.Equal(ManaColor.White, Assert.Single(CurrentCharacteristics.Colors(entrant)));
+                Assert.Equal(CardType.Creature, Assert.Single(CurrentCharacteristics.Types(entrant)));
+                Assert.Equal(CardSubtype.Angel, Assert.Single(CurrentCharacteristics.Subtypes(entrant)));
             });
-            if (entrant is not null) Assert.False(entrant.IsPresentOnBattlefield);
+            if (createsToken) Assert.Equal(StepStateType.EndOfCombat, Assert.Single(exiled));
         }
         else if (quote.StartsWith("Whenever this creature deals combat damage to a player, create ", StringComparison.Ordinal))
         {
@@ -206,8 +217,14 @@ internal static class QuotedLiveGrantGames
             await game.ResolveAsync();
             var token = Assert.Single(user.Zones.Battlefield.CardsView.OfType<Permanent>(),
                 permanent => permanent.IsToken && !alreadyPresent.Contains(permanent));
-            Assert.True(CurrentCharacteristics.HasType(token, CardType.Artifact));
-            Assert.True(token.HasSubtype(CardSubtype.Borg));
+            Assert.Equal(new[] { CardType.Artifact, CardType.Creature }, CurrentCharacteristics.Types(token).Order());
+            Assert.Equal(CardSubtype.Borg, Assert.Single(CurrentCharacteristics.Subtypes(token)));
+            Assert.Equal(1, token.GetEffectivePower());
+            Assert.Equal(1, token.GetEffectiveToughness());
+            Assert.Empty(CurrentCharacteristics.Colors(token));
+            Assert.Empty(game.Services.Effects.EffectiveKeywords(token));
+            Assert.False(token.IsTapped);
+            Assert.Null(LiveAttack.DefenderOf(token));
         }
         else if (quote.StartsWith("When this ", StringComparison.Ordinal) && quote.Contains(" enters,", StringComparison.Ordinal))
         {

@@ -200,13 +200,15 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
             (affected, bearer) = (group, Bearer(group.Filter,
                 inferCreature: trigger && !parts.Subject.StartsWith("All ", StringComparison.Ordinal)));
         }
+        if (parts.SecondQuote is not null && affected is not AttachedToSelector) return null;
         if (ReadQuote(parts.Quote, parts.SecondQuote is not null) is not { } granted) return null;
         List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k))), granted];
         if (parts.SecondQuote is { } text)
         {
             if (ReadQuote(text, firstInList: false) is not { } second) return null;
             // A linked reference needs the granting object's identity when the instances are bound.
-            if (granted is TriggeredAbilityDef { NamesGranter: true } || second is TriggeredAbilityDef { NamesGranter: true })
+            if (granted is TriggeredAbilityDef && second is TriggeredAbilityDef
+                || granted is TriggeredAbilityDef { NamesGranter: true } || second is TriggeredAbilityDef { NamesGranter: true })
                 return null;
             abilities.Add(second);
         }
@@ -219,7 +221,30 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
         {
             var quote = card is null ? words : SelfReference.MarkNames(words, card, QuotedAbility.GranterMark);
             if (firstInList && !quote.EndsWith('.')) quote = (quote.EndsWith(',') ? quote[..^1] : quote) + ".";
-            if (IsTriggerQuote(quote)) return Granted(quote, QuotedAbility.ReadLiveTrigger(quote, bearer));
+            if (IsTriggerQuote(quote))
+            {
+                // These subjects have their own printed forms. A permanent or artifact attachment need not be a creature.
+                if (affected is AttachedToSelector && !IsCreatureHost(parts.Subject)
+                    && quote.Contains("this creature", StringComparison.Ordinal)) return null;
+                var reading = Granted(quote, QuotedAbility.ReadLiveTrigger(quote, bearer));
+                if (reading is null
+                    || parts.Subject == "All creatures" && reading.When is not TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep }
+                    || affected is ZoneSelector group && AffectedGroupFamily.IsOwnedCommanderGroup(group.Filter)
+                        && reading.When is TriggerDef.CombatDamageSelf
+                    || reading.Effect is EffectDef.CreateCreatureTokens token
+                        && !CreatureTokenEffectFamily.IsTriggeredToken(token) && !ProvedTokenGrant(parts.Subject, reading, token))
+                    return null;
+
+                // Keep the original frame for single quotes the legacy reader already proved.
+                if (parts.SecondQuote is null && (IsCreatureHost(parts.Subject)
+                        || affected is ZoneSelector && parts.Subject != AffectedGroupFamily.OwnedCommanderWords
+                            && AffectedGroupFamily.ReadDeclarationGroup(parts.Subject) is not null)
+                    && reading.Effect is not EffectDef.MayPay { Form: EffectDef.PaymentForm.Unless, Otherwise: EffectDef.SacrificeSource }
+                    && (reading.Effect is not EffectDef.CreateCreatureTokens made || CreatureTokenEffectFamily.IsTriggeredToken(made))
+                    && Granted(quote, QuotedAbility.Read(quote, bearer)) is { } legacy)
+                    return legacy;
+                return reading;
+            }
             if (quote.Contains(QuotedAbility.GranterMark, StringComparison.Ordinal)) return null;
             if (QuotedAbility.ReadActivation(quote, bearer.TypeLine) is { } activation) return activation;
             if (IsCreatureHost(parts.Subject) && ReadCopyOfBearer(quote, bearer) is { } copy) return copy;
@@ -232,6 +257,14 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
             return null;
         }
     }
+
+    private static bool ProvedTokenGrant(string subject, TriggeredAbilityDef trigger, EffectDef.CreateCreatureTokens token) =>
+        subject == "Artifact creatures you control" && trigger.When is TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer }
+            && token is { Count: QuantityDef.Fixed { Value: 1 }, ExtraTypes: [CardType.Artifact], Abilities.Count: 0,
+                TappedAndAttacking: false, Fate: null, BodySize: null }
+        || IsCreatureHost(subject) && trigger.When is TriggerDef.AttacksSelf
+            && token is { Count: QuantityDef.Fixed { Value: 1 }, TappedAndAttacking: true, BodySize: null,
+                AttackWording: TokenAttackWording.AfterToken, Fate: { Action: TokenFateAction.Exile, Timing: TokenFateTiming.EndOfCombat } };
 
     /// <summary>The ability a marked quote gives: a triggered ability that uses its granter exactly when the quote names it
     /// (CR 201.5a), or null.</summary>
@@ -298,7 +331,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
                 added.Add($"new AbilityDef.Keyword({DefinitionLiterals.Literal(k.Name)})");
                 continue;
             }
-            if (++quotes > 2) return null;
+            if (++quotes > (effect.Affects is AttachedToSelector ? 2 : 1)) return null;
             var source = item switch
             {
                 TriggeredAbilityDef trigger => TriggeredLineFamily.SourceOf(trigger, writer),

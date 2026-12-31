@@ -11,6 +11,57 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class QuotedGrantBotTests
 {
     [Theory]
+    [InlineData(false, "spare")]
+    [InlineData(false, "competing")]
+    [InlineData(false, "no commander")]
+    [InlineData(true, "spare")]
+    [InlineData(true, "competing")]
+    [InlineData(true, "no commander")]
+    public async Task BotsSpendManaOnABackgroundWhenTheyHaveNoBetterPlay(bool client, string position)
+    {
+        var commander = position != "no commander";
+        var seat = new TestSeat(Deck: Enumerable.Repeat("Plains", 12).ToArray(),
+            Commanders: commander ? ["Elesh Norn, Grand Cenobite"] : null);
+        using var game = new TestGame(seat, seat, seat, dave: seat,
+            format: commander ? GameFormat.Commander : GameFormat.Modern);
+        var you = game.Alice;
+        SetBot(game, client);
+        for (var i = 0; i < 3; i++) game.Place(you, "Plains");
+        var background = game.Place(you, "Flaming Fist", ZoneType.Hand);
+        var creature = position == "competing" ? game.Place(you, "Silvercoat Lion", ZoneType.Hand) : null;
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(position == "spare" ? ZoneType.Battlefield : ZoneType.Hand, background.Zone);
+        if (creature is not null) Assert.Equal(ZoneType.Battlefield, creature.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsHoldPlagueSliverIfItWouldHurtTheirOwnSlivers(bool client)
+    {
+        var seat = new TestSeat(Deck: Enumerable.Repeat("Swamp", 12).ToArray());
+        using var game = new TestGame(seat, seat, seat, dave: seat);
+        var you = game.Alice;
+        SetBot(game, client);
+        for (var i = 0; i < 5; i++)
+        {
+            game.Place(you, "Swamp");
+            game.Place(you, "Metallic Sliver");
+        }
+        var sliver = game.Place(you, "Plague Sliver", ZoneType.Hand);
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(ZoneType.Hand, sliver.Zone);
+    }
+
+    private static void SetBot(TestGame game, bool client) => game.SetAgent(game.Alice, client
+        ? new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 37, Strategy: "heuristic"))
+        : new HeuristicBotAgent());
+
+    [Theory]
     [InlineData(false, 37)]
     [InlineData(false, 38)]
     [InlineData(true, 37)]

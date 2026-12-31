@@ -12,7 +12,9 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Primitives;
+using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -67,6 +69,24 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         DungeonGameBoard.Arrange(scene.Game);
     }
 
+    private static Permanent CreatureRecipient(TestGame game, Player player, string subject)
+    {
+        // Layer 7 changes size only on a creature (CR 208.3). The whole-card games also use noncreature bearers.
+        var body = CardDefinition.Creature("Size Fixture", "{2}", 2, 2);
+        var definition = subject switch
+        {
+            "All Slivers" => body.WithSubtype(CardSubtype.Sliver),
+            "All Spirits" => body.WithSubtype(CardSubtype.Spirit),
+            "All artifacts" or "Enchanted artifact" => body.WithType(CardType.Artifact),
+            "Other enchantments" => body.WithType(CardType.Enchantment),
+            "Enchanted land" => body.WithType(CardType.Land),
+            "Enchanted permanent" => body,
+            _ => null,
+        };
+        return definition is null ? QuotedLiveGrantGames.Recipient(game, player, subject)
+            : (Permanent)game.Place(player, (Card)DefinitionBuild.Build(definition.Build(), player));
+    }
+
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var initial = StaticGrantFamily.Parse(((LineReading)scene.Facts[Original]!).Parameters)!;
@@ -78,7 +98,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
             foreach (var ability in omitLine ? [] : Family.DefineOn(Host(node), node) ?? [])
                 liveDefinition.WithAbility(ability);
             var granter = (Permanent)scene.Game.Place(scene.You, (Card)DefinitionBuild.Build(liveDefinition.Build(), scene.You));
-            var liveMine = QuotedLiveGrantGames.Recipient(scene.Game, scene.You, initial.Subject);
+            var liveMine = CreatureRecipient(scene.Game, scene.You, initial.Subject);
             var liveTheirs = QuotedLiveGrantGames.Recipient(scene.Game, scene.Game.Bob, initial.Subject);
             if (StaticGrantFamily.IsAttached(initial.Subject)) granter.AttachTo(liveMine);
             if (initial.Subject == "Commander creatures you own")

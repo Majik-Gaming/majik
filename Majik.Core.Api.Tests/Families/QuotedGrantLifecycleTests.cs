@@ -5,9 +5,11 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
@@ -18,6 +20,7 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("The upkeep payment uses mana already in the controller’s pool when the trigger resolves.")]
 public sealed class QuotedGrantLifecycleTests(ITestOutputHelper output)
 {
     [Fact]
@@ -98,14 +101,132 @@ public sealed class QuotedGrantLifecycleTests(ITestOutputHelper output)
         using (game.Game.EnterScope()) PhaseGroups.Apply([], [first]);
         Assert.Equal(2, commander.Abilities.OfType<ITriggeredAbility>().Count());
 
-        // CR 603.10a. The commander and the artifact both die in the same event as both granters.
+        // CR 603.10a. Both granters, the commander and two other qualifying permanents leave together.
         var artifact = game.Place(you, "Darksteel Ingot");
+        var creature = game.Place(you, "Grizzly Bears");
         game.Script(you).QueueYesNo(false);
         using (game.Game.EnterScope())
             game.Services.Zones.MoveCardsTo([new(first, ZoneType.Graveyard), new(second, ZoneType.Graveyard),
-                new(commander, ZoneType.Graveyard), new(artifact, ZoneType.Graveyard)]);
+                new(commander, ZoneType.Graveyard), new(artifact, ZoneType.Graveyard),
+                new(creature, ZoneType.Graveyard)]);
         await game.ResolveAsync();
-        Assert.All(game.Players.Skip(1), opponent => Assert.Equal(36, opponent.LifeTotal));
+        Assert.All(game.Players.Skip(1), opponent => Assert.Equal(34, opponent.LifeTotal));
+    }
+
+    [Fact]
+    public async Task OculusWhelpLooksBackWhenTheOnlyTransformedPermanentDiesWithIt()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var whelp = (Permanent)game.Place(game.Alice, "Oculus Whelp");
+        var transformed = (Permanent)game.Place(game.Alice, "Delver of Secrets");
+        var hand = game.Alice.Zones.Hand.Count;
+        using (game.Game.EnterScope())
+        {
+            transformed.MdfcState!.Transform();
+            game.Services.Zones.MoveCardsTo([new(whelp, ZoneType.Graveyard), new(transformed, ZoneType.Graveyard)]);
+        }
+        await game.ResolveAsync();
+        Assert.Equal(hand + 1, game.Alice.Zones.Hand.Count);
+    }
+
+    [Fact]
+    public async Task RelicVialLooksBackWhenItsOnlyClericIsSacrificedToActivateIt()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var you = game.Alice;
+        var vial = (Permanent)game.Place(you, "Relic Vial");
+        var cleric = game.Place(you, "Soul Warden");
+        game.Place(you, "Wastes");
+        game.Place(you, "Wastes");
+        game.Script(you).QueueChoice(options => [Assert.Single(options, option => ReferenceEquals(option, cleric))]);
+        Assert.True(await game.ActivateAsync(you, Assert.Single(vial.Abilities.OfType<IActivatedAbility>())));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, cleric.Zone);
+        Assert.Equal(21, you.LifeTotal);
+        Assert.Equal(19, game.Bob.LifeTotal);
+    }
+
+    [Fact]
+    public async Task ThornbiteStaffFiresTwiceWhenItsBearerAndAnotherCreatureDieTogether()
+    {
+        using var game = Table.New();
+        var staff = (Permanent)game.Place(game.Alice, "Thornbite Staff");
+        var bearer = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var other = game.Place(game.Bob, "Grizzly Bears");
+        staff.AttachTo(bearer);
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCardsTo([new(bearer, ZoneType.Graveyard), new(other, ZoneType.Graveyard)]);
+        Assert.Equal(2, game.Services.Triggers.PendingCount);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, bearer.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AStolenCommandersTriggerFollowsThePlayerLeavingRules(bool ownerLeaves)
+    {
+        using var seats = Table.SeatAtLeast(4);
+        using var game = Table.New(commanders: QuotedLiveGrantGames.Commanders());
+        var owner = game.Alice;
+        var thief = game.Bob;
+        var commander = (Permanent)game.Place(owner, Assert.Single(game.CommandersOf(owner)));
+        var background = (Permanent)game.Place(owner, "Agent of the Iron Throne");
+        var theft = game.Place(thief, "Malevolent Whispers", ZoneType.Hand);
+        game.SetTurn(thief, turn: 2);
+        game.AddMana(thief, "3R");
+        Assert.True(await game.CastAsync(thief, theft, commander));
+        await game.ResolveAsync();
+        Assert.Same(thief, commander.Controller);
+
+        game.Leave(game.Place(thief, "Darksteel Ingot"), ZoneType.Graveyard);
+        using (game.Game.EnterScope()) game.Services.Triggers.PutPendingTriggersOnStack(thief);
+        var trigger = Assert.Single(game.Services.Stack.GetAll());
+        Assert.Same(thief, trigger.Controller);
+        var leaving = ownerLeaves ? owner : thief;
+        var remaining = game.Players.Where(player => player != leaving).ToArray();
+        var life = remaining.ToDictionary(player => player, player => player.LifeTotal);
+
+        game.Game.Leave(leaving, LeaveReason.Conceded);
+        if (ownerLeaves)
+        {
+            Assert.True(commander.HasLeftTheGame);
+            Assert.True(background.HasLeftTheGame);
+            Assert.Same(trigger, Assert.Single(game.Services.Stack.GetAll()));
+        }
+        else
+        {
+            Assert.True(commander.IsPresentOnBattlefield);
+            Assert.Same(owner, commander.Controller);
+            Assert.Single(commander.Abilities.OfType<ITriggeredAbility>());
+            Assert.Empty(game.Services.Stack.GetAll());
+        }
+        await game.ResolveAsync();
+        Assert.Equal(3, game.Players.Count(player => !player.HasLost));
+        Assert.All(remaining, player => Assert.Equal(life[player] - (ownerLeaves && player != thief ? 1 : 0), player.LifeTotal));
+    }
+
+    [Theory]
+    [InlineData("Aura Flux", "Glorious Anthem", "CC")]
+    [InlineData("Energy Flux", "Darksteel Ingot", "CC")]
+    [InlineData("Magus of the Tabernacle", "Grizzly Bears", "C")]
+    [InlineData("Pendrell Mists", "Grizzly Bears", "C")]
+    public async Task GrantedUpkeepPaymentsCanUseManaAlreadyInThePool(string granter, string bearer, string mana)
+    {
+        using var game = Table.New();
+        var recipient = (Permanent)game.Place(game.Alice, bearer);
+        game.Place(game.Bob, granter);
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            game.AddMana(game.Alice, mana);
+            return PriorityAction.Pass;
+        });
+        game.Script(game.Alice).OtherDeclarativeYesNoAnswer = _ => true;
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.True(recipient.IsPresentOnBattlefield);
+        Assert.Equal(0, game.Alice.ManaPool.Total);
     }
 
     [Fact]
@@ -138,10 +259,10 @@ public sealed class QuotedGrantLifecycleTests(ITestOutputHelper output)
             using var scope = game.Game.EnterScope();
             for (var i = 0; i < size; i++) game.Place(game.Alice, "Grizzly Bears");
             if (installGrant) game.Place(game.Bob, "Pendrell Mists");
-            var checks = AllocationMeasurement.MinimumBytes(() =>
+            var checks = AllocationMeasurement.MeasureBytes(() =>
             {
                 for (var i = 0; i < 100; i++) game.CheckStateBasedActions();
-            });
+            }).AtMost(512_000L + size * 110_000L, $"Checking state 100 times with {size} creatures.");
             Assert.Equal(0, game.Services.Triggers.PendingCount);
             var upkeep = new StepStartedEvent(StepStateType.Upkeep, game.Alice);
             var eventBytes = AllocationMeasurement.MeasureBytes(() => game.Services.EventBus.Publish(upkeep),

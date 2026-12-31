@@ -563,7 +563,8 @@ public sealed class FrameBuildContext
                         && !(ability.Effect.Affects == Selector.AttachedTo && IsAttachedObject(a))
                         && !(onItself && (changesType ? a is ActivatedAbilityDef : a is TriggeredAbilityDef)))
                     || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef or NoMaximumHandSizeDef
-                        || IsGrantableTriggeredKeyword(a)) > (grantsToOthers ? 2 : 1)
+                        || IsGrantableTriggeredKeyword(a)) > (grantsToOthers && ability.Effect.Affects is AttachedToSelector ? 2 : 1)
+                    || add.Added.Count(a => a is TriggeredAbilityDef) > 1
                     || add.Added.Any(a => a is TriggeredAbilityDef { NamesGranter: true })
                         && add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef or NoMaximumHandSizeDef
                             || IsGrantableTriggeredKeyword(a) || IsAttachedObject(a)) > 1)

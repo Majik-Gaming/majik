@@ -43,6 +43,9 @@ public abstract partial record EffectDef
 
         internal override bool HasInstructionValue => Amount is QuantityDef.Fixed;
 
+        internal override int ControllerLifeThreat =>
+            Who == LifeLosers.You && Amount is QuantityDef.Fixed amount ? amount.Value : 0;
+
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
             this is { Who: LifeLosers.EachOpponent, Amount: QuantityDef.Fixed lost } ? view.OpponentsLose(lost.Value) : base.ModeWorth(view);
 

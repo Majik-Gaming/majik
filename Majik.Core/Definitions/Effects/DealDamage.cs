@@ -48,6 +48,9 @@ public abstract partial record EffectDef
 
         internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this) || GroupDamageWorth.ShapeOf(this) is not null;
 
+        internal override int ControllerLifeThreat =>
+            Players == DamagedPlayers.You && Amount is QuantityDef.Fixed amount ? amount.Value : 0;
+
         internal override int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
             Func<Permanent, bool>? givesUp) => GroupDamageWorth.ShapeOf(this) is { } group
                 ? GroupDamageWorth.ForActivation(activation, game, group, givesUp)
