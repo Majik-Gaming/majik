@@ -299,6 +299,54 @@ public sealed class TopTakeGame
         Assert.Equal(changeling, Assert.Single(you.Zones.Hand.CardsView));
     }
 
+    // CR 202.2e, 702.114a, 709.4, 712.6a, 716.4: a card in a library has its front face, both halves of a split card, and no
+    // Adventure. Its color indicator and devoid count there.
+    [Theory]
+    [InlineData("Ancient Stirrings", "{G}", "Vile Aggregate", true)]
+    [InlineData("Ancient Stirrings", "{G}", "Ancestral Vision", false)]
+    [InlineData("Ancient Stirrings", "{G}", "Dryad Arbor", false)]
+    [InlineData("Skalla Wolf", "{3}{G}{G}", "Kitchen Finks", true)]
+    [InlineData("Skalla Wolf", "{3}{G}{G}", "Forest", false)]
+    [InlineData("Peer Through Depths", "{1}{U}", "Fire // Ice", true)]
+    [InlineData("Peer Through Depths", "{1}{U}", "Bonecrusher Giant // Stomp", false)]
+    [InlineData("Commune with Spirits", "{G}", "Kazandu Mammoth // Kazandu Valley", false)]
+    [InlineData("Bond of Flourishing", "{1}{G}", "Bala Ged Recovery // Bala Ged Sanctuary", false)]
+    [InlineData("Bond of Flourishing", "{1}{G}", "Divination", false)]
+    [InlineData("Guru Pathik", "{2}{G}{G}", "Woodland Changeling", false)]
+    [InlineData("Eclipsed Boggart", "{B}{B}{B}", "Woodland Changeling", true)]
+    [InlineData("Eclipsed Boggart", "{B}{B}{B}", "Blood Crypt", true)]
+    public async Task TheKindIsThatOfTheCardInTheLibrary(string name, string mana, string found, bool offered)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var you = game.Alice;
+        var card = game.Place(you, found, ZoneType.Library);
+        IReadOnlyList<ICard>? options = null;
+        game.Script(you).QueueLibraryPick(cards => (options = cards).FirstOrDefault());
+        await ScenarioKit.Cast(game, you, name, mana);
+        await game.ResolveAsync();
+
+        Assert.Equal(offered ? [card] : [], options);
+        Assert.Equal(offered ? ZoneType.Hand : ZoneType.Library, card.Zone);
+    }
+
+    [Fact]
+    public async Task OnlyTheTurtleHasToBeLegendaryAndItsLastControllerLooks()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var source = ScenarioKit.Steal(game, game.Alice, game.Carol, "Definitely Not a Turtle");
+        var library = new[] { "Forest", "Horned Turtle", "Isamaru, Hound of Konda", "Archelos, Lagoon Mystic", "Opt" }
+            .Select(name => game.Place(game.Carol, name, ZoneType.Library)).ToArray();
+        game.Place(game.Alice, "Forest", ZoneType.Library);
+        IReadOnlyList<ICard>? options = null;
+        game.Script(game.Carol).QueueLibraryPick(cards => (options = cards)[1]);
+        ScenarioKit.Leave(game, source);
+        await game.ResolveAsync();
+
+        Assert.Equal([library[0], library[3]], options);
+        Assert.Same(library[3], Assert.Single(game.Carol.Zones.Hand.CardsView));
+        Assert.Empty(game.Alice.Zones.Hand.CardsView);
+    }
+
     [Fact]
     public async Task TheWanderersMayDeclineAPermanent()
     {
@@ -369,6 +417,8 @@ public sealed class TopTakeGame
     {
         using var game = new TestGame(carol: new(), dave: new());
         var you = game.Alice;
+        // CR 616.1: the owner decides, not the active player.
+        game.SetTurn(game.Bob);
         var picked = game.Place(you, "Forest", ZoneType.Library);
         var other = game.Place(you, "Opt", ZoneType.Library);
         var exile = new RedirectRemainder(other, ZoneType.Exile);

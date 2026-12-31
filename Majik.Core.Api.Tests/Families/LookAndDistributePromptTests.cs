@@ -143,6 +143,53 @@ public sealed class LookAndDistributePromptTests
         facade.LiveStack.GetAll().Should().BeEmpty();
     }
 
+    // CR 104.3a, 800.4a. Question 1 is the pick, question 2 the order at the bottom.
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    public async Task ADepartureDuringALookAsksAPlayerWhoStaysAgain(int question, bool chooserLeaves)
+    {
+        var table = Position(name: "Seek the Wilds");
+        using var facade = table.Facade;
+        Task? concession = null;
+        var asked = new List<int>();
+        ICard[] top = [];
+        var taken = new List<CardMovedEvent>();
+        facade.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Hand && top.Contains(move.ArrivedCard)) taken.Add(move);
+        });
+        table.CancelPrompt = prompt =>
+        {
+            var orders = top.Length != 0 && prompt.PlayerId == table.Alice.Id && prompt.ChoiceOptions is not null
+                && prompt.ExpectedKinds.Contains(nameof(ChoiceCommand));
+            if (!IsPick(prompt) && !orders) return false;
+            if (top.Length == 0) top = table.Alice.Zones.Library.CardsView.Take(4).ToArray();
+            asked.Add(orders ? 2 : 1);
+            if (concession is not null || asked[^1] != question) return false;
+            concession = facade.ConcedeAsync(chooserLeaves ? table.Alice.Id : table.Carol.Id);
+            return true;
+        };
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(table.In(table.Alice, ZoneType.Hand, "Seek the Wilds"))));
+        Assert.NotNull(concession);
+        await concession.WaitAsync(HangGuard.Bound);
+        table.Problems.Should().BeEmpty();
+        int[] expected = (question, chooserLeaves) switch
+        {
+            (1, true) => [1],
+            (2, true) => [1, 2],
+            (1, false) => [1, 1, 2],
+            _ => [1, 2, 2],
+        };
+        asked.Should().Equal(expected);
+        taken.Should().HaveCount(chooserLeaves && question == 1 ? 0 : 1);
+        if (!chooserLeaves) top.Count(card => card.Zone == ZoneType.Library).Should().Be(3);
+        top.Should().OnlyContain(card => !HiddenZoneReveals.HasLiveGrant(card));
+    }
+
     [Theory]
     [InlineData("Impulse", false)]
     [InlineData("Shimmer of Possibility", true)]
