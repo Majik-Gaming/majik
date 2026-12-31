@@ -1,0 +1,4 @@
+card	line	proved by	text
+Temple Altisaur	hash	1b62159b8e55528f	
+Temple Altisaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Dinosaur 3/4
+Temple Altisaur	1	family:static-damage-prevention(If a source would deal damage to another Dinosaur you control%2C prevent all but 1 of that damage.)	If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage.

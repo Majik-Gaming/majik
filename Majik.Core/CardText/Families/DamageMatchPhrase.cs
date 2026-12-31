@@ -3,8 +3,8 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
-using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using static Majik.Core.CardText.DamageMatchWords;
 
 namespace Majik.Core.CardText.Families;
 
@@ -110,9 +110,8 @@ internal static class DamageMatchPhrase
     private static (DamageEndpoint Endpoint, DamageEndWords Form)? ReadEnd(string? text, Phrase phrase, IGrammar grammar, bool source)
     {
         if (text is null) return (DamageEndpoint.Any, default);
-        if (text == "you" && !source) return (new(DamageEndpointKind.You), default);
-        if (text == "players" && !source) return (new(DamageEndpointKind.Players), default);
-        if (text == "this creature") return (new(DamageEndpointKind.Self), DamageEndWords.ThisCreature);
+        if (SimpleEndpoint(text, source) is { } simple)
+            return (simple, simple.Kind == DamageEndpointKind.Self ? DamageEndWords.ThisCreature : default);
         if (text == "it" && phrase.Referent is Referent.Source or Referent.DepartedSource)
             return (new(DamageEndpointKind.Self), DamageEndWords.It);
         if (phrase.AsStep && (text is "it" or "that creature") && grammar.Targets is [{ Max: 1 }])
@@ -174,9 +173,6 @@ internal static class DamageMatchPhrase
                 && PermanentNounFamily.ReadWords("a " + term[4..]) is ObjectFilter.HasCardSubtype subtype => !subtype,
             var term => Color(term),
         } : null;
-
-    private static ObjectFilter? Color(string words) => words is "white" or "blue" or "black" or "red" or "green"
-        ? ObjectFilter.Is(Enum.Parse<ManaColor>(words, ignoreCase: true)) : null;
 
     private static ObjectFilter? ReadGroup(string words, Phrase phrase)
     {

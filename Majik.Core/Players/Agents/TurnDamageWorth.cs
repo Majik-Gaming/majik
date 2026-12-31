@@ -83,7 +83,9 @@ internal static class TurnDamageWorth
                 if (recipient is not (Player or Permanent)) continue;
                 var amount = DamageShieldWorth.ComingFrom(effect, item, card, recipient);
                 if (amount <= 0 || DamageFunnel.IntentFor(recipient, amount, card, combat: false) is not { } hit
-                    || !match.Matches(hit, bindings) || bus.CantBePrevented(hit) || bus.Lessens(hit)) continue;
+                    || !match.Matches(hit, bindings) || bus.CantBePrevented(hit)) continue;
+                amount = bus.DamageArriving(hit);
+                if (amount == 0) continue;
                 if (recipient is Player player)
                 {
                     var harm = hit.SourceInfo?.PoisonToPlayers == true

@@ -11,7 +11,7 @@ namespace Majik.Core.Effects;
 [Flags]
 internal enum DamageSourceFacts : byte
 {
-    None = 0, Attacking = 1, Blocked = 2, Unblocked = 4, Flying = 8, Trample = 16,
+    None = 0, Attacking = 1, Blocked = 2, Unblocked = 4, Flying = 8, Trample = 16, FirstStrike = 32, Enchanted = 64,
 }
 
 /// <summary>CR 608.2b, 608.2h, 702.16. The effective qualities saved when a source leaves the battlefield.</summary>

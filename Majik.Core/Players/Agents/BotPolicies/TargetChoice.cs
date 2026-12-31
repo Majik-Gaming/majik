@@ -33,9 +33,9 @@ internal abstract class TargetChoice(int engine, int client = 0, int strategy = 
     }
 
     internal static TargetRequest Prepare(GameContext game, TargetRequest request, IReadOnlyList<Permanent> sacrificed) =>
-        HoldOwnSourceSacrificeCast.AvoidOwnFragileTargets(game, WardPricePolicy.Constrain(game,
-            ExiledCastActivationPolicy.Constrain(AimedByXPolicy.Constrain(game,
-                ConditionalTargetPolicy.Constrain(game, TargetPoolDefaults.WithoutSacrificed(request, sacrificed))))));
+        StandingDamageForecast.ForTargetRanking(game.Self, HoldOwnSourceSacrificeCast.AvoidOwnFragileTargets(game,
+            WardPricePolicy.Constrain(game, ExiledCastActivationPolicy.Constrain(AimedByXPolicy.Constrain(game,
+                ConditionalTargetPolicy.Constrain(game, TargetPoolDefaults.WithoutSacrificed(request, sacrificed)))))));
 
     internal static object? CommittedAim(GameContext game, PriorityAction action, bool activation) =>
         CreatureSacrificeActivationPolicy.AimOf(action, game)

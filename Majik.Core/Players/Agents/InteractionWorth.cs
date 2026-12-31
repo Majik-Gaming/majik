@@ -108,12 +108,16 @@ internal static class InteractionWorth
                     if (combat.WasBlocked(attack.Attacker) && !CombatAbilities.HasTrample(attacker)) continue;
                     if (attack.Target.Permanent is { } attacked)
                     {
-                        if (fighting.TryGetValue(attacked, out var permanent) && Reaches(permanent, remaining, attacker))
-                            spent += permanent.Controller == self ? remaining : -remaining;
+                        if (fighting.TryGetValue(attacked, out var permanent))
+                        {
+                            var reached = Arrives(permanent, remaining, attacker);
+                            spent += permanent.Controller == self ? reached : -reached;
+                        }
                         continue;
                     }
-                    if (!players.TryGetValue(attack.Target.DefendingPlayer, out var defender)
-                        || !Reaches(defender, remaining, attacker)) continue;
+                    if (!players.TryGetValue(attack.Target.DefendingPlayer, out var defender)) continue;
+                    remaining = Arrives(defender, remaining, attacker);
+                    if (remaining == 0) continue;
                     if (ReferenceEquals(defender, self))
                     {
                         struck[attacker] = struck.GetValueOrDefault(attacker) + remaining;
@@ -133,15 +137,16 @@ internal static class InteractionWorth
 
             void Mark(Permanent creature, int amount, Permanent source)
             {
-                if (!Reaches(creature, amount, source)) return;
+                amount = Arrives(creature, amount, source);
+                if (amount == 0) return;
                 var before = marked.GetValueOrDefault(creature);
                 marked[creature] = (before.Amount + amount, before.Deadly || CombatAbilities.HasDeathtouch(source));
             }
 
-            bool Reaches(object target, int amount, Permanent source) =>
-                amount > 0 && DamageFunnel.IntentFor(target, amount, source, combat: true) is { } hit
-                && (bus.CantBePrevented(hit)
-                    || !bus.Lessens(hit) && (!withShield || match is not null && !match.Matches(hit, bindings)));
+            int Arrives(object target, int amount, Permanent source) =>
+                amount <= 0 || DamageFunnel.IntentFor(target, amount, source, combat: true) is not { } hit
+                    || withShield && !bus.CantBePrevented(hit) && (match is null || match.Matches(hit, bindings))
+                    ? 0 : bus.DamageArriving(hit);
         }
     }
 }

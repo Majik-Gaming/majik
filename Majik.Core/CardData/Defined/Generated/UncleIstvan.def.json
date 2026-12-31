@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "UncleIstvan", "name": "Uncle Istvan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}{B}", "types": ["Creature"], "subtypes": ["Human"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "StaticDamagePreventionDef", "which": {
+      "from": {"kind": "Permanent", "filter": {"$type": "HasCardType", "type": "Creature"}},
+      "to": {"kind": "Self"}
+    }}]
+  }]}
+}

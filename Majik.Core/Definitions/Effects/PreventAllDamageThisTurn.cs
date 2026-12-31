@@ -69,20 +69,12 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            var source = WriteEndpoint(Damage.From);
-            var recipient = WriteEndpoint(Damage.To);
-            return source is null || recipient is null ? null
+            var match = DamageMatchWords.WriteSource(Damage, writer);
+            return match is null ? null
                 : writer.Using("Majik.Core.Targeting", writer.Using("Majik.Core.Cards.Types", writer.Using("Majik.Core.ValueObjects",
                     writer.Using("Majik.Core.Counters",
-                        $"new EffectDef.PreventAllDamageThisTurn(new DamageMatch({source}, {recipient}, DamageKind.{Damage.Kind}, "
-                        + $"{(Damage.EitherEnd ? "true" : "false")}), new DamageWording(DamageWordOrder.{Wording.Order}, "
+                        $"new EffectDef.PreventAllDamageThisTurn({match}, new DamageWording(DamageWordOrder.{Wording.Order}, "
                         + $"DamageEndWords.{Wording.From}, DamageEndWords.{Wording.To}))"))));
-
-            string? WriteEndpoint(DamageEndpoint endpoint)
-            {
-                var filter = endpoint.Filter is null ? "null" : writer.Filter(endpoint.Filter) ?? TargetSpecSource.WriteFilter(endpoint.Filter);
-                return filter is null ? null : $"new DamageEndpoint(DamageEndpointKind.{endpoint.Kind}, {filter}, {endpoint.Slot})";
-            }
         }
 
         internal override Affected? PermanentForFollowingStep()

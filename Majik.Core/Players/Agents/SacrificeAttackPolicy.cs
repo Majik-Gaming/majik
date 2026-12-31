@@ -90,7 +90,7 @@ public static class SacrificeAttackPolicy
             var bonus = includes?.Invoke(a) == true ? change : default;
             var power = Math.Max(0, (boosted is null ? a.CombatDamagePower() : boosted[a].Damage) + bonus.Power);
             var strikes = bonus.DoubleStrike || CombatAbilities.HasDoubleStrike(a) ? 2 : 1;
-            return (Attacker: a, Damage: power * strikes, Bonus: bonus);
+            return (Attacker: a, Damage: power * strikes, Bonus: bonus, Strikes: strikes);
         }).Where(threat => threat.Damage > 0).OrderByDescending(threat => threat.Damage).ToArray();
         var spare = unblocked ? [] : defender.Zones.Battlefield.CardsView.Creatures().Where(b => !b.IsTapped)
             .OrderBy(b => threats.Count(threat => !threat.Bonus.Unblockable && BlockLegality.CanBlock(b, threat.Attacker, null)))
@@ -115,9 +115,9 @@ public static class SacrificeAttackPolicy
         {
             if (blocks[i].Blockers > 0 && !Tramples(i)) continue;
             var (attacker, dealt) = (threats[i].Attacker, threats[i].Damage - blocks[i].Soaked);
-            if (dealt > 0 && defender.Replacements?.Lessens(
-                    new DamageIntent(attacker, dealt, TargetPlayer: defender) { IsCombatDamage = true }) != true)
-                harm += OpponentThreat.HarmOf(attacker, dealt);
+            var strikes = blocks[i].Blockers == 0 ? threats[i].Strikes : 1;
+            var arriving = strikes * StandingDamageForecast.Arriving(defender.Replacements, defender, dealt / strikes, attacker, combat: true);
+            if (arriving > 0) harm += OpponentThreat.HarmOf(attacker, arriving);
         }
         return harm;
 

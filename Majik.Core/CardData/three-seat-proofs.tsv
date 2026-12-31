@@ -462,6 +462,7 @@ Groundling Pouncer	1	an opponent	MorbidPumpAndDiscardThreeSeatTests.TheThirdSeat
 Grove of the Burnwillows	2	each opponent	ThreeSeatEachOpponentTests.GroveOfTheBurnwillows_TappedForColour_EachOpponentGainsOne	{T}: Add {R} or {G}. Each opponent gains 1 life.
 Gruesome Fate	1	each opponent	ReleasedBatch3ThreeSeatTests.GruesomeFateTakesLifeFromBothOpponentsForYourCreatures	Each opponent loses 1 life for each creature you control.
 Gruesome Scourger	1	target opponent	ThreeSeatCountedDamageTests.EnteringCanDamageTheThirdSeat	When this creature enters, it deals damage to target opponent or planeswalker equal to the number of creatures you control.
+Guardian Seraph	2	an opponent	ThreeSeatAnOpponentTests.StandingPreventionReadsBothOpponentsAsDamageSources	If a source an opponent controls would deal damage to you, prevent 1 of that damage.
 Gurmag Rakshasa	2	an opponent	ThreeSeatJoinedTargetGames.EachPumpHasItsOwnSide	When this creature enters, target creature an opponent controls gets -2/-2 until end of turn and target creature you control gets +2/+2 until end of turn.
 Gutterbones	2	an opponent	ThreeSeatAnOpponentTests.Gutterbones_ReturnsOnceTheThirdSeatAloneLostLife	{1}{B}: Return this card from your graveyard to your hand. Activate only during your turn and only if an opponent lost life this turn.
 Guttersnipe	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast an instant or sorcery spell, this creature deals 2 damage to each opponent.
@@ -781,6 +782,7 @@ Princess Irulan Corrino	3	target opponent	PairedDrawThreeSeatTests.TheThirdSeatC
 Prison Realm	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target creature or planeswalker an opponent controls until this enchantment leaves the battlefield.
 Prison Term	3	an opponent	PermanentBanThreeSeatTests.AnAuraCanFollowTheThirdSeatsNewCreature	Whenever a creature an opponent controls enters, you may attach this Aura to that creature.
 Prosperity	1	each player	ThreeSeatDrawSpellTests.Prosperity_EachPlayerDrawsX	Each player draws X cards.
+Protection of the Hekma	1	an opponent	ThreeSeatAnOpponentTests.StandingPreventionReadsBothOpponentsAsDamageSources	If a source an opponent controls would deal damage to you, prevent 1 of that damage.
 Psychic Corrosion	1	each opponent	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	Whenever you draw a card, each opponent mills two cards.
 Psychosis Crawler	2	each opponent	ThreeSeatEachOpponentTests.PsychosisCrawler_EachOpponentLosesOneForYourDraw	Whenever you draw a card, each opponent loses 1 life.
 Psychotic Haze	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Psychotic Haze deals 1 damage to each creature and each player.

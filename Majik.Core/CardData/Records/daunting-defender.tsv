@@ -1,0 +1,4 @@
+card	line	proved by	text
+Daunting Defender	hash	938aec7ea5d4fda6	
+Daunting Defender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Cleric 3/3
+Daunting Defender	1	family:static-damage-prevention(If a source would deal damage to a Cleric creature you control%2C prevent 1 of that damage.)	If a source would deal damage to a Cleric creature you control, prevent 1 of that damage.

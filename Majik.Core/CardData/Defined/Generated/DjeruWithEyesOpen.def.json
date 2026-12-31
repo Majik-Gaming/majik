@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "DjeruWithEyesOpen", "name": "Djeru, With Eyes Open",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Warrior"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Djeru"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasCardType", "type": "Planeswalker"},
+          "to": "IntoYourHand"
+        },
+        "optional": true
+      },
+      {"$type": "StaticDamagePreventionDef",
+        "which": {
+          "from": {"kind": "Any"},
+          "to": {
+            "kind": "Filtered",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Planeswalker"},
+              "ControlledByYou"
+            ]}
+          }
+        },
+        "prevent": "UpTo", "amount": 1
+      }
+    ]
+  }]}
+}

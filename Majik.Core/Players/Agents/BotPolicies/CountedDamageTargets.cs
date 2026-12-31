@@ -20,7 +20,8 @@ internal sealed class CountedDamageTargets() : TargetChoice(84, 64, 64)
         if (InstructionWorth.DamageAmount(effect, self, spell ? source : null, permanent) is not { } amount) return null;
         var knownSource = !spell && exact is { } named ? DamageSourceInfo.Of(source, named) : DamageSourceInfo.Of(source);
         if (knownSource is null) return null;
-        var target = CountedDamageWorth.Best(self, source, amount, request.LegalCandidates, sourceInfo: knownSource);
+        var target = CountedDamageWorth.Best(self, source, amount, request.LegalCandidates, sourceInfo: knownSource,
+            proposedSpell: spell && StandingDamageForecast.Active(self));
         return target is not null ? [target] : request.MinTargets == 0 ? [] : null;
     }
 }

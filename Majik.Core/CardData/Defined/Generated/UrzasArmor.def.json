@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "UrzasArmor", "name": "Urza's Armor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"]},
+    "abilities": [{"$type": "StaticDamagePreventionDef",
+      "which": {"from": {"kind": "Any"}, "to": {"kind": "You"}},
+      "prevent": "UpTo", "amount": 1
+    }]
+  }]}
+}

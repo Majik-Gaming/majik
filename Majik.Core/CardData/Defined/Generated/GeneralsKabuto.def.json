@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "GeneralsKabuto", "name": "General's Kabuto",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Shroud"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "StaticDamagePreventionDef", "which": {
+        "from": {"kind": "Any"},
+        "to": {"kind": "Attached"},
+        "kind": "Combat"
+      }},
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

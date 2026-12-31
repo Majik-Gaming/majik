@@ -1,0 +1,4 @@
+card	line	proved by	text
+Armored Transport	hash	275130d461e6ea8f	
+Armored Transport	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 2/1
+Armored Transport	1	family:static-damage-prevention(Prevent all combat damage that would be dealt to ~ by creatures blocking it.)	Prevent all combat damage that would be dealt to this creature by creatures blocking it.

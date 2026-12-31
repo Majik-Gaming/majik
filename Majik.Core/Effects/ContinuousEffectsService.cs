@@ -1121,6 +1121,10 @@ public sealed partial class ContinuousEffectsService
         var facts = DamageSourceFacts.None;
         if (current.Keywords.Contains("Flying")) facts |= DamageSourceFacts.Flying;
         if (current.Keywords.Contains("Trample")) facts |= DamageSourceFacts.Trample;
+        if (current.Keywords.Contains("First strike")) facts |= DamageSourceFacts.FirstStrike;
+        if (!permanent.IsPhasedOut && permanent.LiveState.AttachmentList.Exists(static link =>
+                link.Current is Permanent { IsPresentOnBattlefield: true } attachment
+                && CurrentCharacteristics.HasSubtype(attachment, CardSubtype.Aura))) facts |= DamageSourceFacts.Enchanted;
         var combat = CombatStatus.Of(permanent);
         if (combat?.AttackOf(permanent) is { } attack)
         {
