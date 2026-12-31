@@ -22,16 +22,17 @@ internal sealed class WatchedCombatForecast(
         return entries is null ? null : new(actor, entries);
     }
 
-    internal int DeclarationValue(IReadOnlyList<AttackerDeclaration> attacks, out Dictionary<Permanent, int>? damageChanges)
+    internal int DeclarationValue(IReadOnlyList<AttackerDeclaration> attacks,
+        out Dictionary<Permanent, (int Power, int Toughness)>? changes)
     {
-        damageChanges = null;
+        changes = null;
         if (attacks.Count == 0) return 0;
         var targets = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
         foreach (var attack in attacks)
             targets[attack.DefendingPlayerOrPlaneswalker] = targets.GetValueOrDefault(attack.DefendingPlayerOrPlaneswalker) + 1;
         var value = 0;
         foreach (var (trigger, rule) in entries)
-            value += rule.DeclarationValue(trigger, actor, attacks, targets, ref damageChanges);
+            value += rule.DeclarationValue(trigger, actor, attacks, targets, ref changes);
         return value;
     }
 

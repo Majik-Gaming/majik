@@ -4,6 +4,7 @@ using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
@@ -124,6 +125,43 @@ public sealed class DeclaredGroupBotTests
                 Assert.True(attacks.Count == ground + 1, $"At {seats} seats (desktop: {desktop}), sent {attacks.Count}, expected {ground + 1}.");
             }
         }
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsKeepOutmatchedCreaturesHomeWhenTheFlyerEarnsTheDraw(int seats, bool desktop)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 15)]);
+        using var game = new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null, seed: 7565);
+        var you = game.Alice;
+        // The 5/5s cannot win on their next turn, so keeping creatures home must be about the blocks.
+        you.GainLife(10);
+        var attuma = (Permanent)game.Place(you, "Attuma, Atlantean Warlord");
+        // RunTurn untaps Attuma; keep the watcher out of the declaration.
+        using (game.Game.EnterScope()) EffectDef.GrantKeywords.GrantTo(attuma, "Defender");
+        attuma.Tap();
+        var flyer = (Permanent)game.Place(you, "Merfolk Windrobber");
+        flyer.ClearSummoningSickness();
+        var ground = Enumerable.Range(0, 5)
+            .Select(i => (Permanent)game.Place(you, new Creature($"Fixture Attacker {i}", "", 1, 1))).ToArray();
+        foreach (var attacker in ground) attacker.ClearSummoningSickness();
+        for (var i = 0; i < 4; i++) game.Place(game.Bob, new Creature($"Fixture Blocker {i}", "", 5, 5));
+        AimAtBob(game);
+        game.SetAgent(game.Bob, new HeuristicBotAgent());
+        game.SetAgent(you, desktop
+            ? new BotPlayerAgent(you, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 19))
+            : new HeuristicBotAgent());
+        var attacks = game.Record<CreatureAttacksEvent>();
+        var draws = game.Record<CardDrawnEvent>();
+
+        await game.RunTurnAsync(you);
+
+        Assert.Same(flyer, Assert.Single(attacks).Attacker);
+        Assert.All(ground, creature => Assert.Contains(creature, you.Zones.Battlefield.CardsView));
+        Assert.Equal(2, draws.Count);
     }
 
     private static void AimAtBob(TestGame game)

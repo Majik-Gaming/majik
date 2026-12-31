@@ -61,7 +61,10 @@ public abstract partial record EffectDef
                 foreach (var player in creators)
                     await Fx.DrawCardsAsync(player, draw.Value, resolution).ConfigureAwait(false);
             else if (Creation is GainLife { Amount: QuantityDef.Fixed gain })
+            {
+                using var change = Fx.ChangeTogether(context.Controller);
                 foreach (var player in creators) Fx.GainLife(player, gain.Value);
+            }
             else
                 await Creation.CreateForAttackers(resolution, creators).ConfigureAwait(false);
         }

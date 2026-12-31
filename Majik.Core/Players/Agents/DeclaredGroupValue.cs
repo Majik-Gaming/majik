@@ -7,6 +7,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Effects;
+using Majik.Core.Rules;
 
 namespace Majik.Core.Players.Agents;
 
@@ -22,7 +23,7 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
 
     internal override int DeclarationValue(TriggeredAbility trigger, Player actor,
         IReadOnlyList<AttackerDeclaration> attacks, Dictionary<object, int> targets,
-        ref Dictionary<Permanent, int>? damageChanges)
+        ref Dictionary<Permanent, (int Power, int Toughness)>? changes)
     {
         if (trigger.Source is not Permanent { Controller: { } controller } source
             || trigger.Definition is not { } ability) return 0;
@@ -36,11 +37,11 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
             if (alone.DirectPlayer && target is not Player
                 || !alone.Subject.Matches(attacker, target, source, controller, ref matches)) return 0;
             var worth = new AttackInstructionWorth(actor, controller, attacker.Controller,
-                CreatureAttacksEvent.DefendingPlayerOf(target), null);
+                CreatureAttacksEvent.DefendingPlayerOf(target), null, attacker);
             if (pump is not null)
             {
                 var amount = counted?.BattlefieldAmount(new LiveScope(source, controller, source.ActiveEffects), attacker) ?? 0;
-                AddChange(attacker, pump, amount, ref damageChanges);
+                AddChange(attacker, pump, amount, ref changes);
             }
             return ability.Effect.AttackInstructionValue(worth);
         }
@@ -51,7 +52,7 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
         {
             if (attacks.Count <= group.AtLeast || !attacks.Any(attack => attack.Attacker == source.AttachedTo)) return 0;
             if (cohortPump is not null)
-                foreach (var attack in attacks) AddChange(attack.Attacker, cohortPump, 0, ref damageChanges);
+                foreach (var attack in attacks) AddChange(attack.Attacker, cohortPump, 0, ref changes);
             return ability.Effect.AttackInstructionValue(new(actor, controller, actor, null, null));
         }
 
@@ -67,7 +68,7 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
                     .ToArray();
                 if (qualifying.Length < group.AtLeast) continue;
                 if (cohortPump is not null)
-                    foreach (var attack in qualifying) AddChange(attack.Attacker, cohortPump, 0, ref damageChanges);
+                    foreach (var attack in qualifying) AddChange(attack.Attacker, cohortPump, 0, ref changes);
             }
             var defender = CreatureAttacksEvent.DefendingPlayerOf(target);
             var named = group.Form == TriggerDef.DeclaredGroupForm.OpponentAttacksYourPlaneswalker ? actor : defender;
@@ -82,13 +83,14 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
     }
 
     private static void AddChange(Permanent attacker, EffectDef.ModifyPt pump, int amount,
-        ref Dictionary<Permanent, int>? changes)
+        ref Dictionary<Permanent, (int Power, int Toughness)>? changes)
     {
-        var axis = attacker.ActiveEffects?.AssignsByToughness(attacker) == true ? pump.Toughness : pump.Power;
-        var change = axis.Printed ?? (axis.XMultiplier ?? 0) * amount;
-        if (change == 0) return;
+        var power = pump.Power.Printed ?? (pump.Power.XMultiplier ?? 0) * amount;
+        var toughness = pump.Toughness.Printed ?? (pump.Toughness.XMultiplier ?? 0) * amount;
+        if (power == 0 && toughness == 0) return;
         changes ??= [];
-        changes[attacker] = changes.GetValueOrDefault(attacker) + change;
+        var previous = changes.GetValueOrDefault(attacker);
+        changes[attacker] = (previous.Power + power, previous.Toughness + toughness);
     }
 
     internal static CombatPlan Improve(GameContext context, AttackRequest request, CombatPlan plan)
@@ -97,6 +99,13 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
         if (actor.Game?.Services.Triggers.HasDeclarationForecast != true) return plan;
         if (WatchedCombatForecast.For(actor) is not { ValuesDeclaration: true } forecast) return plan;
         if (plan.Attackers.Any(attack => attack.DefendingPlayerOrPlaneswalker is not Player)) return plan;
+        return CompareDeclarations(context, request, plan, forecast);
+    }
+
+    private static CombatPlan CompareDeclarations(GameContext context, AttackRequest request, CombatPlan plan,
+        WatchedCombatForecast forecast)
+    {
+        var actor = context.Self;
         var blockers = new Dictionary<Player, IReadOnlyList<Permanent>>();
         var opponents = context.Opponents.Count;
         var best = plan;
@@ -104,7 +113,7 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
         var (bestScore, baseDefeats) = Score(plan, baseReward, baseChanges);
         if (baseDefeats > 0) return plan;
         var empty = new CombatPlan([]);
-        if (bestScore < 0 && request.Check(empty) is null)
+        if (bestScore < 0 && (baseReward != 0 || baseChanges is not null) && request.Check(empty) is null)
         {
             best = empty;
             bestScore = 0;
@@ -124,8 +133,7 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
         foreach (var attacker in request.Eligible)
         foreach (var defender in request.DefendersFor(attacker, defenders))
         {
-            if (defender is not Player player || !AttackRewardPolicy.CanHitPlayerUnblocked(attacker, player)) continue;
-            if (Consider(new CombatPlan([new(attacker, player)]))) return best;
+            if (defender is Player player && Consider(new CombatPlan([new(attacker, player)]))) return best;
         }
         return best;
 
@@ -156,7 +164,8 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
             return winsNow;
         }
 
-        (int Score, int Defeats) Score(CombatPlan choice, int score, Dictionary<Permanent, int>? changes)
+        (int Score, int Defeats) Score(CombatPlan choice, int score,
+            Dictionary<Permanent, (int Power, int Toughness)>? changes)
         {
             var defeated = 0;
             foreach (var group in choice.Attackers.GroupBy(attack => (Player)attack.DefendingPlayerOrPlaneswalker))
@@ -169,16 +178,9 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
                         .ToArray();
                     blockers.Add(player, ready);
                 }
-                var dealt = DamageEventCombatRisk.OpenDamage(group.Select(attack => attack.Attacker), ready, attacker =>
-                {
-                    if (changes is null || !changes.TryGetValue(attacker, out var change)) return OpponentThreat.AttackDamage(attacker);
-                    var assigned = attacker.ActiveEffects?.AssignsByToughness(attacker) == true
-                        ? attacker.GetEffectiveToughness() : attacker.GetEffectivePower();
-                    var damage = Math.Max(0, assigned + change);
-                    return CombatAbilities.HasDoubleStrike(attacker) ? damage * 2 : damage;
-                });
-                score += dealt;
-                if (dealt >= player.LifeTotal && ContextOpponents.AreOpposed(actor, player)) defeated++;
+                var (dealt, lost) = DeclaredAttackBlocks.Estimate(group, ready, changes);
+                score += dealt - lost;
+                if (LifePayment.IsLethal(player, dealt) && ContextOpponents.AreOpposed(actor, player)) defeated++;
             }
             return (score, defeated);
         }

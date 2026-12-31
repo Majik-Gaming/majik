@@ -39,6 +39,16 @@ public abstract partial record EffectDef
         internal override bool HasInstructionValue => Count is QuantityDef.Fixed;
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             Players.Agents.BotPolicies.TopSelection.Gain(game, this);
+        internal override int AttackInstructionValue(in AttackInstructionWorth worth)
+        {
+            if (Count is not QuantityDef.Fixed count) return 0;
+            var cards = Math.Clamp(count.Value, 0, worth.Controller.Zones.Library.Count);
+            if (ChooseOne) cards = Math.Min(cards, 1);
+            return cards == 0 ? 0 : worth.ForController(cards
+                * (Expiry == ExilePlayExpiry.EndOfYourNextTurn
+                    || TreasureExileActivationPolicy.HasManaLeftAfterAttack(worth.Controller, worth.Attacker)
+                    ? CreatureSacrificeActivationPolicy.PointsPerCard - 1 : 1));
+        }
 
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
 

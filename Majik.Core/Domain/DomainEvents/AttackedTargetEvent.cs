@@ -27,6 +27,6 @@ internal sealed class AttackedTargetEvent(AttackersDeclaredEvent declaration, ob
             group.Add(new(attack.Attacker, attack.Attacker.Ref));
         }
         foreach (var (target, group) in groups)
-            yield return new(declaration, target, group.ToImmutable());
+            yield return new AttackedTargetEvent(declaration, target, group.ToImmutable());
     }
 }
