@@ -86,10 +86,10 @@ public abstract partial record TriggerDef
                     (subject.What is null || lastKnown?.DamageCharacteristics is { } sourceOld && PreviouslyMatched(subject.What, sourceOld)
                         || lastKnown is null && card is not null && LiveDefinition.Matches(subject.What,
                             new LiveScope(watcher, you, (card as Permanent)?.ActiveEffects), card)),
-                DamageSubjectKind.NoncreatureSource => operand is ICard or Emblem && (lastKnown is null
-                    ? operand is not Permanent { IsPresentOnBattlefield: true } creature || !creature.IsEffectivelyCreature()
-                    : !lastKnown.WasPermanent
-                        || lastKnown.DamageCharacteristics is { } old && !old.Types.Contains(CardType.Creature)),
+                // CR 109.2c. A source is an object in any zone, so a creature card in a graveyard is a creature source.
+                DamageSubjectKind.NoncreatureSource => operand is ICard or Emblem && !(lastKnown is null
+                    ? card is not null && CurrentCharacteristics.HasType(card, CardType.Creature)
+                    : lastKnown.DamageCharacteristics?.Types.Contains(CardType.Creature) == true),
                 DamageSubjectKind.Spell => isSpell,
                 DamageSubjectKind.InstantOrSorcery => isSpell && (lastKnown is null
                     ? card is not null && (CurrentCharacteristics.HasType(card, CardType.Instant)
@@ -99,6 +99,17 @@ public abstract partial record TriggerDef
                 _ => false,
             };
         }
+
+        /// <summary>CR 608.2h. Whether a departed dealer's last known information answers this filter.</summary>
+        internal static bool AnswersForDeparted(ObjectFilter? filter) => filter switch
+        {
+            null or ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype
+                or ObjectFilter.HasColor => true,
+            ObjectFilter.And pair => AnswersForDeparted(pair.A) && AnswersForDeparted(pair.B),
+            ObjectFilter.Or pair => AnswersForDeparted(pair.A) && AnswersForDeparted(pair.B),
+            ObjectFilter.Not(var inner) => AnswersForDeparted(inner),
+            _ => false,
+        };
 
         private static bool PreviouslyMatched(ObjectFilter filter, DamageSourceCharacteristics old) => filter switch
         {

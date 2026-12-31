@@ -52,6 +52,7 @@ public sealed class CombatPolicy
         if (attackers.Count == 0 || eligible.Count == 0) return BlockPlan.None;
         var capacity = SurvivalBlocks.ExtraCapacity(attackers.Count, eligible, ctx.BlockDeclaration?.Effects);
         var lifeAttackers = OpponentThreat.IsTable(ctx) || capacity is not null
+            || self.Game?.Services.Triggers.HasWatchedDamage == true
             ? attackers.Where(a => ctx.Combat?.DefenderOf(a) is not Permanent).ToList()
             : null;
         var plan = GreedyBlocks(self, attackers, eligible, capacity, lifeAttackers);
@@ -98,6 +99,7 @@ public sealed class CombatPolicy
 
             bool Survives(Permanent candidate)
             {
+                if (WatchedDamageValue.DestroysAfterDamage(att, candidate, AttackHit(att, candidate))) return false;
                 if (projected is not null) return projected[candidate].HasValue;
                 var left = BlockKeywordForecast.BlockerToughness(candidate, att) - PriorDamage(candidate);
                 if (!standing) return left > att.CombatDamagePower();
@@ -111,7 +113,7 @@ public sealed class CombatPolicy
             int PriorDamage(Permanent candidate) => incoming?.GetValueOrDefault(candidate) ?? 0;
         }
 
-        // At a table or with extra capacity, spend spare blocks to survive.
+        // At a table, with extra capacity or beside watched damage, spend spare blocks to survive.
         return new BlockPlan(lifeAttackers is null ? blockers
             : SurvivalBlocks.Complete(defender, lifeAttackers, blockers, avail, new BlockLegalityMemo(), capacity: capacity));
     }
@@ -124,7 +126,8 @@ public sealed class CombatPolicy
         foreach (var blocker in available)
         {
             var payoff = TokenTriggerValue.DeathBatchPoints(blocker);
-            if (payoff == 0 || incoming?.ContainsKey(blocker) == true || !BlockLegality.CanBlock(blocker, attacker, null)
+            if (payoff == 0 && !WatchedDamageValue.DestroysAfterDamage(blocker, attacker, BlockHit(blocker, attacker))
+                || incoming?.ContainsKey(blocker) == true || !BlockLegality.CanBlock(blocker, attacker, null)
                 || !KillsBlocker(attacker, blocker) || !KillsAttacker(blocker, attacker)
                 || StrikesFirst(blocker) != StrikesFirst(attacker)) continue;
 
@@ -140,15 +143,25 @@ public sealed class CombatPolicy
     private static bool KillsBlocker(Permanent attacker, Permanent blocker)
     {
         var toughness = BlockKeywordForecast.BlockerToughness(blocker, attacker);
-        return toughness <= 0 || CanKill(attacker, AttackHit(attacker, blocker), blocker, toughness);
+        var hit = AttackHit(attacker, blocker);
+        return toughness <= 0 || CanKill(attacker, hit, blocker, toughness)
+            || WatchedDamageValue.DestroysAfterDamage(attacker, blocker, hit);
     }
 
     private static int AttackHit(Permanent attacker, Permanent blocker) =>
-        StandingDamageForecast.Combat(attacker, blocker, blocker, attacker.CombatDamagePower());
+        StandingDamageForecast.Combat(attacker, blocker, blocker, attacker.CombatDamagePower(),
+            includeSpendable: attacker.Controller?.Game?.Services.Triggers.HasWatchedDamage == true);
 
-    private static bool KillsAttacker(Permanent blocker, Permanent attacker) =>
-        CanKill(blocker, StandingDamageForecast.Combat(attacker, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker)),
-            attacker, attacker.GetEffectiveToughness());
+    private static int BlockHit(Permanent blocker, Permanent attacker) =>
+        StandingDamageForecast.Combat(attacker, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker),
+            includeSpendable: attacker.Controller?.Game?.Services.Triggers.HasWatchedDamage == true);
+
+    private static bool KillsAttacker(Permanent blocker, Permanent attacker)
+    {
+        var hit = BlockHit(blocker, attacker);
+        return CanKill(blocker, hit, attacker, attacker.GetEffectiveToughness())
+            || WatchedDamageValue.DestroysAfterDamage(blocker, attacker, hit);
+    }
 
     private static bool CanKill(Permanent source, int damage, Permanent target, int toughness) => damage > 0
         && !CombatAbilities.HasIndestructible(target)

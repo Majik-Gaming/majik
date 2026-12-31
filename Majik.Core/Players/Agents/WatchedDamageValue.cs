@@ -58,8 +58,12 @@ internal static class WatchedDamageValue
             if (!frame.Optional)
             {
                 life += frame.Effect.WatchedDamageLifeCost(actor, controller, (named as Permanent)?.Controller, namedPlayer, amount);
-                if (frame.Effect is EffectDef.Destroy { Who: Affected.TriggeringPermanent }
-                    && named is Permanent permanent && !CombatAbilities.HasIndestructible(permanent))
+                if (named is Permanent permanent && !CombatAbilities.HasIndestructible(permanent)
+                    && (frame.Effect is EffectDef.Destroy { Who: Affected.TriggeringPermanent }
+                        || frame.Effect is EffectDef.DealDamage
+                            { Recipient: Affected.TriggeringPermanent, Amount: QuantityDef.TriggeringEventAmount }
+                            && permanent.IsEffectivelyCreature()
+                            && amount + permanent.MarkedDamage >= permanent.GetEffectiveToughness()))
                 {
                     destroyDealer |= named == hit.Source;
                     destroyRecipient |= named == target;

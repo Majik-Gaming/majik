@@ -83,34 +83,16 @@ public static class DamageFunnel
         private readonly List<(Player Controller, object Source, ObjectRef? Object, int Amount)> _gains = new();
         private readonly List<(IEventBus Bus, Player Controller, Player Damaged, List<Permanent> Creatures,
             List<CreatureCombatHit> Hits)> _combatHits = [];
-        // Keep the old receipt storage when no external trigger matched this damage step.
-        private object? _receipts;
+        private OrderedDictionary<ReceiptKey, Receipt>? _receipts;
+        private WatchedDamageBatch? _watched;
         private bool _closed;
         private ContinuousEffectsService.SimultaneousChange? _change;
-
-        private sealed class WatchedReceipts(WatchedDamageBatch damage)
-        {
-            internal WatchedDamageBatch Damage { get; } = damage;
-            internal OrderedDictionary<ReceiptKey, Receipt>? Self { get; set; }
-        }
 
         public void Include(object target) => _change ??= Primitives.Fx.ChangeTogether(target);
 
         public void Observe(object target, RecipientKinds kinds, object? source, DamageSourceInfo? info,
-            int amount, bool combat, IEventBus? events)
-        {
-            var combined = _receipts as WatchedReceipts;
-            var self = combined?.Self ?? _receipts as OrderedDictionary<ReceiptKey, Receipt>;
-            var watched = combined?.Damage;
-            ObserveDamage(ref self, ref watched, target, kinds, source, info, amount, combat, events);
-            if (watched is null) _receipts = self;
-            else
-            {
-                combined ??= new(watched);
-                combined.Self = self;
-                _receipts = combined;
-            }
-        }
+            int amount, bool combat, IEventBus? events) =>
+            ObserveDamage(ref _receipts, ref _watched, target, kinds, source, info, amount, combat, events);
 
         public void RecordHit(IEventBus bus, Player controller, Player damaged, Permanent creature, CreatureCombatHit hit)
         {
@@ -146,9 +128,8 @@ public static class DamageFunnel
             using var change = _change;
             foreach (var hit in _combatHits)
                 hit.Bus.Publish(new CreaturesHitPlayer(hit.Controller, hit.Damaged, hit.Creatures) { Hits = hit.Hits });
-            var combined = _receipts as WatchedReceipts;
-            PublishReceipts(combined?.Self ?? _receipts as OrderedDictionary<ReceiptKey, Receipt>);
-            TriggerManager.PublishDamageAmount(combined?.Damage);
+            PublishReceipts(_receipts);
+            TriggerManager.PublishDamageAmount(_watched);
             foreach (var (controller, _, _, amount) in _gains)
                 controller.AnnounceLifeChange(controller.ApplyLifeGain(amount));
         }

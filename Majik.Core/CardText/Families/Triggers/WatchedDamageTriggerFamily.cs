@@ -48,7 +48,8 @@ public sealed class WatchedDamageTriggerFamily : INodeFamily<TriggerDef.WatchedD
         {
             var by = ReadSubject(body[..active], phrase, grammar);
             var rest = body[(active + 7)..];
-            if (by is null || by.Kind is Self or Player || !ReadDamage(ref rest, out var kind, out var minimum)) return null;
+            if (by is null || by.Kind is Self or Player || !TriggerDef.WatchedDamage.AnswersForDeparted(by.What)
+                || !ReadDamage(ref rest, out var kind, out var minimum)) return null;
             if (rest.Length == 0)
                 return minimum == 1 ? new(by, Unrestricted, DamageFrequency.Dealer, kind) : null;
             if (!rest.StartsWith(" to ", StringComparison.Ordinal)) return null;

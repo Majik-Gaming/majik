@@ -1277,10 +1277,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     {
         // Defender "wins": blocker survives AND kills attacker.
         var blockDamage = BlockHit(blocker, atk);
-        attackDamage = StandingDamageForecast.Combat(atk, blocker, blocker, attackDamage);
+        attackDamage = CombatHit(atk, blocker, blocker, attackDamage);
         var blockerToughness = BlockKeywordForecast.BlockerToughness(blocker, atk);
         var atkKillsBlocker = blockerToughness <= 0
-            || attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk) || attackDamage >= blockerToughness);
+            || attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk) || attackDamage >= blockerToughness)
+            || WatchedDamageValue.DestroysAfterDamage(atk, blocker, attackDamage);
+        // A trigger that destroys whatever is dealt damage lets a small creature trade with a big one.
+        if (WatchedDamageValue.DestroysAfterDamage(blocker, atk, blockDamage))
+            return !atkKillsBlocker || CombatLoss(blocker) < CombatLoss(atk)
+                && (!StrikesFirst(atk) || StrikesFirst(blocker));
         var blockerKillsAtk = blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
             || blockDamage >= toughness);
         return blockerKillsAtk && !atkKillsBlocker;
@@ -1467,6 +1472,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     private static int Cmc(Permanent c) => ManaCost.Parse(c.ManaCost ?? "").TotalValue;
+
+    private static bool StrikesFirst(Permanent creature) =>
+        CombatAbilities.HasFirstStrike(creature) || CombatAbilities.HasDoubleStrike(creature);
 
     private static double CombatLoss(Permanent creature) => Cmc(creature) - TokenTriggerValue.DeathBatchPoints(creature) / 2;
 

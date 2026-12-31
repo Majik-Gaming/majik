@@ -198,7 +198,7 @@ public static class ChandraTorchOfDefianceFactory
             var controller = ctx.You(abilitySource);
 
             // The emblem itself deals the damage (CR 114.2, 608.2h).
-            var emblem = new Emblem(controller, $"{CardName} — cast-burn emblem", []);
+            var emblem = new Emblem(controller, $"{CardName} emblem", []);
             controller.AddEmblem(emblem);
 
             if (triggersInPlay != null)
