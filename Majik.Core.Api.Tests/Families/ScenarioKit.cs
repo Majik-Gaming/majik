@@ -18,6 +18,14 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 public static class ScenarioKit
 {
+    // Exercise a generated body in a game while the original card remains refused by the catalog.
+    internal static CardDefinition WithFixtureName(CardDefinition definition, string name)
+    {
+        var face = definition.Faces.Single();
+        return new CardDefinition(name, definition.Layout,
+            Seq.Of(new FaceDef(face.Printed with { Name = name }, face.Abilities, face.Spell)));
+    }
+
     internal static int RequiredDiscardCount(string? oracleText) =>
         AdditionalCostSentence.Find(oracleText) is { } clause ? AdditionalCostSentence.Parse(clause, eventBus: null) switch
         {

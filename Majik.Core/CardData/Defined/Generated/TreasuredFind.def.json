@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TreasuredFind", "name": "Treasured Find",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}},
+        {"effect": {"$type": "ExileThisSpell", "printedReference": "Treasured Find"}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

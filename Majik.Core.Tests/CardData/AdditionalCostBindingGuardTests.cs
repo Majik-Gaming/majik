@@ -131,18 +131,18 @@ public sealed class AdditionalCostBindingGuardTests
     [InlineData("sacrifice a land", typeof(SacrificeALandAdditionalCost))]
     [InlineData("sacrifice a Goblin", typeof(SacrificeAGoblinAdditionalCost))]
     [InlineData("sacrifice an artifact or creature", typeof(SacrificeAnArtifactOrCreatureAdditionalCost))]
-    [InlineData("sacrifice a creature or discard a card", typeof(SacrificeCreatureOrDiscardCardAdditionalCost))]
-    [InlineData("sacrifice an artifact or discard a card", typeof(SacrificeAnArtifactOrDiscardCardAdditionalCost))]
-    [InlineData("sacrifice a creature or pay {3}{B}", typeof(SacrificeCreatureOrPayManaAdditionalCost))]
+    [InlineData("sacrifice a creature or discard a card", typeof(OneOfAdditionalCost))]
+    [InlineData("sacrifice an artifact or discard a card", typeof(OneOfAdditionalCost))]
+    [InlineData("sacrifice a creature or pay {3}{B}", typeof(OneOfAdditionalCost))]
     [InlineData("discard a card", typeof(DiscardACardAdditionalCost))]
     [InlineData("discard a creature card", typeof(DiscardFilteredCost))]
     [InlineData("discard two cards", typeof(DiscardCardsAdditionalCost))]
     [InlineData("discard X cards", typeof(DiscardXCardsAdditionalCost))]
-    [InlineData("discard a card or pay 3 life", typeof(DiscardACardOrPayLifeAdditionalCost))]
-    [InlineData("discard a card or pay {5}", typeof(DiscardACardOrPayManaAdditionalCost))]
+    [InlineData("discard a card or pay 3 life", typeof(OneOfAdditionalCost))]
+    [InlineData("discard a card or pay {5}", typeof(OneOfAdditionalCost))]
     [InlineData("pay X life", typeof(PayXLifeAdditionalCost))]
     [InlineData("exile six cards from your graveyard", typeof(ExileCardsFromGraveyardAdditionalCost))]
-    [InlineData("reveal a Merfolk card from your hand or pay {3}", typeof(RevealCardOrPayManaAdditionalCost))]
+    [InlineData("reveal a Merfolk card from your hand or pay {3}", typeof(OneOfAdditionalCost))]
     [InlineData("return a permanent you control to its owner's hand", typeof(ReturnAPermanentAdditionalCost))]
     [InlineData("sacrifice a permanent", typeof(SacrificeFilteredCost))]
     [InlineData("sacrifice a nonland permanent", typeof(SacrificeFilteredCost))]
@@ -170,7 +170,7 @@ public sealed class AdditionalCostBindingGuardTests
 
     [Theory]
     [InlineData("waterbend {5}")]
-    [InlineData("blight 1 or pay {3}")] // one option is not modelled
+    [InlineData("blight X")]
     [InlineData("sacrifice X lands")]
     [InlineData("behold a Kithkin and exile it")]
     [InlineData("reveal a Snorlax card from your hand or pay {3}")] // no such subtype value
@@ -203,7 +203,7 @@ public sealed class AdditionalCostBindingGuardTests
         adept.SetOwner(caster);
         caster.Zones.Hand.AddCard(adept);
         adept.SetZone(ZoneType.Hand);
-        var reveal = new RevealCardOrPayManaAdditionalCost(CardSubtype.Merfolk, Majik.Core.ValueObjects.ManaCost.Parse("{3}"));
+        var reveal = (OneOfAdditionalCost)AdditionalCostSentence.Parse("reveal a Merfolk card from your hand or pay {3}", null)!.Single();
 
         reveal.CanPayToCast(caster, adept).Should().BeTrue("the {3} joins the total cost");
         reveal.ManaAddedToTotal(caster, adept).Should().Be(Majik.Core.ValueObjects.ManaCost.Parse("{3}"));
@@ -239,7 +239,7 @@ public sealed class AdditionalCostBindingGuardTests
             AdditionalCostSentence.Find(Repo.GetByName(name)!.OracleText).Should().Be(u.Wording, $"{name}'s listed wording is its printed one");
     }
 
-    private const int UnchargedCount = 27;
+    private const int UnchargedCount = 24;
 
     // #4147 — nothing becomes uncastable without the owner: a listed permanent
     // casts as before, with no definition of its own (no cost charged), and a
@@ -343,7 +343,7 @@ public sealed class AdditionalCostBindingGuardTests
         adept.SetOwner(caster);
         caster.Zones.Hand.AddCard(adept);
         adept.SetZone(ZoneType.Hand);
-        new RevealCardOrPayManaAdditionalCost(CardSubtype.Merfolk, Majik.Core.ValueObjects.ManaCost.Parse("{3}"))
+        ((OneOfAdditionalCost)AdditionalCostSentence.Parse("reveal a Merfolk card from your hand or pay {3}", null)!.Single())
             .ManaAddedToTotal(caster, adept).Should().NotBeNull("it cannot reveal itself, so the {3} is paid");
         new DiscardCardsAdditionalCost(2).CanPayToCast(caster, spell).Should().BeFalse("one other card is not two");
     }

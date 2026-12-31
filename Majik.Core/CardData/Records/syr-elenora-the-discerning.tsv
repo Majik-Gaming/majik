@@ -1,0 +1,6 @@
+card	line	proved by	text
+Syr Elenora, the Discerning	hash	e2a94e0199a22feb	
+Syr Elenora, the Discerning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Legendary Creature — Human Knight */4
+Syr Elenora, the Discerning	1	family:counted-size(power the number of cards in your hand)	Syr Elenora's power is equal to the number of cards in your hand.
+Syr Elenora, the Discerning	2	family:enters-draw(1)	When Syr Elenora enters, draw a card.
+Syr Elenora, the Discerning	3	family:battlefield-spell-price(Spells your opponents cast that target ~ cost {2} more to cast.)	Spells your opponents cast that target Syr Elenora cost {2} more to cast.

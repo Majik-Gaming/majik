@@ -82,9 +82,7 @@ public sealed class DiscardCostChoiceGuardTests(ITestOutputHelper output)
             "DiscardACardCost", "DiscardFilteredCost", "DiscardCardsCost",
             // #4133 — the spell additional costs ask through the same card choice.
             "DiscardACardAdditionalCost",
-            "DiscardACardOrPayLifeAdditionalCost", "DiscardACardOrPayManaAdditionalCost",
             "EscalateDiscardAdditionalCost", "DiscardCardsAdditionalCost",
-            "SacrificeAnArtifactOrDiscardCardAdditionalCost", "SacrificeCreatureOrDiscardCardAdditionalCost",
         });
     }
 
@@ -99,11 +97,7 @@ public sealed class DiscardCostChoiceGuardTests(ITestOutputHelper output)
     [InlineData(typeof(DiscardFilteredCost), "Forest", "Swamp")]
     // #4133 — the spell additional costs follow the same rule.
     [InlineData(typeof(DiscardACardAdditionalCost), "Grizzly Bears", "Forest")]
-    [InlineData(typeof(DiscardACardOrPayLifeAdditionalCost), "Grizzly Bears", "Forest")]
-    [InlineData(typeof(DiscardACardOrPayManaAdditionalCost), "Grizzly Bears", "Forest")]
     [InlineData(typeof(EscalateDiscardAdditionalCost), "Grizzly Bears", "Forest")]
-    [InlineData(typeof(SacrificeAnArtifactOrDiscardCardAdditionalCost), "Grizzly Bears", "Forest")]
-    [InlineData(typeof(SacrificeCreatureOrDiscardCardAdditionalCost), "Grizzly Bears", "Forest")]
     public void AnAskingCost_NeverTakesTheFirstCard(Type costType, string first, string second)
     {
         var alice = _game.Alice;

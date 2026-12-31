@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grow Extra Arms	hash	85b152563c268116	
+Grow Extra Arms	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Grow Extra Arms	1	family:own-spell-cost(This spell costs {1} less to cast if it targets a Spider.)	This spell costs {1} less to cast if it targets a Spider.
+Grow Extra Arms	2	family:target-creature-gets(+4/+4)	Target creature gets +4/+4 until end of turn.

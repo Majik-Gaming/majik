@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silvergill Mentor	hash	4829c14ca201b2a0	
+Silvergill Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Wizard 2/1
+Silvergill Mentor	1	family:printed-sacrifice-cost(behold a Merfolk or pay {2})	As an additional cost to cast this spell, behold a Merfolk or pay {2}.
+Silvergill Mentor	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white and blue Merfolk creature token.)	When this creature enters, create a 1/1 white and blue Merfolk creature token.

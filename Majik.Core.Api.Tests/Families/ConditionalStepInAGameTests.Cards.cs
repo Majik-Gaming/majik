@@ -4,6 +4,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
@@ -202,9 +203,74 @@ public sealed partial class ConditionalStepInAGameTests
         }
     }
 
+    private static async Task ReturnCreatureThenCheckForArtifact(CardEntity printed, int seats)
+    {
+        foreach (var (artifactArrives, targetLeaves) in new[] { (true, false), (false, false), (true, true) })
+        {
+            using var game = Board(seats);
+            var you = game.Alice;
+            var dead = game.Place(you, "Hill Giant", ZoneType.Graveyard);
+            var spell = game.Place(you, printed.Name, ZoneType.Hand);
+            var artifact = artifactArrives ? null : game.Place(you, "Mind Stone");
+            game.Place(game.Bob, "Mind Stone");
+            var top = you.Zones.Library.GetCards().First();
+            game.AddMana(you, printed.ManaCost!);
+            Assert.True(await game.CastAsync(you, spell, dead));
+
+            if (artifact is null)
+                await game.EnterAsync(you, "Mind Stone");
+            else
+                game.Leave(artifact, ZoneType.Graveyard);
+            if (targetLeaves)
+                using (game.Game.EnterScope()) game.Services.Zones.MoveCard(dead, ZoneType.Graveyard, ZoneType.Exile);
+
+            // CR 608.2b–c: the target gates the spell, then the condition sees the current board.
+            var drawn = game.Record<CardDrawnEvent>();
+            await game.ResolveAsync();
+            Assert.Equal(targetLeaves ? ZoneType.Exile : ZoneType.Hand, dead.Zone);
+            if (artifactArrives && !targetLeaves)
+            {
+                var draw = Assert.Single(drawn);
+                Assert.Same(you, draw.Player);
+                Assert.Same(top, draw.Card);
+            }
+            else
+                Assert.Empty(drawn);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheArtifactCheckGameRejectsAnAbsentDrawOrTheWrongDrawer(bool removeDraw)
+    {
+        const string name = "Resourceful Return";
+        await PlayConditionalSpell(name, 2);
+
+        using var altered = DefinitionBuild.Altering(definition =>
+        {
+            if (definition.Name != name) return definition;
+            var face = Assert.Single(definition.Faces);
+            var spell = face.Spell!;
+            var steps = Assert.IsType<EffectDef.Instructions>(spell.Effect).Steps;
+            var draw = Assert.IsType<EffectDef.Conditional>(steps[1]);
+            var changed = removeDraw ? steps[0] : new EffectDef.Sequence(Seq.Of(steps[0],
+                draw with { Then = new EffectDef.PlayersDraw(new Drawers.Each(DamagedPlayers.Opponents), new QuantityDef.Fixed(1)) }));
+            return new CardDefinition(name, definition.Layout, Seq.Of(new FaceDef(face.Printed, face.Abilities,
+                new SpellDef(spell.Targets, changed))), definition.DefinitionKey);
+        });
+
+        await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => PlayConditionalSpell(name, 2));
+    }
+
     internal static async Task PlayConditionalSpell(string name, int seats)
     {
         var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (printed.OracleText == "Return target creature card from your graveyard to your hand. If you control an artifact, draw a card.")
+        {
+            await ReturnCreatureThenCheckForArtifact(printed, seats);
+            return;
+        }
         if (DrawsBeforeAnArtifactCheck(printed.OracleText) is > 0 and var count)
         {
             await DrawThenCheckForArtifacts(name, seats, count);

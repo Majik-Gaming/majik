@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "CharixTheRagingIsle", "name": "Charix, the Raging Isle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Leviathan", "Crab"],
+      "supertypes": ["Legendary"], "power": 0, "toughness": 17
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Opponents", "condition": "Always",
+        "operation": "Increase", "generic": 2,
+        "targets": {"sourceOnly": true}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}],
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Island"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "Charix"},
+            "power": "X",
+            "toughness": {"$type": "Negated", "inner": "X"},
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "DefinedX"
+        }
+      }
+    ]
+  }]}
+}

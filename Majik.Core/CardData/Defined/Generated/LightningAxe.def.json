@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "LightningAxe", "name": "Lightning Axe",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+      {"$type": "Discard", "count": 1},
+      {"$type": "Mana", "cost": "{5}"}
+    ]}]}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

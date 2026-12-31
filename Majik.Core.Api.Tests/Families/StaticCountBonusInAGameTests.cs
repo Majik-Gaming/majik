@@ -4,6 +4,9 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -79,4 +82,27 @@ public sealed class StaticCountBonusInAGameTests
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryCard_CountsWhatItPrints(string name) => CountedSizeGame.PlayBonus(name, Family.LinesOf(name));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ThePartyBonusGameRejectsAnAbsentBonusOrTheWrongRecipient(bool remove)
+    {
+        const string name = "Ravager's Mace";
+        var lines = Family.LinesOf(name);
+        await CountedSizeGame.PlayBonus(name, lines);
+        using var altered = DefinitionBuild.Altering(definition =>
+        {
+            if (definition.Name != name) return definition;
+            var face = Assert.Single(definition.Faces);
+            var bonus = Assert.Single(face.Abilities.OfType<AbilityDef.Static>());
+            var abilities = face.Abilities.Where(ability => ability != bonus);
+            if (!remove)
+                abilities = abilities.Append(new AbilityDef.Static(
+                    new ContinuousEffectDef(Selector.Source, bonus.Effect.Parts, bonus.Effect.Duration)));
+            return new CardDefinition(name, definition.Layout, Seq.Of(new FaceDef(face.Printed, Seq.Of(abilities.ToArray()), face.Spell)),
+                definition.DefinitionKey);
+        });
+        await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => CountedSizeGame.PlayBonus(name, lines));
+    }
 }

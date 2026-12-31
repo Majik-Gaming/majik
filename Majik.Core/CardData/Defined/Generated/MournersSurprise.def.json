@@ -1,0 +1,45 @@
+{
+  "version": 1, "classKey": "MournersSurprise", "name": "Mourner's Surprise",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+            "colors": ["Red"], "subtypes": ["Mercenary"], "keywords": [],
+            "abilities": [{"$type": "QuotedAbilityDef",
+              "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+                "effect": {"$type": "ModifyPt",
+                  "who": {"$type": "Target", "slot": 0},
+                  "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+                },
+                "targets": [{
+                  "description": "target creature you control",
+                  "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                    {"$type": "HasCardType", "type": "Creature"},
+                    "ControlledByYou"
+                  ]}}
+                }],
+                "timing": {"window": "Sorcery", "limit": "None"}
+              }],
+              "join": "With"
+            }]
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "up to one target creature card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        },
+        "min": 0
+      }]
+    }
+  }]}
+}

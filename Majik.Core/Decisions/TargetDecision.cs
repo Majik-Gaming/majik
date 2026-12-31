@@ -32,6 +32,7 @@ public sealed record ChooseTargets(Player For, DecisionContext Context, TargetRe
     public bool MayBackOut { get; init; }
 
     // The retained slot also counts inactive modal requirements, which have no prompt ordinal.
+    internal Func<IReadOnlyList<object>, bool>? CanPay { get; init; }
     internal int AnnouncedSlot { get; init; }
 
     internal bool RefreshCorrection { get; init; }
@@ -93,6 +94,8 @@ public sealed record ChooseTargets(Player For, DecisionContext Context, TargetRe
             return DecisionCheck.Illegal($"{answer.Count} new targets, either none or {Request.MaxTargets} (CR 707.10)");
         if (pool.Count > 0 && !MayBackOut && answer.Count < Math.Min(Request.MinTargets, AvailableCount(pool, Request)))
             return DecisionCheck.Illegal($"{answer.Count} targets, at least {Request.MinTargets}");
+        if (answer.Count >= Request.MinTargets && CanPay is not null && !CanPay(answer))
+            return DecisionCheck.Illegal("the total cost for these targets cannot be paid (CR 601.2f–h)");
         return DecisionCheck.Legal;
     }
 

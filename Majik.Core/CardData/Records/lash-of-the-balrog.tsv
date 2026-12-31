@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lash of the Balrog	hash	65bce4a38a6c206f	
+Lash of the Balrog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Lash of the Balrog	1	family:printed-sacrifice-cost(sacrifice a creature or pay {4})	As an additional cost to cast this spell, sacrifice a creature or pay {4}.
+Lash of the Balrog	2	family:destroy-target(creature)	Destroy target creature.

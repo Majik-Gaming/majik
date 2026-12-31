@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "BreakTies", "name": "Break Ties",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "ZoneKeywordDef",
+      "marker": {"name": "Reinforce", "value": 1},
+      "parameter": "1—{W}"
+    }],
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target artifact.",
+          "targets": [{
+            "description": "target artifact",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Destroy target enchantment.",
+          "targets": [{
+            "description": "target enchantment",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Exile target card from a graveyard.",
+          "targets": [{
+            "description": "target card from a graveyard",
+            "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+          }],
+          "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}
