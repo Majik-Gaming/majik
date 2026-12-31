@@ -32,8 +32,8 @@ public abstract partial record EffectDef
     public sealed record DealDamage : EffectDef
     {
         internal override bool WantsTopReveal(Game.GameContext game, ICard? source) =>
-            Recipient is not Affected.Each || Amount is not QuantityDef.Fixed amount
-                || TopCardWorth.GoodCreatureSweep(game, amount.Value);
+            GroupDamageWorth.ShapeOf(this) is not { } group
+                || source is not null && GroupDamageWorth.ForResolution(group, game, source) > 0;
 
         internal override int? JoinedTargetSlot => Dealer is null && Recipient is Affected.Target target ? target.Slot : null;
 

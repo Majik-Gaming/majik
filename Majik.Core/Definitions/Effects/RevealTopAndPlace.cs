@@ -15,7 +15,9 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    internal virtual bool RefusesOwnUpkeep(Player player) => false;
+    /// <summary>The life a bot expects this mandatory instruction to take from <paramref name="player"/> in each of their
+    /// upkeeps; 0 when it takes none.</summary>
+    internal virtual int OwnUpkeepLoss(Player player) => 0;
 
     internal virtual string? RevealedLifeWords() => null;
 
@@ -45,16 +47,15 @@ public abstract partial record EffectDef
         internal override IEnumerable<EffectDef> InnerEffects => Present(Then);
         internal override TriggerOffer EventAmountNeeds => Then?.EventAmountNeeds ?? TriggerOffer.None;
         internal override bool HasInstructionValue => Then is not null;
-        internal override bool RefusesOwnUpkeep(Player player) => Then is LoseLife { Who: LifeLosers.You }
-            && LifePayment.IsLethal(player, TopCardWorth.UpkeepManaValue(player, player));
+        internal override int OwnUpkeepLoss(Player player) =>
+            Then is LoseLife { Who: LifeLosers.You } ? TopCardWorth.UpkeepManaValue(player, player) : 0;
         public override bool TakesLife() => Then?.TakesLife() == true;
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Then?.CardsTakenFromLibrary(probe, player) ?? 0;
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             TopCardWorth.ForPlacement(this, game.Self, game.Self, source);
         internal override int AttackInstructionValue(in Players.Agents.AttackInstructionWorth worth) =>
-            Then is not null && worth.Controller.Zones.Library.CardsView is [var top, ..]
-                ? worth.ForController(TopCardWorth.ForPlacement(this, worth.Actor, worth.Controller, top)) : 0;
+            worth.ForController(TopCardWorth.ForPlacement(this, worth.Actor, worth.Controller, source: null));
         public override int LifeChange(LibraryTakeProbe probe, Player player) => Then is not { } then
             ? 0 : then.LifeChange(probe with { RevealedManaValue = TopCardWorth.ManaValue(probe.Controller, probe.Controller) }, player);
 

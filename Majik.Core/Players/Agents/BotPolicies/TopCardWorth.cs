@@ -39,22 +39,10 @@ internal static class TopCardWorth
     internal static bool RevealPayoff(GameContext game, ICard? source, EffectDef payoff) =>
         payoff.WantsTopReveal(game, source);
 
-    internal static bool GoodCreatureSweep(GameContext game, int damage)
-    {
-        var score = 0;
-        foreach (var player in game.AllPlayers)
-        {
-            var sign = ContextOpponents.AreOpposed(game.Self, player) ? 1 : -1;
-            foreach (var permanent in player.Zones.Battlefield.CardsView.OfType<Permanent>())
-                if (permanent.IsPresentOnBattlefield && permanent.IsEffectivelyCreature()
-                    && permanent.GetEffectiveToughness() <= damage)
-                    score += sign;
-        }
-        return score > 0;
-    }
-
     internal static bool DiscardShown(Player player, ICard top)
     {
+        // CR 104.3c: the last card of the library is the next draw.
+        if (player.Zones.Library.Count <= 1) return false;
         var (lands, colors) = OutsideCardPolicy.ManaFor(player);
         return OutsideCardPolicy.IsLand(top) ? lands >= 7
             : OutsideCardPolicy.Rank(player, top, lands, colors, nextTurn: true) <= 1;
@@ -68,7 +56,8 @@ internal static class TopCardWorth
         if (controller.Zones.Library.Count == 0) return worth.ForController(-100);
         var seats = controller.Game?.Players ?? [];
         var expected = 0;
-        var draws = 0;
+        var friends = 0;
+        var opponents = 0;
         foreach (var seat in seats)
         {
             if (!seat.IsInGame) continue;
@@ -76,17 +65,20 @@ internal static class TopCardWorth
                 expected += SeatCardView.Of(viewer, top).MayKnowFace
                     ? CurrentCharacteristics.HasType(top, CardType.Land) ? 0 : 2
                     : 1;
-            draws += ContextOpponents.AreOpposed(controller, seat) ? -1 : 1;
+            if (ContextOpponents.AreOpposed(controller, seat)) opponents++;
+            else friends++;
         }
 
         var tokens = payoff.CreationPart(_ => 1);
-        return worth.ForController(expected * (tokens is null ? 1 : 2) + 3 * draws);
+        // The opponents' cards count as their average: what each of them draws doesn't add up against the controller.
+        return worth.ForController(expected * (tokens is null ? 1 : 2) + 3 * (friends - (opponents > 0 ? 1 : 0)));
     }
 
-    internal static int ForPlacement(EffectDef.RevealTopAndPlace reveal, Player viewer, Player controller, ICard source)
+    // An attack forecast has no source to name. The amount is the revealed card's, which needs none.
+    internal static int ForPlacement(EffectDef.RevealTopAndPlace reveal, Player viewer, Player controller, ICard? source)
     {
         if (controller.Zones.Library.Count == 0 || reveal.Then is not { } then) return 0;
-        var probe = new LibraryTakeProbe(controller, source, 0, null, [])
+        var probe = new LibraryTakeProbe(controller, source!, 0, null, [])
             { RevealedManaValue = ManaValue(viewer, controller) };
         return CreatureSacrificeActivationPolicy.PointsPerCard + then.LifeChange(probe, controller);
     }
