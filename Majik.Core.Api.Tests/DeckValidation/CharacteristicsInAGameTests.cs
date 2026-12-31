@@ -758,9 +758,10 @@ public sealed partial class CharacteristicsInAGameTests
     private static async Task LegendRuleLeavesOne(Printed printed)
     {
         // CR 704.5f. A size that counts lands needs one, or both die before the legend rule is asked.
-        var countsDifferentLandNames = Repo.GetByName(printed.Name)?.OracleText
-            ?.Contains("the number of differently named lands you control", StringComparison.Ordinal) == true;
-        string[] counted = countsDifferentLandNames
+        var oracle = Repo.GetByName(printed.Name)?.OracleText;
+        var countsControlledLands = oracle?.Contains("the number of lands you control", StringComparison.Ordinal) == true
+            || oracle?.Contains("the number of differently named lands you control", StringComparison.Ordinal) == true;
+        string[] counted = countsControlledLands
             || printed.Name is "Braulios of Pheres Band" or "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
         // CR 704.5f, j: the initial battlefield skips entry. Give a printed 0/0 time to reach the legend rule.
         if (printed.Toughness == 0

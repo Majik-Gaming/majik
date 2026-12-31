@@ -490,6 +490,7 @@ tap.activated	Myr Turbine	[["Alpha Myr","Alpha Myr","Alpha Myr","Alpha Myr","Alp
 tap.activated	Network Terminal	[["Memnite","Wastes"],["Wastes"],"Battlefield",false,200]
 tap.activated	Persistent Petitioners	[["Persistent Petitioners","Persistent Petitioners","Persistent Petitioners"],["Persistent Petitioners","Persistent Petitioners"],"Battlefield",false,440]
 tap.activated	Prosperous Partnership	[["Memnite","Memnite","Memnite"],["Memnite","Memnite"],"Battlefield",false,210]
+tap.activated	Purple Pentapus	[["Grizzly Bears","Swamp","Swamp","Swamp"],["Swamp","Swamp","Swamp"],"Graveyard",false,90]
 tap.activated	["Ranger's Hawk","{3}, {T}, Tap another untapped creature you control: Venture into the dungeon. Activate only as a sorcery."]	[["Memnite","Wastes","Wastes","Wastes"],["Wastes","Wastes","Wastes"],"Battlefield",false,320]
 tap.activated	Revelsong Horn	[["Memnite","Plains"],["Plains"],"Battlefield",false,450]
 tap.activated	Root-Kin Ally	[["Memnite"],[],"Battlefield",false,460]

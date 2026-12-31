@@ -834,25 +834,31 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     internal static Permanent Entry(TestGame game, Table table, string name)
     {
         using var scope = game.Game.EnterScope();
-        var attachment = EmbeddedCardRepository.Shared.GetByName(name) is { } row
-            && AttachedCombatRestrictionInAGameTests.EnchantsALand(row)
-                ? AuraEntry.AttachedTo(game.Place(table.You, "Forest")) : null;
+        var row = EmbeddedCardRepository.Shared.GetByName(name);
+        var needsOpposingHost = AuraEnchant.Clause(row?.OracleText) == "creature an opponent controls";
+        var landAttachment = row is not null && AttachedCombatRestrictionInAGameTests.EnchantsALand(row)
+            ? AuraEntry.AttachedTo(game.Place(table.You, "Forest")) : null;
         if (table.Variant == Variant.Copy)
         {
             var mark = game.Services.Triggers.PendingCount;
-            var staged = attachment is null ? table.Stage(name) : EnterFor(table.Owner);
+            var staged = landAttachment is null && !needsOpposingHost ? table.Stage(name) : EnterFor(table.Owner);
             game.Services.Triggers.Withdraw(game.Services.Triggers.QueuedSince(mark));
             var copy = Majik.Core.Tokens.TokenFactory.CreateCopies(staged, table.You, zones: game.Services.Zones,
-                auraEntry: attachment).Single();
+                auraEntry: AttachmentFor(table.You)).Single();
             game.Services.Zones.MoveCard(staged, ZoneType.Battlefield, ZoneType.Exile);
             return copy;
         }
         return EnterFor(table.You);
 
+        // A copy with this enchant restriction may need a different host from the original (CR 303.4f).
+        AuraEntry? AttachmentFor(Player controller) => needsOpposingHost
+            ? AuraEntry.AttachedTo(game.Place(game.Players.First(player => player != controller), "Grizzly Bears"))
+            : landAttachment;
+
         Permanent EnterFor(Player controller)
         {
             var card = (Permanent)game.Place(table.Owner, name, ZoneType.Hand);
-            game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Battlefield, controller, auraEntry: attachment);
+            game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Battlefield, controller, auraEntry: AttachmentFor(controller));
             return card;
         }
     }
