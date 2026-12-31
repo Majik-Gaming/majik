@@ -18,7 +18,7 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words) => at.CannotChangeSource ?? (words switch
     {
         CapturedEventAmountInAGameTests.Counters when at is not (PlayerDiscardsEventGame or LifeGainEventGame) =>
-            "CR 119.9, 603.2c: this line needs the actual discard or life gain amount.",
+            at.NoDamageAmount(head),
         Named => at.NoNamedPlayer(head),
         Attacked when at is not SelfAttackEventGame => "CR 508.3a: the event does not name a direct defender.",
         Active when at is not (EachStepEventGame or EachPlayerStepEventGame) => "CR 603.2: the event does not name the player beginning the step.",
@@ -40,9 +40,22 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
-        if (words != CapturedEventAmountInAGameTests.Counters) return Watch(game, you, source, words);
-        var amount = at is LifeGainEventGame ? LifeGainEventGame.GainSize : PlayerDiscardsEventGame.BatchSize;
-        return times => Assert.Equal(amount * times, source.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne));
+        if (!words.StartsWith("put that many ", StringComparison.Ordinal)) return Watch(game, you, source, words);
+        var firings = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
+            .OfType<Majik.Core.Abilities.TriggeredAbility>().Where(firing => firing.Source == source).ToArray();
+        var changes = firings.Select(firing => (Who: firing.TriggeringObject?.Card is Permanent dealer
+                && head != DamageReceivedSelfEventGame.Head
+                && (words.EndsWith(" on it", StringComparison.Ordinal) || words.EndsWith(" on that creature", StringComparison.Ordinal))
+                ? dealer : source, Count: firing.TriggeringAmount ?? 0))
+            .GroupBy(change => change.Who)
+            .Select(group => (Who: group.Key, Before: group.Key.Counters.Count(CounterType.PlusOnePlusOne),
+                Amount: group.Sum(change => change.Count))).ToArray();
+        return times =>
+        {
+            foreach (var (recipient, before, amount) in changes)
+                Assert.Equal(before + (times > 0 && recipient.IsPresentOnBattlefield ? amount * TokenAndCounterMultiplier(you) : 0),
+                    recipient.Counters.Count(CounterType.PlusOnePlusOne));
+        };
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)

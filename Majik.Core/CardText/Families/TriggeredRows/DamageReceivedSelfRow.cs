@@ -14,12 +14,14 @@ internal sealed class DamageReceivedSelfRow : TriggerEventRow
     internal override bool RoutesThroughWatchedProduct => true;
     internal override bool AcceptsCondition(ConditionDef? condition) => condition is null;
 
-    // The embedded pool has no supported damage-received line whose instruction can deal damage to its own source.
-    // Refuse that pairing until the engine can adjudicate a mandatory loop (CR 104.4b, 733.4).
+    // A mandatory repeat remains refused (CR 104.4b). "Any target" can always name a live player, so a
+    // chosen target of the counted damage can end the loop (CR 733.3).
     internal override bool Repeats(TriggerDef trigger, EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        effect.DealsDamageTo(recipient =>
-            recipient is Affected.Each each && !ExcludesSource(each.Filter)
-            || recipient is Affected.Target { Slot: var slot } && slot >= 0 && slot < targets.Count
+        effect.IncludesDamage(damage =>
+            damage.Recipient is Affected.Each each && !ExcludesSource(each.Filter)
+            || damage.Recipient is Affected.Target { Slot: var slot } && slot >= 0 && slot < targets.Count
+                && !(targets[slot] == TargetSpec.AnyTarget()
+                    && damage.Amount is QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived })
                 && !targets[slot].Rules.NotItsSource && !ExcludesSource(targets[slot]));
 
     private static bool ExcludesSource(TargetSpec target) =>
@@ -41,5 +43,7 @@ internal sealed class DamageReceivedSelfRow : TriggerEventRow
     };
 
     internal override TriggerOffer Offers(TriggerDef trigger) =>
-        TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.NewToken | TriggerOffer.Once;
+        TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.NewToken | TriggerOffer.Once
+        | (trigger is TriggerDef.DamageReceivedSelf { CombatOnly: true }
+            ? TriggerOffer.CombatDamageReceivedAmount : TriggerOffer.DamageReceivedAmount);
 }

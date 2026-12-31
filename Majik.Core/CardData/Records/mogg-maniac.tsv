@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mogg Maniac	hash	a1acfdeb1f578dfb	
+Mogg Maniac	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 1/1
+Mogg Maniac	1	family:triggered(watched-event;Whenever ~ is dealt damage^ it deals that much damage to target opponent or planeswalker.)	Whenever this creature is dealt damage, it deals that much damage to target opponent or planeswalker.

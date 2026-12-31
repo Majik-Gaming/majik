@@ -1,0 +1,6 @@
+card	line	proved by	text
+Xyris, the Writhing Storm	hash	74613786ac08e401	
+Xyris, the Writhing Storm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{U}{R} Legendary Creature — Snake Leviathan 3/5
+Xyris, the Writhing Storm	1	family:combat-keyword(flying)	Flying
+Xyris, the Writhing Storm	2	family:triggered(watched-event;Whenever an opponent draws a card except the first one they draw in each of their draw steps^ create a 1/1 green Snake creature token.)	Whenever an opponent draws a card except the first one they draw in each of their draw steps, create a 1/1 green Snake creature token.
+Xyris, the Writhing Storm	3	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you and that player each draw that many cards.)	Whenever Xyris deals combat damage to a player, you and that player each draw that many cards.

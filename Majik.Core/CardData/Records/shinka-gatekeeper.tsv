@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shinka Gatekeeper	hash	998b1f29fb88ad9d	
+Shinka Gatekeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Ogre Warrior 3/2
+Shinka Gatekeeper	1	family:triggered(watched-event;Whenever ~ is dealt damage^ it deals that much damage to you.)	Whenever this creature is dealt damage, it deals that much damage to you.

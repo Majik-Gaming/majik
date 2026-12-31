@@ -12,12 +12,33 @@ public abstract partial record QuantityDef
         public TriggerAmountKind Kind { get; } = CanRead(Kind) ? Kind
             : throw new ArgumentOutOfRangeException(nameof(Kind));
 
-        internal static bool CanRead(TriggerAmountKind kind) => kind is TriggerAmountKind.Discard or TriggerAmountKind.LifeGain;
+        internal static bool CanRead(TriggerAmountKind kind) => kind is TriggerAmountKind.Discard or TriggerAmountKind.LifeGain
+            || IsDamage(kind);
 
-        internal override TriggerOffer EventAmountOffer => Kind == TriggerAmountKind.Discard
-            ? TriggerOffer.DiscardAmount : TriggerOffer.LifeGainAmount;
+        internal static QuantityDef? DamageOf(TriggerAmountKind kind) =>
+            kind == TriggerAmountKind.CombatDamage ? new TriggeringCombatDamage()
+            : IsDamage(kind) ? new TriggeringEventAmount(kind) : null;
+
+        internal static bool IsDamage(QuantityDef value) =>
+            value is TriggeringCombatDamage || value is TriggeringEventAmount { Kind: var kind } && IsDamage(kind);
+
+        internal static bool IsDamage(TriggerAmountKind kind) => kind is TriggerAmountKind.DamageReceived
+            or TriggerAmountKind.CombatDamageReceived or TriggerAmountKind.DamageDealt or TriggerAmountKind.CombatDamageDealt;
+
+        internal override TriggerOffer EventAmountOffer => Kind switch
+        {
+            TriggerAmountKind.Discard => TriggerOffer.DiscardAmount,
+            TriggerAmountKind.LifeGain => TriggerOffer.LifeGainAmount,
+            TriggerAmountKind.DamageReceived => TriggerOffer.DamageReceivedAmount,
+            TriggerAmountKind.CombatDamageReceived => TriggerOffer.CombatDamageReceivedAmount,
+            TriggerAmountKind.DamageDealt => TriggerOffer.DamageDealtAmount,
+            TriggerAmountKind.CombatDamageDealt => TriggerOffer.CombatDamageDealtAmount,
+            _ => throw new ArgumentOutOfRangeException(nameof(Kind)),
+        };
 
         internal override int Evaluate(EffectContext context) => context.Resolution.TriggeringAmount ?? 0;
+
+        internal override int? ForecastFromFiring(Abilities.TriggeredAbility firing) => firing.TriggeringAmount;
 
         internal override string SourceIn(DefinitionSourceWriter writer) =>
             writer.Using("Majik.Core.CardText.Families", $"new QuantityDef.TriggeringEventAmount(TriggerAmountKind.{Kind})");

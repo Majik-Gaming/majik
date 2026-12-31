@@ -79,8 +79,8 @@ public sealed class TriggerTargetLegalityGuardTests
     }
 
     [Theory]
-    [InlineData("Boros Reckoner", typeof(BorosReckonerTrigger), false)]
-    [InlineData("Boros Reckoner", typeof(BorosReckonerTrigger), true)]
+    [InlineData("Boros Reckoner", typeof(TriggeredAbility), false)]
+    [InlineData("Boros Reckoner", typeof(TriggeredAbility), true)]
     [InlineData("Screaming Nemesis", typeof(ScreamingNemesisFactory.ScreamingNemesisTrigger), false)]
     [InlineData("Screaming Nemesis", typeof(ScreamingNemesisFactory.ScreamingNemesisTrigger), true)]
     public async Task LethalDamageFiringsRetainTheDeclaredRequest(string card, Type triggerType, bool copied)

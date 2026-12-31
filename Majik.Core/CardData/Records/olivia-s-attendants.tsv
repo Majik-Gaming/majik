@@ -1,0 +1,6 @@
+card	line	proved by	text
+Olivia's Attendants	hash	d941079ef3f6808f	
+Olivia's Attendants	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Vampire 6/6
+Olivia's Attendants	1	family:combat-keyword(menace)	Menace
+Olivia's Attendants	2	family:triggered(watched-event;Whenever ~ deals damage^ create that many Blood tokens.)	Whenever this creature deals damage, create that many Blood tokens.
+Olivia's Attendants	3	family:targeted-damage-activation(any-target;{2}{R}: This creature deals 1 damage to any target.)	{2}{R}: This creature deals 1 damage to any target.

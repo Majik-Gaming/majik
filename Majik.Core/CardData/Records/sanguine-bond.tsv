@@ -1,4 +1,4 @@
 card	line	proved by	text
 Sanguine Bond	hash	22016b7c947bb2ff	
-Sanguine Bond	0	-	{3}{B}{B} Enchantment
-Sanguine Bond	1	-	Whenever you gain life, target opponent loses that much life.
+Sanguine Bond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Enchantment
+Sanguine Bond	1	family:triggered(watched-event;Whenever you gain life^ target opponent loses that much life.)	Whenever you gain life, target opponent loses that much life.

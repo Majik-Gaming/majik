@@ -17,8 +17,9 @@ internal sealed class LoseLifeRow : TriggerInstructionRow
         InstructionHost.Activation | InstructionHost.Spell | InstructionHost.Trigger,
         ["you lose ", "each opponent loses ", "each player loses ", "target player loses ", "target opponent loses ", "that player loses ", "they lose "]);
 
-    internal override bool MatchesExposed(EffectDef effect) => Matches(effect)
-        || effect is EffectDef.LoseLife { Who: LifeLosers.Target, Amount: QuantityDef.Fixed { Value: > 0 } };
+    internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.LoseLife { Amount: QuantityDef.Fixed { Value: > 0 } }
+        || effect is EffectDef.LoseLife { Who: LifeLosers.Target, Amount: QuantityDef.TriggeringEventAmount
+            { Kind: TriggerAmountKind.LifeGain } };
 
     internal override int? TargetSlot(EffectDef effect) =>
         effect is EffectDef.LoseLife { Who: LifeLosers.Target } loss ? loss.Slot : null;
@@ -32,10 +33,13 @@ internal sealed class LoseLifeRow : TriggerInstructionRow
         session.Read<EffectDef.LoseLife>(NodeKind.Effect, phrase with { AsStep = true, Text = SliceInfo.Lower(phrase.Text) });
     internal override bool Records(EffectDef effect) => effect is EffectDef.LoseLife;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.LoseLife
-        { Who: LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.EachPlayer or LifeLosers.ThatPlayer, Amount: QuantityDef.Fixed { Value: > 0 } };
+        { Who: LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.EachPlayer or LifeLosers.ThatPlayer, Amount: QuantityDef.Fixed { Value: > 0 } }
+        or EffectDef.LoseLife { Who: LifeLosers.Target, Amount: QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.LifeGain } }
+        || effect is EffectDef.LoseLife { Who: LifeLosers.You, Amount: var amount }
+            && QuantityDef.TriggeringEventAmount.IsDamage(amount);
 
     internal override TriggerOffer Needs(EffectDef effect) =>
-        effect is EffectDef.LoseLife { Who: LifeLosers.ThatPlayer } ? TriggerOffer.Player : TriggerOffer.None;
+        effect.EventAmountNeeds | (effect is EffectDef.LoseLife { Who: LifeLosers.ThatPlayer } ? TriggerOffer.Player : TriggerOffer.None);
 
     // Only an event names "that player", so no other frame's steps take it.
     internal override bool Joins(EffectDef effect) => base.Joins(effect)
@@ -47,6 +51,7 @@ internal sealed class LoseLifeRow : TriggerInstructionRow
             || phrase.Text.StartsWith("each player loses ", StringComparison.Ordinal)
             || phrase.Text.StartsWith("that player loses ", StringComparison.Ordinal)
             || phrase.Text.StartsWith("they lose ", StringComparison.Ordinal)
+            || phrase.EventAmount == TriggerAmountKind.LifeGain && phrase.Text.StartsWith("target opponent loses ", StringComparison.Ordinal)
             ? session.Read<EffectDef.LoseLife>(NodeKind.Effect, phrase with { AsStep = true })
             : null;
 }

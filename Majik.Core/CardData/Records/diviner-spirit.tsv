@@ -1,0 +1,4 @@
+card	line	proved by	text
+Diviner Spirit	hash	2a6c0e83cda24f69	
+Diviner Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Spirit 2/4
+Diviner Spirit	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you and that player each draw that many cards.)	Whenever this creature deals combat damage to a player, you and that player each draw that many cards.
