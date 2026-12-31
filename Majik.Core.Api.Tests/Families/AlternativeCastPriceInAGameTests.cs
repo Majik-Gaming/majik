@@ -72,6 +72,10 @@ public sealed class AlternativeCastPriceInAGameTests
         // A counter that asks to be paid for: the opponent declines.
         game.Script(game.Bob).OtherDeclarativeYesNoAnswer = static _ => false;
 
+        // Fund the mana independently so the refusal below tests the missing material.
+        if (price.Keyword is not AlternativePriceKeyword.Spectacle && !price.Mana.IsZero)
+            game.AddMana(you, price.Mana.ToBraceString());
+
         // What looks right and does not pay: the opponent's permanents, a card of
         // another colour.
         var takesAnyCard = price.Parts.Any(part => part.FromHand && part.Filter == new AlternativeCostFilter());

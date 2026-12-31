@@ -47,11 +47,7 @@ public sealed class ReorderOnlyEffectsGuardTests
             .Concat(face.Spell is { } spell ? [spell.Effect] : [])).SelectMany(Steps)
             .OfType<EffectDef.ReorderLibraryTop>().Where(look => look is { LeaveOrder: false, Pick: null });
 
-        static IEnumerable<EffectDef> Steps(EffectDef effect) => effect switch
-        {
-            EffectDef.Sequence sequence => sequence.Steps,
-            _ => [effect],
-        };
+        static IEnumerable<EffectDef> Steps(EffectDef effect) => effect.InnerEffects.SelectMany(Steps).Prepend(effect);
     }
 
     [Fact]

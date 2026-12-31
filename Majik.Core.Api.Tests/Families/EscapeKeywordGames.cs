@@ -87,12 +87,17 @@ public sealed class EscapeKeywordGames
         card.Zone.Should().Be(ZoneType.Graveyard);
     }
 
-    /// <summary>Targets another player's object where it may, so that a target is never also the cost.</summary>
+    /// <summary>Targets an opponent or their object so the spell leaves the caster's payment cards available.</summary>
     private sealed class OthersTargetsAgent(ScriptedAgent script, Player you) : StubAgent, IPlayerAgent
     {
         public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext context, TargetRequest request, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<object>>([.. request.LegalCandidates
-                .OrderBy(c => c is ICard owned && ReferenceEquals(owned.Owner, you)).Take(Math.Max(request.MinTargets, 1))]);
+                .OrderBy(candidate => candidate switch
+                {
+                    ICard card => ReferenceEquals(card.Owner, you),
+                    Player player => ReferenceEquals(player, you),
+                    _ => false,
+                }).Take(Math.Max(request.MinTargets, 1))]);
 
         public Task<IReadOnlyList<object>> ChooseAsync(GameContext context, ChoiceRequest request, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<object>>([.. request.Candidates.Take(Math.Max(request.Min, 1))]);
