@@ -1,0 +1,5 @@
+card	line	proved by	text
+Taunting Kobold	hash	80cc5377d08a0835	
+Taunting Kobold	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Kobold 0/1
+Taunting Kobold	1	family:combat-keyword(haste)	Haste
+Taunting Kobold	2	family:triggered(watched-event;Whenever ~ attacks^ goad target creature an opponent controls.)	Whenever this creature attacks, goad target creature an opponent controls.

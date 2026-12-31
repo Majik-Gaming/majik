@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jeering Homunculus	hash	e01746aa29a314bf	
+Jeering Homunculus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Homunculus 0/4
+Jeering Homunculus	1	family:triggered(watched-event;When ~ enters^ you may goad target creature.)	When this creature enters, you may goad target creature.

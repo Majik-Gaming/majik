@@ -1,0 +1,5 @@
+card	line	proved by	text
+Coveted Peacock	hash	283348061f30719c	
+Coveted Peacock	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Bird 3/4
+Coveted Peacock	1	family:combat-keyword(flying)	Flying
+Coveted Peacock	2	family:triggered(watched-event;Whenever ~ attacks^ you may goad target creature defending player controls.)	Whenever this creature attacks, you may goad target creature defending player controls.

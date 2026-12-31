@@ -150,6 +150,12 @@ internal static class GraveyardReturnSpellGame
             var permanent = (Permanent)card;
             permanent.Controller.Should().BeSameAs(you, "it enters under the control of the player who puts it there");
             permanent.IsTapped.Should().Be(to == "battlefield-tapped");
+            if (to == "battlefield-suspect")
+            {
+                permanent.IsSuspected.Should().BeTrue();
+                permanent.HasEffectiveKeyword("Menace").Should().BeTrue();
+                Combat.CombatAbilities.HasCantBlock(permanent).Should().BeTrue();
+            }
         }
 
         others.Where(c => c.Zone != ZoneType.Graveyard).Should().BeEmpty("only the targets leave a graveyard");

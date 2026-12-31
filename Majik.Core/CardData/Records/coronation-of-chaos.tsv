@@ -1,0 +1,4 @@
+card	line	proved by	text
+Coronation of Chaos	hash	98b8771e28bef654	
+Coronation of Chaos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Coronation of Chaos	1	family:spell-instruction(keyword-action;up to three target creatures can't block this turn. Goad them)	Up to three target creatures can't block this turn. Goad them.

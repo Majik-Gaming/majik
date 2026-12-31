@@ -169,6 +169,18 @@ public sealed class PermanentState
         set => _rareStatus = (_rareStatus ?? RareStatus.Empty) with { Conditions = value };
     }
 
+    // CR 701.60b. This designation belongs to the permanent incarnation.
+    internal bool IsSuspected
+    {
+        get => _rareStatus?.Suspected == true;
+        set
+        {
+            var existing = _rareStatus ?? RareStatus.Empty;
+            _rareStatus = !value && existing is { Ordinary: 0, Lasting: 0, Conditions.IsEmpty: true } and not Phased
+                ? null : existing with { Suspected = value };
+        }
+    }
+
     // CR 110.5, 502.1, 702.26a, g-h. The optional status stores the return seat
     // and the direct root, if this object phased out indirectly. Neither ID
     // holds a reference into the live game when the state is copied.
@@ -183,10 +195,10 @@ public sealed class PermanentState
     {
         var existing = _rareStatus ?? RareStatus.Empty;
         _rareStatus = status is { } phase
-            ? new Phased(existing.Ordinary, existing.Lasting, existing.Conditions, phase, snapshot!, companions)
-            : existing is { Ordinary: 0, Lasting: 0, Conditions.IsEmpty: true }
+            ? new Phased(existing.Ordinary, existing.Lasting, existing.Conditions, phase, snapshot!, companions) { Suspected = existing.Suspected }
+            : existing is { Ordinary: 0, Lasting: 0, Conditions.IsEmpty: true, Suspected: false }
                 ? null
-                : new RareStatus(existing.Ordinary, existing.Lasting, existing.Conditions);
+                : new RareStatus(existing.Ordinary, existing.Lasting, existing.Conditions) { Suspected = existing.Suspected };
     }
 
     // Share immutable state with rollback snapshots. The optional phasing data
@@ -194,6 +206,7 @@ public sealed class PermanentState
     private record RareStatus(uint Ordinary, uint Lasting, ImmutableArray<ConditionalGoad> Conditions)
     {
         internal static readonly RareStatus Empty = new(0, 0, []);
+        internal bool Suspected { get; init; }
     }
 
     private sealed record Phased(uint Ordinary, uint Lasting, ImmutableArray<ConditionalGoad> Conditions,

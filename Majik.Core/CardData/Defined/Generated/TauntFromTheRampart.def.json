@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "TauntFromTheRampart", "name": "Taunt from the Rampart",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "KeywordAction",
+      "action": {"$type": "Goad", "block": "UntilYourNextTurn"},
+      "subject": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByAnOpponent"]
+      }}}
+    }}
+  }]}
+}

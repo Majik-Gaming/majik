@@ -1,8 +1,11 @@
 using System.Text.RegularExpressions;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Players;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -63,13 +66,15 @@ internal static partial class OrdinalCastGame
         if (miss is not null) await Cast(game, caster, miss);
     }
 
-    internal static async Task Cause(TestGame game, Player caster, Player other, string head, Func<Action<int>> watch)
+    internal static async Task Cause(TestGame game, Player caster, Player other, Permanent source, string head, Func<Action<int>> watch)
     {
         var (nth, match, miss) = Fixtures(head);
         if (!head.StartsWith("Whenever a player ", StringComparison.Ordinal))
             for (var i = 0; i < nth; i++) await Cast(game, other, match);
 
         await LeadUp(game, caster, nth, match, miss);
+        Assert.DoesNotContain(game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
+            .OfType<TriggeredAbility>(), firing => firing.Source == source);
         await Cast(game, caster, match);
         await Cast(game, caster, match);
         var happened = watch();

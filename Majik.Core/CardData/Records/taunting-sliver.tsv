@@ -1,0 +1,4 @@
+card	line	proved by	text
+Taunting Sliver	hash	4001602acdbafcb8	
+Taunting Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Sliver 3/3
+Taunting Sliver	1	family:static-grant(Sliver creatures you control;;;When this creature enters%2C goad target creature an opponent controls.)	Sliver creatures you control have "When this creature enters, goad target creature an opponent controls."
