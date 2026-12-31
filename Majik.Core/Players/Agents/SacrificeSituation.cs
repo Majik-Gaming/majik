@@ -118,7 +118,7 @@ public static class SacrificeSituation
             : SacrificeGain.TargetShrink.Match(text) is { Success: true } less ? SacrificeGain.Count(less.Groups["t"].Value) : 0;
         if (shrink > 0 && SacrificeGain.ShrinksToDeath(permanent, shrink)) return Leaving.TargetedRemoval;
         return !indestructible && permanent.IsEffectivelyCreature() && Damage.Match(text) is { Success: true } damage
-            && int.Parse(damage.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
+            && DamageFrom(entry, permanent, int.Parse(damage.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture))
                 >= permanent.GetEffectiveToughness() - permanent.MarkedDamage
             ? Leaving.TargetedDestruction
             : Leaving.No;
@@ -132,14 +132,40 @@ public static class SacrificeSituation
             || !permanent.IsEffectivelyCreature() || CombatAbilities.HasIndestructible(permanent)) return false;
         var opposing = Fighting(combat, permanent);
         if (opposing.Count == 0) return false;
-        var left = permanent.GetEffectiveToughness() - permanent.MarkedDamage;
-        var dies = opposing.Sum(c => c.CombatDamagePower()) >= left
-            || opposing.Any(c => c.CombatDamagePower() > 0 && CombatAbilities.HasDeathtouch(c));
-        return dies
-            && !(CombatAbilities.HasDeathtouch(permanent) && permanent.CombatDamagePower() > 0)
+        return DiesOf(CombatHits(permanent, opposing), permanent)
             && !(combat.IsBlocking(permanent) && opposing.Any(CombatAbilities.HasTrample))
-            && opposing.All(c => c.GetEffectiveToughness() - c.MarkedDamage
-                > Fighting(combat, c).Sum(f => f.CombatDamagePower()));
+            && !opposing.Any(c => DiesOf(CombatHits(c, Fighting(combat, c)), c));
+    }
+
+    internal static bool DiesOf((int Amount, bool Deadly) hits, Permanent creature) =>
+        hits.Deadly || hits.Amount >= creature.GetEffectiveToughness() - creature.MarkedDamage;
+
+    /// <summary>What <paramref name="dealers"/> deal to <paramref name="victim"/> in this combat once every shield and
+    /// replacement on the table has applied, one hit after the other (CR 510.2, 615.1, 616.1), and whether damage from a
+    /// source with deathtouch is among it.</summary>
+    internal static (int Amount, bool Deadly) CombatHits(Permanent victim, IReadOnlyList<Permanent> dealers)
+    {
+        var preview = victim.Controller?.Game?.Services.Replacements.PreviewDamageSequence(greatest: false);
+        var (total, deadly) = (0, false);
+        foreach (var dealer in dealers)
+        {
+            var amount = dealer.CombatDamagePower();
+            if (amount > 0 && preview is not null && DamageFunnel.IntentFor(victim, amount, dealer, combat: true) is { } hit)
+                amount = preview(hit)?.Amount ?? 0;
+            if (amount <= 0) continue;
+            total += amount;
+            deadly |= CombatAbilities.HasDeathtouch(dealer);
+        }
+        return (total, deadly);
+    }
+
+    /// <summary>How much of <paramref name="amount"/> the object on the stack deals to <paramref name="permanent"/> once
+    /// every shield and replacement on the table has applied (CR 615.1, 616.1).</summary>
+    internal static int DamageFrom(object entry, Permanent permanent, int amount)
+    {
+        if (DamageSourceScope.SourceOf(entry) is not { } source) return amount;
+        using var resolving = DamageSourceScope.Enter(entry);
+        return StandingDamageForecast.Arriving(permanent.Controller?.Game?.Services.Replacements, permanent, amount, source);
     }
 
     /// <summary>Whether giving up <paramref name="given"/> lets an opponent's creatures kill

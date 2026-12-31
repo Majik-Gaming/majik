@@ -128,7 +128,7 @@ internal static class InteractionWorth
 
                 foreach (var (creature, hit) in marked)
                 {
-                    if (CombatAbilities.HasIndestructible(creature)
+                    if (CombatAbilities.HasIndestructible(creature) || creature.HasRegenerationShield
                         || !hit.Deadly && hit.Amount < creature.GetEffectiveToughness() - creature.MarkedDamage
                         || !dead.Add(creature.Ref)) continue;
                     spent += (creature.Controller == self ? 1 : -1) * SacrificeTradePolicy.GiveUpValue(creature);

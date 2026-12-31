@@ -25,6 +25,7 @@ internal static class AttachedHostActionWorth
         if (action == Action.Tap) return foe && UsefulTap(game, host) ? 1 : 0;
         if (foe) return SacrificeSituation.IsDoomed(host) ? 0 : SacrificeTradePolicy.Value(host);
         return action == Action.Return && host.Controller == game.Self && host.Owner == game.Self && !host.IsToken
+            && !TurnDamageWorth.Waiting(game)
             && (SacrificeSituation.IsDoomed(host) || SacrificeSituation.IsAboutToBeStolen(host, game.Self))
             ? SacrificeTradePolicy.Value(host) : 0;
     }

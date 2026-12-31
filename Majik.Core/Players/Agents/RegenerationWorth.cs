@@ -19,7 +19,7 @@ internal static class RegenerationWorth
     internal static int For(GameContext game, Permanent permanent)
     {
         if (permanent.Controller != game.Self || !permanent.IsPresentOnBattlefield || permanent.HasRegenerationShield
-            || CombatAbilities.HasIndestructible(permanent)) return 0;
+            || CombatAbilities.HasIndestructible(permanent) || TurnDamageWorth.Waiting(game)) return 0;
         foreach (var entry in game.Stack.ObjectsTopFirst)
         {
             var effect = entry switch
@@ -32,7 +32,8 @@ internal static class RegenerationWorth
             if (effect is EffectDef.Destroy { CantBeRegenerated: false } destroy && Hits(destroy.Who))
                 return SacrificeTradePolicy.Value(permanent);
             if (effect is EffectDef.DealDamage { Recipient: { } who, Amount: QuantityDef.Fixed damage } && Hits(who)
-                && permanent.IsEffectivelyCreature() && damage.Value + permanent.MarkedDamage >= permanent.GetEffectiveToughness())
+                && permanent.IsEffectivelyCreature() && SacrificeSituation.DamageFrom(entry, permanent, damage.Value)
+                    + permanent.MarkedDamage >= permanent.GetEffectiveToughness())
                 return SacrificeTradePolicy.Value(permanent);
 
             bool Hits(Affected who) =>
@@ -44,9 +45,7 @@ internal static class RegenerationWorth
 
         if (game.Combat is not { BlockersDeclared: true, CombatDamageDealt: false } combat
             || !permanent.IsEffectivelyCreature()) return 0;
-        var fighters = SacrificeSituation.Fighting(combat, permanent);
-        return fighters.Sum(p => p.CombatDamagePower()) + permanent.MarkedDamage >= permanent.GetEffectiveToughness()
-            || fighters.Any(p => p.CombatDamagePower() > 0 && CombatAbilities.HasDeathtouch(p))
+        return SacrificeSituation.DiesOf(SacrificeSituation.CombatHits(permanent, SacrificeSituation.Fighting(combat, permanent)), permanent)
             ? SacrificeTradePolicy.Value(permanent) : 0;
     }
 

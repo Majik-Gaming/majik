@@ -64,6 +64,8 @@ internal static class TurnDamageWorth
         _ => null,
     };
 
+    /// <summary>Whether the bot's own prevention for this turn is still on the stack: what it saves is seen once it
+    /// has resolved, and the bot has priority again before anything below it resolves (CR 117.3b, 608.1).</summary>
     internal static bool Waiting(GameContext game) =>
         game.Stack.TargetableOnStack().Any(entry =>
             entry.Controller == game.Self && StackEntry.Unwrap(entry) is IStackObject item
