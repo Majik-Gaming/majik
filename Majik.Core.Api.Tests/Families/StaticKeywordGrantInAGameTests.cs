@@ -11,6 +11,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -142,7 +143,7 @@ public sealed class StaticKeywordGrantInAGameTests(ITestOutputHelper output)
         Assert.DoesNotContain(acolyte.EffectiveAbilities.OfType<KeywordAbility>(), ability => ability.Keyword == "Ward");
     }
 
-    // CR 702.16b–e, 608.2b, 704.5m. The rule holds for creatures of every player.
+    // Absolute Grace (2004-10-04): every player’s creatures get the protection (CR 702.16b–e, 608.2b, 704.5m).
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -184,7 +185,7 @@ public sealed class StaticKeywordGrantInAGameTests(ITestOutputHelper output)
         Assert.Empty(target.Attachments);
     }
 
-    // CR 603.10a, 702.79a. Persist sees its own grant immediately before simultaneous deaths.
+    // Rattleblaze Scarecrow (2013-06-07): persist sees the grant immediately before simultaneous deaths (CR 603.10a, 702.79a).
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -194,6 +195,8 @@ public sealed class StaticKeywordGrantInAGameTests(ITestOutputHelper output)
         using var game = GrantTable(seats, name);
         var scarecrow = (Creature)game.Place(game.Alice, name);
         var enabler = game.Place(game.Alice, "Walking Corpse");
+        var token = Assert.Single(TokenFactory.CreateCopies(scarecrow, game.Alice));
+        Assert.Contains(token.EffectiveAbilities.OfType<TriggeredAbility>(), ability => ability.KeywordName == "Persist");
         game.SetTurn(game.Bob);
         for (var sweep = 0; sweep < 2; sweep++)
         {
@@ -202,6 +205,7 @@ public sealed class StaticKeywordGrantInAGameTests(ITestOutputHelper output)
             Assert.True(await game.CastAsync(game.Bob, verdict));
             await game.ResolveAsync();
             Assert.Equal(ZoneType.Graveyard, enabler.Zone);
+            Assert.DoesNotContain(token, game.Alice.Zones.Battlefield.CardsView);
             Assert.Equal(sweep == 0 ? ZoneType.Battlefield : ZoneType.Graveyard, scarecrow.Zone);
             if (sweep == 0)
             {
@@ -211,7 +215,7 @@ public sealed class StaticKeywordGrantInAGameTests(ITestOutputHelper output)
         }
     }
 
-    // CR 702.108b. The two instances each trigger for the recipient's controller.
+    // Bloomburrow release notes, CR 702.108b. Bria grants another prowess; each instance triggers independently.
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -295,7 +299,8 @@ public sealed class StaticKeywordGrantInAGameTests(ITestOutputHelper output)
         Assert.False(CombatAbilities.HasHaste(second));
     }
 
-    // CR 702.16h, 509.1h. Each color excludes sources of that color. Losing metalcraft keeps an existing block.
+    // Etched Champion (2011-01-01): protection is applied for each of the five colors (CR 702.16h).
+    // CR 509.1h: losing metalcraft keeps an existing block.
     [Theory]
     [InlineData(2)]
     [InlineData(4)]

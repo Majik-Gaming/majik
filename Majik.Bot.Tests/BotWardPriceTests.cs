@@ -132,6 +132,21 @@ public sealed class BotWardPriceTests
             StandingGrantPolicy.Holds(game.Context(game.Alice), loyalty).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotHoldsBlackRemovalWhileCreaturesHaveProtectionFromBlack(bool client)
+    {
+        using var game = Table(swamps: 3, seats: 4);
+        game.Place(game.Bob, "Grizzly Bears");
+        var grace = game.Place(game.Carol, "Absolute Grace");
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+
+        (await Casts(game, client, murder)).Should().BeFalse("the grant reaches the opposing creature");
+        game.Leave(grace, ZoneType.Graveyard);
+        (await Casts(game, client, murder)).Should().BeTrue();
+    }
+
     // CR 702.116a: both bots take open attacks and accept the copies for the other opponents.
     [Theory]
     [InlineData(false, 2)]
