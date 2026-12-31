@@ -41,6 +41,9 @@ public class TriggerManager
     private readonly HashSet<ITriggeredAbility> _abilities = new();
     private List<TriggeredAbility>? _combatForecastTriggers;
     private int _watchedCombatCount;
+    private int _blockChangeListeners;
+
+    internal bool HasBlockChangeListeners => _blockChangeListeners != 0;
 
     internal bool HasWatchedCombatForecast => _watchedCombatCount != 0;
 
@@ -446,6 +449,7 @@ public class TriggerManager
     {
         var timing = ability.Condition.ZoneTiming;
         if (!_abilities.Add(ability)) return;
+        if (ability.Condition is TriggerDef.BlockChangeCondition) _blockChangeListeners++;
         if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
         {
             (_combatForecastTriggers ??= []).Add(trigger);
@@ -475,6 +479,7 @@ public class TriggerManager
     {
         if (_abilities.Remove(ability))
         {
+            if (ability.Condition is TriggerDef.BlockChangeCondition) _blockChangeListeners--;
             _abilitiesDirty = true;
             if (ability is TriggeredAbility trigger && _combatForecastTriggers?.Remove(trigger) == true
                 && trigger.Definition?.When.CombatForecast is not null) _watchedCombatCount--;
@@ -1792,6 +1797,7 @@ public class TriggerManager
         _stateTriggerSnapshot = null;
         _combatForecastTriggers?.Clear();
         _watchedCombatCount = 0;
+        _blockChangeListeners = 0;
         _lookBack.Clear();
         _lookBackSnapshot = null;
         _onAnotherTriggering = 0;

@@ -112,6 +112,7 @@ public class EventPayloadCoverageTests
         // Internal inputs to the trigger manager; the combat payloads carry the block relationships.
         nameof(AttackerBlockedByCreature),
         nameof(AttackerBecameBlockedEvent),
+        nameof(BlockChangeEvent),
         // CR 310.12b — counters taken off a permanent; the snapshot has the counts left.
         "CountersRemovedEvent",
         // #4603 — a refused cast (CR 734.1): the player is told through
