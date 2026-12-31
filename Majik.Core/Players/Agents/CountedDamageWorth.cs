@@ -40,6 +40,11 @@ internal static class CountedDamageWorth
             var result = bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: false)(hit) : hit;
             if (result is not { Amount: > 0, Target: { } reached }) continue;
             var (rank, value) = Value(self, reached, result.Amount, result.SourceInfo?.Deathtouch == true, price);
+            if (rank is not (Priority.Win or Priority.None) && WatchedDamageValue.For(self, result).Life is > 0 and var loss)
+            {
+                if (loss >= self.LifeTotal) continue;
+                value -= loss;
+            }
             if (rank == Priority.None || rank < best.Rank || rank == best.Rank
                 && !InstructionWorth.Prefers(target, value, best.Target, best.Value)) continue;
             best = (target, rank, value);
