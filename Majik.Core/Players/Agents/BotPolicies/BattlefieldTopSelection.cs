@@ -59,13 +59,14 @@ internal static class BattlefieldTopSelection
             return choices.OrderByDescending(choice => choice.Value).Take(request.Max).Select(choice => choice.Card).ToArray();
 
         // A bounded knapsack: one pass through the offered cards for each printed count and total.
-        var best = new Pick?[Math.Min(request.Max, choices.Count) + 1, budget.Total + 1];
+        var totalLimit = (int)Math.Min(budget.Total, choices.Sum(choice => (long)choice.Price));
+        var best = new Pick?[Math.Min(request.Max, choices.Count) + 1, totalLimit + 1];
         best[0, 0] = new(0, null, null);
         var result = best[0, 0]!;
         foreach (var (card, value, price) in choices)
         {
             for (var count = best.GetLength(0) - 1; count > 0; count--)
-                for (var total = budget.Total; total >= price; total--)
+                for (var total = totalLimit; total >= price; total--)
                 {
                     if (best[count - 1, total - price] is not { } previous
                         || best[count, total] is { } existing && existing.Value >= previous.Value + value) continue;

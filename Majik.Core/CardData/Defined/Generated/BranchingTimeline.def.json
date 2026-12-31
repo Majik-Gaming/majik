@@ -11,7 +11,7 @@
         "measure": "Name"
       }},
       "keep": null, "remainder": "RandomBottom", "destination": "Battlefield", "entry": "Tapped",
-      "kind": "PermanentCard", "prefixLabel": "Strange new worlds — ", "reveal": true, "take": "All"
+      "kind": "PermanentCard", "reveal": true, "take": "All", "wording": "StrangeNewWorlds"
     }}
   }]}
 }

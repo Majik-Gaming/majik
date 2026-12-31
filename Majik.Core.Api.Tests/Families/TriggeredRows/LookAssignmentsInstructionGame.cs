@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -9,6 +10,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class LookAssignmentsInstructionGame : TriggerInstructionGame
 {
     private readonly ConditionalWeakTable<TestGame, List<CombatDamageDealtEvent>> _hits = new();
+    private readonly ConditionalWeakTable<TestGame, List<CreatureAttacksEvent>> _birds = new();
 
     internal const string Key = "look-assignments";
     internal const string Example =
@@ -20,11 +22,18 @@ internal sealed class LookAssignmentsInstructionGame : TriggerInstructionGame
 
     internal override IReadOnlyList<string> Words => [Example, EntryExample];
 
+    internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
+        words != EntryExample || at is SelfEntryEventGame or YourStepEventGame or EachStepEventGame or SelfCastEventGame
+            ? base.HeadsFor(at, words) : [];
+
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         LookAssignmentsObserver.Stock(game, you, words);
         if (words.Contains("that many", StringComparison.Ordinal))
-            _hits.AddOrUpdate(game, game.Record<CombatDamageDealtEvent>());
+        {
+            if (head == YouAttackEventGame.Birds) _birds.AddOrUpdate(game, game.Record<CreatureAttacksEvent>());
+            else _hits.AddOrUpdate(game, game.Record<CombatDamageDealtEvent>());
+        }
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
@@ -32,6 +41,9 @@ internal sealed class LookAssignmentsInstructionGame : TriggerInstructionGame
         var amount = _hits.TryGetValue(game, out var hits)
             ? hits.LastOrDefault(hit => hit.TargetIsPlayer && ReferenceEquals(hit.Source, source))?.Amount
             : null;
+        if (_birds.TryGetValue(game, out var attacks))
+            amount = attacks.Count(attack => attack.Attacker.Controller == you
+                && CurrentCharacteristics.HasSubtype(attack.Attacker, CardSubtype.Bird));
         var observer = new LookAssignmentsObserver(game, you, words, count: amount);
         observer.Queue();
         var instruction = words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal)

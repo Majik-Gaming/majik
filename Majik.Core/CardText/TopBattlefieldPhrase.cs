@@ -23,7 +23,7 @@ internal static partial class TopBattlefieldPhrase
     internal static LookAssignments? Read(string text, TriggerAmountKind eventAmount)
     {
         var body = text.StartsWith(Label, StringComparison.Ordinal) ? text[Label.Length..] : text;
-        var label = body.Length != text.Length ? Label : null;
+        var wording = body.Length != text.Length ? AssignmentWording.StrangeNewWorlds : AssignmentWording.Default;
         var dot = body.IndexOf(". ", StringComparison.Ordinal);
         if (dot < 0 || LookAssignmentsPhrase.ReadBattlefieldPrefix(body[..dot], eventAmount) is not { } count) return null;
         var tail = body[(dot + 2)..];
@@ -94,7 +94,7 @@ internal static partial class TopBattlefieldPhrase
             MaximumManaValue = metric == "mana value" ? limit : null, ManaValueUsesX = usesX,
             TotalManaValue = metric == "total mana value" ? limit : null,
             HandSlot = handSlot, HandKind = handKind,
-            PrefixLabel = label,
+            Wording = wording,
         };
         return Print(effect) == text ? effect : null;
     }
@@ -136,6 +136,7 @@ internal static partial class TopBattlefieldPhrase
         var hand = effect.HandSlot == TopHandSlot.WithEntry && effect.HandKind is { } handKind
             ? $" and up to one {CardKindPhrase.PrintBare(handKind)} card from among them into your hand"
             : effect.HandSlot == TopHandSlot.IfNoEntry ? IfNoEntry : "";
-        return $"{effect.PrefixLabel}{show} {count}. {before}{verb} {take}{bound} {reference} onto the battlefield{entry}{hand}{join} {rest}";
+        var label = effect.Wording.HasFlag(AssignmentWording.StrangeNewWorlds) ? Label : "";
+        return $"{label}{show} {count}. {before}{verb} {take}{bound} {reference} onto the battlefield{entry}{hand}{join} {rest}";
     }
 }

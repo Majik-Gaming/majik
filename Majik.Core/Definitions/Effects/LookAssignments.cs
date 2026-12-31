@@ -21,6 +21,7 @@ public abstract partial record EffectDef
         Bare = 4,
         Inline = 8,
         Then = 16,
+        StrangeNewWorlds = 32,
     }
 
     internal enum TopTake { Numbered, All, Any, Capped, Slots, Optional, ChosenKind, RequiredOne }
@@ -54,7 +55,7 @@ public abstract partial record EffectDef
         internal bool RemainderIncludesFailedEntries { get; init; }
         internal TopHandSlot HandSlot { get; init; }
         internal CostSpellFilter? HandKind { get; init; }
-        internal string? PrefixLabel { get; init; }
+
 
         internal bool RestrictsKinds => Kind is not null || Kinds.Count > 0 || MaximumPower is not null || MinimumPower is not null
             || MaximumManaValue is not null || ManaValueUsesX || TotalManaValue is not null;
@@ -102,7 +103,7 @@ public abstract partial record EffectDef
                 RemainderIncludesFailedEntries ? "RemainderIncludesFailedEntries = true" : null,
                 HandSlot == default ? null : $"HandSlot = EffectDef.TopHandSlot.{HandSlot}",
                 handKind is null ? null : $"HandKind = {handKind}",
-                PrefixLabel is null ? null : $"PrefixLabel = {DefinitionLiterals.Literal(PrefixLabel)}",
+
                 HandReference == default ? null : $"HandReference = EffectDef.TopHandReference.{HandReference}"];
             return attributes.All(value => value is null) ? source
                 : source + $" {{ {string.Join(", ", attributes.OfType<string>())} }}";

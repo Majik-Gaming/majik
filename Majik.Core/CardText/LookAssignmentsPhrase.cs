@@ -27,9 +27,9 @@ internal static partial class LookAssignmentsPhrase
     private static partial Regex Qualified();
 
     internal static EffectDef.LookAssignments? Read(Phrase phrase) =>
-        phrase.Text.Contains(" onto the battlefield", StringComparison.Ordinal)
-            ? TopBattlefieldPhrase.Read(SliceInfo.Sentence(phrase.Text), phrase.EventAmount)
-            : ReadLegacy(phrase)
+        (phrase.Text.Contains(" onto the battlefield", StringComparison.Ordinal)
+            ? TopBattlefieldPhrase.Read(SliceInfo.Sentence(phrase.Text), phrase.EventAmount) : null)
+        ?? ReadLegacy(phrase)
         ?? (phrase.Text.Contains(" into your hand", StringComparison.Ordinal)
             && (phrase.Text.StartsWith("look at the top ", StringComparison.OrdinalIgnoreCase)
                 || phrase.Text.StartsWith("reveal the top ", StringComparison.OrdinalIgnoreCase)
@@ -82,7 +82,9 @@ internal static partial class LookAssignmentsPhrase
     internal static QuantityDef? ReadBattlefieldPrefix(string words, TriggerAmountKind amount)
     {
         var match = Prefix().Match(words + ". Put card");
-        return match.Success ? ReadCount(match, amount) : null;
+        if (!match.Success) return null;
+        return amount == TriggerAmountKind.Attackers && match.Groups["from"].Value == "that many"
+            ? new QuantityDef.TriggeringEventAmount(amount) : ReadCount(match, amount);
     }
 
     private static QuantityDef? ReadCount(Match prefix, TriggerAmountKind amount)
@@ -101,7 +103,6 @@ internal static partial class LookAssignmentsPhrase
             "X" when where.Length == 0 => new QuantityDef.X(),
             "" when prefix.Groups["from"].Value == "twice X" => new QuantityDef.Scaled(new QuantityDef.X(), 2),
             "" when amount == TriggerAmountKind.CombatDamage => new QuantityDef.TriggeringCombatDamage(),
-            "" when amount == TriggerAmountKind.Attackers => new QuantityDef.TriggeringEventAmount(amount),
             _ => ReadNumber(top),
         };
     }

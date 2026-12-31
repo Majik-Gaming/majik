@@ -1,3 +1,4 @@
+using Majik.Bot;
 using FluentAssertions;
 using Majik.Core.Events;
 using Majik.Core.CardText;
@@ -239,6 +240,108 @@ public sealed class TopBattlefieldInAGameTests
         pick.Check(pick.Options.Take(2).ToArray()).IsLegal.Should().BeFalse();
         pick.Check(pick.Options.Where(card => card.Name != "Centaur Courser").ToArray()).IsLegal.Should().BeTrue();
         player.Zones.Battlefield.CardsView.Select(card => card.Name).Should().Equal("Hill Giant", "Grizzly Bears");
+    }
+
+
+    [Theory]
+    [InlineData("Branching Timeline", "{6}{G}{G}", 0)]
+    [InlineData("Genesis Ultimatum", "{G}{G}{U}{U}{U}{R}{R}", 0)]
+    [InlineData("Genesis Wave", "{3}{G}{G}{G}", 3)]
+    [InlineData("Storm the Festival", "{3}{G}{G}{G}", 0)]
+    [InlineData("United Battlefront", "{3}{W}", 0)]
+    public async Task EachLibraryRouteThatCanFindAReadAheadSagaAsksForItsChapter(string name, string cost, int x)
+    {
+        using var game = new TestGame(new(Deck: ["Founding the Third Path", "Shock", "Opt", "Brainstorm", "Naturalize"]));
+        var player = game.Alice;
+        game.Place(player, "Forest");
+        var saga = (Permanent)player.Zones.Library.CardsView[0];
+        var decisions = new DecisionLog();
+        decisions.Attach(game.Game);
+        game.Script(player).QueueMode(1);
+        game.Script(player).OtherDeclarativeChoice = request => request.Kind == ChoiceKind.PickN
+            ? request.Candidates.ToArray() : null;
+
+        if (x > 0) await ScenarioKit.CastForX(game, player, game.Place(player, name, ZoneType.Hand), x, cost);
+        else await ScenarioKit.Cast(game, player, name, cost);
+        await game.ResolveAsync();
+
+        decisions.Entries.Should().Contain(entry => entry.Decision.Context.Reason == DecisionReason.ReadAhead);
+        saga.Zone.Should().Be(ZoneType.Battlefield);
+        saga.SagaState!.LoreCounters.Should().Be(2);
+    }
+
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsHoldCompanyForTheEndStepAndSkipALegendTheyControl(bool client)
+    {
+        using var game = new TestGame(new(Deck: ["Isamaru, Hound of Konda", "Centaur Courser",
+            "Grizzly Bears", "Hill Giant", "Forest", "Island", "Mountain", "Plains"]));
+        var player = game.Alice;
+        var company = game.Place(player, "Collected Company", ZoneType.Hand);
+        game.Place(player, "Isamaru, Hound of Konda");
+        for (var i = 0; i < 4; i++) game.Place(player, "Forest");
+        game.SetTurn(game.Bob, StepStateType.PreCombatMain);
+        game.SetAgent(player, client
+            ? new BotPlayerAgent(player, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 37))
+            : new HeuristicBotAgent());
+        var moves = game.Record<CardMovedEvent>();
+
+        await game.ResolveAsync();
+        company.Zone.Should().Be(ZoneType.Hand);
+        await game.BeginStepAsync(StepStateType.End);
+
+        company.Zone.Should().Be(ZoneType.Graveyard);
+        moves.Where(move => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Battlefield)
+            .Select(move => move.ArrivedCard.Name).Should().Equal("Centaur Courser", "Grizzly Bears");
+    }
+
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task WaveKeepsAProhibitedCreatureInTheRemainder(int seats)
+    {
+        using var game = new TestGame(new(Deck: ["Grizzly Bears", "Forest", "Shock", "Island"]),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var player = game.Alice;
+        await ScenarioKit.PutReplacement(game, game.Bob, "Grafdigger's Cage");
+        var spell = game.Place(player, "Genesis Wave", ZoneType.Hand);
+        var decisions = new DecisionLog();
+        decisions.Attach(game.Game);
+        game.Script(player).OtherDeclarativeChoice = request => request.Kind == ChoiceKind.PickN
+            ? request.Candidates.ToArray() : null;
+
+        await ScenarioKit.CastForX(game, player, spell, 3, "{3}{G}{G}{G}");
+        await game.ResolveAsync();
+
+        var pick = decisions.Entries.Select(entry => entry.Decision).OfType<ChooseSome<ICard>>().Should().ContainSingle().Subject;
+        pick.Shown!.Select(card => card.Name).Should().Equal("Grizzly Bears", "Forest", "Shock");
+        pick.Options.Select(card => card.Name).Should().Equal("Forest");
+        player.Zones.Battlefield.CardsView.Select(card => card.Name).Should().Equal("Forest");
+        player.Zones.Graveyard.CardsView.Should().Contain(card => card.Name == "Grizzly Bears");
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DecliningPlanarGenesisLandOffersACardToHand(int seats)
+    {
+        using var game = new TestGame(new(Deck: ["Forest", "Opt", "Centaur Courser", "Mountain", "Island"]),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var player = game.Alice;
+        game.Script(player).OtherDeclarativeChoice = request => request.Kind == ChoiceKind.PickN ? [] : null;
+        game.Script(player).QueueLibraryPick(options => options.Single(card => card.Name == "Opt"));
+
+        await ScenarioKit.Cast(game, player, "Planar Genesis", "{G}{U}");
+        await game.ResolveAsync();
+
+        player.Zones.Battlefield.CardsView.Should().BeEmpty();
+        player.Zones.Hand.CardsView.Select(card => card.Name).Should().Equal("Opt");
+        player.Zones.Library.CardsView.Select(card => card.Name).Should().BeEquivalentTo(
+            ["Island", "Forest", "Centaur Courser", "Mountain"]);
+        player.Zones.Library.CardsView[0].Name.Should().Be("Island");
     }
 
 }
