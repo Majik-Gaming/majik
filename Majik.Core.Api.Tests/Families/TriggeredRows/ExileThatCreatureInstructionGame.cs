@@ -27,6 +27,12 @@ internal sealed class ExileThatCreatureInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
+        if (at is BlockChangeEventGame)
+        {
+            var named = BlockChangeEventGame.NamedCreatures(game, source, head).ToArray();
+            var blockMoves = game.Record<CardMovedEvent>();
+            return times => ExpectExile(blockMoves, named, times);
+        }
         if (at is BecomesTappedEventGame)
         {
             var tapped = Assert.Single(you.Zones.Battlefield.GetCards().OfType<Permanent>(),

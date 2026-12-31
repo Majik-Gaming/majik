@@ -26,7 +26,10 @@ public abstract partial record TriggerDef
         internal override string Words => BlockChangeTriggerFamily.Body(this);
         internal override Referent Referent => PrintedReference is not null ? Referent.Source : Referent.TriggeringPermanent;
         internal override Referent ReferentInInstruction(string words) =>
-            PerPair && PrintedReference is not null && words.StartsWith("that creature", StringComparison.Ordinal)
+            PerPair && PrintedReference is not null
+                && (words.StartsWith("that creature", StringComparison.Ordinal)
+                    || words.StartsWith("have that creature ", StringComparison.Ordinal)
+                    || words == "exile that creature")
                 ? Referent.TriggeringPermanent : Referent;
 
         internal override Players.Agents.CombatForecastRule CombatForecast => Players.Agents.BlockChangeValue.Instance;
