@@ -7,7 +7,9 @@
         "what": {"$type": "HasCardType", "type": "Creature"}
       },
       "effect": {"$type": "DealDamage", "amount": 1,
-        "recipient": {"$type": "TriggeringPermanentController", "saysThatCreature": true},
+        "recipient": {"$type": "TriggeringPermanentController",
+          "printedReference": "that creature's controller"
+        },
         "printedSource": "this enchantment"
       }
     }]

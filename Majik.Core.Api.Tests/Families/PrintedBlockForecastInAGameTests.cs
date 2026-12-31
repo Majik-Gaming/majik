@@ -212,7 +212,9 @@ public sealed class PrintedBlockForecastInAGameTests
         var blocker = Bear(game, game.Bob);
         var blocks = new BlockerDeclaration[] { new(blocker, attacker) };
         Assert.False(BlockKeywordForecast.HasPrintedChanges(attacker));
-        Assert.Equal(default, BlockKeywordForecast.ForPair(attacker, blocker));
+        var duel = BlockKeywordForecast.ForPair(attacker, blocker);
+        Assert.Equal(default, duel.Attacker);
+        Assert.Equal(default, duel.Blocker);
         Assert.Null(BlockKeywordForecast.ForPlan(blocks));
         AllocationMeasurement.MeasureBytes(() =>
         {

@@ -15,7 +15,7 @@ internal static class DeclaredAttackBlocks
             var change = changes?.GetValueOrDefault(attacker) ?? default;
             var damage = attacker.ActiveEffects?.AssignsByToughness(attacker) == true
                 ? attacker.GetEffectiveToughness() + change.Toughness : attacker.GetEffectivePower() + change.Power;
-            return (Attacker: attacker, Damage: Math.Max(0, damage),
+            return (Attacker: attacker, Side: declaration.DefendingPlayerOrPlaneswalker, Damage: damage,
                 Toughness: attacker.GetEffectiveToughness() + change.Toughness,
                 DoubleStrike: CombatAbilities.HasDoubleStrike(attacker));
         }).OrderByDescending(attack => attack.Damage * (attack.DoubleStrike ? 2 : 1)).ToList();
@@ -23,7 +23,7 @@ internal static class DeclaredAttackBlocks
             : (int)Math.Min(attacks.Count, layers.BlockingCapacity(blocker) ?? attacks.Count)).ToArray();
         var damageThrough = 0;
         var creaturesLost = 0;
-        foreach (var (attacker, damage, toughness, doubleStrike) in attacks)
+        foreach (var (attacker, side, damage, toughness, doubleStrike) in attacks)
         {
             if (toughness <= 0)
             {
@@ -37,7 +37,7 @@ internal static class DeclaredAttackBlocks
                 .OrderByDescending(block => block.Loss).Take(needed).ToArray();
             if (assigned.Length < needed || CombatDeclarationRules.MaxBlockers(attacker) < needed)
             {
-                damageThrough += damage * (doubleStrike ? 2 : 1);
+                damageThrough += StandingDamageForecast.Combat(attacker, null, side, Math.Max(0, damage)) * (doubleStrike ? 2 : 1);
                 continue;
             }
             foreach (var (index, _) in assigned) capacity[index]--;
@@ -49,8 +49,11 @@ internal static class DeclaredAttackBlocks
     // Compare a possible exchange with the same permanent values that govern other trades.
     private static int TradeLoss(Permanent attacker, Permanent blocker, int damage, int toughness, bool doubleStrike)
     {
-        var blockDamage = BlockKeywordForecast.BlockerDamage(blocker, attacker);
-        var blockToughness = BlockKeywordForecast.BlockerToughness(blocker, attacker);
+        var duel = BlockKeywordForecast.ForPair(attacker, blocker);
+        var blockDamage = duel.BlockDamage(blocker, toughness);
+        var blockToughness = duel.BlockToughness(blocker);
+        damage = duel.AttackDamage(attacker, damage, toughness);
+        toughness = duel.AttackToughness(attacker, toughness);
         if (blockDamage <= 0 || CombatAbilities.HasIndestructible(attacker)) return 0;
         var blockDouble = CombatAbilities.HasDoubleStrike(blocker);
         var blockFirst = blockDouble || CombatAbilities.HasFirstStrike(blocker);

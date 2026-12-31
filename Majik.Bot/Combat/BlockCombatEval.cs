@@ -113,7 +113,7 @@ internal static class BlockCombatEval
             return BlockPlan.None;
 
         // Every plan is scored the same way, or a block of a creature with flanking or rampage would not compare with the rest.
-        var damageSteps = attackers.Any(BlockKeywordForecast.CanChangeCombat)
+        var damageSteps = BlockKeywordForecast.CanChangeCombat(attackers)
             || StandingDamageForecast.Active(attackers.FirstOrDefault()?.Controller)
             || candidates.Any(plan => plan.Blockers.Count > 1
                 && plan.Blockers.Select(d => d.Blocker).Distinct().Count() < plan.Blockers.Count);
@@ -232,7 +232,8 @@ internal static class BlockCombatEval
         BlockPlan plan, IReadOnlyList<Permanent> attackers, IReadOnlySet<Permanent>? lifeAttackers = null,
         Action<Permanent, int>? recordThrough = null, double abilities = 1, DamageProjection? projection = null,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null,
-        StaticCombatPolicy.Projection? combat = null, Player? defendingPlayer = null)
+        StaticCombatPolicy.Projection? combat = null, Player? defendingPlayer = null,
+        Action<Permanent, object, int>? recordDamage = null)
     {
         var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
         HashSet<Permanent>? departed = null;
@@ -302,7 +303,7 @@ internal static class BlockCombatEval
                 ? stats.Toughness + (combat?.SizeDelta(creature).Toughness ?? 0) - (initialCombat?.SizeDelta(creature).Toughness ?? 0) + KeywordChange(creature)
                 : creature.GetEffectiveToughness() + (combat?.SizeDelta(creature).Toughness ?? 0) + KeywordChange(creature);
 
-        int KeywordChange(Permanent creature) => keywordChanges?.GetValueOrDefault(creature) ?? 0;
+        int KeywordChange(Permanent creature) => blockChanges?.GetValueOrDefault(creature).Toughness ?? 0;
 
         double Lost(IEnumerable<Permanent> creatures)
             => creatures.Where(c => departed?.Contains(c) == true || IsLethal(c))
@@ -344,7 +345,7 @@ internal static class BlockCombatEval
                 var deathtouch = Has(source, "Deathtouch");
                 var fights = false;
                 var ordered = recipients.Where(Alive).OrderBy(c => remaining[c] - assigned.GetValueOrDefault(c));
-                var unassignedRecipients = standing is not null && !spill ? ordered.Count() : 0;
+                var unassignedRecipients = (standing is not null || recordDamage is not null) && !spill ? ordered.Count() : 0;
                 foreach (var recipient in ordered)
                 {
                     fights = true;
@@ -364,6 +365,7 @@ internal static class BlockCombatEval
                             ? Math.Max(actual, remaining[recipient]) : actual;
                         dealt[recipient] = dealt.GetValueOrDefault(recipient) + loss;
                     }
+                    if (actual > 0) recordDamage?.Invoke(source, recipient, actual);
                     if (first && earlyPlayerDamage is not null)
                         earlyPlayerDamage.Add(source.Controller, null, actual, Has(source, "Lifelink"), infect: false);
                     power -= damage;
@@ -371,12 +373,13 @@ internal static class BlockCombatEval
                 }
                 if (spill && power > 0 && (lifeAttackers is null || lifeAttackers.Contains(source)))
                 {
-                    if (standing is not null || first && earlyPlayerDamage is not null)
+                    if (standing is not null || recordDamage is not null || first && earlyPlayerDamage is not null)
                     {
                         var combatState = CombatStatus.Of(source);
                         var defender = combatState?.IsAttacking(source) == true ? combatState.DefenderOf(source) : defendingPlayer;
                         if (standing is not null && defender is not null)
                             power = standing(source, defender, power, source, null);
+                        if (power > 0 && defender is not null) recordDamage?.Invoke(source, defender, power);
                         if (first) earlyPlayerDamage?.Add(source.Controller, defender as Player, power, Has(source, "Lifelink"),
                             Has(source, "Infect"), toxic: CombatAbilities.GetToxic(source));
                     }

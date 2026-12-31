@@ -24,15 +24,26 @@ internal static partial class BlockKeywordForecast
             new(left.Power + right.Power, left.Toughness + right.Toughness);
     }
 
-    internal readonly record struct Duel(Size Attacker, Size Blocker)
+    internal readonly record struct Duel(Size Attacker, Size Blocker, Permanent Source, Permanent Guard)
     {
-        internal int AttackDamage(Permanent attacker, int? damage = null) =>
-            damage is { } projected ? Math.Max(0, projected + Attacker.DamageOf(attacker)) : Attacker.CombatDamage(attacker);
+        // Apply the block's size changes before forecasting the assigned packet (CR 509.3, 510.1, 615).
+        internal int AttackDamage(Permanent attacker, int? damage = null, int? toughness = null, int? guardToughness = null) =>
+            !CanFight(attacker, AttackToughness(attacker, toughness)) || !CanFight(Guard, BlockToughness(Guard, guardToughness)) ? 0
+            : StandingDamageForecast.Combat(attacker, Guard, Guard, damage is { } projected
+                ? Math.Max(0, projected + Attacker.DamageOf(attacker)) : Attacker.CombatDamage(attacker));
 
-        internal int BlockDamage(Permanent blocker) => BlockToughness(blocker) <= 0 ? 0
-            : Blocker.CombatDamage(blocker);
+        internal int BlockDamage(Permanent blocker, int? toughness = null, int? damage = null, int? guardToughness = null) =>
+            !CanFight(blocker, BlockToughness(blocker, guardToughness)) || !CanFight(Source, AttackToughness(Source, toughness)) ? 0
+            : StandingDamageForecast.Combat(Source, blocker, Source, damage is { } projected
+                ? Math.Max(0, projected + Blocker.DamageOf(blocker)) : Blocker.CombatDamage(blocker));
 
-        internal int BlockToughness(Permanent blocker) => blocker.GetEffectiveToughness() + Blocker.Toughness;
+        private static bool CanFight(Permanent creature, int toughness) =>
+            toughness > 0 && (toughness > creature.MarkedDamage || CombatAbilities.HasIndestructible(creature));
+
+        internal int BlockToughness(Permanent blocker, int? toughness = null) =>
+            (toughness ?? blocker.GetEffectiveToughness()) + Blocker.Toughness;
+        internal int AttackToughness(Permanent attacker, int? toughness = null) =>
+            (toughness ?? attacker.GetEffectiveToughness()) + Attacker.Toughness;
     }
 
     internal static bool HasPrintedChanges(Permanent creature) =>
@@ -53,7 +64,7 @@ internal static partial class BlockKeywordForecast
         var changes = HasPrintedChanges(attacker) ? PrintedChanges([new(blocker, attacker)]) : null;
         var loss = FlankingLoss(attacker, blocker);
         return new(changes?.GetValueOrDefault(attacker) ?? default,
-            (changes?.GetValueOrDefault(blocker) ?? default) + new Size(-loss, -loss));
+            (changes?.GetValueOrDefault(blocker) ?? default) + new Size(-loss, -loss), attacker, blocker);
     }
 
     internal static Dictionary<Permanent, Size>? ForPlan(IReadOnlyList<BlockerDeclaration> blocks)
@@ -83,9 +94,9 @@ internal static partial class BlockKeywordForecast
             if (pair.Blocker != blocker) continue;
             var change = changes?.GetValueOrDefault(pair.Attacker) ?? default;
             if (pair.Attacker.GetEffectiveToughness() + change.Toughness > 0)
-                incoming += change.CombatDamage(pair.Attacker);
+                incoming += StandingDamageForecast.Combat(pair.Attacker, blocker, blocker, change.CombatDamage(pair.Attacker));
         }
-        return blocker.GetEffectiveToughness() + (changes?.GetValueOrDefault(blocker).Toughness ?? 0) > incoming;
+        return blocker.GetEffectiveToughness() + (changes?.GetValueOrDefault(blocker).Toughness ?? 0) > incoming + blocker.MarkedDamage;
     }
 
     internal static bool GangKills(Permanent attacker, IReadOnlyList<Permanent> blockers)
@@ -104,7 +115,7 @@ internal static partial class BlockKeywordForecast
         {
             var change = changes?.GetValueOrDefault(blocker) ?? default;
             if (blocker.GetEffectiveToughness() + change.Toughness > 0)
-                damage += change.CombatDamage(blocker);
+                damage += StandingDamageForecast.Combat(attacker, blocker, attacker, change.CombatDamage(blocker));
         }
         return damage >= attacker.GetEffectiveToughness() + (changes?.GetValueOrDefault(attacker).Toughness ?? 0);
     }

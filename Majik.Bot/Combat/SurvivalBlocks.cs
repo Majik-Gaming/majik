@@ -53,6 +53,15 @@ internal static class SurvivalBlocks
     public static int Through(Permanent attacker, IReadOnlyList<BlockerDeclaration> blocks,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null, Player? defender = null)
     {
+        if (defender is not null && boosted is null && StandingDamageForecast.Active(defender)
+            && CombatAbilities.HasTrample(attacker))
+        {
+            var pairs = blocks.Where(block => block.Attacker == attacker).ToArray();
+            if (pairs.Length >= CombatDeclarationRules.MinBlockers(attacker))
+                return CombatExchangeForecast.Play(defender, [attacker], new BlockPlan(pairs)).Hits
+                    .Where(hit => hit.Recipient == defender).Sum(hit => hit.Amount);
+        }
+
         var blockers = 0;
         var soaked = 0;
         var changes = BlockKeywordForecast.HasPrintedChanges(attacker) ? BlockKeywordForecast.ForPlan(blocks) : null;
@@ -190,7 +199,8 @@ internal static class SurvivalBlocks
         if (CombatDeclarationRules.MaxBlockers(attacker) is { } maximum && already + needed > maximum) return false;
         var chosen = left.Where(b => memo.CanBlock(b, attacker)
             && (defender is null || !DamageEventCombatRisk.BlockLoses(defender, b, attacker)
-                && !DepartureWatchValue.BlockLoses(defender, b, attacker))
+                && !DepartureWatchValue.BlockLoses(defender, b, attacker)
+                && !BlockChangeValue.BlockLoses(defender, b, attacker))
             && (remaining is null || already == 0 || !blocks.Contains(new BlockerDeclaration(b, attacker))))
             .Take(needed).ToList();
         if (chosen.Count < needed) return false;

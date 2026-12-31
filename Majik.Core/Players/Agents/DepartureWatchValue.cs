@@ -47,10 +47,11 @@ internal struct DepartureWatchValue(Player viewer, Player? controller)
     internal static bool BlockLoses(Player viewer, Permanent blocker, Permanent attacker)
     {
         if (viewer.Game?.Services.Triggers is not { HasWatchedDepartures: true } triggers) return false;
-        var blockerDies = DiesInCombat(blocker, attacker, attacker.CombatDamagePower(),
-            BlockKeywordForecast.BlockerToughness(blocker, attacker));
-        var attackerDies = DiesInCombat(attacker, blocker, BlockKeywordForecast.BlockerDamage(blocker, attacker),
-            attacker.GetEffectiveToughness() - attacker.MarkedDamage);
+        var duel = BlockKeywordForecast.ForPair(attacker, blocker);
+        var blockerDies = DiesInCombat(blocker, attacker, duel.AttackDamage(attacker),
+            duel.BlockToughness(blocker));
+        var attackerDies = DiesInCombat(attacker, blocker, duel.BlockDamage(blocker),
+            duel.AttackToughness(attacker));
         if (blockerDies && attackerDies)
         {
             var attackerFirst = StrikesFirst(attacker);
@@ -68,7 +69,7 @@ internal struct DepartureWatchValue(Player viewer, Player? controller)
     }
 
     internal static bool DiesInCombat(Permanent target, Permanent dealer, int damage, int toughness) =>
-        toughness <= 0 || (damage >= toughness || damage > 0 && CombatAbilities.HasDeathtouch(dealer))
+        toughness <= 0 || (damage >= toughness - target.MarkedDamage || damage > 0 && CombatAbilities.HasDeathtouch(dealer))
             && !CombatAbilities.HasIndestructible(target) && !target.HasRegenerationShield;
 
     internal static bool StrikesFirst(Permanent creature) =>

@@ -74,7 +74,8 @@ public sealed class CombatPolicy
         var avail = new List<Permanent>(eligible);
         var remaining = capacity is null ? null : new Dictionary<Permanent, int>(capacity);
         var incoming = capacity is null ? null : new Dictionary<Permanent, int>();
-        var standing = StandingDamageForecast.Active(defender);
+        var forecastPower = StandingDamageForecast.Active(defender)
+            || attackers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(attackers[0]);
         var departures = defender.Game?.Services.Triggers;
         var watched = departures?.HasWatchedDepartures == true;
         var through = 0;
@@ -83,26 +84,27 @@ public sealed class CombatPolicy
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
             var legal = avail.Where(candidate => BlockLegality.CanBlock(candidate, att, null)
                 && !DamageEventCombatRisk.BlockLoses(defender, candidate, att)
+                && !BlockChangeValue.BlockLoses(defender, candidate, att)
                 && (!watched || !DepartureWatchValue.BlockLoses(defender, candidate, att)));
             var projected = DamageReceivedWorth.CanMatter(defender)
                 ? legal.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, att, PriorDamage(blocker)))
                 : null;
             var safe = projected is null ? legal.Where(Survives) : projected.Keys.Where(Survives);
-            var blocker = projected is null && !standing
+            var blocker = projected is null && !forecastPower
                 ? safe.OrderByDescending(static b => b.CombatDamagePower()).FirstOrDefault()
                 : safe.OrderByDescending(b => BlockPower(b) + (projected?[b].GetValueOrDefault() ?? 0)).FirstOrDefault();
             var attackerPayoff = TokenTriggerValue.DeathBatchPoints(att);
             if (blocker is not null && attackerPayoff > 0 && attackerPayoff > PermanentWorth.Points(att)
                 && KillsAttacker(blocker, att) && !SurvivalBlocks.Kills(defender, attackers, []))
                 blocker = safe.Where(b => !KillsAttacker(b, att))
-                    .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
+                    .OrderByDescending(BlockPower).FirstOrDefault();
             blocker ??= ProfitableDeathTrade(defender, avail, att, attackerPayoff, incoming);
             if (blocker is null && watched)
                 blocker = legal.FirstOrDefault(candidate => KillsBlocker(att, candidate)
                     && DepartureWatchValue.WorthChumping(candidate, defender));
             if (blocker == null)
             {
-                through += OpponentThreat.AttackDamage(att);
+                through += SurvivalBlocks.Through(att, [], defender: defender);
                 continue;
             }
             blockers.Add(new BlockerDeclaration(blocker, att));
@@ -117,10 +119,16 @@ public sealed class CombatPolicy
                 if (incoming?.ContainsKey(candidate) == true && BlockKeywordForecast.HasPrintedChanges(att))
                     return BlockKeywordForecast.SurvivesSharedBlock(candidate, att, blockers);
                 var duel = BlockKeywordForecast.ForPair(att, candidate);
-                return duel.BlockToughness(candidate) > duel.AttackDamage(att) + PriorDamage(candidate);
+                var left = duel.BlockToughness(candidate) - PriorDamage(candidate) - (forecastPower ? candidate.MarkedDamage : 0);
+                return left > 0 && (forecastPower
+                    ? !CanKill(att, duel.AttackDamage(att), candidate, left)
+                    : left > duel.AttackDamage(att));
             }
 
             int PriorDamage(Permanent candidate) => incoming?.GetValueOrDefault(candidate) ?? 0;
+
+            double BlockPower(Permanent candidate) => forecastPower
+                ? BlockKeywordForecast.ForPair(att, candidate).BlockDamage(candidate) : candidate.CombatDamagePower();
         }
 
         // Spend spare blocks to survive, including a duel in which only a chump takes the lethal hit.
@@ -140,7 +148,8 @@ public sealed class CombatPolicy
             if (payoff == 0 || incoming?.ContainsKey(blocker) == true || !BlockLegality.CanBlock(blocker, attacker, null)
                 || !KillsBlocker(attacker, blocker) || !KillsAttacker(blocker, attacker)
                 || StrikesFirst(blocker) != StrikesFirst(attacker) || DamageEventCombatRisk.BlockLoses(defender, blocker, attacker)
-                || DepartureWatchValue.BlockLoses(defender, blocker, attacker)) continue;
+                || DepartureWatchValue.BlockLoses(defender, blocker, attacker)
+                || BlockChangeValue.BlockLoses(defender, blocker, attacker)) continue;
 
             var gain = PermanentWorth.Points(attacker) - attackerPayoff + payoff - PermanentWorth.Points(blocker);
             if (gain <= bestGain) continue;
@@ -164,7 +173,7 @@ public sealed class CombatPolicy
     private static bool KillsAttacker(Permanent blocker, Permanent attacker)
     {
         var duel = BlockKeywordForecast.ForPair(attacker, blocker);
-        return CanKill(blocker, duel.BlockDamage(blocker), attacker, attacker.GetEffectiveToughness() + duel.Attacker.Toughness);
+        return CanKill(blocker, duel.BlockDamage(blocker), attacker, duel.AttackToughness(attacker));
     }
 
     private static bool CanKill(Permanent source, int damage, Permanent target, int toughness) => damage > 0

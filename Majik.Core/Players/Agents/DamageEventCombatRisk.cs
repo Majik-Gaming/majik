@@ -25,7 +25,7 @@ internal static class DamageEventCombatRisk
         var stopped = 0;
         foreach (var attacker in ordered)
             if (stopped < blocks && blockers.Any(blocker => BlockLegality.CanBlock(blocker, attacker, null))) stopped++;
-            else open += attacker.CombatDamagePower();
+            else open += StandingDamageForecast.Combat(attacker, null, defender, attacker.CombatDamagePower());
         return KillsLastOpponent(you, defender, open);
     }
 
@@ -54,12 +54,13 @@ internal static class DamageEventCombatRisk
             var dealt = dealer.CombatDamagePower();
             var most = OnOpenAttack(you, dealer, dealt);
             foreach (var blocker in defenders)
-                if (BlockLegality.CanBlock(blocker, dealer, null)) most = Math.Max(most, ForHit(you, dealer, blocker, dealt));
+                if (BlockLegality.CanBlock(blocker, dealer, null))
+                    most = Math.Max(most, ForArrival(you, dealer, blocker, BlockKeywordForecast.ForPair(dealer, blocker).AttackDamage(dealer)));
             return most;
         }
 
         int MostTaken(Permanent blocker, Permanent blocked) => BlockLegality.CanBlock(blocker, blocked, null)
-            ? ForHit(you, blocker, blocked, BlockKeywordForecast.BlockerDamage(blocker, blocked)) : 0;
+            ? ForArrival(you, blocker, blocked, BlockKeywordForecast.BlockerDamage(blocker, blocked)) : 0;
     }
 
     /// <summary>The triggers of this block would take the last life, or draw more cards than the library holds (CR 704.5a–b).</summary>
@@ -69,26 +70,35 @@ internal static class DamageEventCombatRisk
     private static bool DrawsOut(Player you, Permanent blocker, Permanent attacker)
     {
         var taken = 0;
+        var duel = BlockKeywordForecast.ForPair(attacker, blocker);
         foreach (var ability in blocker.EffectiveAbilities)
         {
             if (ability is not TriggeredAbility { Controller: { } controller, Definition: { If: null, Optional: false } frame }
                 || !ReferenceEquals(you, controller)) continue;
             var hit = frame.When switch
             {
-                TriggerDef.DamageReceivedSelf => Dealt(you, attacker, blocker, attacker.CombatDamagePower()),
-                TriggerDef.DamageDealtSelf => Dealt(you, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker)),
-                _ => null,
+                TriggerDef.DamageReceivedSelf => duel.AttackDamage(attacker),
+                TriggerDef.DamageDealtSelf => duel.BlockDamage(blocker),
+                _ => 0,
             };
-            if (hit is { Amount: > 0 and var amount })
+            if (hit > 0)
                 taken += frame.Effect.CardsTakenFromLibrary(
-                    new LibraryTakeProbe(you, blocker, 0, null, [], DrawsOnly: true) { TriggeringAmount = amount }, you);
+                    new LibraryTakeProbe(you, blocker, 0, null, [], DrawsOnly: true) { TriggeringAmount = hit }, you);
         }
         return taken > you.Zones.Library.Count && you.Replacements?.SavesFromEmptyLibrary(you) != true;
     }
 
-    internal static int ForBlock(Player you, Permanent blocker, Permanent attacker) =>
-        ForHit(you, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker))
-        + ForHit(you, attacker, blocker, attacker.CombatDamagePower());
+    internal static int ForBlock(Player you, Permanent blocker, Permanent attacker)
+    {
+        if (!CanMatter(you)) return 0;
+        var duel = BlockKeywordForecast.ForPair(attacker, blocker);
+        return ForArrival(you, blocker, attacker, duel.BlockDamage(blocker))
+            + ForArrival(you, attacker, blocker, duel.AttackDamage(attacker));
+    }
+
+    internal static int ForArrival(Player you, Permanent source, object recipient, int damage) =>
+        damage > 0 && CanMatter(you) ? Loss(you, source, damage, receiving: false)
+            + (recipient is Permanent target ? Loss(you, target, damage, receiving: true) : 0) : 0;
 
     internal static int ForHit(Player you, Permanent source, Permanent recipient, int assigned)
     {

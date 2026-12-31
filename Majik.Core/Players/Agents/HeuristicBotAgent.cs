@@ -1148,7 +1148,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 var blocker = ourSurvivorsBySize
                     .Where(c => !holdBack.Contains(c))
                     .Where(c => !c.IsTapped) // tapped already can't block
-                    .FirstOrDefault(c => c.GetEffectiveToughness() > oppAtk.CombatDamagePower());
+                    .FirstOrDefault(c => CanSurvive(c, oppAtk, CombatAbilities.HasFirstOrDoubleStrike(oppAtk)));
                 if (blocker != null) holdBack.Add(blocker);
             }
         }
@@ -1266,10 +1266,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     {
         // Defender "wins": blocker survives AND kills attacker.
         var duel = BlockKeywordForecast.ForPair(atk, blocker);
-        var blockDamage = duel.BlockDamage(blocker);
+        var blockDamage = duel.BlockDamage(blocker, toughness);
         var blockerToughness = duel.BlockToughness(blocker);
-        attackDamage = duel.AttackDamage(atk, attackDamage);
-        toughness += duel.Attacker.Toughness;
+        attackDamage = duel.AttackDamage(atk, attackDamage, toughness);
+        toughness = duel.AttackToughness(atk, toughness);
         var atkKillsBlocker = blockerToughness <= 0
             || attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk) || attackDamage >= blockerToughness);
         var blockerKillsAtk = blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
@@ -1307,7 +1307,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .ThenByDescending(a => Cmc(a))
             .ToList();
 
-        var incomingDamage = attackers.Sum(a => a.CombatDamagePower());
+        var standing = StandingDamageForecast.Active(ctx.Self);
+        var incomingDamage = standing ? attackers.Sum(OpenDamage) : attackers.Sum(a => a.CombatDamagePower());
         var lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
         var departures = ctx.Self.Game?.Services.Triggers;
         var watched = departures?.HasWatchedDepartures == true;
@@ -1317,7 +1318,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             var atkFirstStrike = Majik.Core.Combat.CombatAbilities.HasFirstStrike(atk)
                                   || Majik.Core.Combat.CombatAbilities.HasDoubleStrike(atk);
             var atkTrample = Majik.Core.Combat.CombatAbilities.HasTrample(atk);
-            var atkDeathtouch = atk.CombatDamagePower() > 0 && CombatAbilities.HasDeathtouch(atk);
+            var atkDeathtouch = CombatAbilities.HasDeathtouch(atk);
             var atkMenace = Majik.Core.Combat.CombatAbilities.HasMenace(atk)
                 || Majik.Core.Combat.CombatDeclarationRules.MinBlockers(atk) > 1;
             // What its death gives back is no reason to let a lethal attack through.
@@ -1327,6 +1328,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // (flying and reach, protection, "can't be blocked" effects, …).
             var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, null)
                 && !DamageEventCombatRisk.BlockLoses(ctx.Self, b, atk)
+                && !BlockChangeValue.BlockLoses(ctx.Self, b, atk)
                 && (!watched || !DepartureWatchValue.BlockLoses(ctx.Self, b, atk))).ToList();
             var projected = DamageReceivedWorth.CanMatter(ctx.Self)
                 ? able.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, atk))
@@ -1398,15 +1400,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     assignments.Add(new BlockerDeclaration(b, atk));
                     available.Remove(b);
                 }
-                if (atkTrample)
-                {
-                    // Trample still deals leftover, but reduce by gang toughness.
-                    incomingDamage -= Math.Min(atk.CombatDamagePower(), gang.Sum(b => b.GetEffectiveToughness()));
-                }
-                else
-                {
-                    incomingDamage -= atk.CombatDamagePower();
-                }
+                incomingDamage -= DamageStopped(atk, atkTrample, assignments);
                 lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
                 continue;
             }
@@ -1435,7 +1429,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 {
                     assignments.Add(new BlockerDeclaration(chump, atk));
                     available.Remove(chump);
-                    incomingDamage -= atkTrample ? Math.Max(0, atk.CombatDamagePower() - chump.GetEffectiveToughness()) : atk.CombatDamagePower();
+                    incomingDamage -= DamageStopped(atk, atkTrample, assignments, chump);
                     lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
                     continue;
                 }
@@ -1443,6 +1437,29 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         return new BlockPlan(assignments);
+
+        int DamageStopped(Permanent attacker, bool trample, List<BlockerDeclaration> blocks, Permanent? chump = null)
+        {
+            if (standing || BlockKeywordForecast.CanChangeCombat(attacker))
+            {
+                var pairs = blocks.Where(block => block.Attacker == attacker).ToArray();
+                var hits = CombatExchangeForecast.Play(ctx.Self, [attacker], new BlockPlan(pairs)).Hits;
+                return OpenDamage(attacker) - hits.Where(hit => hit.Recipient == ctx.Self).Sum(hit => hit.Amount);
+            }
+
+            var power = attacker.CombatDamagePower();
+            if (!trample) return power;
+            return chump is null ? Math.Min(power, blocks.Where(block => block.Attacker == attacker)
+                .Sum(block => block.Blocker.GetEffectiveToughness())) : Math.Max(0, power - chump.GetEffectiveToughness());
+        }
+
+        int OpenDamage(Permanent attacker)
+        {
+            var side = ctx.Combat?.DefenderOf(attacker) ?? ctx.Self;
+            if (side != ctx.Self) return 0;
+            var hit = StandingDamageForecast.Combat(attacker, null, side, attacker.CombatDamagePower());
+            return hit * (CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1);
+        }
     }
 
     // ----- combat-block helpers -----
@@ -1520,11 +1537,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         var blockDamage = duel.BlockDamage(blocker);
         return blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
-            || blockDamage >= attacker.GetEffectiveToughness() + duel.Attacker.Toughness);
+            || blockDamage >= duel.AttackToughness(attacker));
     }
 
     private static int BlockHit(Permanent blocker, Permanent attacker) =>
-        StandingDamageForecast.Combat(attacker, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker));
+        BlockKeywordForecast.BlockerDamage(blocker, attacker);
 
     /// <summary>Picks the smallest set of blockers whose combined damage kills
     /// the attacker. Returns null when no legal gang exists.</summary>

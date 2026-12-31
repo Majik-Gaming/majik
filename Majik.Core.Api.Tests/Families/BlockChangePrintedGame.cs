@@ -136,6 +136,15 @@ internal static class BlockChangePrintedGame
         var moves = game.Record<CardMovedEvent>();
         var energy = you.EnergyCounters;
         var shields = subject.RegenerationShieldCount;
+        var words = instruction.StartsWith("you may ", StringComparison.Ordinal) ? instruction["you may ".Length..] : instruction;
+        var shieldFires = false;
+        var shield = words.StartsWith(DamageMatchPhrase.Prefix, StringComparison.OrdinalIgnoreCase)
+            ? PreventCombatDamageSpellGame.ArrangeDamage(game, [you], foe, words, self: source,
+                resolved: () => shieldFires, preview: true,
+                combatants: [.. attackPlan.Select(pair => pair.Item1), .. pairs.Select(pair => pair.Blocker)])
+            : null;
+        if (shield is not null)
+            for (var i = 0; i < pairs.Length; i++) shield.QueueTargets(game.Script(you));
         var target = instruction.Contains("target attacking creature", StringComparison.Ordinal) ? partners[0].Permanent
             : instruction.Contains("any target", StringComparison.Ordinal) ? spareBlocker : null;
         if (target is not null)
@@ -200,10 +209,11 @@ internal static class BlockChangePrintedGame
             await game.RunTurnAsync(attacks, turn: 3);
             Assert.All(partners, partner => Assert.False(partner.Permanent.IsTapped));
         }
-        else if (instruction.StartsWith("prevent all combat damage", StringComparison.OrdinalIgnoreCase))
+        else if (shield is not null)
         {
-            Assert.Equal(100, DamageShieldWords.Prevented(game, defends, combat: true));
-            Assert.Equal(0, DamageShieldWords.Prevented(game, defends, combat: false));
+            shieldFires = times > 0;
+            await shield.Then();
+            Assert.Equal(shield.ExpectedResult(), shield.Observe());
         }
         else if (combatantIds is not null)
         {

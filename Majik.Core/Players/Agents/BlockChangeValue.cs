@@ -33,6 +33,34 @@ internal sealed class BlockChangeValue : CombatForecastRule
             tally.InstructionValue += gain.Value;
     }
 
+    internal static bool BlockLoses(Player actor, Permanent blocker, Permanent attacker)
+    {
+        if (actor.Game?.Services.Triggers is not { HasBlockChangeListeners: true } manager) return false;
+        var cost = 0;
+        var triggers = manager.CombatForecastTriggers;
+        for (var i = 0; i < triggers.Count; i++)
+        {
+            var trigger = triggers[i];
+            if (trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
+                || trigger.Definition is not { When: TriggerDef.BlockChange words, If: null } frame
+                || frame.Optional && !Instance.IncludesOptional(frame.Effect)
+                || !trigger.IsActiveFace() || !source.EffectiveAbilities.Contains(trigger)) continue;
+            var matches = new WatchedSubjectMatches();
+            if (words.Includes(Kind.Blocks)) Add(blocker, attacker);
+            if (words.Includes(Kind.BecomesBlocked)) Add(attacker, blocker);
+
+            void Add(Permanent subject, Permanent other)
+            {
+                if (words.IncludesSubject(subject, source, trigger.Controller)
+                    && words.MatchesOpposite(other, source, trigger.Controller)
+                    && matches.For(words.Subject, subject, source, trigger.Controller, atDeclaration: true))
+                    cost += LifeCost(actor, source, trigger.Controller,
+                        words.PerPair && words.NamesPartner(frame.Effect) ? other : subject, frame.Effect);
+            }
+        }
+        return cost >= actor.LifeTotal;
+    }
+
     internal static BlockPlan Choose(GameContext ctx, BlockRequest request, BlockPlan plan)
     {
         var actor = ctx.Self;
@@ -100,6 +128,12 @@ internal sealed class BlockChangeValue : CombatForecastRule
                         cost += LifeCost(actor, source, trigger.Controller, subject, frame.Effect);
                 }
             }
+            if (StandingDamageForecast.Active(actor))
+            {
+                var hits = CombatExchangeForecast.Play(actor, attacks, current).Hits;
+                return (cost + hits.Where(hit => hit.Recipient == actor).Sum(hit => hit.Amount), cost);
+            }
+
             var incoming = 0;
             var changes = BlockKeywordForecast.ForPlan(current.Blockers);
             foreach (var attacker in attacks)

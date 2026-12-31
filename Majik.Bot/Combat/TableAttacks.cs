@@ -253,7 +253,7 @@ internal static class TableAttacks
                 // One creature does not block a menace attacker (CR 702.111b).
                 if (CombatDeclarationRules.MinBlockers(attacker) > 1) continue;
                 if (spare.FirstOrDefault(b => memo.CanBlock(b, attacker)
-                        && b.GetEffectiveToughness() > Strike(attacker)) is not { } blocker) continue;
+                        && Survives(b, attacker)) is not { } blocker) continue;
                 blocks.Add(new BlockerDeclaration(blocker, attacker));
                 spare.Remove(blocker);
             }
@@ -261,14 +261,19 @@ internal static class TableAttacks
             var full = SurvivalBlocks.Complete(self, attackers, blocks, spare, memo, taken, boosted: returned);
             if (SurvivalBlocks.Kills(self, attackers, full, taken, returned)) return true;
 
-            taken += SurvivalBlocks.Taken(attackers, full, returned);
+            taken += SurvivalBlocks.Taken(attackers, full, returned, self);
             // The creatures given up are gone for the next opponent's turn.
             foreach (var block in full)
             {
-                if (block.Blocker.GetEffectiveToughness() <= Strike(block.Attacker)) home.Remove(block.Blocker);
+                if (!Survives(block.Blocker, block.Attacker)) home.Remove(block.Blocker);
             }
 
-            int Strike(Permanent attacker) => returned is null ? attacker.CombatDamagePower() : returned[attacker].Damage;
+            bool Survives(Permanent blocker, Permanent attacker)
+            {
+                var duel = BlockKeywordForecast.ForPair(attacker, blocker);
+                var hit = duel.AttackDamage(attacker, returned?[attacker].Damage, returned?[attacker].Toughness);
+                return duel.BlockToughness(blocker) > hit;
+            }
         }
         return false;
     }

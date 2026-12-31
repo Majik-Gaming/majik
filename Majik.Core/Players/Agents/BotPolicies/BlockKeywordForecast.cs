@@ -28,5 +28,14 @@ internal static partial class BlockKeywordForecast
     internal static bool CanChangeCombat(Permanent attacker) =>
         HasPrintedChanges(attacker) || Flanking.InstancesOn(attacker) > 0 || HasRampage(attacker);
 
+    internal static bool CanChangeCombat(IReadOnlyList<Permanent> attackers)
+    {
+        if (attackers.Count == 0) return false;
+        if (HasPrintedChanges(attackers[0])) return true;
+        for (var i = 0; i < attackers.Count; i++)
+            if (Flanking.InstancesOn(attackers[i]) > 0 || HasRampage(attackers[i])) return true;
+        return false;
+    }
+
     private static bool HasRampage(Permanent attacker) => CombatAbilities.KeywordInstances(attacker, Rampage.Keyword) > 0;
 }
