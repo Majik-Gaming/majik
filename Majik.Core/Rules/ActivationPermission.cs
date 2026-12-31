@@ -33,7 +33,8 @@ internal static class ActivationPermission
             return ValidationResult.Invalid(message, new RuleViolation("113.6", "ability does not function in this zone"));
         }
 
-        if (!ReferenceEquals(DefaultActivator(card), player))
+        if (!ReferenceEquals(DefaultActivator(card), player)
+            && !(card.IsPresentOnBattlefield && ability is ActivatedAbility { AnyPlayerMayActivate: true }))
         {
             var message = card.Zone is ZoneType.Battlefield or ZoneType.Stack ? ControllerOnly(card)
                 : $"Only {card.Name}'s owner can activate its ability there (CR 602.2)";

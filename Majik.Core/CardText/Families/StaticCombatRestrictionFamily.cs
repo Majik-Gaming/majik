@@ -21,7 +21,7 @@ public sealed partial class StaticCombatRestrictionFamily : WholeLineFamily, IAb
     private const string ExceptBy = "be blocked except by ";
     private const string By = "be blocked by ";
     private const string Block = "block ";
-    private const string CrewAndActivate = "attack, block, or crew Vehicles, and its activated abilities can't be activated";
+
     private static readonly Selector CreatureHost = StaticRuleSubject.Host("Enchanted creature")!;
 
     public StaticCombatRestrictionFamily() : base(FamilyName,
@@ -91,9 +91,9 @@ public sealed partial class StaticCombatRestrictionFamily : WholeLineFamily, IAb
             return group is null ? null : RuleEffects.StaticMustAttack(group);
         }
 
-        if (StaticRuleSubject.Host(subject) is { } host
-            && clause is CrewAndActivate or CrewAndActivate + CannotActivateFamily.ManaException)
-            return new RuleEffects.StaticCombatRule(host, CrewBan(new RuleChange.CantActivate(clause != CrewAndActivate)));
+        // Older records store this reading as a subject and clause.
+        if (clause.StartsWith("attack, block, or crew Vehicles, ", StringComparison.Ordinal))
+            return AttachedBanFrame(subject + Restriction + clause + ".");
         if (subject == "Enchanted permanent") return null;
 
         if (clause is not ("attack" or "block" or "be blocked" or "attack or block") && !PairClause(clause)) return null;

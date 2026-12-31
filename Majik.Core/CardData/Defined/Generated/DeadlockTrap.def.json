@@ -10,7 +10,17 @@
       },
       {"$type": "ActivatedAbilityDef",
         "costs": ["TapSelf", {"$type": "Energy", "amount": 1}],
-        "effect": {"$type": "TapAndForbidActivation", "who": {"slot": 0}},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}},
+          {
+            "effect": {"$type": "PermanentBan",
+              "who": {"$type": "Target", "slot": 0},
+              "rules": [{"$type": "CantActivate", "excludesManaAbilities": false}],
+              "duration": "UntilEndOfTurnDuration"
+            },
+            "join": "Sentence", "subject": "It"
+          }
+        ]},
         "targets": [{
           "description": "target creature or planeswalker",
           "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [

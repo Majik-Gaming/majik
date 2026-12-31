@@ -1,7 +1,7 @@
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
-using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
@@ -64,17 +64,9 @@ internal sealed class DetainKeywordCase : KeywordActionCase<KeywordActionKind.De
     internal override ValueTask Resolve(EffectDef.KeywordAction effect, EffectContext context)
     {
         var group = effect.Subject!.Resolve(context).OfType<Permanent>().Where(p => p.IsPresentOnBattlefield).ToArray();
-        var effects = context.Controller.Game?.Services.Effects;
-        if (effects is null) return ValueTask.CompletedTask;
-        using (effects.ChangeTogether())
-        {
-            foreach (var permanent in group)
-            {
-                effects.Register(RuleEffects.CantUntilNextTurnOf(CombatRestriction.CannotAttack, permanent, context.Controller));
-                effects.Register(RuleEffects.CantUntilNextTurnOf(CombatRestriction.CannotBlock, permanent, context.Controller));
-                effects.Register(RuleEffects.CantActivate(permanent, excludesManaAbilities: false).UntilNextTurnOf(context.Controller));
-            }
-        }
+        if (context.Controller.Game is null) return ValueTask.CompletedTask;
+        new EffectDef.PermanentBan(effect.Subject!, EffectDef.PermanentBan.Detained, DurationDef.UntilYourNextTurn)
+            .Apply(group, context.Controller);
         context.Controller.Bus?.Publish(new KeywordActionEvent(KeywordActionFamilies.Detain, context.Controller, 1, group));
         return ValueTask.CompletedTask;
     }

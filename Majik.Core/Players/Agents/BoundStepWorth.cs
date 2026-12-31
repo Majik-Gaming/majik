@@ -21,6 +21,8 @@ internal ref struct BoundStepWorth(GameContext game, Permanent permanent, bool f
         bool sacrifice = false)
     {
         if (!permanent.IsPresentOnBattlefield) return 0;
+        if (TurnProhibitionActivationFamily.IsTapBan(joined))
+            return source ? 0 : PermanentBanWorth.TapThisTurn(game, permanent);
         var friendly = !ContextOpponents.AreOpposed(game.Self, permanent.Controller);
         var forecast = new BoundStepWorth(game, permanent, friendly, source, sacrifice);
         foreach (var step in joined.Steps)

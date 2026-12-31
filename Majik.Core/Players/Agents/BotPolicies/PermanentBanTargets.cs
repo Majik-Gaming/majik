@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 
@@ -10,7 +11,7 @@ internal sealed class PermanentBanTargets() : TargetChoice(82, 59, 62, 62)
         ref object? aim, IEnumerable<object>? ranked)
     {
         var (effect, slot) = TargetEffect.PlayerInstruction(game, request);
-        if (effect is EffectDef.Instructions steps)
+        if (effect is EffectDef.Instructions steps && !TurnProhibitionActivationFamily.IsTapBan(steps))
             effect = steps.Steps.FirstOrDefault(step => IsBanAt(step, slot));
         if (effect is null || !IsBanAt(effect, slot)) return null;
 
@@ -24,5 +25,5 @@ internal sealed class PermanentBanTargets() : TargetChoice(82, 59, 62, 62)
     private static bool IsBanAt(EffectDef effect, int slot) =>
         effect is EffectDef.KeywordAction { Action: KeywordActionKind.Detain, Subject: Affected.Target target }
             && target.Slot == slot
-        || effect is EffectDef.TapAndForbidActivation tapped && tapped.Who.Slot == slot;
+        || slot == 0 && TurnProhibitionActivationFamily.IsTapBan(effect);
 }

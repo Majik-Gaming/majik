@@ -355,6 +355,8 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + effect.Replace(": Venture into the dungeon.", ": You take the initiative.", StringComparison.Ordinal));
         else if (partition == "keyword-action" && effect.StartsWith(": You take the initiative.", StringComparison.Ordinal))
             yield return With(costs + effect.Replace(": You take the initiative.", ": Venture into the dungeon.", StringComparison.Ordinal));
+        else if (partition == "keyword-action" && effect == ": Detain target nonland permanent an opponent controls.")
+            yield return With(costs + ": Detain target creature an opponent controls.");
         else if (partition == "keyword-action" && effect.StartsWith(": Proliferate.", StringComparison.Ordinal))
             yield return With(costs + effect.Replace(": Proliferate.", ": This creature explores.", StringComparison.Ordinal));
         else if (partition == "keyword-action" && effect.Contains(" connives X,", StringComparison.Ordinal))

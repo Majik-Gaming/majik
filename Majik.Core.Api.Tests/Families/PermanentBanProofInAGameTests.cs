@@ -1,4 +1,9 @@
+using System.Text.Json;
 using Majik.Bot;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Rules;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
@@ -42,6 +47,44 @@ public sealed class PermanentBanProofInAGameTests
             if (aura is not null) await PermanentBanGame.PlayAura(name, aura, Variant.Plain);
             else await PermanentBanGame.PlayDetain(name, Majik.Core.CardText.PrintedLines.Of(card).Single(line => PermanentBanGame.IsDetain(line.Text)).Text, Variant.Plain);
         }
+    }
+
+    [Fact]
+    public async Task ADetainedCreaturesManaAbilityStaysLockedAcrossSaveAndReplay()
+    {
+        static LiveTable Position() => LiveTable.Create(
+            new Seat(Hand: ["Lyev Decree"], Battlefield: ["Plains", "Plains"]),
+            new Seat(Battlefield: ["Devoted Druid"]));
+
+        var table = Position();
+        using var original = table.Facade;
+        table.KeepOpeningHands = true;
+        var druid = Assert.IsAssignableFrom<Permanent>(table.In(table.Bob, ZoneType.Battlefield, "Devoted Druid"));
+        var spell = table.In(table.Alice, ZoneType.Hand, "Lyev Decree");
+        GameSnapshot? saved = null;
+        table.Observe = prompt =>
+        {
+            if (prompt.PlayerId == table.Alice.Id && original.Game.Services.Effects.HasActivationRestriction(druid))
+                saved ??= original.SaveSnapshot();
+        };
+
+        await table.RunAsync(table.InMain(() =>
+        {
+            table.TargetOrder.Enqueue(druid.InstanceId);
+            return LiveTable.Cast(spell);
+        }), maxTurns: 1);
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(saved);
+        var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
+        using var restored = await GameFacade.FromSnapshot(snapshot, () => Position().Facade).WaitAsync(HangGuard.Bound);
+
+        var copy = Assert.IsAssignableFrom<Permanent>(Assert.Single(restored.Bob.Zones.Battlefield.CardsView,
+            card => card.Name == "Devoted Druid"));
+        var mana = Assert.Single(copy.Abilities.OfType<IManaAbility>());
+        Assert.True(ActivatedAbilityRestrictions.IsManaAbilityRestricted(mana));
+        Assert.True(restored.Game.Services.Effects.HasRestriction(copy, CombatRestriction.CannotAttack));
+        Assert.True(restored.Game.Services.Effects.HasRestriction(copy, CombatRestriction.CannotBlock));
     }
 
     [Theory]
@@ -98,6 +141,70 @@ public sealed class PermanentBanProofInAGameTests
             await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: 3);
             Assert.Equal((game.Alice, false), Assert.Single(states));
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADetainWaitsForAnActualTurnAfterARegularOrExtraTurnIsSkipped(bool skipExtra)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 3);
+        using var scope = game.Game.EnterScope();
+        var target = PermanentBanGame.Druid(game, game.Bob);
+        var decree = game.Place(game.Alice, "Lyev Decree", ZoneType.Hand);
+        game.AddMana(game.Alice, "1W");
+        game.Script(game.Alice).QueueTargets([target]);
+        Assert.True(await game.CastAsync(game.Alice, decree));
+        await game.ResolveAsync();
+
+        game.Services.ExtraTurns.SkipNextTurn(game.Alice);
+        game.Services.ExtraTurns.EnqueueExtraTurn(skipExtra ? game.Alice : game.Bob);
+        var starts = new List<(Player Player, bool Detained)>();
+        game.Services.EventBus.Subscribe<TurnStartedEvent>(turn =>
+            starts.Add((turn.Player, game.Services.Effects.HasActivationRestriction(target))));
+
+        await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: skipExtra ? 4 : 7);
+        (Player Player, bool Detained)[] expected = skipExtra
+            ? [(game.Carol, true), (game.Alice, false)]
+            : [(game.Bob, true), (game.Carol, true), (game.Bob, true), (game.Carol, true), (game.Alice, false)];
+        Assert.Equal(expected, starts);
+    }
+
+    [Fact]
+    public async Task DetainStopsAnAbilityThatAnotherSeatCouldActivate()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 3);
+        using var scope = game.Game.EnterScope();
+        var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var shared = new ActivatedAbility(target, game.Bob) { AnyPlayerMayActivate = true };
+        target.AddAbility(shared);
+
+        void CheckOffer(Player player, bool available)
+        {
+            var context = game.Context(player);
+            Assert.Equal(available, PriorityKinds.Build(context).Contains(typeof(ActivateAbilityCommand)));
+            Assert.Equal(available, PriorityLegalActions.Build(context).ActivatableAbilities
+                .Any(ability => ability.AbilityId == shared.Id));
+            Assert.Equal(available, OfferedPriorityActions.For(context).OfType<PriorityAction.ActivateAbility>()
+                .Any(action => action.Ability.Id == shared.Id));
+        }
+
+        CheckOffer(game.Carol, available: true);
+        Assert.True(await game.ActivateAsync(game.Carol, shared));
+        await game.ResolveAsync();
+
+        var decree = game.Place(game.Alice, "Lyev Decree", ZoneType.Hand);
+        game.AddMana(game.Alice, "1W");
+        game.Script(game.Alice).QueueTargets([target]);
+        Assert.True(await game.CastAsync(game.Alice, decree));
+        await game.ResolveAsync();
+
+        CheckOffer(game.Carol, available: false);
+        Assert.False(await game.ActivateAsync(game.Carol, shared));
+        CheckOffer(game.Bob, available: false);
+        await game.RunTurnAsync(game.Alice, turn: 2);
+        CheckOffer(game.Carol, available: true);
+        Assert.True(await game.ActivateAsync(game.Carol, shared));
     }
 
     [Fact]

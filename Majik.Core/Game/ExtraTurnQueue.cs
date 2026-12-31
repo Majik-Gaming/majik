@@ -16,7 +16,29 @@ public sealed class ExtraTurnQueue
 {
     private readonly Stack<Player> _pending = new();
 
+    private Dictionary<Guid, int>? _skippedTurns;
+
     public int Pending => _pending.Count;
+
+    /// <summary>CR 614.10a. Replace the next scheduled turn of this player before it starts.</summary>
+    internal void SkipNextTurn(Player player)
+    {
+        var skipped = _skippedTurns ??= [];
+        skipped[player.Id] = checked(skipped.GetValueOrDefault(player.Id) + 1);
+    }
+
+    internal bool ConsumeSkip(Player player)
+    {
+        if (_skippedTurns is not { } skipped || !skipped.TryGetValue(player.Id, out var count)) return false;
+        if (count == 1) skipped.Remove(player.Id);
+        else skipped[player.Id] = count - 1;
+        return true;
+    }
+
+    internal void CarrySkipsInto(ExtraTurnQueue copy)
+    {
+        if (_skippedTurns is { Count: > 0 } skipped) copy._skippedTurns = new(skipped);
+    }
 
     public void EnqueueExtraTurn(Player player)
     {

@@ -13,6 +13,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
@@ -518,7 +519,11 @@ internal sealed partial class SimpleActivationGame
         ArrangeSearchOrPlay();
         if (_printed.Exiling is { } exiling) _instructionTarget = exiling.Arrange(_game, _you);
         if (_printed.Detains)
-            _instructionTarget = PermanentBanGame.Druid(_game, _game.Players.Last(seat => seat != _you));
+        {
+            var opponent = _game.Players.Last(seat => seat != _you);
+            _game.Place(opponent, "Grizzly Bears");
+            _instructionTarget = _game.Place(opponent, "Manalith");
+        }
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
@@ -730,6 +735,12 @@ internal sealed partial class SimpleActivationGame
             if (board.Choices.Count > 0) _game.Script(_you).QueueTargets([.. board.Choices]);
         }
         else if (_instructionTarget is ICard[] graveyardCards) _game.Script(_you).QueueTargets(graveyardCards);
+        else if (_printed.Detains && _instructionTarget is { } detained)
+            _game.Script(_you).OtherTargets = request =>
+            {
+                request.LegalCandidates.Should().Contain(detained, "detain may target a noncreature nonland permanent");
+                return [detained];
+            };
         else if (_instructionTarget is not null) _game.Script(_you).QueueTargets([_instructionTarget]);
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);
@@ -836,7 +847,13 @@ internal sealed partial class SimpleActivationGame
             _observeInstruction = _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
                 ?? _printed.Exiling?.Watch(_game, _you, _source);
         if (_printed.Detains && _instructionTarget is Permanent detained)
-            _observeInstruction = _ => PermanentBanGame.AssertBan(_game, detained, attack: true, block: true, stopsMana: true);
+            _observeInstruction = _ =>
+            {
+                _game.Services.Effects.HasRestriction(detained, CombatRestriction.CannotAttack).Should().BeTrue();
+                _game.Services.Effects.HasRestriction(detained, CombatRestriction.CannotBlock).Should().BeTrue();
+                detained.Abilities.OfType<IManaAbility>().Should().NotBeEmpty()
+                    .And.OnlyContain(mana => ActivatedAbilityRestrictions.IsManaAbilityRestricted(mana));
+            };
         if (_printed.Interaction is not null)
             _observeInstruction = times =>
             {

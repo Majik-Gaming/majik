@@ -1,5 +1,6 @@
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
+using Majik.Core.Layers;
 
 namespace Majik.Core.CardText.Families;
 
@@ -27,19 +28,19 @@ public sealed class TurnProhibitionActivationFamily : ActivatedLineFamily
             || line.EndsWith(Ban + ".", StringComparison.Ordinal));
 
     private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar) =>
-        phrase.Text == Tap + TapTarget + Ban && RemovalPhrase.Read(phrase, TapTarget, grammar) is { } target
-            ? new EffectDef.TapAndForbidActivation(target)
+        phrase.Text == Tap + TapTarget + Ban
+            ? OrderedSteps.Read(phrase with { Text = SliceInfo.Lower(phrase.Text) }, grammar, JoinedInstructionSteps.Activation)
             : TurnProhibitionRow.ReadWords(phrase, grammar);
 
-    private protected override bool ReadsEnergyCost => true;
 
+    private protected override bool ReadsEnergyCost => true;
     private protected override bool AcceptsCost(CostDef cost) => cost is CostDef.Energy || base.AcceptsCost(cost);
 
-    private protected override bool CouldWriteFrame(ActivatedAbilityDef frame) => frame.Effect is EffectDef.TurnProhibition or EffectDef.TapAndForbidActivation;
+    private protected override bool CouldWriteFrame(ActivatedAbilityDef frame) => frame.Effect is EffectDef.TurnProhibition || IsTapBan(frame.Effect);
 
     private protected override bool Accepts(ActivatedAbilityDef frame)
     {
-        if (frame.Effect is EffectDef.TapAndForbidActivation { Who: { Slot: 0, Distributive: false, JoinedSource: null } })
+        if (IsTapBan(frame.Effect))
             return frame.Costs is [CostDef.TapSelf, CostDef.Energy]
                 && frame.Targets is [{ Description: TapTarget, Min: 1, Max: 1 }];
         if (frame.Effect is not EffectDef.TurnProhibition prohibition) return false;
@@ -56,8 +57,16 @@ public sealed class TurnProhibitionActivationFamily : ActivatedLineFamily
 
     private protected override string PartitionOfFrame(ActivatedAbilityDef frame) => "";
 
+    internal static bool IsTapBan(EffectDef effect) => effect is EffectDef.Instructions
+        {
+            Joins: [EffectDef.StepJoin.Sentence],
+            Subjects: [EffectDef.StepSubject.Usual, EffectDef.StepSubject.It],
+            Steps: [EffectDef.Tap { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } target },
+                EffectDef.PermanentBan { Rules: [RuleChange.CantActivate { ExcludesManaAbilities: false }] } ban],
+        } && ban.Who == target && ban.Duration == DurationDef.UntilEndOfTurn;
+
     private protected override string? PrintInstruction(EffectDef effect, IRenderer renderer) =>
-        effect is EffectDef.TapAndForbidActivation step
-            ? Tap + RemovalPhrase.Write(step.Who, renderer).Text + Ban
+        effect is EffectDef.Instructions steps && IsTapBan(steps)
+            ? OrderedSteps.Render(steps, renderer, JoinedInstructionSteps.Activation)
             : TurnProhibitionRow.Words(effect, renderer);
 }

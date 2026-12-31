@@ -142,9 +142,10 @@ public static class PriorityLegalActions
             foreach (var card in player.Zones.Battlefield.GetCards())
             {
                 if (card is not Permanent permanent) continue;
-                if (!ReferenceEquals(ActivationPermission.DefaultActivator(permanent), self)) continue;
                 var list = Guard<IReadOnlyList<IAbility>>(permanent, "abilities", () => permanent.Abilities, fallback: Array.Empty<IAbility>());
-                var manaPosition = CollectAbilities(permanent, list, dry, abilities, unavailable);
+                var controls = ReferenceEquals(ActivationPermission.DefaultActivator(permanent), self);
+                var manaPosition = CollectAbilities(permanent, list, dry, abilities, unavailable, controls);
+                if (!controls) continue;
                 if (includeStandaloneMana) OfferMana(permanent, manaPosition);
                 // CR 116.2b — a special action at any priority, so before the sorcery-speed ones.
                 if (permanent.IsFaceDown)
@@ -243,12 +244,13 @@ public static class PriorityLegalActions
 
     private static int CollectAbilities(
         Permanent permanent, IReadOnlyList<IAbility> abilities,
-        OfferDryRun dry, List<AbilityRefDto> into, List<UnavailableAbilityDto> unavailable)
+        OfferDryRun dry, List<AbilityRefDto> into, List<UnavailableAbilityDto> unavailable, bool controls)
     {
         int? manaPosition = null;
         for (var i = 0; i < abilities.Count; i++)
         {
             var ability = abilities[i];
+            if (!controls && ability is not ActivatedAbility { AnyPlayerMayActivate: true }) continue;
             if (ability is IManaAbility)
             {
                 manaPosition ??= into.Count;

@@ -127,7 +127,7 @@ public static class PriorityKinds
                 c.Abilities.OfType<IActivatedAbility>()
                     .Where(a => a is not IManaAbility && ActivationZone.WorksFrom(a, c.Zone))
                     .Any(a => a.Costs.Where(cost => cost is not Majik.Core.Costs.ManaCostCost).All(cost => cost.CanPay(ctx.Self))));
-        if (hasActivatedAbility)
+        if (hasActivatedAbility || HasSharedActivation(ctx))
         {
             kinds.Add(typeof(ActivateAbilityCommand));
         }
@@ -150,6 +150,21 @@ public static class PriorityKinds
         }
 
         return kinds.ToArray();
+    }
+
+    private static bool HasSharedActivation(GameContext ctx)
+    {
+        foreach (var player in ctx.AllPlayers)
+        foreach (var card in player.Zones.Battlefield.CardsView)
+        {
+            if (card is not Permanent { IsPresentOnBattlefield: true }
+                || ReferenceEquals(ActivationPermission.DefaultActivator(card), ctx.Self)) continue;
+            foreach (var ability in card.Abilities)
+                if (ability is ActivatedAbility { AnyPlayerMayActivate: true } shared
+                    && AbilityPlausiblyUsable(card, shared) && ActivationPermission.WhyNot(shared, ctx.Self) is null)
+                    return true;
+        }
+        return false;
     }
 
     private static bool HasImmediateMana(GameContext ctx)
@@ -202,17 +217,13 @@ public static class PriorityKinds
 
     /// <summary>
     /// Conservative per-ability narrowing for the <see cref="ActivateAbilityCommand"/>
-    /// kind: an activated ability on <paramref name="source"/> is plausibly
-    /// usable right now UNLESS it carries a {T} cost (an
-    /// <see cref="Majik.Core.Costs.AdditionalCost"/> of type
-    /// <see cref="Majik.Core.Costs.AdditionalCostType.Tap"/> tapping the source)
-    /// that the source can't currently pay because it is already tapped or a
-    /// summoning-sick non-haste creature (CR 302.6). Abilities with no {T} cost
-    /// (Yawgmoth's "Pay 1 life, Sacrifice another creature"; "{2}: do X") stay
-    /// usable on a sick / tapped creature.
+    /// kind: the rules must allow the activation, and the source must be able
+    /// to pay its {T} cost, if any. A tapped permanent or a summoning-sick
+    /// creature without haste cannot pay that cost (CR 302.6).
     /// </summary>
     private static bool AbilityPlausiblyUsable(ICard source, IActivatedAbility ability)
     {
+        if (ActivatedAbilityRestrictions.IsActivatedAbilityRestricted(ability)) return false;
         var tapsSelf = ability.Costs.OfType<Majik.Core.Costs.AdditionalCost>().Any(c =>
             c.CostType == Majik.Core.Costs.AdditionalCostType.Tap
             && (c.Permanent == null || ReferenceEquals(c.Permanent, source)));

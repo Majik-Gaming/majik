@@ -65,6 +65,16 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         || Family.Read(card, line) is { } reading && NamedCardFactory.DeclaredDefinitionOf(card.Name) is { } definition
             && definition.Faces[0].Abilities.Contains(Family.From(reading)!);
 
+    [Fact]
+    public async Task TheDetainProofRejectsTheCreatureOnlyReading()
+    {
+        var family = FamilyRegistry.Audited.Single(audit => audit.Id == FamilyId);
+        var original = Assert.Single(family.Proof!.Cases.OfType<LineReading>(), reading =>
+            reading.Parameters.EndsWith(": Detain target nonland permanent an opponent controls.", StringComparison.Ordinal));
+        await family.Proof.Baseline(original);
+        Assert.Empty(await FamilyAudit.Survivors(family, [original]));
+    }
+
     /// <summary>The playable cards a scry, surveil or mill activation completes are among this family's.</summary>
     [Fact]
     public void TheLibraryCardsAreThoseThisFamilyCompletes() => Family.PlayedCards()

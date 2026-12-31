@@ -178,6 +178,14 @@ public static class RuleEffects
         return effect;
     }
 
+    internal static DefinedEffect PermanentBan(Permanent target, RuleChange rule, DurationDef duration, Player controller)
+    {
+        var effect = new DefinedEffect(Definition(Selector.Source, rule, duration), Layer.Rules, target, controller,
+            whileOnBattlefield: true) { Rule = new RuleBinding() };
+        if (duration == DurationDef.UntilYourNextTurn) effect.UntilNextTurnOf(controller);
+        return effect;
+    }
+
     /// <summary>"Creatures [that match] can't ...", re-asked at each check.</summary>
     public static DefinedEffect Cant(
         CombatRestriction restriction, Func<Permanent, bool> which, bool untilEndOfTurn = false)

@@ -42,7 +42,7 @@ internal static class StaticDeclarationPolicy
                         && (alreadyAttached || !effects.HasRestriction(bearer, CombatRestriction.CannotBlock)) =>
                         -(2 + 2 * power + toughness),
                     RuleChange.CantActivate ban => -PermanentBanWorth.Activations(bearer, ban.ExcludesManaAbilities, alreadyAttached),
-                    RuleChange.CantUntapDuringStep when bearer.IsTapped => -(2 + power),
+                    RuleChange.CantUntapDuringStep => -PermanentBanWorth.Untap(bearer, controller, effects, canAttack, power, alreadyAttached),
                     RuleChange.CantCrew when bearer.IsEffectivelyCreature()
                         && (alreadyAttached || !effects.CantCrew(bearer))
                         && controller.Zones.Battlefield.CardsView.OfType<Permanent>().Any(PermanentBanWorth.HasCrew) => -power,

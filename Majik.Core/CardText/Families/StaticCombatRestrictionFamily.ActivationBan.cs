@@ -32,6 +32,7 @@ public sealed partial class StaticCombatRestrictionFamily
                 return new(host, Seq.Of<RuleChange>(new RuleChange.CantAttack(), new RuleChange.CantBlock(), ban));
             case " can't block, and its":
                 return new(host, Seq.Of<RuleChange>(new RuleChange.CantBlock(), ban));
+            case " can't attack, block, or crew Vehicles, and its":
             case " can't attack, block, or crew Vehicles. Its":
                 return new(host, CrewBan(ban));
             case " doesn't untap during its controller's untap step and its":
