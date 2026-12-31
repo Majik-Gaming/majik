@@ -13,6 +13,7 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -41,6 +42,8 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
 
     public override string PartitionOf(LineReading node) => StaticGrantFamily.PartitionOf(node) ?? "";
 
+    public override Scene NewScene() => new([["Isamaru, Hound of Konda"], ["Isamaru, Hound of Konda"]]);
+
     // A quote that names its granter is read on a card of that name (CR 201.5a).
     protected override CardEntity Host(LineReading node) => StaticGrantFamily.Parse(node.Parameters)!.Subject switch
     {
@@ -66,6 +69,32 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
+        var initial = StaticGrantFamily.Parse(((LineReading)scene.Facts[Original]!).Parameters)!;
+        if (QuotedLiveGrantGames.Plays(initial))
+        {
+            var liveDefinition = StaticGrantFamily.IsAttached(initial.Subject)
+                ? CardDefinition.Artifact(Host(node).Name, "{2}").WithSubtype(CardSubtype.Equipment)
+                : CardDefinition.Enchantment(Host(node).Name, "{2}");
+            foreach (var ability in omitLine ? [] : Family.DefineOn(Host(node), node) ?? [])
+                liveDefinition.WithAbility(ability);
+            var granter = (Permanent)scene.Game.Place(scene.You, (Card)DefinitionBuild.Build(liveDefinition.Build(), scene.You));
+            var liveMine = QuotedLiveGrantGames.Recipient(scene.Game, scene.You, initial.Subject);
+            var liveTheirs = QuotedLiveGrantGames.Recipient(scene.Game, scene.Game.Bob, initial.Subject);
+            if (StaticGrantFamily.IsAttached(initial.Subject)) granter.AttachTo(liveMine);
+            if (initial.Subject == "Commander creatures you own")
+            {
+                liveMine.ChangeController(scene.Game.Bob);
+                liveTheirs.ChangeController(scene.You);
+            }
+            var (power, toughness, keywords) = Read(liveMine);
+            var own = QuotedLiveGrantGames.Abilities(liveMine);
+            var other = QuotedLiveGrantGames.Abilities(liveTheirs);
+            scene.Game.Leave(granter, ZoneType.Graveyard);
+            var (beforePower, beforeToughness, beforeKeywords) = Read(liveMine);
+            scene.Facts[Observed] = (own, other, QuotedLiveGrantGames.Abilities(liveMine),
+                power - beforePower, toughness - beforeToughness, keywords, beforeKeywords);
+            return;
+        }
         if (StaticGrantFamily.PartitionOf((LineReading)scene.Facts[Original]!) == StaticGrantFamily.InstructionActivation)
         {
             var original = (LineReading)scene.Facts[Original]!;
@@ -183,8 +212,24 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
-        if (StaticGrantFamily.PartitionOf(node) == StaticGrantFamily.InstructionActivation) return;
         var parts = StaticGrantFamily.Parse(node.Parameters)!;
+        if (QuotedLiveGrantGames.Plays(parts))
+        {
+            var (own, other, gone, livePower, liveToughness, liveKeywords, beforeKeywords) =
+                ((string[], string[], string[], int, int, string, string))scene.Facts[Observed]!;
+            var expected = QuotedLiveGrantGames.Quotes(parts);
+            Assert.Equal(expected, own);
+            var restricted = StaticGrantFamily.IsAttached(parts.Subject)
+                || parts.Subject == "Commander creatures you own" || parts.Subject.EndsWith("you control", StringComparison.Ordinal);
+            Assert.Equal(restricted ? [] : expected, other);
+            Assert.Empty(gone);
+            Assert.Equal(parts.Change ?? (0, 0), (livePower, liveToughness));
+            var expectedKeywords = beforeKeywords.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Union(parts.Keywords).Order(StringComparer.Ordinal);
+            Assert.Equal(expectedKeywords, liveKeywords.Split(',', StringSplitOptions.RemoveEmptyEntries));
+            return;
+        }
+        if (StaticGrantFamily.PartitionOf(node) == StaticGrantFamily.InstructionActivation) return;
         if (StaticGrantFamily.IsAttached(parts.Subject))
         {
             CheckAttached(parts, scene.Facts[Observed].Should().BeOfType<Worn>().Subject);
@@ -218,6 +263,16 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
             node with { Parameters = string.Join(';', terms.Select((t, i) => i == at ? value : t)) };
         var attached = StaticGrantFamily.IsAttached(terms[0]);
         var activated = !StaticGrantFamily.IsTriggerQuote(terms[3]);
+        if (StaticGrantFamily.Parse(node.Parameters) is { } parts && QuotedLiveGrantGames.Plays(parts))
+        {
+            yield return With(0, terms[0] == "Commander creatures you own" ? "Creatures you control" : "Commander creatures you own");
+            if (terms[0] == "Commander creatures you own")
+                yield return With(0, "Commander creatures you control");
+            yield return With(1, terms[1] == "+7/+7" ? "+6/+6" : "+7/+7");
+            yield return With(2, terms[2].Contains("reach", StringComparison.Ordinal) ? "menace" : "reach");
+            yield return With(3, parts.SecondQuote is not null ? parts.Quote : terms[3] + " Extra wording.");
+            yield break;
+        }
         if (StaticGrantFamily.PartitionOf(node) == StaticGrantFamily.InstructionActivation)
         {
             if (terms[0] != "Enchanted land" && terms[0] != "Enchanted artifact" && terms[0] != "Enchanted permanent")

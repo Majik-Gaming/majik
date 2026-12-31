@@ -63,7 +63,8 @@ public sealed partial class StaticGrantLinesInAGameTests
         var printed = PrintedLines.Of(card);
         // Line 0, "Flash" or nothing, "Enchant creature" and the grant.
         return printed.Count >= 3 && (printed.Count == 3 || printed.Count == 4 && printed[1] is { Face: null, Text: "Flash" })
-            && printed[^2] is { Face: null } enchant && new EnchantCreatureFamily().Read(card, enchant) is not null
+            && printed[^2] is { Face: null } enchant
+            && new EnchantCreatureFamily().Read(card, enchant) is { Parameters: "creature" }
             && printed[^1] is { Face: null } grant && Family.Read(card, grant) is { } reading
             && StaticGrantFamily.PartitionOf(reading) is StaticGrantFamily.AttachedTrigger or StaticGrantFamily.AttachedActivation;
     }
@@ -108,6 +109,11 @@ public sealed partial class StaticGrantLinesInAGameTests
         foreach (var line in Family.LinesOf(name))
         {
             var parts = StaticGrantFamily.Parse(line.Parameters)!;
+            if (QuotedLiveGrantGames.Plays(parts))
+            {
+                await QuotedLiveGrantGames.PlayCard(name, variant, parts);
+                continue;
+            }
             if (StaticGrantFamily.PartitionOf(line.Reading) == StaticGrantFamily.InstructionActivation)
             {
                 await GrantedInstructionGames.PlayCard(name, variant, parts);

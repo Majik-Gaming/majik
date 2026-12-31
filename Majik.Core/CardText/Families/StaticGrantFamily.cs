@@ -10,7 +10,7 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// A permanent gives one quoted ability to a group or its current attachment host (CR 301.5, 303.4, 611.3a, 613.1f).
+/// A permanent gives quoted abilities to a group or its current attachment host (CR 301.5, 303.4, 611.3a, 613.1f).
 /// The quote is read as the bearer's own ability (CR 109.5, 113.8, 201.5). A bonus on the same line is part of
 /// the same continuous effect. A quoted activation must be a complete permanent line; references to the giver
 /// (CR 201.5a) and mana abilities have separate rules.
@@ -57,7 +57,8 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     }
 
     /// <summary>What a reading's parameters hold.</summary>
-    internal sealed record Parts(string Subject, (int Power, int Toughness)? Change, ImmutableArray<string> Keywords, string Quote);
+    internal sealed record Parts(string Subject, (int Power, int Toughness)? Change, ImmutableArray<string> Keywords,
+        string Quote, string? SecondQuote);
 
     public static string? PartitionOf(LineReading reading)
     {
@@ -77,7 +78,9 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     private static bool IsCreatureHost(string subject) => subject is Enchanted or Equipped;
 
     private static ZoneSelector? Group(string subject, bool activation) =>
-        AffectedGroupFamily.ReadDeclarationGroup(subject)
+        AffectedGroupFamily.ReadDeclarationGroup(subject, modifiers: true)
+        ?? (subject.StartsWith("All ", StringComparison.Ordinal) && subject.Length > 4
+            ? AffectedGroupFamily.ReadDeclarationGroup(subject[4..]) : null)
         ?? (activation ? StaticRuleSubject.QuotedGroup(subject)?.Filter as ZoneSelector : null);
 
     private static bool CanRead(CardEntity card) =>
@@ -103,7 +106,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
         if (card is null || !text.Contains('"', StringComparison.Ordinal) || !CanRead(card)) return null;
         var line = LineText.Bare(text);
         if (LandTokenActivationGrantFamily.IsTreasureGrant(line)) return null;
-        if (!QuotedAbility.TrySplitStatic(line, out var stem, out var quote)) return null;
+        if (!QuotedAbility.TrySplitStaticList(line, out var stem, out var quote)) return null;
         var head = stem + " ";
 
         var (get, have) = Verbs(head);
@@ -135,8 +138,9 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     /// <summary>What a citation's parameters hold, or null when they are not ones this family writes.</summary>
     internal static Parts? Parse(string parameters)
     {
-        if (parameters.Split(';', 4) is not [var subject, var change, var keywords, var quote]
-            || quote.Length == 0 || (!IsAttached(subject) && Group(subject, !IsTriggerQuote(quote)) is null)) return null;
+        if (parameters.Split(';', 4) is not [var subject, var change, var keywords, var payload]
+            || QuotedAbility.StaticList(payload) is not { } quotes
+            || (!IsAttached(subject) && Group(subject, !IsTriggerQuote(quotes.First)) is null)) return null;
         (int, int)? pt = null;
         if (change.Length > 0)
         {
@@ -148,7 +152,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
         ImmutableArray<string> words = keywords.Length == 0 ? [] : [.. keywords.Split('|')];
         if (words.Any(w => !StaticBonusFamily.IsReadKeyword(w)) || words.Distinct(StringComparer.Ordinal).Count() != words.Length)
             return null;
-        return new(subject, pt, words, quote);
+        return new(subject, pt, words, quotes.First, quotes.Second);
     }
 
     protected override string? PrintLine(LineReading reading)
@@ -157,7 +161,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
         // Signs are taken from the citation, so "+0" and "-0" print as they are printed.
         var change = parts.Change is null ? null : reading.Parameters.Split(';')[1];
         return parts.Subject + " " + StaticClause.PrintBonus(change, parts.Keywords, parts.Quote,
-            plural: Verbs(parts.Subject).Have == " have ");
+            plural: Verbs(parts.Subject).Have == " have ", secondQuote: parts.SecondQuote);
     }
 
     // A done record separates its proofs with commas, which a quoted ability holds.
@@ -184,8 +188,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
         CardEntity bearer;
         if (StaticRuleSubject.Host(parts.Subject) is AttachedToSelector attached)
         {
-            // Preserve the existing creature-host definitions. Those attachments already select their one host.
-            if (trigger && !IsCreatureHost(parts.Subject)) return null;
+            // Preserve the existing creature-host definitions. Their attachment rule already selects the creature.
             affected = IsCreatureHost(parts.Subject) ? Selector.AttachedTo : attached;
             bearer = Bearer(attached.Filter, inferCreature: false);
         }
@@ -194,29 +197,47 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
             if (Group(parts.Subject, !trigger) is not { } group
                 // A group selected by abilities, power or toughness needs layer dependencies (CR 613.8).
                 || (group.Filter.Reads & Unframed) != 0) return null;
-            (affected, bearer) = (group, Bearer(group.Filter, inferCreature: trigger));
+            (affected, bearer) = (group, Bearer(group.Filter,
+                inferCreature: trigger && !parts.Subject.StartsWith("All ", StringComparison.Ordinal)));
         }
-        var quote = card is null ? parts.Quote : SelfReference.MarkNames(parts.Quote, card, QuotedAbility.GranterMark);
-        AbilityDef? granted = trigger ? Granted(quote, QuotedAbility.Read(quote, bearer))
-            : quote.Contains(QuotedAbility.GranterMark, StringComparison.Ordinal) ? null
-            : QuotedAbility.ReadActivation(quote, bearer.TypeLine)
-                ?? (IsCreatureHost(parts.Subject) ? ReadCopyOfBearer(quote, bearer) : null);
-        if (granted is null) return null;
+        if (ReadQuote(parts.Quote, parts.SecondQuote is not null) is not { } granted) return null;
         List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k))), granted];
+        if (parts.SecondQuote is { } text)
+        {
+            if (ReadQuote(text, firstInList: false) is not { } second) return null;
+            // A linked reference needs the granting object's identity when the instances are bound.
+            if (granted is TriggeredAbilityDef { NamesGranter: true } || second is TriggeredAbilityDef { NamesGranter: true })
+                return null;
+            abilities.Add(second);
+        }
         List<LayerPart> layers = [];
         if (parts.Change is { } c) layers.Add(new LayerPart.PtModify(PtFormula.Of(c.Power, c.Toughness)));
         layers.Add(new LayerPart.Abilities(AbilityChange.Add([.. abilities])));
         return new AbilityDef.Static(ContinuousEffectDef.Of(affected, [.. layers]));
+
+        AbilityDef? ReadQuote(string words, bool firstInList)
+        {
+            var quote = card is null ? words : SelfReference.MarkNames(words, card, QuotedAbility.GranterMark);
+            if (firstInList && !quote.EndsWith('.')) quote = (quote.EndsWith(',') ? quote[..^1] : quote) + ".";
+            if (IsTriggerQuote(quote)) return Granted(quote, QuotedAbility.ReadLiveTrigger(quote, bearer));
+            if (quote.Contains(QuotedAbility.GranterMark, StringComparison.Ordinal)) return null;
+            if (QuotedAbility.ReadActivation(quote, bearer.TypeLine) is { } activation) return activation;
+            if (IsCreatureHost(parts.Subject) && ReadCopyOfBearer(quote, bearer) is { } copy) return copy;
+            if (parts.SecondQuote is not null)
+            {
+                bearer.OracleText = quote;
+                if (QuotedAbility.ReadPermanentLine(bearer, quote)?.Abilities is [NoMaximumHandSizeDef handSize])
+                    return handSize;
+            }
+            return null;
+        }
     }
 
     /// <summary>The ability a marked quote gives: a triggered ability that uses its granter exactly when the quote names it
     /// (CR 201.5a), or null.</summary>
     internal static TriggeredAbilityDef? Granted(string marked, FrameDef? read) =>
-        // Granted triggers have their own proof coverage. Keeping a permanent by paying mana is proved only for
-        // the permanent's own trigger in this slice (CR 113.2a, 613.1f).
+        // CR 113.8, 603.3a. An upkeep payment belongs to the controller of the permanent that has the ability.
         read is TriggeredAbilityDef trigger
-            && !(trigger.Effect is EffectDef.CreateCreatureTokens made && !CreatureTokenEffectFamily.IsTriggeredToken(made))
-            && trigger.Effect is not EffectDef.MayPay { Form: EffectDef.PaymentForm.Unless, Otherwise: EffectDef.SacrificeSource }
             && QuotedAbility.UsesGranterAsPrinted(marked, trigger) ? trigger : null;
 
     // CR 602.1, 707.2: "{T}: Create a token that's a copy of this creature, ... Exile that token ...".
@@ -248,8 +269,8 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) => Write(ability, cardName);
 
-    // Exactly the effects Frame makes: the attached creature or a battlefield group, a change, then keywords and one quoted
-    // ability.
+    // Exactly the effects Frame makes: the attached permanent or a battlefield group, a change, then keywords and quoted
+    // abilities.
     private static AbilitySourceCall? Write(AbilityDef ability, string cardName)
     {
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility
@@ -269,23 +290,29 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
 
         var writer = new DefinitionSourceWriter(cardName);
         var added = new List<string>();
-        foreach (var keyword in add.Added[..^1])
+        var quotes = 0;
+        foreach (var item in add.Added)
         {
-            if (keyword is not AbilityDef.Keyword { Value: null } k || !StaticBonusFamily.IsReadKeyword(SliceInfo.Lower(k.Name)))
-                return null;
-            added.Add($"new AbilityDef.Keyword({DefinitionLiterals.Literal(k.Name)})");
+            if (quotes == 0 && item is AbilityDef.Keyword { Value: null } k && StaticBonusFamily.IsReadKeyword(SliceInfo.Lower(k.Name)))
+            {
+                added.Add($"new AbilityDef.Keyword({DefinitionLiterals.Literal(k.Name)})");
+                continue;
+            }
+            if (++quotes > 2) return null;
+            var source = item switch
+            {
+                TriggeredAbilityDef trigger => TriggeredLineFamily.SourceOf(trigger, writer),
+                ActivatedAbilityDef activation when StaticActivatedAbilityGrant.CopiesItsBearer(activation)
+                    && effect.Affects.Equals(Selector.AttachedTo) => ActivatedLineFamily.SourceOf(activation, writer),
+                ActivatedAbilityDef activation when QuotedAbility.IsBattlefieldActivation(activation) =>
+                    ActivatedLineFamily.StaticGrantSource(activation, writer),
+                NoMaximumHandSizeDef => "new NoMaximumHandSizeDef()",
+                _ => null,
+            };
+            if (source is null) return null;
+            added.Add(source);
         }
-        var quoted = add.Added[^1] switch
-        {
-            TriggeredAbilityDef trigger => TriggeredLineFamily.SourceOf(trigger, writer),
-            ActivatedAbilityDef activation when StaticActivatedAbilityGrant.CopiesItsBearer(activation)
-                && effect.Affects.Equals(Selector.AttachedTo) => ActivatedLineFamily.SourceOf(activation, writer),
-            ActivatedAbilityDef activation when QuotedAbility.IsBattlefieldActivation(activation) =>
-                ActivatedLineFamily.StaticGrantSource(activation, writer),
-            _ => null,
-        };
-        if (quoted is null) return null;
-        added.Add(quoted);
+        if (quotes == 0) return null;
         lines.Add($"new LayerPart.Abilities(AbilityChange.Add({string.Join(",\n            ", added)}))");
 
         return AbilitySourceCall.Needing(

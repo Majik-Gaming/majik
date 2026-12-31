@@ -424,6 +424,10 @@ public sealed partial class ContinuousEffectsService
 
     private void OnBusEvent(GameEvent e)
     {
+        // CR 603.2. A firing joins the pending queue without changing any characteristic.
+        // Keep the grants already attached so one batch of firings does not rescan the board for each one.
+        if (e is TriggeredAbilityTriggeredEvent) return;
+
         // Any game event can shift an external CDA input (graveyard contents,
         // life totals, control, counts of artifacts/etc.). Bump unconditionally
         // — a spurious bump only costs a recompute, never correctness.

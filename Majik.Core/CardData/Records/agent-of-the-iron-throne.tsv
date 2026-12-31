@@ -1,0 +1,4 @@
+card	line	proved by	text
+Agent of the Iron Throne	hash	6d7632a25e091ea7	
+Agent of the Iron Throne	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Enchantment — Background
+Agent of the Iron Throne	1	family:static-grant(Commander creatures you own;;;Whenever an artifact or creature you control is put into a graveyard from the battlefield%2C each opponent loses 1 life.)	Commander creatures you own have "Whenever an artifact or creature you control is put into a graveyard from the battlefield, each opponent loses 1 life."

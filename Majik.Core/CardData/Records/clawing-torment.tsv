@@ -1,0 +1,6 @@
+card	line	proved by	text
+Clawing Torment	hash	4dc48a1e11599932	
+Clawing Torment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Clawing Torment	1	family:enchant-creature(artifact or creature)	Enchant artifact or creature
+Clawing Torment	2	family:static-combat-restriction(declaration As long as enchanted permanent is a creature%2C it gets -1/-1 and can't block.)	As long as enchanted permanent is a creature, it gets -1/-1 and can't block.
+Clawing Torment	3	family:static-grant(Enchanted permanent;;;At the beginning of your upkeep%2C you lose 1 life.)	Enchanted permanent has "At the beginning of your upkeep, you lose 1 life."

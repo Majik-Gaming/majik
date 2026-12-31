@@ -490,7 +490,8 @@ public readonly record struct TargetEffect(
         LayerPart.Type { Change: TypeChange.SetLandSubtypes } => TargetPolarity.Beneficial,
         LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities } => TargetPolarity.Harmful,
         LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: var added } } =>
-            added.Any(static a => a is AbilityDef.Keyword { Name: "Defender" }) ? TargetPolarity.Harmful : TargetPolarity.Beneficial,
+            added.Any(static ability => ability is AbilityDef.Keyword { Name: "Defender" }
+                || StandingGrantPolicy.HarmsBearer(ability)) ? TargetPolarity.Harmful : TargetPolarity.Beneficial,
         LayerPart.Rule { Change: var change } => OfRule(change),
         _ => null,
     };

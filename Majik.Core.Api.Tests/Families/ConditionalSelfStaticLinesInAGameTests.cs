@@ -33,6 +33,11 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             var parts = ConditionalSelfStaticFamily.Parse(line.Parameters)!;
             if (parts.Quote is not { } quote) continue;
             var entity = EmbeddedCardRepository.Shared.GetByName(name)!;
+            if (QuotedAbility.ReadLiveTrigger(quote, entity) is { } live && QuotedConditionalGrantGames.Plays(live))
+            {
+                await QuotedConditionalGrantGames.PlayCard(name, entity, parts, live);
+                continue;
+            }
             if (ConditionPhrases.Condition(parts.Condition, entity) is ConditionDef.GraveyardCount graveyard
                 && Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(quote, entity, out _) is { } trigger)
             {
@@ -61,7 +66,7 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
         // CR 603.10a. Look back at the condition immediately before the creature died.
         static async Task DrawsOnDeath(string name, string condition)
         {
-            var filter = ConditionPhrases.Condition(condition, EmbeddedCardRepository.Shared.GetByName(name)!)!.AsFilter();
+            var filter = ConditionalSelfStaticFamily.ReadCondition(condition, EmbeddedCardRepository.Shared.GetByName(name)!)!.AsFilter();
             foreach (var enabled in new[] { false, true })
             {
                 using var game = Table.New(deck: ["Forest", "Forest"]);

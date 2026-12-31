@@ -1,0 +1,6 @@
+card	line	proved by	text
+Diviner's Wand	hash	baec53eeed831148	
+Diviner's Wand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Kindred Artifact — Wizard Equipment
+Diviner's Wand	1	family:static-grant(Equipped creature;;;Whenever you draw a card%2C this creature gets +1/+1 and gains flying until end of turn" and "{4}: Draw a card.)	Equipped creature has "Whenever you draw a card, this creature gets +1/+1 and gains flying until end of turn" and "{4}: Draw a card."
+Diviner's Wand	2	family:triggered(watched-event;Whenever a Wizard creature enters^ you may attach ~ to it.)	Whenever a Wizard creature enters, you may attach this Equipment to it.
+Diviner's Wand	3	family:equip({3})	Equip {3}
