@@ -902,10 +902,11 @@ public partial class ZoneService
         IReadOnlySet<Card>? tappedEntries = null, int plusOneCountersOnEnter = 0)
     {
         var planned = new List<PlannedMove>(entries.Count);
-        foreach (var (obj, controller) in entries)
-            if (NewObjectEntry(obj, controller, ZoneType.None, entersTapped || tappedEntries?.Contains(obj) == true,
-                    plusOneCountersOnEnter, auraEntry) is { } intent)
-                planned.Add(new(intent, ((Zone)controller.Zones.Battlefield, null), onEntered)
+        foreach (var entry in entries)
+            if (NewObjectEntry(entry.Object, entry.Controller, ZoneType.None,
+                    entersTapped || tappedEntries?.Contains(entry.Object) == true,
+                    plusOneCountersOnEnter, entry.Attachment ?? auraEntry) is { } intent)
+                planned.Add(new(intent, ((Zone)entry.Controller.Zones.Battlefield, null), onEntered)
                 {
                     OnCommittedEntry = onCommittedEntry,
                     OnSettledEntry = onSettledEntry,
@@ -914,7 +915,10 @@ public partial class ZoneService
         return MoveTogetherAsync(planned, ctx, chooseEntry: chooseEntry);
     }
 
-    internal readonly record struct NewEntry(Card Object, Player Controller);
+    internal readonly record struct NewEntry(Card Object, Player Controller)
+    {
+        internal AuraEntry? Attachment { get; init; }
+    }
 
     private ZoneMoveIntent? NewObjectEntry(Card obj, Player controller, ZoneType from, bool entersTapped, int plusOneCounters, AuraEntry? auraEntry)
     {

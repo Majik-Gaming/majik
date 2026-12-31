@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
@@ -23,13 +24,31 @@ public abstract partial record EffectDef
         public PredefinedToken Role { get; } = Role is { IsAura: true } ? Role
             : throw new ArgumentException($"Only a Role token is created attached to a creature (CR 111.10), not {Role}.", nameof(Role));
 
-        internal override string? SelfWords => Host.SelfWords;
+    internal override string? SelfWords => Host.SelfWords;
 
-        internal override ValueTask Resolve(EffectContext context) =>
-            Host.Resolve(context) is [Permanent host]
-                ? TokenFactory.CreatePredefinedAsync(Role, context.Controller, 1, context.Resolution, entersTapped: false,
-                    attachedTo: host)
-                : ValueTask.CompletedTask;
+        internal override int? JoinedTargetSlot => (Host as Affected.Target)?.Slot;
+
+        internal override EffectDef? AtJoinedTarget(int slot) => Host is Affected.Target target
+            ? this with { Host = target with { Slot = slot } } : null;
+
+        internal override Affected? PermanentForFollowingStep() => Host;
+
+        internal override string? PermanentStepWords(string name, bool rider) => CreateRoleRow.Print(Role, name);
+
+        internal override bool HasInstructionValue => true;
+
+        internal override void ProjectBoundStep(ref Players.Agents.BoundStepWorth worth) => worth.Attach(this);
+
+        internal override ValueTask Resolve(EffectContext context)
+        {
+            var hosts = Host.Resolve(context);
+            if (Host is Affected.Target { Distributive: true })
+                return TokenFactory.CreateRolesAsync(Role, context.Controller, hosts.OfType<Permanent>().ToArray(), context.Resolution);
+            return hosts is [Permanent host] ? Attach(context, host) : ValueTask.CompletedTask;
+        }
+
+        internal ValueTask Attach(EffectContext context, Permanent host) =>
+            TokenFactory.CreateRolesAsync(Role, context.Controller, [host], context.Resolution);
 
         // A price for a Role on a creature that has left buys nothing (CR 303.4i, 400.7).
         internal override RecipientChange? DescribePaymentBenefit() =>

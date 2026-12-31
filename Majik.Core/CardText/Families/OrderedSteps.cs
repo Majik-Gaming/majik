@@ -119,7 +119,7 @@ internal static partial class OrderedSteps
                 // Only words about an earlier target read differently after another one, so only they are probed again.
                 var asked = (readsPermanents && Pronoun(words.Text) is not null
                     || reader.ReadsEarlierPlayers && StartsWithABareVerb(words.Text))
-                    ? subject : subject with { Player = null, Permanent = null, Source = false, LegacySource = false };
+                    ? subject : subject with { Player = null, Permanent = null, Source = false, LegacySource = false, Returned = false };
                 var key = (start, end, asked, words.Referent);
                 if (!probes.TryGetValue(key, out var probe))
                     probes[key] = probe = ReadStep(words, Grammar.Engine.Start(card), asked, reader,
@@ -151,7 +151,8 @@ internal static partial class OrderedSteps
             if (!JoinedTargets.BindOther(grammar, targetStart)) return null;
             // A pronoun does not declare a target. The target on the whole line must still be singular (CR 608.2c).
             if (IsPermanentRider(read.Subject) && earlier.Permanent is not null
-                && !IsOnePermanent(grammar.Targets, read.Subject)) return null;
+                && !(read.Subject != EffectDef.StepSubject.EachOfThoseCreatures && IsOnePermanent(grammar.Targets, read.Subject))
+                && !FitsRoleRider(earlier, read, grammar.Targets)) return null;
             var subject = read.Subject;
             if (from > 0)
             {
@@ -184,6 +185,15 @@ internal static partial class OrderedSteps
             && (end == cuts.Count || text[cuts[end].Index] == '.');
     }
 
+    private static bool FitsRoleRider(Subject earlier, (EffectDef Step, EffectDef.StepSubject Subject) read,
+        IReadOnlyList<TargetSpec> targets) => read is
+        { Step: EffectDef.CreateRole, Subject: EffectDef.StepSubject.It } && earlier.Returned
+            && targets is [{ Min: 1, Max: 1 }]
+        || read is { Step: EffectDef.CreateRole { Host: Affected.Target { Distributive: true } },
+                Subject: EffectDef.StepSubject.EachOfThoseCreatures }
+            && targets is [{ Min: 1, Max: 2, Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield, Filter: var filter } }]
+            && IsCreature(filter);
+
     // The words after the target phrase that a step begins with.
     private static string WithoutTarget(string words, IRenderer renderer, int slot)
     {
@@ -213,16 +223,18 @@ internal static partial class OrderedSteps
 
     /// <summary>Whom a later step without words of its own for it is about (CR 608.2c): "you", the player of a target slot
     /// for a bare verb, and the permanent of a target slot for "it" and "that creature".</summary>
-    private readonly record struct Subject(bool You, int? Player, int? Permanent, bool Source, bool LegacySource)
+    private readonly record struct Subject(bool You, int? Player, int? Permanent, bool Source, bool LegacySource, bool Returned)
     {
         public Subject After(EffectDef step, bool readsPermanents)
         {
             var player = step.TargetPlayerSlot;
             var carry = readsPermanents ? PreservesPermanent(step) : NamesNoObject(step);
             var change = readsPermanents ? ChangedPermanent(step) : null;
-            var permanent = step.ChangedTargetSlot ?? (change as Affected.Target)?.Slot ?? (carry ? Permanent : null);
+            var returned = step is EffectDef.ReturnFromGraveyard { To: ReturnTo.Battlefield, Who: Affected.Target };
+            var permanent = step.ChangedTargetSlot ?? (change as Affected.Target)?.Slot
+                ?? (readsPermanents && returned ? step.JoinedTargetSlot : carry ? Permanent : null);
             return new Subject(IsYours(step), player, permanent, change is Affected.ThisObject || carry && Source,
-                step is EffectDef.PutCounters { Who: Affected.ThisObject } || carry && LegacySource);
+                step is EffectDef.PutCounters { Who: Affected.ThisObject } || carry && LegacySource, returned);
         }
     }
 
@@ -251,7 +263,8 @@ internal static partial class OrderedSteps
                 : earlier.Source && pronoun == EffectDef.StepSubject.It ? new Affected.ThisObject("it") : null;
             if (who is not null)
             {
-                if (AboutPermanent(phrase, reader, who, pronoun) is not { } changed) return null;
+                if (AboutPermanent(phrase, reader, who, pronoun) is not { } changed
+                    || earlier.Returned && changed is not EffectDef.CreateRole) return null;
                 var legacySource = who is Affected.ThisObject && earlier.LegacySource
                     && TurnChangeRows.Of(changed) is not null && reader.Joins(changed, grammar.Targets);
                 return (changed, legacySource ? EffectDef.StepSubject.Usual : pronoun);
@@ -281,7 +294,12 @@ internal static partial class OrderedSteps
         || piece.StartsWith("mills ", StringComparison.Ordinal) || piece.StartsWith("discards ", StringComparison.Ordinal);
 
     private static string PronounWords(EffectDef.StepSubject pronoun) =>
-        pronoun == EffectDef.StepSubject.It ? "it" : "that creature";
+        pronoun switch
+        {
+            EffectDef.StepSubject.It => "it",
+            EffectDef.StepSubject.EachOfThoseCreatures => "each of those creatures",
+            _ => "that creature",
+        };
 
     /// <summary>The words of <paramref name="node"/> as <see cref="Read"/> takes them.</summary>
     internal static string Render(EffectDef.Instructions node, IRenderer renderer) =>

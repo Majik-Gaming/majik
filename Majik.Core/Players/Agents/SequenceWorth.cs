@@ -56,7 +56,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         or EffectDef.DealDamage { Amount: QuantityDef.Fixed, Dealer: null, Recipient: Affected.Target, Players: DamagedPlayers.None }
         or EffectDef.DealDamage { Amount: QuantityDef.Fixed, Dealer: null, Recipient: null, Players: DamagedPlayers.You or DamagedPlayers.Opponents }
         or EffectDef.LibraryLook { Count: QuantityDef.Fixed }
-        or EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate }
+        or EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate or KeywordActionKind.Incubate }
         or EffectDef.Exile { Who: Affected.AttachedHost, UntilSourceLeaves: null }
         or EffectDef.Destroy { Who: Affected.Target } || JoinedTargetWorth.SupportsStep(step);
 
@@ -244,6 +244,11 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
 
     internal void Add(EffectDef.KeywordAction step)
     {
+        if (step.Action is KeywordActionKind.Incubate)
+        {
+            if (source is not null) _worth += step.InstructionValue(game, source, givesUp);
+            return;
+        }
         if (step.Action is not KeywordActionKind.Proliferate replicate) return;
         var count = replicate.ThenAgain ? 2 : (step.Amount as QuantityDef.Fixed)?.Value ?? 1;
         _worth += count * ProliferatePolicy.Worth(game, givesUp);

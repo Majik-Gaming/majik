@@ -60,6 +60,9 @@ internal enum TriggerOffer : long
     /// could be does not hand this, for the reason <see cref="Once"/> gives.</summary>
     NewToken = 512,
 
+    /// <summary>A new Incubator token cannot repeat this event (CR 111.10i, 104.4b).</summary>
+    NoIncubator = 1L << 50,
+
     /// <summary>A new creature token, which is no land, is no new event of the kind (CR 111.2, 603.2). An event that hands
     /// <see cref="NewToken"/> hands this; a watched land hands it too. Only the "instead" row asks it, so far.</summary>
     NoLandToken = 1024,
@@ -448,8 +451,11 @@ internal static class TriggerProduct
         ? TriggerOffer.SpellManaValueAmount : EventOf(trigger) is { } on ? OffersOf(on, trigger) : TriggerOffer.None;
 
     // The trigger record alone says whether its event is a cast that a copy can name (CR 601.2i, 707.10).
-    internal static TriggerOffer OffersOf(TriggerEventRow on, TriggerDef trigger) =>
-        on.Offers(trigger) | (trigger.NamesExactCast ? TriggerOffer.ExactCast : TriggerOffer.None);
+    internal static TriggerOffer OffersOf(TriggerEventRow on, TriggerDef trigger)
+    {
+        var offers = on.Offers(trigger) | (trigger.NamesExactCast ? TriggerOffer.ExactCast : TriggerOffer.None);
+        return (offers & TriggerOffer.NewToken) != 0 ? offers | TriggerOffer.NoIncubator : offers;
+    }
 
     private static TriggerAmountKind AmountKind(TriggerOffer offers) => offers switch
     {

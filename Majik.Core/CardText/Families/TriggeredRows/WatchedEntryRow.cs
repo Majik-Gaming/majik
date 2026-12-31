@@ -23,6 +23,8 @@ internal sealed class WatchedEntryRow : TriggerEventRow
             : TriggerOffer.None)
         // "One or more nontoken" sees no token either.
         | (trigger is TriggerDef.ObjectEnters seen && NoToken(seen.What) ? TriggerOffer.NewToken : TriggerOffer.None)
+        | (trigger is TriggerDef.ObjectEnters creatures && NamesCreature(creatures.What)
+            ? TriggerOffer.NoIncubator : TriggerOffer.None)
         // A creature token is no land either.
         | (trigger is TriggerDef.ObjectEnters land && LandOnly(land.What)
             ? TriggerOffer.NoLandToken | (land.OrSelf ? TriggerOffer.None : TriggerOffer.NoLandCopy) : TriggerOffer.None);

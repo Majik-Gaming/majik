@@ -245,6 +245,18 @@ public abstract partial record EffectDef
             {
                 if (index > 0 && targets is not null) context = RefreshTargets(context, targets);
                 var step = Steps[index];
+                if (step is ReturnFromGraveyard { To: ReturnTo.Battlefield } back
+                    && joined is not null && index + 1 < Steps.Count && joined.Subjects.Count != 0
+                    && joined.Subjects[index + 1] == StepSubject.It && Steps[index + 1] is CreateRole role
+                    && JoinedTargets.Slot(back) == JoinedTargets.Slot(role))
+                {
+                    // CR 400.7e: "it" is the specific object the preceding instruction put onto the battlefield.
+                    who = null;
+                    var resolving = context;
+                    await back.ThenOnEntrant(resolving, host => role.Attach(resolving, host)).ConfigureAwait(false);
+                    index++;
+                    continue;
+                }
                 if (step is PutCounters put && index + 1 < Steps.Count && Steps[index + 1] is Conditional
                     { Condition: ConditionDef.CountersPutThisWay counters, Then: var followUp } && counters.Follows(put))
                 {
@@ -387,6 +399,7 @@ public abstract partial record EffectDef
         Shared,
         It,
         ThatCreature,
+        EachOfThoseCreatures,
         ExplicitGroup,
     }
 

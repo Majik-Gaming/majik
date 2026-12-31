@@ -163,6 +163,22 @@ public static class TokenFactory
         CreateOnBattlefieldAsync(PredefinedSpec(token), controller, count, ctx, entersTapped, onCommittedEntry, fallback,
             plusOneCounters, token.IsAura ? AuraEntry.AttachedTo(attachedTo) : null);
 
+    /// <summary>CR 303.4i, 701.7a: each legal host gets a part of one creation batch. A replacement can change its
+    /// quantity without changing which object that part's tokens enchant.</summary>
+    internal static ValueTask CreateRolesAsync(PredefinedToken role, Player controller, IReadOnlyList<Permanent> hosts,
+        ResolutionContext ctx)
+    {
+        if (controller.HasLost || hosts.Count == 0) return ValueTask.CompletedTask;
+        var aura = BuildRole(role, controller);
+        var enchant = CardData.AuraEnchant.Printed(aura);
+        var source = new Rules.ProtectionQuality.Entering(aura, controller, null);
+        var parts = ImmutableArray.CreateBuilder<TokenCreationPart>(hosts.Count);
+        foreach (var host in hosts)
+            if (CardData.AuraEnchant.Allows(aura, enchant, host, controller, source, entering: true))
+                parts.Add(new(new PredefinedTokenSpec(role) { Attachment = AuraEntry.AttachedTo(host) }, 1));
+        return CreateTogetherAsync(controller, parts.ToImmutable(), ctx);
+    }
+
     private static async ValueTask CreateOnBattlefieldAsync(
         TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped,
         Action<Permanent, ObjectRef>? onCommittedEntry, ZoneService? fallback = null,
@@ -280,7 +296,10 @@ public static class TokenFactory
         {
             var part = intent.PartAt(group);
             for (var i = 0; i < part.Count; i++)
-                entries[index++] = new(BuildCreatedToken(part.Spec, intent.Controller), intent.Controller);
+                entries[index++] = new(BuildCreatedToken(part.Spec, intent.Controller), intent.Controller)
+                {
+                    Attachment = (part.Spec as PredefinedTokenSpec)?.Attachment,
+                };
         }
         return entries;
     }
@@ -825,6 +844,7 @@ public static class TokenFactory
     private sealed record PredefinedTokenSpec(PredefinedToken Kind) : TokenSpec(
         Kind.Size?.Power ?? 0, Kind.Size?.Toughness ?? 0, Kind.Subtypes, Colors: Kind.Colors, Named: Kind.StatedName)
     {
+        internal AuraEntry? Attachment { get; init; }
         internal override PredefinedToken Predefined => Kind;
         internal override bool IsCreature => Kind.Type == CardType.Creature;
     }
@@ -1261,12 +1281,8 @@ public static class TokenFactory
 
     /// <summary>"{2}: Transform this token." (CR 111.10i, 701.27).</summary>
     private static ActivatedAbility IncubatorAbility(Permanent source, Player controller) =>
-        Ability(PredefinedToken.Incubator, source, controller, "2", tap: false,
-            static ctx =>
-            {
-                if (ctx.Source is { } token) Majik.Core.Primitives.Transforming.Transform(ctx, token);
-                return ValueTask.CompletedTask;
-            });
+        new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}")), default,
+            new EffectDef.TransformSelf(), TimingDef.AnyTime).Bind(source, controller, PredefinedToken.Incubator.AbilityText);
 
     private static ActivatedAbility Ability(
         PredefinedToken token, Permanent source, Player controller, string? mana, bool tap,

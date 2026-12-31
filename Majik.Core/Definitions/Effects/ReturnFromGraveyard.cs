@@ -103,6 +103,9 @@ public abstract partial record EffectDef
                             ? departure.Destination : ZoneType.Graveyard, suspectReturned: SuspectReturned);
         }
 
+        internal ValueTask ThenOnEntrant(EffectContext context, Func<Permanent, ValueTask> then) =>
+            Return(context, Who.Resolve(context), To, onEntrant: then);
+
         private async ValueTask ReturnOpponentChoice(EffectContext context, IReadOnlyList<object> picks)
         {
             var you = context.Controller;
@@ -137,7 +140,8 @@ public abstract partial record EffectDef
     /// <summary>The one move of a graveyard return: every card in one call, so that what enters sees what enters with it
     /// (CR 603.6a). A card that left its graveyard, or is not a card, is left alone.</summary>
     private static ValueTask Return(EffectContext context, IReadOnlyList<object> picks, ReturnTo to,
-        ZoneType from = ZoneType.Graveyard, bool suspectReturned = false)
+        ZoneType from = ZoneType.Graveyard, bool suspectReturned = false,
+        Func<Permanent, ValueTask>? onEntrant = null)
     {
         var you = context.Controller;
         var place = to.LibraryDestination();
@@ -158,17 +162,22 @@ public abstract partial record EffectDef
         var zones = ResolvingGame.Zones(context.Resolution, null) ?? you.Game?.Services.Zones
             ?? moves[0].Card.Owner?.Game?.Services.Zones
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
-        if (suspectReturned) return SuspectEntrant(zones, context, moves);
+        if (suspectReturned || onEntrant is not null)
+            return FollowEntrant(zones, context, moves, suspectReturned, onEntrant);
         return moves.Count > 1 && place is not null
             ? zones.MoveInLibraryOrderAsync(moves, context.Resolution)
             : zones.MoveCardsToAsync(moves, context.Resolution);
     }
     // CR 400.7e. The move reports the incarnation this spell returned, if it actually entered.
-    private static async ValueTask SuspectEntrant(ZoneService zones, EffectContext context, List<ZoneMove> moves)
+    private static async ValueTask FollowEntrant(ZoneService zones, EffectContext context, List<ZoneMove> moves,
+        bool suspect, Func<Permanent, ValueTask>? onEntrant)
     {
         var finished = await zones.MoveCardsReportingAsync(moves, context.Resolution).ConfigureAwait(false);
         if (finished is [{ To: ZoneType.Battlefield, Result: { } entrant }]
-            && moves is [{ Card: Permanent permanent }] && permanent.Ref == entrant)
-            SuspectAction.Apply(permanent, permanent.Ref);
+            && moves is [{ Card: Permanent permanent }] && permanent.Ref == entrant && permanent.IsPresentOnBattlefield)
+        {
+            if (suspect) SuspectAction.Apply(permanent, entrant);
+            if (onEntrant is not null) await onEntrant(permanent).ConfigureAwait(false);
+        }
     }
 }

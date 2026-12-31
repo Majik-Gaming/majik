@@ -32,7 +32,12 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
         var mayMakeBatch = TokenBatchCount.Starts(words.Text) || words.Text.Contains(". Create X ", StringComparison.Ordinal)
             || words.Text.Contains(" create X ", StringComparison.Ordinal);
         var instructions = OrderedSteps.Read(words, grammar,
-            new SpellStepReader(words.Card?.Name ?? "", grammar.Targets, mayJoinTurnChanges: mayMakeBatch));
+            new SpellStepReader(words.Card?.Name ?? "", grammar.Targets, mayJoinTurnChanges: mayMakeBatch,
+                returnsBeforeRole: words.Text.Contains(". Create a ", StringComparison.Ordinal)
+                    && words.Text.EndsWith(" Role token attached to it", StringComparison.Ordinal)));
+        if (instructions?.Steps.Any(step => step is EffectDef.ReturnFromGraveyard { To: ReturnTo.Battlefield }) == true
+            && instructions is not { Steps: [EffectDef.ReturnFromGraveyard, EffectDef.CreateRole],
+                Subjects: [EffectDef.StepSubject.Usual, EffectDef.StepSubject.It] }) return null;
         // SpellDef rejects a second division. Unread printed paragraphs must not abort the pool scan.
         return instructions?.Steps.Count(step => step is EffectDef.DivideDamage) > 1 ? null : instructions;
     }
