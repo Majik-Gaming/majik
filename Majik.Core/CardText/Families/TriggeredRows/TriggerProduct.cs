@@ -425,11 +425,6 @@ internal static class TriggerProduct
 
     private static Referent EffectReferent(TriggerDef trigger, ConditionDef? condition, string? words = null)
     {
-        if (words?.StartsWith(EndureKeywordCase.PronounPrefix, StringComparison.Ordinal) == true)
-        {
-            if (EndureKeywordCase.UpkeepNamesSource(trigger)) return Referent.Source;
-            if (trigger.ReferentInInstruction(words) is Referent.TriggeringPermanent) return Referent.TriggeringPermanent;
-        }
         // CR 201.5, 603.4. A condition that explicitly names the original permanent can supply "it".
         // An event whose source is already gone supplies only its own departed-source reference.
         if (condition is (ConditionDef.SourceEnteredThisTurn { Subject: not "it" }
@@ -502,9 +497,7 @@ internal static class TriggerProduct
             if (!row.AcceptsInstruction(effect)) return false;
             offers |= row.Offers;
         }
-        if (EffectReferent(trigger, condition) is Referent.Source or Referent.DepartedSource
-            || EndureKeywordCase.UpkeepNamesSource(trigger) && effect is EffectDef.KeywordAction { Action: KeywordActionKind.Endure })
-            offers |= TriggerOffer.It;
+        if (EffectReferent(trigger, condition) is Referent.Source or Referent.DepartedSource) offers |= TriggerOffer.It;
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
         var needs = then.Needs(effect);
@@ -581,18 +574,15 @@ internal static class TriggerProduct
         }
 
         return legacy ?? (frame.Optional ? null : InstructionRows.Of(frame.Effect, frame.Targets,
-            InstructionHost.Trigger, InstructionOffers(frame.When,
-                frame.Effect is EffectDef.KeywordAction { Action: KeywordActionKind.Endure })));
+            InstructionHost.Trigger, InstructionOffers(frame.When)));
     }
 
     internal static EffectDef? ReadExposed(Phrase words, Grammar.Session session, TriggerDef trigger) =>
         InstructionRows.MayRead(words.Text, InstructionHost.Trigger)
-            ? InstructionRows.Read(words, session, InstructionHost.Trigger, InstructionOffers(trigger,
-                words.Text.StartsWith(EndureKeywordCase.PronounPrefix, StringComparison.Ordinal))) : null;
+            ? InstructionRows.Read(words, session, InstructionHost.Trigger, InstructionOffers(trigger)) : null;
 
-    private static TriggerOffer InstructionOffers(TriggerDef trigger, bool endures = false) => OffersOf(trigger)
-        | (trigger.Referent is Referent.Source or Referent.DepartedSource || endures && EndureKeywordCase.UpkeepNamesSource(trigger)
-            ? TriggerOffer.It : TriggerOffer.None);
+    private static TriggerOffer InstructionOffers(TriggerDef trigger) => OffersOf(trigger)
+        | (trigger.Referent is Referent.Source or Referent.DepartedSource ? TriggerOffer.It : TriggerOffer.None);
 
     internal static bool IsRecord(EffectDef effect)
     {

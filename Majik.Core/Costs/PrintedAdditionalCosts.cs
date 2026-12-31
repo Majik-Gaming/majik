@@ -156,17 +156,21 @@ public sealed class MinusCounterOnCreatureAdditionalCost : IAdditionalCost, ICho
 {
     public string Description { get; }
     internal int Count { get; }
-    internal bool Blights => Description.StartsWith("blight ", StringComparison.Ordinal);
+    /// <summary>The payer blights (CR 701.68), and doesn't only place the counters. <see cref="Description"/> is what a player reads.</summary>
+    internal bool Blights { get; }
 
     public MinusCounterOnCreatureAdditionalCost() : this(1, "put a -1/-1 counter on a creature you control") { }
 
-    internal MinusCounterOnCreatureAdditionalCost(int count, string description)
+    internal MinusCounterOnCreatureAdditionalCost(int count, string description, bool blights = false)
     {
         Count = count;
         Description = description;
+        Blights = blights;
     }
 
-    internal MinusCounterOnCreatureAdditionalCost ForPayment() => new(Count, Description);
+    internal static MinusCounterOnCreatureAdditionalCost Blight(int count) => new(count, Keywords.CounterActions.BlightWords(count), blights: true);
+
+    internal MinusCounterOnCreatureAdditionalCost ForPayment() => new(Count, Description, Blights);
 
     public bool SpendsOtherPermanent(object source) => true;
     public Permanent? Countered { get; private set; }

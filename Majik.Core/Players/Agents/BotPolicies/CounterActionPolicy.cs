@@ -54,6 +54,8 @@ internal static class CounterActionPolicy
         var absorbed = Math.Min(count, creature.Counters.Count(CounterType.PlusOnePlusOne));
         return margin <= count
             ? 2 + (creature.IsToken ? 0 : 2) + Math.Max(0, power) / 2.0 + toughness / 2.0 + BenefitsFromGrowth(creature) / 4.0
-            : count + (power > 0 ? 0.6 : 0) - absorbed * 0.35 + BenefitsFromGrowth(creature) / 5.0;
+            // What is left counts: the power that goes, and how much of the toughness.
+            : Math.Clamp(power, 0, count) * 0.7 + count * (double)count / margin - absorbed * 0.35
+                + BenefitsFromGrowth(creature) / 5.0;
     }
 }

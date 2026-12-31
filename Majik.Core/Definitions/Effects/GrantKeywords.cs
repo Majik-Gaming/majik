@@ -45,6 +45,9 @@ public abstract partial record EffectDef
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             CardText.Families.TurnChangeRows.Question(this, targets);
 
+        internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
+            Who is Affected.Each group ? probe => group.PicksAny(probe.Caster, probe.X ?? 0) : null;
+
         internal override EffectDef ChangeAbout(Affected who) => new GrantKeywords(who, Keywords, Duration) { DurationFirst = DurationFirst };
 
         internal override Referent NextReferent => Who.AsAntecedent;

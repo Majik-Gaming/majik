@@ -23,6 +23,8 @@ internal abstract class KeywordActionCase : ITriggeredPartition
     internal virtual bool UsesControllerAlone => false;
     internal virtual string? Prefix => null;
     internal virtual string? OptionalQuestion => null;
+    /// <summary>The same for one instruction, with its amount where that says more.</summary>
+    internal virtual string? QuestionOf(EffectDef.KeywordAction effect) => OptionalQuestion;
     internal virtual string? Suffix => null;
     internal virtual string? NumberedSuffix => null;
     internal virtual string? CountedSuffix => null;
@@ -35,6 +37,8 @@ internal abstract class KeywordActionCase : ITriggeredPartition
     internal abstract ValueTask Resolve(EffectDef.KeywordAction effect, EffectContext context);
     internal virtual int ActivationValue(EffectDef.KeywordAction effect, Game.GameContext game,
         Cards.ICard source, Func<Cards.Permanent, bool>? givesUp) => 0;
+    /// <summary>Whether a spell of this action alone would do anything. Null: it always might.</summary>
+    internal virtual Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell(EffectDef.KeywordAction effect) => null;
     internal virtual int? TargetValue(EffectDef.KeywordAction effect, Game.GameContext game, object candidate) => null;
     internal virtual string Source(KeywordActionKind action, DefinitionSourceWriter writer) => $"new KeywordActionKind.{Kind.Name}()";
     internal virtual TriggerOffer Needs(EffectDef.KeywordAction effect) => effect.Subject?.AsAntecedent switch

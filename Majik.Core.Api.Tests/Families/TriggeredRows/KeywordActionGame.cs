@@ -22,11 +22,8 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
         {
             if (at is SelfCyclesEventGame)
                 return "CR 701.63a, 702.29a: the cycled card was never a permanent of this event.";
-            if (at is SelfMeetsCreatureInCombatEventGame or WatchedEntryEventGame
-                || head is EachStepEventGame.Upkeep or EachStepEventGame.EachPlayersUpkeep
-                    or "At the beginning of your upkeep") return null;
-            if (!at.ItNamesSourceFor(head))
-                return "CR 701.63a: 'it' needs one named permanent or the source of an upkeep ability.";
+            if (at is SelfMeetsCreatureInCombatEventGame or WatchedEntryEventGame) return null;
+            if (!at.ItNamesSourceFor(head)) return "CR 201.5: this event names no permanent as 'it'.";
         }
         if (!IsControllerOnlyInstruction(words) && (at.Id is ("first-main-phase"
                 or "watched-enters-or-attacks" or "self-attack-with-another-bearer")

@@ -22,10 +22,12 @@ public abstract partial record EffectDef
                 ? Players.Agents.PaymentOffer.BlightUnless(payer, mana, count, context.SourceCard, other)
                 : null;
 
+        internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
+            KeywordActionCase.Of(Action).WouldChangeSpell(this) ?? base.WouldChangeSpell;
         internal override string? SelfWords => Subject?.SelfWords;
         internal override bool ReadsAnnouncedX => Amount is QuantityDef.X;
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
-            targets.Count == 0 ? KeywordActionCase.Of(Action).OptionalQuestion : null;
+            targets.Count == 0 ? KeywordActionCase.Of(Action).QuestionOf(this) : null;
         internal override TriggerOffer EventAmountNeeds => Amount?.EventAmountOffer ?? TriggerOffer.None;
         internal override bool HasInstructionValue => (KeywordActionCase.Of(Action).Hosts & InstructionHost.Activation) != 0;
         internal override int InstructionValue(Game.GameContext game, Cards.ICard source, Func<Cards.Permanent, bool>? givesUp) =>

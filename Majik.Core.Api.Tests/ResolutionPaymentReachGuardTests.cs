@@ -316,7 +316,7 @@ public sealed class ResolutionPaymentReachGuardTests
                 t.YesNoAnswer = pay;
                 t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Hill Giant").InstanceId);
             });
-        bool Offer(PromptDto prompt) => prompt.YesNoView?.Question == "Chaos Spewer: pay {2} or blight 2?";
+        bool Offer(PromptDto prompt) => prompt.YesNoView?.Question == "Chaos Spewer: pay {2} or put 2 -1/-1 counters on a creature you control?";
         table.Problems.Should().BeEmpty();
         table.Prompts.Where(Offer).Should().ContainSingle();
         var creatures = table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().ToArray();

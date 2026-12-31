@@ -80,6 +80,10 @@ internal static class CounterActions
         Report("endure", player, count, null, null);
     }
 
+    /// <summary>What "blight N" does, for a player who is asked about it (CR 701.68a).</summary>
+    internal static string BlightWords(int count) =>
+        $"put {(count == 1 ? "a -1/-1 counter" : $"{CardText.DefinitionLiterals.Number(count)} -1/-1 counters")} on a creature you control";
+
     internal static CounterAddIntent BlightPlacement(Permanent creature, Player player, int count, bool cost) =>
         new(creature, CounterType.MinusOneMinusOne, count) { ByEffect = !cost, IsCost = cost, PutBy = player };
 
@@ -109,24 +113,30 @@ internal static class CounterActions
             return;
         }
 
-        // CR 101.4. Every opponent chooses before any of the counters are placed.
+        // CR 101.4. Every opponent chooses before any of the counters are placed. The only creature needs no question.
         var opponents = EachPlayer.OpponentsOf(resolution, player);
+        Permanent? Picked(Player opponent, IEnumerable<Answered<ICard?>> answers) =>
+            answers.FirstOrDefault(answer => answer.Player == opponent).Answer as Permanent
+                ?? (BlightCandidates(opponent, count, cost: false).Take(2).ToArray() is [var only] ? only : null);
         var heldChoices = new Dictionary<Player, HeldChoiceCards>();
         var choices = await EachPlayer.ChooseAsync<ICard?>(resolution, opponents, (opponent, earlier) =>
         {
             var options = BlightCandidates(opponent, count, cost: false).ToList();
-            if (options.Count == 0) return null;
+            if (options.Count < 2) return null;
             heldChoices[opponent] = HeldChoiceCards.Capture(options);
             var question = $"Choose a creature you control to receive {count} -1/-1 {(count == 1 ? "counter" : "counters")}.";
-            if (earlier.Any(answer => answer.Answer is not null))
-                question += " Chosen: " + string.Join(", ", earlier.Where(answer => answer.Answer is not null)
-                    .Select(answer => answer.Player.Name + " — " + answer.Answer!.Name)) + ".";
+            var chosen = opponents.TakeWhile(other => other != opponent && other.IsInGame)
+                .Select(other => (Player: other, Creature: Picked(other, earlier))).Where(pick => pick.Creature is not null).ToArray();
+            if (chosen.Length > 0)
+                question += " Chosen: " + string.Join(", ", chosen.Select(pick => pick.Player.Name + " — " + pick.Creature!.Name)) + ".";
             return Question(opponent, options, count, blight: true, question, resolution);
         }).ConfigureAwait(false);
-        var placements = choices.Where(answer => answer.Answer is Permanent { IsPresentOnBattlefield: true } creature
-                && creature.Controller == answer.Player && creature.IsEffectivelyCreature()
-                && heldChoices[answer.Player].StillHere().Contains(creature))
-            .Select(answer => BlightPlacement((Permanent)answer.Answer!, answer.Player, count, cost: false)).ToArray();
+        var placements = opponents.Where(opponent => opponent.IsInGame)
+            .Select(opponent => (Player: opponent, Creature: Picked(opponent, choices)))
+            .Where(pick => pick.Creature is { IsPresentOnBattlefield: true } creature
+                && creature.Controller == pick.Player && creature.IsEffectivelyCreature()
+                && (!heldChoices.TryGetValue(pick.Player, out var held) || held.StillHere().Contains(creature)))
+            .Select(pick => BlightPlacement(pick.Creature!, pick.Player, count, cost: false)).ToArray();
         var subjects = placements.ToDictionary(placement => placement.PutBy!,
             placement => (placement.Target, placement.Target.Ref));
         await CountersService.AddTogetherAsync(placements, resolution).ConfigureAwait(false);

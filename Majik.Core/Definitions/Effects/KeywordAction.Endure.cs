@@ -16,11 +16,6 @@ internal abstract partial record KeywordActionKind
 internal sealed class EndureKeywordCase : KeywordActionCase<KeywordActionKind.Endure>
 {
     private const string Verb = " endures";
-    internal const string PronounPrefix = "it" + Verb + " ";
-
-    // CR 701.63a: an upkeep names no permanent except the source of the ability.
-    internal static bool UpkeepNamesSource(TriggerDef trigger) =>
-        trigger is TriggerDef.EachUpkeep or TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep };
     private const string CountedX = "X" + CountedSentence.WhereX + QuantityDef.AllSourceCounters.Words;
 
     internal override string Id => "endure";
@@ -31,6 +26,8 @@ internal sealed class EndureKeywordCase : KeywordActionCase<KeywordActionKind.En
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
     internal override string JoinedPrefix => "this creature endures ";
     internal override string OptionalQuestion => "endure";
+    internal override string QuestionOf(EffectDef.KeywordAction effect) => effect.Amount?.Printed is { } count && count > 0
+        ? $"endure {count} ({(count == 1 ? "a +1/+1 counter" : $"{count} +1/+1 counters")} on it or a {count}/{count} white Spirit)" : "endure";
 
     internal override EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session)
     {

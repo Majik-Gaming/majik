@@ -99,7 +99,7 @@ public sealed record PaymentOffer(
 
     internal static PaymentOffer BlightUnless(Player payer, ManaCost mana, int count, ICard? source,
         IReadOnlyList<ICost>? otherCosts) =>
-        Make(payer, mana, otherCosts, source, $"or blight {count}", UnpaidConsequence.BlightCreature, count, BotIntent.CostToDecline);
+        Make(payer, mana, otherCosts, source, $"or {Keywords.CounterActions.BlightWords(count)}", UnpaidConsequence.BlightCreature, count, BotIntent.CostToDecline);
 
     /// <summary>"Sacrifice ... unless you pay ..." (echo, Stasis, Gateway Plaza).</summary>
     public static PaymentOffer SacrificeUnless(Player payer, ManaCost mana, ICard permanent, ICard? source = null,
@@ -111,13 +111,20 @@ public sealed record PaymentOffer(
     public static PaymentOffer OpponentBenefitsUnless(Player payer, ManaCost mana, ICard? source, string otherwise) =>
         Make(payer, mana, null, source, $"or {otherwise}", UnpaidConsequence.OpponentBenefits, null, BotIntent.CostToDecline);
 
-    /// <summary>"You may pay ... If you do, <paramref name="benefit"/>."</summary>
+    /// <summary>"You may pay ... If you do, <paramref name="benefit"/>." <paramref name="instruction"/> is what the card says
+    /// the payment buys, for a benefit that no short question names.</summary>
     public static PaymentOffer MayPay(Player payer, ManaCost mana, ICard? source, string? benefit, BotIntent intent,
-        IReadOnlyList<ICost>? otherCosts = null) =>
-        Make(payer, mana, otherCosts, source, benefit is null ? "for its effect" : $"to {benefit}", UnpaidConsequence.ForgoBenefit, null, intent);
+        IReadOnlyList<ICost>? otherCosts = null, string? instruction = null)
+    {
+        if (benefit is not null || instruction is null)
+            return Make(payer, mana, otherCosts, source, benefit is null ? "for its effect" : $"to {benefit}",
+                UnpaidConsequence.ForgoBenefit, null, intent);
+        var offer = Make(payer, mana, otherCosts, source, null, UnpaidConsequence.ForgoBenefit, null, intent);
+        return offer with { Question = $"{offer.Question} If you do, {instruction}." };
+    }
 
     private static PaymentOffer Make(Player payer, ManaCost mana, IReadOnlyList<ICost>? otherCosts, ICard? source,
-        string tail, UnpaidConsequence ifUnpaid, object? atStake, BotIntent intent)
+        string? tail, UnpaidConsequence ifUnpaid, object? atStake, BotIntent intent)
     {
         var others = otherCosts ?? Array.Empty<ICost>();
         // Each part is a verb phrase: "pay {2}", "pay 3 life", "discard a card".
@@ -126,7 +133,7 @@ public sealed record PaymentOffer(
         parts.AddRange(others.Select(c => Phrase(c.Description)));
         var what = parts.Count == 0 ? "pay {0}" : string.Join(" and ", parts);
         var prefix = source is null ? "" : $"{source.Name}: ";
-        return new PaymentOffer(payer, mana, others, source, $"{prefix}{what} {tail}?", ifUnpaid, atStake, intent);
+        return new PaymentOffer(payer, mana, others, source, $"{prefix}{what}{(tail is null ? "" : " " + tail)}?", ifUnpaid, atStake, intent);
     }
 
     // A cost's description as a lower-case verb phrase ("Pay 3 life" -> "pay 3 life").

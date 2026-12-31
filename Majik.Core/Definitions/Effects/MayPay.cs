@@ -178,7 +178,8 @@ public abstract partial record EffectDef
                 ? consequence.OfferToAvoid(payer, mana ?? ManaCost.Zero, other, context)
                 : PaymentOffer.MayPay(payer, mana ?? ManaCost.Zero, source,
                     Then is AttachSource attach && attach.Move(context) is { } move ? AttachSource.Words(move) : Then!.OptionalQuestion([]),
-                    IntentNow(context, payer, probe), other)
+                    IntentNow(context, payer, probe), other,
+                    instruction: context.Resolution.ChosenTargets.Count == 0 ? MayPayRow.BenefitWords(Then!) : null)
                 with
                 {
                     ConditionalEffect = probe is null ? null : (this, probe),

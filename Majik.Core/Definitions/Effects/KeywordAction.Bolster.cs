@@ -54,6 +54,9 @@ internal sealed class BolsterKeywordCase : KeywordActionCase<KeywordActionKind.B
         CounterActions.BolsterCandidates(game.Self, givesUp).Count == 0 ? 0
             : CounterActionPolicy.GrowthValue(effect.Amount?.Printed ?? 1);
 
+    internal override Func<SpellEmptinessProbe, bool> WouldChangeSpell(EffectDef.KeywordAction effect) => probe =>
+        effect.Amount!.AboveZero(probe) && CounterActions.BolsterCandidates(probe.Caster).Count > 0;
+
     internal override ValueTask Resolve(EffectDef.KeywordAction effect, EffectContext context) =>
         CounterActions.BolsterAsync(context.Controller, effect.Amount!.Evaluate(context), context.Resolution);
 }

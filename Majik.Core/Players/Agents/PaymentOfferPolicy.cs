@@ -5,6 +5,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Primitives;
+using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Players.Agents;
@@ -77,8 +78,10 @@ public static class PaymentOfferPolicy
             case UnpaidConsequence.LoseLife:
                 if (offer.OtherCosts is [MinusCounterOnCreatureAdditionalCost { Blights: true } blightPrice]
                     && offer.AtStake is int avoided)
-                    return CheapestBlight(offer.Payer, blightPrice.Count, cost: true, fallback: double.PositiveInfinity)
-                        <= (LowAfterLoss(offer.Payer, avoided) ? avoided * 2.0 : avoided);
+                    // A loss that ends the game is worth any creature. Far from it, life is worth less than the board.
+                    return LifePayment.IsLethal(offer.Payer, avoided)
+                        || CheapestBlight(offer.Payer, blightPrice.Count, cost: true, fallback: double.PositiveInfinity)
+                            <= (LowAfterLoss(offer.Payer, avoided) ? avoided * 2.0 : avoided / 2.0);
                 // Life against hand: never more life than the loss it avoids;
                 // a discard while the hand can spare a card, or when the loss
                 // would take the bot below 10 life.

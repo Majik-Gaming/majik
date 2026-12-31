@@ -84,12 +84,12 @@ internal interface INumberPromptScreen
     Task<IReadOnlyList<int>> ShowDivisionAsync(Distribute division, CancellationToken ct);
 }
 
-/// <summary>A pick of a card from the hand on a person's screen, in the asking instruction's own words:
-/// <see cref="IPlayerAgent.ChooseFromHandAsync"/> has no place for them, so the player was not told what the card is for or
-/// what declining means.</summary>
-internal interface IHandPickScreen
+/// <summary>A pick of a card from the hand or the battlefield on a person's screen, in the asking instruction's own words:
+/// <see cref="IPlayerAgent.ChooseFromHandAsync"/> and <see cref="IPlayerAgent.ChooseFromBattlefieldAsync"/> have no place
+/// for them, so the player was not told what the card is for or what declining means.</summary>
+internal interface ICardPickScreen
 {
-    Task<ICard?> ShowHandPickAsync(ChooseOne<ICard> pick, CancellationToken ct);
+    Task<ICard?> ShowPickAsync(ChooseOne<ICard> pick, CancellationToken ct);
 }
 
 /// <summary>
@@ -419,8 +419,8 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             case PromptMethod.ChooseToPay:
                 return As<TAnswer, bool>(Agent.ChooseToPayAsync(view, ((YesNo)d).Offer!, ct));
 
-            case PromptMethod.ChooseFromHand when cx.Prompt.Length > 0 && Agent is IHandPickScreen screen:
-                return As<TAnswer, ICard?>(screen.ShowHandPickAsync((ChooseOne<ICard>)d, ct));
+            case PromptMethod.ChooseFromHand or PromptMethod.ChooseFromBattlefield when cx.Prompt.Length > 0 && Agent is ICardPickScreen screen:
+                return As<TAnswer, ICard?>(screen.ShowPickAsync((ChooseOne<ICard>)d, ct));
 
             case PromptMethod.ChooseFromHand:
                 return As<TAnswer, ICard?>(

@@ -141,6 +141,14 @@ internal sealed class MayPayRow : TriggerInstructionRow
         return RenderOffer(paid.Price, then, renderer);
     }
 
+    /// <summary>The printed words of what a payment buys, for the player who is offered it. Null for an instruction no row reads.</summary>
+    internal static string? BenefitWords(EffectDef then)
+    {
+        var session = Grammar.Engine.Start();
+        return TriggerProduct.RenderOwnWords(then, session) ?? InstructionRows.Render(then, session)
+            ?? (then is EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens ? session.Render(NodeKind.Effect, then) : null);
+    }
+
     internal static string RenderOffer(CostDef price, string then, IRenderer renderer, string separator = IfYouDo)
     {
         var cost = renderer.Render(NodeKind.Cost, price);
