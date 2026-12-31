@@ -176,9 +176,7 @@ public sealed partial class WatchedEventConditionsInAGameTests
         game.Place(opponent, "Forest");
         await Declare(game, actor, (jedit, opponent));
         await game.ResolveAsync();
-        var cats = actor.Zones.Battlefield.CardsView.OfType<Permanent>().Where(p => p.IsToken).ToArray();
-        Assert.Equal(1, cats.Length);
-        var cat = cats[0];
+        var cat = Assert.Single(actor.Zones.Battlefield.CardsView.OfType<Permanent>(), p => p.IsToken);
         Assert.Contains(CardSubtype.Cat, cat.GetEffectiveSubtypes());
         Assert.Contains(CardSubtype.Warrior, cat.GetEffectiveSubtypes());
         Assert.Equal(2, cat.GetEffectivePower());

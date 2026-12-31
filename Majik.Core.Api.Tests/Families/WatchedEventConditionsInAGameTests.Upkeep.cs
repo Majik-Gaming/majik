@@ -1,3 +1,4 @@
+using Majik.Bot;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -44,7 +45,7 @@ public sealed partial class WatchedEventConditionsInAGameTests
             });
             await game.RunTurnAsync(opponent, 2);
             Assert.Equal(0, creature.Counters.Count(CounterType.PlusOnePlusOne));
-            Assert.Empty(you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(p => p.IsToken));
+            Assert.DoesNotContain(you.Zones.Battlefield.CardsView.OfType<Permanent>(), p => p.IsToken);
             await game.RunTurnAsync(opponent, 3);
             Assert.Equal(kind == "opponent" ? 1 : 0, creature.Counters.Count(CounterType.PlusOnePlusOne));
             var tokens = you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(p => p.IsToken).ToArray();
@@ -119,7 +120,7 @@ public sealed partial class WatchedEventConditionsInAGameTests
         Assert.Contains(CardSubtype.Snake, snake.GetEffectiveSubtypes());
         Assert.True(snake.HasEffectiveKeyword("Deathtouch"));
         await game.BeginStepAsync(StepStateType.Upkeep);
-        Assert.Equal(1, game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Count(p => p.IsToken));
+        Assert.Single(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), p => p.IsToken);
         Assert.Same(game.Alice, source.Controller);
     }
 
@@ -152,6 +153,36 @@ public sealed partial class WatchedEventConditionsInAGameTests
             await game.BeginStepAsync(StepStateType.Upkeep);
             Assert.True(host.IsTapped);
             Assert.False(neighbour.IsTapped);
+        }
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task BothBotsChooseHostsForUpkeepAuras(int seats, bool shipped)
+    {
+        foreach (var (name, harmful) in new[] { ("Curse of Chains", true), ("Narcolepsy", true), ("Primal Cocoon", false) })
+        {
+            using var game = Seats(seats);
+            var you = game.Alice;
+            var opponent = game.Players[^1];
+            var aura = (Permanent)game.Place(you, name, ZoneType.Hand);
+            var ally = Bear(game, you);
+            Bear(game, opponent);
+            var threat = game.Place(opponent, "Craw Wurm");
+            game.SetTurn(you);
+            game.Place(you, "Island");
+            game.Place(you, "Forest");
+            IPlayerAgent bot = shipped ? BotSeat.Create(you, "Midrange", seed: 7591, strategy: "heuristic") : new HeuristicBotAgent();
+            game.SetAgent(you, bot);
+
+            var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+            Assert.Same(aura, cast.Card);
+            Assert.True(await game.ActAsync(you, cast));
+            await game.ResolveAsync();
+            Assert.Same(harmful ? threat : ally, aura.Enchanted);
         }
     }
 
