@@ -64,6 +64,8 @@ public static class UnimplementedCards
         ["Krenko's Buzzcrusher"] = new(4731, "When this creature enters, for each player, destroy up to one nonbasic land that player controls. For each land destroyed this way, its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle."),
         ["Sandworm"] = new(4731, "When this creature enters, destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle."),
         ["White Orchid Phantom"] = new(4731, "When this creature enters, destroy up to one target nonbasic land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle."),
+        // CR 702.133a — the legacy factory does not offer its jump-start cast.
+        ["Risk Factor"] = new(CastKeywordsNeverOffered, "Jump-start"),
         // #4878 — text that depends on having escaped (CR 702.138c-d), beyond a fixed number of +1/+1 counters.
         ["Pharika's Spawn"] = new(4878, "When it enters this way, each opponent sacrifices a non-Gorgon creature of their choice."),
         // #4873 — an escape cost other than "exile N other cards" (CR 702.138a) is never offered. Refused, not
