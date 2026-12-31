@@ -8,42 +8,55 @@ namespace Majik.Core.Players.Agents;
 
 internal static partial class BlockKeywordForecast
 {
-    internal readonly record struct Size(int Power, int Toughness)
+    internal readonly record struct Size(int Power, int Toughness, int Marked = 0, int Counters = 0, bool Deathtouch = false,
+        bool FirstStrike = false, bool Trample = false)
     {
         internal int DamageOf(Permanent creature) =>
-            creature.ActiveEffects?.AssignsByToughness(creature) == true ? Toughness : Power;
+            (creature.ActiveEffects?.AssignsByToughness(creature) == true ? Toughness : Power) - Counters;
 
         internal int CombatDamage(Permanent creature)
         {
             var byToughness = creature.ActiveEffects?.AssignsByToughness(creature) == true;
-            return byToughness ? Math.Max(0, creature.GetEffectiveToughness() + Toughness)
-                : Math.Max(0, creature.GetEffectivePower() + Power);
+            return Math.Max(0, (byToughness ? creature.GetEffectiveToughness() + Toughness
+                : creature.GetEffectivePower() + Power) - Counters);
         }
 
+        internal int Left(Permanent creature, int toughness)
+        {
+            var current = toughness + Toughness - Counters;
+            if (current <= 0 || Marked == 0 && !Deathtouch || CombatAbilities.HasIndestructible(creature)) return current;
+            return Deathtouch ? 0 : current - Marked;
+        }
+
+        internal bool CanFight(Permanent creature, int toughness) =>
+            Left(creature, toughness) is > 0 and var left
+            && (left > creature.MarkedDamage || CombatAbilities.HasIndestructible(creature));
+
         public static Size operator +(Size left, Size right) =>
-            new(left.Power + right.Power, left.Toughness + right.Toughness);
+            new(left.Power + right.Power, left.Toughness + right.Toughness, left.Marked + right.Marked,
+                left.Counters + right.Counters, left.Deathtouch || right.Deathtouch,
+                left.FirstStrike || right.FirstStrike, left.Trample || right.Trample);
     }
 
     internal readonly record struct Duel(Size Attacker, Size Blocker, Permanent Source, Permanent Guard)
     {
         // Apply the block's size changes before forecasting the assigned packet (CR 509.3, 510.1, 615).
         internal int AttackDamage(Permanent attacker, int? damage = null, int? toughness = null, int? guardToughness = null) =>
-            !CanFight(attacker, AttackToughness(attacker, toughness)) || !CanFight(Guard, BlockToughness(Guard, guardToughness)) ? 0
+            !Attacker.CanFight(attacker, toughness ?? attacker.GetEffectiveToughness())
+            || !Blocker.CanFight(Guard, guardToughness ?? Guard.GetEffectiveToughness()) ? 0
             : StandingDamageForecast.Combat(attacker, Guard, Guard, damage is { } projected
                 ? Math.Max(0, projected + Attacker.DamageOf(attacker)) : Attacker.CombatDamage(attacker));
 
         internal int BlockDamage(Permanent blocker, int? toughness = null, int? damage = null, int? guardToughness = null) =>
-            !CanFight(blocker, BlockToughness(blocker, guardToughness)) || !CanFight(Source, AttackToughness(Source, toughness)) ? 0
+            !Blocker.CanFight(blocker, guardToughness ?? blocker.GetEffectiveToughness())
+            || !Attacker.CanFight(Source, toughness ?? Source.GetEffectiveToughness()) ? 0
             : StandingDamageForecast.Combat(Source, blocker, Source, damage is { } projected
                 ? Math.Max(0, projected + Blocker.DamageOf(blocker)) : Blocker.CombatDamage(blocker));
 
-        private static bool CanFight(Permanent creature, int toughness) =>
-            toughness > 0 && (toughness > creature.MarkedDamage || CombatAbilities.HasIndestructible(creature));
-
         internal int BlockToughness(Permanent blocker, int? toughness = null) =>
-            (toughness ?? blocker.GetEffectiveToughness()) + Blocker.Toughness;
+            Blocker.Left(blocker, toughness ?? blocker.GetEffectiveToughness());
         internal int AttackToughness(Permanent attacker, int? toughness = null) =>
-            (toughness ?? attacker.GetEffectiveToughness()) + Attacker.Toughness;
+            Attacker.Left(attacker, toughness ?? attacker.GetEffectiveToughness());
     }
 
     internal static bool HasPrintedChanges(Permanent creature) =>
@@ -76,10 +89,11 @@ internal static partial class BlockKeywordForecast
             (changes?.GetValueOrDefault(blocker) ?? default) + new Size(-loss, -loss), attacker, blocker);
     }
 
-    internal static Dictionary<Permanent, Size>? ForPlan(IReadOnlyList<BlockerDeclaration> blocks)
+    internal static Dictionary<Permanent, Size>? ForPlan(IReadOnlyList<BlockerDeclaration> blocks,
+        StandingDamageForecast.CombatPreview? preview = null)
     {
         if (blocks.Count == 0) return null;
-        var changes = HasPrintedChanges(blocks[0].Attacker) ? PrintedChanges(blocks) : null;
+        var changes = HasPrintedChanges(blocks[0].Attacker) ? PrintedChanges(blocks, preview) : null;
         for (var i = 0; i < blocks.Count; i++)
         {
             var (blocker, attacker) = blocks[i];
@@ -102,10 +116,10 @@ internal static partial class BlockKeywordForecast
         {
             if (pair.Blocker != blocker) continue;
             var change = changes?.GetValueOrDefault(pair.Attacker) ?? default;
-            if (pair.Attacker.GetEffectiveToughness() + change.Toughness > 0)
+            if (change.CanFight(pair.Attacker, pair.Attacker.GetEffectiveToughness()))
                 incoming += StandingDamageForecast.Combat(pair.Attacker, blocker, blocker, change.CombatDamage(pair.Attacker));
         }
-        return blocker.GetEffectiveToughness() + (changes?.GetValueOrDefault(blocker).Toughness ?? 0) > incoming + blocker.MarkedDamage;
+        return (changes?.GetValueOrDefault(blocker) ?? default).Left(blocker, blocker.GetEffectiveToughness()) > incoming + blocker.MarkedDamage;
     }
 
     internal static bool GangKills(Permanent attacker, IReadOnlyList<Permanent> blockers)
@@ -123,15 +137,16 @@ internal static partial class BlockKeywordForecast
         foreach (var blocker in blockers)
         {
             var change = changes?.GetValueOrDefault(blocker) ?? default;
-            if (blocker.GetEffectiveToughness() + change.Toughness > 0)
+            if (change.CanFight(blocker, blocker.GetEffectiveToughness()))
                 damage += StandingDamageForecast.Combat(attacker, blocker, attacker, change.CombatDamage(blocker));
         }
-        return damage >= attacker.GetEffectiveToughness() + (changes?.GetValueOrDefault(attacker).Toughness ?? 0);
+        return damage >= (changes?.GetValueOrDefault(attacker) ?? default).Left(attacker, attacker.GetEffectiveToughness());
     }
 
     // CR 509.3a-d: a plan predicts declarations. A group event fires once for its subject,
     // while a pair event can fire once for each opposing creature.
-    private static Dictionary<Permanent, Size>? PrintedChanges(IReadOnlyList<BlockerDeclaration> blocks)
+    private static Dictionary<Permanent, Size>? PrintedChanges(IReadOnlyList<BlockerDeclaration> blocks,
+        StandingDamageForecast.CombatPreview? preview = null)
     {
         var triggers = blocks[0].Attacker.Controller!.Game!.Services.Triggers.CombatForecastTriggers;
         Dictionary<Permanent, Size>? changes = null;
@@ -146,12 +161,15 @@ internal static partial class BlockKeywordForecast
             if (change is null && damage == 0) continue;
 
             var (pump, amount) = change.GetValueOrDefault();
+            var grant = frame.Effect is EffectDef.Sequence { Steps: [EffectDef.ModifyPt _, EffectDef.GrantKeywords keywords] }
+                && keywords.Who == pump?.Who && keywords.Duration == DurationDef.UntilEndOfTurn ? keywords : null;
+            var firstStrike = grant?.Keywords.Any(keyword => keyword.Name == "First strike") == true;
+            var trample = grant?.Keywords.Any(keyword => keyword.Name == "Trample") == true;
             var owner = trigger.Controller;
             bool? works = null;
             if (when.Includes(Kind.Blocks)) Project(Kind.Blocks);
             // An attack that is only planned has yet to meet the first half of "attacks or blocks" (CR 508.3a).
-            if (when.Includes(Kind.BecomesBlocked) || when.Kind == Kind.AttacksOrBlocks
-                && CombatStatus.Of(blocks[0].Attacker)?.IsAttacking(blocks[0].Attacker) != true) Project(Kind.BecomesBlocked);
+            if (when.Includes(Kind.BecomesBlocked) || when.Kind == Kind.AttacksOrBlocks) Project(Kind.BecomesBlocked);
 
             void Project(Kind direction)
             {
@@ -159,6 +177,8 @@ internal static partial class BlockKeywordForecast
                 {
                     var (subject, other) = Combatants(blocks[j], direction);
                     if (works == false || !when.IncludesSubject(subject, source, owner)
+                        || direction == Kind.BecomesBlocked && when.Kind == Kind.AttacksOrBlocks
+                            && CombatStatus.Of(subject)?.IsAttacking(subject) == true
                         || !when.Subject.MatchesFilter(subject, source, owner, atDeclaration: true)
                         || !when.MatchesOpposite(other, source, owner)
                         || !when.PerPair && j != FirstMatching(blocks, subject, direction, when, source, owner)
@@ -167,10 +187,15 @@ internal static partial class BlockKeywordForecast
                     var named = when.PrintedReference is not null && when.PerPair ? other : subject;
                     if (damage > 0)
                     {
-                        var taken = CombatAbilities.HasIndestructible(named) ? 0 : BlockChangeValue.DamageTo(owner, named, source, damage);
-                        if (taken > 0) Add(ref changes, named, new(0, -taken));
+                        var taken = preview?.Invoke(source, named, damage, null, null)
+                            ?? BlockChangeValue.DamageTo(owner, named, source, damage);
+                        if (taken <= 0) continue;
+                        var counters = CombatAbilities.HasInfect(source) || CombatAbilities.HasKeyword(source, "Wither");
+                        Add(ref changes, named, new(0, 0, counters ? 0 : taken, counters ? taken : 0,
+                            CombatAbilities.HasDeathtouch(source)));
                         continue;
                     }
+                    if (pump is null) continue;
                     var affected = pump.Who is Affected.ThisObject ? source : named;
                     var x = 0;
                     if (amount is { Inner: QuantityDef.CreaturesBlockingIt count })
@@ -181,7 +206,8 @@ internal static partial class BlockKeywordForecast
                     }
                     var power = pump.Power.Printed ?? x * pump.Power.XMultiplier.GetValueOrDefault();
                     var toughness = pump.Toughness.Printed ?? x * pump.Toughness.XMultiplier.GetValueOrDefault();
-                    if (power != 0 || toughness != 0) Add(ref changes, affected, new(power, toughness));
+                    if (power != 0 || toughness != 0 || firstStrike || trample)
+                        Add(ref changes, affected, new(power, toughness, FirstStrike: firstStrike, Trample: trample));
                 }
             }
         }

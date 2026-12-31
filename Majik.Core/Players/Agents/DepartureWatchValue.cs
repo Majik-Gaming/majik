@@ -54,8 +54,8 @@ internal struct DepartureWatchValue(Player viewer, Player? controller)
             duel.AttackToughness(attacker));
         if (blockerDies && attackerDies)
         {
-            var attackerFirst = StrikesFirst(attacker);
-            var blockerFirst = StrikesFirst(blocker);
+            var attackerFirst = duel.Attacker.FirstStrike || StrikesFirst(attacker);
+            var blockerFirst = duel.Blocker.FirstStrike || StrikesFirst(blocker);
             if (attackerFirst != blockerFirst)
             {
                 blockerDies = attackerFirst;

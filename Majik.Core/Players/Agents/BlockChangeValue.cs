@@ -36,46 +36,56 @@ internal sealed class BlockChangeValue : CombatForecastRule
             tally.InstructionValue += gain.Value;
     }
 
-    internal static bool BlockLoses(Player actor, Permanent blocker, Permanent attacker)
+    internal static bool BlockLoses(Player actor, Permanent blocker, Permanent attacker) =>
+        actor.Game?.Services.Triggers.HasBlockChangeListeners == true
+        && LifeCostOf(actor, [new(blocker, attacker)]) >= actor.LifeTotal;
+
+    internal static int LifeCostOf(Player actor, IReadOnlyList<BlockerDeclaration> blocks,
+        IReadOnlyList<Permanent>? attackers = null, StandingDamageForecast.CombatPreview? preview = null)
     {
-        if (actor.Game?.Services.Triggers is not { HasBlockChangeListeners: true } manager) return false;
+        if (actor.Game?.Services.Triggers is not { HasBlockChangeListeners: true } manager) return 0;
+        var byBlocker = blocks.ToLookup(pair => pair.Blocker, pair => pair.Attacker);
+        var byAttacker = blocks.ToLookup(pair => pair.Attacker, pair => pair.Blocker);
+        preview ??= StandingDamageForecast.Preview(actor, static _ => false, includeBlockTriggers: true);
         var cost = 0;
-        var triggers = manager.CombatForecastTriggers;
-        for (var i = 0; i < triggers.Count; i++)
+        foreach (var trigger in manager.CombatForecastTriggers)
         {
-            var trigger = triggers[i];
             if (trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
                 || trigger.Definition is not { When: TriggerDef.BlockChange words, If: null } frame
                 || frame.Optional && !Instance.IncludesOptional(frame.Effect)
                 || !trigger.IsActiveFace() || !source.EffectiveAbilities.Contains(trigger)) continue;
-            var matches = new WatchedSubjectMatches();
-            if (words.Includes(Kind.Blocks)) Add(blocker, attacker);
-            if (words.Includes(Kind.BecomesBlocked)) Add(attacker, blocker);
+            if (words.Includes(Kind.Blocks))
+                foreach (var group in byBlocker) Add(group.Key, group);
+            if (words.Includes(Kind.BecomesBlocked))
+                foreach (var group in byAttacker) Add(group.Key, group);
+            if (words.Kind == Kind.Unblocked && attackers is not null)
+                foreach (var attacker in attackers)
+                    if (!byAttacker.Contains(attacker) && CombatStatus.Of(attacker)?.IsBlocked(attacker) != true)
+                        Add(attacker, []);
 
-            void Add(Permanent subject, Permanent other)
+            void Add(Permanent subject, IEnumerable<Permanent> opposite)
             {
-                if (words.IncludesSubject(subject, source, trigger.Controller)
-                    && words.MatchesOpposite(other, source, trigger.Controller)
-                    && matches.For(words.Subject, subject, source, trigger.Controller, atDeclaration: true))
-                    cost += LifeCost(actor, source, trigger.Controller,
-                        words.PerPair && words.NamesPartner(frame.Effect) ? other : subject, frame.Effect);
+                if (!words.IncludesSubject(subject, source, trigger.Controller)
+                    || !words.Subject.MatchesFilter(subject, source, trigger.Controller, atDeclaration: true)) return;
+                if (words.PerPair)
+                {
+                    foreach (var partner in opposite)
+                        if (words.MatchesOpposite(partner, source, trigger.Controller))
+                            cost += LifeCost(actor, source, trigger.Controller,
+                                words.NamesPartner(frame.Effect) ? partner : subject, frame.Effect, preview);
+                }
+                else if (words.Opposite is null || opposite.Any(other => words.MatchesOpposite(other, source, trigger.Controller)))
+                    cost += LifeCost(actor, source, trigger.Controller, subject, frame.Effect, preview);
             }
         }
-        return cost >= actor.LifeTotal;
+        return cost;
     }
 
     internal static BlockPlan Choose(GameContext ctx, BlockRequest request, BlockPlan plan)
     {
         var actor = ctx.Self;
-        if (actor.Game?.Services.Triggers is not { HasBlockChangeListeners: true } manager
-            || request.Eligible.Count == 0) return plan;
-        var watchers = manager.CombatForecastTriggers.Where(trigger => trigger.Definition is
-            { When: TriggerDef.BlockChange, If: null }
-            && trigger.Source is Permanent { IsPresentOnBattlefield: true } source
-            && trigger.IsActiveFace() && source.EffectiveAbilities.Contains(trigger)).ToArray();
-        if (watchers.Length == 0) return plan;
-
-        if (plan.Blockers.Count == 0) return plan;
+        if (actor.Game?.Services.Triggers.HasBlockChangeListeners != true || request.Eligible.Count == 0
+            || plan.Blockers.Count == 0) return plan;
 
         var initial = Score(plan);
         if (initial.TriggerCost <= 0) return plan;
@@ -83,7 +93,7 @@ internal sealed class BlockChangeValue : CombatForecastRule
         var bestScore = initial;
         // The blockers of one attacker go together: a part of a group would only die.
         foreach (var group in plan.Blockers.GroupBy(pair => pair.Attacker, pair => pair.Blocker))
-            GiveUp(pair => pair.Attacker == group.Key, Gain(group.Key, [.. group]));
+            GiveUp(pair => pair.Attacker == group.Key, Gain(actor, group.Key, [.. group]));
         if (bestScore.LifeCost < actor.LifeTotal) return best;
 
         // Fewer blockers can still hold a lethal attacker and cost less life.
@@ -107,80 +117,28 @@ internal sealed class BlockChangeValue : CombatForecastRule
 
         (int LifeCost, int TriggerCost) Score(BlockPlan current)
         {
-            var cost = 0;
-            var byBlocker = current.Blockers.ToLookup(pair => pair.Blocker, pair => pair.Attacker);
-            var byAttacker = current.Blockers.ToLookup(pair => pair.Attacker, pair => pair.Blocker);
-            var attacks = request.Attackers;
-            foreach (var trigger in watchers)
-            {
-                var frame = trigger.Definition!;
-                var words = (TriggerDef.BlockChange)frame.When;
-                var source = (Permanent)trigger.Source;
-                if (words.Includes(Kind.Blocks))
-                    foreach (var group in byBlocker) Add(group.Key, group);
-                if (words.Includes(Kind.BecomesBlocked))
-                    foreach (var group in byAttacker) Add(group.Key, group);
-                if (words.Kind == Kind.Unblocked)
-                    foreach (var attacker in attacks)
-                        if (!byAttacker.Contains(attacker) && ctx.Combat?.IsBlocked(attacker) != true)
-                            Add(attacker, []);
-
-                void Add(Permanent subject, IEnumerable<Permanent> opposite)
-                {
-                    var matches = new WatchedSubjectMatches();
-                    if (!words.IncludesSubject(subject, source, trigger.Controller)
-                        || !matches.For(words.Subject, subject, source, trigger.Controller, atDeclaration: true)) return;
-                    if (words.PerPair)
-                    {
-                        foreach (var partner in opposite)
-                            if (words.MatchesOpposite(partner, source, trigger.Controller))
-                                cost += LifeCost(actor, source, trigger.Controller,
-                                    words.NamesPartner(frame.Effect) ? partner : subject, frame.Effect);
-                    }
-                    else if (words.Opposite is null || opposite.Any(other => words.MatchesOpposite(other, source, trigger.Controller)))
-                        cost += LifeCost(actor, source, trigger.Controller, subject, frame.Effect);
-                }
-            }
-            if (StandingDamageForecast.Active(actor))
-            {
-                var hits = CombatExchangeForecast.Play(actor, attacks, current).Hits;
-                return (cost + hits.Where(hit => hit.Recipient == actor).Sum(hit => hit.Amount), cost);
-            }
-
-            var incoming = 0;
-            var changes = BlockKeywordForecast.ForPlan(current.Blockers);
-            foreach (var attacker in attacks)
-            {
-                if (ctx.Combat?.DefenderOf(attacker) is Permanent) continue;
-                var blockers = byAttacker[attacker];
-                var through = !blockers.Any() && ctx.Combat?.IsBlocked(attacker) != true ? attacker.CombatDamagePower()
-                    : CombatAbilities.HasTrample(attacker)
-                        ? Math.Max(0, attacker.CombatDamagePower() + (changes?.GetValueOrDefault(attacker).DamageOf(attacker) ?? 0)
-                            - blockers.Sum(b => Math.Max(0, b.GetEffectiveToughness() - b.MarkedDamage
-                                + (changes?.GetValueOrDefault(b).Toughness ?? 0))))
-                        : 0;
-                incoming += through * (CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1);
-            }
-            return (cost + incoming, cost);
+            var forecast = CombatExchangeForecast.Play(actor, request.Attackers, current, priceBlocks: true);
+            var incoming = forecast.Hits.Where(hit => hit.Recipient == actor).Sum(hit => hit.Amount);
+            return (forecast.BlockLifeCost + incoming, forecast.BlockLifeCost);
         }
     }
 
-    private static int Gain(Permanent attacker, Permanent[] blockers)
+    private static int Gain(Player defender, Permanent attacker, Permanent[] blockers)
     {
-        var killed = blockers is [var only] ? HeuristicBotAgent.CanKill(only, attacker, attackerDeathtouch: false)
-            : !CombatAbilities.HasIndestructible(attacker) && BlockKeywordForecast.GangKills(attacker, blockers);
-        if (!killed) return 0;
-        var first = CombatAbilities.HasFirstOrDoubleStrike(attacker);
-        var lost = blockers.Where(blocker => !HeuristicBotAgent.CanSurvive(blocker, attacker, first)).Select(Size).DefaultIfEmpty().Max();
+        var plan = new BlockPlan([.. blockers.Select(blocker => new BlockerDeclaration(blocker, attacker))]);
+        var departures = CombatExchangeForecast.Play(defender, [attacker], plan).Departures;
+        if (!departures.Contains(attacker)) return 0;
+        var lost = blockers.Where(departures.Contains).Select(Size).DefaultIfEmpty().Max();
         return Math.Max(0, Size(attacker) - lost);
 
         static int Size(Permanent creature) => creature.GetEffectivePower() + creature.GetEffectiveToughness();
     }
 
-    private static int LifeCost(Player actor, Permanent source, Player controller, Permanent named, EffectDef effect)
+    private static int LifeCost(Player actor, Permanent source, Player controller, Permanent named, EffectDef effect,
+        StandingDamageForecast.CombatPreview? preview = null)
     {
         if (effect is EffectDef.Instructions joined)
-            return joined.Steps.Sum(step => LifeCost(actor, source, controller, named, step));
+            return joined.Steps.Sum(step => LifeCost(actor, source, controller, named, step, preview));
 
         if (effect is EffectDef.GainLife { Amount: QuantityDef.Fixed gain, Who: null } && controller == actor)
             return -(actor.Replacements?.PreviewLifeGain(actor, gain.Value, minimum: true) ?? gain.Value);
@@ -190,7 +148,7 @@ internal sealed class BlockChangeValue : CombatForecastRule
         if (effect is EffectDef.LoseLife { Who: LifeLosers.ItsController or LifeLosers.ThatCreaturesController, Amount: QuantityDef.Fixed loss })
             cost = loss.Value;
         if (effect is EffectDef.DealDamage { Recipient: Affected.TriggeringPermanentController, Amount: QuantityDef.Fixed amount })
-            cost = DamageTo(actor, actor, source, amount.Value);
+            cost = preview?.Invoke(source, actor, amount.Value, null, null) ?? DamageTo(actor, actor, source, amount.Value);
         return cost > 0 && actor.Replacements?.Prohibits(new LifeLossIntent(actor, cost)) != true ? cost : 0;
     }
 

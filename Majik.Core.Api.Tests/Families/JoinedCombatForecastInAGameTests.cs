@@ -248,6 +248,51 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
         Assert.Equal(5, game.Alice.LifeTotal);
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    public async Task MinefieldDamageMarksTheBlockerWithoutReducingItsToughness(bool ward, int marked)
+    {
+        using var game = Seats(2);
+        game.Place(game.Bob, "Powerstone Minefield");
+        game.Place(game.Bob, "Doran, the Siege Tower");
+        if (ward) game.Place(game.Alice, "Daunting Defender");
+        var attacker = Fixture(game, game.Bob, 0, 8);
+        var blocker = new WatchedCreatureFixtures.Creature(0, 2, Type: CardSubtype.Cleric).Place(game, game.Alice);
+        if (marked > 0) blocker.MarkDamage(marked);
+        var plan = new BlockPlan([new(blocker, attacker)]);
+        var forecast = CombatExchangeForecast.Play(game.Alice, [attacker], plan);
+        Assert.Equal(ward && marked == 0 ? 2 : 0, forecast.Hits.Where(hit => hit.Source == blocker).Sum(hit => hit.Amount));
+        await Compare(game, attacker, game.Alice, plan, "Minefield against a Cleric that assigns damage by toughness");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TwoBlockersPayTheirOwnBlockPriceThroughTheSameShield(bool ward)
+    {
+        using var game = Seats(2);
+        game.Alice.LifeTotal = 2;
+        game.Place(game.Bob, "Battle Strain");
+        if (ward) game.Place(game.Alice, "Urza's Armor");
+        var attacker = Fixture(game, game.Bob, 0, 8);
+        var one = Fixture(game, game.Alice, 1, 3);
+        var two = Fixture(game, game.Alice, 1, 3);
+        var request = new BlockRequest(game.Alice, [attacker], [one, two]);
+        await Declare(game, game.Bob, (attacker, game.Alice));
+        var proposed = new BlockPlan([new(one, attacker), new(two, attacker)]);
+        Assert.False(BlockChangeValue.BlockLoses(game.Alice, one, attacker));
+        Assert.False(BlockChangeValue.BlockLoses(game.Alice, two, attacker));
+        Assert.Equal(ward ? 0 : 2, CombatExchangeForecast.Play(game.Alice, [attacker], proposed, priceBlocks: true).BlockLifeCost);
+        var plan = BlockChangeValue.Choose(game.Context(game.Alice), request, proposed);
+        Assert.Equal(ward, plan.Blockers.Count == 2);
+        game.Game.Combat!.DeclareBlockers(plan.Blockers);
+        await DefendingPlayerDamageInAGameTests.Announce(game, game.Bob);
+        await game.ResolveAsync();
+        Assert.True(game.Alice.LifeTotal > 0);
+    }
+
     [Fact]
     public void OrdinaryPairsAllocateNothingAndStandingPreventionUsesTheDecisionMemo()
     {
@@ -283,9 +328,10 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
         if (plan.Blockers.Count == 1 && !CombatAbilities.HasFirstOrDoubleStrike(attacker) && !CombatAbilities.HasTrample(attacker))
         {
             var blocker = plan.Blockers[0].Blocker;
-            if (!CombatAbilities.HasFirstOrDoubleStrike(blocker))
+            var duel = BlockKeywordForecast.ForPair(attacker, blocker);
+            if (!CombatAbilities.HasFirstOrDoubleStrike(blocker) && !duel.Blocker.FirstStrike
+                && !duel.Attacker.FirstStrike && !duel.Attacker.Trample)
             {
-                var duel = BlockKeywordForecast.ForPair(attacker, blocker);
                 Assert.True(forecast.Hits.Where(hit => hit.Recipient == blocker).Sum(hit => hit.Amount) == duel.AttackDamage(attacker),
                     $"{description}: attacker packet");
                 Assert.True(forecast.Hits.Where(hit => hit.Recipient == attacker).Sum(hit => hit.Amount) == duel.BlockDamage(blocker),

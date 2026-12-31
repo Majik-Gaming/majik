@@ -1544,9 +1544,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (Majik.Core.Combat.CombatAbilities.HasIndestructible(attacker)) return false;
 
         var duel = BlockKeywordForecast.ForPair(attacker, blocker);
-        var atkFirstStrike = Majik.Core.Combat.CombatAbilities.HasFirstStrike(attacker)
+        var atkFirstStrike = duel.Attacker.FirstStrike || Majik.Core.Combat.CombatAbilities.HasFirstStrike(attacker)
                               || Majik.Core.Combat.CombatAbilities.HasDoubleStrike(attacker);
-        var blockerFirstStrike = Majik.Core.Combat.CombatAbilities.HasFirstStrike(blocker)
+        var blockerFirstStrike = duel.Blocker.FirstStrike || Majik.Core.Combat.CombatAbilities.HasFirstStrike(blocker)
                                   || Majik.Core.Combat.CombatAbilities.HasDoubleStrike(blocker);
         if (atkFirstStrike && !blockerFirstStrike)
         {

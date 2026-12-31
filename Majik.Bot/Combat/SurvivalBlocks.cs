@@ -53,8 +53,8 @@ internal static class SurvivalBlocks
     public static int Through(Permanent attacker, IReadOnlyList<BlockerDeclaration> blocks,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null, Player? defender = null)
     {
-        if (defender is not null && boosted is null && StandingDamageForecast.Active(defender)
-            && CombatAbilities.HasTrample(attacker))
+        if (defender is not null && boosted is null && (BlockKeywordForecast.HasPrintedChanges(attacker)
+            || StandingDamageForecast.Active(defender) && CombatAbilities.HasTrample(attacker)))
         {
             var source = attacker;
             var pairs = blocks.Where(block => block.Attacker == source).ToArray();
@@ -71,9 +71,9 @@ internal static class SurvivalBlocks
             var block = blocks[i];
             if (!ReferenceEquals(block.Attacker, attacker)) continue;
             blockers++;
-            soaked += Math.Max(0, block.Blocker.GetEffectiveToughness()
-                + (changes is null ? -BlockKeywordForecast.FlankingLoss(attacker, block.Blocker)
-                    : changes.GetValueOrDefault(block.Blocker).Toughness));
+            soaked += Math.Max(0, changes is null
+                ? block.Blocker.GetEffectiveToughness() - BlockKeywordForecast.FlankingLoss(attacker, block.Blocker)
+                : changes.GetValueOrDefault(block.Blocker).Left(block.Blocker, block.Blocker.GetEffectiveToughness()));
         }
 
         var damage = AttackerPumpForecast.UnblockedDamage(attacker, boosted);

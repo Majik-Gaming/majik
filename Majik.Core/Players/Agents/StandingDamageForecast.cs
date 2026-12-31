@@ -86,23 +86,23 @@ internal static class StandingDamageForecast
             : Arriving(bus, recipient, assigned, dealer, combat: true, new DamageProposal(attacker, blocker));
     }
 
-    /// <summary>What reaches <paramref name="recipient"/> of the damage one creature assigns it in a projected combat.</summary>
-    internal delegate int CombatPreview(Permanent dealer, object recipient, int assigned, Permanent attacker, Permanent? blocker);
+    /// <summary>Damage that reaches the recipient. A null attacker denotes a noncombat block-trigger packet.</summary>
+    internal delegate int CombatPreview(Permanent dealer, object recipient, int assigned, Permanent? attacker, Permanent? blocker);
 
     /// <summary>Reads one projected combat hit by hit. A shield that is used up covers the earlier hits, and one whose permanent
     /// has <paramref name="departed"/> covers no more (CR 611.3b, 615.7).</summary>
-    internal static CombatPreview? Preview(Player? player, Func<ICard, bool> departed)
+    internal static CombatPreview? Preview(Player? player, Func<ICard, bool> departed, bool includeBlockTriggers = false)
     {
-        if (!Active(player)) return null;
-        var bus = player!.Replacements!;
+        if (player?.Replacements is not { } bus
+            || !Active(player) && !(includeBlockTriggers && bus.Has<DamageIntent>())) return null;
         var forecast = bus.CombatDecision;
         Func<DamageIntent, DamageProposal, DamageIntent?>? sequence = null;
         return (dealer, recipient, assigned, attacker, blocker) =>
         {
             if (assigned <= 0) return assigned;
-            if (forecast is not null && !bus.HasDepartedDamageReplacement(departed))
+            if (attacker is not null && forecast is not null && !bus.HasDepartedDamageReplacement(departed))
                 return forecast.Arrives(dealer, recipient, assigned, attacker, blocker);
-            if (DamageFunnel.IntentFor(recipient, assigned, dealer, combat: true) is not { } hit) return assigned;
+            if (DamageFunnel.IntentFor(recipient, assigned, dealer, combat: attacker is not null) is not { } hit) return assigned;
             sequence ??= bus.PreviewProposedDamageSequence(greatest: false, departed);
             return sequence(hit, new DamageProposal(attacker, blocker)) is { } result && result.Target == hit.Target ? result.Amount : 0;
         };

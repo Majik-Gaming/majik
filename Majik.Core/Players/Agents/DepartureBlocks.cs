@@ -80,7 +80,9 @@ internal static class DepartureBlocks
         bool requireDepartureRisk = false)
     {
         var defender = game.Self;
-        var forecast = CombatExchangeForecast.Play(defender, attackers, plan);
+        var forecast = CombatExchangeForecast.Play(defender, attackers, plan,
+            priceBlocks: defender.Game?.Services.Triggers.HasBlockChangeListeners == true);
+        if (OpponentThreat.TakesTheLastLife(defender, forecast.BlockLifeCost)) return true;
         var harm = new OpponentThreat.Harm();
         var hits = new Dictionary<Permanent, int>();
         foreach (var hit in forecast.Hits)
@@ -92,6 +94,6 @@ internal static class DepartureBlocks
         var departure = triggers.WatchedDeparture(forecast.Departures, defender, secondBatchAt: forecast.EarlyDeaths);
         return (!requireDepartureRisk || departure.AddsLethalRisk)
             && (hits.Any(hit => OpponentThreat.CommanderKills(defender, hit.Key, hit.Value))
-                || harm.PoisonsOut(defender) || departure.LosesGame(harm.Life));
+                || harm.PoisonsOut(defender) || departure.LosesGame(harm.Life + forecast.BlockLifeCost));
     }
 }

@@ -8,28 +8,29 @@ namespace Majik.Core.Players.Agents;
 internal static class CombatExchangeForecast
 {
     internal readonly record struct Hit(Permanent Source, object Recipient, int Amount, bool FirstStrike);
-    internal sealed record Outcome(List<Hit> Hits, List<Permanent> Departures, int EarlyDeaths);
+    internal sealed record Outcome(List<Hit> Hits, List<Permanent> Departures, int EarlyDeaths, int BlockLifeCost);
 
     internal static Outcome Play(Player defender, IReadOnlyList<Permanent> attackers, BlockPlan plan, object? defending = null,
-        AttackChange attackChange = default)
+        AttackChange attackChange = default, bool priceBlocks = false)
     {
         var blocks = plan.Blockers.ToLookup(block => block.Attacker, block => block.Blocker);
         var blockedBy = plan.Blockers.ToLookup(block => block.Blocker, block => block.Attacker);
-        var changes = BlockKeywordForecast.ForPlan(plan.Blockers);
-        var combatants = new Dictionary<Permanent, (int Power, int Toughness)>();
-        foreach (var attacker in attackers) Add(attacker);
-        foreach (var group in blockedBy) Add(group.Key);
-
         var dead = new HashSet<Permanent>();
+        var arrival = StandingDamageForecast.Preview(defender, card => card is Permanent permanent && dead.Contains(permanent),
+            includeBlockTriggers: priceBlocks || plan.Blockers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(plan.Blockers[0].Attacker));
+        var price = priceBlocks ? BlockChangeValue.LifeCostOf(defender, plan.Blockers, attackers, arrival) : 0;
+        var changes = BlockKeywordForecast.ForPlan(plan.Blockers, arrival);
+        var combatants = new Dictionary<Permanent, (int Power, int Toughness)>();
         HashSet<Permanent>? regenerated = null;
         var departures = new List<Permanent>();
         var damage = new Dictionary<Permanent, (int Amount, int Counters, bool Deathtouch)>();
         var assigned = new Dictionary<Permanent, int>();
         Dictionary<Permanent, int>? lostLoyalty = null;
         var hits = new List<Hit>();
-        var arrival = StandingDamageForecast.Preview(defender, card => card is Permanent permanent && dead.Contains(permanent));
+        foreach (var attacker in attackers) Add(attacker);
+        foreach (var group in blockedBy) Add(group.Key);
         RecordDeaths();
-        if (attackChange.DoubleStrike || attackChange.FirstStrike || combatants.Keys.Any(DepartureWatchValue.StrikesFirst))
+        if (attackChange.DoubleStrike || combatants.Keys.Any(creature => FirstStrike(creature) || CombatAbilities.HasDoubleStrike(creature)))
         {
             AssignStep(first: true);
             RecordDeaths();
@@ -37,13 +38,16 @@ internal static class CombatExchangeForecast
         var earlyDeaths = departures.Count;
         AssignStep(first: false);
         RecordDeaths();
-        return new(hits, departures, earlyDeaths);
+        return new(hits, departures, earlyDeaths, price);
 
         void Add(Permanent creature)
         {
             var attack = DeclarationChange(creature);
             var change = (changes?.GetValueOrDefault(creature) ?? default) + new BlockKeywordForecast.Size(attack.Power, attack.Toughness);
-            combatants.Add(creature, (change.CombatDamage(creature), creature.GetEffectiveToughness() + change.Toughness));
+            var size = change with { Counters = 0 };
+            combatants.Add(creature, (size.CombatDamage(creature), creature.GetEffectiveToughness() + change.Toughness));
+            if (change.Marked != 0 || change.Counters != 0 || change.Deathtouch)
+                damage[creature] = (change.Marked, change.Counters, change.Deathtouch);
         }
 
         void AssignStep(bool first)
@@ -57,7 +61,8 @@ internal static class CombatExchangeForecast
                 var attacked = state?.IsAttacking(attacker) == true ? state.DefenderOf(attacker) : defending ?? defender;
                 if (attacked is Permanent permanent && dead.Contains(permanent)) attacked = null;
                 var wasBlocked = blocks.Contains(attacker) || state?.IsBlocked(attacker) == true;
-                var spill = !wasBlocked || CombatAbilities.HasTrample(attacker) ? attacked : null;
+                var spill = !wasBlocked || changes?.GetValueOrDefault(attacker).Trample == true
+                    || CombatAbilities.HasTrample(attacker) ? attacked : null;
                 Assign(attacker, blocks[attacker], spill, first, attacking: true);
             }
             foreach (var group in blockedBy)
@@ -71,7 +76,7 @@ internal static class CombatExchangeForecast
             {
                 var attack = DeclarationChange(creature);
                 return InCombat(creature) && (attack.DoubleStrike || CombatAbilities.HasDoubleStrike(creature)
-                    || (attack.FirstStrike || CombatAbilities.HasFirstStrike(creature)) == first);
+                    || FirstStrike(creature) == first);
             }
         }
 
@@ -124,6 +129,9 @@ internal static class CombatExchangeForecast
 
         AttackChange DeclarationChange(Permanent creature) =>
             attackChange != default && attackers.Count == 1 && attackers[0] == creature ? attackChange : default;
+
+        bool FirstStrike(Permanent creature) => DeclarationChange(creature).FirstStrike
+            || changes?.GetValueOrDefault(creature).FirstStrike == true || CombatAbilities.HasFirstStrike(creature);
 
         bool InCombat(Permanent creature) => !dead.Contains(creature) && regenerated?.Contains(creature) != true;
 

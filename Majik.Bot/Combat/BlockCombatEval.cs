@@ -238,24 +238,33 @@ internal static class BlockCombatEval
         var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
         HashSet<Permanent>? departed = null;
         var active = attackers.FirstOrDefault()?.Controller;
-        var standing = projection is null && StandingDamageForecast.Active(active)
-            ? StandingDamageForecast.Preview(active, card => card is Permanent p && departed?.Contains(p) == true) : null;
+        var blockTriggers = plan.Blockers.Count > 0 && BlockKeywordForecast.HasPrintedChanges(plan.Blockers[0].Attacker);
+        var standing = projection is null && (StandingDamageForecast.Active(active) || blockTriggers)
+            ? StandingDamageForecast.Preview(active, card => card is Permanent p && departed?.Contains(p) == true, blockTriggers) : null;
         var forecastsDealt = projection is not null || standing is not null;
         var attackersByBlocker = plan.Blockers.ToLookup(d => d.Blocker, d => d.Attacker);
         var blockers = attackersByBlocker.Select(g => g.Key).ToArray();
         var remaining = attackers.Concat(blockers).ToDictionary(c => c, c =>
             (boosted is not null && boosted.TryGetValue(c, out var stats) ? stats.Toughness : c.GetEffectiveToughness() + (combat?.SizeDelta(c).Toughness ?? 0))
             - c.MarkedDamage);
-        var blockChanges = BlockKeywordForecast.ForPlan(plan.Blockers);
+        var blockChanges = BlockKeywordForecast.ForPlan(plan.Blockers, standing);
         if (blockChanges is not null)
             foreach (var (creature, change) in blockChanges)
                 if (remaining.TryGetValue(creature, out var toughness))
-                    remaining[creature] = (int)Math.Clamp((long)toughness + change.Toughness, int.MinValue, int.MaxValue);
+                {
+                    remaining[creature] = (int)Math.Clamp((long)toughness + change.Toughness - change.Counters - change.Marked,
+                        int.MinValue, int.MaxValue);
+                    if (change.Deathtouch && !Has(creature, "Indestructible"))
+                        remaining[creature] = Math.Min(0, remaining[creature]);
+                }
         var through = 0;
         var initialCombat = combat;
         StaticPlayerPolicy.DamageFacts? earlyPlayerDamage = null;
         HashSet<Permanent>? firstStrikers = null;
         var hasEarlyStep = false;
+        if (blockChanges is not null)
+            foreach (var creature in remaining.Keys)
+                if (IsLethal(creature)) (departed ??= []).Add(creature);
         foreach (var creature in remaining.Keys)
         {
             if (!StrikesEarly(creature)) continue;
@@ -296,14 +305,16 @@ internal static class BlockCombatEval
         }
 
         bool IsLethal(Permanent creature) => remaining[creature] <= 0
-            && (combat is null && standing is null || !Has(creature, "Indestructible") || ProjectedToughness(creature) <= 0);
+            && (combat is null && !forecastsDealt && blockChanges is null
+                || !Has(creature, "Indestructible") || ProjectedToughness(creature) <= 0);
 
         int ProjectedToughness(Permanent creature) =>
             boosted is not null && boosted.TryGetValue(creature, out var stats)
                 ? stats.Toughness + (combat?.SizeDelta(creature).Toughness ?? 0) - (initialCombat?.SizeDelta(creature).Toughness ?? 0) + KeywordChange(creature)
                 : creature.GetEffectiveToughness() + (combat?.SizeDelta(creature).Toughness ?? 0) + KeywordChange(creature);
 
-        int KeywordChange(Permanent creature) => blockChanges?.GetValueOrDefault(creature).Toughness ?? 0;
+        int KeywordChange(Permanent creature) => blockChanges?.GetValueOrDefault(creature) is { } change
+            ? change.Toughness - change.Counters : 0;
 
         double Lost(IEnumerable<Permanent> creatures)
             => creatures.Where(c => departed?.Contains(c) == true || IsLethal(c))
@@ -327,10 +338,7 @@ internal static class BlockCombatEval
                     if (DealsDamage(blocker)) Assign(blocker, attackersByBlocker[blocker], spill: false);
             }
 
-            bool Alive(Permanent creature) => departed?.Contains(creature) != true
-                && (combat is not null ? !IsLethal(creature)
-                    : remaining[creature] > 0 || forecastsDealt && Has(creature, "Indestructible")
-                        && ProjectedToughness(creature) > 0);
+            bool Alive(Permanent creature) => departed?.Contains(creature) != true && !IsLethal(creature);
 
             bool DealsDamage(Permanent creature)
                 => Alive(creature) && (Has(creature, "Double strike")
@@ -401,11 +409,12 @@ internal static class BlockCombatEval
                 ? Math.Max(0, stats.Damage + combat.Damage(source) - initialCombat!.Damage(source)) : stats.Damage;
         }
 
-        bool StrikesEarly(Permanent creature) => combat is null ? CombatAbilities.HasFirstOrDoubleStrike(creature)
-            : combat.Has(creature, "First strike") || combat.Has(creature, "Double strike");
-        bool Tramples(Permanent creature) => combat is null ? CombatAbilities.HasTrample(creature)
-            : combat.Has(creature, "Trample") || combat.Has(creature, "Trample over planeswalkers");
-        bool Has(Permanent c, string keyword) => combat?.Has(c, keyword) ?? CombatAbilities.HasKeyword(c, keyword);
+        bool StrikesEarly(Permanent creature) => Has(creature, "First strike") || Has(creature, "Double strike");
+        bool Tramples(Permanent creature) => Has(creature, "Trample") || Has(creature, "Trample over planeswalkers");
+        bool Has(Permanent creature, string keyword) =>
+            (keyword == "First strike" && blockChanges?.GetValueOrDefault(creature).FirstStrike == true
+                || keyword == "Trample" && blockChanges?.GetValueOrDefault(creature).Trample == true)
+            || (combat?.Has(creature, keyword) ?? CombatAbilities.HasKeyword(creature, keyword));
     }
 
     internal static string PlanKey(BlockPlan plan)
