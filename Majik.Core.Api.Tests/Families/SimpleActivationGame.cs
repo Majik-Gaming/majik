@@ -410,7 +410,7 @@ internal sealed partial class SimpleActivationGame
                 {
                     To: DepartureEvent.Leaves or DepartureEvent.LeavesWithoutDying or DepartureEvent.ReturnsToHand,
                 },
-            } && ReferenceEquals(trigger.Source, source));
+            } && trigger.Source is { } watcher && watcher.Name == source.Name && watcher.Owner == source.Owner);
     }
 
     internal PrintedActivation Printed => _printed;

@@ -37,7 +37,7 @@ public abstract partial record TriggerDef
     /// (CR 603.6c, 603.10a, 700.4). It looks back:
     /// <see cref="What"/> is asked of the permanent while it is still on the battlefield, with every permanent leaving at the
     /// same time, so its types, power, counters and controller are those it had as it left, and a source leaving in the same
-    /// move sees the others. There is no one "it" to act on: the card in the graveyard is another object (CR 400.7).
+    /// move sees the others. A singular departure can also name the card where it first arrives (CR 400.7e).
     /// </summary>
     /// <param name="Whose">Whose permanent it was as it left: "you control", "an opponent controls", or any.</param>
     /// <param name="What">The permanent: the noun and its limits.</param>

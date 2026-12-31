@@ -759,6 +759,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
             : words.Own is DoubleCountersEffectGame && words.Subject == "equipped creature"
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtype(CardSubtype.Equipment)
+            : words.Trigger.StartsWith("When enchanted artifact ", StringComparison.Ordinal)
+            ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
+                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(EnchantCreatureFamily.Host.Artifact))
             : TriggeredLineGames.NamesAHost(words.Trigger)
             || words.Trigger is AttachedAttackEventGame.Equipped or AttachedAttackEventGame.Enchanted
             || TriggeredLineGames.IsAttachedDamage(words.Trigger)
