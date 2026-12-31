@@ -65,9 +65,12 @@ internal static class TurnDamageWorth
     /// <summary>Whether the bot's own prevention for this turn is still on the stack: what it saves is seen once it
     /// has resolved, and the bot has priority again before anything below it resolves (CR 117.3b, 608.1).</summary>
     internal static bool Waiting(GameContext game) =>
-        game.Stack.TargetableOnStack().Any(entry =>
-            entry.Controller == game.Self && StackEntry.Unwrap(entry) is IStackObject item
-            && PublishedEffect(item)?.IncludesTurnDamagePrevention() == true);
+        game.Stack.TargetableOnStack().Any(entry => OwnPrevention(entry, game.Self));
+
+    // Only wait for threats below this object. An opponent's response above it resolves first (CR 608.1).
+    internal static bool OwnPrevention(IStackObject entry, Player self) =>
+        entry.Controller == self && StackEntry.Unwrap(entry) is IStackObject item
+        && PublishedEffect(item)?.IncludesTurnDamagePrevention() == true;
 
     private static int OnStack(GameContext game, DamageMatch match, DamageMatchBindings bindings)
     {

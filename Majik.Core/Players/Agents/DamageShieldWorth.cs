@@ -73,8 +73,13 @@ internal static class DamageShieldWorth
         var spareCombat = 0;
         // Bottom to top. A waiting shield resolves before the damage below it and before combat damage,
         // and after the damage above it.
-        foreach (var entry in game.Stack.TargetableOnStack().Select(StackEntry.Unwrap).OfType<IStackObject>())
+        var stack = game.Stack.TargetableOnStack();
+        var start = stack.Count;
+        while (start > 0 && !TurnDamageWorth.OwnPrevention(stack[start - 1], game.Self)) start--;
+        // We can decide about combat and everything below our own prevention after it resolves (CR 117.3b).
+        for (var index = start; index < stack.Count; index++)
         {
+            if (StackEntry.Unwrap(stack[index]) is not IStackObject entry) continue;
             if (DamageSourceScope.SourceOf(entry) is not Card source
                 || ChosenSourceShieldWorth.EffectOf(entry, game) is not { } effect) continue;
             if (!shield.CombatOnly)
@@ -94,7 +99,7 @@ internal static class DamageShieldWorth
         }
         var beforeCombat = life + poison;
 
-        if (game.Combat is { BlockersDeclared: true, CombatDamageDealt: false } combat)
+        if (start == 0 && game.Combat is { BlockersDeclared: true, CombatDamageDealt: false } combat)
         {
             if (recipient is Permanent creature && creature.IsEffectivelyCreature())
                 foreach (var fighter in SacrificeSituation.Fighting(combat, creature))

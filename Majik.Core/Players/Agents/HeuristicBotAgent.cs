@@ -1167,8 +1167,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 && CombatDamageAssignment.EstimateUnblockedDamage(atk) + risk.DefenderPressure + risk.InstructionValue <= 0)
                 continue;
             // An attack that deals nothing taps a possible blocker, unless attacking itself is worth something.
-            if (standing && atk.CombatDamagePower() > 0 && Arrives(atk, AimOf(atk)) == 0
-                && watched?.ForAttack(atk, AimOf(atk)) is not ({ InstructionValue: > 0 } or { DefenderPressure: > 0 })) continue;
+            if (standing && atk.CombatDamagePower() > 0
+                && watched?.ForAttack(atk, AimOf(atk)) is not ({ InstructionValue: > 0 } or { DefenderPressure: > 0 })
+                && (Arrives(atk, AimOf(atk)) == 0 || StoppedAlone(atk))) continue;
             if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, sent, defenderCreatures)) continue;
 
             // Suicidal-attack guard: if every defender creature can
@@ -1183,6 +1184,16 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             attacks.Add(new AttackerDeclaration(atk, AimOf(atk)));
             sent.Add(atk);
         }
+
+        // CR 509.1b, 615.1. A single legal block can absorb a lone attack for free. With another attacker
+        // available the same block may let damage through, and trample can reach the defender anyway.
+        bool StoppedAlone(Permanent attacker) =>
+            eligibleAttackersAll.Count == 1 && pump is null && AimOf(attacker) == defender
+            && !CombatAbilities.HasTrample(attacker) && CombatDeclarationRules.MinBlockers(attacker) == 1
+            && defenderCreatures.Any(blocker =>
+                !CombatDeclarationRules.HasMarker(blocker, CombatDeclarationRules.CantBlockAloneKeyword)
+                && BlockLegality.CanBlock(blocker, attacker, request.Effects)
+                && StandingDamageForecast.Combat(attacker, blocker, blocker, attacker.CombatDamagePower()) == 0);
 
         // Swing animated manlands. They cost no card to lose (a tapped land), so attack with
         // them when we have lethal reach OR we're not defensively holding back

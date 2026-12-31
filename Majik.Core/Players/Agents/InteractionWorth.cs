@@ -80,6 +80,8 @@ internal static class InteractionWorth
 
         (int Value, int Harm, bool Lethal) Loss(bool withShield)
         {
+            // Each alternative spends its own pools, once across both strikes (CR 615.7).
+            var preview = bus.HasSpendableDamageReplacement() ? bus.PreviewDamageSequence(greatest: false) : null;
             var dead = new HashSet<ObjectRef>();
             var marked = new Dictionary<Permanent, (int Amount, bool Deadly)>();
             var struck = new Dictionary<Permanent, int>();
@@ -133,9 +135,9 @@ internal static class InteractionWorth
 
                 foreach (var (creature, hit) in marked)
                 {
-                    if (CombatAbilities.HasIndestructible(creature) || creature.HasRegenerationShield
-                        || !hit.Deadly && hit.Amount < creature.GetEffectiveToughness() - creature.MarkedDamage
-                        || !dead.Add(creature.Ref)) continue;
+                    if (CombatAbilities.HasIndestructible(creature) || !SacrificeSituation.DiesOf(hit, creature)
+                        || !dead.Add(creature.Ref) || creature.HasRegenerationShield
+                        || RegenerationWorth.Pending(game, creature)) continue;
                     spent += (creature.Controller == self ? 1 : -1) * SacrificeTradePolicy.GiveUpValue(creature);
                 }
             }
@@ -151,7 +153,8 @@ internal static class InteractionWorth
             int Arrives(object target, int amount, Permanent source) =>
                 amount <= 0 || DamageFunnel.IntentFor(target, amount, source, combat: true) is not { } hit
                     || withShield && !bus.CantBePrevented(hit) && (match is null || match.Matches(hit, bindings))
-                    ? 0 : bus.DamageArriving(hit);
+                    ? 0 : preview is null ? bus.DamageArriving(hit)
+                    : preview(hit) is { } result && result.Target == target ? result.Amount : 0;
         }
     }
 }

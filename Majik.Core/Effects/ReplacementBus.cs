@@ -110,9 +110,11 @@ public sealed partial class ReplacementBus
     internal bool HasFiniteDamageShield() =>
         _effects.Exists(static effect => effect is IReplacementEffect<DamageIntent> damage && FiniteShield(damage) is { RemainingPool: > 0 });
 
+    // A resolved turn shield also applies to every matching hit in the proposed combat (CR 615.1).
     internal bool HasStandingDamagePrevention() =>
-        _hasStandingDamageRegistration && _effects.Exists(static effect => effect is Definitions.FaceReplacement<DamageIntent>
-        { Inner: Definitions.StaticDamagePreventionDef.StandingDamageShield, Source: Permanent { IsPresentOnBattlefield: true } });
+        _hasStandingDamageRegistration && _effects.Exists(static effect => effect is TurnDamageShield
+            or Definitions.FaceReplacement<DamageIntent>
+                { Inner: Definitions.StaticDamagePreventionDef.StandingDamageShield, Source: Permanent { IsPresentOnBattlefield: true } });
 
     // CR 615.7. Only a replacement that is used up makes an earlier hit change a later one.
     internal bool HasSpendableDamageReplacement() =>
@@ -250,7 +252,7 @@ public sealed partial class ReplacementBus
     {
         _effects.Add(effect);
         _hasMoveContributionClaims |= effect is IReplacementEffect<ZoneMoveIntent> { ExistingMoveContributionClaim: not null };
-        _hasStandingDamageRegistration |= effect is Definitions.FaceReplacement<DamageIntent>
+        _hasStandingDamageRegistration |= effect is TurnDamageShield or Definitions.FaceReplacement<DamageIntent>
             { Inner: Definitions.StaticDamagePreventionDef.StandingDamageShield };
     }
 
