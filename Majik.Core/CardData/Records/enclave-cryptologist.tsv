@@ -1,0 +1,10 @@
+card	line	proved by	text
+Enclave Cryptologist	hash	853f53e288b2f709	
+Enclave Cryptologist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Merfolk Wizard 0/1
+Enclave Cryptologist	1	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack, family:level-up({1}{U})	Level up {1}{U}
+Enclave Cryptologist	2	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 1-2
+Enclave Cryptologist	3	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	0/1
+Enclave Cryptologist	4	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	{T}: Draw a card, then discard a card.
+Enclave Cryptologist	5	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 3+
+Enclave Cryptologist	6	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	0/1
+Enclave Cryptologist	7	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	{T}: Draw a card.

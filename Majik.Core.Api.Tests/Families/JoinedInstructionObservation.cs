@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -37,6 +39,7 @@ internal sealed partial class JoinedInstructionObservation
     private JoinedInstructionObservation(Part[] parts) => _parts = parts;
     internal bool TargetsPlayer => _parts.Any(part => part.Who is "target player" or "target opponent" or "any target");
     internal bool TargetsCreature => _parts.Any(part => part.Who.Contains("target creature", StringComparison.Ordinal));
+    internal string? GraveyardTarget => _parts.FirstOrDefault(part => part.Kind is "bury-one" or "exile")?.Detail;
     internal bool TargetsLand => _parts.Any(part => part.Who == "target land");
     internal int Draws => _parts.Where(part => part.Kind == "draw" && part.Who is "" or "you").Sum(part => part.Count);
     internal bool DrawsForOtherPlayers => _parts.Any(part => part.Kind == "draw" && part.Who is not ("" or "you"));
@@ -50,6 +53,7 @@ internal sealed partial class JoinedInstructionObservation
     internal bool SeatChangesWithPredefinedTokens => _parts.All(part => part.Kind is "gain" or "lose" or "damage"
         || part is { Kind: "token", Token: null });
     internal bool CreatesTokens => _parts.Any(part => part.Kind == "token");
+    private bool Populates => _parts.Any(part => part.Kind == "populate");
     internal IReadOnlyList<string> Looks => _parts.Where(part => part.Kind is "scry" or "surveil")
         .Select(part => $"{part.Kind} {part.Count.ToString(CultureInfo.InvariantCulture)}").ToArray();
 
@@ -81,7 +85,11 @@ internal sealed partial class JoinedInstructionObservation
         if (TokenWords.Of(char.ToUpperInvariant(printed[0]) + printed[1..]) is { } creature)
             return new("token", creature.Count, Token: creature);
         if (words == "investigate") return new("token", 1, Detail: "Clue Token");
-        if (words == "exile all graveyards") return new("bury", 1);
+        if (words == "populate") return new("populate", 1);
+        if (words is "exile all graveyards" or "exile all cards from all graveyards") return new("bury", 1);
+        if (words == "exile any number of target players' graveyards") return new("bury-one", 1, Detail: "player");
+        if (words.StartsWith("exile target ", StringComparison.Ordinal) && words.EndsWith(" card from a graveyard", StringComparison.Ordinal))
+            return new("exile", 1, Detail: words.Contains("artifact card", StringComparison.Ordinal) ? "artifact" : "card");
         return words is "destroy target land" or "destroy target creature" ? new("destroy", 1, words[8..]) : null;
     }
 
@@ -133,6 +141,9 @@ internal sealed partial class JoinedInstructionObservation
     {
         var trace = new List<Trace>();
         var tokens = new List<Permanent>();
+        var populate = Populates ? TokenFactory.CreateOnBattlefield(
+            new TokenFactory.TokenSpec(2, 2, [CardSubtype.Bear]), you, game.Services.Zones) : null;
+        var populated = new List<(KeywordActionEvent Event, bool ExiledFirst)>();
         var damageLoss = _parts.Any(part => part.Kind == "damage");
         if (_parts.Any(part => part.Kind is "gain" or "lose"))
             game.Services.EventBus.Subscribe<LifeChangedEvent>(change =>
@@ -156,13 +167,18 @@ internal sealed partial class JoinedInstructionObservation
         {
             if (action.Action is "Scry" or "Surveil" or "scry" or "surveil")
                 trace.Add(new(action.Action.ToLowerInvariant(), action.Player, action.Amount));
+            if (action.Action == "populate" && populate is not null)
+            {
+                populated.Add((action, target is not ICard exiled || exiled.Zone == ZoneType.Exile));
+                trace.Add(new("populate", action.Player, action.Amount));
+            }
         });
         game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
         {
             if (move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true } token)
             {
                 tokens.Add(token);
-                trace.Add(new("token", token.Controller, 1));
+                if (!Populates || token.Name != populate?.Name) trace.Add(new("token", token.Controller, 1));
             }
             if (move.FromZone == ZoneType.Hand && move.ToZone == ZoneType.Library)
                 trace.Add(new("back", move.Card.Owner, 1));
@@ -171,8 +187,10 @@ internal sealed partial class JoinedInstructionObservation
         });
 
         // Whole graveyards go: one card in each shows it (CR 404.2, 701.13a).
-        var buried = _parts.Any(part => part.Kind == "bury")
-            ? game.Players.Select(seat => game.Place(seat, "Grizzly Bears", ZoneType.Graveyard)).ToArray() : [];
+        IReadOnlyList<ICard> buried = _parts.Any(part => part.Kind == "bury")
+            ? game.Players.Select(seat => (ICard)game.Place(seat, "Grizzly Bears", ZoneType.Graveyard)).ToArray()
+            : _parts.Any(part => part.Kind == "bury-one") && target is Player owner
+                ? [game.Place(owner, "Grizzly Bears", ZoneType.Graveyard)] : target is ICard card && GraveyardTarget is not null ? [card] : [];
 
         // Snapshot the hand after paying the costs, before observing the resolution.
         var hand = you.Zones.Hand.Count;
@@ -200,6 +218,8 @@ internal sealed partial class JoinedInstructionObservation
                         expected.Add(new("counter", recipient, part.Count * counterMultiplier, part.Detail));
                     break;
                 case "bury":
+                case "bury-one":
+                case "exile":
                     break;
                 case "destroy":
                     if (target is not null) expected.Add(new("destroy", target, 1));
@@ -217,6 +237,14 @@ internal sealed partial class JoinedInstructionObservation
         {
             Assert.Equal(Enumerable.Range(0, firings).SelectMany(_ => expected), trace);
             Assert.All(buried, card => Assert.Equal(firings == 0 ? ZoneType.Graveyard : ZoneType.Exile, card.Zone));
+            foreach (var (action, exiledFirst) in populated)
+            {
+                var copy = Assert.IsAssignableFrom<Permanent>(Assert.Single(action.Objects));
+                Assert.NotSame(populate, copy);
+                Assert.Equal(populate!.Name, copy.Name);
+                Assert.Same(you, copy.Controller);
+                Assert.True(exiledFirst);
+            }
             var next = 0;
             foreach (var part in Enumerable.Range(0, firings).SelectMany(_ => _parts).Where(part => part.Kind == "token"))
                 for (var i = 0; i < part.Count * tokenMultiplier; i++)

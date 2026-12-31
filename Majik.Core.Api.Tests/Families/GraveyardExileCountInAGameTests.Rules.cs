@@ -127,7 +127,7 @@ public sealed partial class GraveyardExileCountInAGameTests
         game.Place(game.Bob, "Ornithopter", ZoneType.Graveyard);
         game.Place(game.Bob, "Forest", ZoneType.Graveyard);
         var source = game.Place(game.Alice, "Forest");
-        var effect = new EffectDef.ExileGraveyard(0, new EffectDef.LoseLife(LifeLosers.EachOpponent,
+        var effect = new EffectDef.ExileFromGraveyards(new GraveyardCards.TargetPlayers(0), new EffectDef.LoseLife(LifeLosers.EachOpponent,
             new QuantityDef.ExiledGraveyardCount(ExiledGraveyardFilter.Creature)));
         var probe = new LibraryTakeProbe(game.Alice, source, 0, game.Context(), [game.Bob]);
         Assert.Equal([0, -2, -2, -2], game.Players.Select(player => effect.LifeChange(probe, player)));

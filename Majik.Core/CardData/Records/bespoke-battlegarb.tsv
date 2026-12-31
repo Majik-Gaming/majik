@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bespoke Battlegarb	hash	39b1c83b42a4716a	
+Bespoke Battlegarb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Equipment
+Bespoke Battlegarb	1	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Bespoke Battlegarb	2	family:triggered(watched-event;Celebration — At the beginning of combat on your turn^ if two or more nonland permanents entered the battlefield under your control this turn^ attach ~ to up to one target creature you control.)	Celebration — At the beginning of combat on your turn, if two or more nonland permanents entered the battlefield under your control this turn, attach this Equipment to up to one target creature you control.
+Bespoke Battlegarb	3	family:equip({2})	Equip {2}

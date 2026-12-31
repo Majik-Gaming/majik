@@ -1,0 +1,6 @@
+card	line	proved by	text
+Rosethorn Halberd	hash	c18b0ebc3fa00dff	
+Rosethorn Halberd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Artifact — Equipment
+Rosethorn Halberd	1	family:triggered(watched-event;When ~ enters^ attach it to target non-Human creature you control.)	When this Equipment enters, attach it to target non-Human creature you control.
+Rosethorn Halberd	2	family:equipped-creature-gets(+2/+1)	Equipped creature gets +2/+1.
+Rosethorn Halberd	3	family:equip({5})	Equip {5}

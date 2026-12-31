@@ -1,5 +1,4 @@
 using FluentAssertions;
-using FluentAssertions.Execution;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -43,11 +42,6 @@ public sealed class DragonstormEntryReaderTests
     [InlineData(Search, "up to two", "two")]
     [InlineData(Search, ", then shuffle", "")]
     [InlineData(Search, "enters, search", "enters, you may search")]
-    [InlineData(Return, "a Dragon", "another Dragon")]
-    [InlineData(Return, "a Dragon", "a Dragon creature")]
-    [InlineData(Return, "a Dragon", "a Dinosaur")]
-    [InlineData(Return, "you control", "an opponent controls")]
-    [InlineData(Return, "this enchantment", "target enchantment")]
     [InlineData(Return, "its owner's", "your")]
     public void OtherSearchTermsAndReturnConditionsStayUnclaimed(string line, string original, string alternative)
     {
@@ -104,46 +98,23 @@ public sealed class DragonstormEntryReaderTests
     }
 
     [Theory]
-    [InlineData("When a Dragon enters, you may draw a card.")]
-    [InlineData("When another nontoken creature you control enters, you may draw a card.")]
-    [InlineData("When a creature you control with power 4 or greater enters, you may draw a card.")]
-    public void UnprovedWhenDrawsHaveNoFrameBinderOrGeneratedDefinition(string text)
+    [InlineData("When another creature enters, return this enchantment to its owner's hand.")]
+    [InlineData("When a Dinosaur an opponent controls enters, return this enchantment to its owner's hand.")]
+    public void TheProductReadsTheEntryAndPreservesWhen(string text)
     {
-        var card = Host(text);
-        var head = text[..text.IndexOf(", ", StringComparison.Ordinal)];
-        var trigger = Assert.IsType<TriggerDef.ObjectEnters>(
-            Grammar.Engine.Start(card).Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, card)));
-        var frame = new TriggeredAbilityDef(trigger, new EffectDef.Draw(QuantityDef.Of(1))) { Optional = true };
-        CheckUnclaimedFrame(card, text, frame);
+        var family = new TriggeredLineFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(Host(text), text));
+        Assert.StartsWith(WatchedEventPartition.Name + ";", reading.Parameters);
+        Assert.Equal(text, family.TryRender(reading));
     }
 
     [Fact]
-    public void OrderedEntrantCounterAndHasteNeedsItsOriginalWheneverWording()
+    public void ExtraWordsLeaveTheWholeLineUnread()
     {
-        const string recurring = "Whenever another nontoken creature you control enters, "
-            + "put a +1/+1 counter on it. It gains haste until end of turn.";
-        var original = Assert.IsType<TriggeredAbilityDef>(
-            Grammar.Engine.ReadLine<TriggeredAbilityDef>(recurring, Host(recurring), out _));
-        var trigger = Assert.IsType<TriggerDef.ObjectEnters>(original.When);
-        var text = "When " + recurring["Whenever ".Length..];
-        var changed = new TriggeredAbilityDef(trigger with { SaysWhen = true }, original.Effect, original.Targets);
-        CheckUnclaimedFrame(Host(text), text, changed);
-    }
-
-    private static void CheckUnclaimedFrame(CardEntity card, string text, TriggeredAbilityDef frame)
-    {
-        var family = new TriggeredLineFamily();
-        using var game = new TestGame();
-        var host = game.Place(game.Alice, "Forest");
-
-        using var assertions = new AssertionScope();
-        Grammar.Engine.ReadLine<TriggeredAbilityDef>(text, card, out _).Should().BeNull();
-        family.Read(card, text).Should().BeNull();
-        OracleTriggeredAbilityBinder.Bind(host, card, game.Alice).Should().BeEmpty();
-        ((IAbilitySourceWriter)family).TryWriteAbility(frame, card.Name).Should().BeNull();
-        var generated = DefinitionGenerator.Generate(card);
-        generated.Card.Should().BeNull();
-        generated.Refusals.Should().Equal("line 1 is not read whole by any family");
+        const string text = "When a Dragon you control enters, return this enchantment to its owner's hand, then investigate.";
+        var card = Host(text);
+        Assert.Null(new TriggeredLineFamily().Read(card, text));
+        Assert.Null(DefinitionGenerator.Generate(card).Card);
     }
 
     private static CardEntity Host(string oracle) => new()

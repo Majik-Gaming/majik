@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cliffhaven Kitesail	hash	f3bc7e054a6d6bd9	
+Cliffhaven Kitesail	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Cliffhaven Kitesail	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Cliffhaven Kitesail	2	family:static-bonus(equipped flying)	Equipped creature has flying.
+Cliffhaven Kitesail	3	family:equip({2})	Equip {2}

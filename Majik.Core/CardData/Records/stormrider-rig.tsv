@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stormrider Rig	hash	0b9f1429ce737659	
+Stormrider Rig	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Stormrider Rig	1	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Stormrider Rig	2	family:triggered(watched-event;Whenever a creature you control enters^ you may attach ~ to it.)	Whenever a creature you control enters, you may attach this Equipment to it.
+Stormrider Rig	3	family:equip({2})	Equip {2}

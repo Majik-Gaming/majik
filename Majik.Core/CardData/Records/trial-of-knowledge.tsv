@@ -1,0 +1,5 @@
+card	line	proved by	text
+Trial of Knowledge	hash	2574555c2b8135e4	
+Trial of Knowledge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment
+Trial of Knowledge	1	family:triggered(watched-event;When ~ enters^ draw three cards^ then discard a card.)	When this enchantment enters, draw three cards, then discard a card.
+Trial of Knowledge	2	family:triggered(watched-event;When a Cartouche you control enters^ return ~ to its owner's hand.)	When a Cartouche you control enters, return this enchantment to its owner's hand.

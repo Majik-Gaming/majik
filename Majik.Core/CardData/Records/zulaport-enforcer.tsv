@@ -1,0 +1,9 @@
+card	line	proved by	text
+Zulaport Enforcer	hash	72691e9c803a7606	
+Zulaport Enforcer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Warrior 1/1
+Zulaport Enforcer	1	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack, family:level-up({4})	Level up {4}
+Zulaport Enforcer	2	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 1-2
+Zulaport Enforcer	3	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	3/3
+Zulaport Enforcer	4	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 3+
+Zulaport Enforcer	5	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	5/5
+Zulaport Enforcer	6	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	This creature can't be blocked except by black creatures.

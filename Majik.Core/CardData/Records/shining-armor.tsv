@@ -1,0 +1,7 @@
+card	line	proved by	text
+Shining Armor	hash	7656f73e3204adc8	
+Shining Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Equipment
+Shining Armor	1	family:flash(this)	Flash
+Shining Armor	2	family:triggered(watched-event;When ~ enters^ attach it to target Knight you control.)	When this Equipment enters, attach it to target Knight you control.
+Shining Armor	3	family:static-bonus(equipped +0/+2 vigilance)	Equipped creature gets +0/+2 and has vigilance.
+Shining Armor	4	family:equip({3})	Equip {3}

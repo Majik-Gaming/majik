@@ -903,7 +903,13 @@ public sealed record TargetsViewDto(
     int MinTargets,
     int MaxTargets,
     int RequirementIndex,
-    int RequirementCount);
+    int RequirementCount)
+{
+    /// <summary>CR 601.2c. After the first pick, only cards with that same
+    /// <see cref="CardSnapshotDto.OwnerId"/> can be added to the selection.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SameGraveyard { get; init; }
+}
 
 /// <summary>Body of <see cref="PromptDto.AttackOptions"/>.</summary>
 /// <param name="AttackerId">The creature.</param>

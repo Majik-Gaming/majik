@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cloak and Dagger	hash	cbd91a82e11949df	
+Cloak and Dagger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Kindred Artifact — Rogue Equipment
+Cloak and Dagger	1	family:static-bonus(equipped +2/+0 shroud)	Equipped creature gets +2/+0 and has shroud.
+Cloak and Dagger	2	family:triggered(watched-event;Whenever a Rogue creature enters^ you may attach ~ to it.)	Whenever a Rogue creature enters, you may attach this Equipment to it.
+Cloak and Dagger	3	family:equip({3})	Equip {3}

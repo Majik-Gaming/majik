@@ -103,8 +103,8 @@ internal static class EquipmentEntry
         if (!StillEquipment(ctx, equipment)) return;
         foreach (var entry in entrants)
         {
-            if (!ReferenceEquals(entry.Card, chosen) || !LegalBearer(equipment, entry)) continue;
-            equipment.AttachTo(entry.Card);
+            if (!ReferenceEquals(entry.Card, chosen) || entry.Card.Ref != entry.Object) continue;
+            AttachmentMove.Try(ctx, equipment, entry.Card);
             return;
         }
     }

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Cactuar", "name": "Cactuar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Plant"], "power": 3, "toughness": 3},
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "it"},
+        "if": {"$type": "SourceEnteredThisTurn", "subject": "this creature", "spellsOutBattlefield": true,
+          "negated": true
+        }
+      }
+    ]
+  }]}
+}

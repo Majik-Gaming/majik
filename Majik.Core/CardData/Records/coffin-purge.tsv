@@ -1,0 +1,5 @@
+card	line	proved by	text
+Coffin Purge	hash	87a19a239ca18811	
+Coffin Purge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Coffin Purge	1	family:spell-instruction(exile-graveyard;exile target card from a graveyard)	Exile target card from a graveyard.
+Coffin Purge	2	family:flashback-keyword({B})	Flashback {B}

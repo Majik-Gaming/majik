@@ -160,6 +160,8 @@ public sealed class ModalSpellInAGameTests
     {
         var chooser = new TargetChooser(game.Alice, spell, SourceIsSpell: true);
         var context = game.Context(game.Alice);
+        if (mode.Text.TrimEnd('.') == PrintedModeOutcome.ExileThreeFromOneGraveyard)
+            return [.. game.Bob.Zones.Graveyard.CardsView.Take(3)];
         var picks = new List<object>();
         foreach (var spec in mode.Targets)
         for (var needed = 0; needed < Math.Max(1, spec.Min); needed++)
@@ -208,7 +210,8 @@ public sealed class ModalSpellInAGameTests
                             + $" damage={(permanent is Creature creature ? creature.Damage : 0)} loyalty={permanent.Counters.Count(CounterType.Loyalty)}"
                             + $" trample={permanent.HasEffectiveKeyword("Trample")} flying={permanent.HasEffectiveKeyword("Flying")}"
                             + $" indestructible={permanent.HasEffectiveKeyword("Indestructible")} hexproof={permanent.HasEffectiveKeyword("Hexproof")}"
-                            + $" haste={permanent.HasEffectiveKeyword("Haste")} first={permanent.HasEffectiveKeyword("First strike")}"
+                            + $" fear={permanent.HasEffectiveKeyword("Fear")} haste={permanent.HasEffectiveKeyword("Haste")}"
+                            + $" first={permanent.HasEffectiveKeyword("First strike")}"
                             + $" double={permanent.HasEffectiveKeyword("Double strike")} death={permanent.HasEffectiveKeyword("Deathtouch")}"
                             + $" link={permanent.HasEffectiveKeyword("Lifelink")} vigil={permanent.HasEffectiveKeyword("Vigilance")}"
                             + $" unblockable={CurrentCharacteristics.IsCreature(card) && PrintedModeOutcome.Unblockable(game, permanent)}"
@@ -277,8 +280,9 @@ public sealed class ModalSpellInAGameTests
             var taken = 0;
             foreach (var spec in mode.Targets)
             {
-                game.Script(game.Alice).QueueTargets(picks[taken..(taken + Math.Max(1, spec.Min))]);
-                taken += Math.Max(1, spec.Min);
+                var count = mode.Text.TrimEnd('.') == PrintedModeOutcome.ExileThreeFromOneGraveyard ? 3 : Math.Max(1, spec.Min);
+                game.Script(game.Alice).QueueTargets(picks[taken..(taken + count)]);
+                taken += count;
             }
         }
         var printed = PrintedModeOutcome.Of(game, card, spell, instructions);
@@ -287,6 +291,11 @@ public sealed class ModalSpellInAGameTests
                 OptionalCastPriceInAGameTests.PaidWay(game, spell, times)));
         cast.Should().BeTrue(
             $"{card}: {string.Join(" / ", words)} {string.Join("; ", game.Script(game.Alice).ActionsReversed)}");
+        if (words.Any(word => word.TrimEnd('.') == PrintedModeOutcome.ExileThreeFromOneGraveyard))
+        {
+            var request = Assert.Single(game.Script(game.Alice).TargetRequestsSeen);
+            Assert.Equal((0, 3, true), (request.MinTargets, request.MaxTargets, request.SameGraveyard));
+        }
         payment?.Check();
         printed.Paid(payment);
         await game.ResolveAsync();

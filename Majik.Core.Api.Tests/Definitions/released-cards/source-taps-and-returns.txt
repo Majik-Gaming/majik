@@ -1,0 +1,25 @@
+# Permanents that tap, untap or return themselves to their owner's hand.
+Benthicore
+Cactuar
+Cavern Harpy
+Complex Automaton
+Dream Trawler
+Fleshmad Steed
+Foul Familiar
+Icehide Troll
+Immersturm Predator
+Iron-Shield Elf
+Necromancer's Familiar
+Ogre Recluse
+Popular Egotist
+Prognostic Sphinx
+Prosperity Tycoon
+Shatterskull Charger
+Tiger-Seal
+Timid Drake
+Trial of Knowledge
+Trial of Solidarity
+Trial of Strength
+Trial of Zeal
+Unrooted Ancestor
+Vanguard of the Rose

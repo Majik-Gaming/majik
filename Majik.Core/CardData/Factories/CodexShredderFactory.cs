@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///    <see cref="TargetRequest"/> for "target player". On resolution the chosen
 ///    player mills ONE card (CR 701.13) via <see cref="MillAction.Apply"/>;
 ///    when no agent set a target the controller is the deterministic fallback
-///    (same posture as <see cref="NihilSpellbombFactory"/>'s target-player
+///    (same posture as <c>Nihil Spellbomb</c>'s target-player
 ///    resolution).
 ///
 /// 2. <b>"{5}, {T}, Sacrifice this artifact: Return target card from your
@@ -132,7 +132,7 @@ public static class CodexShredderFactory
 
                 // Resolve the target player from ChosenTargets (production
                 // path); fall back to the controller (single-arg dispatcher
-                // posture — mirrors NihilSpellbombFactory).
+                // posture — mirrors Nihil Spellbomb).
                 var targetPlayer = controller;
                 if (ability != null
                     && ability.ChosenTargets.Count > 0

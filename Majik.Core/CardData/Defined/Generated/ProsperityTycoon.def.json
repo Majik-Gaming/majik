@@ -1,0 +1,50 @@
+{
+  "version": 1, "classKey": "ProsperityTycoon", "name": "Prosperity Tycoon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Noble"], "power": 4, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Mercenary"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+              "effect": {"$type": "ModifyPt",
+                "who": {"$type": "Target", "slot": 0},
+                "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+              },
+              "targets": [{
+                "description": "target creature you control",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                  {"$type": "HasCardType", "type": "Creature"},
+                  "ControlledByYou"
+                ]}}
+              }],
+              "timing": {"window": "Sorcery", "limit": "None"}
+            }],
+            "join": "With"
+          }]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "Sacrifice", "filter": "IsAToken", "count": 1, "noun": "a token"}
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "keywords": [{"name": "Indestructible"}],
+            "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "Tap", "who": {"$type": "ThisObject", "printedReference": "it"}},
+            "join": "Sentence", "subject": "It"
+          }
+        ]}
+      }
+    ]
+  }]}
+}
