@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "ShieldmageElder", "name": "Shieldmage Elder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric", "Wizard"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "Clerics", "count": 2}],
+        "effect": {"$type": "PreventAllDamageThisTurn",
+          "damage": {"from": {"kind": "Target"}, "to": {"kind": "Any"}},
+          "wording": {"order": "Active"}
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "Wizards", "count": 2}],
+        "effect": {"$type": "PreventAllDamageThisTurn",
+          "damage": {"from": {"kind": "Target"}, "to": {"kind": "Any"}},
+          "wording": {"order": "Active"}
+        },
+        "targets": [{
+          "description": "target spell",
+          "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+        }]
+      }
+    ]
+  }]}
+}

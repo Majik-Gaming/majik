@@ -1,0 +1,5 @@
+card	line	proved by	text
+Saheeli's Directive	hash	7b2c54647eecd1e1	
+Saheeli's Directive	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{R}{R} Sorcery
+Saheeli's Directive	1	family:convoke(improvise)	Improvise
+Saheeli's Directive	2	family:spell-instruction(look-assignments;reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard)	Reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard.

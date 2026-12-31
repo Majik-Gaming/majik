@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -176,12 +177,20 @@ public static class SpellDefinitionResolverFactory
         return source == origin.Route ? definition : null;
     }
 
-    internal static bool HasDefinedSpell(FaceDef face) => face.Spell is not null || EnchantOf(face) is not null;
+    internal static bool HasDefinedSpell(FaceDef face) => face.Spell is not null || EnchantOf(face) is not null
+        || HasOnlyCastInstructions(face);
+
+    // CR 702.85a, 608.2c: a sorcery with cascade can be cast even when its own resolution has no instructions.
+    private static bool HasOnlyCastInstructions(FaceDef face) =>
+        (face.Printed.Types.Contains(CardType.Instant) || face.Printed.Types.Contains(CardType.Sorcery))
+        && face.Abilities.Any(ability => ability is AbilityDef.Keyword { Name: Keywords.CascadeHelper.Keyword, Value: null });
 
     private static SpellDefinition? FromFace(ICard card, FaceDef face)
     {
         var definition = face.Spell is { } spell ? spell.ToSpellDefinition(card, face.Printed)
-            : EnchantOf(face) is { } enchant ? EnchantSpell(face, enchant) : null;
+            : EnchantOf(face) is { } enchant ? EnchantSpell(face, enchant)
+            : HasOnlyCastInstructions(face) ? SpellDefinition.Vanilla(static _ => []) with { ProgramOrigin = new(Face: face) }
+            : null;
         if (definition is not null && OptionalCastPriceDef.Of(face) is { } price)
             definition = definition with { OptionalPrice = price };
         if (CastWayDef.RequiredOf(face) is not { } cast) return definition;

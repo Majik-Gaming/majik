@@ -1,0 +1,5 @@
+card	line	proved by	text
+Maximize Altitude	hash	d1afa361b212f714	
+Maximize Altitude	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Sorcery
+Maximize Altitude	1	family:pump-until-end-of-turn(spell-grant;1;1;Flying)	Target creature gets +1/+1 and gains flying until end of turn.
+Maximize Altitude	2	family:priced-graveyard-cast(Jump-start)	Jump-start

@@ -90,13 +90,15 @@ public abstract partial record TriggerDef
                 if (Goaded || With is not { } filter) return true;
 
                 var bearer = (ability as TriggeredAbility)?.Source as Cards.Permanent;
-                var left = AtLeast;
+                var matched = 0;
                 foreach (var attacker in declaration.Combat.AttackingCreatures())
                 {
                     var scope = new LiveScope(bearer, you, bearer?.ActiveEffects ?? attacker.ActiveEffects) { AtDeclaration = true };
-                    if (LiveDefinition.Matches(filter, scope, attacker) && --left <= 0) return true;
+                    if (LiveDefinition.Matches(filter, scope, attacker)) matched++;
                 }
-                return false;
+                if (matched < AtLeast) return false;
+                if (ability is TriggeredAbility attack) attack.SetTriggeringAmount(matched);
+                return true;
             });
     }
 }

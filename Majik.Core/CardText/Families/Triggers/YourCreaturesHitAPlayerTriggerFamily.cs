@@ -30,15 +30,38 @@ public sealed class YourCreaturesHitAPlayerTriggerFamily : INodeFamily<TriggerDe
         var to = text.EndsWith(OpponentSuffix, StringComparison.Ordinal) ? TriggerPlayer.AnOpponent : TriggerPlayer.APlayer;
         var suffix = DamageTo(to);
         if (text.Length <= Prefix.Length + suffix.Length || !text.EndsWith(suffix, StringComparison.Ordinal)) return null;
-        return PermanentPhrase.Read(text[Prefix.Length..^suffix.Length], phrase.Card, plural: true)
+        return PermanentPhrase.Read(text[Prefix.Length..^suffix.Length], phrase.Card, plural: true, atAttack: true)
             is { Whose: TriggerPlayer.You, What: var what }
-            && !ObjectAttacksTriggerFamily.IsCreatureSubtype(what) ? new(what, to) : null;
+            && !ObjectAttacksTriggerFamily.IsCreatureSubtype(what) ? new(what, to)
+            : ReadPair(text[Prefix.Length..^suffix.Length]) is { } pair ? new(pair, to) : null;
     }
+
+    private static ObjectFilter? ReadPair(string phrase) => phrase.Split(' ') switch
+    {
+        [var a, "and/or", var b, "you", "control"] when AffectedGroupFamily.SubtypeByPlural(a) is { } first
+            && AffectedGroupFamily.SubtypeByPlural(b) is { } second && first != second
+            => ObjectFilter.Is(first) | ObjectFilter.Is(second),
+        [var a, "or", var b, "creatures", "you", "control"] when AffectedGroupFamily.PermanentSubtype(a) is { } first
+            && AffectedGroupFamily.PermanentSubtype(b) is { } second && first != second
+            => ObjectFilter.Is(CardType.Creature) & (ObjectFilter.Is(first) | ObjectFilter.Is(second)),
+        _ => null,
+    };
+
+    private static string? PairWords(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.Or { A: ObjectFilter.HasCardSubtype a, B: ObjectFilter.HasCardSubtype b } =>
+            $"{AffectedGroupFamily.Plural(a.Subtype)} and/or {AffectedGroupFamily.Plural(b.Subtype)} you control",
+        ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature },
+            B: ObjectFilter.Or { A: ObjectFilter.HasCardSubtype a, B: ObjectFilter.HasCardSubtype b } } =>
+            $"{a.Subtype} or {b.Subtype} creatures you control",
+        _ => null,
+    };
 
     private static string DamageTo(TriggerPlayer to) => to == TriggerPlayer.AnOpponent ? OpponentSuffix : PlayerSuffix;
 
     public string Render(TriggerDef.YourCreaturesHitAPlayer node, IRenderer renderer) =>
-        PermanentPhrase.Print(new PermanentPhrase(node.Creatures, TriggerPlayer.You, Another: false), plural: true) is { } subject
+        (PairWords(node.Creatures) ?? PermanentPhrase.Print(
+            new PermanentPhrase(node.Creatures, TriggerPlayer.You, Another: false), plural: true, atAttack: true)) is { } subject
             ? Prefix + subject + DamageTo(node.To)
             : throw new InvalidOperationException($"{Id} does not write {node}.");
 }

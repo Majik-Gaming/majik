@@ -39,6 +39,7 @@ Infect	combat	120
 Intimidate	combat	130
 Islandwalk	combat	140
 Job select	keyword trigger	70
+Jump-start	cast option	70
 Kicker	kicker cost offered	10
 Lifelink	combat	150
 Living weapon	keyword trigger	80
@@ -51,6 +52,7 @@ Protection	protection	10
 Reach	combat	190
 Rebound	rebound replacement	10
 Reinforce	hand or graveyard ability	20
+Retrace	cast option	80
 Saddle	crew or saddle	20
 Scavenge	hand or graveyard ability	40
 Shadow	combat	200

@@ -79,13 +79,20 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        if (KickedEntryReplacementInAGameTests.IsSweep(TriggeredLineFamily.Frame(node)))
+        var frame = TriggeredLineFamily.Frame(node);
+        // Exercise the optional branch and its exact payoff on their own witnesses.
+        if (frame?.Effect is EffectDef.RevealTopIf { SharesCreatureType: true }
+            or EffectDef.LookAndTakeToHand { OnMiss: not null })
+        {
+            scene.Facts[Expected] = TriggeredWords.Of(Line(node));
+            return;
+        }
+        if (KickedEntryReplacementInAGameTests.IsSweep(frame))
         {
             scene.Facts[KickedSweep] = Line(node).Contains("destroy all lands", StringComparison.Ordinal);
             return;
         }
-        if (TriggeredLineFamily.Frame(node) is { } frame
-            && LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, frame, frame) is not null)
+        if (frame is not null && LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, frame, frame) is not null)
         {
             scene.Facts[LandAndTurnFacts] = frame;
             return;
@@ -180,7 +187,18 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return CreatureCastPumpInAGameTests.Baseline(scene.Game, ((int, int))scene.Facts[Expected]!, omitLine ? null : frame);
         if (IsQualifiedAttackStun(node))
             return QualifiedAttackStunGame.PlayReading(scene.Game, (string)scene.Facts[Expected]!, omitLine ? null : frame);
-        return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
+        var words = (TriggeredWords)scene.Facts[Expected]!;
+        var ability = omitLine ? null : frame;
+        return words.Own is LookAndTakeEffectGame && LookAndTakePhrase.HasFallback(words.OwnWords!)
+            ? PlayBothLookChoices(scene.Game, words, ability)
+            : Play(scene.Game, words, ability);
+    }
+
+    private static async Task PlayBothLookChoices(TestGame game, TriggeredWords words, TriggeredAbilityDef? ability)
+    {
+        await Play(game, words, ability);
+        using var decline = new TestGame();
+        await Play(decline, words with { DeclinesTopTake = true }, ability);
     }
 
     /// <summary>A source of the kind the words speak of, with the one ability.</summary>
@@ -200,6 +218,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             : words.Subject is "equipped creature" or "enchanted creature" || TriggeredWords.ExcludesEnchantedCreature(words.Subject)
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
             : CardDefinition.Creature("Fixture Source", mana, power, 8);
+        if (words.Own is KinshipEffectGame) definition.WithSubtypes(CardSubtype.Elf);
         if (ability is not null) definition.WithAbility(ability);
         var card = (Card)DefinitionBuild.Build(definition.Build(), you);
         if (words.EntersItself || excludedSelf is not null)
@@ -223,7 +242,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("you skip your next two turns", "you skip your next turn", StringComparison.Ordinal));
         else if (line.Contains("you skip your next turn", StringComparison.Ordinal))
             yield return With(line.Replace("you skip your next turn", "you skip your next two turns", StringComparison.Ordinal));
-        foreach (var changed in TopTakeObserver.Mutations(line))
+        foreach (var changed in TopTakeObserver.Mutations(line.Replace('^', ',')))
             yield return With(changed.Replace(',', '^'));
         if (LookAssignmentsObserver.Reads(line))
             foreach (var changed in LookAssignmentsObserver.Mutations(line))
@@ -746,6 +765,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 await PermanentBanGame.PlayDetain(name, line.Text, variant);
                 continue;
             }
+            if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { When: TriggerDef.WatchedDamage } damage)
+            {
+                await WatchedDamagePrintedGames.PlayDeclared(game, name, damage, TriggeredLineProof.Line(line.Reading));
+                continue;
+            }
             if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { } frame
                 && LandAndTurnFactTriggerCardGame.Plan(game, table, row, frame) is { } play)
             {
@@ -863,13 +887,15 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     {
         using var scope = game.Game.EnterScope();
         var row = EmbeddedCardRepository.Shared.GetByName(name);
-        var needsOpposingHost = AuraEnchant.Clause(row?.OracleText) == "creature an opponent controls";
+        var enchants = AuraEnchant.Clause(row?.OracleText);
+        var needsOpposingHost = enchants == "creature an opponent controls";
+        var needsCreatureHost = enchants == "creature" && row?.OracleText?.Contains("suspect enchanted creature", StringComparison.Ordinal) == true;
         var landAttachment = row is not null && AttachedCombatRestrictionInAGameTests.EnchantsALand(row)
             ? AuraEntry.AttachedTo(game.Place(table.You, "Forest")) : null;
         if (table.Variant == Variant.Copy)
         {
             var mark = game.Services.Triggers.PendingCount;
-            var staged = landAttachment is null && !needsOpposingHost ? table.Stage(name) : EnterFor(table.Owner);
+            var staged = landAttachment is null && !needsOpposingHost && !needsCreatureHost ? table.Stage(name) : EnterFor(table.Owner);
             game.Services.Triggers.Withdraw(game.Services.Triggers.QueuedSince(mark));
             var copy = Majik.Core.Tokens.TokenFactory.CreateCopies(staged, table.You, zones: game.Services.Zones,
                 auraEntry: AttachmentFor(table.You)).Single();
@@ -881,7 +907,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         // A copy with this enchant restriction may need a different host from the original (CR 303.4f).
         AuraEntry? AttachmentFor(Player controller) => needsOpposingHost
             ? AuraEntry.AttachedTo(game.Place(game.Players.First(player => player != controller), "Grizzly Bears"))
-            : landAttachment;
+            : needsCreatureHost ? AuraEntry.AttachedTo(game.Place(controller, "Grizzly Bears")) : landAttachment;
 
         Permanent EnterFor(Player controller)
         {

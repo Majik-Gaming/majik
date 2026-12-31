@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "IkraShidiqiTheUsurper", "name": "Ikra Shidiqi, the Usurper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{G}", "types": ["Creature"], "subtypes": ["Snake", "Wizard"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "effect": {"$type": "GainLife", "amount": "TriggeringCreatureToughness"}
+      },
+      {"$type": "Keyword", "name": "Partner"}
+    ]
+  }]}
+}

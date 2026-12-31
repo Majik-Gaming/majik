@@ -94,6 +94,9 @@ internal static class CastCostRows
                 (1, "instant or sorcery card") or (> 1, "instant and/or sorcery cards") =>
                     new CostDef.ExileGraveyardCards(count, CardType.Instant, CardType.Sorcery),
                 (> 1, "cards") => new CostDef.ExileGraveyardCards(count),
+                (1, "other card") or (> 1, "other cards") => new CostDef.ExileGraveyardCards(count, Other: true),
+                (1, "other creature card") or (> 1, "other creature cards") =>
+                    new CostDef.ExileGraveyardCards(count, CardType.Creature, Other: true),
                 _ => null,
             };
         if (part == "forage") return new CostDef.Forage();
@@ -151,6 +154,7 @@ internal static class CastCostRows
         var split = text.IndexOf(' ', StringComparison.Ordinal);
         if (split < 0) return default;
         var amount = text[..split];
+        if (amount == "another") return (1, "other " + text[(split + 1)..]);
         return (amount is "a" or "an" ? 1 : Array.IndexOf(CostDef.TapPermanents.CountWords, amount) + 1,
             text[(split + 1)..]);
     }

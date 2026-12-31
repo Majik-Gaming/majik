@@ -664,7 +664,7 @@ internal sealed class SearchStrategy : IBotStrategy
 
         // Score each candidate and pick the best.
         return BlockCombatEval.PickBest(candidates, attackers, self.LifeTotal, _weights,
-            lifeAttackers.Length == attackers.Count ? null : lifeAttackers.ToHashSet());
+            lifeAttackers.Length == attackers.Count ? null : lifeAttackers.ToHashSet(), self);
     }
 
     // ── Priority decisions — MCTS-backed (Task D2) ────────────────────────────

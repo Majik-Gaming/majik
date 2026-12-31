@@ -1,0 +1,6 @@
+card	line	proved by	text
+Frozen Solid	hash	7a66748cb4c0e665	
+Frozen Solid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Enchantment — Aura
+Frozen Solid	1	WatchedDamagePrintedGames.EachPrintedDamageLinePlaysAtTwoAndFourSeats, family:enchant-creature(creature)	Enchant creature
+Frozen Solid	2	WatchedDamagePrintedGames.EachPrintedDamageLinePlaysAtTwoAndFourSeats, family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
+Frozen Solid	3	family:triggered(watched-event;When enchanted creature is dealt damage^ destroy it.)	When enchanted creature is dealt damage, destroy it.

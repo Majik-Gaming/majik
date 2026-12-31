@@ -25,7 +25,15 @@ internal sealed class DrawRow : TriggerInstructionRow
 
     internal override TriggerOffer Needs(EffectDef effect) => effect.EventAmountNeeds;
 
-    internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => phrase switch
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
+    {
+        if (phrase.Text == You + EventWords && QuantityDef.TriggeringEventAmount.IsDamage(phrase.EventAmount))
+            return ReadWords(phrase with { Text = EventWords }, session) is EffectDef.Draw draw
+                ? draw with { NamesYou = true } : null;
+        return ReadWords(phrase, session);
+    }
+
+    private static EffectDef? ReadWords(Phrase phrase, Grammar.Session session) => phrase switch
     {
         { Text: EventWords, EventAmount: TriggerAmountKind.CombatDamage } => new EffectDef.Draw(new QuantityDef.TriggeringCombatDamage()),
         { Text: EventWords, EventAmount: TriggerAmountKind.CastTargetCount } => new EffectDef.Draw(new QuantityDef.TriggeringCastTargetCount()),
@@ -36,7 +44,7 @@ internal sealed class DrawRow : TriggerInstructionRow
                 is { Count: QuantityDef.Fixed { Value: 1 or 2 or 3 } } draw ? draw with { NamesYou = true } : null,
     };
 
-    internal override string? Render(EffectDef effect, IRenderer renderer) => ReadsEventAmount(effect) ? EventWords
+    internal override string? Render(EffectDef effect, IRenderer renderer) => ReadsEventAmount(effect) ? (effect is EffectDef.Draw { NamesYou: true } ? You : "") + EventWords
         : effect is EffectDef.Draw { NamesYou: true } draw ? renderer.Render(NodeKind.Effect, draw) : null;
 
     private static bool ReadsEventAmount(EffectDef effect) =>

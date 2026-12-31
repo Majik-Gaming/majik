@@ -22,7 +22,7 @@ namespace Majik.Core.Game.Casting;
 /// CR 601.2a — "To propose the casting of a spell, a player first moves that
 /// card from where it is to the stack." Whether the player may begin to cast it
 /// (CR 601.3) is asked first, before anything moves.
-/// <para>A card cast from the hand moves now. A library cast also leaves its
+/// <para>A card cast from the hand or by its own defined graveyard permission moves now. A library cast also leaves its
 /// origin list now, so payment can use the current library. Other non-hand
 /// casts keep their source placement until CR 601.2i, including the graveyard
 /// escape counts for "other cards".</para>
@@ -73,7 +73,8 @@ internal sealed class ProposeTheSpell : ICastStage
         context.Stack.BeginCast(card, caster, context.NextId(), proposal.Alternative);
         if (permission?.GraveyardTerms is { } terms && context.Stack.FindCast(card) is { } inProgress)
             inProgress.GraveyardTerms = terms;
-        if (from == ZoneType.Hand)
+        var movedToStack = from == ZoneType.Hand || permission?.PrintedWay is not null;
+        if (movedToStack)
         {
             var queued = triggers?.PendingCount ?? 0;
             context.Zones.MoveCard(card, from, ZoneType.Stack, controller: caster);
@@ -84,9 +85,9 @@ internal sealed class ProposeTheSpell : ICastStage
             context.Zones.LiftLibraryCast(card);
             leftLibrary = true;
         }
-        // Hand casts invalidate through their zone move. Other commanders can
+        // Moving to the stack invalidates through the zone move. Other commanders can
         // change characteristics as proposed spells without a committed move.
-        if (from != ZoneType.Hand) commanderEffects?.BumpGeneration();
+        if (!movedToStack) commanderEffects?.BumpGeneration();
         return Task.FromResult(proposal with
         {
             From = from, BeforeCast = beforeCast, Permission = permission,

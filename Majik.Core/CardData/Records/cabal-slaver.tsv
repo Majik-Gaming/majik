@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cabal Slaver	hash	dc8c1b4dcbabb344	
+Cabal Slaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Cleric 2/1
+Cabal Slaver	1	family:triggered(watched-event;Whenever a Goblin deals combat damage to a player^ that player discards a card.)	Whenever a Goblin deals combat damage to a player, that player discards a card.

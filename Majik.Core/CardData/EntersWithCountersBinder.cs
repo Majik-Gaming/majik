@@ -79,7 +79,9 @@ public static class EntersWithCountersBinder
         // them when the spell it was escaped (cast from a graveyard for its
         // escape cost, CR 702.138b). "It escapes with twelve ... instead"
         // (Polukranos, Unchained) replaces the count it otherwise enters with.
-        foreach (Match m in EscapesWith.Matches(text))
+        foreach (Match m in self?.Definition?.Faces[0].Abilities.Any(
+                     frame => frame is Majik.Core.Definitions.EscapedEntryCountersDef) == true
+                     ? [] : EscapesWith.Matches(text).Cast<Match>())
         {
             var n = EscapeCount(m.Groups["n"].Value);
             if (n <= 0) continue;

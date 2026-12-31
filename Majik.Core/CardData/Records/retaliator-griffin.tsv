@@ -1,0 +1,5 @@
+card	line	proved by	text
+Retaliator Griffin	hash	e76413c1d12cef03	
+Retaliator Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G}{W} Creature — Griffin 2/2
+Retaliator Griffin	1	family:combat-keyword(flying)	Flying
+Retaliator Griffin	2	family:triggered(watched-event;Whenever a source an opponent controls deals damage to you^ you may put that many +1/+1 counters on ~.)	Whenever a source an opponent controls deals damage to you, you may put that many +1/+1 counters on this creature.

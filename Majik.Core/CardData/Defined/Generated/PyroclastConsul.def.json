@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "PyroclastConsul", "name": "Pyroclast Consul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Shaman"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "RevealTopIf", "filter": "AnyObject",
+        "then": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "distributive": true
+          },
+          "printedSource": "this creature"
+        },
+        "lookFirst": true, "mayLook": true, "sharesCreatureType": true
+      },
+      "word": "Kinship"
+    }]
+  }]}
+}

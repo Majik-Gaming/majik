@@ -1,0 +1,4 @@
+card	line	proved by	text
+United Battlefront	hash	9d47d6082435248e	
+United Battlefront	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+United Battlefront	1	family:spell-instruction(look-assignments;look at the top seven cards of your library. Put up to two noncreature%2C nonland permanent cards with mana value 3 or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order)	Look at the top seven cards of your library. Put up to two noncreature, nonland permanent cards with mana value 3 or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rona, Sheoldred's Faithful	hash	12fd1a328ecf0e88	
+Rona, Sheoldred's Faithful	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B}{B} Legendary Creature — Human Wizard 3/4
+Rona, Sheoldred's Faithful	1	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ each opponent loses 1 life.)	Whenever you cast an instant or sorcery spell, each opponent loses 1 life.
+Rona, Sheoldred's Faithful	2	family:priced-graveyard-cast(You may cast this card from your graveyard by discarding two cards in addition to paying its other costs.)	You may cast this card from your graveyard by discarding two cards in addition to paying its other costs.

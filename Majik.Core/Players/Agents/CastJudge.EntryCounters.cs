@@ -43,11 +43,15 @@ public static partial class CastJudge
     /// What was paid is known after payment, so a count of the colors spent (CR 601.2h) is taken from
     /// <paramref name="payableColors"/>. Returns null for a card without the frame.</summary>
     public static int? EntryCounterGrowth(ICard card, Player controller, int x, Func<int>? payableColors = null) =>
+        EntryCounterGrowth(card, controller, x, payableColors, payableTotal: null);
+
+    internal static int? EntryCounterGrowth(ICard card, Player controller, int x, Func<int>? payableColors,
+        Func<int>? payableTotal) =>
         card is Permanent creature && creature.IsEffectivelyCreature()
-            ? PreviewOwnEntryGrowth(creature, controller, ZoneType.Stack, x, payableColors) : null;
+            ? PreviewOwnEntryGrowth(creature, controller, ZoneType.Stack, x, payableColors, payableTotal) : null;
 
     internal static int? PreviewOwnEntryGrowth(Permanent card, Player controller, ZoneType from, int x,
-        Func<int>? payableColors = null)
+        Func<int>? payableColors = null, Func<int>? payableTotal = null)
     {
         if (card is not { Definition.Faces: [var face], IsFaceDown: false }) return null;
         ZoneMoveIntent? entry = null;
@@ -57,7 +61,9 @@ public static partial class CastJudge
             entry ??= new ZoneMoveIntent(card, from, ZoneType.Battlefield, controller) { CastX = x };
             var n = payableColors is not null && frame is
                 { Condition: null, Amount: QuantityDef.Scaled { Inner: QuantityDef.CastManaSpent.Colors, Multiplier: var each } }
-                ? each * payableColors() : frame.Counters(entry, card, controller);
+                ? each * payableColors()
+                : payableTotal is not null && frame is { Condition: null, Amount: QuantityDef.CastManaSpent.Total }
+                    ? payableTotal() : frame.Counters(entry, card, controller);
             if (n > 0) entry = entry.WithExtraCounter(frame.Kind, n);
         }
         if (entry is null) return null;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mudbutton Clanger	hash	8292480ac681394e	
+Mudbutton Clanger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Warrior 1/1
+Mudbutton Clanger	1	family:triggered(watched-event;Kinship — At the beginning of your upkeep^ you may look at the top card of your library. If it shares a creature type with ~^ you may reveal it. If you do^ ~ gets +1/+1 until end of turn.)	Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, this creature gets +1/+1 until end of turn.

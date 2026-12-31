@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mortal Wound	hash	193ac4e9a7db450c	
+Mortal Wound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Mortal Wound	1	WatchedDamageCardsInAGameTests.ACreatureHasOneReceiptOfTheDamageActuallyDealt, family:enchant-creature(creature)	Enchant creature
+Mortal Wound	2	WatchedDamageCardsInAGameTests.ACreatureHasOneReceiptOfTheDamageActuallyDealt, family:triggered(watched-event;When enchanted creature is dealt damage^ destroy it.)	When enchanted creature is dealt damage, destroy it.

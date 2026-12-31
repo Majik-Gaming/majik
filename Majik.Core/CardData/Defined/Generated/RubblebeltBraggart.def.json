@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "RubblebeltBraggart", "name": "Rubblebelt Braggart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Warrior"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Suspect",
+        "subject": {"$type": "ThisObject", "printedReference": "it"}
+      },
+      "if": {"$type": "SourceSuspected", "source": {"printedReference": "it"}, "suspected": false},
+      "optional": true
+    }]
+  }]}
+}

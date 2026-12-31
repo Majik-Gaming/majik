@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ScryingSheets", "name": "Scrying Sheets",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Snow"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{S}"}, "TapSelf"],
+        "effect": {"$type": "LookAndTakeToHand", "count": 1,
+          "what": {"$type": "Supertype", "value": "Snow"},
+          "snowWithoutNoun": true
+        }
+      }
+    ]
+  }]}
+}

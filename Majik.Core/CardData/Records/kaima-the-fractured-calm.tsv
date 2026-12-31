@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kaima, the Fractured Calm	hash	7251ec2a120c3a4a	
+Kaima, the Fractured Calm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Legendary Creature — Spirit 3/3
+Kaima, the Fractured Calm	1	family:triggered(watched-event;At the beginning of your end step^ goad each creature your opponents control that's enchanted by an Aura you control. Put a +1/+1 counter on ~ for each creature goaded this way.)	At the beginning of your end step, goad each creature your opponents control that's enchanted by an Aura you control. Put a +1/+1 counter on Kaima for each creature goaded this way.

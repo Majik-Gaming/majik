@@ -88,7 +88,7 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
     {
         var family = FamilyRegistry.Reader<LandfallPumpFamily>();
         family.PlayedCards().Should().BeEquivalentTo([
-            "Akoum Hellhound", "Boughside Wanderers", "Canopy Baloth", "Geyserfield Stalker", "Grove Rumbler", "Hedron Rover", "Hedron Scrabbler", "Icecave Crasher",
+            "Akoum Hellhound", "Boughside Wanderers", "Canopy Baloth", "Choco, Seeker of Paradise", "Geyserfield Stalker", "Grove Rumbler", "Hedron Rover", "Hedron Scrabbler", "Icecave Crasher",
             "Makindi Sliderunner", "Ondu Greathorn", "Plated Geopede", "Remnant Elemental", "Scythe Leopard", "Skyclave Geopede",
             "Snapping Gnarlid", "Steppe Lynx", "Territorial Baloth", "Valakut Predator", "Wave-Wing Elemental", "Windrider Eel",
             "Attercop", "Planetary Patrol", "Hagra Crocodile", "Kazandu Mammoth // Kazandu Valley", "Brushfire Elemental", "Ambrosia Whiteheart",
@@ -119,7 +119,6 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
         [
             ("Saurian Explorer", 2, $"line 2 {NoFamily}"),
             ("Sunstar Expansionist", 1, $"line 1 {NoFamily}"),
-            ("Choco, Seeker of Paradise", 1, $"line 1 {NoFamily}"),
         ];
         foreach (var (name, _, refusal) in unread)
         {

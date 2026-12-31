@@ -11,8 +11,10 @@ internal sealed class BecomesTappedRow : WatchedTriggerEventRow<TriggerDef.Becom
     internal override TriggerOffer Offers(TriggerDef trigger) =>
         TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once | TriggerOffer.NewToken
         | (trigger is TriggerDef.BecomesTapped { PrintedReference: null } ? TriggerOffer.Object : TriggerOffer.None)
+        | (trigger is TriggerDef.BecomesTapped { Attached: not null } ? TriggerOffer.ObjectController : TriggerOffer.None)
         | (trigger is TriggerDef.BecomesTapped { PrintedReference: null, What: ObjectFilter.HasCardType { Type: CardType.Creature } }
-            ? TriggerOffer.BattlefieldCreature : TriggerOffer.None);
+            ? TriggerOffer.BattlefieldCreature : TriggerOffer.None)
+        | (trigger is TriggerDef.BecomesTapped { Attached: "equipped creature" } ? TriggerOffer.DamageDealer : TriggerOffer.None);
 
     // Re-tapping a permanent in response to its tap is not a second event (CR 603.2e).
     internal override IEnumerable<TriggerDef> Examples =>

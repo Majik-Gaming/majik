@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sarinth Steelseeker	hash	ce720406b3dce7c5	
+Sarinth Steelseeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Artificer Scout 1/2
+Sarinth Steelseeker	1	family:triggered(watched-event;Whenever an artifact you control enters^ look at the top card of your library. If it's a land card^ you may reveal it and put it into your hand. If you don't put the card into your hand^ you may put it into your graveyard.)	Whenever an artifact you control enters, look at the top card of your library. If it's a land card, you may reveal it and put it into your hand. If you don't put the card into your hand, you may put it into your graveyard.

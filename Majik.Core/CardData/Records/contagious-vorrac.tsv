@@ -1,0 +1,4 @@
+card	line	proved by	text
+Contagious Vorrac	hash	038b84fc10a80dce	
+Contagious Vorrac	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Phyrexian Boar Beast 3/3
+Contagious Vorrac	1	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library. You may reveal a land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way^ proliferate.)	When this creature enters, look at the top four cards of your library. You may reveal a land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way, proliferate.

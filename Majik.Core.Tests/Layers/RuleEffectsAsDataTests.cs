@@ -12,6 +12,7 @@ using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Services;
+using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.Simulation;
 using Majik.Core.Zones;
@@ -145,9 +146,9 @@ public sealed class RuleEffectsAsDataTests : IDisposable
             Selector.CustomInView(static _ => []),
             Selector.Described("target creature"),
             Selector.CardsIn(ZoneType.Graveyard),
-            Selector.SourceMatching(ObjectFilter.Suspected),
-            Selector.AttachedToMatching(!ObjectFilter.HasAttached(ObjectFilter.Any & ObjectFilter.Suspected)),
-            Selector.Permanents(ObjectFilter.YouControlA(ObjectFilter.Any | ObjectFilter.Suspected)),
+            Selector.SourceMatching(ObjectFilter.For(PlayerRef.DefendingPlayer, ObjectFilter.YouControl)),
+            Selector.AttachedToMatching(!ObjectFilter.HasAttached(ObjectFilter.Any & ObjectFilter.For(PlayerRef.DefendingPlayer, ObjectFilter.YouControl))),
+            Selector.Permanents(ObjectFilter.YouControlA(ObjectFilter.Any | ObjectFilter.For(PlayerRef.DefendingPlayer, ObjectFilter.YouControl))),
         ];
         foreach (var selector in invalid)
         {

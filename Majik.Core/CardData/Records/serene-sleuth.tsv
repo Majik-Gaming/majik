@@ -1,0 +1,5 @@
+card	line	proved by	text
+Serene Sleuth	hash	54c15b6fe805ddc1	
+Serene Sleuth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Detective 2/2
+Serene Sleuth	1	family:investigate(you;1;this enters)	When this creature enters, investigate.
+Serene Sleuth	2	family:triggered(watched-event;At the beginning of combat on your turn^ investigate for each goaded creature you control. Then each creature you control is no longer goaded.)	At the beginning of combat on your turn, investigate for each goaded creature you control. Then each creature you control is no longer goaded.

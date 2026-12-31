@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oceanus Dragon	hash	bff59e4e4006ada0	
+Oceanus Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Dragon 3/5
+Oceanus Dragon	1	family:combat-keyword(flying)	Flying
+Oceanus Dragon	2	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls. Goad it.)	When this creature enters, tap target creature an opponent controls. Goad it.

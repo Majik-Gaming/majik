@@ -1,0 +1,7 @@
+card	line	proved by	text
+Sleep Magic	hash	b592b6a3cf665551	
+Sleep Magic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Sleep Magic	1	WatchedDamagePrintedGames.EachPrintedDamageLinePlaysAtTwoAndFourSeats, family:enchant-creature(creature)	Enchant creature
+Sleep Magic	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Sleep Magic	3	WatchedDamagePrintedGames.EachPrintedDamageLinePlaysAtTwoAndFourSeats, family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
+Sleep Magic	4	family:triggered(watched-event;When enchanted creature is dealt damage^ sacrifice ~.)	When enchanted creature is dealt damage, sacrifice this Aura.

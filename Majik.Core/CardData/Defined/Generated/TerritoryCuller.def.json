@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "TerritoryCuller", "name": "Territory Culler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Eldrazi"], "power": 7, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "LookAndTakeToHand", "count": 1,
+          "what": {"$type": "Type", "value": "Creature"},
+          "mayMoveSingleRest": true, "singleRest": "ToGraveyard", "thatCardOnMiss": true
+        },
+        "word": "Landfall"
+      }
+    ]
+  }]}
+}

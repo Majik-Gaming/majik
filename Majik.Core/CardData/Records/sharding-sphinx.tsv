@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sharding Sphinx	hash	e8fa2ba4e5b2be4f	
+Sharding Sphinx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Artifact Creature — Sphinx 4/4
+Sharding Sphinx	1	family:combat-keyword(flying)	Flying
+Sharding Sphinx	2	family:triggered(watched-event;Whenever an artifact creature you control deals combat damage to a player^ you may create a 1/1 blue Thopter artifact creature token with flying.)	Whenever an artifact creature you control deals combat damage to a player, you may create a 1/1 blue Thopter artifact creature token with flying.

@@ -32,6 +32,8 @@ public sealed class ExileTopForPlaySpellInAGameTests
     public static bool Plays(CardEntity card, PrintedLine line) =>
         PrintedLines.Of(card).All(l => l.Number == 0 || l.Number == line.Number
             || FamilyRegistry.LineFamily(HarmonizeKeywordFamily.FamilyName).Reads(card, l.RecordText)
+            || FamilyRegistry.LineFamily(PricedGraveyardCastFamily.FamilyName).Reads(card, l.RecordText)
+                && PricedGraveyardCastInAGameTests.Selects(card)
             || AlternativeCastPriceInAGameTests.PlaysPrice(card, l)
             || PredefinedTokenWords.Read(l.Text.TrimEnd('.')) is not null
             || l.Number > line.Number && l.Text == AdditionalLandPlaySpellInAGameTests.ExtraLand
@@ -64,7 +66,7 @@ public sealed class ExileTopForPlaySpellInAGameTests
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() =>
         Family.PlayedCards().Should().BeEquivalentTo(
-            new[] { "Act on Impulse", "Commune with Lava", "Escape to the Wilds", "Inspired Tinkering", "Light Up the Stage",
+            new[] { "Act on Impulse", "Commune with Lava", "Embrace the Unknown", "Escape to the Wilds", "Inspired Tinkering", "Light Up the Stage",
                 "Reckless Impulse", "Wrenn's Resolve", "Zenith Festival" }
                 .Concat(SpellParagraphsInAGameTests.Composed.Where(ExileTopForPlaySpellGame.PumpsBeforeExiling)));
 }

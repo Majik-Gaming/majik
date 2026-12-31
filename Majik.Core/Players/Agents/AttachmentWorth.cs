@@ -4,6 +4,8 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
+using Majik.Core.Targeting;
 using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
 
@@ -14,6 +16,36 @@ internal static class AttachmentWorth
 {
     // One point of the bonus outweighs a few points of size, and one +1/+1 more outweighs a creature that can attack.
     private const int BonusWeight = 10;
+
+    internal static Permanent? HostForHitAura(GameContext ctx, Player caster, TargetRequest request)
+    {
+        if (request.MaxTargets != 1 || ctx.Stack.BeingCast.LastOrDefault(cast => cast.Caster == caster)?.Card is not
+            Permanent { Definition.Faces: [var face, ..] } aura || !CurrentCharacteristics.HasSubtype(aura, CardSubtype.Aura)
+            || !face.Abilities.Any(ability => ability is TriggeredAbilityDef
+                { When: TriggerDef.AttachedCreatureHitsAPlayer { Attachment: Attachment.Enchanted } }))
+            return null;
+        Permanent? best = null;
+        var bestScore = int.MinValue;
+        foreach (var choice in request.LegalCandidates)
+        {
+            if (choice is not Permanent bearer || bearer.Controller != caster || !bearer.IsEffectivelyCreature()) continue;
+            var attacks = BlockLegality.CanAttackAfterUntap(bearer, bearer.ActiveEffects, withHaste: true);
+            var connects = false;
+            if (attacks)
+                foreach (var defender in ctx.AllPlayers)
+                    if (CardData.ContextOpponents.AreOpposed(caster, defender) && defender.IsInGame
+                        && AttackRewardPolicy.CanHitPlayerUnblocked(bearer, defender))
+                    {
+                        connects = true;
+                        break;
+                    }
+            var score = (attacks ? 20 : 0) + (connects ? 20 : 0)
+                + Math.Clamp(bearer.CombatDamagePower(), 0, 8);
+            if (score <= bestScore) continue;
+            (best, bestScore) = (bearer, score);
+        }
+        return best;
+    }
 
     internal static int Move(Player you, Permanent source, Permanent bearer)
     {

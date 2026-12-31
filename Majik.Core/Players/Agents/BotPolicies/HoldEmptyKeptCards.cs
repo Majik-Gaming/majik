@@ -1,3 +1,5 @@
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
@@ -9,6 +11,10 @@ internal sealed class HoldEmptyKeptCards() : CastHold(91, 91)
     internal override bool Holds(ref CastHoldQuestion cast)
     {
         if (cast.Definition is not { } spell || KeptCardsX.LookOf(spell.Effect) is not { } look) return false;
+        if (look is { Destination: EffectDef.LookDestination.Battlefield }
+            && CurrentCharacteristics.HasType(cast.Card, CardType.Instant)
+            && !BattlefieldTopSelection.IsTheMoment(cast.Game, look)) return true;
+
         var x = 0;
         if (look.ReadsAnnouncedX)
         {

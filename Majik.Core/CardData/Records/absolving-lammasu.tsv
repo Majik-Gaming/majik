@@ -1,0 +1,6 @@
+card	line	proved by	text
+Absolving Lammasu	hash	1c26c3aa5ce6293d	
+Absolving Lammasu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Lammasu 4/3
+Absolving Lammasu	1	family:combat-keyword(flying)	Flying
+Absolving Lammasu	2	family:triggered(watched-event;When ~ enters^ all suspected creatures are no longer suspected.)	When this creature enters, all suspected creatures are no longer suspected.
+Absolving Lammasu	3	family:triggered(watched-event;When ~ dies^ you gain 3 life and suspect up to one target creature an opponent controls.)	When this creature dies, you gain 3 life and suspect up to one target creature an opponent controls.

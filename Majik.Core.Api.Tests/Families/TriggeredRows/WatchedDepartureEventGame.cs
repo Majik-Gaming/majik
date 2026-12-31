@@ -1,9 +1,11 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Services;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -12,6 +14,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class WatchedDepartureEventGame : TriggerEventGame
 {
+    private const string AnotherNontokenCreatureDies = "Whenever another nontoken creature you control dies";
     private const string ReturnHead = "Whenever one or more noncreature permanents are returned to hand";
     private const string OpponentDeath = "Whenever a creature an opponent controls dies";
     private sealed record SubjectsOfDeparture(List<Permanent> Cards, bool AddNoncopiableCounter);
@@ -23,6 +26,9 @@ internal sealed class WatchedDepartureEventGame : TriggerEventGame
         OpponentDeath,
         ReturnHead,
     ];
+
+    internal override bool PlaysPrintedHead(string head) =>
+        head == AnotherNontokenCreatureDies || base.PlaysPrintedHead(head);
 
     internal static bool WatchesReturnsToHand(string head) => head == ReturnHead;
 
@@ -79,6 +85,16 @@ internal sealed class WatchedDepartureEventGame : TriggerEventGame
         var subjects = _subjects.GetValueOrDefault(game);
         var actor = Actor(game, you, head);
         var other = actor == you ? game.Players.First(seat => seat != you) : you;
+        if (head == AnotherNontokenCreatureDies)
+        {
+            using var scope = game.Game.EnterScope();
+            await TokenFactory.CreateOnBattlefieldAsync(new TokenFactory.TokenSpec(1, 4, [CardSubtype.Soldier]),
+                actor, ResolutionContext.For(actor, null, game.Context(actor), chosenTargets: null));
+            var tokens = actor.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(creature => creature.IsToken && creature.HasSubtype(CardSubtype.Soldier)).ToArray();
+            Assert.NotEmpty(tokens);
+            foreach (var token in tokens) DiesDrawProof.Kill(game, token);
+        }
         for (var death = 0; death < 2; death++)
         {
             var stolen = death == 0 && subjects is not null;

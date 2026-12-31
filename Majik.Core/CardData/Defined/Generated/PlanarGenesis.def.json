@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "PlanarGenesis", "name": "Planar Genesis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "LookAssignments", "count": 4, "keep": 1, "remainder": "RandomBottom",
+      "destination": "Battlefield", "entry": "Tapped", "fromAmong": true, "handSlot": "IfNoEntry",
+      "kind": {"$type": "Type", "value": "Land"},
+      "separateRemainder": true, "take": "Optional", "upTo": true
+    }}
+  }]}
+}

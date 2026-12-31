@@ -42,10 +42,14 @@ internal static partial class BlockKeywordForecast
     {
         // Apply the block's size changes before forecasting the assigned packet (CR 509.3, 510.1, 615).
         internal int AttackDamage(Permanent attacker, int? damage = null, int? toughness = null, int? guardToughness = null) =>
-            StandingDamageForecast.Combat(attacker, Guard, Guard, AttackAssigned(attacker, damage, toughness, guardToughness));
+            StandingDamageForecast.Combat(attacker, Guard, Guard, AttackAssigned(attacker, damage, toughness, guardToughness),
+                includeSpendable: WatchesDamage);
 
         internal int BlockDamage(Permanent blocker, int? toughness = null, int? damage = null, int? guardToughness = null) =>
-            StandingDamageForecast.Combat(Source, blocker, Source, BlockAssigned(blocker, toughness, damage, guardToughness));
+            StandingDamageForecast.Combat(Source, blocker, Source, BlockAssigned(blocker, toughness, damage, guardToughness),
+                includeSpendable: WatchesDamage);
+
+        private bool WatchesDamage => Source.Controller?.Game?.Services.Triggers.HasWatchedDamage == true;
 
         /// <summary>What the attacker assigns, for a caller that reads every damage replacement itself (CR 510.1, 616).</summary>
         internal int AttackAssigned(Permanent attacker, int? damage = null, int? toughness = null, int? guardToughness = null) =>

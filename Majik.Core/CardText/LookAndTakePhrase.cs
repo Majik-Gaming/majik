@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Definitions;
@@ -5,7 +6,7 @@ using Majik.Core.Definitions;
 namespace Majik.Core.CardText;
 
 /// <summary>The fixed top-of-library instruction shared by spells, triggers and activations (CR 401.4, 701.20).</summary>
-internal static class LookAndTakePhrase
+internal static partial class LookAndTakePhrase
 {
     private const string Look = "Look at the top ";
     private const string Reveal = "Reveal the top ";
@@ -16,7 +17,24 @@ internal static class LookAndTakePhrase
     private const string AnyOrder = "any order";
     private const string RandomOrder = "a random order";
 
-    internal static EffectDef.LookAndTakeToHand? Read(string text)
+    internal static EffectDef.LookAndTakeToHand? Read(string text, CardEntity? card = null)
+    {
+        if (text.StartsWith(Single, StringComparison.Ordinal)) return ReadSingle(text);
+        var fallback = text.IndexOf(NoHand, StringComparison.Ordinal);
+        if (fallback >= 0)
+        {
+            var session = Grammar.Engine.Start(card);
+            var words = text[(fallback + NoHand.Length)..];
+            var effect = JoinedInstructionSteps.Trigger.Read(
+                new Phrase(words, card) { AsStep = true, Referent = Referent.Source }, session);
+            if (session.Targets.Count != 0 || !IsFallback(effect)) return null;
+            return ReadPrefix(text[..fallback]) is { } look
+                ? look with { OnMiss = effect } : null;
+        }
+        return ReadPrefix(text);
+    }
+
+    private static EffectDef.LookAndTakeToHand? ReadPrefix(string text)
     {
         var reveals = text.StartsWith(Reveal, StringComparison.Ordinal);
         if (!reveals && !text.StartsWith(Look, StringComparison.Ordinal)) return null;
@@ -41,13 +59,25 @@ internal static class LookAndTakePhrase
         var anyOrder = !reveals && tail.EndsWith(AnyOrder, StringComparison.Ordinal);
         var effect = new EffectDef.LookAndTakeToHand(count, kind)
             { Reveals = reveals, AnyOrder = anyOrder, Then = then, ThatCard = thatCard };
-        return Print(effect) == text ? effect : null;
+        return PrintPrefix(effect) == text ? effect : null;
     }
 
-    internal static string? Print(EffectDef.LookAndTakeToHand effect)
+    internal static string? Print(EffectDef.LookAndTakeToHand effect, IRenderer? renderer = null)
+    {
+        if (effect.Count == 1) return PrintSingle(effect);
+        var prefix = PrintPrefix(effect);
+        if (prefix is null || effect.OnMiss is null) return prefix;
+        if (!IsFallback(effect.OnMiss)) return null;
+        return JoinedInstructionSteps.Trigger.Render(effect.OnMiss, renderer ?? Grammar.Engine.Start()) is { } words
+            ? prefix + NoHand + words : null;
+    }
+
+    private static string? PrintPrefix(EffectDef.LookAndTakeToHand effect)
     {
         if (effect.Count is < 2 or > 10 || !CardKindPhrase.CanWrite(effect.What)
-            || effect.Reveals && (effect.AnyOrder || effect.ThatCard)) return null;
+            || effect.Reveals && (effect.AnyOrder || effect.ThatCard)
+            || effect.SingleRest != EffectDef.LookRemainder.Stay || effect.MayMoveSingleRest
+            || effect.ThatCardOnMiss || effect.SnowWithoutNoun) return null;
         var kind = CardKindPhrase.Print(effect.What);
         var take = effect.Reveals ? $"put {kind}{From}"
             : $"reveal {kind}{From} and put {(effect.ThatCard ? "that card" : "it")}";

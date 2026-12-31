@@ -1,0 +1,6 @@
+card	line	proved by	text
+Soul Link	hash	66140eb82e6bc5c4	
+Soul Link	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Enchantment — Aura
+Soul Link	1	WatchedDamageCardsInAGameTests.AuraLifeGoesToItsController, family:enchant-creature(creature)	Enchant creature
+Soul Link	2	WatchedDamageCardsInAGameTests.AuraLifeGoesToItsController, family:triggered(watched-event;Whenever enchanted creature deals damage^ you gain that much life.)	Whenever enchanted creature deals damage, you gain that much life.
+Soul Link	3	WatchedDamageCardsInAGameTests.AuraLifeGoesToItsController, family:triggered(watched-event;Whenever enchanted creature is dealt damage^ you gain that much life.)	Whenever enchanted creature is dealt damage, you gain that much life.

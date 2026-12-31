@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "DryadGreenseeker", "name": "Dryad Greenseeker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Dryad"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "LookAndTakeToHand", "count": 1, "what": {"$type": "Type", "value": "Land"}}
+    }]
+  }]}
+}

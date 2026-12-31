@@ -14,6 +14,7 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
     private const string Verb = "return ";
     private const string ToHand = " to your hand";
     private const string ToBattlefield = " to the battlefield";
+    internal const string SuspectIt = ". Suspect it";
     private const string Tapped = " to the battlefield tapped";
     private const string Put = "put ";
     private const string OnBottom = " on the bottom of your library";
@@ -38,7 +39,8 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
 
     public EffectDef.ReturnFromGraveyard? Read(Phrase phrase, IGrammar grammar)
     {
-        var printed = phrase.Text;
+        var suspect = phrase.Text.EndsWith(SuspectIt, StringComparison.Ordinal);
+        var printed = suspect ? phrase.Text[..^SuspectIt.Length] : phrase.Text;
         var text = SliceInfo.Lower(printed);
         if (text == ReturnIt && phrase.Referent == Referent.DepartedSource)
             return new(new Affected.DepartedSource(), new ReturnTo.Hand());
@@ -65,9 +67,11 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
         // The words between are read with their own case: a creature type is capitalised.
         if (to is null || printed.Length <= verb.Length + suffix.Length
             || GraveyardTargetPhrase.Read(printed[verb.Length..^suffix.Length], phrase, definedX) is not { } spec
-            || to is ReturnTo.Battlefield && !GraveyardTargetPhrase.NamesPermanentCards(spec)) return null;
+            || to is ReturnTo.Battlefield && !GraveyardTargetPhrase.NamesPermanentCards(spec)
+            || suspect && (to is not ReturnTo.Battlefield { Tapped: false } || spec is not
+                { Min: 1, Max: 1, Description: "target creature card from your graveyard" })) return null;
         return new EffectDef.ReturnFromGraveyard(
-            new Affected.Target(grammar.DeclareTarget(spec), Distributive: spec.Max > 1), to);
+            new Affected.Target(grammar.DeclareTarget(spec), Distributive: spec.Max > 1), to) { SuspectReturned = suspect };
     }
 
     public string Render(EffectDef.ReturnFromGraveyard node, IRenderer renderer)
@@ -90,6 +94,6 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
             _ => ToBattlefield,
         };
         return (node.To is ReturnTo.LibraryTop or ReturnTo.LibraryBottom ? Put : Verb) + words + destination
-            + GraveyardTargetPhrase.PrintDefinition(spec);
+            + GraveyardTargetPhrase.PrintDefinition(spec) + (node.SuspectReturned ? SuspectIt : "");
     }
 }

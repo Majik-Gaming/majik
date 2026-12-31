@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GoblinRacketeer", "name": "Goblin Racketeer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Goad", "subject": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature defending player controls",
+        "filter": {"$type": "DefendingPlayerPermanentSelector", "type": "Creature"}
+      }],
+      "optional": true
+    }]
+  }]}
+}

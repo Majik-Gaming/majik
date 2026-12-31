@@ -1,0 +1,6 @@
+card	line	proved by	text
+Armadillo Cloak	hash	3df94797bfada792	
+Armadillo Cloak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Enchantment — Aura
+Armadillo Cloak	1	WatchedDamageCardsInAGameTests.CloakTotalsOneSourceAndLifelinkPaysItsOwnController, family:enchant-creature(creature)	Enchant creature
+Armadillo Cloak	2	WatchedDamageCardsInAGameTests.CloakTotalsOneSourceAndLifelinkPaysItsOwnController, family:static-bonus(enchanted +2/+2 trample)	Enchanted creature gets +2/+2 and has trample.
+Armadillo Cloak	3	WatchedDamageCardsInAGameTests.CloakTotalsOneSourceAndLifelinkPaysItsOwnController, family:triggered(watched-event;Whenever enchanted creature deals damage^ you gain that much life.)	Whenever enchanted creature deals damage, you gain that much life.

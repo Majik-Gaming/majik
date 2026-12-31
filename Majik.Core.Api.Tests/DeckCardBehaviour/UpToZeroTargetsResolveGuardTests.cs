@@ -54,6 +54,8 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
     /// An entry that no longer changes anything must leave.</summary>
     private static readonly Dictionary<string, string> ChangedByOtherText = new(StringComparer.Ordinal)
     {
+        ["Abstergo Entertainment | Activated 6: up to one target historic card from your graveyard"] =
+            "\"then exile all graveyards\" moves every card of the graveyard, chosen or not",
         ["Magma Opus | Spell 0: any target"] = "\"Tap two target permanents\" and \"draw two cards\"",
         ["Priest of Forgotten Gods | Activated 0: any number of target players"] = "\"You add {B}{B} and draw a card\"",
         ["Stonespeaker Crystal | Activated 1: any number of target players"] =
@@ -203,6 +205,8 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
         t.Alice.Venture.SetOutsideTheGame([Families.DungeonGameBoard.Halls(false), Families.DungeonGameBoard.Halls(true)]);
         var ctx = ContextOf(t);
         var agent = new DeterministicBotAgent();
+        // The fixture resolves effects directly, so an opponent's payment prompt needs an in-process answer.
+        t.Facade.ReplaceBobAgent(agent);
         var def = c.Kind == Kind.Spell ? DefinitionOf(card, t.Alice) : null;
         var ability = c.Kind == Kind.Spell ? null : card.Abilities[c.Ability];
         var requests = def?.TargetRequests ?? RequestsOf(ability!);

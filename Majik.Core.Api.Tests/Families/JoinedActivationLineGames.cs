@@ -29,6 +29,8 @@ public sealed class JoinedActivationLineGames
     public static bool Plays(CardEntity card, PrintedLine line) =>
         Reader.Read(card, line) is not null && (JoinedInstructionObservation.Read(Words(line.Text)) is not null
             || PermanentRiderObservation.Read(Words(line.Text)) is not null
+            || JoinedTurnDamageGame.Read(Words(line.Text)) is not null
+            || GraveyardReturnThenExileGame.Reads(Words(line.Text))
             || JoinedBoardLine.Read(Words(line.Text), card.Name) is not null
             || ReadAttachedExile(Words(line.Text)) is not null);
 
@@ -65,6 +67,19 @@ public sealed class JoinedActivationLineGames
     private static async Task Play(string name, LineReading reading)
     {
         var line = Reader.TryRender(reading)!;
+        if (GraveyardReturnThenExileGame.Reads(Words(line)))
+        {
+            await Play(name, reading, chooseGraveyardTarget: true);
+            await Play(name, reading, chooseGraveyardTarget: false);
+            await Play(name, reading, chooseGraveyardTarget: true, removeGraveyardTarget: true);
+            return;
+        }
+        await Play(name, reading, chooseGraveyardTarget: null);
+    }
+
+    private static async Task Play(string name, LineReading reading, bool? chooseGraveyardTarget, bool removeGraveyardTarget = false)
+    {
+        var line = Reader.TryRender(reading)!;
         var frame = Reader.From(reading);
         using var game = Table.New();
         var you = game.Alice;
@@ -77,6 +92,21 @@ public sealed class JoinedActivationLineGames
         var payment = new SimpleActivationGame(game, you, source, costOnly);
         game.SetTurn(you, turn: 2);
         payment.Arrange();
+        if (JoinedTurnDamageGame.Read(Words(line)) is { } prevention)
+        {
+            await prevention.Play(game, async target =>
+            {
+                var activated = await payment.ActivateAsync(ability, target);
+                if (activated) payment.CheckPaid();
+                return activated;
+            });
+            return;
+        }
+        if (chooseGraveyardTarget is { } choose)
+        {
+            await GraveyardReturnThenExileGame.Play(game, you, source, payment, ability, choose, removeGraveyardTarget);
+            return;
+        }
         if (ReadAttachedExile(Words(line)) is { } tokens)
         {
             await PlayAttachedExile(game, you, source, payment, ability, tokens);

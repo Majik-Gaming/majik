@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ThroesOfChaos", "name": "Throes of Chaos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Sorcery"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Cascade"},
+      {"$type": "CastWayDef",
+        "costs": [{"$type": "Discard", "count": 1, "filter": {"$type": "HasCardType", "type": "Land"}}],
+        "from": "Graveyard", "castKeyword": "Retrace"
+      }
+    ]
+  }]}
+}

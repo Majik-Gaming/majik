@@ -1,0 +1,5 @@
+card	line	proved by	text
+Druid's Call	hash	60e2e4787af36cd0	
+Druid's Call	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Druid's Call	1	WatchedDamagePrintedGames.EachPrintedDamageLinePlaysAtTwoAndFourSeats, family:enchant-creature(creature)	Enchant creature
+Druid's Call	2	family:triggered(watched-event;Whenever enchanted creature is dealt damage^ its controller creates that many 1/1 green Squirrel creature tokens.)	Whenever enchanted creature is dealt damage, its controller creates that many 1/1 green Squirrel creature tokens.
