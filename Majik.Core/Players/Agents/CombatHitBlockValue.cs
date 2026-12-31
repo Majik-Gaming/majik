@@ -47,30 +47,38 @@ internal static class CombatHitBlockValue
     }
 
     internal static Cost Unblocked(Player defender, Permanent attacker) =>
-        AttackRewardPolicy.CanDealCombatDamage(attacker, defender) ? Connecting(defender, attacker) : default;
-
-    private static Cost Connecting(Player defender, Permanent attacker) =>
-        For(defender, attacker, attacker.CombatDamagePower(), CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1);
+        Unblocked(defender, [attacker], includeNativePoison: false).GetValueOrDefault(attacker);
 
     /// <summary>What each attacker costs unblocked. The counters of infect and toxic arrive with the damage and add to those
     /// of the abilities that watch it (CR 702.90b, 702.164c, 704.5c). A shield that is used up covers the earlier hits only
     /// (CR 615.7).</summary>
-    internal static Dictionary<Permanent, Cost> Unblocked(Player defender, IReadOnlyList<Permanent> attackers)
+    internal static Dictionary<Permanent, Cost> Unblocked(Player defender, IReadOnlyList<Permanent> attackers,
+        bool includeNativePoison = true)
     {
-        var shielded = StandingDamageForecast.Preview(defender, static _ => false, includeSpendable: true);
+        var preview = StandingDamageForecast.Preview(defender, static _ => false, includeSpendable: true);
+        var arrivals = new Dictionary<Permanent, (int Count, int Damage, int NativePoison)>();
+        RecordStep(first: true);
+        RecordStep(first: false);
         var costs = new Dictionary<Permanent, Cost>();
-        foreach (var attacker in attackers)
+        foreach (var (attacker, arrival) in arrivals)
         {
-            var arrives = shielded is null ? AttackRewardPolicy.CanDealCombatDamage(attacker, defender)
-                : shielded(attacker, defender, attacker.CombatDamagePower(), attacker, null) is { Amount: > 0 } hit
-                    && hit.Target == defender;
-            if (!arrives) continue;
-            var watched = Connecting(defender, attacker);
-            costs[attacker] = watched with
-            {
-                Poison = watched.Poison + OpponentThreat.HarmOf(attacker, OpponentThreat.AttackDamage(attacker)).Poison,
-            };
+            var watched = For(defender, attacker, arrival.Damage, arrival.Count);
+            costs[attacker] = watched with { Poison = watched.Poison + arrival.NativePoison };
         }
         return costs;
+
+        void RecordStep(bool first)
+        {
+            foreach (var attacker in attackers)
+            {
+                if (!CombatAbilities.HasDoubleStrike(attacker) && CombatAbilities.HasFirstStrike(attacker) != first) continue;
+                var assigned = attacker.CombatDamagePower();
+                var hit = preview?.Invoke(attacker, defender, assigned, attacker, null, wasBlocked: false) ?? (defender, assigned);
+                if (hit.Target != defender || hit.Amount <= 0) continue;
+                var native = includeNativePoison ? OpponentThreat.HarmOf(attacker, hit.Amount, singleHit: true).Poison : 0;
+                var arrival = arrivals.GetValueOrDefault(attacker);
+                arrivals[attacker] = (arrival.Count + 1, hit.Amount, arrival.NativePoison + native);
+            }
+        }
     }
 }

@@ -15,6 +15,7 @@ using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -518,7 +519,7 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
         var plan = new BlockPlan([new(blocker, attacker)]);
         var forecast = CombatExchangeForecast.Play(alice, [attacker], plan);
         var lifeCost = forecast.Hits.Sum(hit => WatchedDamageValue.AfterDamage(bob, hit.Source, hit.Recipient, hit.Amount).Life);
-        var counters = forecast.Hits.Where(hit => hit.Recipient == attacker).Sum(hit => hit.Amount);
+        var counters = forecast.Hits.Count(hit => hit.Recipient == attacker);
         var playerHits = forecast.Hits.Where(hit => hit.Recipient == alice).ToArray();
         var hitCost = playerHits.Select(hit => CombatHitBlockValue.For(alice, hit.Source, hit.Amount)).ToArray();
         var poison = hitCost.Sum(hit => hit.Poison);
@@ -569,6 +570,57 @@ public sealed class JoinedCombatForecastInAGameTests(ITestOutputHelper output)
         Assert.Equal(19, game.Alice.LifeTotal);
     }
 
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task BothBotsTradeOnlyWhenTheBlockersDamageArrives(bool shipped, int seats)
+    {
+        foreach (var prevented in new[] { false, true })
+        {
+            using var game = Seats(seats);
+            game.Place(game.Bob, "Death Pits of Rath");
+            var attacker = Fixture(game, game.Bob, 5, 5);
+            var blocker = Fixture(game, game.Alice, 1, 1);
+            if (prevented) game.Services.Replacements.Register(new FiniteDamageShield(attacker, 1));
+            game.SetAgent(game.Alice, Bot(game.Alice, shipped));
+            game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+            var blocks = game.Record<CreatureBlocksEvent>();
+
+            await game.RunTurnAsync(game.Bob);
+
+            Assert.Equal(!prevented, blocks.Count > 0);
+            Assert.Equal(prevented, attacker.IsPresentOnBattlefield);
+            Assert.Equal(prevented, blocker.IsPresentOnBattlefield);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task BothBotsAvoidDamageToTheirOwnEnchantedCreatureAndHoldDarkConfidant(bool shipped, int seats)
+    {
+        using var game = Seats(seats);
+        var attacker = Fixture(game, game.Bob, 1, 5);
+        ((Permanent)game.Place(game.Alice, "Binding Agony")).AttachTo(attacker);
+        foreach (var opponent in game.Players.Where(player => player != game.Bob))
+            Fixture(game, opponent, 2, 6);
+        game.Bob.LoseLife(18);
+        var confidant = game.Place(game.Bob, "Dark Confidant", ZoneType.Hand);
+        game.Place(game.Bob, "Swamp");
+        game.Place(game.Bob, "Swamp");
+        game.SetAgent(game.Bob, Bot(game.Bob, shipped));
+        var attacks = game.Record<CreatureAttacksEvent>();
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Empty(attacks);
+        Assert.Equal(ZoneType.Hand, confidant.Zone);
+        Assert.Equal(2, game.Bob.LifeTotal);
+    }
 
     private static async Task<CombatExchangeForecast.Outcome> Compare(TestGame game, Permanent attacker, object side,
         BlockPlan plan, string description, Permanent? unblocked = null, Permanent? witness = null, bool priceBlocks = false)

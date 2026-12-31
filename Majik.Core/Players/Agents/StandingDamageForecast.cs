@@ -86,7 +86,8 @@ internal static class StandingDamageForecast
         var dealer = ReferenceEquals(recipient, attacker) && blocker is not null ? blocker : attacker;
         if (assigned <= 0 || attacker.Controller?.Replacements is not { } bus
             || !Active(attacker.Controller, includeSpendable)
-                && (!includeSpendable || !Rules.Protection.IsProtectedFrom(recipient, dealer))) return assigned;
+                && (!includeSpendable || !bus.Has<DamageIntent>() && !Rules.Protection.IsProtectedFrom(recipient, dealer)))
+            return assigned;
         return bus.CombatDecision is { } forecast ? forecast.Arrives(dealer, recipient, assigned, attacker, blocker)
             : Arriving(bus, recipient, assigned, dealer, combat: true, new DamageProposal(attacker, blocker));
     }

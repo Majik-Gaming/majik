@@ -147,7 +147,7 @@ internal static class SurvivalBlocks
 
         void Record(Permanent attacker, int damage)
         {
-            harm += OpponentThreat.HarmOf(attacker, damage);
+            harm += OpponentThreat.HarmOf(attacker, damage, singleHit: true);
             through[attacker] = through.GetValueOrDefault(attacker) + damage;
         }
 

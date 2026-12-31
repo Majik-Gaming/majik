@@ -191,7 +191,7 @@ internal static class CombatSearch
             var cost = CombatHitBlockValue.For(defender, attacker, damage);
             hitPoints += cost.Points;
             hitPoison += cost.Poison;
-            damagePoison += OpponentThreat.HarmOf(attacker, damage).Poison;
+            damagePoison += OpponentThreat.HarmOf(attacker, damage, singleHit: true).Poison;
         }
     }
 

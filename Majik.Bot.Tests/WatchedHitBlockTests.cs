@@ -1,6 +1,8 @@
 using Majik.Bot.Combat;
 using Majik.Bot.Evaluation;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.TestSupport;
 using Xunit;
@@ -10,6 +12,20 @@ namespace Majik.Bot.Tests;
 /// <summary>What a block saves when an ability watches the hit (CR 510.2, 603.2, 704.5c).</summary>
 public sealed class WatchedHitBlockTests
 {
+    [Fact]
+    public void TheRegularHitUsesTheShieldLeftByFirstStrike()
+    {
+        using var game = new TestGame();
+        var attacker = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(
+            CardDefinition.Creature("Striker", "", 1, 4).WithKeyword("Double strike").WithKeyword("Deathtouch").Build(), game.Alice));
+        game.Place(game.Alice, "Fynn, the Fangbearer");
+        game.Services.Replacements.Register(new FiniteDamageShield(game.Bob, 1));
+
+        var costs = CombatHitBlockValue.Unblocked(game.Bob, [attacker]);
+
+        Assert.Equal(2, costs[attacker].Poison);
+    }
+
     // Toxic 2 gives its counters with the damage, and the ability gives another (CR 702.164c).
     [Theory]
     [InlineData(0, false)]

@@ -136,7 +136,6 @@ public sealed class CombatPolicy
             bool Survives(Permanent candidate)
             {
                 if (WatchedDamageValue.DestroysAfterDamage(att, candidate, AttackHit(att, candidate))) return false;
-                if (WatchedDamageValue.DestroysAfterDamage(att, candidate, AttackHit(att, candidate))) return false;
                 if (projected is not null) return projected[candidate].HasValue;
                 if (incoming?.ContainsKey(candidate) == true && BlockKeywordForecast.HasPrintedChanges(att))
                     return BlockKeywordForecast.SurvivesSharedBlock(candidate, att, blockers);

@@ -312,6 +312,8 @@ internal static class BlockCombatEval
         IEnumerable<Permanent> RedirectedLosses(bool activeSide) => remaining.Keys.Where(creature =>
             (creature.Controller == active) == activeSide && !attackers.Contains(creature) && !attackersByBlocker.Contains(creature));
 
+        // Include destruction known to the watcher forecast. Other triggered changes, such as counters,
+        // choices and damage outside its modeled deaths, resolve in the game (CR 510.4, 603.3).
         void AfterEarlyDamage()
         {
             if (combat is not null) Update(combat.AfterDamage(earlyPlayerDamage));
