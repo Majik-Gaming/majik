@@ -269,6 +269,12 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
         "As long as you control an artifact land, creatures you control can't be blocked.")]
     [InlineData("Copper Carapace", "Equipped creature gets +2/+2 and can't block.",
         "Equipped creature can't block.")]
+    [InlineData("Moat", "Creatures without flying can't attack.",
+        "Creatures you control can't attack.")]
+    [InlineData("Infiltrator's Magemark", "Creatures you control that are enchanted get +1/+1 and can't be blocked except by creatures with defender.",
+        "Creatures you control get +1/+1 and can't be blocked except by creatures with defender.")]
+    [InlineData("Evil Eye of Orms-by-Gore", "Non-Eye creatures you control can't attack.",
+        "Creatures you control can't attack.")]
     public async Task AChangeToTheReadingFailsThePrintedRulesGame(string card, string line, string changed)
     {
         var entity = EmbeddedCardRepository.Shared.GetByName(card)!;

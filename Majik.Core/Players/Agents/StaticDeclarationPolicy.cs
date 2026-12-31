@@ -100,7 +100,8 @@ internal static class StaticDeclarationPolicy
                     else if (OpponentThreat.CanAttackSeat(attacker, game.Self, afterCleanup: true)) theirs += points;
                 }
             }
-            if (ours > theirs) return true;
+            // Attackers that would take the bot's last life are worth stopping whatever its own bring (CR 704.5a).
+            if (ours > theirs && !OpponentThreat.TakesTheLastLife(game.Self, theirs)) return true;
         }
         return false;
     }

@@ -146,6 +146,57 @@ public sealed class StaticCombatPairReplayTests
         }
     }
 
+    // CR 601.2i. A turn's historic cast is remembered by a game saved between the cast and the attack.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AHistoricCastBeforeTheSaveStillStopsTheBlockAfterIt(bool cast)
+    {
+        const string runner = "Relic Runner";
+        const string relic = "Ornithopter";
+        using var game = RunnerPosition();
+        var queue = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = game.SubscribePrompts(p => queue.Writer.TryWrite(p));
+        await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
+        await Advance(game, queue.Reader, p => game.CurrentPhase == StepStateType.PreCombatMain && p.PlayerId == game.Alice.Id
+            && p.ExpectedKinds.Contains(nameof(CastSpellCommand)));
+        if (cast)
+        {
+            var spell = game.Alice.Zones.Hand.GetCards().Single(card => card.Name == relic);
+            await game.SubmitAsync(new CastSpellCommand(spell.InstanceId, [], null, null) { PlayerId = game.Alice.Id })
+                .WaitAsync(HangGuard.Bound);
+        }
+        else await game.SubmitAsync(new PassPriorityCommand { PlayerId = game.Alice.Id }).WaitAsync(HangGuard.Bound);
+        await Advance(game, queue.Reader, p => p.AttackOptions is not null);
+        Assert.Equal(cast, game.Alice.Zones.Battlefield.GetCards().Any(card => card.Name == relic));
+        var saved = Save(game);
+
+        var replayQueue = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, RunnerPosition,
+            rebuilt => rebuilt.SubscribePrompts(p => replayQueue.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        PromptDto replayed;
+        do replayed = await replayQueue.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+        while (replayed.AttackOptions is null);
+        await CheckBlocks(game, queue.Reader);
+        await CheckBlocks(replay, replayQueue.Reader);
+        Assert.Equal(Fingerprint(game), Fingerprint(replay));
+
+        async Task CheckBlocks(GameFacade current, ChannelReader<PromptDto> prompts)
+        {
+            Guid quick = Id(current.Alice, runner), giant = Id(current.Alice, Attacker), bear = Id(current.Bob, Ground);
+            await current.SubmitAsync(new DeclareAttackersCommand([new(quick, current.Bob.Id), new(giant, current.Bob.Id)])
+                { PlayerId = current.Alice.Id }).WaitAsync(HangGuard.Bound);
+            var blocks = await Advance(current, prompts, p => p.BlockOptions is not null);
+            Assert.Equal((cast ? new[] { (bear, giant) } : [(bear, quick), (bear, giant)]).ToHashSet(), Offered(blocks).ToHashSet());
+        }
+
+        static GameFacade RunnerPosition()
+        {
+            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+            return LiveTable.Create(new Seat(Hand: [relic], Battlefield: [runner, Attacker]), new Seat(Battlefield: [Ground])).Facade;
+        }
+    }
+
     private static async Task<PromptDto> Advance(GameFacade game, ChannelReader<PromptDto> queue, Func<PromptDto, bool> stop)
     {
         for (var i = 0; i < 60; i++)

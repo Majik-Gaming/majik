@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -151,6 +152,7 @@ internal static class StaticDeclarationGame
         }
 
         Check(wantsRule: true);
+        if (!attached && !omitLine) CheckWhoIsInTheGroup();
         if (turnOffThreshold is not null)
         {
             turnOffThreshold();
@@ -164,7 +166,7 @@ internal static class StaticDeclarationGame
         if (avoidsFlying)
         {
             effects.Register(AbilityEffects.Grant(bearer, "Flying"));
-            Assert.Contains(rival.Controller!, Offer(owner).DefendersFor(bearer));
+            Assert.Contains(bearer, Offer(owner).Eligible);
         }
         if (needsDefender)
         {
@@ -232,6 +234,36 @@ internal static class StaticDeclarationGame
             foreach (var keyword in new[] { "has shroud", "have double strike", "have haste" })
                 if (text.Contains(keyword, StringComparison.Ordinal))
                     Assert.Equal(protectedBy, bearer.HasEffectiveKeyword(keyword[(keyword.IndexOf(' ') + 1)..]));
+        }
+
+        // CR 109.5. "You control" leaves the other seat's creatures alone. A group without it takes them in.
+        void CheckWhoIsInTheGroup()
+        {
+            var yoursOnly = text.Contains("you control", StringComparison.Ordinal);
+            if (permission)
+            {
+                effects.Register(AbilityEffects.Grant(rival, "Defender"));
+                if (text.StartsWith("Wall creatures", StringComparison.Ordinal)) effects.Register(TypeEffects.AddSubtype(rival, CardSubtype.Wall));
+                if (text.StartsWith("Modified ", StringComparison.Ordinal)) rival.Counters.Add(CounterType.Charge, 1);
+            }
+            var request = Offer(rival.Controller!);
+            if (forbidsAttack) Assert.Equal(yoursOnly, request.Eligible.Contains(rival));
+            if (permission) Assert.Equal(!yoursOnly, request.Eligible.Contains(rival));
+            if (forced) Assert.Equal(!yoursOnly, request.MustAttack.Contains(rival));
+            // "Non-Eye creatures": the named subtype is outside the group.
+            if (Regex.Match(text, "^Non-(\\w+) creatures") is { Success: true } outside)
+            {
+                var spared = game.Place(owner, new Creature("Creature outside the group", "{1}", 3, 5));
+                effects.Register(TypeEffects.AddSubtype(spared, Enum.Parse<CardSubtype>(outside.Groups[1].Value)));
+                effects.Register(AbilityEffects.Grant(spared, "Haste"));
+                Assert.Contains(spared, Offer(owner).Eligible);
+            }
+            if (enchantedGroup)
+            {
+                var bare = game.Place(you, new Creature("Creature without an Aura", "{1}", 3, 5));
+                Assert.Equal((3, 5), StaticBonusProof.Stats(bare));
+                Assert.True(ConditionalCombatRestrictionInAGameTests.CanBlock(game, rival, bare));
+            }
         }
 
         AttackRequest Offer(Player player) => new(player, CombatDeclarationRules.EligibleAttackers(player, game.Players, effects),
