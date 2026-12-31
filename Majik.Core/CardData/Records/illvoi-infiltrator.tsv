@@ -1,0 +1,5 @@
+card	line	proved by	text
+Illvoi Infiltrator	hash	1ad4274228df673c	
+Illvoi Infiltrator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Jellyfish Rogue 1/3
+Illvoi Infiltrator	1	family:conditional-combat-restriction(unblockable-if;you've cast two or more spells this turn)	This creature can't be blocked if you've cast two or more spells this turn.
+Illvoi Infiltrator	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw a card.)	Whenever this creature deals combat damage to a player, draw a card.

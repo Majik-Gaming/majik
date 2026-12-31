@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bristlepack Sentry	hash	de8e18ac4ec8abde	
+Bristlepack Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Plant Wolf 3/3
+Bristlepack Sentry	1	family:combat-keyword(defender)	Defender
+Bristlepack Sentry	2	family:conditional-self-static(first;;#can attack as though it didn't have defender;you control a creature with power 4 or greater;)	As long as you control a creature with power 4 or greater, this creature can attack as though it didn't have defender.

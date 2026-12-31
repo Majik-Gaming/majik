@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "HauntingFigment", "name": "Haunting Figment",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "TurnCountAtLeast",
+          "count": {"fact": "InstantOrSorcerySpellsCast"},
+          "minimum": 1
+        }},
+        "changes": ["CantBeBlocked"]
+      }
+    ]
+  }]}
+}

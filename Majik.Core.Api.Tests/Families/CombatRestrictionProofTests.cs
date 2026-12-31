@@ -196,13 +196,17 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         var (you, foe) = (table.You, table.Foe);
         var subjectWords = CombatRestrictionProof.Subject(reading);
         var costs = CombatRestrictionProof.Costs(reading);
-        var source = table.Arrive(name);
+        Permanent source;
         Permanent? host = null;
         if (subjectWords == "enchanted creature")
         {
             host = CombatRestrictionGames.Match(game, foe, subjectWords);
+            var original = table.Stage(name);
+            original.AttachTo(host);
+            source = variant == Variant.Plain ? original : table.TakeNow(original);
             source.AttachTo(host);
         }
+        else source = table.Arrive(name);
 
         source.ClearSummoningSickness();
         if (source.IsTapped) source.Untap();

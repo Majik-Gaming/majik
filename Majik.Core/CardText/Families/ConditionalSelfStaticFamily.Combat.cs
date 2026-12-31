@@ -8,21 +8,12 @@ public sealed partial class ConditionalSelfStaticFamily
 {
     private const string Additional = "an additional ";
     private const string OverrideDefender = "can attack as though it didn't have defender";
-    private static readonly (string Words, RuleChange Change)[] CombatClauses =
-    [
-        ("can't block", new RuleChange.CantBlock()),
-        ("can't be blocked", new RuleChange.CantBeBlocked()),
-        ("can't be blocked by more than one creature", new RuleChange.MaxBlockers(1)),
-        ("attacks each combat if able", new RuleChange.MustAttack()),
-        (OverrideDefender, new RuleChange.AttacksAsThoughNoDefender()),
-    ];
-
     internal static RuleChange[]? CombatRules(string clause)
     {
         var words = clause.StartsWith(", and ", StringComparison.Ordinal) ? clause[6..]
             : clause.StartsWith(" and ", StringComparison.Ordinal) ? clause[5..] : clause;
-        var changes = words.Split(" and it ").Select(word => CombatClauses.FirstOrDefault(c => c.Words == word).Change).ToArray();
-        return changes.Length > 0 && changes.All(change => change is not null) ? changes : null;
+        var changes = words.Split(" and it ").Select(word => StaticClause.ReadCombatRule(word)).ToArray();
+        return changes.All(change => change.Count > 0) ? changes.SelectMany(change => change).ToArray() : null;
     }
 
     private static Parts? ReadGrants(StaticClause.Guard guard, string printed)
@@ -48,9 +39,5 @@ public sealed partial class ConditionalSelfStaticFamily
 
     private static bool WritesCombat(RuleEffects.StaticCombatRule rule) =>
         rule.Affects is SourceSelector { Filter: not ObjectFilter.AnyObject }
-        && (rule.Characteristics.Count > 0 || rule.Changes.Any(change => change is RuleChange.AttacksAsThoughNoDefender))
-        && rule.Changes.All(change => CombatClauses.Any(clause => clause.Change == change));
-
-    private static string CombatSource(RuleChange rule) => rule is RuleChange.MaxBlockers
-        ? "new RuleChange.MaxBlockers(1)" : $"new RuleChange.{rule.GetType().Name}()";
+        && (rule.Characteristics.Count > 0 || rule.Changes.Any(change => change is RuleChange.AttacksAsThoughNoDefender));
 }

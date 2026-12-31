@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scrapdiver Serpent	hash	f8b3de42532d08dd	
+Scrapdiver Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Serpent 5/5
+Scrapdiver Serpent	1	family:conditional-combat-restriction(unblockable-while;defending player controls an artifact)	This creature can't be blocked as long as defending player controls an artifact.
