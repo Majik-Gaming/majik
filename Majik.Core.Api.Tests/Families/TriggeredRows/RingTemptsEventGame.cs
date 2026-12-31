@@ -15,24 +15,26 @@ internal sealed class RingTemptsEventGame : TriggerEventGame
     internal override string Id => "ring-tempts";
     internal override IReadOnlyList<string> Heads => [Completion, Choice];
 
+    internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
+        words.Contains("the Ring tempts you", StringComparison.OrdinalIgnoreCase)
+            ? "CR 603.2, 701.54d: this instruction causes the same trigger again." : null;
+
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
         var opponent = game.Game.Players.First(seat => seat != you);
         var firings = game.Record<TriggeredAbilityTriggeredEvent>();
-        Creature(game, opponent);
-        await Tempt(opponent);
+        await Tempt(opponent, Creature(game, opponent));
         Assert.DoesNotContain(firings, firing => firing.Ability.Source == source);
 
-        if (head == Choice) Creature(game, you);
-        await Tempt(you);
+        await Tempt(you, Creature(game, you));
         var assert = watch();
         await game.ResolveAsync();
         assert(1);
 
-        async ValueTask Tempt(Player player)
+        async ValueTask Tempt(Player player, Permanent bearer)
         {
             using var scope = game.Game.EnterScope();
-            await TemptAction.RunAsync(player, ResolutionContext.For(player, null, null, null, default));
+            await TemptAction.RunAsync(player, ResolutionContext.For(player, null, null, null, default), _ => bearer);
         }
     }
 }

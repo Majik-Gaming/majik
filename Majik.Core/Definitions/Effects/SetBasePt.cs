@@ -1,5 +1,6 @@
 using Majik.Core.CardText;
 using Majik.Core.Effects;
+using Majik.Core.Primitives;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
@@ -14,6 +15,7 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
+            using var change = Fx.ChangeTogether(context.Controller);
             foreach (var affected in Who.Resolve(context))
                 if (Affecting.Permanent(affected, Who) is { ActiveEffects: { } effects } creature)
                     effects.Register(PtEffects.AnimatedBasePt(creature, Power, Toughness), context.Resolution);

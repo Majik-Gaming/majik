@@ -18,11 +18,12 @@ internal sealed partial class RingKeywordGame : FixedKeywordGame
     internal override Action<int> Watch(TestGame game, Player you, FixedKeywordWords words, Permanent? source, Permanent? subject)
     {
         var completed = game.Record<RingTemptedEvent>();
+        var start = you.Ring?.TemptCount ?? 0;
         return count =>
         {
             Assert.Equal(count, completed.Count);
             Assert.All(completed, item => Assert.Same(you, item.Player));
-            Assert.Equal(count, you.Ring?.TemptCount ?? 0);
+            Assert.Equal(start + count, you.Ring?.TemptCount ?? 0);
         };
     }
 }

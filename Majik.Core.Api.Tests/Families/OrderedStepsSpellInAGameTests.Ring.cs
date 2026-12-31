@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Zones;
@@ -12,8 +13,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     // The oracles below read the battlefield and library at the moment temptation finishes (CR 608.2c, 701.54).
     private static async Task TemptAsTheLastStep(string name, int seats)
     {
-        using var floor = TestGame.AtLeastSeats(seats);
-        using var game = new TestGame();
+        using var game = Table.New(deck: [], atLeast: seats);
         var you = game.Alice;
         var foe = game.Bob;
         game.SetTurn(you);

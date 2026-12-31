@@ -109,13 +109,7 @@ public sealed record PlayerDto(
     /// <summary>CR 702.179. This seat's public speed, from 1 to 4, or null if it has no speed.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Speed { get; init; }
-
-    /// <summary>CR 701.54. The number of temptations and the visible bearer, when this seat has an emblem.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public RingDto? Ring { get; init; }
 }
-
-public sealed record RingDto(int TemptCount, Guid? BearerId);
 
 /// <summary>A phased-out object's identity and return information (CR 702.26a,g,n, 708.5).</summary>
 /// <param name="Id">The same viewer-specific ID the object has on the battlefield.</param>

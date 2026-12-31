@@ -46,7 +46,7 @@ public sealed class OtherRingBearerFamily : INodeFamily<ConditionDef.ChoseOtherR
     public string Render(ConditionDef.ChoseOtherRingBearer node, IRenderer renderer) => Head + node.Self + Tail;
 }
 
-/// <summary>CR 603.4 and 700.4. The end step's temptation reads deaths by their last controller.</summary>
+/// <summary>CR 603.4 and 700.4. The end step counts deaths by their last controller.</summary>
 internal sealed class OwnCreatureDiedRow : TriggerConditionRow
 {
     internal override string Id => "own-creature-died";
@@ -54,5 +54,6 @@ internal sealed class OwnCreatureDiedRow : TriggerConditionRow
     {
         Negated: false, Minimum: 1, Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.YourCreatureDeaths },
     };
-    internal override bool AcceptsInstruction(EffectDef effect) => effect is EffectDef.KeywordAction { Action: KeywordActionKind.Tempt };
+    internal override bool AcceptsInstruction(EffectDef effect) => effect is
+        EffectDef.KeywordAction { Action: KeywordActionKind.Tempt } or EffectDef.Draw;
 }

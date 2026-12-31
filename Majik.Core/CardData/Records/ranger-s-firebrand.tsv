@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ranger's Firebrand	hash	951ce2b9c07c901a	
+Ranger's Firebrand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Ranger's Firebrand	1	family:ordered-steps-spell(Ranger's Firebrand deals 2 damage to any target. The Ring tempts you)	Ranger's Firebrand deals 2 damage to any target. The Ring tempts you.

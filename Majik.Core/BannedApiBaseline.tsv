@@ -226,9 +226,6 @@ non-static card lambda	CardData/Factories/BoomBustFactory.cs	3
 non-static card lambda	CardData/Factories/BoonReflectionFactory.cs	4
 non-static card lambda	CardData/Factories/BorborygmosEnragedFactory.cs	4
 non-static card lambda	CardData/Factories/BorderlandRangerFactory.cs	1
-AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/BoromirWardenOfTheTowerFactory.cs	2
-new ContinuousEffectsService	CardData/Factories/BoromirWardenOfTheTowerFactory.cs	2
-non-static card lambda	CardData/Factories/BoromirWardenOfTheTowerFactory.cs	3
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/BorosCharmFactory.cs	2
 class test: Creature	CardData/Factories/BorosCharmFactory.cs	1
 non-static card lambda	CardData/Factories/BorosCharmFactory.cs	5

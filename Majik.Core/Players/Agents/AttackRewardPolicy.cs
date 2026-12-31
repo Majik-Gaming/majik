@@ -82,6 +82,7 @@ public static class AttackRewardPolicy
 
     private static bool HasHitReward(Permanent attacker)
     {
+        if (RingChoices.HasStage(attacker, 4)) return true;
         if (attacker.Controller?.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return false;
         for (var i = 0; i < triggers.Count; i++)
         {
@@ -101,7 +102,9 @@ public static class AttackRewardPolicy
     public static double OnOpenHit(Permanent attacker, Player defender, out int damageWorth)
     {
         damageWorth = 0;
-        if (attacker.Controller?.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return 0;
+        var ring = RingChoices.HasStage(attacker, 4) && CanHitPlayerUnblocked(attacker, defender)
+            ? RingChoices.LifeLossToOtherOpponents(attacker, defender) : 0;
+        if (attacker.Controller?.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return ring;
         var counters = 0;
         double linkedReturn = 0;
         var pressure = 0;
@@ -124,9 +127,9 @@ public static class AttackRewardPolicy
 
         // The defender chooses whether to block, so a blocker doesn't make a hit that loses the game safe (CR 509.1a).
         if (watched <= -SacrificeGain.Win / 2 && CanDealCombatDamage(attacker, defender)) return watched;
-        if ((counters == 0 && linkedReturn == 0 && pressure == 0 && watched == 0) || !CanHitPlayerUnblocked(attacker, defender)) return 0;
+        if ((counters == 0 && linkedReturn == 0 && pressure == 0 && watched == 0) || !CanHitPlayerUnblocked(attacker, defender)) return ring;
         damageWorth = pressure;
-        return damageWorth + linkedReturn + watched
+        return ring + damageWorth + linkedReturn + watched
             + counters * CreatureSacrificeActivationPolicy.CounterBonus * (CombatAbilities.HasDoubleStrike(attacker) ? 2d : 1d);
     }
 

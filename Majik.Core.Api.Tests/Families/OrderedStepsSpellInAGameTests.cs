@@ -561,6 +561,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                     await LookAssignmentsSpellGame.PlayJoined(row.Name, printed.Text, seats);
                     continue;
                 }
+                if (printed.Text.EndsWith("The Ring tempts you.", StringComparison.Ordinal))
+                {
+                    await TemptAsTheLastStep(row.Name, seats);
+                    continue;
+                }
                 if (DungeonRulesInAGameTests.HasSpellRider(printed.Text))
                 {
                     await DungeonRulesInAGameTests.PlaySpellRider(row.Name, printed.Text, seats);

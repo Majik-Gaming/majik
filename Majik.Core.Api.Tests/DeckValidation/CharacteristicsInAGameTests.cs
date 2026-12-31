@@ -440,6 +440,14 @@ public sealed partial class CharacteristicsInAGameTests
             // (Cursed Courtier) has base power and toughness 1/1 from then on.
             var cursed = card is Permanent host && host.Attachments.Any(a => a.IsToken && a.Name == Majik.Core.Tokens.PredefinedToken.CursedRole.TokenName);
             var snapshot = Snapshot(t, card);
+            // CR 701.54b–c: the Ring-bearer gains legendary after entering.
+            if (card is Permanent bearer && t.Alice.Ring?.IsRingBearer(bearer) == true)
+            {
+                Assert.Contains("Legendary", snapshot.Supertypes ?? []);
+                Assert.NotNull(asEntered);
+                snapshot = snapshot with { Supertypes = asEntered.Supertypes };
+            }
+
             Matches(snapshot, printed, stackX: null, where: "on the battlefield", counters: counters,
                 setBase: cursed ? (1, 1) : null, ownBonus: OwnStaticBonus(printed, snapshot.Tapped, Board(t), entryTriggersResolved: true));
         }
@@ -932,6 +940,7 @@ public sealed partial class CharacteristicsInAGameTests
         // Equip reminder text does not make a target for a spell with Convoke (CR 702.51a).
         var rulesText = System.Text.RegularExpressions.Regex.Replace(text, @"\([^)]*\)", "");
         var fodder = rulesText.Contains("target creature you control", StringComparison.OrdinalIgnoreCase)
+            || rulesText.Contains("target creature you own", StringComparison.OrdinalIgnoreCase)
             || rulesText.Contains("Target artifact or creature you control", StringComparison.Ordinal)
             || costs.Length == 0 && text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
             || text.Contains("Enchant creature you control", StringComparison.Ordinal) || combat

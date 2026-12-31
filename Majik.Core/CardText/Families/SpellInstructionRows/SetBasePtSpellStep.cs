@@ -4,21 +4,14 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families.SpellInstructionRows;
 
-internal sealed class SetBasePtSpellRow : SpellInstructionRow
+internal static class SetBasePtSpellStep
 {
     private const string Subject = "target creature";
     private const string Change = " has base power and toughness ";
     private const string Duration = " until end of turn";
     private static readonly TargetSpec Target = TargetSpec.CreaturePermanent;
 
-    internal override string Id => "set-base-pt";
-    internal override bool JoinsSteps => true;
-
-    internal override bool Candidate(string paragraph) =>
-        paragraph.StartsWith(Subject + Change, StringComparison.OrdinalIgnoreCase)
-        && paragraph.EndsWith(Duration + ".", StringComparison.Ordinal);
-
-    internal override EffectDef? Read(Phrase words, IGrammar grammar)
+    internal static EffectDef? Read(Phrase words, IGrammar grammar)
     {
         if (!words.Text.StartsWith(Subject + Change, StringComparison.Ordinal)
             || !words.Text.EndsWith(Duration, StringComparison.Ordinal)) return null;
@@ -30,10 +23,7 @@ internal sealed class SetBasePtSpellRow : SpellInstructionRow
             ? new EffectDef.SetBasePt(new Affected.Target(grammar.DeclareTarget(Target)), power, toughness) : null;
     }
 
-    internal override bool Accepts(SpellDef spell) =>
-        spell is { Targets: [var target], Effect: EffectDef.SetBasePt { Who: { Slot: 0, Distributive: false, JoinedSource: null } } }
-        && target == Target;
-
-    internal override string? Render(SpellDef spell) => Accepts(spell) && spell.Effect is EffectDef.SetBasePt effect
+    internal static string? Render(EffectDef.SetBasePt effect, IRenderer renderer) =>
+        effect.Who is { Distributive: false, JoinedSource: null } && renderer.Target(effect.Who.Slot) == Target
         ? $"{Subject}{Change}{DefinitionLiterals.Number(effect.Power)}/{DefinitionLiterals.Number(effect.Toughness)}{Duration}" : null;
 }

@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "BoromirWardenOfTheTower", "name": "Boromir, Warden of the Tower",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": null, "nth": null,
+          "targetsAtCast": "None"
+        },
+        "effect": "CounterTriggeringCast",
+        "if": {"$type": "NoManaSpentOnTriggeringSpell", "namesThatSpell": false}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "Boromir"}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+            }}},
+            "keywords": [{"name": "Indestructible"}],
+            "duration": "UntilEndOfTurnDuration"
+          }},
+          {"effect": {"$type": "KeywordAction", "action": "Tempt"}, "join": "Sentence"}
+        ]}
+      }
+    ]
+  }]}
+}

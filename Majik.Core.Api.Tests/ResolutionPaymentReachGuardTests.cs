@@ -54,7 +54,7 @@ public sealed class ResolutionPaymentReachGuardTests
     };
 
     private static readonly System.Text.RegularExpressions.Regex SharedMayPay =
-        new(@"you may (?:pay (?:\{[^}]+\})+|tap (?:an|another|[a-z]+(?: other)?) untapped [^.]+ you control)\. If you do,");
+        new(@"you may (?:pay (?:(?:\{[^}]+\})+|\d+ life)|tap (?:an|another|[a-z]+(?: other)?) untapped [^.]+ you control)\. If you do,");
 
     /// <summary>The whole-card games play the shared payment and its result (CR 118.12, 702.21a).</summary>
     private static bool PlayedWhole(string card, List<string> kinds)
