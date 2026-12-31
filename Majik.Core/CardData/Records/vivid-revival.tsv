@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vivid Revival	hash	ba58196eb6e79928	
+Vivid Revival	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Sorcery
+Vivid Revival	1	family:ordered-steps-spell(return up to three target multicolored cards from your graveyard to your hand. Exile Vivid Revival)	Return up to three target multicolored cards from your graveyard to your hand. Exile Vivid Revival.

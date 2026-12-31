@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MidnightMayhem", "name": "Midnight Mayhem",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1, "colors": ["Red"],
+        "subtypes": ["Gremlin"], "keywords": []
+      }},
+      {
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardSubtype", "subtype": "Gremlin"}, "ControlledByYou"]
+          }}},
+          "keywords": [{"name": "Menace"}, {"name": "Lifelink"}, {"name": "Haste"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "LordSkitterSewerKing", "name": "Lord Skitter, Sewer King",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Rat", "Noble"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Rat"},
+          "another": true
+        },
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to one target card from an opponent's graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard",
+            "graveyard": "Opponent"
+          },
+          "min": 0
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Rat"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "Keyword", "name": "CantBlock"}],
+            "join": "With", "reference": "Token"
+          }]
+        }
+      }
+    ]
+  }]}
+}

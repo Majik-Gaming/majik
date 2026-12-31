@@ -91,6 +91,7 @@ Black Dragon	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTarge
 Black Scarab	3	an opponent	StaticBearerThreeSeatTests.AThirdSeatsPermanentCountsAsAnOpponentsUntilThatSeatTakesTheAura	Enchanted creature gets +2/+2 as long as an opponent controls a black permanent.
 Black Waltz No. 3	2	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast a noncreature spell, Black Waltz No. 3 deals 2 damage to each opponent.
 Black Widow, Agile Avenger	2	an opponent	ReleasedBatch3ThreeSeatTests.EachOpponentsSecondDrawTriggersBlackWidow	Whenever an opponent draws their second card each turn, put a +1/+1 counter on Black Widow and you draw a card.
+Black Widow, Daring Operative	3	each opponent	ThreeSeatReleaseRulesTests.BlackWidowsAttackDrainsTheDefenderAndTheOtherOpponent	Whenever Black Widow deals combat damage to a player, each opponent loses life equal to the number of creature cards in your graveyard.
 Blackbloom Rogue // Blackbloom Bog	2	an opponent	ThreeSeatAnOpponentTests.AsLongAsAnOpponentHasEightCardsInTheirGraveyard_TheThirdSeatAloneIsEnough	This creature gets +3/+0 as long as an opponent has eight or more cards in their graveyard.
 Blasphemous Edict	2	each player	-	Each player sacrifices thirteen creatures of their choice.
 Blazing Volley	1	an opponent	ThreeSeatAnOpponentTests.BlazingVolley_DealsEachOpponentsCreatures_AndNotTheCasters	Blazing Volley deals 1 damage to each creature your opponents control.
@@ -329,6 +330,7 @@ Falkenrath Pit Fighter	1	an opponent	-	{1}{R}, Discard a card, Sacrifice a Vampi
 Famine	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Famine deals 3 damage to each creature and each player.
 Famished Foragers	1	an opponent	EntryManaThreeSeatTests.EntryAddsManaOnceTheThirdSeatAloneLostLife	When this creature enters, if an opponent lost life this turn, add {R}{R}{R}.
 Fanatic of the Harrowing	1	each player	ThreeSeatEachPlayerTests.FanaticOfTheHarrowing_EachPlayerDiscards_AndYouDraw	When this creature enters, each player discards a card. If you discarded a card this way, draw a card.
+Farsight Adept	1	target opponent	ThreeSeatReleaseRulesTests.TheAdeptAndItsThirdSeatTargetDrawInTurnOrder	When this creature enters, you and target opponent each draw a card.
 Fast Forward	1	each opponent	AttackedOpponentsReductionThreeSeatTests.FastForwardDiscountsBothOpponentsAndGoadsBothSides	This spell costs {1} less to cast for each opponent you attacked this turn.
 Fast Forward	2	an opponent	AttackedOpponentsReductionThreeSeatTests.FastForwardDiscountsBothOpponentsAndGoadsBothSides	Goad all creatures your opponents control.
 Fate Unraveler	1	an opponent	ThreeSeatEachOpponentTests.AnOpponentsDraw_DamagesThatOpponent	Whenever an opponent draws a card, this creature deals 1 damage to that player.
@@ -386,6 +388,7 @@ Garrulous Sycophant	1	each opponent	ReleasedBatch3ThreeSeatTests.TheMonarchsSyco
 Gastal Raider	2	target opponent	PrintedOpponentLinesInAGameTests.TheCardComesFromTheChosenOpponentsHand	When this creature enters, target opponent reveals their hand. You choose an instant or sorcery card from it. That player discards that card.
 Gastal Thrillseeker	2	target opponent	ThreeSeatSpeedTests.GastalThrillseekerDamagesTheChosenThirdSeat	When this creature enters, it deals 1 damage to target opponent and you gain 1 life.
 Geier Reach Sanitarium	2	each player	ThreeSeatEachPlayerTests.GeierReachSanitarium_EachPlayerDrawsThenDiscardsACardOfTheirChoice	{2}, {T}: Each player draws a card, then discards a card.
+General Kudro of Drannith	2	an opponent	ThreeSeatGraveyardReleaseRulesTests.KudrosEntryCanExileFromTheThirdSeatAndCannotChooseItsOwnGraveyard	Whenever General Kudro or another Human you control enters, exile target card from an opponent's graveyard.
 Geralf's Messenger	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this creature enters, target opponent loses 2 life.
 Ghitu Amplifier	2	an opponent	ThreeSeatKickedEntryTests.TheKickedTriggerCanReturnTheThirdSeatsCreature	When this creature enters, if it was kicked, return target creature an opponent controls to its owner's hand.
 Ghitu Journeymage	1	each opponent	ThreeSeatTriggerConditionTests.GhituJourneymage_DealsDamageToEachOpponent	When this creature enters, if you control another Wizard, this creature deals 2 damage to each opponent.
@@ -618,8 +621,8 @@ Malleable Impostor	3	an opponent	EntersAsCopyThreeSeatTests.MalleableImpostorIsO
 Mana Geyser	1	an opponent	ManaGeyserThreeSeatTests.TheThirdSeatsManaIncludesTappedLandsOfBothOpponents	Add {R} for each tapped land your opponents control.
 Mangara, the Diplomat	2	an opponent	MangaraThreeSeatTests.EachOpponentCanTriggerTheDefenderWithOneDeclaration	Whenever an opponent attacks with creatures, if two or more of those creatures are attacking you and/or planeswalkers you control, draw a card.
 Mangara, the Diplomat	3	an opponent	MangaraThreeSeatTests.EachOpponentCanCastTheirOwnSecondSpellOnTheSameTurn	Whenever an opponent casts their second spell each turn, draw a card.
-Manticore of the Gauntlet	1	target opponent	ThreeSeatJoinedTargetGames.EntryPutsTheCounterOnACreatureAndDamagesOnlyTheChosenOpponent	When this creature enters, put a -1/-1 counter on target creature you control. This creature deals 3 damage to target opponent or planeswalker.
 Manta Ray	1	defending player	ThreeSeatAttackRestrictionTests.AThirdSeatsLandPermitsTheAttackWhileYourLandKeepsTheCreature	This creature can't attack unless defending player controls an Island.
+Manticore of the Gauntlet	1	target opponent	ThreeSeatJoinedTargetGames.EntryPutsTheCounterOnACreatureAndDamagesOnlyTheChosenOpponent	When this creature enters, put a -1/-1 counter on target creature you control. This creature deals 3 damage to target opponent or planeswalker.
 Marauding Blight-Priest	1	each opponent	ThreeSeatEachOpponentTests.WhenYouGainLife_EachOpponentLosesOne	Whenever you gain life, each opponent loses 1 life.
 Marauding Knight	2	an opponent	CountedOpponentsThreeSeatTests.EachOpponentAddsOneUntilThatOpponentLeaves	This creature gets +1/+1 for each Plains your opponents control.
 Marionette Apprentice	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.
@@ -877,6 +880,7 @@ Sink into Stupor // Soporific Springs	1	an opponent	ThreeSeatAnOpponentControlsT
 Sins of the Father	1	each opponent	SinsOfTheFatherThreeSeatTests.EachChapterReachesBothOpponents	I — Each opponent sacrifices a nontoken creature of their choice.
 Sins of the Father	2	each opponent	SinsOfTheFatherThreeSeatTests.EachChapterReachesBothOpponents	II — For each opponent, you create a 2/1 red Klingon Warrior creature token with haste.
 Sins of the Father	3	each opponent	SinsOfTheFatherThreeSeatTests.EachChapterReachesBothOpponents	III — Exile target player's graveyard. Each opponent loses life equal to the number of creature cards exiled this way.
+Sire of Insanity	1	each player	ThreeSeatGraveyardReleaseRulesTests.AtTheThirdSeatsEndStepTheSireEmptiesAllThreeHands	At the beginning of each end step, each player discards their hand.
 Sizzle	1	each opponent	ThreeSeatEachOpponentTests.ASpell_HitsEachOpponent	Sizzle deals 3 damage to each opponent.
 Skirk Fire Marshal	2	each player	ThreeSeatFixedGroupDamageTests.TheActivationHitsAllThreeSeatsAndOnlyItsNamedCreatures	Tap five untapped Goblins you control: This creature deals 10 damage to each creature and each player.
 Skirmish Rhino	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.

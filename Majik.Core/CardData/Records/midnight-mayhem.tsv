@@ -1,0 +1,4 @@
+card	line	proved by	text
+Midnight Mayhem	hash	b89561859a6cd712	
+Midnight Mayhem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Sorcery
+Midnight Mayhem	1	family:ordered-steps-spell(create three 1/1 red Gremlin creature tokens. Gremlins you control gain menace; lifelink; and haste until end of turn)	Create three 1/1 red Gremlin creature tokens. Gremlins you control gain menace, lifelink, and haste until end of turn.

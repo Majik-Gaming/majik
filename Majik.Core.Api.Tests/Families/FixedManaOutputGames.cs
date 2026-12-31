@@ -29,6 +29,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [OwnCardRows("These games check mana payment through a cast, interactions with activation restrictions, and bot use over full turns.")]
+[Trait("NotAGuard", "Plays focused mana scenarios and uses the family registry to select game fixtures.")]
 public sealed class FixedManaOutputGames
 {
     [Fact]
@@ -526,6 +527,27 @@ public sealed class FixedManaOutputGames
     private static Card Spell(TestGame game, string cost) => (Card)game.Place(game.Alice,
         DefinitionBuild.Build(CardDefinition.Artifact("Fixed mana payment fixture", cost).Build(), game.Alice), ZoneType.Hand);
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheSameColorManaGameRejectsAnAbsentOutputOrMixedColors(bool remove)
+    {
+        const string name = "Implements of Sacrifice";
+        var line = Assert.Single(PaidManaLinesInAGameTests.Family.LinesOf(name)).Text;
+        await Play(name, line);
+        using var altered = DefinitionBuild.Altering(definition =>
+        {
+            if (definition.Name != name) return definition;
+            var face = Assert.Single(definition.Faces);
+            var mana = Assert.IsType<TapManaDef>(Assert.Single(face.Abilities));
+            var abilities = remove ? Seq<Majik.Core.Layers.AbilityDef>.Empty
+                : Seq.Of<Majik.Core.Layers.AbilityDef>(mana with { Outputs = Seq.Of("{W}{U}") });
+            return new CardDefinition(name, definition.Layout, Seq.Of(new FaceDef(face.Printed, abilities, face.Spell)),
+                definition.DefinitionKey);
+        });
+        await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => Play(name, line));
+    }
+
     // CR 602.1, 605.1a, 605.3b. Read the expected costs and mana independently
     // of the definition reader, then exercise every offered result.
     internal static async Task Play(string name, string printed)
@@ -537,8 +559,12 @@ public sealed class FixedManaOutputGames
         var sacrifice = split[0].Contains("Sacrifice ", StringComparison.Ordinal);
         var once = split[1].EndsWith(". Activate only once each turn.", StringComparison.Ordinal);
         var output = split[1][..split[1].IndexOf('.')];
-        var options = output == "one mana of any color" ? new[] { "{W}", "{U}", "{B}", "{R}", "{G}" }
-            : Regex.Split(output, ", or | or |, ");
+        string[] options = output switch
+        {
+            "one mana of any color" => ["{W}", "{U}", "{B}", "{R}", "{G}"],
+            "two mana of any one color" => ["{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}"],
+            _ => Regex.Split(output, ", or | or |, "),
+        };
         var seed = Regex.Replace(paid, @"\{(\d+)\}", match => new string('C', int.Parse(match.Groups[1].Value)));
         foreach (var chosen in options)
         {
