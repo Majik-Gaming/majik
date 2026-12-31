@@ -483,7 +483,6 @@ public static partial class PartialTemplateBinds
         @"Exile into Darkness",
         @"Exotic Pets",
         @"Expel from Orazca",
-        @"Experimental Augury",
         @"Experimental Overload",
         @"Exploding Borders",
         @"Explosive Derailment",

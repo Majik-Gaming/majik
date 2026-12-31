@@ -23,7 +23,7 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
         {
             if (at is SelfCyclesEventGame)
                 return "CR 701.63a, 702.29a: the cycled card was never a permanent of this event.";
-            if (at is SelfMeetsCreatureInCombatEventGame or WatchedEntryEventGame) return null;
+            if (at is SelfMeetsCreatureInCombatEventGame or WatchedEntryEventGame || NamesActingCreature(at, head)) return null;
             if (!at.ItNamesSourceFor(head)) return "CR 201.5: this event names no permanent as 'it'.";
         }
         if (!IsControllerOnlyInstruction(words) && (at.Id is ("first-main-phase"
@@ -49,8 +49,13 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
     {
         if (FixedKeywordWords.Read(words) is not { Game: EndureKeywordGame } action)
             return base.WatchFor(at, game, you, source, head, words);
-        var subject = at is SelfMeetsCreatureInCombatEventGame ? SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source)
-            : at is WatchedEntryEventGame ? null : source;
+        var subject = at switch
+        {
+            SelfMeetsCreatureInCombatEventGame => SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source),
+            ActionCompletedEventGame completed when NamesActingCreature(at, head) => completed.Subject(game),
+            WatchedEntryEventGame => null,
+            _ => source,
+        };
         var controller = at is WatchedEntryEventGame ? TriggerEventGame.Actor(game, you, head)
             : subject == source ? you : subject!.Controller!;
         var counters = at is WatchedEntryEventGame
@@ -58,6 +63,10 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
         EndureKeywordGame.Answer(game, controller, counters);
         return EndureKeywordGame.WatchChoice(game, controller, action.Count, subject, counters);
     }
+
+    // "Whenever a creature you control explores, it endures 2": "it" is the creature that explored.
+    private static bool NamesActingCreature(TriggerEventGame at, string head) =>
+        at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head);
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
         FixedKeywordWords.Read(words)!.Watch(game, you, source, null);

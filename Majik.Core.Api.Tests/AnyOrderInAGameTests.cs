@@ -52,6 +52,7 @@ public sealed class AnyOrderInAGameTests
         ["Dig Through Time"] = new(How.Cast, ["Shock", "Forest", "Island", "Swamp", "Plains", "Opt", "Mountain"],
             ["Shock", "Forest"], 5),
         ["Dragonlord Ojutai"] = new(How.HitsPlayer, ["Swamp", "Shock", "Forest", "Island"], ["Shock"], 2),
+        ["Experimental Augury"] = new(How.Cast, ["Shock", "Forest", "Island"], ["Shock"], 2),
         ["Glint-Nest Crane"] = new(How.Enters, ["Sol Ring", "Shock", "Forest", "Island"], ["Sol Ring"], 3),
         ["Goblin Charbelcher"] = new(How.Activates, ["Shock", "Elvish Mystic", "Forest"], [], 3),
         ["Goblin Ringleader"] = new(How.Enters, ["Goblin Piker", "Shock", "Forest", "Island"], [], 3),

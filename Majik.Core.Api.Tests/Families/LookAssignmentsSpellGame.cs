@@ -23,7 +23,7 @@ internal sealed partial class LookAssignmentsSpellGame : BoardSpellGame
     internal override bool SharesItsBoardWithMutants => true;
     internal override IEnumerable<string> OtherWords => LookAssignmentsObserver.Mutations(Words);
 
-    [GeneratedRegex(@"\. (?:You (?<verb>lose|gain) (?<life>\d+|X) life|.+ deals (?<damage>\d+) damage to you)\.$")]
+    [GeneratedRegex(@"\. (?:You (?<verb>lose|gain) (?<life>\d+|X) life|[^.]+ deals (?<damage>\d+) damage to you)\.$")]
     private static partial Regex LifeAfterLook();
 
     [GeneratedRegex(@"^.+ deals (?<damage>\d+) damage to any target\. ")]
