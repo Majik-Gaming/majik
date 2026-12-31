@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "AvenSurveyor", "name": "Aven Surveyor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Bird", "Scout"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "Put a +1/+1 counter on this creature.", "targets": [],
+              "effect": {"$type": "PutCounters",
+                "who": {"$type": "ThisObject", "printedReference": "this creature"},
+                "counter": {"name": "+1/+1"},
+                "count": 1
+              }
+            },
+            {
+              "text": "Return target creature to its owner's hand.",
+              "targets": [{
+                "description": "target creature",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+              }],
+              "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}
+            }
+          ]
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "DominionAssaultForce", "name": "Dominion Assault Force",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["JemHadar", "Warrior"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "Exile target card from a graveyard.",
+              "targets": [{
+                "description": "target card from a graveyard",
+                "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+              }],
+              "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}}
+            },
+            {
+              "text": "Surveil 1.", "targets": [],
+              "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+            }
+          ]
+        }
+      }
+    ]
+  }]}
+}

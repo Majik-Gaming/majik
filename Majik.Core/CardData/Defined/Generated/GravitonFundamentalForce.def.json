@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "GravitonFundamentalForce", "name": "Graviton, Fundamental Force",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Villain"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Target creature gains flying until end of turn.",
+            "targets": [{
+              "description": "target creature",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+            }],
+            "effect": {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Flying"}],
+              "duration": "UntilEndOfTurnDuration"
+            }
+          },
+          {
+            "text": "Tap target creature.",
+            "targets": [{
+              "description": "target creature",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+            }],
+            "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}
+          }
+        ]
+      }
+    }]
+  }]}
+}

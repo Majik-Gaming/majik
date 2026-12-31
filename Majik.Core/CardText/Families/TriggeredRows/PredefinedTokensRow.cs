@@ -8,7 +8,7 @@ internal sealed class PredefinedTokensRow : TriggerInstructionRow
     internal const string Name = "predefined-tokens";
     internal override string Id => Name;
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.CreatePredefinedTokens),
-        InstructionHost.Activation | InstructionHost.Spell, ["create ", "you create ", "investigate"]);
+        InstructionHost.Activation | InstructionHost.Spell | InstructionHost.TriggerMode, ["create ", "you create ", "investigate"]);
 
     internal override bool MatchesExposed(EffectDef effect) =>
         effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: >= 1 and <= 10 }, Creator: null };

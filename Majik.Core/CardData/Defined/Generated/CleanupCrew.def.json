@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "CleanupCrew", "name": "Cleanup Crew",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Human", "Citizen"], "power": 6,
+      "toughness": 6
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Destroy target artifact.",
+            "targets": [{
+              "description": "target artifact",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+            }],
+            "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+          },
+          {
+            "text": "Destroy target enchantment.",
+            "targets": [{
+              "description": "target enchantment",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+            }],
+            "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+          },
+          {
+            "text": "Exile target card from a graveyard.",
+            "targets": [{
+              "description": "target card from a graveyard",
+              "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+            }],
+            "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}}
+          },
+          {"text": "You gain 4 life.", "targets": [], "effect": {"$type": "GainLife", "amount": 4}}
+        ]
+      }
+    }]
+  }]}
+}

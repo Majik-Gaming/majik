@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "YurikoHopeFromTheShadows", "name": "Yuriko, Hope from the Shadows",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Ninja"], "supertypes": ["Legendary"],
+      "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Yuriko"},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "Target creature gets -X/-0 until end of turn, where X is the number of cards in your graveyard.",
+              "targets": [{
+                "description": "target creature",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+              }],
+              "effect": {"$type": "WhereX",
+                "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+                  "$type": "ZoneSelector", "filter": "OwnedByTheController", "zone": "Graveyard"
+                }}},
+                "then": {"$type": "ModifyPt",
+                  "who": {"$type": "Target", "slot": 0},
+                  "power": {"$type": "Negated", "inner": "X"},
+                  "toughness": {"$type": "Negated", "inner": 0},
+                  "duration": "UntilEndOfTurnDuration"
+                },
+                "amountPlacement": "DefinedX"
+              }
+            },
+            {
+              "text": "Surveil 2.", "targets": [],
+              "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}
+            }
+          ]
+        }
+      }
+    ]
+  }]}
+}

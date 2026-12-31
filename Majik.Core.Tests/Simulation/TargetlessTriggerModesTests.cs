@@ -324,11 +324,9 @@ public sealed class TargetlessTriggerModesTests
             new EffectDef.Destroy(new Affected.Target(1)));
         TriggeredAbilityDef[] unsupported =
         [
-            new(when, new EffectDef.Modal(1, 2, modal.Modes)),
             new(when, modal, Seq.Of(TargetSpec.Creature())),
             new(when, new EffectDef.Modal(1, 1, Seq.Of(dependent, modal.Modes[1]))),
             new(when, modal) { Optional = true },
-            new(when, modal) { If = new ConditionDef.YouControl(ObjectFilter.Any) },
             new(when, new EffectDef.Modal(1, 1, Seq.Of(new ModeDef("Choose again.", default, modal), modal.Modes[1]))),
         ];
         foreach (var frame in unsupported)
@@ -342,6 +340,10 @@ public sealed class TargetlessTriggerModesTests
             var announce = () => trigger.SetChosenModes(choice);
             announce.Should().Throw<ArgumentException>();
         }
+        var chooseBoth = (TriggeredAbility)new TriggeredAbilityDef(when, new EffectDef.Modal(1, 2, modal.Modes))
+            .Build(bearer, game.Alice);
+        var repeat = () => chooseBoth.SetChosenModes([0, 0]);
+        repeat.Should().Throw<ArgumentException>();
     }
 
     private static (int Life, int Hand) Outcome(Player seat) => (seat.LifeTotal, seat.Zones.Hand.Count);

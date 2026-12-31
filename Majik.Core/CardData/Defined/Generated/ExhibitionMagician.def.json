@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ExhibitionMagician", "name": "Exhibition Magician",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Modal", "min": 1, "max": 1,
+        "modes": [
+          {
+            "text": "Create a 1/1 green and white Citizen creature token.", "targets": [],
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+              "colors": ["Green", "White"], "subtypes": ["Citizen"], "keywords": []
+            }
+          },
+          {
+            "text": "Create a Treasure token.", "targets": [],
+            "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+          }
+        ]
+      }
+    }]
+  }]}
+}

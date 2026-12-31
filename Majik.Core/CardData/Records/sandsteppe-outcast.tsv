@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sandsteppe Outcast	hash	1b163c6872aec006	
+Sandsteppe Outcast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Warrior 2/1
+Sandsteppe Outcast	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Put a +1/+1 counter on this creature. • Create a 1/1 white Spirit creature token with flying.)	When this creature enters, choose one — • Put a +1/+1 counter on this creature. • Create a 1/1 white Spirit creature token with flying.

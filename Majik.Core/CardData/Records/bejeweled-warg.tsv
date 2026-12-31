@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bejeweled Warg	hash	054171d285c693d7	
+Bejeweled Warg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Wolf 3/2
+Bejeweled Warg	1	family:combat-keyword(trample)	Trample
+Bejeweled Warg	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;Whenever this creature deals combat damage to a player%2C choose one — • Put a +1/+1 counter on target Wolf you control. • Create a Treasure token.)	Whenever this creature deals combat damage to a player, choose one — • Put a +1/+1 counter on target Wolf you control. • Create a Treasure token.

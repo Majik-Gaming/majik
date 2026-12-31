@@ -9,6 +9,7 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.Stack;
@@ -1689,7 +1690,7 @@ public class TriggerManager
             IReadOnlyList<int>? modes = null;
             try
             {
-                modes = await ChooseModesForTriggerAsync(agent, controller, request, reasons, view, retryGame is not null, ct)
+                modes = await ChooseModesForTriggerAsync(trigger, agent, controller, request, reasons, view, retryGame is not null, ct)
                     .ConfigureAwait(false);
             }
             catch (DecisionInterrupted) { }
@@ -1723,24 +1724,33 @@ public class TriggerManager
     /// first <see cref="ModeRequest.MinModes"/> modes that can be chosen.
     /// </summary>
     private static async Task<IReadOnlyList<int>> ChooseModesForTriggerAsync(
-        IPlayerAgent agent, Player chooser, ModeRequest req, IReadOnlyList<string?> unavailable,
+        TriggeredAbility trigger, IPlayerAgent agent, Player chooser, ModeRequest req, IReadOnlyList<string?> unavailable,
         GameContext ctx, bool canRetry, CancellationToken ct)
     {
+        var offered = Enumerable.Range(0, req.Modes.Count).Where(i => unavailable[i] is null).ToArray();
+        // Existing once-per-turn prompts retain the printed indexes and their recorded history on replay (CR 700.2).
+        var hasHistory = trigger.Definition?.EachModeOncePerTurn == true;
+        if (!hasHistory && req.MinModes == 1 && offered.Length == 1) return offered;
         try
         {
-            return await Majik.Core.Decisions.AgentDecisions.Of(agent).Ask(
+            Majik.Core.Decisions.DecisionContext context = hasHistory
+                ? new Majik.Core.Decisions.DecisionContext(Majik.Core.Decisions.DecisionReason.Modes) { View = ctx }
+                : new TriggerModePolicy.Offer(trigger, offered) { View = ctx.AsSeenBy(chooser) };
+            var picked = await Majik.Core.Decisions.AgentDecisions.Of(agent).Ask(
                 new Majik.Core.Decisions.ChooseOption(
                     chooser,
-                    new Majik.Core.Decisions.DecisionContext(Majik.Core.Decisions.DecisionReason.Modes) { View = ctx },
-                    req.Modes,
+                    context,
+                    hasHistory ? req.Modes : offered.Select(i => req.Modes[i]).ToArray(),
                     req.MinModes,
-                    req.MaxModes)
+                    hasHistory ? req.MaxModes : Math.Min(req.MaxModes, offered.Length))
                 {
-                    Unavailable = unavailable,
-                    Intents = req.ModeIntents,
+                    Unavailable = hasHistory ? unavailable : null,
+                    Intents = hasHistory ? req.ModeIntents : req.ModeIntents is { Count: > 0 } intents
+                        ? offered.Select(i => intents[i]).ToArray() : null,
                     RetryAt = canRetry ? DepartureBoundary.Trigger : default,
                 },
                 ct).ConfigureAwait(false);
+            return hasHistory ? picked : picked.Select(i => offered[i]).ToArray();
         }
         catch (Exception ex) when (ex is not (DecisionInterrupted or OperationCanceledException))
         {
@@ -1751,10 +1761,7 @@ public class TriggerManager
 
         // CR 700.2e — deterministic fallback: the first MinModes modes that
         // can be chosen (the caller has checked enough of them can).
-        var n = Math.Clamp(req.MinModes, 1, Math.Max(1, req.Modes.Count));
-        var choosable = Enumerable.Range(0, req.Modes.Count)
-            .Where(i => i >= unavailable.Count || unavailable[i] == null).ToList();
-        return (choosable.Count >= n ? choosable : Enumerable.Range(0, req.Modes.Count).ToList()).Take(n).ToList();
+        return offered.Take(req.MinModes).ToArray();
     }
 
     public void Clear()

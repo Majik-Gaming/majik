@@ -56,7 +56,7 @@ public sealed class ScriptedAgent : IPlayerAgent
     private readonly Queue<MulliganDecision> _mulligans = new();
     private readonly Queue<Func<TargetRequest, IReadOnlyList<object>>> _targets = new();
     private readonly Queue<int> _xValues = new();
-    private readonly Queue<int> _modes = new();
+    private readonly Queue<Func<IReadOnlyList<string>, int>> _modes = new();
     private readonly Queue<IReadOnlyList<int>> _modeSets = new();
     private readonly Queue<Func<IReadOnlyList<ITriggeredAbility>, IReadOnlyList<ITriggeredAbility>>> _triggerOrders = new();
     private readonly Queue<Func<Majik.Core.Payments.PaymentRequest, Majik.Core.Payments.PaymentAnswer>> _manaPayments = new();
@@ -121,7 +121,8 @@ public sealed class ScriptedAgent : IPlayerAgent
         _fromBattlefieldChoices.Clear();
         _fromHandChoices.Clear();
     }
-    public void QueueMode(int m) => _modes.Enqueue(m);
+    public void QueueMode(int m) => QueueMode(_ => m);
+    public void QueueMode(Func<IReadOnlyList<string>, int> choose) => _modes.Enqueue(choose);
     /// <summary>Pre-queue the chosen mode SET for a "choose one or more"
     /// modal spell (CR 700.2d). Consumed FIFO by
     /// <see cref="ChooseModesAsync"/>. The order is preserved (the first
@@ -334,7 +335,7 @@ public sealed class ScriptedAgent : IPlayerAgent
         CancellationToken ct = default)
         => Task.FromResult(_modes.Count == 0
             && (OtherMode ?? (ReferenceEquals(modes, LibrarySearch.ZoneChoices) ? (int?)0 : null)) is { } answer
-                ? answer : Pop(_modes, "mode"));
+                ? answer : Pop(_modes, "mode")(modes));
 
     public Task<IReadOnlyList<int>> ChooseModesAsync(
         GameContext ctx,

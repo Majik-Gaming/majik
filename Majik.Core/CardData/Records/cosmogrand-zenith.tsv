@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cosmogrand Zenith	hash	5fae32b483d63429	
+Cosmogrand Zenith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/4
+Cosmogrand Zenith	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;;Whenever you cast your second spell each turn%2C choose one — • Create two 1/1 white Human Soldier creature tokens. • Put a +1/+1 counter on each creature you control.)	Whenever you cast your second spell each turn, choose one — • Create two 1/1 white Human Soldier creature tokens. • Put a +1/+1 counter on each creature you control.

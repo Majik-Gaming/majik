@@ -1,0 +1,4 @@
+card	line	proved by	text
+Exhibition Magician	hash	896201b4a85a80c0	
+Exhibition Magician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Wizard 2/1
+Exhibition Magician	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Create a 1/1 green and white Citizen creature token. • Create a Treasure token.)	When this creature enters, choose one — • Create a 1/1 green and white Citizen creature token. • Create a Treasure token.
