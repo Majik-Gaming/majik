@@ -31,9 +31,8 @@ public sealed class EquipmentTokenAttachmentInAGameTests
         Assert.True(await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
             game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context()));
         if (stolen) equipment.ChangeController(game.Carol);
-        var chooser = stolen ? game.Carol : game.Alice;
         ICard? chosen = null;
-        game.Script(chooser).QueueFromBattlefield(candidates =>
+        game.Script(game.Alice).QueueFromBattlefield(candidates =>
         {
             Assert.Equal(2, candidates.Count);
             Assert.DoesNotContain(old, candidates);
@@ -48,9 +47,11 @@ public sealed class EquipmentTokenAttachmentInAGameTests
         {
             Assert.True(token.HasSubtype(CardSubtype.Soldier));
             Assert.Same(game.Alice, token.Owner);
+            if (token.IsPresentOnBattlefield) Assert.Same(game.Alice, token.Controller);
         });
         Assert.NotNull(chosen);
         Assert.Same(chosen, equipment.AttachedTo);
+        Assert.Same(stolen ? game.Carol : game.Alice, equipment.Controller);
         Assert.Same(chosen, Assert.Single(entrants, token => token.IsPresentOnBattlefield));
         Assert.Single(moves, move => move.ToZone == ZoneType.Graveyard && entrants.Contains(move.Card));
         Assert.Empty(old.Attachments);

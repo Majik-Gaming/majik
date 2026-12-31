@@ -26,7 +26,7 @@ public sealed class AttachSourceBotsInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task TheBotPaysForOneInstantSpeedMoveBeforeCombat(bool desktop)
+    public async Task TheBotMovesToTheStrongerCreatureBeforeCombatAndDoesNotMoveBack(bool desktop)
     {
         using var game = new TestGame();
         game.SetAgent(game.Alice, Bot(game, desktop));
@@ -44,7 +44,7 @@ public sealed class AttachSourceBotsInAGameTests
         game.AddMana(game.Alice, "3U");
         await game.ResolveAsync();
         Assert.Same(wurm, cell.AttachedTo);
-        game.Place(game.Bob, "Colossal Dreadmaw");
+        game.Place(game.Bob, "Runeclaw Bear");
         game.AddMana(game.Alice, "3U");
         await game.ResolveAsync();
         Assert.Same(wurm, cell.AttachedTo);

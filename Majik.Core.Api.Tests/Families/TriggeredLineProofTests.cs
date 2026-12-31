@@ -187,7 +187,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var definition = words.EntersUntapped ? CardDefinition.Land("Fixture Source")
             : words.UpkeepIf is not null || words.SelfEntryMinimumPower is not null
             ? CardDefinition.Enchantment("Fixture Source", "")
-            : words.Subject is "equipped creature" or "enchanted creature"
+            : words.Subject is "equipped creature" or "enchanted creature" || TriggeredWords.ExcludesEnchantedCreature(words.Subject)
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
             : CardDefinition.Creature("Fixture Source", mana, power, 8);
         if (ability is not null) definition.WithAbility(ability);

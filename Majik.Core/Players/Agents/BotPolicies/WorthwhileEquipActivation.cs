@@ -13,7 +13,7 @@ internal sealed class WorthwhileEquipActivation() : ActivationCheck(85, 146)
         if (ability is not ActivatedAbility { Source: Cards.Permanent source } attach) return true;
         if (attach.Definition is ActivatedAbilityDef { Effect: EffectDef.AttachSource })
         {
-            if (!game.IsOwnMainPhase(self) || !game.CombatStillAhead || attach.UsedSourceAttachmentOnTurn(game.TurnNumber))
+            if (!game.IsOwnMainPhase(self) || !game.CombatStillAhead)
                 return false;
         }
         else if (attach is not EquipActivatedAbility) return true;

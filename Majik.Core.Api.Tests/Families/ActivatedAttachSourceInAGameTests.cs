@@ -57,6 +57,28 @@ public sealed class ActivatedAttachSourceInAGameTests
         }
     }
 
+    [Fact]
+    public async Task KjeldoranPrideRechecksItsCurrentHostBeforeEachActivation()
+    {
+        using var game = new TestGame();
+        var first = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var second = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Alice, "Kjeldoran Pride");
+        aura.AttachTo(first);
+        var attach = Assert.Single(aura.Abilities.OfType<ActivatedAbility>());
+        game.SetTurn(game.Bob);
+        game.AddMana(game.Alice, "4UU");
+
+        Assert.True(await game.ActivateAsync(game.Alice, attach, second));
+        await game.ResolveAsync();
+        Assert.Same(second, aura.AttachedTo);
+
+        Assert.True(await game.ActivateAsync(game.Alice, attach, first));
+        await game.ResolveAsync();
+        Assert.Same(first, aura.AttachedTo);
+        Assert.DoesNotContain(aura, second.Attachments);
+    }
+
     [Theory]
     [InlineData("source leaves")]
     [InlineData("target changes controller")]

@@ -54,32 +54,31 @@ internal static class EquipmentEntry
     {
         if (ctx.Source is not { } equipment) return;
         // Rule 113.7a, 603.3a. Creation uses the firing's controller even after the source leaves.
-        var entrants = await TokenFactory.CreateEntrantsAsync(token, ctx.You(equipment), ctx).ConfigureAwait(false);
-        // Rule 701.3, 701.7. The Equipment's current controller makes the untargeted choice.
-        await AttachToOneOfAsync(ctx, equipment, entrants.Entrants).ConfigureAwait(false);
+        var controller = ctx.You(equipment);
+        var entrants = await TokenFactory.CreateEntrantsAsync(token, controller, ctx).ConfigureAwait(false);
+        await AttachToOneOfAsync(ctx, equipment, entrants.Entrants, controller).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Rules 301.5c, 701.3a. Attaches <paramref name="equipment"/> to one of the
-    /// tokens an instruction just made (a doubler makes more than one, and
-    /// the Equipment's controller picks), if it is still the Equipment that
-    /// triggered (CR 400.7). The triggered ability's controller answers an optional
-    /// offer (CR 603.3a, 603.5) before the Equipment's controller chooses a bearer.
+    /// tokens an instruction just made, if it is still the Equipment that triggered
+    /// (CR 400.7). The resolving ability's controller answers the optional offer
+    /// and chooses among legal entrants (CR 603.5, 608.2c–d).
     /// </summary>
     internal static async ValueTask AttachToOneOfAsync(ResolutionContext ctx, Permanent equipment,
-        IReadOnlyList<TokenFactory.TokenEntrant> entrants, Player? mayAsk = null)
+        IReadOnlyList<TokenFactory.TokenEntrant> entrants, Player chooser, bool optional = false)
     {
         if (entrants.Count == 0 || !StillEquipment(ctx, equipment)) return;
 
         var (first, candidates) = LegalEntrants(equipment, entrants);
         if (first is not { } bearer) return;
         // CR 603.5. With nobody to ask, the offer is taken.
-        if (mayAsk is not null && ctx.DecisionsOf(mayAsk) is { } permission)
+        if (optional && ctx.DecisionsOf(chooser) is { } permission)
         {
-            var intent = (candidates is null ? AttachmentWorth.Move(mayAsk, equipment, bearer.Card)
-                : AttachmentWorth.Best(mayAsk, equipment, candidates.Keys.ToArray(), alreadyLegal: true).Gain) > 0
+            var intent = (candidates is null ? AttachmentWorth.Move(chooser, equipment, bearer.Card)
+                : AttachmentWorth.Best(chooser, equipment, candidates.Keys.ToArray(), alreadyLegal: true).Gain) > 0
                     ? BotIntent.Buff : BotIntent.BenefitsOpponent;
-            if (!await permission.MayAsync(mayAsk, ctx.Game, $"{equipment.Name}: attach this Equipment to the token?",
+            if (!await permission.MayAsync(chooser, ctx.Game, $"{equipment.Name}: attach this Equipment to the token?",
                 intent, equipment.Name, ctx.Ct).ConfigureAwait(false)) return;
             if (!StillEquipment(ctx, equipment)) return;
             (first, candidates) = LegalEntrants(equipment, entrants);
@@ -93,7 +92,7 @@ internal static class EquipmentEntry
             return;
         }
 
-        if (equipment.Controller is not { } chooser || ctx.DecisionsOf(chooser) is not { } decisions) return;
+        if (ctx.DecisionsOf(chooser) is not { } decisions) return;
         var available = candidates.Keys.ToArray();
         // The shared public valuation supplies the default pick for both bots. Every legal entrant stays offered.
         var best = AttachmentWorth.Best(chooser, equipment, available, alreadyLegal: true).Bearer;

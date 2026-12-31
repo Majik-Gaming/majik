@@ -40,8 +40,8 @@ public abstract partial record EffectDef
 
         internal ValueTask AttachToCreatedToken(EffectContext context, IReadOnlyList<TokenFactory.TokenEntrant> entrants) =>
             Bearer is Affected.CreatedToken created && context.SourceCard is Permanent equipment
-                ? EquipmentEntry.AttachToOneOfAsync(context.Resolution, equipment, entrants,
-                    created.Wording == Affected.TokenAttachWording.Optional ? context.Controller : null)
+                ? EquipmentEntry.AttachToOneOfAsync(context.Resolution, equipment, entrants, context.Controller,
+                    optional: created.Wording == Affected.TokenAttachWording.Optional)
                 : ValueTask.CompletedTask;
     }
 }

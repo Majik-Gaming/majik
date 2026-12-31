@@ -68,7 +68,7 @@ public sealed class TriggeredMayInAGameTests
         ICard? chosen = null;
         game.Script(game.Alice).QueueYesNo(true);
         if (stolen) cutter.ChangeController(game.Bob);
-        game.Script(stolen ? game.Bob : game.Alice).QueueFromBattlefield(options =>
+        game.Script(game.Alice).QueueFromBattlefield(options =>
         {
             Assert.Equal(2, options.Count);
             Assert.All(options, token => Assert.Equal("Monk Token", token.Name));
@@ -87,6 +87,7 @@ public sealed class TriggeredMayInAGameTests
         if (leaves) Assert.Null(chosen);
         else Assert.NotNull(chosen);
         Assert.Same(chosen, cutter.AttachedTo);
+        Assert.Same(stolen ? game.Bob : game.Alice, cutter.Controller);
     }
 
     [Fact]

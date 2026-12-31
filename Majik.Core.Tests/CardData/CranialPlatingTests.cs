@@ -151,6 +151,12 @@ public class CranialPlatingTests
 
         bear.GetPower().Should().Be(2 + 2, "+2/+0 from two artifacts");
         bear.GetToughness().Should().Be(2);
+
+        // The bonus counts only artifacts on the Equipment controller's battlefield.
+        _game.Place(_game.Bob, "Ornithopter");
+        bear.GetPower().Should().Be(4);
+        _game.Leave(bauble, ZoneType.Graveyard);
+        bear.GetPower().Should().Be(3);
     }
 
     [Fact]

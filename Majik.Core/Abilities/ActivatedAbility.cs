@@ -342,7 +342,6 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
         }
     }
     private readonly bool _onceEachTurn;
-    private static readonly AbilityUseKey SourceAttachmentUse = new("Attach source activation");
 
     internal bool IsBoast => KeywordName == Keywords.BoastAbility.Keyword;
 
@@ -361,15 +360,8 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     /// <summary>CR 602.5b — an activation on turn <paramref name="turn"/>.</summary>
     internal void CountUseOnTurn(int turn)
     {
-        if (Source is not Cards.Card card) return;
-        if (OnceEachTurn) card.NoteActivatedOnTurn(UseKey, turn);
-        if (Definition is Definitions.ActivatedAbilityDef { Effect: Definitions.EffectDef.AttachSource })
-            card.NoteActivatedOnTurn(SourceAttachmentUse, turn);
+        if (OnceEachTurn && Source is Cards.Card card) card.NoteActivatedOnTurn(UseKey, turn);
     }
-
-    // Bots use the instant-speed move once before combat. The player-facing ability has no such restriction.
-    internal bool UsedSourceAttachmentOnTurn(int turn) =>
-        Source is Cards.Card card && card.TimesActivatedOnTurn(SourceAttachmentUse, turn) > 0;
 
     // An ability an effect grants is made again whenever the grant changes, so
     // it is told apart by where it comes from, not by its instance.
