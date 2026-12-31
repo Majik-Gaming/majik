@@ -65,14 +65,15 @@ public static class ExceptionList
         var problems = new List<string>();
         var lines = text.ReplaceLineEndings("\n").Split('\n').ToList();
         if (lines[^1].Length == 0) lines.RemoveAt(lines.Count - 1);
-        else problems.Add("the last line does not end");
+        else problems.Add($"line {lines.Count}: the last line does not end");
 
         string[]? previous = null;
-        foreach (var line in lines.SkipWhile(l => l.StartsWith('#')))
+        foreach (var (line, index) in lines.Select((line, index) => (line, index)).SkipWhile(row => row.line.StartsWith('#')))
         {
+            var site = $"line {index + 1}";
             if (line.Length == 0 || line.StartsWith('#'))
             {
-                problems.Add("a blank or comment line between entries: comments go at the top");
+                problems.Add($"{site}: a blank or comment line between entries: comments go at the top");
                 continue;
             }
 
@@ -80,7 +81,7 @@ public static class ExceptionList
             columns ??= fields.Length;
             if (fields.Length != columns || columns < keyColumns || fields.Any(f => f.Length == 0))
             {
-                problems.Add($"\"{line}\" does not have {columns} non-empty tab-separated fields");
+                problems.Add($"{site}: \"{line}\" does not have {columns} non-empty tab-separated fields");
                 continue;
             }
 
@@ -88,8 +89,8 @@ public static class ExceptionList
             if (previous is not null)
             {
                 var order = Compare(previous, key);
-                if (order == 0) problems.Add($"\"{string.Join(' ', key)}\" is listed twice");
-                else if (order > 0) problems.Add($"\"{string.Join(' ', key)}\" is out of order: the entries are sorted ordinally");
+                if (order == 0) problems.Add($"{site}: \"{string.Join(' ', key)}\" is listed twice");
+                else if (order > 0) problems.Add($"{site}: \"{string.Join(' ', key)}\" is out of order: sort the entries ordinally");
             }
 
             previous = key;
