@@ -1300,7 +1300,8 @@ public sealed partial class ContinuousEffectsService
                 if (group.Key == (int)Layer.Abilities) counters.ApplyBefore(chars, effect.Timestamp);
                 // CR 707.2 — what a copy effect copies is the object's own; any other
                 // effect adds, and a keyword it adds says whose effect it was.
-                var own = DefinedEffects.GrantOf(effect) is { IsUnderOwnSymbol: true };
+                var own = effect is DefinedStaticEffect { IsOwnSymbolEffect: true }
+                    || DefinedEffects.GrantOf(effect) is { IsUnderOwnSymbol: true };
                 chars.Keywords.Applying = own || effect.Layer == Layer.Copy ? null : effect.Origin;
                 chars.Keywords.ApplyingPrinted = own;
                 effect.ApplyIn((Layer)group.Key, chars);
@@ -2121,6 +2122,7 @@ public sealed partial class ContinuousEffectsService
         Dictionary<IAbility, AbilityOrigin>? objects = null;
         foreach (var effect in _effects)
         {
+            if (effect is DefinedStaticEffect { IsOwnSymbolEffect: true }) continue;
             if (DefinedEffects.GrantOf(effect) is not { IsCopiedValue: false, IsUnderOwnSymbol: false } grant) continue;
             foreach (var ability in grant.On(permanent))
             {

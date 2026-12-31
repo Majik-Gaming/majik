@@ -334,8 +334,9 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
             (ManaAddedAbility, ManaAddedAbility installed) =>
                 ReferenceEquals(installed.Source, card) && ReferenceEquals(installed.Controller, card.Owner),
             (TriggeredAbility trigger, TriggeredAbility installed) => LiveBinding.Difference(trigger, installed) is null,
-            (ConditionalSelfGrant { IsUnderOwnSymbol: true, ChargeThreshold: not null, Ability: TriggeredAbility } grant,
-                ConditionalSelfGrant installed) => LiveBinding.SameStationTriggerGrant(grant, installed),
+            (ConditionalSelfGrant { IsUnderOwnSymbol: true, Ability: TriggeredAbility } grant, ConditionalSelfGrant installed)
+                when grant.ChargeThreshold is not null || Keywords.SpeedRules.IsMaxSpeedGrant(grant) =>
+                LiveBinding.SameConditionalTriggerGrant(grant, installed),
             // CR 702.155: read ahead holds nothing, so the one on the card's face is the one the line declares.
             (ReadAhead, ReadAhead) => true,
             // CR 601.2f: a text binder notes the printed line its cost came from. The note is not part of the price, but it

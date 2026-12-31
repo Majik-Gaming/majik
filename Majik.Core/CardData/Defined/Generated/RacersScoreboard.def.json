@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "RacersScoreboard", "name": "Racers' Scoreboard",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 2}},
+          {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+        ]}
+      },
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+          "condition": "Always", "operation": "Reduce", "generic": 1
+        }],
+        "sourceParagraph": {"number": 3, "text": "Max speed — Spells you cast cost {1} less to cast."}
+      }
+    ]
+  }]}
+}

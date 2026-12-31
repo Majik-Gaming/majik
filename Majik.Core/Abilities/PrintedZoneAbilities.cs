@@ -122,8 +122,11 @@ public static class PrintedZoneAbilities
 
     private static ActivatedAbility? Build(ICard card, CardEntity entity, Player owner, GameServices services, PrintedZoneLine line)
     {
-        if (line.Zone == ZoneType.Hand && CardText.ZoneAbilityFamily.HandDiscardFrame(line.Text) is { } frame)
-            return frame.Bind(card, owner);
+        if (line.Zone == ZoneType.Hand && CardText.ZoneAbilityFamily.HandDiscardFrame(line.Text) is { } hand)
+            return hand.Bind(card, owner);
+        if (line is { Zone: ZoneType.Graveyard, AbilityWord: null }
+            && CardText.ZoneAbilityFamily.GraveyardExileFrame(line.Text) is { } graveyard)
+            return graveyard.Bind(card, owner);
 
         var forecast = line.AbilityWord == Forecast;
         if (line.AbilityWord is { } word && !forecast && word != SpeedRules.MaxSpeed && !AbilityWords.Contains(word)) return null;

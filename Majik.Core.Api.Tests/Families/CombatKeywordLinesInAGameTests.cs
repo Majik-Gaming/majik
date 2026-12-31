@@ -14,6 +14,7 @@ using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
+using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -170,13 +171,14 @@ public sealed partial class CombatKeywordLinesInAGameTests
                             && placed.GetEffectivePower() < power.Value)
                             placed.Counters.Add(CounterType.PlusOnePlusOne, power.Value - placed.GetEffectivePower());
                     }
+                EnableMaxSpeedCombat(placed);
                 AnswerOtherLines(game, placed);
                 Crew(game, placed);
                 return placed;
             }
             var card = Build(game, ZoneType.Battlefield);
             card.ClearSummoningSickness();
-            if (!testingDefender) AllowAttackWithDefender(card);
+            if (!testingDefender) AllowAttackPastOtherRestrictions(card);
             return card;
         }
 
@@ -212,9 +214,18 @@ public sealed partial class CombatKeywordLinesInAGameTests
             game.Place(You(game), (Permanent)DefinitionBuild.Build(Definition!, You(game)), zone);
 
         // CR 508.1a — allow attacks in the games of other keywords while leaving defender on the creature.
-        public void AllowAttackWithDefender(Permanent card)
+        public void AllowAttackPastOtherRestrictions(Permanent card)
         {
             if (Prints("defender")) card.ActiveEffects!.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(card));
+            EnableMaxSpeedCombat(card);
+        }
+
+        private static void EnableMaxSpeedCombat(Permanent card)
+        {
+            if (NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Abilities
+                .OfType<RuleEffects.StaticCombatRule>().Any(rule =>
+                    rule.Affects is SourceSelector { Filter: ObjectFilter.Not(ObjectFilter.YouAreAtMaxSpeed) }) == true)
+                SpeedRules.Change(card.Controller!, 4);
         }
 
         // Use the supplied definition here so a real rules regression cannot turn an
@@ -464,7 +475,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
                 var gained = table.TakeNow(staged);
                 SupplySetupCounter(gained); // A permanent copy does not copy the counters.
                 mine.Add(gained);
-                subject.AllowAttackWithDefender(gained);
+                subject.AllowAttackPastOtherRestrictions(gained);
                 mine.Add(table.TakeNow(stagedBears));
                 g.Script(you).QueueAttackers(new CombatPlan(
                     [new AttackerDeclaration(mine[1], Foe(g)), new AttackerDeclaration(mine[0], Foe(g))]));
@@ -516,7 +527,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
                 if (ctx.Stack.Count > 0) return PriorityAction.Pass;
                 if (bears.Zone == ZoneType.Exile)
                 {
-                    subject.AllowAttackWithDefender(card);
+                    subject.AllowAttackPastOtherRestrictions(card);
                     g.Place(you, bears, ZoneType.Hand);
                     return new PriorityAction.CastSpell(bears, []);
                 }

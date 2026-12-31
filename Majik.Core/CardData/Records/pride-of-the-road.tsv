@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pride of the Road	hash	f4163bd071b31afd	
+Pride of the Road	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Zombie Cat Warrior 2/5
+Pride of the Road	1	family:combat-keyword(vigilance)	Vigilance
+Pride of the Road	2	family:start-your-engines(start)	Start your engines!
+Pride of the Road	3	family:max-speed(At%20the%20beginning%20of%20combat%20on%20your%20turn%2C%20target%20creature%20or%20Vehicle%20you%20control%20gains%20double%20strike%20until%20end%20of%20turn.)	Max speed — At the beginning of combat on your turn, target creature or Vehicle you control gains double strike until end of turn.

@@ -1,0 +1,7 @@
+card	line	proved by	text
+Burnout Bashtronaut	hash	33035479e4da7a71	
+Burnout Bashtronaut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Warrior 1/1
+Burnout Bashtronaut	1	family:combat-keyword(menace)	Menace
+Burnout Bashtronaut	2	family:start-your-engines(start)	Start your engines!
+Burnout Bashtronaut	3	family:pump-until-end-of-turn(fixed-self-power;1;0;{2})	{2}: This creature gets +1/+0 until end of turn.
+Burnout Bashtronaut	4	family:max-speed(This%20creature%20has%20double%20strike.)	Max speed — This creature has double strike.

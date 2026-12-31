@@ -46,13 +46,16 @@ internal static class DungeonChoices
         return best;
     }
 
+    /// <summary>What a hit that takes the initiative is worth beside its damage: a venture now and one each upkeep.</summary>
+    internal const int InitiativeValue = 4;
+
     internal static Player? InitiativePrey(Player attacker) =>
         attacker.Game?.Initiative is { } holder && ContextOpponents.AreOpposed(attacker, holder) ? holder : null;
 
     internal static double InitiativeReward(Player defender, IReadOnlyList<AttackerDeclaration> attacks)
     {
         foreach (var attack in attacks)
-            if (AttackRewardPolicy.CanHitPlayerUnblocked(attack.Attacker, defender)) return 4;
+            if (AttackRewardPolicy.CanHitPlayerUnblocked(attack.Attacker, defender)) return InitiativeValue;
         return 0;
     }
 

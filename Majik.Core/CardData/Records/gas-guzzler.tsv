@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gas Guzzler	hash	2a6073bdfcf53cdf	
+Gas Guzzler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Vampire Rogue 2/1
+Gas Guzzler	1	family:start-your-engines(start)	Start your engines!
+Gas Guzzler	2	family:enters-tapped(this)	This creature enters tapped.
+Gas Guzzler	3	family:max-speed(%7BB%7D%2C%20Sacrifice%20another%20creature%20or%20Vehicle%3A%20Draw%20a%20card.)	Max speed — {B}, Sacrifice another creature or Vehicle: Draw a card.

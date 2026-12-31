@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nesting Bot	hash	f409556e7d2908d1	
+Nesting Bot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Artifact Creature — Robot 1/1
+Nesting Bot	1	family:start-your-engines(start)	Start your engines!
+Nesting Bot	2	family:triggered(self-trigger-creature-token;When ~ dies^ create a 1/1 colorless Servo artifact creature token.)	When this creature dies, create a 1/1 colorless Servo artifact creature token.
+Nesting Bot	3	family:max-speed(This%20creature%20gets%20%2B1%2F%2B0.)	Max speed — This creature gets +1/+0.
