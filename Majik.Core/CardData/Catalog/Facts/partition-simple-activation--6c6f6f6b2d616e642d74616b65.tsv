@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	look-and-take	Baseline	passed	SimpleActivationProofTests.TopTakeOffersOnlyThePrintedKind	-
+simple-activation	look-and-take	ControlChange	passed	SimpleActivationProofTests.TopTakeUsesTheActivatingPlayersLibrary	-
+simple-activation	look-and-take	LastKnownInformation	passed	SimpleActivationProofTests.TopTakeAfterSacrificingTheSource	-
+simple-activation	look-and-take	ThreeSeats	passed	SimpleActivationProofTests.TopTakeAtThreeSeats	-
+simple-activation	look-and-take	Replacement	passed	SimpleActivationProofTests.TopTakeUsesTheGraveyardReplacement	-
+simple-activation	look-and-take	Copy	passed	SimpleActivationProofTests.CopiedSourceCanLook	-

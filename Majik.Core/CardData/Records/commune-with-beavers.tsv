@@ -1,0 +1,4 @@
+card	line	proved by	text
+Commune with Beavers	hash	dd7a14238036a070	
+Commune with Beavers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Commune with Beavers	1	family:spell-instruction(look-and-take;look at the top three cards of your library. You may reveal an artifact%2C creature%2C or land card from among them and put it into your hand. Put the rest on the bottom of your library in any order)	Look at the top three cards of your library. You may reveal an artifact, creature, or land card from among them and put it into your hand. Put the rest on the bottom of your library in any order.

@@ -212,6 +212,12 @@ by its event. A targeted instruction must also match the number and kind of anno
 leaves the text unclaimed, and the generator names the printed line. The established spell and activation owners keep their
 existing claims. Joining an exposed instruction to others in one paragraph has its own admission and games.
 
+Taking a card from the top of your library uses the same instruction under all three hosts. A private look offers the
+controller the entire prefix and enables only cards of the printed kinds. Declining still disposes of the rest.
+Only a selected card is revealed from a private look. A public reveal shows the prefix once and sends the rest
+through the ordinary graveyard move path (CR 401.4, 608.2c–d, 609.3, 701.20). The existing library pick and order
+prompts carry these choices.
+
 Set the row's `JoinedHosts` and `MatchesJoined` for the independent forms that have games in each host.
 Use `ReadJoined` and `TakesJoined` only when the joined words or target layout need a separate entry to the same reader.
 `JoinedInstructionSteps` uses `OrderedSteps` for printed order and checks the whole frame's offers and target before admission.

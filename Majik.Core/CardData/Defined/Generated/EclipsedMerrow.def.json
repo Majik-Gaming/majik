@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "EclipsedMerrow", "name": "Eclipsed Merrow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W/U}{W/U}{W/U}", "types": ["Creature"], "subtypes": ["Merfolk", "Scout"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 4,
+        "what": {"$type": "Either",
+          "left": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Merfolk"},
+            "right": {"$type": "Subtype", "value": "Plains"},
+            "usesAnd": false
+          },
+          "right": {"$type": "Subtype", "value": "Island"},
+          "usesAnd": false
+        }
+      }
+    }]
+  }]}
+}
