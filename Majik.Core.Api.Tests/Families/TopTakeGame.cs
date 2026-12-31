@@ -144,15 +144,15 @@ public sealed class TopTakeGame
     }
 
     [Theory]
-    [InlineData("Grisly Salvage", "{B}{G}", "Lightning Bolt", true)]
-    [InlineData("Peer Through Depths", "{1}{U}", "Forest", false)]
-    [InlineData("Ancient Stirrings", "{G}", "Grizzly Bears", false)]
-    public async Task MissingTheKindStillShowsTheShortPrefix(string name, string mana, string miss, bool publicPrefix)
+    [InlineData("Grisly Salvage", "{B}{G}", "Lightning Bolt", true, 2)]
+    [InlineData("Grisly Salvage", "{B}{G}", "Lightning Bolt", true, 5)]
+    [InlineData("Peer Through Depths", "{1}{U}", "Forest", false, 5)]
+    [InlineData("Ancient Stirrings", "{G}", "Grizzly Bears", false, 5)]
+    public async Task MissingTheKindStillShowsAndMovesThePrefix(string name, string mana, string miss, bool publicPrefix, int count)
     {
         using var game = new TestGame(carol: new(), dave: new());
         var you = game.Alice;
-        var first = game.Place(you, miss, ZoneType.Library);
-        var second = game.Place(you, miss, ZoneType.Library);
+        var prefix = Enumerable.Range(0, count).Select(_ => game.Place(you, miss, ZoneType.Library)).ToArray();
         var log = new DecisionLog();
         log.Attach(game.Game);
         var reveals = game.Record<CardRevealedEvent>();
@@ -162,9 +162,35 @@ public sealed class TopTakeGame
         var choice = Assert.Single(log.Entries.Select(entry => entry.Decision).OfType<ChooseOne<ICard>>(),
             pick => pick.Context.Reason is DecisionReason.FromRevealed or DecisionReason.LookedAt);
         Assert.Empty(choice.Options);
-        Assert.Equal([first, second], choice.Shown);
-        Assert.Equal(publicPrefix ? 2 : 0, reveals.Count);
-        Assert.Equal(publicPrefix ? 0 : 2, you.Zones.Library.Count);
+        Assert.Equal(prefix, choice.Shown);
+        Assert.Equal(publicPrefix ? count : 0, reveals.Count);
+        Assert.Equal(publicPrefix ? 0 : count, you.Zones.Library.Count);
+        Assert.All(prefix, card => Assert.Equal(publicPrefix ? ZoneType.Graveyard : ZoneType.Library, card.Zone));
+        Assert.Empty(you.Zones.Hand.CardsView);
+        Assert.False(you.HasLost);
+    }
+
+    [Theory]
+    [InlineData("Grisly Salvage", "{B}{G}")]
+    [InlineData("Ancient Stirrings", "{G}")]
+    [InlineData("Augur of Bolas", "{1}{U}")]
+    public async Task AnEmptyLibraryDoesNotCauseAChoiceRevealOrLoss(string name, string mana)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        Assert.Empty(you.Zones.Library.CardsView);
+        var log = new DecisionLog();
+        log.Attach(game.Game);
+        var reveals = game.Record<CardRevealedEvent>();
+        var draws = game.Record<CardDrawnEvent>();
+
+        await ScenarioKit.Cast(game, you, name, mana);
+        await game.ResolveAsync();
+
+        Assert.DoesNotContain(log.Entries, entry => entry.Decision.Context.Reason
+            is DecisionReason.LookedAt or DecisionReason.FromRevealed or DecisionReason.ReorderLibrary);
+        Assert.Empty(reveals);
+        Assert.Empty(draws);
         Assert.Empty(you.Zones.Hand.CardsView);
         Assert.False(you.HasLost);
     }
