@@ -168,7 +168,8 @@ public sealed partial class StaticCombatRestrictionFamily : WholeLineFamily, IAb
             return AbilitySourceCall.Needing($"WithAbility(RuleEffects.StaticCombatRestrictions({selectorSource}, {args}))",
                 "Majik.Core.Cards.Types", "Majik.Core.Counters", "Majik.Core.Effects", "Majik.Core.Targeting", "Majik.Core.ValueObjects");
         }
-        return frame.Changes is [RuleChange.AttacksAsThoughNoDefender] ? WriteDeclaration(frame, cardName) : null;
+        return frame.Changes is [RuleChange.AttacksAsThoughNoDefender or RuleChange.ForbidsBlock { Affected: BlockSide.Attacker }]
+            ? WriteDeclaration(frame, cardName) : null;
     }
 
     internal static void Bind(ICard card, CardEntity entity, ContinuousEffectsService? effects)

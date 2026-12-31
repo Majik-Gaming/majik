@@ -31,11 +31,12 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         if (card is not Permanent { Definition.Faces: [var face, ..] } source) return null;
         for (var i = 0; i < face.Abilities.Count; i++)
             // An Aura that makes a land a Swamp has a guard on its bearer too, but nothing this score knows.
-            if (face.Abilities[i] is StaticAttachedBonuses or RuleEffects.StaticCombatRule { Affects: AttachedToSelector }
+            if (face.Abilities[i] is StaticAttachedBonuses
+                || face.Abilities[i] is RuleEffects.StaticCombatRule rule && ScoresRules(rule)
                 || face.Abilities[i] is AbilityDef.Static { Effect.Affects: AttachedToSelector { Filter: not ObjectFilter.AnyObject } } bonus
                     && Scored(bonus))
                 return new(source, you, [.. face.Abilities.SelectMany(AttachedEffects)],
-                    [.. face.Abilities.OfType<RuleEffects.StaticCombatRule>().Where(rule => rule.Affects is AttachedToSelector)]);
+                    [.. face.Abilities.OfType<RuleEffects.StaticCombatRule>().Where(ScoresRules)]);
         return null;
     }
 
@@ -43,7 +44,7 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     {
         AbilityDef.Static { Effect: { Affects: AttachedToSelector } effect } => [effect],
         StaticAttachedBonuses bonuses => bonuses.Bonuses.Select(bonus => bonus.Effect),
-        RuleEffects.StaticCombatRule { Affects: AttachedToSelector } rule => rule.EntryStatics.Select(bonus => bonus.Effect),
+        RuleEffects.StaticCombatRule rule when ScoresRules(rule) => rule.EntryStatics.Select(bonus => bonus.Effect),
         _ => [],
     };
 
@@ -55,10 +56,13 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     {
         EnchantCreatureFamily.EnchantCreatureDef or EquipDef or AbilityDef.Keyword { Name: "Flash" } => true,
         StaticAttachedBonuses arms => arms.Bonuses.All(Scored),
-        RuleEffects.StaticCombatRule { Affects: AttachedToSelector, ActivationAlsoMana: null } rule => rule.EntryStatics.All(Scored),
+        RuleEffects.StaticCombatRule rule => ScoresRules(rule) && rule.ActivationAlsoMana is null && rule.EntryStatics.All(Scored),
         AbilityDef.Static bonus => Scored(bonus),
         _ => false,
     });
+
+    private static bool ScoresRules(RuleEffects.StaticCombatRule rule) =>
+        rule.Affects is AttachedToSelector && rule.Changes.All(StaticDeclarationPolicy.ScoresAttachmentChange);
 
     private static bool Scored(AbilityDef.Static bonus) => bonus.Effect.Affects is AttachedToSelector
         && bonus.Effect.Parts.All(part => part is LayerPart.PtModify
@@ -77,6 +81,15 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
             candidate => policy.Score(candidate) > 0);
     }
 
+    /// <summary>What the bonus is worth on this creature of the source's controller, now or once it is attached there.</summary>
+    internal int ValueAt(Permanent bearer)
+    {
+        if (source.AttachedTo != bearer) return ValueOn(bearer, opposed: false);
+        var (power, toughness, skills) = BonusAt(bearer, CanAttack(bearer));
+        // The creature that lives only by the bonus dies when it moves away (CR 704.5f, 704.5g).
+        return Dies(bearer, -toughness) ? -Death(bearer) : Weight(power, toughness, skills);
+    }
+
     internal double Score(object candidate)
     {
         if (candidate is not Permanent { IsPresentOnBattlefield: true, Controller: { } controller } bearer
@@ -84,11 +97,7 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         var opposed = ContextOpponents.AreOpposed(you, controller);
         var value = opposed ? -ValueOn(bearer, opposed: true) : ValueOn(bearer, opposed: false);
         if (source.AttachedTo is { IsPresentOnBattlefield: true, Controller: { } displacedController } displaced)
-        {
-            var (oldPower, oldToughness, oldSkills) = BonusAt(displaced, CanAttack(displaced));
-            var displacedSide = ContextOpponents.AreOpposed(you, displacedController) ? -1 : 1;
-            value += displacedSide * (Dies(displaced, -oldToughness) ? Death(displaced) : Weight(-oldPower, -oldToughness, -oldSkills));
-        }
+            value -= ContextOpponents.AreOpposed(you, displacedController) ? -ValueAt(displaced) : ValueAt(displaced);
         return opposed && value > 0 ? Harm(value, bearer) : value * 100;
     }
 
@@ -96,12 +105,12 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     internal static double ScoreOfRemoving(Permanent bearer) => Harm(-Death(bearer), bearer);
 
     // Of two opposing creatures it harms alike, the stronger one; a creature of its own it helps as much comes first.
-    private static double Harm(double value, Permanent bearer) => value * 100 - (75 - Math.Clamp(bearer.GetEffectivePower(), 0, 25));
+    private static double Harm(int value, Permanent bearer) => value * 100 - (75 - Math.Clamp(bearer.GetEffectivePower(), 0, 25));
 
     // More than any bonus, and the more the bigger the creature is.
     private static int Death(Permanent bearer) => -20 - Math.Max(0, bearer.GetEffectivePower()) - Math.Max(0, bearer.GetEffectiveToughness());
 
-    private double ValueOn(Permanent bearer, bool opposed)
+    private int ValueOn(Permanent bearer, bool opposed)
     {
         // Outside combat it has to live with the bonus as it is now (CR 704.5f, 704.5g).
         if (Dies(bearer, BonusAt(bearer, attacking: false).Toughness)) return Death(bearer);

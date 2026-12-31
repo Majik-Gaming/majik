@@ -113,6 +113,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Forest) & ObjectFilter.Tapped),
         ObjectFilter.YouControlAtLeast(2, ObjectFilter.Is(CardSubtype.Elf)),
         ObjectFilter.YouControlAtLeast(3, ObjectFilter.Is(CardSubtype.Elf)),
+        new ObjectFilter.DeclarationBattlefieldCount(ObjectFilter.Is(CardType.Artifact), 2),
         ObjectFilter.YouControlTotalPower(6),
         ObjectFilter.YouControlTotalPower(7), // Alice's effective powers are 2 + 4
         ObjectFilter.YouHaveMaxSpeed,
@@ -254,6 +255,37 @@ public sealed class PtEffectsAsDataTests
         var data = new EffectScope(view, source.Ref, game.Alice.Ref);
         LiveDefinition.Matches(filter, live, source).Should().Be(opponentsTurn);
         Selector.Permanents(filter).Select(data).Contains(source.Ref).Should().Be(opponentsTurn);
+    }
+
+    [Fact]
+    public void DeclarationCountAgreesWithTheLayersAfterTypeChangesAndPhasing()
+    {
+        using var game = new TestGame();
+        using var context = game.Game.EnterScope();
+        var source = game.Place(game.Alice, Creature("Source", CardSubtype.Elf));
+        var creature = game.Place(game.Bob, Creature("Animated", CardSubtype.Elf));
+        var artifact = game.Place(game.Alice, new Artifact("Present", "{2}"));
+        var phased = game.Place(game.Bob, new Artifact("Phased", "{2}"));
+        phased.SetPhasedStatus(new(game.Bob.Id));
+        var effects = game.Services.Effects;
+        var live = new LiveScope(source, game.Alice, effects) { AtDeclaration = true };
+        var filter = new ObjectFilter.DeclarationBattlefieldCount(ObjectFilter.Is(CardType.Artifact), 2);
+
+        Check(false);
+        effects.Register(TypeEffects.AddType(creature, CardType.Artifact));
+        Check(true);
+        artifact.SetPhasedStatus(new(game.Alice.Id));
+        Check(false);
+
+        void Check(bool expected)
+        {
+            var capture = LegacyBoard.Capture(game.Game);
+            var view = capture.Compute();
+            var layer = new EffectScope(view, source.Ref, game.Alice.Ref);
+            Selector.Permanents(filter).Select(layer).Contains(source.Ref).Should().Be(expected);
+            LiveDefinition.Matches(filter, live, source).Should().Be(expected);
+            LiveDefinition.Matches(filter, live, source).Should().Be(expected, "the cached answer agrees too");
+        }
     }
 
     [Fact]

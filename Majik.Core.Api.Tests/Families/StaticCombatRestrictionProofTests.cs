@@ -101,15 +101,9 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
         var game = scene.Game;
         if (StaticDeclarationGame.Owns(node))
         {
-            var builder = Host(node).TypeLine switch
-            {
-                "Artifact — Equipment" => CardDefinition.Artifact("Fixture", "{1}").WithSubtype(CardSubtype.Equipment),
-                "Enchantment — Aura" => CardDefinition.Enchantment("Fixture", "{1}").WithSubtype(CardSubtype.Aura),
-                _ => CardDefinition.Enchantment("Fixture", "{1}"),
-            };
-            if (!omitLine) builder.WithAbility(Assert.Single(Family.Define(node)!.Value));
-            var permanent = game.Place(scene.You, (Permanent)DefinitionBuild.Build(builder, scene.You));
-            return StaticDeclarationGame.Verify(game, permanent, (string)scene.Facts["DeclarationText"]!, omitLine: false);
+            var text = (string)scene.Facts["DeclarationText"]!;
+            var frame = omitLine ? null : Assert.Single(Family.Define(node)!.Value);
+            return StaticDeclarationGame.Verify(game, StaticDeclarationGame.Build(game, scene.You, text, frame), text, omitLine: false);
         }
         var pair = scene.Facts.GetValueOrDefault("PairCase") as StaticCombatPairCase;
         var requirement = scene.Facts.GetValueOrDefault("GroupAttackCase") as GroupAttackRequirementCase;
@@ -264,6 +258,32 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
             Assert.Equal(reading, Family.Uncite(citation));
             await ProofRunner.For(proof).Baseline(reading);
         }
+    }
+
+    [Theory]
+    [InlineData("Hobble", "Enchanted creature can't block if it's black.",
+        "Enchanted creature can't block unless it's black.")]
+    [InlineData("Dust Corona", "Enchanted creature gets +2/+0 and can't be blocked by creatures with flying.",
+        "Enchanted creature gets +2/+0 and can't block creatures with flying.")]
+    [InlineData("Tanglewalker", "Each creature you control can't be blocked as long as defending player controls an artifact land.",
+        "As long as you control an artifact land, creatures you control can't be blocked.")]
+    [InlineData("Copper Carapace", "Equipped creature gets +2/+2 and can't block.",
+        "Equipped creature can't block.")]
+    public async Task AChangeToTheReadingFailsThePrintedRulesGame(string card, string line, string changed)
+    {
+        var entity = EmbeddedCardRepository.Shared.GetByName(card)!;
+        var printed = Assert.IsType<LineReading>(Family.Read(entity, line));
+        var mutant = Assert.IsType<LineReading>(Family.Read(new CardEntity
+        {
+            Name = entity.Name, TypeLine = entity.TypeLine, OracleText = changed,
+        }, changed));
+        var frame = Assert.Single(Family.Define(mutant)!.Value);
+        Assert.NotEqual(Assert.Single(Family.Define(printed)!.Value), frame);
+        var proof = new StaticCombatRestrictionProof();
+        await ProofRunner.For(proof).Baseline(printed);
+        using var game = new TestGame();
+        var source = StaticDeclarationGame.Build(game, game.Alice, line, frame);
+        Assert.True(await FamilyAudit.AssertionFails(() => StaticDeclarationGame.Verify(game, source, line, omitLine: false)), changed);
     }
 
     [Theory]

@@ -16,6 +16,18 @@ public sealed partial class AffectedGroupFamily
     private static readonly Regex ManyCounters = new(@"^(?<count>[a-z]+) or more (?<name>.+) counters$",
         RegexOptions.CultureInvariant);
 
+    // CR 205.2b. Adjoining permanent types both describe the same object, in the order printed.
+    internal static ObjectFilter? ReadPermanentTypePair(string noun)
+    {
+        var split = noun.IndexOf(' ');
+        if (split < 1 || PermanentType(noun[..split]) is not { } first
+            || PermanentType(noun[(split + 1)..]) is not { } second || first == second) return null;
+        return ObjectFilter.Is(first) & ObjectFilter.Is(second);
+
+        static CardType? PermanentType(string word) =>
+            word == "creature" ? CardType.Creature : CardTypeNamed(word, each: true);
+    }
+
     /// <summary>A live subject can have several arms. A shared rider applies to all of them (CR 109.5, 611.3a).</summary>
     internal static ObjectFilter? ReadLiveDeclarationGroup(string text, bool each)
     {

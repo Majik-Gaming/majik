@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Random;
 using Majik.Core.StateMachine;
@@ -68,6 +69,70 @@ public sealed class StaticCombatPairReplayTests
         var alice = new Seat(Battlefield: ["Bower Passage", Attacker]);
         var bob = new Seat(Battlefield: [Flying, Ground]);
         return (seats == 2 ? LiveTable.Create(alice, bob) : LiveTable.Create(alice, bob, new(), new())).Facade;
+    }
+
+    // CR 506.4a, 508.1c. Removing the bonus that enabled an attack leaves the declaration in place.
+    [Fact]
+    public async Task AnAttackThatLosesItsPermissionSurvivesReplayAndTakeBack()
+    {
+        const string sentry = "Bristlepack Sentry";
+        const string anthem = "Glorious Anthem";
+        const string disenchant = "Disenchant";
+        using var game = SentryPosition();
+        var queue = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = game.SubscribePrompts(p => queue.Writer.TryWrite(p));
+        await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
+        var attacks = await Advance(game, queue.Reader, p => p.AttackOptions is not null);
+        var attacker = Id(game.Alice, sentry);
+        Assert.Contains(attacks.AttackOptions!, option => option.AttackerId == attacker && option.DefenderIds.Contains(game.Bob.Id));
+        await game.SubmitAsync(new DeclareAttackersCommand([new(attacker, game.Bob.Id)]) { PlayerId = game.Alice.Id })
+            .WaitAsync(HangGuard.Bound);
+        var cast = await Advance(game, queue.Reader, p => game.CurrentPhase == StepStateType.DeclareAttackers
+            && p.PlayerId == game.Bob.Id && p.ExpectedKinds.Contains(nameof(CastSpellCommand)));
+        var beforeRemoval = Save(game);
+        var beforeFingerprint = Fingerprint(game);
+        var spell = game.Bob.Zones.Hand.GetCards().Single(c => c.Name == disenchant);
+        await game.SubmitAsync(new CastSpellCommand(spell.InstanceId, [], null, null)
+            { PlayerId = cast.PlayerId }).WaitAsync(HangGuard.Bound);
+        var target = await Advance(game, queue.Reader, p => p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)));
+        await game.SubmitAsync(new ChooseTargetsCommand([Id(game.Alice, anthem)]) { PlayerId = target.PlayerId })
+            .WaitAsync(HangGuard.Bound);
+        await Advance(game, queue.Reader, p => p.BlockOptions is not null);
+        CheckAttack(game, 3);
+        var saved = Save(game);
+        var afterFingerprint = Fingerprint(game);
+        await Advance(game, queue.Reader, _ => game.CurrentPhase == StepStateType.PostCombatMain);
+        Assert.Equal(17, game.Bob.LifeTotal);
+
+        var replayQueue = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, SentryPosition,
+            rebuilt => rebuilt.SubscribePrompts(p => replayQueue.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        CheckAttack(replay, 3);
+        Assert.Equal(afterFingerprint, Fingerprint(replay));
+        await Advance(replay, replayQueue.Reader, _ => replay.CurrentPhase == StepStateType.PostCombatMain);
+        Assert.Equal(Fingerprint(game), Fingerprint(replay));
+
+        // Take back the removal by replaying the accepted prefix that ends at the same priority window.
+        using var takenBack = await GameFacade.FromSnapshot(saved with { Log = beforeRemoval.Log }, SentryPosition)
+            .WaitAsync(HangGuard.Bound);
+        CheckAttack(takenBack, 4);
+        Assert.Equal(beforeFingerprint, Fingerprint(takenBack));
+
+        static GameFacade SentryPosition()
+        {
+            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+            return LiveTable.Create(new Seat(Battlefield: [sentry, anthem]),
+                new Seat(Hand: [disenchant], Battlefield: ["Plains", "Plains", "Grizzly Bears"])).Facade;
+        }
+
+        static void CheckAttack(GameFacade current, int power)
+        {
+            var creature = Assert.IsAssignableFrom<Permanent>(
+                current.Alice.Zones.Battlefield.GetCards().Single(card => card.Name == sentry));
+            Assert.True(current.Game.Combat!.IsAttacking(creature));
+            Assert.True(creature.HasEffectiveKeyword("Defender"));
+            Assert.Equal(power, creature.GetEffectivePower());
+        }
     }
 
     private static async Task<PromptDto> Advance(GameFacade game, ChannelReader<PromptDto> queue, Func<PromptDto, bool> stop)

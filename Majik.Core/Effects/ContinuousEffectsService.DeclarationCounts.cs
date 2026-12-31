@@ -1,13 +1,15 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Effects;
 
 public sealed partial class ContinuousEffectsService
 {
     private (long Generation, Dictionary<(Player Player, CardType Type), int>? Counts,
-        Dictionary<Player, int>? LargestKinds) _declarationCounts;
+        Dictionary<Player, int>? LargestKinds, Dictionary<ObjectFilter.DeclarationBattlefieldCount, bool>? Battlefield)
+        _declarationCounts;
 
     // Rules read the settled board (CR 613.11). Each participating seat is counted once per generation,
     // including when the same opponent controls several potential attack destinations (CR 508.5).
@@ -16,7 +18,20 @@ public sealed partial class ContinuousEffectsService
         if (_declarationCounts.Generation == _generation) return;
         _declarationCounts.Counts?.Clear();
         _declarationCounts.LargestKinds?.Clear();
+        _declarationCounts.Battlefield?.Clear();
         _declarationCounts.Generation = _generation;
+    }
+
+    internal bool DeclarationBattlefieldMeets(ObjectFilter.DeclarationBattlefieldCount filter, in LiveScope scope)
+    {
+        RefreshDeclarationCounts();
+        var answers = _declarationCounts.Battlefield ??= [];
+        if (!answers.TryGetValue(filter, out var met))
+        {
+            met = LiveDefinition.BattlefieldMeets(filter, scope);
+            answers[filter] = met;
+        }
+        return met;
     }
 
     internal int DeclarationCount(Player player, CardType type)

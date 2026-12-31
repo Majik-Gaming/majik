@@ -21,6 +21,8 @@ internal static partial class StaticClause
             && controlled.Noun.StartsWith("other ", StringComparison.Ordinal)
             && DeclarationNoun(controlled.Noun[6..]) is { } other)
             return ObjectFilter.YouControlAtLeast(controlled.Minimum, other & ObjectFilter.Other);
+        if (words.StartsWith(Control, StringComparison.Ordinal)
+            && ReadControlledPermanentTypes(words[Control.Length..]) is { } pair) return pair;
         if (words.StartsWith("there are ", StringComparison.Ordinal) && words.EndsWith(OnBattlefield, StringComparison.Ordinal)
             && ReadMinimum(words[10..^OnBattlefield.Length]) is { } global && DeclarationNoun(global.Noun) is { } matching)
             return new ObjectFilter.DeclarationBattlefieldCount(matching, global.Minimum);
@@ -42,9 +44,7 @@ internal static partial class StaticClause
                 ? new ObjectFilter.ControlsMostPermanents(CardType.Creature)
                 : ReadMinimum(objects) is { Noun: SharedType, Minimum: var count }
                     ? new ObjectFilter.ControlsCreaturesOfOneType(count)
-                    : ReadDeclarationCondition(Control + objects, card)
-                        ?? (objects == "an artifact land" ? ObjectFilter.YouControlA(
-                            ObjectFilter.Is(CardType.Artifact) & ObjectFilter.Is(CardType.Land)) : null);
+                    : ReadDeclarationCondition(Control + objects, card);
             return filter is null ? null : ObjectFilter.For(PlayerRef.DefendingPlayer, filter);
         }
 
@@ -68,4 +68,12 @@ internal static partial class StaticClause
 
     private static ObjectFilter? DeclarationNoun(string plural) =>
         AffectedGroupFamily.ReadDeclarationGroup(plural, modifiers: true)?.Filter;
+
+    private static ObjectFilter? ReadControlledPermanentTypes(string words)
+    {
+        var article = words.IndexOf(' ');
+        if (article < 0 || AffectedGroupFamily.ReadPermanentTypePair(words[(article + 1)..]) is not { } pair
+            || words[..article] != SliceInfo.Article(words[(article + 1)..])) return null;
+        return ObjectFilter.YouControlA(pair);
+    }
 }

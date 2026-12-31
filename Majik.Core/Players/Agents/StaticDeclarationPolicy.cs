@@ -14,7 +14,12 @@ namespace Majik.Core.Players.Agents;
 /// <summary>CR 508.1c-d, 509.1b. Value printed declaration rules by the actual combat choices they remove or require.</summary>
 internal static class StaticDeclarationPolicy
 {
-    internal static double AttachmentValue(Permanent bearer, in LiveScope scope,
+    internal static bool ScoresAttachmentChange(RuleChange change) => change is
+        RuleChange.CantAttack or RuleChange.CantBlock or RuleChange.CantBeBlocked
+        or RuleChange.ForbidsBlock { Affected: BlockSide.Attacker }
+        or RuleChange.AttacksAsThoughNoDefender or RuleChange.MustAttack;
+
+    internal static int AttachmentValue(Permanent bearer, in LiveScope scope,
         IReadOnlyList<RuleEffects.StaticCombatRule> rules, int powerBonus, int toughnessBonus)
     {
         if (rules.Count == 0 || bearer.Controller is not { } controller || scope.You is not { } caster
@@ -22,7 +27,7 @@ internal static class StaticDeclarationPolicy
 
         var power = Math.Max(bearer.GetEffectivePower(), 0);
         var canAttack = BlockLegality.CanAttackAfterUntap(bearer, effects, withHaste: true);
-        var value = 0d;
+        var value = 0;
         foreach (var rule in rules)
         {
             if (!LiveDefinition.Picks(rule.Affects, scope, bearer)) continue;

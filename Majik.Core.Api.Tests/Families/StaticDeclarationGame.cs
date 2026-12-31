@@ -7,6 +7,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -28,6 +29,18 @@ internal static class StaticDeclarationGame
         line.Contains("equipped creature", StringComparison.OrdinalIgnoreCase) ? "Artifact — Equipment"
         : line.Contains("enchanted creature", StringComparison.OrdinalIgnoreCase) || line.StartsWith("As long as enchanted permanent ", StringComparison.Ordinal)
             ? "Enchantment — Aura" : "Enchantment";
+
+    internal static Permanent Build(TestGame game, Player player, string text, AbilityDef? frame)
+    {
+        var builder = TypeOf(text) switch
+        {
+            "Artifact — Equipment" => CardDefinition.Artifact("Fixture", "{1}").WithSubtype(CardSubtype.Equipment),
+            "Enchantment — Aura" => CardDefinition.Enchantment("Fixture", "{1}").WithSubtype(CardSubtype.Aura),
+            _ => CardDefinition.Enchantment("Fixture", "{1}"),
+        };
+        if (frame is not null) builder.WithAbility(frame);
+        return game.Place(player, (Permanent)DefinitionBuild.Build(builder, player));
+    }
 
     internal static async Task OnCard(string name, Variant variant, bool omitLine)
     {
@@ -118,7 +131,14 @@ internal static class StaticDeclarationGame
         {
             Check(wantsRule: false);
             if (gate) matchingGate = (Permanent)game.Place(you, "Boros Guildgate");
-            else if (artifactLand) matchingGate = (Permanent)game.Place(foe, "Darksteel Citadel");
+            else if (artifactLand)
+            {
+                game.Place(you, "Darksteel Citadel");
+                game.Place(foe, "Island");
+                game.Place(foe, "Mind Stone");
+                Check(wantsRule: false);
+                matchingGate = (Permanent)game.Place(foe, "Darksteel Citadel");
+            }
             else if (threshold)
             {
                 for (var i = 0; i < 6; i++) game.Place(you, "Forest", ZoneType.Graveyard);

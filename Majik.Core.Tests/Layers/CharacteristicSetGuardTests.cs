@@ -276,6 +276,7 @@ public sealed class CharacteristicSetGuardTests
         { "you are the monarch", ObjectFilter.YouAreTheMonarch, (int)(CharacteristicSet.None) },
         { "you have the city's blessing", ObjectFilter.YouHaveTheCitysBlessing, (int)(CharacteristicSet.None) },
         { "one on the battlefield", ObjectFilter.OnTheBattlefield(Creatures), (int)(CharacteristicSet.Types) },
+        { "battlefield count", new ObjectFilter.DeclarationBattlefieldCount(Creatures, 1), (int)CharacteristicSet.Types },
         { "attached to the source", ObjectFilter.AttachedToSource, (int)(CharacteristicSet.None) },
         { "the source is attached", ObjectFilter.SourceAttached, (int)(CharacteristicSet.None) },
         { "unspent green below a threshold", ObjectFilter.UnspentBelow(ManaColor.Green, 2), (int)CharacteristicSet.None },

@@ -118,6 +118,25 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
     }
 
     [Fact]
+    public async Task AStrictIslandThresholdFailsTheInclusivePrintedRulesGame()
+    {
+        var proof = new ConditionalCombatRestrictionProof();
+        var printed = Assert.Single(proof.PoolReadings,
+            reading => reading.Parameters == "attack-unless;there are five or more Islands on the battlefield");
+        var mutant = printed with { Parameters = "attack-unless;there are six or more Islands on the battlefield" };
+        await ProofRunner.For(proof).Baseline(printed);
+        using var scene = proof.NewScene();
+        proof.Arrange(printed, scene);
+        var before = scene.Snapshot();
+        await proof.Play(mutant, scene);
+        Assert.True(await FamilyAudit.AssertionFails(() =>
+        {
+            proof.Check(printed, scene, before, scene.Snapshot());
+            return Task.CompletedTask;
+        }));
+    }
+
+    [Fact]
     public void PoolReadings_GenerateMutantsForSpecificConditions()
     {
         var proof = new ConditionalCombatRestrictionProof();
