@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "DwarvenHammer", "name": "Dwarven Hammer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Equipment"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{2}"},
+          "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1, "colors": ["Red"],
+            "subtypes": ["Dwarf", "Berserker"], "keywords": [],
+            "attachment": {
+              "printedSource": "this Equipment",
+              "bearer": {"$type": "CreatedToken", "wording": "Then"}
+            }
+          }
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 3, "toughness": 0}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Trample"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Neurok Stealthsuit	hash	139afa5e72b88cf7	
+Neurok Stealthsuit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Neurok Stealthsuit	1	family:static-bonus(equipped shroud)	Equipped creature has shroud.
+Neurok Stealthsuit	2	family:activated-attach-source(target;{U}{U}: Attach this Equipment to target creature you control.)	{U}{U}: Attach this Equipment to target creature you control.
+Neurok Stealthsuit	3	family:equip({1})	Equip {1}

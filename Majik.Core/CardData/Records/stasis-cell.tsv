@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stasis Cell	hash	6dba57d292338c68	
+Stasis Cell	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Enchantment — Aura
+Stasis Cell	1	family:enchant-creature(creature)	Enchant creature
+Stasis Cell	2	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
+Stasis Cell	3	family:activated-attach-source(target;{3}{U}: Attach this Aura to target creature.)	{3}{U}: Attach this Aura to target creature.

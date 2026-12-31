@@ -205,7 +205,9 @@ public sealed class EntersTriggerLookBackInventoryTests
     }
 
     private static bool AttachesOnEntry(TriggeredAbilityDef frame) =>
-        frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.AttachSource };
+        frame.When is TriggerDef.EntersSelf
+        && (frame.Effect is EffectDef.MayPay paid ? paid.Then : frame.Effect)
+            is EffectDef.AttachSource or EffectDef.CreateCreatureTokens { Attachment: not null };
 
     private static async Task<(bool Cast, string Before, string After, string Problems, bool NewlyExiled, bool Attached)> Play(
         string name, bool leaveAtOnce)

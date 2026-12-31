@@ -615,7 +615,8 @@ public sealed class TriggeredMayInventoryTests
             var optionalObservation = await GainLifeInstructionGame.Asked(card, line)
                 ?? await EventCounterGames.Asked(card, line)
                 ?? await WatchedDeathInAGameTests.AskedWithSelfDamage(card, line)
-                ?? await AttachSourceInstructionGame.Asked(card, line);
+                ?? await AttachSourceInstructionGame.Asked(card, line)
+                ?? await EquipmentTokenInstructionGame.Asked(card, line);
             if (optionalObservation is { } asked)
                 return (name, line, verdict: asked ? "asks" : "not-asked", drive: Drive.Battlefield, problems: "");
             var stationAt = StationAttackAt(card, line);

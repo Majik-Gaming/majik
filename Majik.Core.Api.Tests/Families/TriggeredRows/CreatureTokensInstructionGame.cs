@@ -17,6 +17,9 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 {
     private const string TappedBatch = "create that many tapped 2/2 black Zombie creature tokens";
+    private const string AttachThen = "create a 1/1 white Soldier creature token, then attach this Equipment to it";
+    private const string AttachAnd = "create a 2/2 colorless Robot artifact creature token and attach this Equipment to it";
+    internal const string PaidBearer = "create a 1/1 green Elf Warrior creature token, then attach this Equipment to it";
 
     private sealed record Token(int Count, string Name, int Power, int Toughness, ManaColor[] Colors, CardSubtype[] Subtypes,
         bool Artifact, string[] Keywords, bool TemporaryHaste = false, bool PerOpponent = false, bool Tapped = false);
@@ -63,12 +66,17 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
             ? "CR 508.6, 508.8: this batch is proved after its controller declares attackers and adds to their attack history." : null);
 
     internal override IReadOnlyList<string> Words =>
-        [.. Wordings.Keys, AttackingTokenBatchInAGameTests.Words,
+        [.. Wordings.Keys, AttachThen, AttachAnd, AttackingTokenBatchInAGameTests.Words,
             ExileCreatedTokensEffectGame.FixedWords, ExileCreatedTokensEffectGame.VariableWords,
             ExileCreatedTokensEffectGame.HastySacrifice, CreatedTokenFateInAGameTests.StargazerToken,
             DeathTokenBatchInAGameTests.TribbleWords, DeathTokenBatchInAGameTests.BorgWords,
             DeathTokenBatchInAGameTests.SquirrelWords, DeathTokenBatchInAGameTests.SpiritWords,
             DeathTokenBatchInAGameTests.SquidWords, DeathTokenBatchReleasedCardsInAGameTests.VampireWords];
+
+    internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
+        words is AttachThen or AttachAnd
+            ? at is SelfEntryEventGame ? ["When this Equipment enters"] : []
+            : base.HeadsFor(at, words);
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
@@ -110,6 +118,19 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var multiplier = TokenAndCounterMultiplier(you);
+        if (words is AttachThen or AttachAnd or PaidBearer)
+        {
+            var creation = words[..words.LastIndexOf(words == AttachThen ? ", then " : " and ", StringComparison.Ordinal)];
+            var expectedBearer = TriggeredCreatureToken.Read(creation)!;
+            var beforeTokens = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
+            return times =>
+            {
+                var entrants = DeathTokenBatchEffectGame.Tokens(game).Where(token => !beforeTokens.Contains(token)).ToArray();
+                expectedBearer.Compare(you, entrants, times * multiplier);
+                if (times == 0 || !source.IsPresentOnBattlefield) Assert.Null(source.AttachedTo);
+                else Assert.Contains(source.AttachedTo, entrants);
+            };
+        }
         if (AttackingTokensEffectGame.TokenOf(words) is { } attacking) return WatchAttacking(game, you, attacking);
         if (QuotedTokenEvidence.Read(words) is { } quoted)
         {

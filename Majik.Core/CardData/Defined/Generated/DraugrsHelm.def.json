@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "DraugrsHelm", "name": "Draugr's Helm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Equipment"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{2}{B}"},
+          "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+            "colors": ["Black"], "subtypes": ["Zombie", "Berserker"], "keywords": [],
+            "attachment": {
+              "printedSource": "this Equipment",
+              "bearer": {"$type": "CreatedToken", "wording": "Then"}
+            }
+          }
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Menace"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{4}"}
+    ]
+  }]}
+}

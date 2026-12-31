@@ -1,6 +1,7 @@
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Abilities;
+using Majik.Core.Tokens;
 
 namespace Majik.Core.Definitions;
 
@@ -36,5 +37,11 @@ public abstract partial record EffectDef
                 AttachmentMove.Try(context.Resolution, source, bearer);
             return ValueTask.CompletedTask;
         }
+
+        internal ValueTask AttachToCreatedToken(EffectContext context, IReadOnlyList<TokenFactory.TokenEntrant> entrants) =>
+            Bearer is Affected.CreatedToken created && context.SourceCard is Permanent equipment
+                ? EquipmentEntry.AttachToOneOfAsync(context.Resolution, equipment, entrants,
+                    created.Wording == Affected.TokenAttachWording.Optional ? context.Controller : null)
+                : ValueTask.CompletedTask;
     }
 }

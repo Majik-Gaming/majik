@@ -25,7 +25,7 @@ internal static class AttachmentWorth
     }
 
     internal static (Permanent? Bearer, int Gain) Best(Player you, Permanent source,
-        IReadOnlyList<object> candidates)
+        IReadOnlyList<object> candidates, bool alreadyLegal = false)
     {
         Permanent? best = null;
         var gain = int.MinValue;
@@ -35,7 +35,7 @@ internal static class AttachmentWorth
         int? oldScore = null;
         foreach (var candidate in candidates)
         {
-            if (candidate is not Permanent bearer || !AttachmentMove.CanAttach(source, bearer)) continue;
+            if (candidate is not Permanent bearer || !alreadyLegal && !AttachmentMove.CanAttach(source, bearer)) continue;
             var score = bearer == current ? 0
                 : Gain(Host(you, bearer, harmful, bonus), oldScore ??= CurrentHost(you, source, harmful, bonus), harmful);
             if (score <= gain) continue;
@@ -48,6 +48,20 @@ internal static class AttachmentWorth
         effect is not EffectDef.AttachSource attach ? null
         : attach.Move(context) is { } move ? Move(you, move.Source, move.Bearer)
         : int.MinValue;
+
+    internal static bool PaysForCreatedBearer(EffectDef.CreateCreatureTokens tokens, EffectContext context, Player payer, int price)
+    {
+        if (context.Controller != payer) return false;
+        var body = 1 + (tokens.Power + tokens.Toughness + tokens.Keywords.Count) / 2d;
+        if (context.Source is not { } source || !context.Resolution.SourceIsStillThatPermanent(source)
+            || !CurrentCharacteristics.HasSubtype(source, CardSubtype.Equipment)
+            || StaticBearerPolicy.Of(source, payer, includeUnconditional: true) is not { } bonus)
+            return body >= price;
+        var attachment = bonus.ValueOnCreatedToken(tokens);
+        if (source.AttachedTo is { Controller: { } controller } old)
+            attachment += (controller == payer ? -1 : 1) * bonus.ValueAt(old);
+        return body + attachment / 4d >= price;
+    }
 
     private static bool HarmsBearer(Permanent source) => CurrentCharacteristics.HasSubtype(source, CardSubtype.Aura)
         && TargetEffect.PermanentAuraPolarity(source) == TargetPolarity.Harmful;

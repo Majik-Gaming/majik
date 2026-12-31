@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///       creature's subtypes restricted to creature subtypes (see the
 ///       inline `IsCreatureSubtype` predicate; mirrors the carve-out
 ///       used by <see cref="OkoThiefOfCrownsFactory"/>).
-///   Mirrors <see cref="CranialPlatingFactory"/>'s dynamic-N posture but
+///   Like Cranial Plating, it counts a live quantity, but
 ///   with both power AND toughness sampling the same closure (printed
 ///   "+N/+N" not "+N/+0").
 /// - <b>Equip {2}</b> — activated ability (CR 702.6) via the

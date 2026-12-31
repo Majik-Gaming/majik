@@ -17,7 +17,11 @@
       {"$type": "TriggeredAbilityDef",
         "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
         "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
-          "colors": ["White"], "subtypes": ["Monk"], "keywords": ["Prowess"], "mayAttachEquipment": true
+          "colors": ["White"], "subtypes": ["Monk"], "keywords": ["Prowess"],
+          "attachment": {
+            "printedSource": "this Equipment",
+            "bearer": {"$type": "CreatedToken", "wording": "Optional"}
+          }
         },
         "word": "Flurry"
       },

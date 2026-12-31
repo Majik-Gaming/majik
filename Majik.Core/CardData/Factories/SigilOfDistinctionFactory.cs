@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// scry/surveil, stub damage, …). It has NO dynamic attached-boost effect,
 /// NO equip ability, and NO enters-with-X-counters primitive — a JSON-only
 /// def would produce just a vanilla {X} Artifact shell. The functioning
-/// equipment analogues (<see cref="CranialPlatingFactory"/>,
+/// equipment analogues (Cranial Plating,
 /// Nettlecyst) are themselves hand-rolled for exactly
 /// this reason, so Sigil of Distinction follows that established pattern: the
 /// base shape (name, Artifact, Equipment subtype, {X}) is materialised from

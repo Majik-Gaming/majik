@@ -176,7 +176,7 @@ public abstract partial record EffectDef
                 ? consequence.OfferToAvoid(payer, mana ?? ManaCost.Zero, other, context)
                 : PaymentOffer.MayPay(payer, mana ?? ManaCost.Zero, source,
                     Then is AttachSource attach && attach.Move(context) is { } move ? AttachSource.Words(move) : Then!.OptionalQuestion([]),
-                    IntentNow(context, payer, probe), other)
+                    IntentNow(context, payer, probe, mana?.CheapestTotal ?? 0), other)
                 with
                 {
                     ConditionalEffect = probe is null ? null : (this, probe),
@@ -220,7 +220,7 @@ public abstract partial record EffectDef
 
         // What the bot is told the payment buys now: nothing when the instruction can no longer do anything, or would only
         // harm its own permanent or help another player's, or would draw from a library too short (CR 704.5b).
-        private BotIntent IntentNow(EffectContext context, Player payer, LibraryTakeProbe? probe)
+        private BotIntent IntentNow(EffectContext context, Player payer, LibraryTakeProbe? probe, int manaPrice)
         {
             var then = Then!;
             // A payment is optional, so it forces no draw. At the offer judge the whole instruction,
@@ -230,6 +230,9 @@ public abstract partial record EffectDef
                 || then.TakesLife() && LifePayment.IsLethal(payer, -then.LifeChange(probe, payer))))
                 return BotIntent.None;
             if (Players.Agents.LifeLossRule.OnlyGainsInVain(then, payer, context)) return BotIntent.None;
+            if (then is CreateCreatureTokens { Attachment: not null } tokens
+                && !AttachmentWorth.PaysForCreatedBearer(tokens, context, payer, manaPrice))
+                return BotIntent.None;
             if (Players.Agents.AttachmentWorth.AtResolution(then, context, payer) is <= 2) return BotIntent.BenefitsOpponent;
             if (Players.Agents.TokenCopyPolicy.ResolutionWorth(then, context) is <= 0
                 || Players.Agents.BriefTokenPolicy.ResolutionWorth(then, context) is <= 0)

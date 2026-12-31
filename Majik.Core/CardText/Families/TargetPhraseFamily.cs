@@ -267,6 +267,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         (" with a counter on it", ObjectFilter.HasCounters()),
         (" without flying", !ObjectFilter.HasKeyword("flying")),
         (" with flying", ObjectFilter.HasKeyword("flying")),
+        (" other than enchanted creature", !ObjectFilter.AttachedHost),
         (" with toxic", ObjectFilter.HasKeyword("toxic")),
         (" that's attacking alone", new ObjectFilter.IsAttackingAlone()),
         (" " + EntryHistoryPhrase.ShortRelativeClause, EntryHistoryPhrase.Short),
