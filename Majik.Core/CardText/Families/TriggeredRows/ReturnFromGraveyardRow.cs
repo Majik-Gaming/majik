@@ -20,15 +20,18 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
         effect is EffectDef.ReturnFromGraveyard
         { Who: Affected.Target { JoinedSource: null } or Affected.DepartedSource or Affected.GraveyardSource or Affected.ArrivedAfterDeparture };
 
-    internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Activation;
+    internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Activation | InstructionHost.Trigger;
     internal override IReadOnlyList<string> JoinedWords { get; } = ["return "];
     internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.ReturnFromGraveyard
         { Who: Affected.Target { JoinedSource: null }, To: ReturnTo.Hand or ReturnTo.Battlefield,
-            MayReturn: false, OpponentChoosesOne: false };
+            MayReturn: false, OpponentChoosesOne: false }
+        or EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource, MayReturn: false, To: ReturnTo.Battlefield { UnderOwnersControl: true } };
 
     internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host) =>
         phrase.Text.StartsWith("return ", StringComparison.Ordinal)
-        && phrase.Text.Contains(" from your graveyard", StringComparison.Ordinal)
+        // The dying permanent's own return is a step of the trigger that sees it die (CR 603.10a).
+        && (phrase.Referent == Referent.DepartedSource && host == InstructionHost.Trigger
+            || phrase.Text.Contains(" from your graveyard", StringComparison.Ordinal))
         && grammar.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, phrase) is { } back && MatchesJoined(back) ? back : null;
 
     // The self-death and watched departure each supply their own arrival (CR 400.7e).
