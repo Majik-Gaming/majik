@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "PlagueSpitter", "name": "Plague Spitter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Horror"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "distributive": true
+          },
+          "players": "Each", "printedSource": "this creature"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "distributive": true
+          },
+          "players": "Each", "printedSource": "it"
+        }
+      }
+    ]
+  }]}
+}

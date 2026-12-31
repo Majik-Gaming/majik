@@ -1,0 +1,6 @@
+card	line	proved by	text
+Racers' Scoreboard	hash	a070fd44d154e7ce	
+Racers' Scoreboard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Racers' Scoreboard	1	family:start-your-engines(start)	Start your engines!
+Racers' Scoreboard	2	family:triggered(watched-event;When ~ enters^ draw two cards^ then discard a card.)	When this artifact enters, draw two cards, then discard a card.
+Racers' Scoreboard	3	family:max-speed(Spells%20you%20cast%20cost%20%7B1%7D%20less%20to%20cast.)	Max speed — Spells you cast cost {1} less to cast.

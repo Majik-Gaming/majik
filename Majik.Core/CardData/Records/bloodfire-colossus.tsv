@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodfire Colossus	hash	d7c0e7ec22c07a01	
+Bloodfire Colossus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R}{R} Creature — Giant 6/6
+Bloodfire Colossus	1	family:simple-activation(damage;{R}%2C Sacrifice this creature: It deals 6 damage to each creature and each player.)	{R}, Sacrifice this creature: It deals 6 damage to each creature and each player.

@@ -519,6 +519,34 @@ public static class SacrificeGain
     internal static bool EndsWell(Player falling, IReadOnlyList<Player> opponents, Player self) =>
         opponents.All(o => ReferenceEquals(o, falling) || !OpponentThreat.CanWinSoon(self, o));
 
+    // Rules 508.1, 704.5a, 704.5c, 704.6c. Compare a new unblocked attack with material
+    // in card-value points. One third of the defender's remaining life is worth one card.
+    internal static int OpenAttack(Permanent attacker, GameContext game)
+    {
+        const int lifeValue = 3 * CreatureSacrificeActivationPolicy.PointsPerCard;
+        var opponents = CardData.ContextOpponents.Of(game.AllPlayers, game.Self).ToArray();
+        var damage = OpponentThreat.AttackDamage(attacker);
+        var harm = OpponentThreat.HarmOf(attacker, damage);
+        var best = 0;
+        foreach (var defender in opponents)
+        {
+            if (!OpponentThreat.CanAttackSeat(attacker, defender, afterCleanup: false)
+                || !AttackRewardPolicy.CanHitPlayerUnblocked(attacker, defender)
+                || Lessened(attacker, Math.Min(damage, defender.LifeTotal), defender, combat: true))
+                continue;
+
+            if (harm.Kills(defender) || OpponentThreat.CommanderKills(defender, attacker, damage))
+            {
+                if (EndsWell(defender, opponents, game.Self)) return Win;
+                continue;
+            }
+
+            var points = (long)harm.Life * lifeValue / Math.Max(1, defender.LifeTotal);
+            best = Math.Max(best, (int)Math.Min(lifeValue, points));
+        }
+        return best;
+    }
+
     internal static bool ShrinksToDeath(Permanent creature, int amount) =>
         creature.IsEffectivelyCreature() && (creature.GetEffectiveToughness() <= amount // CR 704.5f
             || !CombatAbilities.HasIndestructible(creature)

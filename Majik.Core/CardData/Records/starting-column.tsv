@@ -1,0 +1,6 @@
+card	line	proved by	text
+Starting Column	hash	2ad918f6fdade99f	
+Starting Column	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Starting Column	1	family:start-your-engines(start)	Start your engines!
+Starting Column	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Starting Column	3	family:max-speed(%7BT%7D%2C%20Sacrifice%20this%20artifact%3A%20Draw%20two%20cards%2C%20then%20discard%20a%20card.)	Max speed — {T}, Sacrifice this artifact: Draw two cards, then discard a card.

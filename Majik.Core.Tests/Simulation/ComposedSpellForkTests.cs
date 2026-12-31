@@ -3,10 +3,13 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Costs;
+using Majik.Core.Effects;
+using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -17,6 +20,65 @@ namespace Majik.Core.Tests.Simulation;
 [Trait("Category", "Guard")]
 public sealed class ComposedSpellForkTests
 {
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ASpellCopyGivesItsTokenThePrintedMaxSpeedAbility(bool departed, bool triggered)
+    {
+        using var game = new TestGame(carol: new());
+        var name = triggered ? "Risen Necroregent" : "Walking Sarcophagus";
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, triggered ? "4B" : "2");
+        Assert.True(await game.CastAsync(game.Alice, card));
+        var stack = game.Services.Stack;
+        var original = Assert.IsType<Spell>(stack.Top);
+        SpeedRules.Change(game.Alice, 4);
+        SpeedRules.Change(game.Bob, 3);
+        SpellCopier.RetainCast(original);
+        if (departed) Assert.True(OracleSpellBinder.CounterSpell(stack, original));
+        SpellCopier.PushCopyOfTopSpell(stack, original, game.Bob);
+        var fork = StackForkKnownGapsTests.Fork(game.Game);
+        Assert.True(fork.State.IsComplete);
+
+        await game.ResolveAsync();
+        await CheckToken(game.Game, game.Bob, game.ResolveAsync);
+        using (fork.Driver.Open())
+        {
+            await fork.Driver.PriorityRoundAsync();
+            await CheckToken(fork.Game, fork.State.PlayerFor(game.Bob), () => fork.Driver.PriorityRoundAsync());
+        }
+
+        async Task CheckToken(Majik.Core.Game.Game live, Majik.Core.Players.Player controller, Func<Task> resolve)
+        {
+            var token = Assert.Single(controller.Zones.Battlefield.CardsView.OfType<Permanent>(), p => p.IsToken && p.Name == name);
+            Assert.True(token.HasEffectiveKeyword(SpeedRules.MaxSpeed));
+            Assert.Single(token.Abilities.OfType<ConditionalSelfGrant>(), SpeedRules.IsMaxSpeedGrant);
+            if (triggered)
+            {
+                EndStep();
+                Assert.Equal(0, live.Services.Triggers.PendingCount);
+                SpeedRules.Change(controller, 1);
+                EndStep();
+                Assert.Equal(1, live.Services.Triggers.PendingCount);
+                live.Services.Triggers.PutPendingTriggersOnStack(controller);
+                await resolve();
+                var zombie = Assert.Single(controller.Zones.Battlefield.CardsView.OfType<Permanent>(),
+                    p => p.IsToken && p != token);
+                Assert.Equal((2, 2), (zombie.GetEffectivePower(), zombie.GetEffectiveToughness()));
+            }
+            else
+            {
+                Assert.Equal((2, 1), (token.GetEffectivePower(), token.GetEffectiveToughness()));
+                SpeedRules.Change(controller, 1);
+                Assert.Equal((3, 3), (token.GetEffectivePower(), token.GetEffectiveToughness()));
+            }
+
+            void EndStep() => live.Services.Triggers.EvaluateTriggers(new StepStartedEvent(StepStateType.End, controller));
+        }
+    }
+
     [Theory]
     [InlineData(false, "Essence Scatter", true)]
     [InlineData(true, "Essence Scatter", true)]

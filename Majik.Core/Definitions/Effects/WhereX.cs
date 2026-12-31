@@ -96,9 +96,7 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             var amount = Math.Max(0, Amount.Evaluate(context));
-            return Then is DealDamage { Amount: QuantityDef.X } damage && AmountPlacement is not null
-                ? damage.Resolve(context, amount, trackDepartures: true)
-                : Then.Resolve(context.WithX(amount));
+            return Then.Resolve(context.WithX(amount));
         }
     }
 }

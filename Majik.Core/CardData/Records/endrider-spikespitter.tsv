@@ -1,0 +1,6 @@
+card	line	proved by	text
+Endrider Spikespitter	hash	b786b14403e34f95	
+Endrider Spikespitter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Mercenary 3/4
+Endrider Spikespitter	1	family:combat-keyword(reach)	Reach
+Endrider Spikespitter	2	family:start-your-engines(start)	Start your engines!
+Endrider Spikespitter	3	family:max-speed(At%20the%20beginning%20of%20your%20upkeep%2C%20exile%20the%20top%20card%20of%20your%20library.%20You%20may%20play%20that%20card%20this%20turn.)	Max speed — At the beginning of your upkeep, exile the top card of your library. You may play that card this turn.

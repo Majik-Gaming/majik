@@ -8,6 +8,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 
@@ -150,8 +151,11 @@ public static class ActivatedAbilityPolicy
 
         // A card-selection mana sink spends mana the bot's spells and held-up
         // answers would use. It is taken only at the opponent's end step
-        // (CR 513), when that mana untaps next; elsewhere passing wins.
-        if (!AtOpponentsEndStep(ctx, self) && IsCardSelectionManaSink(ability, self))
+        // (CR 513), when that mana untaps next. A creature about to leave makes the draw timely,
+        // as does otherwise spare mana for the graveyard draw.
+        if (!AtOpponentsEndStep(ctx, self) && !GraveyardDrawActivation.Judges(ability)
+            && IsCardSelectionManaSink(ability, self)
+            && (CreatureSacrificeActivationPolicy.Fodder(ability, self) is not { } fodder || !SacrificeSituation.IsDoomed(fodder)))
             return 0;
 
         // A creature token for a spare graveyard card is worth a card, as in every joined instruction (SequenceWorth).

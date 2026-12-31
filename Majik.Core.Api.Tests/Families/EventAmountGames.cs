@@ -443,6 +443,31 @@ public sealed class EventAmountGames
         Assert.True(game.Carol.HasLost);
     }
 
+    // CR 120.4, 603.2c: a sweep is one event for its source, and one for each creature it hits.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ASweepCountsOnceForItsSourceAndOnceForEachCreatureItHits(int seats)
+    {
+        using var game = Table(seats);
+        var card = CardDefinition.Creature("Fixture Sweeper", "", 1, 5)
+            .WithAbility(TriggerProductGame.Frame("When this creature enters", "it deals 2 damage to each creature and each player"))
+            .WithAbility(TriggerProductGame.Frame(DamageDealtSelfEventGame.Head, "you gain that much life")).Build();
+        var nest = (Permanent)game.Place(game.Bob, "Hornet Nest");
+        var wall = (Permanent)game.Place(game.Bob, "Wall of Hope");
+        var fired = game.Record<StackObjectResolvedEvent>();
+
+        var sweeper = (Permanent)await game.EnterAsync(game.Alice, DefinitionBuild.Build(card, game.Alice));
+        await game.ResolveAsync();
+
+        var amounts = fired.Select(resolved => resolved.StackObject).OfType<TriggeredAbility>()
+            .Where(firing => firing.TriggeringAmount is not null)
+            .ToDictionary(firing => firing.Source, firing => firing.TriggeringAmount);
+        Assert.Equal(new Dictionary<object, int?> { [sweeper] = 2 * (3 + seats), [nest] = 2, [wall] = 2 }, amounts);
+        Assert.Equal(20 - 2 + 2 * (3 + seats), game.Alice.LifeTotal);
+        Assert.Equal(20, game.Bob.LifeTotal);
+    }
+
     [Theory]
     [InlineData("you have seven or more cards in hand", "you gain 7 life")]
     [InlineData("there are four or more card types among cards in your graveyard", "exile target creature an opponent controls")]

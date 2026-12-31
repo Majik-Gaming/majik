@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "MutantSurveyor", "name": "Mutant Surveyor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Mutant", "Scout"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "ActivatedAbilityDef",
+          "costs": [
+            {"$type": "Mana", "cost": "{3}"},
+            {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+          ],
+          "effect": {"$type": "Draw", "count": 1},
+          "activatedFrom": "Graveyard"
+        }],
+        "sourceParagraph": {
+          "number": 3, "text": "Max speed — {3}, Exile this card from your graveyard: Draw a card."
+        }
+      }
+    ]
+  }]}
+}

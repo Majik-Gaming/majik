@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CalamityOfCinders", "name": "Calamity of Cinders",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {"effect": {"$type": "DealDamage", "amount": 6,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": "IsTappedNow"}
+        ]}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

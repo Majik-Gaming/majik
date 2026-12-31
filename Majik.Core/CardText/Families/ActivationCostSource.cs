@@ -38,6 +38,7 @@ internal static class ActivationCostSource
         }
         if (cost is CostDef.SacrificeSelf self) return WriteSacrificeSelf(self, cardName);
         if (cost == CostDef.ExileSelf.ThisArtifact) return "CostDef.ExileSelf.ThisArtifact";
+        if (cost == CostDef.ExileSelf.FromGraveyard) return "CostDef.ExileSelf.FromGraveyard";
         if (cost is CostDef.ExileSelf exiled)
             return cardName.StartsWith(exiled.PrintedReference, StringComparison.Ordinal)
                 ? $"new CostDef.ExileSelf({DefinitionLiterals.SelfReference(exiled.PrintedReference, cardName)})" : null;

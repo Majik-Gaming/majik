@@ -493,6 +493,7 @@ tap.activated	Shadow Stinger	[["Woodland Changeling"],[],"Battlefield",false,220
 tap.activated	Shao Jun	[["Memnite","Memnite"],["Memnite"],"Battlefield",false,230]
 tap.activated	Shimmer Dragon	[["Ornithopter","Ornithopter"],["Ornithopter"],"Battlefield",false,240]
 tap.activated	Siege Zombie	[["Memnite","Memnite"],["Memnite"],"Battlefield",false,250]
+tap.activated	["Skirk Fire Marshal","Tap five untapped Goblins you control: This creature deals 10 damage to each creature and each player."]	[["Woodland Changeling","Woodland Changeling","Woodland Changeling","Woodland Changeling"],["Woodland Changeling","Woodland Changeling","Woodland Changeling"],"Battlefield",false,260]
 tap.activated	Skirsdag High Priest	[["Memnite","Memnite"],["Memnite"],"Battlefield",true,260]
 tap.activated	Skystrike Officer	[["Woodland Changeling","Woodland Changeling"],["Woodland Changeling"],"Battlefield",false,270]
 tap.activated	Spurred Wolverine	[["Spurred Wolverine"],[],"Battlefield",false,480]

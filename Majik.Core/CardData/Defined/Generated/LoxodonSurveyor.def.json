@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "LoxodonSurveyor", "name": "Loxodon Surveyor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elephant", "Scout"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "ActivatedAbilityDef",
+          "costs": [
+            {"$type": "Mana", "cost": "{3}"},
+            {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+          ],
+          "effect": {"$type": "Draw", "count": 1},
+          "activatedFrom": "Graveyard"
+        }],
+        "sourceParagraph": {
+          "number": 2, "text": "Max speed — {3}, Exile this card from your graveyard: Draw a card."
+        }
+      }
+    ]
+  }]}
+}

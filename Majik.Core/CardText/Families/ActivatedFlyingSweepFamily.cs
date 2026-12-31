@@ -1,4 +1,3 @@
-using System.Globalization;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 
@@ -8,8 +7,7 @@ namespace Majik.Core.CardText.Families;
 public sealed class ActivatedFlyingSweepFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "activated-flying-sweep";
-    private const string Self = "this creature deals ";
-    private const string DamageTo = " damage to ";
+    private const string Self = "this creature";
 
     public ActivatedFlyingSweepFamily() : base(FamilyName, "CR 113.7a", "CR 120.1", "CR 120.4", "CR 602.2b", "CR 608.2c") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349071565" };
@@ -50,13 +48,11 @@ public sealed class ActivatedFlyingSweepFamily : WholeLineFamily, IAbilitySource
 
     private static EffectDef.DealDamage? ReadDamage(string text)
     {
-        if (!text.StartsWith(Self, StringComparison.OrdinalIgnoreCase)) return null;
-        var split = text.IndexOf(DamageTo, Self.Length, StringComparison.Ordinal);
-        if (split < 0 || !int.TryParse(text.AsSpan(Self.Length, split - Self.Length), NumberStyles.None,
-                CultureInfo.InvariantCulture, out var amount) || amount <= 0) return null;
-        var words = text[(split + DamageTo.Length)..];
-        return IsFlyingGroup(words) && AffectedGroupFamily.ReadSweepGroup(words) is { } group
-            ? new(group, QuantityDef.Of(amount)) { PrintedSource = "this creature" } : null;
+        return SourceDamagePhrase.Read(text) is var (source, amount, words)
+            && source.Equals(Self, StringComparison.OrdinalIgnoreCase) && amount is QuantityDef.Fixed
+            && IsFlyingGroup(words) && GroupDamagePhrase.Read(words) is var (group, players)
+                ? new(group, amount) { Players = players, PrintedSource = Self }
+                : null;
     }
 
     private static bool IsFlyingGroup(string? words) => words is "each creature with flying" or "each creature without flying"
@@ -71,14 +67,14 @@ public sealed class ActivatedFlyingSweepFamily : WholeLineFamily, IAbilitySource
             Dealer: null, TrampleExcessToController: false, PrintedSource: "this creature",
         },
     } && frame.Timing == TimingDef.AnyTime && ManaCostFamily.IsFixedCost(mana.Cost)
-        && AffectedGroupFamily.PrintSweepGroup(group) is { } words && IsFlyingGroup(words)
-        && AffectedGroupFamily.ReadSweepGroup(words) == group;
+        && IsFlyingGroup(GroupDamagePhrase.Print(group, DamagedPlayers.None));
 
     private static string Print(ActivatedAbilityDef frame) => ActivatedFrameFamily.Render(frame, Grammar.Engine.Start(),
         static (effect, _) =>
         {
-            if (effect is not EffectDef.DealDamage { Recipient: Affected.Each group, Amount: QuantityDef.Fixed { Value: var amount } })
-                throw new InvalidOperationException("The activation must deal fixed damage to a creature group.");
-            return Self + DefinitionLiterals.Number(amount) + DamageTo + AffectedGroupFamily.PrintSweepGroup(group);
+            if (effect is EffectDef.DealDamage { Recipient: Affected.Each group } damage
+                && GroupDamagePhrase.Print(group, damage.Players) is { } words)
+                return SourceDamagePhrase.Print(Self, damage.Amount, words)!;
+            throw new InvalidOperationException("The activation must deal fixed damage to a creature group.");
         });
 }

@@ -188,6 +188,12 @@ public sealed class TriggeredMayInventoryTests
     private static Drive DriveFor(string line)
     {
         var comma = line.IndexOf(", ", StringComparison.Ordinal);
+        const string paidSelfHit = "Whenever this deals combat damage to a player, you may pay ";
+        const string paidResult = ". If you do, ";
+        if (line.StartsWith(paidSelfHit, StringComparison.Ordinal)
+            && line.IndexOf(paidResult, StringComparison.Ordinal) is >= 0 and var result
+            && FixedGroupDamageWords.Read(line[(result + paidResult.Length)..]) is not null)
+            return Drive.SelfHit;
         if (comma >= 0 && WholeHandRedrawPhrase.Starts(line[(comma + 2)..]))
         {
             var head = line[..comma];

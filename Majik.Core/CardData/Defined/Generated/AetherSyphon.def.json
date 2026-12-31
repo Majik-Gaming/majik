@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "AetherSyphon", "name": "Aether Syphon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "PlayerDraws", "who": "You"},
+          "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Opponents"}, "count": 2}
+        }],
+        "sourceParagraph": {
+          "number": 3, "text": "Max speed — Whenever you draw a card, each opponent mills two cards."
+        }
+      }
+    ]
+  }]}
+}

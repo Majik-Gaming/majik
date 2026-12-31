@@ -334,7 +334,9 @@ public sealed class CardBuildContextGuardTests
         // Each typed graveyard registration adds one effect while its source is there.
         // Subtract the declared count so a missing effect or a leaked duplicate still fails.
         Effects = s.Effects.EffectCount - ((Card)card).BattlefieldRegistrationsMade.Count(entry =>
-            card.Zone == ZoneType.Graveyard && entry.Zone == ZoneType.Graveyard),
+            card.Zone == ZoneType.Graveyard && entry.Zone == ZoneType.Graveyard)
+            - (card.Zone == ZoneType.Graveyard ? ((Card)card).AbilitiesOfEveryFace.OfType<ConditionalSelfGrant>()
+                .Count(grant => ((Card)card).HasStaticSelfGrant(grant) && grant.WorksFrom(ZoneType.Graveyard)) : 0),
         AttackRestrictions = s.AttackRestrictions.Active.Count,
         Handlers = ((EventBus)s.EventBus).HandlerCount,
         Casting = CastingRestrictions.RegistrationCount,

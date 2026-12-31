@@ -25,6 +25,7 @@ internal sealed class DamageReceivedSelfEventGame : TriggerEventGame
         || words.Contains("any target equal to", StringComparison.Ordinal)
         || words.EndsWith("target creature", StringComparison.Ordinal) && !words.EndsWith("another target creature", StringComparison.Ordinal)
         || words.Contains("target creature, where", StringComparison.Ordinal)
+        || words.EndsWith("damage to each creature with flying", StringComparison.Ordinal)
         || words.EndsWith("target creature or planeswalker", StringComparison.Ordinal);
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)

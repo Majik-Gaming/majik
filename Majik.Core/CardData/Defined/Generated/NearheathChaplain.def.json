@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "NearheathChaplain", "name": "Nearheath Chaplain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{W}"},
+          {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+        ],
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+        },
+        "timing": {"window": "Sorcery", "limit": "None"},
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

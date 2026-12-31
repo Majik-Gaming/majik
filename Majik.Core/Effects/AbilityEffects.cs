@@ -6,6 +6,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
 
@@ -188,9 +189,9 @@ public static class AbilityEffects
 
     internal static DefinedStaticEffect HasWhile(
         Permanent source, ObjectFilter condition, AbilityGrant grant, ConditionalSelfGrant? ability = null,
-        Layer startsAt = Layer.Abilities) =>
+        Layer startsAt = Layer.Abilities, ZoneType zone = ZoneType.Battlefield) =>
         new(ContinuousEffectDef.Of(Selector.SourceMatching(condition), Added(grant)),
-            startsAt, Required(source), grant: grant) { SelfGrant = ability };
+            startsAt, Required(source), grant: grant, zone: zone) { SelfGrant = ability };
 
     /// <summary>"[Permanents] have [ability]" (CR 611.3a: the set is not locked).</summary>
     public static DefinedStaticEffect PermanentsHave(

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Streaking Oilgorger	hash	af793ef8e956dfad	
+Streaking Oilgorger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Vampire 3/3
+Streaking Oilgorger	1	family:combat-keyword(flying;haste)	Flying, haste
+Streaking Oilgorger	2	family:start-your-engines(start)	Start your engines!
+Streaking Oilgorger	3	family:max-speed(This%20creature%20has%20lifelink.)	Max speed — This creature has lifelink.
