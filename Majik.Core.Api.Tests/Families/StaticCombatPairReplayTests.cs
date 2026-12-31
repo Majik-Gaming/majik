@@ -97,6 +97,11 @@ public sealed class StaticCombatPairReplayTests
         var target = await Advance(game, queue.Reader, p => p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)));
         await game.SubmitAsync(new ChooseTargetsCommand([Id(game.Alice, anthem)]) { PlayerId = target.PlayerId })
             .WaitAsync(HangGuard.Bound);
+        var payment = await Advance(game, queue.Reader, p => p.ExpectedKinds.Contains(nameof(ChooseManaCommand)));
+        var plains = game.Bob.Zones.Battlefield.GetCards().Where(card => card.Name == "Plains")
+            .Select(card => card.InstanceId).ToArray();
+        await game.SubmitAsync(new ChooseManaCommand(plains) { PlayerId = payment.PlayerId })
+            .WaitAsync(HangGuard.Bound);
         await Advance(game, queue.Reader, p => p.BlockOptions is not null);
         CheckAttack(game, 3);
         var saved = Save(game);
