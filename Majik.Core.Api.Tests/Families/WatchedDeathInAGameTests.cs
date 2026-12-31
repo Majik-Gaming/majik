@@ -461,10 +461,16 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (words.StartsWith("if ", StringComparison.Ordinal) && words.IndexOf(", ", StringComparison.Ordinal) is > 3 and var comma
             && (words[3..comma] is YouControlConditionGame.NoUntappedLands or YouControlConditionGame.ExactlyOneCreature
                 || frame is { Effect: EffectDef.SacrificeSource, If: ConditionDef.YouControl or ConditionDef.YouControlNone }
-                || frame.When is TriggerDef.EachPlayerStep && words[3..comma] is "you gained life this turn" or CreatureDied))
+                || frame.When is TriggerDef.EachPlayerStep && words[3..comma] == "you gained life this turn"))
         {
             controlCondition = words[3..comma];
             words = words[(comma + 2)..];
+        }
+        const string died = "if " + CreatureDied + ", ";
+        if (frame.When is TriggerDef.EachPlayerStep && words.StartsWith(died, StringComparison.Ordinal))
+        {
+            controlCondition = CreatureDied;
+            words = words[died.Length..];
         }
         var returnToHand = frame is { Effect: EffectDef.ReturnSelfToOwnersHand, When:
             TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers } or TriggerDef.SpellCast { SaysWhen: true } };
@@ -472,11 +478,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             && frame.When is not TriggerDef.EachPlayerStep { Wording: not TriggerDef.StepWording.EachPlayers }
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
-                or TriggerDef.ObjectLeaves { GraveyardOf: not null }
-                or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep or TriggerDef.DungeonCompleted)
-            && words.TrimEnd('.') != JoinedInstructionGame.InitiativeAndTreasure
+                or TriggerDef.ObjectLeaves { GraveyardOf: not null } or TriggerDef.DungeonCompleted
+                or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
                 or EffectDef.SacrificeSource or EffectDef.PlayersDraw { Who: Drawers.YouAnd })
+            && words.TrimEnd('.') != JoinedInstructionGame.InitiativeAndTreasure
             && (frame.Effect switch
             {
                 EffectDef.DealDamage damage => ObjectAmountWords.Print(damage.Amount),
