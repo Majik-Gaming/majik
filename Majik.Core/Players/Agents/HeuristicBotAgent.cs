@@ -1112,7 +1112,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // CR 510.3a: the last opponent loses before any damage trigger can resolve.
         var winsBeforeDamageTriggers = reach && DamageEventCombatRisk.CanMatter(ctx.Self)
             && DamageEventCombatRisk.WinsThroughBlocks(ctx.Self, defender, eligibleAttackers
-                .Where(attacker => !holdBack.Contains(attacker) && AimOf(attacker) == defender), defenderCreatures, request.Effects);
+                .Where(attacker => !holdBack.Contains(attacker) && AimOf(attacker) == defender), defenderCreatures);
         List<Permanent> sent = [];
         var attacks = new List<AttackerDeclaration>();
         HashSet<ICard>? reservedReturns = null;
