@@ -10,7 +10,7 @@ using Majik.Core.Effects;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>Compares the base attack, no attack and each legal lone attacker using the public declaration (CR 506.5, 508.3).</summary>
+/// <summary>Compares full and lone attacks using the public declaration (CR 506.5, 508.3).</summary>
 internal sealed class DeclaredGroupValue : CombatForecastRule
 {
     internal static DeclaredGroupValue Instance { get; } = new();
@@ -98,11 +98,11 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
         if (WatchedCombatForecast.For(actor) is not { ValuesDeclaration: true } forecast) return plan;
         if (plan.Attackers.Any(attack => attack.DefendingPlayerOrPlaneswalker is not Player)) return plan;
         var blockers = new Dictionary<Player, IReadOnlyList<Permanent>>();
-        var opponents = ContextOpponents.Of(context.AllPlayers, actor).Count();
+        var opponents = context.Opponents.Count;
         var best = plan;
         var baseReward = forecast.DeclarationValue(plan.Attackers, out var baseChanges);
-        var (bestScore, wins) = Score(plan, baseReward, baseChanges);
-        if (wins) return plan;
+        var (bestScore, baseDefeats) = Score(plan, baseReward, baseChanges);
+        if (baseDefeats > 0) return plan;
         var empty = new CombatPlan([]);
         if (bestScore < 0 && request.Check(empty) is null)
         {
@@ -111,26 +111,52 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
         }
         var defenders = request.Defenders;
         bool? opponentCanWin = null;
+        var narrower = Math.Max(1, plan.Attackers.Count);
+        if (request.Eligible.Count > narrower)
+        {
+            foreach (var defender in defenders.OfType<Player>())
+            {
+                var broad = request.Eligible.Where(attacker => request.DefendersFor(attacker, defenders).Contains(defender))
+                    .Select(attacker => new AttackerDeclaration(attacker, defender)).ToArray();
+                if (broad.Length > narrower && Consider(new CombatPlan(broad))) return best;
+            }
+        }
         foreach (var attacker in request.Eligible)
         foreach (var defender in request.DefendersFor(attacker, defenders))
         {
             if (defender is not Player player || !AttackRewardPolicy.CanHitPlayerUnblocked(attacker, player)) continue;
-            var candidate = new CombatPlan([new(attacker, player)]);
-            if (request.CostOf(candidate) is not null || request.Check(candidate) is not null
-                || forecast.KeepSafe(candidate).Attackers.Count == 0) continue;
-            if (!CombatAbilities.HasVigilance(attacker) && (opponentCanWin ??= context.AllPlayers.Any(other =>
-                other.IsInGame && other != actor && OpponentThreat.CanWinSoon(actor, other)))) continue;
-            var reward = forecast.DeclarationValue(candidate.Attackers, out var changes);
-            if (reward == 0 && changes is null && baseReward == 0 && baseChanges is null) continue;
-            var (score, winsAsLoneAttacker) = Score(candidate, reward, changes);
-            if (winsAsLoneAttacker) return candidate;
-            if (score <= bestScore) continue;
-            best = candidate;
-            bestScore = score;
+            if (Consider(new CombatPlan([new(attacker, player)]))) return best;
         }
         return best;
 
-        (int Score, bool Wins) Score(CombatPlan choice, int score, Dictionary<Permanent, int>? changes)
+        bool Consider(CombatPlan candidate)
+        {
+            if (request.CostOf(candidate) is not null || request.Check(candidate) is not null
+                || forecast.KeepSafe(candidate).Attackers.Count != candidate.Attackers.Count) return false;
+            var reward = forecast.DeclarationValue(candidate.Attackers, out var changes);
+            if (reward == 0 && changes is null && baseReward == 0 && baseChanges is null) return false;
+            var (score, defeats) = Score(candidate, reward, changes);
+            var winsNow = opponents > 0 && defeats == opponents;
+            if (!winsNow && (score <= bestScore || candidate.Attackers.Any(attack => !CombatAbilities.HasVigilance(attack.Attacker))
+                && (opponentCanWin ??= context.Opponents.Any(other => OpponentThreat.CanWinSoon(actor, other))))) return false;
+            if (candidate.Attackers.Count > 1 && GroupRemovalPolicy.KeepHome(context, candidate).Attackers.Count != candidate.Attackers.Count)
+                return false;
+            if (!winsNow && DamageEventCombatRisk.CanMatter(actor))
+            {
+                var sent = new List<Permanent>();
+                foreach (var attack in candidate.Attackers)
+                {
+                    if (DamageEventCombatRisk.KeepsAttackerHome(actor, attack.Attacker, sent,
+                        blockers[(Player)attack.DefendingPlayerOrPlaneswalker])) return false;
+                    sent.Add(attack.Attacker);
+                }
+            }
+            best = candidate;
+            bestScore = score;
+            return winsNow;
+        }
+
+        (int Score, int Defeats) Score(CombatPlan choice, int score, Dictionary<Permanent, int>? changes)
         {
             var defeated = 0;
             foreach (var group in choice.Attackers.GroupBy(attack => (Player)attack.DefendingPlayerOrPlaneswalker))
@@ -145,7 +171,7 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
                 }
                 var dealt = DamageEventCombatRisk.OpenDamage(group.Select(attack => attack.Attacker), ready, attacker =>
                 {
-                    var change = changes?.GetValueOrDefault(attacker) ?? 0;
+                    if (changes is null || !changes.TryGetValue(attacker, out var change)) return OpponentThreat.AttackDamage(attacker);
                     var assigned = attacker.ActiveEffects?.AssignsByToughness(attacker) == true
                         ? attacker.GetEffectiveToughness() : attacker.GetEffectivePower();
                     var damage = Math.Max(0, assigned + change);
@@ -154,7 +180,7 @@ internal sealed class DeclaredGroupValue : CombatForecastRule
                 score += dealt;
                 if (dealt >= player.LifeTotal && ContextOpponents.AreOpposed(actor, player)) defeated++;
             }
-            return (score, opponents > 0 && defeated == opponents);
+            return (score, defeated);
         }
     }
 }

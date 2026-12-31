@@ -1,8 +1,12 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.TestSupport;
 using Xunit;
 
@@ -58,12 +62,7 @@ public sealed class DeclaredGroupBotTests
         stronger.ClearSummoningSickness();
         var companion = (Permanent)game.Place(you, "Grizzly Bears");
         companion.ClearSummoningSickness();
-        var wall = CardDefinition.Creature("Fixture Defender", "", 0, 4).WithKeyword("Defender").Build();
-        foreach (var opponent in game.Players.Skip(2))
-        {
-            game.Place(opponent, DefinitionBuild.Build(wall, opponent));
-            game.Place(opponent, DefinitionBuild.Build(wall, opponent));
-        }
+        AimAtBob(game);
         var shrink = new EffectDef.ModifyPt(new Affected.DeclaredAttackers(), new QuantityDef.Fixed(-2),
             new QuantityDef.Fixed(0), DurationDef.UntilEndOfTurn);
         var ability = new TriggeredAbilityDef(
@@ -106,11 +105,7 @@ public sealed class DeclaredGroupBotTests
             evasive.ClearSummoningSickness();
             for (var i = 0; i < ground; i++)
                 ((Permanent)game.Place(you, new Creature("Fixture Attacker", "", strength, strength))).ClearSummoningSickness();
-            var wall = CardDefinition.Creature("Fixture Defender", "", 0, 6)
-                .WithKeyword("Defender").WithKeyword("Reach").Build();
-            foreach (var other in game.Players.Skip(2))
-                for (var i = 0; i <= ground; i++)
-                    game.Place(other, DefinitionBuild.Build(wall, other));
+            AimAtBob(game);
             game.SetAgent(you, desktop
                 ? new BotPlayerAgent(you, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 19))
                 : new HeuristicBotAgent());
@@ -118,8 +113,23 @@ public sealed class DeclaredGroupBotTests
 
             await game.RunTurnAsync(you);
 
-            Assert.Contains(attacks, attack => attack.Attacker == evasive);
-            Assert.Equal(ground + 1, attacks.Count);
+            if (defendingLife == 6)
+            {
+                Assert.True(attacks.Count > 1, $"At {seats} seats (desktop: {desktop}), sent {attacks.Count}, expected a group.");
+                Assert.True(game.Bob.HasLost);
+            }
+            else
+            {
+                Assert.Contains(attacks, attack => attack.Attacker == evasive);
+                Assert.True(attacks.Count == ground + 1, $"At {seats} seats (desktop: {desktop}), sent {attacks.Count}, expected {ground + 1}.");
+            }
         }
+    }
+
+    private static void AimAtBob(TestGame game)
+    {
+        foreach (var other in game.Players.Skip(2))
+            game.Services.Effects.Register(RuleEffects.ForbidsAttackFor(Selector.Permanents(ObjectFilter.Is(CardType.Creature)),
+                null, other, AttackedKinds.Player, DurationDef.UntilYourNextTurn));
     }
 }
