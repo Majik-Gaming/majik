@@ -664,6 +664,7 @@ public sealed class CombatState
                 declaration.DefendingPlayerOrPlaneswalker)
                 {
                     FirstDeclarationOfTurn = combat.FirstDeclarationOfTurn(declaration.Attacker.Ref),
+                    DeclaredCount = plan.Attackers.Count,
                     DeclaredPowerTotal = power,
                 }),
             new AttackersDeclaredEvent(combat, game.HasGoadedAttacker(combat, plan.Attackers))];

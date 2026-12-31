@@ -468,6 +468,7 @@ public class TriggerManager
         }
         if (ability.Condition.EventType == typeof(DamageDealtBySourceEvent)) _onDamageDealt++;
         if (ability.Condition.EventType == typeof(LandPlayedEvent)) _onLandPlayed++;
+        if (ability.Condition.EventType == typeof(AttackedTargetEvent)) _onAttackedTarget++;
     }
 
     /// <summary>Remove from the registered set, marking the snapshot dirty if membership changed.</summary>
@@ -491,6 +492,7 @@ public class TriggerManager
             }
             if (ability.Condition.EventType == typeof(DamageDealtBySourceEvent)) _onDamageDealt--;
             if (ability.Condition.EventType == typeof(LandPlayedEvent)) _onLandPlayed--;
+            if (ability.Condition.EventType == typeof(AttackedTargetEvent)) _onAttackedTarget--;
             return true;
         }
         return false;
@@ -1800,6 +1802,7 @@ public class TriggerManager
         _onDamageDealt = 0;
         _onCountedDamageReceived = 0;
         _onLandPlayed = 0;
+        _onAttackedTarget = 0;
         _detachedTurn = 0;
         foreach (var dropped in _pending.OfType<TriggeredAbility>()) dropped.ForgetQueuedFirings();
         _pending.Clear();
@@ -1855,6 +1858,17 @@ public class TriggerManager
     private HashSet<SimultaneousMoves>? _batches;
 
     private int _onLandPlayed;
+    private int _onAttackedTarget;
+
+    internal bool WatchesAttackedTargets => _onAttackedTarget != 0;
+
+    internal void MatchAttackedTargets(AttackersDeclaredEvent declaration,
+        IReadOnlyList<AttackerDeclaration> attackers)
+    {
+        if (!WatchesAttackedTargets) return;
+        foreach (var group in AttackedTargetEvent.Of(declaration, attackers))
+            EvaluateTriggers(group);
+    }
 
     internal void ReportLandPlayed(Player player, ICard land)
     {

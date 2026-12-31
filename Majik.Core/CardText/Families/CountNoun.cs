@@ -162,7 +162,10 @@ internal static partial class CountNoun
 
     private static bool Counts(Affected.Each group, bool asItResolves) =>
         group.Filter is ZoneSelector { Zone: ZoneType.Battlefield } zone
-        && (asItResolves ? NoGamesYet(zone.Filter) is false : CanCount(zone.Filter));
+        && (asItResolves ? NoGamesYet(zone.Filter) is false
+            || zone.Filter is ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.IsAttackingNow)
+                or ObjectFilter.And(ObjectFilter.IsAttackingNow, ObjectFilter.HasCardType { Type: CardType.Creature })
+            : CanCount(zone.Filter));
 
     // An attack no game arranges: "for each attacking Elf" waits for one.
     private static bool NoGamesYet(ObjectFilter filter) => filter switch

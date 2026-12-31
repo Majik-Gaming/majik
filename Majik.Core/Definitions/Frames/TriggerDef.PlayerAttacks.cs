@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -67,6 +69,21 @@ public abstract partial record TriggerDef
                 }
                 if (!ByAnyPlayer && !ReferenceEquals(declaration.Combat.AttackingPlayer, you)) return false;
                 if (Goaded) return declaration.HasGoadedAttacker;
+                if (ability is TriggeredAbility { Definition.Effect: { } effect } grouped
+                    && TurnChangeRows.Of(effect)?.Who is Affected.DeclaredAttackers)
+                {
+                    var cohort = declaration.DeclaredObjects;
+                    if (With is { } what)
+                    {
+                        var watched = new WatchedSubject(what, TriggerPlayer.APlayer, false, null);
+                        var source = grouped.Source as Permanent;
+                        cohort = cohort.Where(item => item.OnTheBattlefield is { } permanent
+                            && watched.Matches(permanent, source, you, atDeclaration: true)).ToImmutableArray();
+                    }
+                    if (cohort.Count < AtLeast) return false;
+                    grouped.SetTriggeringObjects(cohort);
+                    return true;
+                }
                 if (With is not { } filter) return true;
 
                 var bearer = (ability as TriggeredAbility)?.Source as Cards.Permanent;

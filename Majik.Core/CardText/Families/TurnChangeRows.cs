@@ -42,7 +42,7 @@ internal static class TurnChangeRows
             || !grant.Keywords.All(k => k.Value is null && Keywords.Contains(k.Name, StringComparer.Ordinal)))) return null;
 
         var who = pump?.Who ?? grant!.Who;
-        if (who is not (Affected.ThisObject or Affected.Each or Affected.TriggeringPermanent or Affected.AttachedHost
+        if (who is not (Affected.ThisObject or Affected.Each or Affected.DeclaredAttackers or Affected.TriggeringPermanent or Affected.AttachedHost
             or Affected.Target { JoinedSource: null }
             or Affected.Linked { Link: LinkDef.Chosen { Slot: ChoiceSlot.Creature } }) || !anySlot && who is Affected.Target { Slot: not 0 }) return null;
         ImmutableArray<string> keywords = [.. grant?.Keywords.Select(k => k.Name) ?? []];
