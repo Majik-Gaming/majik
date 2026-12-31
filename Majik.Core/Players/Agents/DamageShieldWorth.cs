@@ -6,6 +6,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents.BotPolicies;
+using Majik.Core.Rules;
 using Majik.Core.Stack;
 using Spell = Majik.Core.Spells.Spell;
 
@@ -103,7 +104,7 @@ internal static class DamageShieldWorth
     {
         Player p when hit.SourceInfo?.PoisonToPlayers == true =>
             hit.Amount + p.PoisonCounters >= Player.LethalPoisonCounters ? 4 : 2,
-        Player p => hit.Amount >= p.LifeTotal ? 4 : 1,
+        Player p => LifePayment.IsLethal(p, hit.Amount) ? 4 : 1,
         Permanent p when p.IsEffectivelyCreature() => hit.SourceInfo?.Deathtouch == true
             || hit.Amount + p.MarkedDamage >= p.GetEffectiveToughness() ? 4 : 1,
         _ => 1,

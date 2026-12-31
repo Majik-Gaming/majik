@@ -170,6 +170,7 @@ public sealed class FightTogetherTests
             ? new UnboundFinitePrevention(pool)
             : new FiniteDamageShield(bear, pool);
         game.Services.Replacements.Register(shield);
+        if (!shared && !cancelFirst) game.Script(game.Alice).QueueX(2);
         if (cancelFirst)
         {
             game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
