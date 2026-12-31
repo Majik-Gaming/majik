@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "RisenNecroregent", "name": "Risen Necroregent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Cat", "Knight"], "power": 5,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "YourStep", "step": "End"},
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+            "colors": ["Black"], "subtypes": ["Zombie"], "keywords": []
+          }
+        }],
+        "sourceParagraph": {
+          "number": 2,
+          "text": "Max speed — At the beginning of your end step, create a 2/2 black Zombie creature token."
+        }
+      }
+    ]
+  }]}
+}

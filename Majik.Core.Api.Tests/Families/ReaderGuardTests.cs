@@ -449,6 +449,7 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
             family.Uncite("family:" + family.Name + "(no way)").Should().BeNull();
             family.Uncite(family.Name + "(1)").Should().BeNull("a citation has its prefix");
         }
+        new MaxSpeedGrantFamily().Uncite("family:max-speed(no%20way)").Should().BeNull();
     }
 
     /// <summary>What each reader takes of the pool, printed for the pull request: lines, distinct lines and cards.</summary>

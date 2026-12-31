@@ -98,6 +98,8 @@ internal static class CombatSearch
             if (damage > 0) (damageRewards ??= []).Add(attacker, damage);
         }
         var groupedHits = GroupedHitAttackValue.For(self)?.Against(opp, usable);
+        var speedHits = Majik.Core.Players.Agents.BotPolicies.SpeedChoices.CanAdvance(self)
+            ? usable.Where(attacker => AttackRewardPolicy.CanHitPlayerUnblocked(attacker, opp)).ToHashSet() : null;
 
         var memo = new BlockLegalityMemo();
         var sharedBlocks = SurvivalBlocks.ExtraCapacity(usable.Count, oppBlockers) is not null;
@@ -120,7 +122,7 @@ internal static class CombatSearch
                     ? ScoreSharedBlockForecast(opp, subset, blockers, weights, forecastLimit, stats, combat)
                     : ScoreSubsetGreedy(subset, blockers, weights, opp, memo, stats);
             },
-                openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d),
+                openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d, speedHits),
             scored, deep: false, accompanied);
 
         bool usedDeep = false;
@@ -142,7 +144,7 @@ internal static class CombatSearch
                     memo.Project(combat);
                     return ScoreSubsetMinimax(subset, blockers, weights, opp, memo, stats);
                 },
-                    openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d),
+                    openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d, speedHits),
                 deepScored, deep: true, accompanied);
             scored.Clear();
             scored.AddRange(deepScored);
@@ -167,26 +169,32 @@ internal static class CombatSearch
     private static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> WithAttackRewards(
         Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? openHits,
         GroupedHitAttackValue.Forecast? grouped, Dictionary<Permanent, IReadOnlyList<(ICard Card, int Value)>>? returns,
-        IReadOnlySet<ICard>? committed, double returnWeight)
+        IReadOnlySet<ICard>? committed, double returnWeight, IReadOnlySet<Permanent>? speedHits)
     {
-        return openHits is null && grouped is null && returns is null ? score
-            : AddRewards(score, openHits, grouped, returns, committed, returnWeight);
+        return openHits is null && grouped is null && returns is null && speedHits is not { Count: > 0 } ? score
+            : AddRewards(score, openHits, grouped, returns, committed, returnWeight, speedHits);
 
         static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> AddRewards(
             Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? openHits,
             GroupedHitAttackValue.Forecast? grouped, Dictionary<Permanent, IReadOnlyList<(ICard Card, int Value)>>? returns,
-            IReadOnlySet<ICard>? committed, double returnWeight)
+            IReadOnlySet<ICard>? committed, double returnWeight, IReadOnlySet<Permanent>? speedHits)
         {
             HashSet<ICard>? reserved = null;
             return (attackers, blockers) =>
             {
                 var worth = score(attackers, blockers) + (grouped?.Score(attackers) ?? 0);
+                var canAdvanceSpeed = speedHits is { Count: > 0 };
                 reserved?.Clear();
                 if (returns is not null && committed is not null)
                     (reserved ??= new HashSet<ICard>(ReferenceEqualityComparer.Instance)).UnionWith(committed);
                 for (var i = 0; i < attackers.Count; i++)
                 {
                     var attacker = attackers[i];
+                    if (canAdvanceSpeed && speedHits!.Contains(attacker))
+                    {
+                        worth += Majik.Core.Players.Agents.BotPolicies.SpeedChoices.AdvanceValue;
+                        canAdvanceSpeed = false;
+                    }
                     worth += openHits?.GetValueOrDefault(attacker) ?? 0;
                     if (returns?.TryGetValue(attacker, out var offers) == true)
                         worth += GraveyardReturnPolicy.ReserveBest(offers, ref reserved) * returnWeight;

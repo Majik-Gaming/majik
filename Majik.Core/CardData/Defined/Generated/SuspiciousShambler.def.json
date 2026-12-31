@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SuspiciousShambler", "name": "Suspicious Shambler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{4}{B}{B}"},
+        {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 2, "colors": ["Black"],
+        "subtypes": ["Zombie"], "keywords": []
+      },
+      "timing": {"window": "Sorcery", "limit": "None"},
+      "activatedFrom": "Graveyard"
+    }]
+  }]}
+}

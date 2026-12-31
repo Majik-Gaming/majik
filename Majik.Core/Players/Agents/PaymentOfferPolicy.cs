@@ -100,7 +100,8 @@ public static class PaymentOfferPolicy
 
     // Paying would leave the bot unable to cast a card in hand that costs at least as much mana and that it could cast
     // before it untaps: any card on its own turn, an instant or a card with flash on another's (CR 117.1a, 702.8a).
-    internal static bool ManaIsWantedForACard(Player payer, ManaCost price, int mana, int minimumWorth = 0)
+    internal static bool ManaIsWantedForACard(Player payer, ManaCost price, int mana, int minimumWorth = 0,
+        bool protectCheaperSpells = false)
     {
         if (mana <= 0 || payer.Zones.Hand.Count == 0 || payer.Game is not { } game) return false;
         var ownTurn = ReferenceEquals(game.Services.Effects.ActivePlayer, payer);
@@ -111,7 +112,7 @@ public static class PaymentOfferPolicy
             if (CurrentCharacteristics.HasType(card, CardType.Land)) return false;
             var cost = PrintedCost(card);
             var minimum = cost.CheapestTotal;
-            if (minimum < Math.Max(mana, minimumWorth) || minimum > available) return false;
+            if (minimum < Math.Max(protectCheaperSpells ? 0 : mana, minimumWorth) || minimum > available) return false;
             if (!ownTurn && !CurrentCharacteristics.HasType(card, CardType.Instant)
                 && !card.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>()
                     .Any(k => string.Equals(k.Keyword, "Flash", StringComparison.OrdinalIgnoreCase)))

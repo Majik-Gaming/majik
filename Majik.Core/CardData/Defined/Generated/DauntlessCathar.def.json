@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DauntlessCathar", "name": "Dauntless Cathar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{W}"},
+        {"$type": "ExileSelf", "printedReference": "this card", "fromYourGraveyard": true}
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Spirit"], "keywords": ["Flying"]
+      },
+      "timing": {"window": "Sorcery", "limit": "None"},
+      "activatedFrom": "Graveyard"
+    }]
+  }]}
+}

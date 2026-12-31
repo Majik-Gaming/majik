@@ -1,0 +1,5 @@
+card	line	proved by	text
+Endrider Catalyzer	hash	c73c7e41ab1ed323	
+Endrider Catalyzer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Warrior 3/1
+Endrider Catalyzer	1	family:start-your-engines(start)	Start your engines!
+Endrider Catalyzer	2	family:max-speed(%7BT%7D%3A%20Add%20%7BR%7D%7BR%7D.)	Max speed — {T}: Add {R}{R}.

@@ -201,7 +201,7 @@ internal static class ConstructedLines
     private static ActivatedAbilityDef? ActivationOf(AbilityDef ability) => ability switch
     {
         ActivatedAbilityDef activation => activation,
-        MaxSpeedDef { Ability: ActivatedAbilityDef activation } => activation with { MaxSpeed = true },
+        MaxSpeedDef { Abilities: [ActivatedAbilityDef activation] } => activation with { MaxSpeed = true },
         _ => null,
     };
 

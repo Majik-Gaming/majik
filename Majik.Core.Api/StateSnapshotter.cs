@@ -164,6 +164,7 @@ public static class StateSnapshotter
             CommanderDamage: commanders is null ? NoCommanderDamage : CommanderDamageTo(p, players, commanders))
         {
             PhasedOut = SnapshotPhasedOut(battlefield, players, viewer, ref groupIds),
+            Speed = p.Speed > 0 && !p.HasLost ? p.Speed : null,
         };
     }
 
