@@ -2,7 +2,6 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
@@ -20,7 +19,7 @@ public readonly record struct BeholdQuality(CardSubtype Subtype, bool CreatureOn
     {
         get
         {
-            var subtype = Subtype.ToString();
+            var subtype = SubtypeNames.Printed(Subtype);
             var article = subtype[0] is 'A' or 'E' or 'I' or 'O' or 'U' ? "an" : "a";
             return $"behold {article} {subtype}{(CreatureOnly ? " creature" : "")}";
         }
@@ -70,14 +69,7 @@ public static class Behold
             return false;
         if (selection.Origin != BeholdOrigin.Hand) return true;
 
-        // CR 701.20a. Grant sight before publishing so observers see only this hand card.
-        var game = player.Game;
-        using var showing = HandReveals.RevealToAll([card]);
-        if (castSpell is not null && game?.Services.Stack.FindCast(castSpell) is { } cast)
-            HandReveals.RevealForCast(card, cast.RevealIdentity());
-        else
-            HiddenZoneReveals.DuringInstruction(card, ZoneType.Hand, player);
-        game?.Services.EventBus.Publish(new CardRevealedEvent(card, player, ZoneType.Hand, castSpell?.Name ?? selection.Quality.Description));
+        HandReveals.ShowPayment(player, card, castSpell, selection.Quality.Description);
         return true;
     }
 }

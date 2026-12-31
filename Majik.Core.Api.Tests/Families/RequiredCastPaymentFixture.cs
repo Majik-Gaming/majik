@@ -2,6 +2,8 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Costs;
+using Majik.Core.Events;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -13,7 +15,8 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
 {
-    private readonly List<(Card Card, ZoneType? Destination, bool Tap, bool Counter)> objects = [];
+    private readonly List<(Card Card, Material Material)> objects = [];
+    private List<CardRevealedEvent>? reveals;
     private readonly int lifeBefore = payer.LifeTotal;
     private int lifePaid;
     // The board games announce this X too, so it does not matter whose answer the engine takes.
@@ -34,7 +37,7 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
     }
 
     internal sealed record Material(int Count, string Name, ZoneType Origin, ZoneType? Destination = null,
-        bool Tap = false, bool Counter = false);
+        bool Tap = false, int Counters = 0, bool Reveal = false);
 
     internal Card? FirstSacrifice { get; private set; }
 
@@ -48,7 +51,11 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
             ZoneType.Hand, ZoneType.Graveyard),
         CostDef.ReturnPermanents returned => new(returned.Count, BattlefieldCard(returned.Noun), ZoneType.Battlefield, ZoneType.Hand),
         CostDef.TapPermanents tap => new(tap.Count, BattlefieldCard(tap.Noun), ZoneType.Battlefield, Tap: true),
-        CostDef.PutCounters => new(1, "Grizzly Bears", ZoneType.Battlefield, Counter: true),
+        CostDef.PutCounters counters => new(1, "Hill Giant", ZoneType.Battlefield, Counters: counters.Count),
+        CostDef.RevealCastCard reveal => new(1, SampleCard(reveal.Subtype), ZoneType.Hand, Reveal: true),
+        CostDef.BeholdCastCard behold => new(1, SampleCard(behold.Subtype), ZoneType.Hand, Reveal: true),
+        CostDef.Forage => MaterialFor(CostDef.Forage.Exiling),
+        CostDef.CastChoice choice => MaterialFor(Chosen(choice)),
         CostDef.ExileGraveyardCards { Type: CardType.Instant, OrType: CardType.Sorcery } exile =>
             new(exile.Count, "Opt", ZoneType.Graveyard, ZoneType.Exile),
         CostDef.ExileGraveyardCards exile => new(exile.Count, "Grizzly Bears", ZoneType.Graveyard, ZoneType.Exile),
@@ -56,6 +63,13 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
         CostDef.Life or CostDef.LifeX => null,
         _ => throw new InvalidOperationException($"No game arrangement for {CastCostRows.Print(cost)}."),
     };
+
+    private static string SampleCard(CardSubtype? subtype) =>
+        subtype == CardSubtype.Jace ? "Jace Beleren" : "Universal Automaton";
+
+    private static CostDef Chosen(CostDef.CastChoice choice) =>
+        choice.Options.FirstOrDefault(cost => cost is not (CostDef.Mana or CostDef.Life or CostDef.LifeX))
+        ?? choice.Options.First(cost => cost is not CostDef.Mana);
 
     internal static RequiredCastPaymentFixture Supply(TestGame game, Player payer, Seq<CostDef> costs)
     {
@@ -67,6 +81,17 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
 
     private void Arrange(CostDef cost)
     {
+        if (cost is CostDef.CastChoice choice)
+        {
+            var chosen = Chosen(choice);
+            var label = CostDef.CastChoice.Words(chosen);
+            var agent = game.Script(payer);
+            var prior = agent.OtherDeclarativeChoice;
+            agent.OtherDeclarativeChoice = request => request.Candidates.OfType<CostOption>()
+                .FirstOrDefault(option => option.Label == label) is { } branch ? [branch] : prior?.Invoke(request);
+            Arrange(chosen);
+            return;
+        }
         if (cost is CostDef.Life life)
             lifePaid += life.Amount;
         if (cost is CostDef.LifeX)
@@ -78,7 +103,8 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
         for (var i = 0; i < material.Count; i++)
         {
             var card = game.Place(payer, material.Name, material.Origin);
-            objects.Add((card, material.Destination, material.Tap, material.Counter));
+            objects.Add((card, material));
+            if (material.Reveal) reveals ??= game.Record<CardRevealedEvent>();
             if (cost is CostDef.Sacrifice)
                 FirstSacrifice ??= card;
         }
@@ -86,8 +112,8 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
 
     internal void PreferReturnsAndSacrifices()
     {
-        var candidates = objects.Where(item => item.Destination == ZoneType.Hand
-            || item.Destination == ZoneType.Graveyard && item.Card.IsPresentOnBattlefield)
+        var candidates = objects.Where(item => item.Material.Destination == ZoneType.Hand
+            || item.Material.Destination == ZoneType.Graveyard && item.Card.IsPresentOnBattlefield)
             .Select(item => item.Card).ToList();
         if (candidates.Count == 0) return;
         var script = game.Script(payer);
@@ -104,16 +130,18 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
         };
     }
 
-    internal IEnumerable<(Card Card, ZoneType To)> Moves => objects.Where(item => item.Destination is not null)
-        .Select(item => (item.Card, item.Destination!.Value));
+    internal IEnumerable<(Card Card, ZoneType To)> Moves => objects.Where(item => item.Material.Destination is not null)
+        .Select(item => (item.Card, item.Material.Destination!.Value));
 
     internal void Check()
     {
-        foreach (var (card, destination, tap, counter) in objects)
+        foreach (var (card, material) in objects)
         {
-            if (destination is { } zone) Assert.Equal(zone, card.Zone);
-            if (tap) Assert.True(Assert.IsAssignableFrom<Permanent>(card).IsTapped);
-            if (counter) Assert.Equal(1, Assert.IsAssignableFrom<Permanent>(card).Counters.Count(CounterType.MinusOneMinusOne));
+            if (material.Destination is { } zone) Assert.Equal(zone, card.Zone);
+            if (material.Tap) Assert.True(Assert.IsAssignableFrom<Permanent>(card).IsTapped);
+            if (material.Counters > 0)
+                Assert.Equal(material.Counters, Assert.IsAssignableFrom<Permanent>(card).Counters.Count(CounterType.MinusOneMinusOne));
+            if (material.Reveal) Assert.Contains(reveals!, revealed => ReferenceEquals(revealed.Card, card));
         }
         if (lifePaid > 0) Assert.Equal(lifeBefore - lifePaid, payer.LifeTotal);
     }

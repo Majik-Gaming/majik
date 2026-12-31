@@ -1,0 +1,4 @@
+card	line	proved by	text
+Return to Nature	hash	347e8949c8feb86c	
+Return to Nature	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Return to Nature	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;destroy-target~Destroy target artifact|destroy-target~Destroy target enchantment|spell-instruction~Exile target card from a graveyard)	Choose one — • Destroy target artifact. • Destroy target enchantment. • Exile target card from a graveyard.

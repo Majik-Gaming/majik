@@ -41,7 +41,6 @@ public static class UnchargedAdditionalCosts
     private static readonly Dictionary<string, Uncharged> List = new(StringComparer.Ordinal)
     {
         [@"Benevolent River Spirit"] = new(@"waterbend {5}", "waterbend (CR 701.67) is not modelled"),
-        [@"Bogslither's Embrace"] = new(@"blight 1 or pay {3}", "blight is not modelled"),
         [@"Burn at the Stake"] = new(@"tap any number of untapped creatures you control", "a cost with a chosen number of objects is not modelled"),
         [@"Champion of the Clachan"] = new(@"behold a Kithkin and exile it", "champion: the beheld card is exiled until this leaves, a link not modelled"),
         [@"Champion of the Path"] = new(@"behold an Elemental and exile it", "champion: the beheld card is exiled until this leaves, a link not modelled"),
@@ -54,7 +53,6 @@ public static class UnchargedAdditionalCosts
         [@"Devastating Summons"] = new(@"sacrifice X lands", "a cost of X objects is not modelled"),
         [@"Eliminate the Competition"] = new(@"sacrifice X creatures", "a cost of X objects is not modelled"),
         [@"Fear of Abduction"] = new(@"exile a creature you control", "the exiled creature must return when Fear of Abduction leaves; that link is not modelled"),
-        [@"Feed the Cycle"] = new(@"forage or pay {B}", "forage is not modelled"),
         [@"Foggy Swamp Visions"] = new(@"waterbend {X}", "waterbend (CR 701.67) is not modelled"),
         [@"Harvest Pyre"] = new(@"exile X cards from your graveyard", "a cost of X objects is not modelled"),
         [@"Monstrous Emergence"] = new(@"choose a creature you control or reveal a creature card from your hand", "a choice between a creature and a card in exile or hand that the effect reads, not modelled"),
@@ -66,6 +64,5 @@ public static class UnchargedAdditionalCosts
         [@"Treacherous Greed"] = new(@"sacrifice a creature that dealt damage this turn", "a creature that dealt damage this turn is not tracked for costs"),
         [@"Urgent Necropsy"] = new(@"collect evidence X, where X is the total mana value of the permanents this spell targets", "collect evidence X is not modelled"),
         [@"Vicious Betrayal"] = new(@"sacrifice any number of creatures", "a cost with a chosen number of objects is not modelled"),
-        [@"Wild Unraveling"] = new(@"blight 2 or pay {1}", "blight is not modelled"),
     };
 }

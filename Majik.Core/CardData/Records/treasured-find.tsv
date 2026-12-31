@@ -1,0 +1,4 @@
+card	line	proved by	text
+Treasured Find	hash	63064d02becd32e7	
+Treasured Find	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Sorcery
+Treasured Find	1	family:ordered-steps-spell(return target card from your graveyard to your hand. Exile Treasured Find)	Return target card from your graveyard to your hand. Exile Treasured Find.

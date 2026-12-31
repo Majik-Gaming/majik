@@ -70,34 +70,6 @@ public sealed class ExileGraveyardCardsAdditionalCost : IAdditionalCost, IChoose
     }
 }
 
-/// <summary>"Reveal a creature card from your hand" (CR 701.20): nothing
-/// moves; the cast is illegal without such a card (CR 601.2g).</summary>
-public sealed class RevealACardAdditionalCost : IAdditionalCost
-{
-    private readonly Func<ICard, bool> _eligible;
-
-    public RevealACardAdditionalCost(string noun, Func<ICard, bool> eligible)
-    {
-        _eligible = eligible ?? throw new ArgumentNullException(nameof(eligible));
-        Description = $"reveal {noun} from your hand";
-    }
-
-    public string Description { get; }
-    public ICard? Revealed { get; private set; }
-
-    public bool CanPay(Player caster) => CanPayToCast(caster, null);
-
-    public bool CanPayToCast(Player caster, ICard? spell) =>
-        caster != null && AdditionalCostHand.Without(caster, spell).Any(_eligible);
-
-    public bool Pay(Player caster)
-    {
-        if (caster == null) return false;
-        Revealed = AdditionalCostHand.Without(caster, null).FirstOrDefault(_eligible);
-        return Revealed != null;
-    }
-}
-
 /// <summary>"Return a land you control to its owner's hand" (CR 601.2h).</summary>
 public sealed class ReturnPermanentYouControlAdditionalCost : IAdditionalCost, IRemovesPermanentCost, IChooseCardsCost
 {
@@ -179,7 +151,7 @@ public sealed class TapUntappedPermanentsAdditionalCost : IAdditionalCost, ITapC
     }
 }
 
-/// <summary>"Put a -1/-1 counter on a creature you control" (CR 122.1).</summary>
+/// <summary>Place -1/-1 counters on one creature you control (CR 122.1, 701.68).</summary>
 public sealed class MinusCounterOnCreatureAdditionalCost : IAdditionalCost, IChooseCardsCost, ICost
 {
     public string Description { get; }
@@ -219,8 +191,7 @@ public sealed class MinusCounterOnCreatureAdditionalCost : IAdditionalCost, ICho
         var creature = (Permanent)Majik.Core.Costs.ChosenCards.Resolve(this, caster).Single();
         var subject = creature.Ref;
         Services.CountersService.Add(Keywords.CounterActions.BlightPlacement(creature, caster, Count, cost: true), null);
-        Countered = creature;
-        if (Blights) Keywords.CounterActions.Blighted(caster, Count, creature, subject);
+        RecordPayment(caster, creature, subject);
         return true;
     }
 
@@ -231,9 +202,14 @@ public sealed class MinusCounterOnCreatureAdditionalCost : IAdditionalCost, ICho
         var subject = creature.Ref;
         await Services.CountersService.AddAsync(Keywords.CounterActions.BlightPlacement(creature, payer, Count, cost: true),
             resolution).ConfigureAwait(false);
-        Countered = creature;
-        Keywords.CounterActions.Blighted(payer, Count, creature, subject);
+        RecordPayment(payer, creature, subject);
         return true;
+    }
+
+    private void RecordPayment(Player payer, Permanent creature, ObjectRef subject)
+    {
+        Countered = creature;
+        if (Blights) Keywords.CounterActions.Blighted(payer, Count, creature, subject);
     }
 
     void ICost.Pay(Player player)
@@ -255,85 +231,91 @@ public interface IAddsManaToTotalCost : IAdditionalCost
     ManaCost? ManaAddedToTotal(Player caster, ICard? spell);
 }
 
-/// <summary>
-/// "A, B, or C" — one of several costs ("pay 5 life or sacrifice a creature or
-/// enchantment", "discard a card or pay {2}", "behold an Elf or pay {2}").
-/// The first option that can be paid is paid; a mana option
-/// (<see cref="ManaOption"/>) is paid only when no other can, and then joins
-/// the total cost (<see cref="IAddsManaToTotalCost"/>).
-/// </summary>
+/// <summary>CR 601.2b,f,h: announce one payment, then pay just that branch.</summary>
 public sealed class OneOfAdditionalCost : IAddsManaToTotalCost, IChooseCostOption, IRemovesPermanentCost
 {
+    private readonly int? _manaIndex;
+
     public OneOfAdditionalCost(IReadOnlyList<IAdditionalCost> options, ManaCost? manaOption)
+        : this(options, manaOption, manaIndex: null) { }
+
+    internal OneOfAdditionalCost(IReadOnlyList<IAdditionalCost> options, ManaCost? manaOption, int? manaIndex,
+        IReadOnlyList<string>? labels = null, string? description = null)
     {
         Options = options ?? throw new ArgumentNullException(nameof(options));
         if (options.Count == 0 && manaOption is null) throw new ArgumentException("no options", nameof(options));
         ManaOption = manaOption;
-        var parts = options.Select(o => o.Description).ToList();
-        if (manaOption is not null) parts.Add($"pay {manaOption}");
-        Description = string.Join(" or ", parts);
-        CostOptions = options.Select((o, i) => new CostOption(i, o.Description))
-            .Concat(manaOption is null ? Array.Empty<CostOption>() : new[] { new CostOption(options.Count, $"pay {manaOption.ToBraceString()}", IsMana: true) })
-            .ToList();
+        _manaIndex = manaOption is null ? null : manaIndex ?? options.Count;
+        var offered = new List<CostOption>(options.Count + (_manaIndex is null ? 0 : 1));
+        foreach (var option in options)
+        {
+            var index = offered.Count == _manaIndex ? offered.Count + 1 : offered.Count;
+            if (index > offered.Count) AddMana();
+            offered.Add(new(index, labels?[index] ?? option.Description));
+        }
+        if (offered.Count == _manaIndex) AddMana();
+        CostOptions = offered;
+        Description = description ?? string.Join(" or ", offered.Select(option => option.Label));
+
+        void AddMana() => offered.Add(new(offered.Count, $"pay {manaOption!.ToBraceString()}", IsMana: true));
     }
 
-    /// <summary>CR 601.2b — the options in printed order, a mana option last;
-    /// the player chooses which is paid, then what that option uses
-    /// (<see cref="ChosenCost"/> is asked like any other cost).</summary>
     public IReadOnlyList<CostOption> CostOptions { get; }
-
-    /// <inheritdoc/>
     public int? ChosenOption { get; private set; }
+    public void ChooseOption(int? index)
+    {
+        ChosenOption = index;
+        if (index is null)
+            foreach (var nested in Options.OfType<IChooseCostOption>()) nested.ChooseOption(null);
+    }
 
-    /// <inheritdoc/>
-    public void ChooseOption(int? index) => ChosenOption = index;
-
-    /// <inheritdoc/>
     public bool CanPayOption(Player caster, ICard? spell, int index) =>
-        caster != null && (index < Options.Count ? Options[index].CanPayToCast(caster, spell) : ManaOption is not null);
+        caster is not null && (index == _manaIndex || CostAt(index)?.CanPayToCast(caster, spell) == true);
 
-    /// <summary>The non-mana option chosen, or null (none chosen, or the mana).</summary>
-    public IAdditionalCost? ChosenCost => ChosenOption is int i && i < Options.Count ? Options[i] : null;
+    internal IAdditionalCost? CostAt(int index) =>
+        index < 0 || index >= CostOptions.Count || index == _manaIndex ? null
+            : Options[_manaIndex is int mana && index > mana ? index - 1 : index];
 
-    private bool ManaChosen => ChosenOption is int i && i >= Options.Count;
+    /// <summary>The announced nonmana payment.</summary>
+    internal IAdditionalCost? ChosenBranch => ChosenOption is int index ? CostAt(index) : null;
+    public IAdditionalCost? ChosenCost => ChosenBranch is OneOfAdditionalCost nested ? nested.ChosenCost : ChosenBranch;
+
+    private bool ManaChosen => ChosenOption is int index && index == _manaIndex;
 
     public IReadOnlyList<IAdditionalCost> Options { get; }
     public ManaCost? ManaOption { get; }
     public string Description { get; }
-
-    /// <summary>The option paid; null when the mana was.</summary>
     public IAdditionalCost? Paid { get; private set; }
     public bool PaidMana { get; private set; }
 
     private IAdditionalCost? Payable(Player caster, ICard? spell) =>
         ChosenOption is null
             ? Options.FirstOrDefault(o => o.CanPayToCast(caster, spell))
-            : ChosenCost is { } chosen && chosen.CanPayToCast(caster, spell) ? chosen : null;
+            : ChosenBranch is { } chosen && chosen.CanPayToCast(caster, spell) ? chosen : null;
 
     public bool CanPay(Player caster) => CanPayToCast(caster, null);
 
-    public bool CanPayToCast(Player caster, ICard? spell) =>
-        caster != null && (ManaOption is not null || Payable(caster, spell) is not null);
+    public bool CanPayToCast(Player caster, ICard? spell) => caster is not null
+        && (ManaChosen || ChosenOption is null && ManaOption is not null || Payable(caster, spell) is not null);
 
     public ManaCost? ManaAddedToTotal(Player caster, ICard? spell) =>
-        ManaOption is not null && caster != null && (ManaChosen || (ChosenOption is null && Payable(caster, spell) is null))
+        caster is not null && (ManaChosen || ChosenOption is null && Payable(caster, spell) is null)
             ? ManaOption : null;
 
-    // "Discard a card or pay {2}" has the ordering shape above and takes no permanent.
     public bool SpendsOtherPermanent(object source) => Options.Any(o => o.SpendsOtherPermanent(source));
 
     public bool Pay(Player caster)
     {
-        if (caster == null) return false;
+        Paid = null;
+        PaidMana = false;
+        if (caster is null) return false;
         if (Payable(caster, null) is { } option)
         {
             if (!option.Pay(caster)) return false;
             Paid = option;
             return true;
         }
-        if (ChosenCost is not null) return false; // the chosen option can no longer be paid
-        // The mana was added to the total cost and is paid with it.
-        PaidMana = ManaOption is not null;
+        PaidMana = ManaChosen || ChosenOption is null && ManaOption is not null;
         return PaidMana;
     }
 }

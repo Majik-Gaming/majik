@@ -1,5 +1,5 @@
 card	line	proved by	text
 Break Ties	hash	758c47dde19d1ca7	
-Break Ties	0	-	{2}{W} Instant
-Break Ties	1	-	Choose one — • Destroy target artifact. • Destroy target enchantment. • Exile target card from a graveyard.
+Break Ties	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Break Ties	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;destroy-target~Destroy target artifact|destroy-target~Destroy target enchantment|spell-instruction~Exile target card from a graveyard)	Choose one — • Destroy target artifact. • Destroy target enchantment. • Exile target card from a graveyard.
 Break Ties	2	family:reinforce(1;{W})	Reinforce 1—{W}

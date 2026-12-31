@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SeleniaDarkAngel", "name": "Selenia, Dark Angel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Angel"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Life", "amount": 2}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "Selenia"}
+      }
+    ]
+  }]}
+}

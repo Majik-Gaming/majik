@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FarsightAdept", "name": "Farsight Adept",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Kor", "Wizard"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayersDraw",
+        "who": {"$type": "YouAnd", "others": {"$type": "Target", "slot": 0}},
+        "count": 1
+      },
+      "targets": [{"description": "target opponent"}]
+    }]
+  }]}
+}

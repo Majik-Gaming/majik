@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunderherd Migration	hash	d50c3f4dc934c484	
+Thunderherd Migration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Thunderherd Migration	1	family:printed-sacrifice-cost(reveal a Dinosaur card from your hand or pay {1})	As an additional cost to cast this spell, reveal a Dinosaur card from your hand or pay {1}.
+Thunderherd Migration	2	family:land-search-spell(tapped;basic land;it)	Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.

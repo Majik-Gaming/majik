@@ -244,7 +244,8 @@ public static partial class Payment
         foreach (var (component, index) in cost.Additional.Select((c, i) => (c, i)).OrderBy(part => part.c switch
             {
                 // CR 601.2h: behold an object before another cost can spend it.
-                BeholdAdditionalCost or OneOfAdditionalCost { ChosenCost: BeholdAdditionalCost } => -1,
+                BeholdAdditionalCost or RevealACardAdditionalCost
+                    or OneOfAdditionalCost { ChosenCost: BeholdAdditionalCost or RevealACardAdditionalCost } => -1,
                 ITapChoiceCost or OneOfAdditionalCost { ChosenCost: ITapChoiceCost } => 0,
                 IRemovesPermanentCost => 2,
                 _ => 1,

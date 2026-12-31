@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wydwen, the Biting Gale	hash	4b1b397ebe0536ae	
+Wydwen, the Biting Gale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Legendary Creature — Faerie Wizard 3/3
+Wydwen, the Biting Gale	1	family:flash(this)	Flash
+Wydwen, the Biting Gale	2	family:combat-keyword(flying)	Flying
+Wydwen, the Biting Gale	3	family:simple-activation(return-self;{U}{B}%2C Pay 1 life: Return Wydwen to its owner's hand.)	{U}{B}, Pay 1 life: Return Wydwen to its owner's hand.

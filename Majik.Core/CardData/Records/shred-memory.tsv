@@ -1,5 +1,5 @@
 card	line	proved by	text
 Shred Memory	hash	ba4e33d24e0a14df	
-Shred Memory	0	-	{1}{B} Instant
-Shred Memory	1	-	Exile up to four target cards from a single graveyard.
+Shred Memory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Shred Memory	1	family:spell-instruction(exile-graveyard;exile up to four target cards from a single graveyard)	Exile up to four target cards from a single graveyard.
 Shred Memory	2	family:transmute({1}{B}{B})	Transmute {1}{B}{B}

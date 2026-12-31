@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sire of Insanity	hash	f000da20081e0f2f	
+Sire of Insanity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{R} Creature — Demon 6/4
+Sire of Insanity	1	family:triggered(watched-event;At the beginning of each end step^ each player discards their hand.)	At the beginning of each end step, each player discards their hand.

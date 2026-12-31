@@ -101,7 +101,7 @@ internal static class CastPipeline
         return proposal.Spell!;
     }
 
-    private sealed class UnchosenCostOptions : IDisposable
+    internal sealed class UnchosenCostOptions : IDisposable
     {
         private readonly List<(IChooseCostOption Cost, int? Chosen)> _held = new();
 
@@ -110,12 +110,21 @@ internal static class CastPipeline
             UnchosenCostOptions? held = null;
             foreach (var cost in costs.OfType<IChooseCostOption>())
             {
-                if (cost.ChosenOption is null) continue;
-                held ??= new UnchosenCostOptions();
-                held._held.Add((cost, cost.ChosenOption));
+                Remember(cost);
                 cost.ChooseOption(null);
             }
             return held;
+
+            void Remember(IChooseCostOption cost)
+            {
+                if (cost.ChosenOption is int chosen)
+                {
+                    held ??= new UnchosenCostOptions();
+                    held._held.Add((cost, chosen));
+                }
+                if (cost is OneOfAdditionalCost branches)
+                    foreach (var nested in branches.Options.OfType<IChooseCostOption>()) Remember(nested);
+            }
         }
 
         public void Dispose()
