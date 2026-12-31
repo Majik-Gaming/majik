@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -27,6 +28,46 @@ public sealed class TargetlessTriggerModesTests
     private static Permanent Bearer(TestGame game) => game.Place(game.Alice,
         (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Fixture Bearer", "{1}", 2, 2)
             .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), ChooseOne())).Build(), game.Alice));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheSoleLegalModeIsOfferedAndCanBeDeclinedWhenOptional(bool optional)
+    {
+        using var game = new TestGame();
+        var destroy = new ModeDef("Destroy target artifact.", Seq.Of(TargetSpec.Artifact()),
+            new EffectDef.Destroy(new Affected.Target(0)));
+        var gain = ChooseOne().Modes[0];
+        var modal = new EffectDef.Modal(optional ? 0 : 1, 1, Seq.Of(destroy, gain));
+        var source = game.Place(game.Alice,
+            (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Fixture Bearer", "{1}", 2, 2)
+                .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), modal)).Build(), game.Alice));
+        var log = new DecisionLog();
+        log.Attach(game.Game);
+        var script = game.Script(game.Alice);
+        if (optional) script.QueueModes();
+        else script.QueueMode(1);
+
+        game.Leave(source, ZoneType.Graveyard);
+        await Announce(game);
+
+        var offer = Assert.Single(log.Entries.Select(record => record.Decision).OfType<ChooseOption>());
+        offer.Options.Should().Equal(destroy.Text, gain.Text);
+        offer.Unavailable![0].Should().StartWith("No legal target");
+        offer.Unavailable[1].Should().BeNull();
+        offer.Check([0]).Should().NotBe(DecisionCheck.Legal);
+        offer.Check([1]).Should().Be(DecisionCheck.Legal);
+        if (optional)
+            game.Services.Stack.IsEmpty.Should().BeTrue("CR 700.2b removes the ability when no mode is chosen");
+        else
+        {
+            var entry = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>());
+            var trigger = Assert.IsType<TriggeredAbility>(entry.Object);
+            trigger.ModeOfEntry(entry.EntryId)!.Value.Choice.Should().Equal(1);
+        }
+        await game.ResolveAsync();
+        Outcome(game.Alice).Should().Be((optional ? 20 : 23, 0));
+    }
 
     [Theory]
     [InlineData(false)]
@@ -324,11 +365,9 @@ public sealed class TargetlessTriggerModesTests
             new EffectDef.Destroy(new Affected.Target(1)));
         TriggeredAbilityDef[] unsupported =
         [
-            new(when, new EffectDef.Modal(1, 2, modal.Modes)),
             new(when, modal, Seq.Of(TargetSpec.Creature())),
             new(when, new EffectDef.Modal(1, 1, Seq.Of(dependent, modal.Modes[1]))),
             new(when, modal) { Optional = true },
-            new(when, modal) { If = new ConditionDef.YouControl(ObjectFilter.Any) },
             new(when, new EffectDef.Modal(1, 1, Seq.Of(new ModeDef("Choose again.", default, modal), modal.Modes[1]))),
         ];
         foreach (var frame in unsupported)
@@ -342,6 +381,10 @@ public sealed class TargetlessTriggerModesTests
             var announce = () => trigger.SetChosenModes(choice);
             announce.Should().Throw<ArgumentException>();
         }
+        var chooseBoth = (TriggeredAbility)new TriggeredAbilityDef(when, new EffectDef.Modal(1, 2, modal.Modes))
+            .Build(bearer, game.Alice);
+        var repeat = () => chooseBoth.SetChosenModes([0, 0]);
+        repeat.Should().Throw<ArgumentException>();
     }
 
     private static (int Life, int Hand) Outcome(Player seat) => (seat.LifeTotal, seat.Zones.Hand.Count);

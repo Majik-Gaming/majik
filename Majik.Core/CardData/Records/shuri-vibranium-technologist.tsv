@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shuri, Vibranium Technologist	hash	bebd2debbaade949	
+Shuri, Vibranium Technologist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W/U} Legendary Creature — Human Artificer Hero 2/2
+Shuri, Vibranium Technologist	1	family:combat-keyword(vigilance)	Vigilance
+Shuri, Vibranium Technologist	2	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;Shuri;When Shuri enters%2C choose one — • Create a 1/1 colorless Robot Hero artifact creature token with flying. • Draw a card.)	When Shuri enters, choose one — • Create a 1/1 colorless Robot Hero artifact creature token with flying. • Draw a card.

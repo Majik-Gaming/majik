@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "Glamermite", "name": "Glamermite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Faerie", "Rogue"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "Tap target creature.",
+              "targets": [{
+                "description": "target creature",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+              }],
+              "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}
+            },
+            {
+              "text": "Untap target creature.",
+              "targets": [{
+                "description": "target creature",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+              }],
+              "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}}
+            }
+          ]
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cleanup Crew	hash	f5231dca23beb73e	
+Cleanup Crew	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Human Citizen 6/6
+Cleanup Crew	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Destroy target artifact. • Destroy target enchantment. • Exile target card from a graveyard. • You gain 4 life.)	When this creature enters, choose one — • Destroy target artifact. • Destroy target enchantment. • Exile target card from a graveyard. • You gain 4 life.

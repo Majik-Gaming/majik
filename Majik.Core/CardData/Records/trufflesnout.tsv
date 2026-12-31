@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trufflesnout	hash	060083169a2ae066	
+Trufflesnout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Boar 2/2
+Trufflesnout	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;this%20creature;When this creature enters%2C choose one — • Put a +1/+1 counter on this creature. • You gain 4 life.)	When this creature enters, choose one — • Put a +1/+1 counter on this creature. • You gain 4 life.

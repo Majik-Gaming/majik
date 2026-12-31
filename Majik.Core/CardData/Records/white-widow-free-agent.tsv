@@ -1,0 +1,4 @@
+card	line	proved by	text
+White Widow, Free Agent	hash	d8fc9248894eb2ca	
+White Widow, Free Agent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Hero Villain 2/3
+White Widow, Free Agent	1	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;White%20Widow;When White Widow enters%2C choose one — • Put a +1/+1 counter on each of up to two target creatures. • Return target artifact or enchantment card from your graveyard to your hand.)	When White Widow enters, choose one — • Put a +1/+1 counter on each of up to two target creatures. • Return target artifact or enchantment card from your graveyard to your hand.
