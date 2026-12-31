@@ -123,6 +123,12 @@ public sealed partial class ReplacementBus
             or Definitions.FaceReplacement<DamageIntent>
                 { Inner: DamageRedirection, Source: Permanent { IsPresentOnBattlefield: true } });
 
+    /// <summary>Whether damage dealt to a permanent may reach a player instead (CR 614.9).</summary>
+    internal bool HasDamageRedirectionToAPlayer() =>
+        _hasStandingDamageRegistration && _effects.Exists(static effect => effect is DamageRedirection { MayReachAPlayer: true }
+            or Definitions.FaceReplacement<DamageIntent>
+                { Inner: DamageRedirection { MayReachAPlayer: true }, Source: Permanent { IsPresentOnBattlefield: true } });
+
     // CR 615.7. Only a replacement that is used up makes an earlier hit change a later one.
     internal bool HasSpendableDamageReplacement() =>
         _effects.Exists(static effect => effect is IReplacementEffect<DamageIntent> damage && IsSpendable(damage));

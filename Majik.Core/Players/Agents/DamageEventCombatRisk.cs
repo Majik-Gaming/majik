@@ -8,11 +8,13 @@ using Majik.Core.Effects;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>Public life at risk from the visible triggered abilities of creatures in a proposed combat (CR 510.2, 603.2c).</summary>
+/// <summary>Public life at risk from the creatures in a proposed combat: their visible damage triggers (CR 510.2, 603.2c), and
+/// damage to them that goes to their player instead (CR 614.9).</summary>
 internal static class DamageEventCombatRisk
 {
     internal static bool CanMatter(Player seat) =>
-        seat.Game?.Services.Triggers.HasCountedDamageListeners == true;
+        seat.Game?.Services is { } services
+        && (services.Triggers.HasCountedDamageListeners || services.Replacements.HasDamageRedirectionToAPlayer());
 
     /// <summary>The attack beats the last opponent although each untapped blocker stops the largest attacker it could.</summary>
     internal static bool WinsThroughBlocks(Player you, Player defender, IEnumerable<Permanent> attackers,
@@ -101,15 +103,23 @@ internal static class DamageEventCombatRisk
     /// <summary>The loss for damage that has already met its replacements.</summary>
     internal static int ForArrival(Player you, Permanent source, object recipient, int damage) =>
         damage > 0 && CanMatter(you) ? Loss(you, source, damage, receiving: false)
-            + (recipient is Permanent target ? Loss(you, target, damage, receiving: true) : 0) : 0;
+            + Received(you, source, recipient, damage) : 0;
 
     /// <summary>The loss for damage that is only assigned: every replacement counts, one that doubles it too (CR 614-616).</summary>
     internal static int ForHit(Player you, Permanent source, Permanent recipient, int assigned, DamageProposal? pair = null)
     {
         if (!CanMatter(you) || Dealt(you, source, recipient, assigned, pair) is not { Amount: > 0 } dealt) return 0;
         return Loss(you, source, dealt.Amount, receiving: false)
-            + (dealt.Target is Permanent target ? Loss(you, target, dealt.Amount, receiving: true) : 0);
+            + Received(you, source, dealt.Target, dealt.Amount);
     }
+
+    // The damage may have been moved from a creature to its player (CR 614.9).
+    private static int Received(Player you, Permanent source, object? recipient, int amount) => recipient switch
+    {
+        Permanent target => Loss(you, target, amount, receiving: true),
+        Player player when player == you && !CombatAbilities.HasInfect(source) => amount,
+        _ => 0,
+    };
 
     private static DamageIntent? Dealt(Player you, Permanent source, Permanent recipient, int assigned, DamageProposal? pair)
     {

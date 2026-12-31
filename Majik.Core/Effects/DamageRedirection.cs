@@ -17,6 +17,8 @@ internal sealed class DamageRedirection(DamageMatch match, DamageDestination des
     public bool ExpiresAtEndOfTurn => standing is null;
     DamageReplacementScope IScopedDamageReplacement.Scope => new(RequiresCreatureSource: match.RequiresCreatureSource);
     internal DamageMatch Match => match;
+    internal bool MayReachAPlayer => _player is not null || destination.Kind is
+        DamageDestinationKind.You or DamageDestinationKind.SourceController or DamageDestinationKind.RecipientController;
     internal DamageSourceChoice? ChosenSource => bindings.Chosen;
 
     private DamageMatchBindings Bindings => standing?.Controller is { } you

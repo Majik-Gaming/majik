@@ -55,7 +55,11 @@ public abstract partial record EffectDef
             DamageSourceChoice? chosen = null;
             if (Damage.From.Kind == DamageEndpointKind.ChosenSource)
             {
-                chosen = await DamageSourceChoice.ChooseAsync(context.Resolution, you, bus, Damage.From.Filter, Damage)
+                var affected = target ?? (PreventAllDamageThisTurn.TakesSlot(Damage.To)
+                    ? context.Targets(Damage.To.Slot).FirstOrDefault() : null);
+                var worth = context.Resolution.Game is { } view
+                    ? Players.Agents.BotPolicies.DamageRedirectTargets.SourceValues(view, this, context.SourceCard, affected, you) : null;
+                chosen = await DamageSourceChoice.ChooseAsync(context.Resolution, you, bus, Damage.From.Filter, Damage, worth)
                     .ConfigureAwait(false);
                 if (chosen is null) return;
             }

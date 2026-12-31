@@ -40,8 +40,17 @@ internal sealed class DamageRedirectTargets() : TargetChoice(78, 68, 66)
         return ContextOpponents.AreOpposed(you, controller) ? 1 + SacrificeTradePolicy.GiveUpValue(bearer) : -1;
     }
 
+    /// <summary>What naming each source is worth once the targets are known (CR 609.7a).</summary>
+    internal static IReadOnlyDictionary<ObjectRef, int> SourceValues(GameContext game, EffectDef.RedirectDamage redirect,
+        ICard? source, object? target, Player controller)
+    {
+        var values = new Dictionary<ObjectRef, int>();
+        Value(game, redirect, source, target, controller: controller, bySource: values);
+        return values;
+    }
+
     internal static int Value(GameContext game, EffectDef.RedirectDamage redirect, ICard? source,
-        object? candidate = null, int slot = 0, Player? controller = null)
+        object? candidate = null, int slot = 0, Player? controller = null, Dictionary<ObjectRef, int>? bySource = null)
     {
         var you = controller ?? game.Self;
         if (you.Replacements is not { } bus) return 0;
@@ -108,7 +117,10 @@ internal sealed class DamageRedirectTargets() : TargetChoice(78, 68, 66)
                 if (redirect.Destination.Redirect(arriving, live, TrackedObject.Of(bound as Permanent), bound as Player) is not { } moved
                     || moved.Target == target) return;
                 var final = bus.PreviewSingleDamage(moved);
-                best = Math.Max(best, Loss(arriving, you) - Loss(final, you));
+                var gain = Loss(arriving, you) - Loss(final, you);
+                best = Math.Max(best, gain);
+                if (bySource is not null && live.Chosen is { } named)
+                    bySource[named.Object] = Math.Max(bySource.GetValueOrDefault(named.Object, int.MinValue), gain);
             }
         }
     }
