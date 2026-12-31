@@ -183,19 +183,32 @@ public static class ModeJudge
         return SelectScores(scores, chooser.Controller, min, max, keepLastCard: true)?.Modes;
     }
 
-    internal static double EntryModeWorth(GameContext view, ICard card, EffectDef.Modal modal)
+    internal static double EntryModeWorth(GameContext view, ICard card, EffectDef.Modal modal,
+        EntryReturnPolicy.EntryValues? entries = null)
     {
         var chooser = new TargetChooser(view.Self, card);
         var scores = new List<Score>(modal.Modes.Count);
         for (var index = 0; index < modal.Modes.Count; index++)
             if (ModeCanBeAnnounced(view, modal.Modes[index], chooser))
-                scores.Add(AbilityValue(view, card, modal.Modes[index], chooser, index));
+                scores.Add(AbilityValue(view, card, modal.Modes[index], chooser, index, entries));
         // CR 603.3d: a trigger that has too few legal modes never enters the stack.
         return SelectScores(scores, view.Self, modal.Min, modal.Max, keepLastCard: true)?.Worth ?? 0;
     }
 
-    internal static bool MaySurviveEntryMode(GameContext view, ICard card, EffectDef.Modal modal) =>
-        EntryModeWorth(view, card, modal) > Never;
+    internal static bool MaySurviveEntryMode(GameContext view, ICard card, EffectDef.Modal modal,
+        EntryReturnPolicy.EntryValues? entries)
+    {
+        // CR 700.2. One safe untargeted choice suffices. Avoid searching the entire battlefield again
+        // for each candidate that would have a choice of its own on returning.
+        if (modal is { Min: 1, Max: 1 })
+            for (var i = 0; i < modal.Modes.Count; i++)
+                if (modal.Modes[i] is { Targets.Count: 0 } mode)
+                {
+                    var score = AbilityValue(view, card, mode, new TargetChooser(view.Self, card), i, entries);
+                    if (Increment(score, [], view.Self, 0, 0, keepLastCard: true) > Never) return true;
+                }
+        return EntryModeWorth(view, card, modal, entries) > Never;
+    }
 
     private static bool ModeCanBeAnnounced(GameContext view, ModeDef mode, TargetChooser chooser)
     {
@@ -204,7 +217,8 @@ public static class ModeJudge
         return true;
     }
 
-    private static Score AbilityValue(GameContext view, ICard card, ModeDef mode, TargetChooser chooser, int option)
+    private static Score AbilityValue(GameContext view, ICard card, ModeDef mode, TargetChooser chooser, int option,
+        EntryReturnPolicy.EntryValues? entries = null)
     {
         var self = chooser.Controller;
         var effect = mode.Effect;
@@ -221,7 +235,8 @@ public static class ModeJudge
             if (candidates.Length < spec.Min) return new(option, Never);
             pools.Add(candidates);
         }
-        var worth = effect.ModeWorth(new View(view, self, mode.Targets, pools, trackRemoved: false, forecastX: chooser.X ?? 0));
+        var worth = effect.ModeWorth(new View(view, self, mode.Targets, pools, trackRemoved: false, forecastX: chooser.X ?? 0,
+            source: card, entries: entries));
         if (worth == Unread && effect is EffectDef.Instructions joined && SequenceWorth.Supports(joined)
             && pools.Count <= 1)
             worth = pools.Count == 0 ? SequenceWorth.Of(joined, view, card, null)
@@ -352,7 +367,8 @@ public static class ModeJudge
 
     /// <summary>What an effect's worth is read from (<see cref="EffectDef.ModeWorth"/>).</summary>
     internal sealed class View(GameContext ctx, Player self, Seq<TargetSpec> specs, List<IReadOnlyList<object>> pools,
-        bool trackRemoved, bool sorcery = false, int forecastX = 0)
+        bool trackRemoved, bool sorcery = false, int forecastX = 0, ICard? source = null,
+        EntryReturnPolicy.EntryValues? entries = null)
     {
         internal List<(Permanent Card, double Worth)>? Removed { get; private set; }
 
@@ -420,7 +436,7 @@ public static class ModeJudge
                 : pools[target.Slot].OfType<Permanent>().Select(permanent =>
                     !ReferenceEquals(permanent.Controller ?? permanent.Owner, self) ? BoardWorth(permanent)
                     : blink.ComesBackUnder(permanent, self)
-                        && EntryReturnPolicy.HasEntryWorthRepeating(permanent, self, ctx.AllPlayers) ? 1
+                        && (entries ??= new(source)).Repeats(permanent, self, ctx.AllPlayers) ? 1
                     : -BoardWorth(permanent)).DefaultIfEmpty(0).Max();
 
         /// <summary>What the shield saves now (CR 615.7): life on the scale of a gain, a creature on the scale of a
