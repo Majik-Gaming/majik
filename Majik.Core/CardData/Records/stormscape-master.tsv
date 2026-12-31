@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stormscape Master	hash	13c2a431653f8b27	
+Stormscape Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Human Wizard 2/2
+Stormscape Master	1	family:simple-activation(chosen-protection;{W}{W}%2C {T}: Target creature gains protection from the color of your choice until end of turn.)	{W}{W}, {T}: Target creature gains protection from the color of your choice until end of turn.
+Stormscape Master	2	family:joined-activation(;{B}{B}%2C {T}: Target player loses 2 life and you gain 2 life.)	{B}{B}, {T}: Target player loses 2 life and you gain 2 life.

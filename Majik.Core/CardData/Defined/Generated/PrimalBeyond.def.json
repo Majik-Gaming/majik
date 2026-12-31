@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PrimalBeyond", "name": "Primal Beyond",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Elemental"]},
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "spendOnly": {
+          "spells": {"$type": "Subtype", "value": "Elemental"},
+          "abilitiesOf": {"$type": "Subtype", "value": "Elemental"},
+          "words": "cast an Elemental spell or activate an ability of an Elemental"
+        }
+      }
+    ]
+  }]}
+}

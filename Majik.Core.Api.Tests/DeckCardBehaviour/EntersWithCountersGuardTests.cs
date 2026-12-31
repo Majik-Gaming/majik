@@ -48,7 +48,7 @@ public sealed class EntersWithCountersGuardTests
     // clause a card prints about itself (reminder text included: Sunburst,
     // Vanishing, Impending).
     private static readonly Regex Clause = new(
-        @"\benters\s+(?:the\s+battlefield\s+)?(?:tapped\s+)?(?:and\s+)?with\s+(?<n>an?|one|two|three|four|five|six|seven|eight|nine|ten|X|\d+)\s+(?<additional>additional\s+)?(?<kind>[+-]1/[+-]1|\w+)\s+counters?\b(?<rest>[^.]*)",
+        @"\benters\s+(?:the\s+battlefield\s+)?(?:(?<tapped>tapped)\s+)?(?:and\s+)?with\s+(?<n>an?|one|two|three|four|five|six|seven|eight|nine|ten|X|\d+)\s+(?<additional>additional\s+)?(?<kind>[+-]1/[+-]1|\w+)\s+counters?\b(?<rest>[^.]*)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>Cards that print the clause with a count that depends on
@@ -194,7 +194,7 @@ public sealed class EntersWithCountersGuardTests
                 QuantityDef.X => CastX,
                 _ => 0,
             };
-        return new Expected(name, kind, count, m.Value.Contains(" tapped ", StringComparison.OrdinalIgnoreCase), bloodthirst, kicked);
+        return new Expected(name, kind, count, m.Groups["tapped"].Success, bloodthirst, kicked);
     }
 
     /// <summary>Builds the card as a real game does, stamps its cast and moves it

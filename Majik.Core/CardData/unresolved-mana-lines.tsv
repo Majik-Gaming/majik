@@ -71,7 +71,6 @@ Fungal Reaches		3	{1}, Remove X storage counters from this land: Add X mana in a
 Gemstone Array		2	Remove a charge counter from this artifact: Add one mana of any color.	unverified cost component
 Gemstone Caverns		2	{T}: Add {C}. If Gemstone Caverns has a luck counter on it, instead add one mana of any color.	unverified restriction, condition, or rider
 Gemstone Mine		2	{T}, Remove a mining counter from this land: Add one mana of any color. If there are no mining counters on this land, sacrifice it.	unverified cost component
-Gene Pollinator		1	{T}, Tap an untapped permanent you control: Add one mana of any color.	unverified cost component
 Generator Servant		1	{T}, Sacrifice this creature: Add {C}{C}. If any of that mana is spent on a creature spell, it gains haste until end of turn.	unverified restriction, condition, or rider
 Glasswing Grace // Age-Graced Chapel	Age-Graced Chapel	4	{T}: Add {W} or {B}.	no exact bound mode
 Glittering Stockpile		1	{T}: Add {R}. Put a stash counter on this artifact.	putting a stash counter on the source when it taps for red
