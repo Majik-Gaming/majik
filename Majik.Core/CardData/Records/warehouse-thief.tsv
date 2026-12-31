@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warehouse Thief	hash	39aeb6102971e5dc	
+Warehouse Thief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Tiefling Rogue 4/2
+Warehouse Thief	1	family:simple-activation(exile-top-choose-play;{2}%2C {T}%2C Sacrifice an artifact or creature: Exile the top card of your library. Until the end of your next turn%2C you may play that card.)	{2}, {T}, Sacrifice an artifact or creature: Exile the top card of your library. Until the end of your next turn, you may play that card.

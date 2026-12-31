@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Keywords;
 using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 
@@ -19,6 +20,14 @@ internal static class TopSelection
         _ => OutsideCardPolicy.Best(self, eligible),
     };
 
+    internal static ICard? PickTimedExile(Player self, IReadOnlyList<ICard> eligible, IReadOnlyList<ICard> playable) =>
+        Pick(self, playable.Count == 0 ? eligible : playable);
+
+    internal static bool HasMainInWindow(GameContext game, Player player, ExilePlayExpiry expiry) =>
+        expiry == ExilePlayExpiry.EndOfYourNextTurn
+        || game.ActivePlayer == player && game.CurrentPhase is { } step && step < StepStateType.End
+        || expiry == ExilePlayExpiry.UntilYourNextEndStep;
+
     // Before the look, only counts are public.
     internal static int Gain(GameContext game, EffectDef.LookAndTakeToHand look) =>
         game.Self.Zones.Library.Count > (look.Reveals ? look.Count : 1)
@@ -26,6 +35,8 @@ internal static class TopSelection
 
     internal static bool Allows(GameContext game, IActivatedAbility ability)
     {
+        if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.ExileTopForPlay exile } })
+            return game.Self.Zones.Library.Count > 0 && HasMainInWindow(game, game.Self, exile.Expiry);
         if (ability is not ActivatedAbility
             {
                 Definition: ActivatedAbilityDef { Effect: EffectDef.LookAndTakeToHand look } frame,

@@ -156,9 +156,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == "exile-top-choose-play")
         {
-            var count = effect[": Exile the top ".Length..effect.IndexOf(" cards", StringComparison.Ordinal)];
-            yield return With(costs + effect.Replace($"top {count} cards", count == "two" ? "top three cards" : "top two cards",
-                StringComparison.Ordinal));
+            var more = effect.Replace("top card", "top two cards", StringComparison.Ordinal)
+                .Replace("top two cards", "top three cards", StringComparison.Ordinal)
+                .Replace("play that card", "play those cards", StringComparison.Ordinal)
+                .Replace("play it", "play them", StringComparison.Ordinal);
+            if (effect.Contains("choose one of them", StringComparison.Ordinal))
+                more = more.Replace("play those cards", "play that card", StringComparison.Ordinal)
+                    .Replace("play them", "play it", StringComparison.Ordinal);
+            if (more != effect) yield return With(costs + more);
         }
         else if (partition == "named-exile-search")
         {

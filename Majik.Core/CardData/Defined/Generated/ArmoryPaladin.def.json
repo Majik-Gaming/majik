@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ArmoryPaladin", "name": "Armory Paladin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Aura"},
+            "right": {"$type": "Subtype", "value": "Equipment"},
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "ExileTopForPlay", "count": 1, "expiry": "EndOfYourNextTurn",
+          "words": {"pronoun": false, "durationElsewhere": true}
+        }
+      }
+    ]
+  }]}
+}

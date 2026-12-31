@@ -1,6 +1,4 @@
 using FluentAssertions;
-using Majik.Core.CardText;
-using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Zones;
 
@@ -8,11 +6,10 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed partial class SimpleActivationGame
 {
-    private const string ExileTop = "Exile the top ";
     private Action? _checkSearchOrPlay;
 
-    internal static bool ReadsTopExileChoice(string effect) => effect.StartsWith(ExileTop, StringComparison.Ordinal)
-        && effect.Contains(", then choose one of them. You may play that card this turn", StringComparison.Ordinal);
+    internal static bool ReadsTopExileChoice(string effect) =>
+        TimedTopPlayObserver.Reads(effect.Split(" Activate only ", 2, StringSplitOptions.None)[0]);
 
     internal static bool ReadsNamedSearch(string effect) =>
         effect.StartsWith("Choose a card name. Search target opponent's graveyard, hand, and library", StringComparison.Ordinal);
@@ -24,18 +21,10 @@ internal sealed partial class SimpleActivationGame
         var effect = _line[(start + 2)..];
         if (ReadsTopExileChoice(effect))
         {
-            var count = LineText.NumberOf(effect[ExileTop.Length..effect.IndexOf(" cards", StringComparison.Ordinal)]);
-            var exiled = _you.Zones.Library.GetCards().Take(count).Cast<Card>().ToArray();
-            var next = _you.Zones.Library.GetCards().Skip(count).First();
-            // Choose the last card to distinguish an actual choice from granting the first or all.
-            _game.Script(_you).QueueLibraryPick(choices => choices.Single(card => card == exiled[^1]));
-            _checkSearchOrPlay = () =>
-            {
-                exiled.Should().OnlyContain(card => card.Zone == ZoneType.Exile);
-                next.Zone.Should().Be(ZoneType.Library);
-                exiled[^1].RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(_you);
-                exiled[..^1].Should().OnlyContain(card => card.RuntimeExileLandPlayAllowedPlayer == null);
-            };
+            var observer = new TimedTopPlayObserver(_game, _you, effect.Split(" Activate only ", 2, StringSplitOptions.None)[0]);
+            observer.Queue();
+            var check = observer.Watch();
+            _checkSearchOrPlay = () => check(1);
         }
         else if (ReadsNamedSearch(effect))
         {

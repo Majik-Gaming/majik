@@ -48,8 +48,7 @@ public sealed class ExileTopForPlaySpellFamily : WholeLineFamily, IAbilitySource
 
     private static EffectDef.ExileTopForPlay? Read(string line) =>
         line.Length > 1 && line[0] == 'E' && line[^1] == '.'
-            ? ExileTopForPlayPhrase.Read("e" + line[1..^1])
-            : null;
+            && ExileTopForPlayPhrase.Read("e" + line[1..^1]) is { ChooseOne: false } node ? node : null;
 
     private static string Parameters(EffectDef.ExileTopForPlay node) =>
         string.Join(';', new[]
@@ -58,6 +57,7 @@ public sealed class ExileTopForPlaySpellFamily : WholeLineFamily, IAbilitySource
             DurationText(node.Expiry),
             node.Words.Pronoun ? "pronoun" : null,
             node.Words.DurationElsewhere ? "moved" : null,
+            node.Words.CardsExiledThisWay ? "this-way" : null,
         }.OfType<string>());
 
     private static string DurationText(ExilePlayExpiry expiry) => expiry switch
@@ -86,7 +86,7 @@ public sealed class ExileTopForPlaySpellFamily : WholeLineFamily, IAbilitySource
         if (count is null || expiry is null) return null;
         var node = new EffectDef.ExileTopForPlay(count)
         {
-            Expiry = expiry.Value, Words = new(parts.Contains("pronoun"), parts.Contains("moved")),
+            Expiry = expiry.Value, Words = new(parts.Contains("pronoun"), parts.Contains("moved"), CardsExiledThisWay: parts.Contains("this-way")),
         };
         return Parameters(node) == reading.Parameters && ExileTopForPlayPhrase.Print(node) is not null ? node : null;
     }
@@ -101,7 +101,7 @@ public sealed class ExileTopForPlaySpellFamily : WholeLineFamily, IAbilitySource
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
     {
-        if (spell is not { Targets.Count: 0, Effect: EffectDef.ExileTopForPlay node }
+        if (spell is not { Targets.Count: 0, Effect: EffectDef.ExileTopForPlay { ChooseOne: false } node }
             || ExileTopForPlayPhrase.Print(node) is null) return null;
         var writer = new DefinitionSourceWriter(cardName);
         return node.SourceIn(writer) is { } source

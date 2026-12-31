@@ -538,7 +538,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         && WholeHandRedrawEffectGame.PlaysLine(card, line) && QuotedCreatureTokenEffectGame.PlaysLine(card, line)
         && PlayersDiscardEffectGame.PlaysLine(card, line) && QualifiedLibrarySearchEffectGame.PlaysLine(card, line)
         && MillTriggeredEffectGame.PlaysLine(card, line) && GainLifeInstructionGame.PlaysLine(card, line)
-        && ExileGraveyardCardsEffectGame.PlaysLine(card, line);
+        && ExileGraveyardCardsEffectGame.PlaysLine(card, line)
+        && TimedTopPlayEffectGame.PlaysLine(card, line);
 
     // ── Baseline ────────────────────────────────────────────────────────
 

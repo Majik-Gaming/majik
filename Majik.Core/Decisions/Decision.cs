@@ -190,6 +190,8 @@ public sealed record LibraryDistributionPick(bool Bottom, IReadOnlyList<ICard> P
 {
     internal bool ToHandFromTop { get; init; }
 
+    internal bool ToTimedExile { get; init; }
+
     /// <summary>The chosen card enters directly, so its mana cost does not limit its value.</summary>
     public bool ToBattlefield { get; init; }
 }

@@ -10,16 +10,17 @@ internal sealed class AttackedWithConditionGame : TriggerConditionGame
 {
     internal override string Id => "attacked-with";
 
-    internal override IReadOnlyList<string> Texts => ["you attacked with three or more creatures this turn"];
+    internal override IReadOnlyList<string> Texts => ["you attacked this turn", "you attacked with three or more creatures this turn"];
 
     // CR 508.1: an attack that was declared stays declared.
     internal override bool CanBecomeFalse => false;
 
-    // Declared at this turn's combat: three of them, or two.
+    // Declare the minimum number at this turn's combat, or one short.
     internal override void Set(TestGame game, Player you, string text, bool met)
     {
         var foe = game.Players.First(seat => seat != you);
-        var attacks = Enumerable.Range(0, met ? 3 : 2).Select(i =>
+        var threshold = text == "you attacked this turn" ? 1 : 3;
+        var attacks = Enumerable.Range(0, met ? threshold : threshold - 1).Select(i =>
         {
             var creature = Put(game, you, Creature(1, $"Fixture Raider {i}"));
             creature.ClearSummoningSickness();

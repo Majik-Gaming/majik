@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "KulrathZealot", "name": "Kulrath Zealot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Warrior"], "power": 6,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExileTopForPlay", "count": 1, "expiry": "EndOfYourNextTurn"}
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{1}{R}"},
+        "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

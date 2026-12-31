@@ -70,7 +70,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 && !TriggeredDamageEffectFamily.MayBindX(body) && !DamageRow.MayBindX(body) && !WhereXRow.MayBindX(body)
                 && !MayPayRow.MayBindX(body) && !PutIntoLibraryRow.MayBindX(body) && !GroupRemovalRow.MayBindX(body) && !CreatureTokenEffectFamily.MayBindSize(body)
                 && !body.Contains(GraveyardTargetPhrase.AnnouncedWords, StringComparison.Ordinal)
-                && !body.Contains(", create X ", StringComparison.Ordinal)) return null;
+                && !body.Contains(", create X ", StringComparison.Ordinal)
+                && !body.Contains(", exile the top X cards of your library.", StringComparison.Ordinal)) return null;
         }
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
         // The event and the effect are cut at a comma outside the quote.
@@ -89,6 +90,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 && !MayPayRow.Binds(read.Node) && !GroupRemovalRow.BindsAnnouncedX(read.Node)
                 && !ReturnFromGraveyardRow.BindsX(read.Node) && !PutIntoLibraryRow.BindsX(read.Node.Effect)
                 && !AttackHistoryExileRow.Matches(read.Node)
+                && !(read.Node is { When: TriggerDef.EntersSelf, Effect: EffectDef.ExileTopForPlay { ReadsAnnouncedX: true } }
+                    && phrase.Card?.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true)
                 && !CreatureTokensRow.BindsCount(read.Node) && !TokensTogetherRow.BindsCount(read.Node)
                 && read.Node.Effect is not EffectDef.CreateCreatureTokens { BodySize: QuantityDef.TriggeringCastManaSpent }
                 && !(read.Targets.Any(target => target.MaximumQuantity is not null) && WatchedEventPartition.Matches(read.Node)))

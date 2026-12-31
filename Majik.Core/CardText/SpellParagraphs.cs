@@ -61,6 +61,7 @@ internal static class SpellParagraphs
             if (family?.TryRender(reading) is not { } words
                 || SpellLineFamily.LeansOnAnother(words)
                     && !(family is InstructionSpellFamily && InstructionSpellFamily.ReferencesStayInParagraph(spell))
+                    && spell.Effect is not EffectDef.ExileTopForPlay
                 || spell.Effect is EffectDef.Instructions
                 // A kicked form beside another paragraph has no composition yet (CR 702.33g).
                 || spell.Kicked is not null

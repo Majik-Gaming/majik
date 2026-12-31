@@ -21,6 +21,9 @@ public abstract partial record EffectDef
     // Stored effects project into this value so the persisted shape stays independent of runtime selection.
     internal readonly record struct LibrarySelection(int Count, CostSpellFilter Kind, bool RevealPrefix, LookRemainder Rest)
     {
+        internal static IEnumerable<ICard> Prefix(Players.Player player, int count) =>
+            player.Zones.Library.CardsView.Take(count);
+
         internal async ValueTask<LibrarySelectionResult> Resolve(EffectContext context)
         {
             var disposition = Rest;
@@ -29,7 +32,7 @@ public abstract partial record EffectDef
             var resolution = context.Resolution;
             var decisions = resolution.DecisionsOf(player);
             if (!StillPlaying()) return LibrarySelectionResult.Empty;
-            var prefix = player.Zones.Library.CardsView.Take(Count).ToArray();
+            var prefix = Prefix(player, Count).ToArray();
             if (prefix.Length == 0) return LibrarySelectionResult.Empty;
             var originals = prefix.ToDictionary<ICard, ICard, ObjectRef?>(card => card, card => (card as Card)?.Ref,
                 ReferenceEqualityComparer.Instance);
@@ -117,7 +120,7 @@ public abstract partial record EffectDef
     private static HiddenZoneReveals.Scope? LookAtLibraryTop(EffectContext context, int count, out ICard[] cards)
     {
         var player = context.Controller;
-        cards = player.Zones.Library.CardsView.Take(count).ToArray();
+        cards = LibrarySelection.Prefix(player, count).ToArray();
         return cards.Length == 0 ? null : RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false);
     }
 

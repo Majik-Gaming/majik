@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ClockworkPercussionist", "name": "Clockwork Percussionist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature", "Artifact"], "subtypes": ["Monkey", "Toy"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExileTopForPlay", "count": 1, "expiry": "EndOfYourNextTurn",
+          "words": {"pronoun": true, "durationElsewhere": true}
+        }
+      }
+    ]
+  }]}
+}

@@ -246,6 +246,24 @@ public static partial class CastJudge
             && (definition is null || !TargetPoolDefaults.AimsOnlyAtResolving(definition, game));
     }
 
+    // The choice is made before resolution ends. The forecast uses public faces and the same cost pipeline.
+    internal static bool CanPlayFromTimedExile(GameContext game, Player player, ICard option, Keywords.ExilePlayExpiry expiry)
+    {
+        if (option is not Card { Zone: ZoneType.Exile, IsExiledFaceDown: false } card) return false;
+        var main = BotPolicies.TopSelection.HasMainInWindow(game, player, expiry);
+        if (main && (game.LandPlayLeftToEffect || expiry != Keywords.ExilePlayExpiry.EndOfTurn)
+            && (PlayableLand(false) || PlayableLand(true))) return true;
+
+        var ways = ResolvingCasts.Ways(card, player, EffectCast.PayingItsCosts.ForExiledObject(card.Ref),
+            game, player.Game?.Services.Effects, out _);
+        var step = main ? StepStateType.PostCombatMain : game.CurrentPhase;
+        return ways.Any(way => step is not { } now || As(game, card, way.Alternative, way.BackFace == true,
+            way.Additional, _ => Rules.ActionValidator.WhyCantCastNow(card, player, main, now) is null));
+
+        bool PlayableLand(bool backFace) => Rules.PlayPermissions.IsLand(card, backFace)
+            && CardData.CardImplementation.IsFacePlayable(card, backFace, out _);
+    }
+
     /// <summary>Forecast a spell that grants own-mana flashback and a useful follow-up cast through the shared cast stages.</summary>
     public static bool OpensOwnManaFlashback(GameContext game, ICard? source, IAlternativeCost? alternative = null,
         bool withoutPayingManaCost = false)
