@@ -92,7 +92,6 @@ BurglarRatFactory
 BurrentonForgeTenderFactory
 BygoneBishopFactory
 CabalTherapistFactory
-CacklingProwlerFactory
 CadaverImpFactory
 CallToTheNetherworldFactory
 CaretakersTalentFactory

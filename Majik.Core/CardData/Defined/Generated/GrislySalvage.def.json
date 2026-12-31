@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "GrislySalvage", "name": "Grisly Salvage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "LookAndTakeToHand", "count": 5,
+      "what": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Creature"},
+        "right": {"$type": "Type", "value": "Land"},
+        "usesAnd": false
+      },
+      "reveals": true
+    }}
+  }]}
+}

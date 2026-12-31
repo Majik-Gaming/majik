@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "CloisterGargoyle", "name": "Cloister Gargoyle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature", "Artifact"], "subtypes": ["Gargoyle"], "power": 0,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Venture"}
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "YouCompletedDungeon"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 3, "toughness": 0}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Flying"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

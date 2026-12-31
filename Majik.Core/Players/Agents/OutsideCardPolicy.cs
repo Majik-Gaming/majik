@@ -26,7 +26,7 @@ internal static class OutsideCardPolicy
         return [Best(chooser, candidates)];
     }
 
-    private static ICard Best(Player chooser, IReadOnlyList<ICard> candidates)
+    internal static ICard Best(Player chooser, IReadOnlyList<ICard> candidates)
     {
         var lands = 0;
         var colors = new HashSet<ManaColor>();

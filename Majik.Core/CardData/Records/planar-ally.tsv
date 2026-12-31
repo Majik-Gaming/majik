@@ -1,0 +1,5 @@
+card	line	proved by	text
+Planar Ally	hash	aba5fcbb8ddfd92b	
+Planar Ally	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Angel 3/3
+Planar Ally	1	family:combat-keyword(flying)	Flying
+Planar Ally	2	family:triggered(watched-event;Whenever ~ attacks^ venture into the dungeon.)	Whenever this creature attacks, venture into the dungeon.

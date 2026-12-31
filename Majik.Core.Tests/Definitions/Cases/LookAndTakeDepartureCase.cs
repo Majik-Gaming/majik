@@ -6,8 +6,8 @@ namespace Majik.Core.Tests.Definitions.Cases;
 internal sealed partial class LookAndTakeDepartureCase : DepartureCase.LineRule
 {
     [GeneratedRegex(@"^When (.+) dies, look at the top (?:two|three|four|five|six|seven|eight|nine|ten) cards of your library\. "
-        + @"You may reveal an? (?:creature|artifact|enchantment|land) card from among them and put it into your hand\. "
-        + @"Put the rest on the bottom of your library in a random order\.$", RegexOptions.CultureInvariant)]
+        + @"You may reveal an? [\p{L}, ]+ card from among them and put (?:it|that card) into your hand\. "
+        + @"(?:Then put|Put) the rest on the bottom of your library in (?:a random|any) order\.$", RegexOptions.CultureInvariant)]
     private static partial Regex Line();
 
     internal override DepartureFirings? Match(string face, string line) =>

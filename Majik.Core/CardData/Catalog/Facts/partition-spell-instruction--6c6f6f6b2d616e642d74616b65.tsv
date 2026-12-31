@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	look-and-take	Baseline	passed	TopTakeSpellProofTests.ASpellUsesThePrintedPrefixAndKind	-
+spell-instruction	look-and-take	ControlChange	passed	TopTakeSpellProofTests.LooksAtTheControllersLibrary	-
+spell-instruction	look-and-take	LastKnownInformation	passed	TopTakeSpellProofTests.ACounteredSpellDoesNotLook	-
+spell-instruction	look-and-take	ThreeSeats	passed	TopTakeSpellProofTests.LooksWithThreeSeats	-
+spell-instruction	look-and-take	Replacement	passed	TopTakeSpellProofTests.PublicRemainderGoesThroughReplacements	-
+spell-instruction	look-and-take	Copy	passed	TopTakeSpellProofTests.LooksFromASpellCopy	-

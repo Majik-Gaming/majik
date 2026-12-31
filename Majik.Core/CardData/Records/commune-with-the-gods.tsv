@@ -1,0 +1,4 @@
+card	line	proved by	text
+Commune with the Gods	hash	ac6c97f34d9275d7	
+Commune with the Gods	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Commune with the Gods	1	family:spell-instruction(look-and-take;reveal the top five cards of your library. You may put a creature or enchantment card from among them into your hand. Put the rest into your graveyard)	Reveal the top five cards of your library. You may put a creature or enchantment card from among them into your hand. Put the rest into your graveyard.

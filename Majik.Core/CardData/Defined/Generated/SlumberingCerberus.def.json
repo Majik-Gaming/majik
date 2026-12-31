@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SlumberingCerberus", "name": "Slumbering Cerberus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Dog"], "power": 4, "toughness": 2},
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "End", "wording": "Each"},
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}},
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+          "minimum": 1
+        },
+        "word": "Morbid"
+      }
+    ]
+  }]}
+}

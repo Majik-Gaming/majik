@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "EclipsedKithkin", "name": "Eclipsed Kithkin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G/W}{G/W}", "types": ["Creature"], "subtypes": ["Kithkin", "Scout"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 4,
+        "what": {"$type": "Either",
+          "left": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Kithkin"},
+            "right": {"$type": "Subtype", "value": "Forest"},
+            "usesAnd": false
+          },
+          "right": {"$type": "Subtype", "value": "Plains"},
+          "usesAnd": false
+        }
+      }
+    }]
+  }]}
+}

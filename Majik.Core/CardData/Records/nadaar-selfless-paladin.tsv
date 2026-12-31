@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nadaar, Selfless Paladin	hash	46e6623e15eca899	
+Nadaar, Selfless Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Dragon Knight 3/3
+Nadaar, Selfless Paladin	1	family:combat-keyword(vigilance)	Vigilance
+Nadaar, Selfless Paladin	2	family:triggered(watched-event;Whenever ~ enters or attacks^ venture into the dungeon.)	Whenever Nadaar enters or attacks, venture into the dungeon.
+Nadaar, Selfless Paladin	3	family:static-bonus(group-clause Other creatures you control get +1/+1 as long as you've completed a dungeon.)	Other creatures you control get +1/+1 as long as you've completed a dungeon.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scout the Borders	hash	e7f709cea4b167f8	
+Scout the Borders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Scout the Borders	1	family:spell-instruction(look-and-take;reveal the top five cards of your library. You may put a creature or land card from among them into your hand. Put the rest into your graveyard)	Reveal the top five cards of your library. You may put a creature or land card from among them into your hand. Put the rest into your graveyard.

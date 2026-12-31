@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slumbering Cerberus	hash	1cd2171b60b1ad5e	
+Slumbering Cerberus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Dog 4/2
+Slumbering Cerberus	1	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Slumbering Cerberus	2	family:triggered(watched-event;Morbid — At the beginning of each end step^ if a creature died this turn^ untap ~.)	Morbid — At the beginning of each end step, if a creature died this turn, untap this creature.

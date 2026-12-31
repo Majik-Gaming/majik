@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "BoardTheWeatherlight", "name": "Board the Weatherlight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndTakeToHand", "count": 5, "what": "Historic"}}
+  }]}
+}

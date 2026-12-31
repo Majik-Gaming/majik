@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AvengersTower", "name": "Avengers Tower",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "spendOnly": {
+          "spells": {"$type": "Subtype", "value": "Hero"},
+          "abilitiesOf": {"$type": "Subtype", "value": "Hero"},
+          "anySource": true, "words": "cast a Hero spell or to activate an ability of a Hero source"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}"}, "TapSelf"],
+        "effect": {"$type": "LookAndTakeToHand", "count": 3,
+          "what": {"$type": "Subtype", "value": "Hero"},
+          "anyOrder": true
+        }
+      }
+    ]
+  }]}
+}

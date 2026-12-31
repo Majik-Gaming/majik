@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PlanarAlly", "name": "Planar Ally",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Venture"}
+      }
+    ]
+  }]}
+}
