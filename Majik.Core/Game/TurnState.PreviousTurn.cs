@@ -28,6 +28,30 @@ public sealed partial class TurnState
         else if (entry.FirstCreature != creature) entry.MoreCreatures = true;
     }
 
+    // CR 734.1: an entry can only set the first reference or add a second. Two bits per seat
+    // undo both changes without copying the inline array into the payment's heap closure.
+    private ushort CreatureEntryFlags()
+    {
+        ushort flags = 0;
+        for (var seat = 0; seat < HistorySeats; seat++)
+        {
+            ref var entry = ref _entriesThisTurn[seat];
+            if (entry.FirstCreature is not null) flags |= (ushort)(1 << (seat * 2));
+            if (entry.MoreCreatures) flags |= (ushort)(2 << (seat * 2));
+        }
+        return flags;
+    }
+
+    private void RestoreCreatureEntryFlags(ushort flags)
+    {
+        for (var seat = 0; seat < HistorySeats; seat++)
+        {
+            ref var entry = ref _entriesThisTurn[seat];
+            if ((flags & (1 << (seat * 2))) == 0) entry.FirstCreature = null;
+            entry.MoreCreatures = (flags & (2 << (seat * 2))) != 0;
+        }
+    }
+
     internal void ClosePreviousTurn(IReadOnlyList<Player> players)
     {
         _lastTurn = _entriesThisTurn;

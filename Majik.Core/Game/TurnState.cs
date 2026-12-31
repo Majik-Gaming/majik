@@ -720,7 +720,7 @@ public sealed partial class TurnState
     internal Action RememberForReversal()
     {
         var (died, nontokenDied, left) = (CreaturesDiedThisTurn, NontokenCreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn);
-        var creatureEntries = _entriesThisTurn;
+        var creatureEntries = CreatureEntryFlags();
         var damages = _damage.Count;
         var casts = _spellsCast.Count;
         var restore = new List<Action>();
@@ -729,7 +729,6 @@ public sealed partial class TurnState
         Keep(_cardsDrawnByPlayer);
         Keep(_landsEnteredByController);
         Keep(_nonlandEntriesByController);
-        var entries = EntryTotal();
         Keep(_cyclesByPlayer);
         Keep(_discardsByPlayer);
         var entered = _permanentsEnteredThisTurn.ToArray();
@@ -737,19 +736,19 @@ public sealed partial class TurnState
         return () =>
         {
             (CreaturesDiedThisTurn, NontokenCreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn) = (died, nontokenDied, left);
-            _entriesThisTurn = creatureEntries;
+            RestoreCreatureEntryFlags(creatureEntries);
             if (_damage.Count > damages) ReverseDamage(damages, _damage.Count - damages);
             if (_spellsCast.Count > casts)
             {
                 _spellsCast.RemoveRange(casts, _spellsCast.Count - casts);
                 Reindex();
             }
-            var counted = EntryTotal() != entries;
+            var entries = EntryTotal();
             foreach (var each in restore) each();
             _permanentsEnteredThisTurn.Clear();
             foreach (var (entry, permanent) in entered) _permanentsEnteredThisTurn.Add(entry, permanent);
             // Counts only rise between a snapshot and its reversal, so an unchanged total is an unchanged count.
-            if (counted) NonlandEntriesChanged?.Invoke();
+            if (EntryTotal() != entries) NonlandEntriesChanged?.Invoke();
         };
 
         void Keep<T>(Dictionary<Guid, T> counts)

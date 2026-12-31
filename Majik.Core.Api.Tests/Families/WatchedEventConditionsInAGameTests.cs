@@ -76,6 +76,34 @@ public sealed partial class WatchedEventConditionsInAGameTests
     private static Permanent Snake(TestGame game) =>
         new WatchedCreatureFixtures.Creature(Type: CardSubtype.Snake).Place(game, game.Alice);
 
+    [Theory]
+    [InlineData("Midnight Clock", false, "Hour")]
+    [InlineData("Paladin of Atonement", true, "+1/+1")]
+    public async Task TheUpkeepLineWorksInIsolation(string card, bool needsLifeLoss, string counter)
+    {
+        using var game = Seats(4);
+        var row = EmbeddedCardRepository.Shared.GetByName(card)!;
+        var upkeep = Assert.Single(PrintedLines.Of(row), line =>
+            line.Text.StartsWith("At the beginning of each upkeep", StringComparison.Ordinal));
+        var frame = Grammar.Engine.ReadLine<TriggeredAbilityDef>(upkeep.Text, row, out _);
+        Assert.NotNull(frame);
+        var owner = game.Alice;
+        var opponent = game.Players[^1];
+        var fixture = needsLifeLoss ? CardDefinition.Creature(card, "", 2, 2) : CardDefinition.Artifact(card, "");
+        var source = (Permanent)game.Place(owner, DefinitionBuild.Build(fixture.WithAbility(frame).Build(), owner));
+        game.Script(opponent).QueuePriorityAt(StepStateType.End, _ =>
+        {
+            if (needsLifeLoss) owner.LoseLife(1);
+            return Core.Players.Agents.PriorityAction.Pass;
+        });
+        await game.RunTurnAsync(opponent, 2);
+        var placement = Assert.IsType<EffectDef.PutCounters>(frame.Effect);
+        Assert.Equal(counter, placement.Counter.Name);
+        Assert.Equal(needsLifeLoss ? 0 : 1, source.Counters.Count(placement.Counter));
+        await game.RunTurnAsync(opponent, 3);
+        Assert.Equal(needsLifeLoss ? 1 : 2, source.Counters.Count(placement.Counter));
+    }
+
     private static Permanent Place(TestGame game, string text)
     {
         var host = new CardEntity { Name = "Fixture Watcher", TypeLine = "Creature", OracleText = text };

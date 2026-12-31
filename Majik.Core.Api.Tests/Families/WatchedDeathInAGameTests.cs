@@ -435,6 +435,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (!doubled && !sourceLeaves && TriggeredLineFamily.Frame(printed) is { } watched
+            && WatchedConditionLineGame.Plays(watched))
+            return WatchedConditionLineGame.PlayReading(game, watched, frame);
         if (TriggeredLineFamily.Frame(printed) is { When: TriggerDef.WatchedDamage } damage)
             return WatchedDamagePrintedGames.PlayFrame(game, printed, damage, frame, sourceLeaves, prevented: doubled);
         var watchedLine = TriggeredLineProof.Line(printed);
@@ -957,6 +960,16 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { } watched && WatchedConditionLineGame.Plays(watched))
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    var conditioned = AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText) == "creature"
+                        ? AttachedCombatRestrictionInAGameTests.PlaceAura(game, at, card, TriggerEventGame.Creature(game, at.Foe), textRoute: false)
+                        : at.Put(card);
+                    await WatchedConditionLineGame.Play(game, conditioned, watched);
+                    continue;
+                }
                 if (TriggeredLineFamily.Frame(lines[i].Reading) is { } growth && EntrantGrowthLineGame.Plays(growth))
                 {
                     await EntrantGrowthLineGame.Play(game, at.You, at.Put(card), growth);

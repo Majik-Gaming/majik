@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -17,6 +18,17 @@ namespace Majik.Core.Api.Tests.Families;
 [OwnCardRows("The declaration and the resolution can see different boards in two- and four-seat games.")]
 public sealed partial class WatchedEventConditionsInAGameTests
 {
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void TheReleasedCardsPassStrictDeckAdmission(int seats)
+    {
+        const string release = "Majik.Core.Api.Tests/Definitions/released-cards/watched-event-conditions.tsv";
+        var cards = Ratchet.Rows(Ratchet.Working.Read(release)).Select(row => row[0]).ToArray();
+        Assert.Equal(24, cards.Length);
+        Assert.Empty(CardPlayability.RefusedIn(cards, EmbeddedCardRepository.Shared, seats));
+    }
+
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [InlineData("Hologram Janeway")]

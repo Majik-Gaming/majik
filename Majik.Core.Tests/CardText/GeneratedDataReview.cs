@@ -195,7 +195,7 @@ internal static class GeneratedDataReview
     };
 
     private static bool Source(CardEntity row, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) =>
-        text.ToLowerInvariant() is "it" or "its" or "they" or "their" or "he" or "she"
+        text.ToLowerInvariant() is "it" or "its" or "they" or "their" or "he" or "she" or "her"
         || NamedSource(row, text, scope, token);
 
     private static bool NamedSource(CardEntity row, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) =>

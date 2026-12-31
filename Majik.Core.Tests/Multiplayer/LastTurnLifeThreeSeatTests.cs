@@ -14,6 +14,26 @@ namespace Majik.Core.Tests.Multiplayer;
 public sealed class LastTurnLifeThreeSeatTests
 {
     [Fact]
+    public void ReversalRestoresTheFirstEntryAndWhetherThereWasAnotherForEachSeat()
+    {
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var bob = game.Bob;
+        var state = game.Services.TurnState;
+        var first = game.Enter(alice, "Grizzly Bears").Ref;
+        var reverse = state.RememberForReversal();
+
+        game.Enter(alice, "Grizzly Bears");
+        game.Enter(bob, "Grizzly Bears");
+        reverse();
+        state.ClosePreviousTurn(game.Players);
+
+        Assert.True(state.AnotherCreatureEnteredLastTurn(alice, null));
+        Assert.False(state.AnotherCreatureEnteredLastTurn(alice, first));
+        Assert.False(state.AnotherCreatureEnteredLastTurn(bob, null));
+    }
+
+    [Fact]
     [ThreeSeatProof("Feast on the Fallen", 1, OpponentWordings.AnOpponent)]
     public async Task FeastCountsEitherOpponentEvenWhenTheyDidNotTakeTheTurn()
     {
