@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "ElderOwynLyons", "name": "Elder Owyn Lyons",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Knight"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Ward", "value": 1
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrDiesSelf", "printedReference": "Elder Owyn Lyons"},
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+        "targets": [{
+          "description": "target artifact card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]},
+            "zone": "Graveyard"
+          }
+        }]
+      }
+    ]
+  }]}
+}

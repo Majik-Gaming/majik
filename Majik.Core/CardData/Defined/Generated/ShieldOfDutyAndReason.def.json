@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ShieldOfDutyAndReason", "name": "Shield of Duty and Reason",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "ProtectionGrantDef", "text": "green"},
+          {"$type": "ProtectionGrantDef", "text": "blue"}
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

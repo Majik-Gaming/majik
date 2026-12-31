@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "RattleblazeScarecrow", "name": "Rattleblaze Scarecrow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Scarecrow"], "power": 5,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Creature"}, {"$type": "HasColor", "color": "Black"}]
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Persist"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Creature"}, {"$type": "HasColor", "color": "Red"}]
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Haste"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mask of Law and Grace	hash	6e33e89e28733526	
+Mask of Law and Grace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Mask of Law and Grace	1	family:enchant-creature(creature)	Enchant creature
+Mask of Law and Grace	2	family:static-bonus(enchanted protection from black and from red)	Enchanted creature has protection from black and from red.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Legion Loyalty	hash	dd3dee0837ff9277	
+Legion Loyalty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W}{W} Enchantment
+Legion Loyalty	1	family:static-bonus(creatures-you-control myriad)	Creatures you control have myriad.

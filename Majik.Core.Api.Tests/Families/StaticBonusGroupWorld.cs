@@ -161,13 +161,18 @@ internal sealed class StaticBonusGroupWorld
             var bearer = _game.Place(controller, (Permanent)DefinitionBuild.Build(
                 CardDefinition.Creature($"Fixture Bearer {++_hosts}", "{1}", 3, 5).Build(), controller));
             var worn = Attach(bearer, controller, CardSubtype.Aura);
-            return new Member(worn, terms, StaticBonusProof.Stats(worn), [.. StaticBonusProof.Keywords(worn)]);
+            return new Member(worn, terms, StaticBonusProof.Stats(worn), [.. StaticBonusProof.GrantFacts(worn)]);
         }
         // A white 3/5 with a name of its own, so two legendary ones both stay (CR 704.5j).
         var mana = terms.Keys.OfType<ObjectFilter.PermanentManaValue>().SingleOrDefault();
         var cost = mana is null ? 5 : terms[mana] ? mana.Value : Math.Max(0, mana.Value + (mana.AtLeast == true ? -1 : 1));
         var host = CardDefinition.Creature($"Fixture Host {++_hosts}", $"{{{cost}}}", 3, 5);
-        var permanent = _game.Place(controller, (Permanent)DefinitionBuild.Build(host.Build(), controller));
+        var commander = terms.Any(term => term is { Key: ObjectFilter.IsCommander, Value: true });
+        if (commander) host.WithSupertype(CardSupertype.Legendary);
+        var card = (Permanent)DefinitionBuild.Build(host.Build(), controller);
+        // CR 903.3. The card is already designated when it enters and the layers first see it.
+        if (commander) _game.Game.Commanders.Designate(card, controller, null);
+        var permanent = _game.Place(controller, card);
         if (terms.Any(term => term is { Key: ObjectFilter.EnteredThisTurn, Value: true }))
         {
             _game.Leave(permanent, ZoneType.Hand);
@@ -226,7 +231,6 @@ internal sealed class StaticBonusGroupWorld
                     break;
                 case ObjectFilter.IsTappedNow: permanent.Tap(); break;
                 case ObjectFilter.IsModified: permanent.Counters.Add(CounterType.Charge, 1); break;
-                case ObjectFilter.IsCommander: _game.Game.Commanders.Designate(permanent, controller, null); break;
                 case ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype a }:
                     Attach(permanent, controller, a.Subtype);
                     break;
@@ -234,7 +238,7 @@ internal sealed class StaticBonusGroupWorld
         }
 
         return new Member(permanent, terms, StaticBonusProof.Stats(permanent),
-            [.. StaticBonusProof.Keywords(permanent)]);
+            [.. StaticBonusProof.GrantFacts(permanent)]);
     }
 
     private Permanent Attach(Permanent creature, Player controller, CardSubtype kind)
@@ -263,8 +267,8 @@ internal sealed class StaticBonusGroupWorld
             if (member.Permanent.IsEffectivelyCreature())
                 StaticBonusProof.Stats(member.Permanent).Should().Be(
                     (member.Stats.Power + change.Power, member.Stats.Toughness + change.Toughness), why);
-            StaticBonusProof.Keywords(member.Permanent).Should().Equal(
-                member.Keywords.Union(keywords).Order(StringComparer.Ordinal), why);
+            StaticBonusProof.GrantFacts(member.Permanent).Should().Equal(
+                member.Keywords.Union(StaticBonusProof.GrantFacts(keywords)).Order(StringComparer.Ordinal), why);
             if (attacks) LiveAttack.End(attacker);
         }
     }
@@ -287,7 +291,7 @@ internal sealed class StaticBonusGroupWorld
         _members.Add(member with
         {
             Stats = (member.Stats.Power - change.Power, member.Stats.Toughness - change.Toughness),
-            Keywords = [.. member.Keywords.Except(keywords)],
+            Keywords = [.. member.Keywords.Except(StaticBonusProof.GrantFacts(keywords))],
         });
         Expect(true, because);
     }

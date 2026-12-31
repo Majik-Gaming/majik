@@ -65,11 +65,13 @@ internal static class SourceInItsGroup
         // A size of its own that a line sets or counts is that line's game.
         if (source is Creature && int.TryParse(row.Power, out var printedPower) && int.TryParse(row.Toughness, out var printedToughness))
             StaticBonusProof.Stats(source).Should().Be((printedPower + power, printedToughness + toughness), $"{name} and its own bonus");
-        foreach (var keyword in given)
-            source.HasEffectiveKeyword(keyword).Should().BeTrue($"{name} is in the group it gives {keyword}");
+        var facts = StaticBonusProof.GrantFacts(source).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var keyword in StaticBonusProof.GrantFacts(given))
+            facts.Should().Contain(keyword, $"{name} is in the group it gives {keyword}");
         var selfGrants = SelfGrants(game, source).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var keyword in named.Except(given, StringComparer.OrdinalIgnoreCase).Where(k => !Prints(row, k) && !selfGrants.Contains(k)))
-            source.HasEffectiveKeyword(keyword).Should().BeFalse($"{name} is not in the group it gives {keyword}");
+        foreach (var keyword in StaticBonusProof.GrantFacts(named.Except(given, StringComparer.OrdinalIgnoreCase))
+            .Where(k => !Prints(row, k) && !selfGrants.Contains(k)))
+            facts.Should().NotContain(keyword, $"{name} is not in the group it gives {keyword}");
     }
 
     private static IEnumerable<AbilityDef.Static> StaticsOf(string name) =>

@@ -63,6 +63,9 @@ public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyLis
         AbilityDef definition = Definitions.ProtectionGrantDef.Read(text) is { } parsed && parsed.Quality == quality
             ? parsed
             : new AbilityDef.Other($"protection from {text}");
+        if (quality is Rules.ProtectionQuality.AnyColor && text == "each color")
+            return new(definition, _ =>
+                [.. Rules.ProtectionQuality.IndividualColors(quality, text).Select(pair => new ProtectionAbility(pair.Quality, pair.Text))]);
         return new(definition, _ => [new ProtectionAbility(quality, text)]);
     }
 
@@ -76,12 +79,13 @@ public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyLis
     public static GrantedAbility Ward(int amount)
     {
         if (amount < 1) throw new ArgumentOutOfRangeException(nameof(amount));
+        var price = Majik.Core.ValueObjects.ManaCost.Parse($"{{{amount}}}");
         return new(new AbilityDef.Keyword("Ward") { Value = amount },
             bearer =>
             [
                 new KeywordAbility("Ward", bearer, bearer.Controller ?? bearer.Owner!, arg: amount),
                 Majik.Core.Keywords.WardTriggerWiring.Build(
-                    new Majik.Core.Keywords.WardEffect(bearer, Majik.Core.ValueObjects.ManaCost.Parse($"{{{amount}}}")),
+                    new Majik.Core.Keywords.WardEffect(bearer, price),
                     bearer.Controller ?? bearer.Owner!),
             ]);
     }

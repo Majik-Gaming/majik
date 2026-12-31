@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elder Owyn Lyons	hash	8abc64cc7934ed1c	
+Elder Owyn Lyons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Legendary Creature — Human Knight 3/3
+Elder Owyn Lyons	1	family:static-bonus(of artifacts_you_control ward {1})	Artifacts you control have ward {1}.
+Elder Owyn Lyons	2	family:triggered(watched-event;When ~ enters or dies^ return target artifact card from your graveyard to your hand.)	When Elder Owyn Lyons enters or dies, return target artifact card from your graveyard to your hand.
