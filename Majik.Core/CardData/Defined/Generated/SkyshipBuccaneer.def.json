@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SkyshipBuccaneer", "name": "Skyship Buccaneer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 1},
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "YourAttackers"},
+          "minimum": 1
+        },
+        "word": "Raid"
+      }
+    ]
+  }]}
+}

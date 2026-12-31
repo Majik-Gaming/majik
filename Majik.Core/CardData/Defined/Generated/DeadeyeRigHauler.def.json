@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DeadeyeRigHauler", "name": "Deadeye Rig-Hauler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "YourAttackers"}, "minimum": 1},
+      "optional": true, "word": "Raid"
+    }]
+  }]}
+}

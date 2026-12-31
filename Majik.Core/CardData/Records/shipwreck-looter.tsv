@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shipwreck Looter	hash	8970424625b6f206	
+Shipwreck Looter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Pirate 2/1
+Shipwreck Looter	1	family:triggered(watched-event;Raid — When ~ enters^ if you attacked this turn^ you may draw a card. If you do^ discard a card.)	Raid — When this creature enters, if you attacked this turn, you may draw a card. If you do, discard a card.

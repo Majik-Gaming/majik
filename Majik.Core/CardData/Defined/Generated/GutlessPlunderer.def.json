@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "GutlessPlunderer", "name": "Gutless Plunderer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Skeleton", "Pirate"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReorderLibraryTop", "count": 3,
+          "pick": {"to": "Top", "rest": "ToGraveyard", "may": true}
+        },
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "YourAttackers"},
+          "minimum": 1
+        },
+        "word": "Raid"
+      }
+    ]
+  }]}
+}

@@ -3,9 +3,12 @@ using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -16,6 +19,7 @@ namespace Majik.Core.Api.Tests.WholeCards;
 public sealed class ModalTriggersAndDamageBotGames
 {
     private const string Cohort = "Majik.Core.Api.Tests/Definitions/released-cards/modal-triggers-and-damage.txt";
+    private const string FollowUp = "Majik.Core.Api.Tests/Definitions/released-cards/raid-and-attack-triggers.txt";
     private static readonly string[] Basics = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
 
     internal static IEnumerable<string> Names => Ratchet.Rows(Ratchet.Working.Read(Cohort)).Select(row => row[0]);
@@ -27,7 +31,7 @@ public sealed class ModalTriggersAndDamageBotGames
     [InlineData(true, 4)]
     public async Task BothAgentsFinishSeededGamesWithRepeatedCopies(bool desktopFirst, int seats)
     {
-        var names = Names.ToArray();
+        var names = Names.Concat(Ratchet.Rows(Ratchet.Working.Read(FollowUp)).Select(row => row[0])).ToArray();
         Assert.NotEmpty(names);
         foreach (var name in names)
         {
@@ -35,6 +39,34 @@ public sealed class ModalTriggersAndDamageBotGames
             Assert.True(CardImplementation.IsPlayable(card, out var refusal), $"{name}: {refusal}");
             await Play(name, desktopFirst, seats);
         }
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task ACreatureWithRaidWaitsUntilAfterAnAvailableAttack(bool desktop, int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var spy = game.Place(you, "Storm Fleet Spy", ZoneType.Hand);
+        game.Place(you, "Hill Giant");
+        for (var i = 0; i < 4; i++) game.Place(you, "Island");
+        game.SetAgent(you, desktop
+            ? new BotPlayerAgent(you, new BotConfig("Release", RandomSeed: 7550, Strategy: "heuristic"))
+            : new HeuristicBotAgent());
+        var castSteps = new List<StepStateType?>();
+        game.Services.EventBus.Subscribe<SpellCastEvent>(cast =>
+        {
+            if (cast.Spell.Card == spy) castSteps.Add(game.Game.CurrentStep);
+        });
+        var draws = game.Record<CardDrawnEvent>();
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(StepStateType.PostCombatMain, Assert.Single(castSteps));
+        Assert.Equal(2, draws.Count(draw => draw.Player == you));
     }
 
     private static async Task Play(string name, bool desktopFirst, int seats)
@@ -67,6 +99,32 @@ public sealed class ModalTriggersAndDamageBotGames
             $"Neither agent played {name}.");
         Assert.True(refused.Count == 0, $"{name}: {string.Join(", ", refused)}");
         Assert.True(faults.Faults.Count == 0, $"{name}: {string.Join(", ", faults.Faults)}");
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task BothBotsSizeTheDevastationWithoutPayingTheirLastLife(bool desktop, int seats)
+    {
+        using var limit = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library, Life: 3), new TestSeat(), seed: 7550);
+        var you = game.Alice;
+        var spell = game.Place(you, "Terisiare's Devastation", ZoneType.Hand);
+        game.Place(you, "Mind Stone");
+        for (var land = 0; land < 9; land++) game.Place(you, "Swamp");
+        foreach (var opponent in game.Players.Skip(1)) game.Place(opponent, "Grizzly Bears");
+        game.SetAgent(you, desktop
+            ? new BotPlayerAgent(you, new BotConfig("Release", RandomSeed: 7550, Strategy: "heuristic"))
+            : new HeuristicBotAgent());
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(ZoneType.Graveyard, spell.Zone);
+        Assert.InRange(you.LifeTotal, 1, 2);
+        Assert.Equal(3 - you.LifeTotal, you.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Count(card => card.IsToken && card.HasSubtype(CardSubtype.Powerstone)));
     }
 
     [Theory]
