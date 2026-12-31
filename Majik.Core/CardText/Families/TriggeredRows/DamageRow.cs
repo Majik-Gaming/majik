@@ -272,7 +272,10 @@ internal sealed partial class DamageRow : TriggerInstructionRow
                 : null;
         if (recipient is "that creature's controller" or "its controller" && !have
             && phrase.Referent == Referent.TriggeringPermanent && amount is QuantityDef.TriggeringEventAmount)
-            return new EffectDef.DealDamage(new Affected.TriggeringPermanentController { PrintedReference = recipient },
+            return new EffectDef.DealDamage(new Affected.TriggeringPermanentController
+            {
+                PrintedReference = recipient == "its controller" && namedDealer is not null ? null : recipient,
+            },
                 amount, namedDealer) { PrintedSource = source };
         if (recipient is NamedPlayerWords.DamageSourceController or NamedPlayerWords.DamageSpellController
             && amount is QuantityDef.TriggeringEventAmount && namedDealer is null)
