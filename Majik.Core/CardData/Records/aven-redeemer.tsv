@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aven Redeemer	hash	451aa03412f76b53	
+Aven Redeemer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Bird Cleric 2/2
+Aven Redeemer	1	family:combat-keyword(flying)	Flying
+Aven Redeemer	2	family:simple-activation(prevent-damage;{T}: Prevent the next 2 damage that would be dealt to any target this turn.)	{T}: Prevent the next 2 damage that would be dealt to any target this turn.

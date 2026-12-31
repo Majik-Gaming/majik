@@ -20,6 +20,20 @@ public abstract partial record EffectDef : IDefinitionData
     // CR 601.2h. A spell instruction can care how its mana was paid.
     internal virtual Payments.PaymentPreference? PaymentWish => null;
 
+    /// <summary>Whether the instruction can perform the same action that caused the ability to trigger (CR 603.2).</summary>
+    internal virtual bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+        InnerEffects.Any(inner => inner.CausesWatchedAction(trigger));
+
+    /// <summary>The instructions this one can follow, directly or in an ability it creates. A question about the whole
+    /// instruction walks these; an instruction that holds another overrides it.</summary>
+    internal virtual IEnumerable<EffectDef> InnerEffects => [];
+
+    /// <summary>Whether this instruction, untargeted, only uses what is already there and finds nothing worth choosing.
+    /// The bots hold a spell that would do only that (CR 701.34a, 701.36a).</summary>
+    internal virtual bool ActsOnNothing(Cards.ICard source, Game.GameContext game) => false;
+
+    private static IEnumerable<EffectDef> Present(params EffectDef?[] inner) => inner.OfType<EffectDef>();
+
     private protected EffectDef() { }
 
     /// <summary>"Gets +p/+t until end of turn."</summary>
@@ -143,7 +157,7 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual QuantityDef? PlayerAmount => null;
 
     /// <summary>Whether the instruction needs a mode chosen at announcement (CR 700.2).</summary>
-    internal virtual bool ContainsModalChoice => false;
+    internal virtual bool ContainsModalChoice => InnerEffects.Any(static inner => inner.ContainsModalChoice);
 
     /// <summary>A known effect on a target or group, as seen by the recipient's controller. <c>Destroys</c>: an indestructible
     /// one stays (CR 702.12b). <c>Returns</c>: its owner has the card again (CR 400.3). <c>Holds</c>: it stays tapped through

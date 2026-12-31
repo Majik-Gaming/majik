@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "WallOfSouls", "name": "Wall of Souls",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature", "combatOnly": true},
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "TriggeringEventAmount", "kind": "CombatDamageReceived"},
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{"description": "target opponent or planeswalker"}]
+      }
+    ]
+  }]}
+}

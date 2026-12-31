@@ -7,7 +7,7 @@ using Majik.TestSupport;
 
 namespace Majik.Core.Tests.Effects;
 
-public class PreventNextNDamageToAnyTargetShieldTests
+public class UnboundFinitePreventionTests
 {
     private readonly TestGame _game = new();
 
@@ -15,7 +15,7 @@ public class PreventNextNDamageToAnyTargetShieldTests
     public void ReducesIncomingDamageAndDrainsPool()
     {
         var bus = _game.Services.Replacements;
-        var shield = new PreventNextNDamageToAnyTargetShield(3);
+        var shield = new UnboundFinitePrevention(3);
         bus.Register<DamageIntent>(shield);
 
         var attacker = new Creature("a", "", 5, 5);
@@ -33,7 +33,7 @@ public class PreventNextNDamageToAnyTargetShieldTests
     public void FullyAbsorbsAndCancelsWhenPoolCoversIntent()
     {
         var bus = _game.Services.Replacements;
-        var shield = new PreventNextNDamageToAnyTargetShield(5);
+        var shield = new UnboundFinitePrevention(5);
         bus.Register<DamageIntent>(shield);
 
         var attacker = new Creature("a", "", 3, 3);
@@ -48,7 +48,7 @@ public class PreventNextNDamageToAnyTargetShieldTests
     public void ExpiresAfterPoolDrained_NextIntentPassesThrough()
     {
         var bus = _game.Services.Replacements;
-        var shield = new PreventNextNDamageToAnyTargetShield(2);
+        var shield = new UnboundFinitePrevention(2);
         bus.Register<DamageIntent>(shield);
 
         var attacker = new Creature("a", "", 2, 2);
@@ -68,7 +68,7 @@ public class PreventNextNDamageToAnyTargetShieldTests
     public void WorksAcrossMultipleIntentsUntilDrained()
     {
         var bus = _game.Services.Replacements;
-        var shield = new PreventNextNDamageToAnyTargetShield(5);
+        var shield = new UnboundFinitePrevention(5);
         bus.Register<DamageIntent>(shield);
 
         var attacker = new Creature("a", "", 2, 2);
@@ -90,7 +90,7 @@ public class PreventNextNDamageToAnyTargetShieldTests
     public void DropsAtEndOfTurnEvenWithRemainingPool()
     {
         var bus = _game.Services.Replacements;
-        var shield = new PreventNextNDamageToAnyTargetShield(10);
+        var shield = new UnboundFinitePrevention(10);
         bus.Register<DamageIntent>(shield);
 
         bus.ExpireEndOfTurn();

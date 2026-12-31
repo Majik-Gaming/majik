@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kemba's Banner	hash	80f0142b35042c57	
+Kemba's Banner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Artifact — Equipment
+Kemba's Banner	1	family:living-weapon(For Mirrodin!)	For Mirrodin!
+Kemba's Banner	2	family:static-count-bonus(equipped +1/+1; creature you control)	Equipped creature gets +1/+1 for each creature you control.
+Kemba's Banner	3	family:equip({2}{W})	Equip {2}{W}

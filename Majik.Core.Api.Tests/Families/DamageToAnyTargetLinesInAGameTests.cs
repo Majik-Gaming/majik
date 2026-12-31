@@ -147,7 +147,7 @@ public sealed class DamageToAnyTargetLinesInAGameTests
                 (intent, _) => intent.TargetPlayer == game.Bob,
                 (intent, _) => intent with { TargetPlayer = game.Carol }, tag: "redirect to Carol"));
         else
-            game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
+            game.Services.Replacements.Register(new UnboundFinitePrevention(1));
         var hits = game.Record<DamageDealtEvent>();
 
         (await game.CastAsync(game.Alice, card, game.Bob)).Should().BeTrue();
@@ -165,7 +165,7 @@ public sealed class DamageToAnyTargetLinesInAGameTests
         var card = SpellLines.InHandWithItsMana(game, EmbeddedCardRepository.Shared.GetByName("Bee Sting")!);
         game.Place(game.Bob, "Furnace of Rath");
         var wall = (Permanent)game.Place(game.Carol, "Wall of Stone");
-        var shield = new PreventNextNDamageToCreatureShield(wall, 1);
+        var shield = new FiniteDamageShield(wall, 1);
         game.Services.Replacements.Register(shield);
         (await game.CastAsync(game.Alice, card, wall)).Should().BeTrue();
 

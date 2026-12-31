@@ -23,12 +23,13 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
-        if (at is SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame) return null;
+        if (at is SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame
+            || at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head)) return null;
         if (words.StartsWith("it ", StringComparison.Ordinal))
             return at is WatchedEntryEventGame ? null
                 : !at.ItNamesSource ? "CR 603.2: 'it' needs an event that refers to the source or entrant." : at.CannotChangeSource;
         return words.StartsWith("that creature", StringComparison.Ordinal) && at is not WatchedEntryEventGame
-            ? "CR 603.2, 608.2h: 'that creature' needs a single entrant." : null;
+            ? "CR 603.2, 608.2h: 'that creature' needs a single creature from the event." : null;
     }
 
     internal override IReadOnlyList<string> Words =>
@@ -69,6 +70,7 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
             SelfMeetsCreatureInCombatEventGame => SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source),
             AttachedAttackEventGame => AttachedAttackEventGame.NamedCreature(source),
             ObjectAttackEventGame => ObjectAttackEventGame.MatchingAttacker(game, you, head),
+            ActionCompletedEventGame completed when ActionCompletedEventGame.NamesCreature(head) => completed.Subject(game),
             _ => null,
         };
         if (named is null) return Watch(game, you, source, words);

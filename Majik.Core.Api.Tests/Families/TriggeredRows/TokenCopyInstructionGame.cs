@@ -20,6 +20,7 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
         if (at.CopyEntersAgain(head) is { } repeats) return repeats;
+        if (at is ActionCompletedEventGame && ActionCompletedEventGame.NamesCreature(head)) return null;
         if (words.EndsWith("of it", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame or ObjectAttackEventGame or AttachedAttackEventGame))
         {
             if (!at.ItNamesSource) return "CR 603.2, 707.2: the event does not name the object to copy as 'it'.";
@@ -69,6 +70,14 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
+        if (at is ActionCompletedEventGame completed && ActionCompletedEventGame.NamesCreature(head)
+            && (words.EndsWith("of it", StringComparison.Ordinal) || words.EndsWith("of that creature", StringComparison.Ordinal)))
+        {
+            var named = completed.Subject(game);
+            var expectedController = words.StartsWith("that creature's controller ", StringComparison.Ordinal)
+                ? named.Controller : you;
+            return Watch(game, you, source, words, expectedController, named);
+        }
         Player? namedController = words.StartsWith("that creature's controller ", StringComparison.Ordinal)
             ? at switch
             {
@@ -83,7 +92,8 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
         Watch(game, you, source, words, null);
 
-    private static Action<int> Watch(TestGame game, Player you, Permanent source, string words, Player? namedController)
+    private static Action<int> Watch(TestGame game, Player you, Permanent source, string words, Player? namedController,
+        Permanent? named = null)
     {
         var each = Number(words);
         var original = source.Name;
@@ -106,6 +116,13 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
             var creators = eachOpponent ? Opponents(game, you) : targetOpponent ? [Opponents(game, you)[^1]] : [namedController ?? you];
             Assert.All(made, token => Assert.Contains(token.Controller, creators));
             Assert.All(made, token => Assert.DoesNotContain(Majik.Core.Cards.Types.CardSupertype.Legendary, token.Supertypes));
+            if (named is Creature subject)
+                Assert.All(made, token =>
+                {
+                    var copy = Assert.IsAssignableFrom<Creature>(token);
+                    Assert.Equal((subject.Name, subject.BasePower, subject.BaseToughness),
+                        (copy.Name, copy.BasePower, copy.BaseToughness));
+                });
             if (times == 0) Assert.Empty(made);
             else
             {

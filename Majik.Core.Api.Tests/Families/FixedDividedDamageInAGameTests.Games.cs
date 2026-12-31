@@ -50,7 +50,7 @@ public sealed partial class FixedDividedDamageInAGameTests
         using var game = Seats(seats);
         var spell = game.Place(game.Alice, "Volley of Boulders", ZoneType.Hand);
         var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");
-        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(wall, 1));
+        game.Services.Replacements.Register(new FiniteDamageShield(wall, 1));
         await Cast(game, spell, "8R", [wall, game.Bob], [4, 2]);
         await game.ResolveAsync();
         Assert.Equal(3, wall.MarkedDamage);
@@ -128,7 +128,7 @@ public sealed partial class FixedDividedDamageInAGameTests
         var spell = game.Place(game.Alice, "Volley of Boulders", ZoneType.Hand);
         await Cast(game, spell, "8R", [wall, walker, battle, game.Bob], [2, 2, 1, 1]);
         spell.AddAbility(new KeywordAbility("Lifelink", spell, game.Alice));
-        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(wall, 1));
+        game.Services.Replacements.Register(new FiniteDamageShield(wall, 1));
         var seen = new List<(int Damage, int Loyalty, int Defense, int Life)>();
         game.Services.EventBus.Subscribe<DamageDealtEvent>(hit =>
         {

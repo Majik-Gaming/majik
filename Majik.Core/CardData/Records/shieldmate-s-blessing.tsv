@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shieldmate's Blessing	hash	2b5931f4f8cc8881	
+Shieldmate's Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Shieldmate's Blessing	1	family:spell-instruction(prevent-damage;prevent the next 3 damage that would be dealt to any target this turn)	Prevent the next 3 damage that would be dealt to any target this turn.

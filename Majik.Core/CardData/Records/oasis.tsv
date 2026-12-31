@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oasis	hash	528594d93667e9ed	
+Oasis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Oasis	1	family:simple-activation(prevent-damage;{T}: Prevent the next 1 damage that would be dealt to target creature this turn.)	{T}: Prevent the next 1 damage that would be dealt to target creature this turn.

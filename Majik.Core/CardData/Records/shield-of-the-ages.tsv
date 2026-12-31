@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shield of the Ages	hash	6df18d5781ca6c75	
+Shield of the Ages	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Shield of the Ages	1	family:simple-activation(prevent-damage;{2}: Prevent the next 1 damage that would be dealt to you this turn.)	{2}: Prevent the next 1 damage that would be dealt to you this turn.

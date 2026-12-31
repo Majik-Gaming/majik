@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MendingHands", "name": "Mending Hands",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 4},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

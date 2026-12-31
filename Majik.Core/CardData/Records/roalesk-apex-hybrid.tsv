@@ -1,0 +1,6 @@
+card	line	proved by	text
+Roalesk, Apex Hybrid	hash	ebe54bbe93c4820f	
+Roalesk, Apex Hybrid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G}{U} Legendary Creature — Human Mutant 4/5
+Roalesk, Apex Hybrid	1	family:combat-keyword(flying;trample)	Flying, trample
+Roalesk, Apex Hybrid	2	family:put-counters-on-target(enters-filtered;+1/+1;2;another target creature you control)	When Roalesk enters, put two +1/+1 counters on another target creature you control.
+Roalesk, Apex Hybrid	3	family:triggered(watched-event;When ~ dies^ proliferate^ then proliferate again.)	When Roalesk dies, proliferate, then proliferate again.

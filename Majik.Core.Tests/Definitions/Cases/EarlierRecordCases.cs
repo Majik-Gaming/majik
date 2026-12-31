@@ -396,7 +396,8 @@ internal static class EarlierRecordCases
             Make() with { Count = QuantityDef.SourcePower.Its, EntersTapped = true, Abilities = default },
             Make() with { Fate = new(TokenFateAction.Exile, TokenFateTiming.EndOfCombat, TokenFateReference.It) },
             Make() with { GrantedHaste = new(CreatedTokenHasteReference.It, UntilEndOfTurn: true) },
-            Make() with { MayAttachEquipment = true, Abilities = default },
+            Make() with { Attachment = new EffectDef.AttachSource("this Equipment",
+                new Affected.CreatedToken(Affected.TokenAttachWording.Optional)), Abilities = default },
             Make() with { TappedAndAttacking = true, AttackWording = TokenAttackWording.AfterToken },
         ];
     }

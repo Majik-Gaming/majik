@@ -1,0 +1,4 @@
+card	line	proved by	text
+Matoya, Archon Elder	hash	7534ad9d7e9bb93d	
+Matoya, Archon Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Human Warlock 1/4
+Matoya, Archon Elder	1	family:triggered(watched-event;Whenever you scry or surveil^ draw a card.)	Whenever you scry or surveil, draw a card.

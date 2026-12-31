@@ -305,18 +305,30 @@ public sealed class StaticDeclarationInAGameTests
         await StaticDeclarationGame.Verify(game, source, text, omitLine: false);
     }
 
-    [Fact]
-    public void MovingAnEquipmentCostsTheCombatBenefitOfItsCurrentBearer()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotMovesTheEquipmentOnlyWhenItsCombatBenefitImproves(bool desktop)
     {
         using var game = new TestGame();
+        game.SetAgent(game.Alice, desktop
+            ? BotSeat.Create(game.Alice, "Default", seed: 37, strategy: "heuristic")
+            : new HeuristicBotAgent());
         var current = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var candidate = (Permanent)game.Place(game.Alice, "Runeclaw Bear");
         var tools = Put(game, game.Alice, "Thieves' Tools");
         tools.AttachTo(current);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "4");
 
         Assert.Equal(0, AttachmentWorth.Move(game.Alice, tools, candidate));
+        await game.ResolveAsync();
+        Assert.Same(current, tools.AttachedTo);
+
         game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(current, 2, 0));
         Assert.True(AttachmentWorth.Move(game.Alice, tools, candidate) > 0);
+        await game.ResolveAsync();
+        Assert.Same(candidate, tools.AttachedTo);
     }
 
     private static Permanent Put(TestGame game, Player player, string name)

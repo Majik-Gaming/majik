@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TreefolkHealer", "name": "Treefolk Healer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Treefolk", "Cleric"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{W}"}, "TapSelf"],
+      "effect": {"$type": "PreventDamage", "recipient": {"$type": "Target", "slot": 0}, "amount": 2},
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

@@ -14,6 +14,9 @@ public abstract partial record EffectDef
     {
         private static readonly Affected EventObject = new Affected.TriggeringPermanent();
 
+        internal override bool CausesWatchedAction(TriggerDef.ActionCompleted trigger) =>
+            trigger.Watches(KeywordActionFamilies.Explore);
+
         internal override string? SelfWords => Who?.SelfWords;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)

@@ -62,7 +62,7 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Branches.Any(step => step.ReadsCastSpellPower);
 
-        internal override bool ContainsModalChoice => Branches.Any(step => step.ContainsModalChoice);
+        internal override IEnumerable<EffectDef> InnerEffects => Branches;
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Branches.Max(step => step.CardsTakenFromLibrary(probe, player));

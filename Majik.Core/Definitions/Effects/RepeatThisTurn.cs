@@ -15,6 +15,8 @@ public abstract partial record EffectDef
             && Trigger.When is not TriggerDef.Reflexive && !Trigger.Effect.ContainsModalChoice
             ? Trigger : throw new ArgumentException("A delayed frame must be independent of its registration.", nameof(Trigger));
 
+        internal override IEnumerable<EffectDef> InnerEffects => [Trigger.Effect];
+
         internal override IEnumerable<LinkDef> Links => Trigger.Reads;
 
         internal override Cards.BotIntent Intent => Trigger.Effect.Intent;

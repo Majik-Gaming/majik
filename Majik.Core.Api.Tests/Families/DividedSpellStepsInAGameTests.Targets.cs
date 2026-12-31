@@ -146,7 +146,7 @@ public sealed partial class DividedSpellStepsInAGameTests
         using var game = Table(4);
         var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");
         var island = (Permanent)game.Place(game.Carol, "Island");
-        var shield = new PreventNextNDamageToCreatureShield(wall, 1);
+        var shield = new FiniteDamageShield(wall, 1);
         game.Services.Replacements.Register(shield);
         await Cast(game, BuiltOpus(game), [wall, game.Bob], [wall, island], [3, 1]);
         var draws = game.Record<CardDrawnEvent>();

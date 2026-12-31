@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ultron, Unlimited	hash	dd7c815353eb0f28	
+Ultron, Unlimited	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Legendary Artifact Creature — Robot Villain 2/2
+Ultron, Unlimited	1	JoinedKeywordActionCardGames.UltronsAttackConnivesAndItsWatcherOffersOneOptionalRobot, family:combat-keyword(flying)	Flying
+Ultron, Unlimited	2	JoinedKeywordActionCardGames.UltronsAttackConnivesAndItsWatcherOffersOneOptionalRobot, family:triggered(watched-event;Whenever ~ attacks^ he connives.)	Whenever Ultron attacks, he connives.
+Ultron, Unlimited	3	JoinedKeywordActionCardGames.UltronsAttackConnivesAndItsWatcherOffersOneOptionalRobot, family:triggered(watched-event;Whenever a creature you control connives^ you may pay {1}. If you do^ create a 2/2 colorless Robot Villain artifact creature token.)	Whenever a creature you control connives, you may pay {1}. If you do, create a 2/2 colorless Robot Villain artifact creature token.
