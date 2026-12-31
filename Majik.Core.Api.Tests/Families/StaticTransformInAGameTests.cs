@@ -5,6 +5,8 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Counters;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.CardText;
 using Majik.Core.Services;
 using Majik.Core.ValueObjects;
@@ -64,6 +66,45 @@ public sealed class StaticTransformInAGameTests
         Assert.Equal(!counterFirst, host.HasEffectiveKeyword("Flying"));
         ScenarioKit.Leave(game, aura);
         Assert.True(host.HasEffectiveKeyword("Flying"));
+    }
+
+    [Theory]
+    [InlineData("Enchanted creature has base power and toughness 0/4, has defender, and loses all other abilities.")]
+    [InlineData("Enchanted creature loses all other abilities, has defender, and has base power and toughness 0/4.")]
+    public async Task TheGiftOutlivesTheLossWhateverThePrintedOrder(string line)
+    {
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Bob, "Serra Angel");
+        await Attach(game, host, line);
+        Assert.True(host.HasEffectiveKeyword("Defender")); // CR 613.1f
+        Assert.False(host.HasEffectiveKeyword("Flying"));
+        Assert.Equal((0, 4), (host.GetEffectivePower(), host.GetEffectiveToughness()));
+    }
+
+    [Fact]
+    public void ALinkedAttachmentThatWouldTakeItsOwnGiftOrLackASizeIsRefused()
+    {
+        LayerPart loss = new LayerPart.Abilities(AbilityChange.RemoveAll);
+        LayerPart gift = new LayerPart.Abilities(AbilityChange.AddKeywords(["Defender"]));
+        LayerPart frog = new LayerPart.Type(TypeChange.SetCreatureForm(CardSubtype.Frog));
+        LayerPart size = new LayerPart.PtSet(PtFormula.Of(1, 1));
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Bob, "Serra Angel");
+
+        void Enter(params LayerPart[] parts)
+        {
+            var aura = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Enchantment("Pacifism", "{W}")
+                .WithSubtype(CardSubtype.Aura).WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+                .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo, parts))).Build(), game.Alice), ZoneType.Hand);
+            using var scope = game.Game.EnterScope();
+            game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, game.Alice, auraEntry: AuraEntry.AttachedTo(host));
+        }
+
+        Assert.Throws<NotSupportedException>(() => Enter(gift, loss));
+        Assert.Throws<NotSupportedException>(() => Enter(frog));
+        Enter(frog, loss, gift, size);
+        Assert.True(host.HasEffectiveKeyword("Defender"));
+        Assert.Equal((1, 1), (host.GetEffectivePower(), host.GetEffectiveToughness()));
     }
 
     [Theory]

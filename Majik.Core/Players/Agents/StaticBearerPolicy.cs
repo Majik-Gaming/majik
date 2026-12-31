@@ -136,8 +136,13 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     private int ValueOn(Permanent bearer, bool opposed)
     {
         if (_transform?.Compare(bearer, attached: true, out var attached) == true)
-            return attached.Dies ? Death(bearer) : Weight(attached.Power, attached.Toughness, attached.Skills)
-                + RuleValue(bearer, attached.Power, attached.Toughness, alreadyAttached: false);
+        {
+            if (attached.Dies) return Death(bearer);
+            var worth = Weight(attached.Power, attached.Toughness, attached.Skills);
+            // A little more toughness for the power of its own creature is no gift.
+            if (!opposed && attached is { Power: < 0, Skills: <= 0 }) worth = Math.Min(worth, 0);
+            return worth + RuleValue(bearer, attached.Power, attached.Toughness, alreadyAttached: false);
+        }
         // Outside combat it has to live with the bonus as it is now (CR 704.5f, 704.5g).
         if (Dies(bearer, BonusAt(bearer, attacking: false).Toughness)) return Death(bearer);
         var (power, toughness, skills) = BonusAt(bearer, CanAttack(bearer));

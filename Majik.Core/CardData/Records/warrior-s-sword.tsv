@@ -1,0 +1,6 @@
+card	line	proved by	text
+Warrior's Sword	hash	404a2b57045e6058	
+Warrior's Sword	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Artifact — Equipment
+Warrior's Sword	1	family:living-weapon(Job select)	Job select
+Warrior's Sword	2	family:attached-layer-transformation(Equipped creature gets +3/+2 and is a Warrior in addition to its other types.)	Equipped creature gets +3/+2 and is a Warrior in addition to its other types.
+Warrior's Sword	3	family:equip({5})	Equip {5}

@@ -46,6 +46,7 @@ public sealed partial class AttachedLayerTransformationInAGameTests
         ["Kasmina's Transmutation"] = new(1, 1, LosesAll: true),
         [Transformation] = new(3, 3, "Elk", Color: ManaColor.Green, LosesAll: true, ReplacesSubtypes: true, ReplacesCardTypes: true),
         ["Lignify"] = new(0, 4, "Treefolk", LosesAll: true, ReplacesSubtypes: true),
+        ["Monk's Fist"] = new(9, 9, "Monk"),
         ["Mystic Subdual"] = new(6, 9, LosesAll: true),
         ["Noggle the Mind"] = new(1, 1, "Noggle", LosesAll: true, ReplacesSubtypes: true, Colorless: true),
         ["On Serra's Wings"] = new(9, 10, "legendary", "Flying|Vigilance|Lifelink"),
@@ -64,6 +65,7 @@ public sealed partial class AttachedLayerTransformationInAGameTests
         ["Stasis Field"] = new(0, 2, Keyword: "Defender", LosesAll: true),
         ["Tall as a Beanstalk"] = new(11, 12, "Giant", "Reach"),
         ["Tightening Coils"] = new(2, 9, LosesFlying: true),
+        ["Warrior's Sword"] = new(11, 11, "Warrior"),
     };
 
     private static readonly AttachedLayerTransformationFamily Family = new();

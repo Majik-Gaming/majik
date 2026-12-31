@@ -17,6 +17,7 @@ Ichthyomorphosis
 Illusory Wrappings
 Kasmina's Transmutation
 Lignify
+Monk's Fist
 Mystic Subdual
 Noggle the Mind
 On Serra's Wings
@@ -35,3 +36,4 @@ Stalactite Dagger
 Stasis Field
 Tall as a Beanstalk
 Tightening Coils
+Warrior's Sword

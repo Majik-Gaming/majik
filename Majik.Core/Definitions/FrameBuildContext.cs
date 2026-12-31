@@ -465,6 +465,11 @@ public sealed class FrameBuildContext
             if (typed is not ([] or [TypeChange.AddTypes or TypeChange.CreatureForm]
                     or [TypeChange.RemoveTypes { Types.IsEmpty: true, Supertypes.IsEmpty: true }, TypeChange.AddTypes])
                 || typed.OfType<TypeChange.AddTypes>().Any(add => add.Types.Contains(CardType.Creature) && setsBase == 0)
+                // CR 208.1: an object that becomes a creature needs a size.
+                || typed.Any(change => change is TypeChange.CreatureForm) && setsBase == 0
+                // CR 613.1f: what the effect takes goes before what it gives, or it would take its own gift.
+                || parts.SkipWhile(p => p is not LayerPart.Abilities { Change: AbilityChange.AddAbilities })
+                    .Any(p => p is LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities })
                 || parts.Count(p => p is LayerPart.Color) > 1 || changesPt > 1 || setsBase > 1
                 || parts.Any(p => p is not (LayerPart.Type or LayerPart.Color or LayerPart.Abilities or LayerPart.PtSet or LayerPart.PtModify))
                 || parts.Any(p => p is LayerPart.PtSet { Formula: not { Power.Fixed: not null, Toughness.Fixed: not null } }))

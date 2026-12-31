@@ -11,6 +11,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
+using Majik.Core.Layers;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -108,7 +109,16 @@ public sealed partial class LivingWeaponInAGameTests
         Assert.True(await game.CastAsync(you, equipment));
         await game.ResolveAsync();
         var token = Assert.IsAssignableFrom<Permanent>(equipment.AttachedTo);
-        var printedBonus = EquippedStats(EmbeddedCardRepository.Shared.GetByName(name)!);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var printedBonus = EquippedStats(row);
+        var added = PrintedLines.Of(row).SelectMany(line => Transformed(row, line)).OfType<LayerPart.Type>()
+            .Select(part => part.Change).OfType<TypeChange.AddTypes>().SelectMany(change => change.Subtypes);
+        // CR 111.4: the token keeps the name of its own types.
+        expected = expected with
+        {
+            PrintedName = string.Join(' ', expected.Subtypes.Select(SubtypeNames.Printed)) + " Token",
+            Subtypes = [.. expected.Subtypes, .. added],
+        };
         expected.Compare(you, moves.Where(move => move.ToZone == ZoneType.Battlefield)
             .Select(move => move.Card).OfType<Permanent>().Where(card => card.IsToken), 1,
             printedBonus is { } bonus ? (expected.Power + bonus.Power, expected.Toughness + bonus.Toughness) : null);
@@ -192,6 +202,14 @@ public sealed partial class LivingWeaponInAGameTests
         return null;
     }
 
+    // CR 613.6. The bonus and the types it adds to the equipped creature are one line.
+    private static IEnumerable<LayerPart> Transformed(CardEntity card, PrintedLine line)
+    {
+        var family = new AttachedLayerTransformationFamily();
+        return family.Read(card, line) is { } reading && family.Define(reading) is { } abilities
+            ? abilities.OfType<AbilityDef.Static>().SelectMany(ability => ability.Effect.Parts) : [];
+    }
+
     private static (int Power, int Toughness)? EquippedStats(CardEntity card)
     {
         foreach (var line in PrintedLines.Of(card))
@@ -205,6 +223,9 @@ public sealed partial class LivingWeaponInAGameTests
             if (BonusWithKeywords.Read(card, line) is { } withKeywords
                 && StaticBonusFamily.Parse(withKeywords.Parameters) is { Equipment: true, Change: { } change })
                 return change;
+            if (Transformed(card, line).OfType<LayerPart.PtModify>().SingleOrDefault() is
+                { Delta: { Power.Fixed: { } power, Toughness.Fixed: { } toughness } })
+                return (power, toughness);
         }
         return null;
     }

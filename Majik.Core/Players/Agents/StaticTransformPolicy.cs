@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -59,12 +60,12 @@ internal sealed class StaticTransformPolicy(Permanent source, Player you, Contin
 
         var beforeLink = attached ? actual : next;
         var afterLink = attached ? next : actual;
-        var power = (afterLink.Power ?? 0) - (beforeLink.Power ?? 0);
+        // A creature can't lose power it doesn't have.
+        var power = Math.Max(0, afterLink.Power ?? 0) - Math.Max(0, beforeLink.Power ?? 0);
         var toughness = (afterLink.Toughness ?? 0) - (beforeLink.Toughness ?? 0);
-        var skills = Skills(afterLink) - Skills(beforeLink);
-        if (skills == 0 && power == 0 && toughness == 0 && (!beforeLink.Subtypes.SetEquals(afterLink.Subtypes) || !beforeLink.Types.SetEquals(afterLink.Types)
-                || !beforeLink.Supertypes.SetEquals(afterLink.Supertypes) || !beforeLink.Colors.SetEquals(afterLink.Colors)))
-            skills = 1;
+        var skills = Skills(afterLink) - Skills(beforeLink) - 2 * AbilitiesTaken(bearer, attached);
+        // More types or colors alone still say something. Others in their place, or beside a loss, are no gift.
+        if (skills == 0 && power == 0 && toughness == 0 && !TakesAbilities && Adds(beforeLink, afterLink)) skills = 1;
         var liveToughness = bearer.GetEffectiveToughness() + (attached ? toughness : -toughness);
         var dies = next.Is(CardType.Creature) && (liveToughness <= 0
             || liveToughness <= bearer.MarkedDamage && !next.HasKeyword("Indestructible"));
@@ -72,7 +73,25 @@ internal sealed class StaticTransformPolicy(Permanent source, Player you, Contin
         return true;
     }
 
-    private static int Skills(ObjectCharacteristics row) => row.Abilities.Count(ability => ability.Def.NameAsKeyword is null) * 2
-        + row.Keywords.Distinct(StringComparer.OrdinalIgnoreCase).Count()
-        + (row.HasKeyword("Flying") ? 2 : 0) - (row.HasKeyword("Defender") ? 5 : 0);
+    private bool TakesAbilities => effects.Any(effect => effect.Parts.Any(part =>
+        part is LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities }));
+
+    // CR 613.1f. The board rows hold no activated or triggered abilities: ask the creature for the ones the effect takes.
+    private int AbilitiesTaken(Permanent bearer, bool attached)
+    {
+        if (!TakesAbilities) return 0;
+        return attached ? bearer.Abilities.Count(ability => ability is not KeywordAbility)
+            : bearer.IsFaceDown ? 0 : bearer.PrintedDefinition?.Faces[bearer.UpFaceOrdinal].Abilities.Count(ability => ability is not AbilityDef.Keyword) ?? 0;
+    }
+
+    private static bool Adds(ObjectCharacteristics before, ObjectCharacteristics after) =>
+        after.Subtypes.IsSupersetOf(before.Subtypes) && after.Types.IsSupersetOf(before.Types)
+        && after.Supertypes.IsSupersetOf(before.Supertypes) && after.Colors.IsSupersetOf(before.Colors)
+        && after.Subtypes.Count + after.Types.Count + after.Supertypes.Count + after.Colors.Count
+            > before.Subtypes.Count + before.Types.Count + before.Supertypes.Count + before.Colors.Count;
+
+    // Flying is worth what gets through with it, and nothing on a creature without power.
+    private static int Skills(ObjectCharacteristics row) =>
+        row.Keywords.Distinct(StringComparer.OrdinalIgnoreCase).Count()
+        + (row.HasKeyword("Flying") ? Math.Clamp(row.Power ?? 0, 0, 2) : 0) - (row.HasKeyword("Defender") ? 5 : 0);
 }
