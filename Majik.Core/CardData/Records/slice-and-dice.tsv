@@ -1,0 +1,6 @@
+card	line	proved by	text
+Slice and Dice	hash	71758220d6f8629a	
+Slice and Dice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Sorcery
+Slice and Dice	1	family:group-damage(fixed;4;each creature)	Slice and Dice deals 4 damage to each creature.
+Slice and Dice	2	family:cycling({2}{R})	Cycling {2}{R}
+Slice and Dice	3	family:triggered(watched-event;When you cycle this card^ you may have it deal 1 damage to each creature.)	When you cycle this card, you may have it deal 1 damage to each creature.

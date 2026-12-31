@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
@@ -284,6 +285,7 @@ public sealed partial class GroupDamageSentencesInAGameTests
     }
 
     [Theory]
+    [Validates("Surtland Frostpyre", 3)]
     [InlineData(2)]
     [InlineData(4)]
     public async Task SurtlandFrostpyreScriesAndThenHitsEveryCreature(int seats)

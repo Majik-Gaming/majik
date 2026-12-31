@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shockmaw Dragon	hash	72a2c7ef66493653	
+Shockmaw Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Dragon 4/4
+Shockmaw Dragon	1	family:combat-keyword(flying)	Flying
+Shockmaw Dragon	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ it deals 1 damage to each creature that player controls.)	Whenever this creature deals combat damage to a player, it deals 1 damage to each creature that player controls.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Chainwhirler	hash	e7baf5068349ab33	
+Goblin Chainwhirler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R}{R} Creature — Goblin Warrior 3/3
+Goblin Chainwhirler	1	family:combat-keyword(first strike)	First strike
+Goblin Chainwhirler	2	family:triggered(watched-event;When ~ enters^ it deals 1 damage to each opponent and each creature and planeswalker they control.)	When this creature enters, it deals 1 damage to each opponent and each creature and planeswalker they control.

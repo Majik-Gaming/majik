@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tectonic Hazard	hash	701d8b97be0cfb21	
+Tectonic Hazard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Tectonic Hazard	1	family:group-damage(fixed;1;each opponent and each creature they control)	Tectonic Hazard deals 1 damage to each opponent and each creature they control.
