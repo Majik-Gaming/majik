@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clockwork Droid	hash	f4e2b41bd84e504b	
+Clockwork Droid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Robot 3/1
+Clockwork Droid	1	family:exert-as-it-attacks(it can't be blocked this turn and you scry 1)	You may exert this creature as it attacks. When you do, it can't be blocked this turn and you scry 1.

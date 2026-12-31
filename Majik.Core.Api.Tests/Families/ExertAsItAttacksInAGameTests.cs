@@ -3,7 +3,9 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -73,6 +75,7 @@ public sealed class ExertAsItAttacksInAGameTests
             if (inHand is not null) game.Script(you).QueueFromHand((Card)inHand);
         }
 
+        var actions = game.Record<KeywordActionEvent>();
         var declared = false;
         var resolved = false;
         var hand = 0;
@@ -82,6 +85,8 @@ public sealed class ExertAsItAttacksInAGameTests
             hand = you.Zones.Hand.GetCards().Count();
             combats = Combats(game);
             Assert.Equal(exert, source.ExertedThisTurn);
+            if (!exert && name == "Clockwork Droid")
+                Assert.True(BlockLegality.CanBlock(theirs, source, game.Services.Effects));
             // Without the exert no linked ability goes on the stack (CR 603.12).
             Assert.Equal(exert ? 1 : 0, game.Services.Stack.GetAll().OfType<TriggeredAbility>().Count());
             declared = true;
@@ -99,6 +104,7 @@ public sealed class ExertAsItAttacksInAGameTests
         Assert.True(declared, "the attacker has priority once attacks are declared");
         // Without the exert there is nothing to resolve, so no second priority need come.
         Assert.True(resolved || !exert, "priority comes back once the linked ability has resolved");
+        if (!exert && name == "Clockwork Droid") Assert.Empty(actions);
 
         void Expect(string card)
         {
@@ -113,6 +119,12 @@ public sealed class ExertAsItAttacksInAGameTests
                     break;
                 case "Bitterblade Warrior": Grown(3, 2, "Deathtouch"); break;
                 case "Champion of Rhonas": Assert.Equal(ZoneType.Battlefield, inHand!.Zone); break;
+                case "Clockwork Droid":
+                    Assert.False(BlockLegality.CanBlock(theirs, source, game.Services.Effects));
+                    var scry = Assert.Single(actions, action => action.Action == KeywordActionFamilies.Scry);
+                    Assert.Same(you, scry.Player);
+                    Assert.Equal(1, scry.Amount);
+                    break;
                 case "Combat Celebrant":
                     Assert.False(mine.IsTapped);
                     Assert.True(source.IsTapped);
