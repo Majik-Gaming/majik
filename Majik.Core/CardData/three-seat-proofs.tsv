@@ -940,6 +940,7 @@ Steelburr Champion	3	an opponent	ReleasedCreatureTriggersThreeSeatTests.AnOppone
 Stensia Banquet	1	target opponent	ThreeSeatCountedDamageTests.TheBanquetDamagesOnlyItsTargetBeforeTheDraw	Stensia Banquet deals damage to target opponent or planeswalker equal to the number of Vampires you control.
 Stensia Innkeeper	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target land an opponent controls. That land doesn't untap during its controller's next untap step.
 Stern Dismissal	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Return target creature or enchantment an opponent controls to its owner's hand.
+Sting-Slinger	1	each opponent	CounterActionThreeSeatTests.PayingForStingSlingerDamagesBothOpponents	{1}{R}, {T}, Blight 1: This creature deals 2 damage to each opponent.
 Stingscourger	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, return target creature an opponent controls to its owner's hand.
 Stitched Mangler	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Stolen Grain	1	target opponent	ThreeSeatTargetOpponentTests.ADrainSpell_DamagesTheTargetedOpponent_AndYouGainThatMuch	Stolen Grain deals 5 damage to target opponent or planeswalker. You gain 5 life.

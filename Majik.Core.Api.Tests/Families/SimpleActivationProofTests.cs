@@ -136,6 +136,13 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         failed.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(Draw, "Draw a card.")]
+    [InlineData(SimpleInstructionRows.NextCastCopy, "When you next cast an instant or sorcery spell this turn, copy it and you may choose new targets for the copy.")]
+    public Task ABlightPriceUsesTheOrdinaryInstructionGame(string partition, string instruction) =>
+        ProofRunner.For(Proof).Baseline(new LineReading(SimpleActivationFamily.FamilyName,
+            $"{partition};Blight 1: {instruction}"));
+
     [Fact]
     public async Task ChangingTheCommanderDestinationBreaksTheGameProof()
     {

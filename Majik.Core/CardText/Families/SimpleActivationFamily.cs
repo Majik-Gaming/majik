@@ -114,7 +114,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             : sweepsByX) return false;
         if (row.Partition == SimpleInstructionRows.NextCastCopy)
             return frame.Timing == TimingDef.AnyTime && frame.CostsLess is null
-                && frame.Costs.All(cost => cost is CostDef.Mana or CostDef.TapSelf or CostDef.RemoveCounters)
+                && frame.Costs.All(cost => cost is CostDef.Mana or CostDef.TapSelf or CostDef.RemoveCounters
+                    || ActivationCostRows.Blight.Accepts(cost))
                 && frame.Costs.Select(cost => cost.GetType()).Distinct().Count() == frame.Costs.Count;
         if (!frame.Costs.Any(cost => cost is CostDef.PutCounters { Blights: false })) return true;
 
