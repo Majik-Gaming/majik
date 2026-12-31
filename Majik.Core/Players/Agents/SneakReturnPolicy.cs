@@ -2,17 +2,12 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
-using Majik.Core.Game;
 
 namespace Majik.Core.Players.Agents;
 
 /// <summary>CR 702.190. Compare what is given up with the spell and the chance to reuse an entry ability.</summary>
 internal static class SneakReturnPolicy
 {
-    internal static bool InWindow(ICard card, GameContext context) =>
-        TurnCastPrice.On(card)?.Keyword == AlternativePriceKeyword.Sneak
-        && TurnCastPrice.Of(AlternativePriceKeyword.Sneak)!.WindowIsOpen(context, context.Self);
-
     internal static IReadOnlyList<ICard> Order(IEnumerable<Permanent> creatures) =>
         creatures.OrderBy(Loss).ToList<ICard>();
 

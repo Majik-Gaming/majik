@@ -107,8 +107,6 @@ internal static class LegalActionEnumerator
                         && !IsEmptyCast(view, self, cast, pools ??= new()))) continue;
                     break;
                 case PriorityAction.CastSpell cast:
-                    if (cast.AlternativeCost is PrintedAlternativeCost { Spec.Keyword: AlternativePriceKeyword.Sneak } sneak
-                        && !SneakReturnPolicy.Improves(cast.Card, sneak, self)) continue;
                     if (!CastJudge.WorthKicking(ctx, cast.Card, cast.AdditionalCosts)) continue;
                     if (CastHold.Any(ClientBotPolicies.CastHoldList.Client, new(ctx, self, cast.Card, cast.AlternativeCost, cast.AdditionalCosts, cast.ZonePermissionId))) continue;
                     if (!BotAimsIt(cast, self, ctx)) continue;

@@ -15,7 +15,6 @@ internal sealed class TurnCastPriceProbe : IAlternativeCostProbe
         if (card.Zone != Zones.ZoneType.Hand
             && !CastOptions.Permitted(caster, ctx).Any(option => ReferenceEquals(option.Card, card)
                 && option.Alternative is PrintedAlternativeCost allowed && allowed.Spec.Equals(price.Spec))) yield break;
-        if (price.Spec.Keyword == AlternativePriceKeyword.Sneak && !SneakReturnPolicy.Improves(card, price, caster)) yield break;
         yield return price;
     }
 }

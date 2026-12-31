@@ -270,10 +270,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var pool = hand.Concat(graveyard).Concat(exile)
             .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
             .Where(IsCastableSpell)
-            .Where(c => (sorceryWindow || IsInstantSpeed(c) || SneakReturnPolicy.InWindow(c, ctx))
+            .Where(c => (sorceryWindow || IsInstantSpeed(c) || TurnCastPrice.OpensTiming(c, ctx))
                 && (!groupTapOnly || !CastHold.All(CoreBotPolicies.CastHoldList.BeforeAttackers, new(ctx, ctx.Self, c, alternative: null))))
             .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true }
-                || SneakReturnPolicy.InWindow(c, ctx) || IsCombatCast(c, ctx))
+                || TurnCastPrice.OpensTiming(c, ctx) || IsCombatCast(c, ctx))
             .Where(c => !_failedThisTurn.Contains(c.InstanceId))
             .Where(c => TargetsExist(c, ctx))
             .ToList();
@@ -289,9 +289,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (topCast != null
             && SeatCardView.Of(ctx.Self, topCast).MayKnowFace
             && IsCastableSpell(topCast)
-            && (!ownCombat || IsCombatCast(topCast, ctx))
+            && (!ownCombat || TurnCastPrice.OpensTiming(topCast, ctx) || IsCombatCast(topCast, ctx))
             && (!groupTapOnly || !CastHold.All(CoreBotPolicies.CastHoldList.BeforeAttackers, new(ctx, ctx.Self, topCast, alternative: null)))
-            && (sorceryWindow || IsInstantSpeed(topCast))
+            && (sorceryWindow || IsInstantSpeed(topCast) || TurnCastPrice.OpensTiming(topCast, ctx))
             && !_failedThisTurn.Contains(topCast.InstanceId)
             && TargetsExist(topCast, ctx))
         {

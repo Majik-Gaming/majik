@@ -85,6 +85,9 @@ internal sealed record TurnCastPrice(
     internal bool WindowIsOpen(GameContext context, Player caster) =>
         Window is null || context.CurrentPhase == Window && ReferenceEquals(context.ActivePlayer, caster);
 
+    internal static bool OpensTiming(ICard card, GameContext context) =>
+        Of(On(card)?.Keyword) is { Window: not null } price && price.WindowIsOpen(context, context.Self);
+
     private string PrintReturn(AlternativeCostPart part) =>
         $"{Kind}—{char.ToUpperInvariant(part.Words[0])}{part.Words[1..]}.";
 
