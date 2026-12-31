@@ -64,6 +64,7 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
 
     private static bool OpensPermanent(ReadOnlySpan<char> words) =>
         words.StartsWith("it ", StringComparison.OrdinalIgnoreCase)
+        || words.StartsWith("its activated abilities can't be activated", StringComparison.OrdinalIgnoreCase)
         || words.StartsWith("that creature ", StringComparison.OrdinalIgnoreCase)
         || words.StartsWith("tap ", StringComparison.OrdinalIgnoreCase)
         || words.StartsWith("untap ", StringComparison.OrdinalIgnoreCase)

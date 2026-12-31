@@ -120,7 +120,7 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     private static readonly Regex KickedEntry = new(EntersSelf + ", if it was kicked,", EntersSelf.Options);
     private static readonly Regex EntryTapsGroup = new(EntersSelf + @"[^\r\n]*\btap (?:all|each) ", EntersSelf.Options);
-    private static readonly Regex EntryTapsHost = new(EntersSelf + @",(?: if [^,\r\n]+,)? tap enchanted creature(?:\.|, then )", EntersSelf.Options);
+    private static readonly Regex EntryTapsHost = new(EntersSelf + @",(?: if [^,\r\n]+,)? tap enchanted (?:creature|permanent)(?:\.|, then )", EntersSelf.Options);
     private static readonly Regex EntryDestroysFlier = new(EntersSelf + @", destroy target creature with flying\.", EntersSelf.Options);
 
     public static IEnumerable<string> Candidates()
@@ -165,7 +165,7 @@ public sealed class EntersTriggerLookBackInventoryTests
     /// <summary>Everything a resolving ability can change, except the
     /// permanent itself.</summary>
     private static string Snapshot(LiveTable t, ICard self, bool trackCreatureState, bool trackGoad, bool trackGroupTap,
-        bool tapsOwnLands, bool trackHexproof, Permanent? auraHost, int privateLooks)
+        bool tapsOwnLands, bool trackHexproof, bool trackDetain, Permanent? auraHost, int privateLooks)
     {
         static string CreatureState(Permanent permanent)
         {
@@ -187,7 +187,8 @@ public sealed class EntersTriggerLookBackInventoryTests
             var tap = trackGroupTap && (tapsOwnLands || permanent.Controller == t.Bob || !permanent.HasType(CardType.Land))
                 ? $":tapped={permanent.IsTapped}" : "";
             var hexproof = trackHexproof ? $":hexproof={permanent.HasEffectiveKeyword("Hexproof")}" : "";
-            return $"{permanent.Name}{counters}{changes}{goad}{tap}{hexproof}";
+            var detain = trackDetain ? $":activation-ban={t.Facade.Game.Services.Effects.HasActivationRestriction(permanent)}" : "";
+            return $"{permanent.Name}{counters}{changes}{goad}{tap}{hexproof}{detain}";
         }
 
         string Side(Player p)
@@ -200,7 +201,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 .OrderBy(n => n, StringComparer.Ordinal));
             var hand = p.Zones.Hand.GetCards().Count(c => !ReferenceEquals(c, self) && c.Name != Bounce);
             var library = p.Zones.Library.GetCards().Count();
-            return $"life {p.LifeTotal}; hand {hand} {Names(ZoneType.Hand)}; library {library}; battlefield {Names(ZoneType.Battlefield)}; graveyard {Names(ZoneType.Graveyard)}; exile {Names(ZoneType.Exile)}";
+            return $"life {p.LifeTotal}; energy {p.EnergyCounters}; hand {hand} {Names(ZoneType.Hand)}; library {library}; battlefield {Names(ZoneType.Battlefield)}; graveyard {Names(ZoneType.Graveyard)}; exile {Names(ZoneType.Exile)}";
         }
         // CR 726.1, 726.3. Becoming the monarch changes no zone or life total. Compare seats across games.
         return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })} | private looks {privateLooks}";
@@ -267,6 +268,8 @@ public sealed class EntersTriggerLookBackInventoryTests
             EntersSelf + @", return a blue or black creature you control to its owner's hand\.", EntersSelf.Options);
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
         var trackGoad = GoadsWhileControlled(name, row.OracleText ?? "");
+        var trackDetain = triggers.Any(frame => frame is
+            { When: TriggerDef.EntersSelf, Effect: EffectDef.KeywordAction { Action: KeywordActionKind.Detain } });
         var trackHexproof = row.OracleText?.Contains(" target creature you control gains hexproof until end of turn.",
             StringComparison.Ordinal) == true;
         var trackGroupTap = EntryTapsGroup.IsMatch(SelfAsTilde(name, row.OracleText ?? ""));
@@ -421,7 +424,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             .Where(exiled => !ReferenceEquals(exiled, card)).Select(exiled => exiled.InstanceId);
         void TakeAfter()
         {
-            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, auraHost, privateLooks);
+            after = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, auraHost, privateLooks);
             newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
             attached = attachesOnEntry && card is Permanent { AttachedTo: not null };
         }
@@ -469,7 +472,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)
                         ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
-                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, auraHost, privateLooks);
+                before = Snapshot(t, card, trackCreatureState, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof, trackDetain, auraHost, privateLooks);
                 exileBefore.UnionWith(Exiled());
                 return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null };
             },

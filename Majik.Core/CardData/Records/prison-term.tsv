@@ -1,0 +1,6 @@
+card	line	proved by	text
+Prison Term	hash	ec2abb91a1b080a5	
+Prison Term	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment — Aura
+Prison Term	1	family:enchant-creature(creature)	Enchant creature
+Prison Term	2	family:static-combat-restriction(declaration Enchanted creature can't attack or block%2C and its activated abilities can't be activated.)	Enchanted creature can't attack or block, and its activated abilities can't be activated.
+Prison Term	3	family:triggered(watched-event;Whenever a creature an opponent controls enters^ you may attach ~ to that creature.)	Whenever a creature an opponent controls enters, you may attach this Aura to that creature.

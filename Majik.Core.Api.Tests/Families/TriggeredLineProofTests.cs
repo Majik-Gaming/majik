@@ -82,6 +82,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             scene.Facts[LandAndTurnFacts] = frame;
             return;
         }
+        if (PermanentBanGame.IsDetain(Line(node)))
+            return;
         if (TriggeredPartitionGame.For(PartitionOf(node)) is not null)
         {
             scene.Facts[DiscoveredReading] = node;
@@ -125,6 +127,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     {
         var frame = TriggeredLineFamily.Frame(node)
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
+        if (PermanentBanGame.IsDetain(Line(node)))
+            return PermanentBanGame.PlayTriggerFixture(scene.Game, Line(node), omitLine ? null : frame);
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
         if (scene.Facts.TryGetValue(LandAndTurnFacts, out var wording) && wording is TriggeredAbilityDef expected)
@@ -718,6 +722,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         {
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
+            if (PermanentBanGame.IsDetain(line.Text))
+            {
+                await PermanentBanGame.PlayDetain(name, line.Text, variant);
+                continue;
+            }
             if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { } frame
                 && LandAndTurnFactTriggerCardGame.Plan(game, table, row, frame) is { } play)
             {

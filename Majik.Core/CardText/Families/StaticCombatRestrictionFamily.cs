@@ -21,7 +21,7 @@ public sealed partial class StaticCombatRestrictionFamily : WholeLineFamily, IAb
     private const string ExceptBy = "be blocked except by ";
     private const string By = "be blocked by ";
     private const string Block = "block ";
-    private const string CrewAndActivate = "attack, block, or crew Vehicles, and its activated abilities can't be activated";
+
     private static readonly Selector CreatureHost = StaticRuleSubject.Host("Enchanted creature")!;
 
     public StaticCombatRestrictionFamily() : base(FamilyName,
@@ -91,9 +91,9 @@ public sealed partial class StaticCombatRestrictionFamily : WholeLineFamily, IAb
             return group is null ? null : RuleEffects.StaticMustAttack(group);
         }
 
-        if (StaticRuleSubject.Host(subject) is { } host
-            && clause is CrewAndActivate or CrewAndActivate + CannotActivateFamily.ManaException)
-            return RuleEffects.AttachedCannotCrewOrActivate(host, alsoMana: clause == CrewAndActivate);
+        // Older records store this reading as a subject and clause.
+        if (clause.StartsWith("attack, block, or crew Vehicles, ", StringComparison.Ordinal))
+            return AttachedBanFrame(subject + Restriction + clause + ".");
         if (subject == "Enchanted permanent") return null;
 
         if (clause is not ("attack" or "block" or "be blocked" or "attack or block") && !PairClause(clause)) return null;
@@ -117,11 +117,11 @@ public sealed partial class StaticCombatRestrictionFamily : WholeLineFamily, IAb
         reading.Parameters[Declaration.Length..].Replace("%2C", ",", StringComparison.Ordinal);
 
     private static RuleEffects.StaticCombatRule? ParseDeclaration(LineReading reading) =>
-        DeclarationFrame(DeclarationText(reading));
+        AttachedBanFrame(DeclarationText(reading)) ?? DeclarationFrame(DeclarationText(reading));
 
     private LineReading? ReadDeclaration(string text, CardEntity card)
     {
-        if (DeclarationFrame(text, card) is not { } frame || WriteDeclaration(frame, card.Name) is null
+        if ((AttachedBanFrame(text, card) ?? DeclarationFrame(text, card)) is not { } frame || WriteDeclaration(frame, card.Name) is null
             || frame.Characteristics.Count > 0 && new StaticBonusFamily().Read(card, text) is not null) return null;
         return new(Name, Declaration + text);
     }
@@ -144,14 +144,9 @@ public sealed partial class StaticCombatRestrictionFamily : WholeLineFamily, IAb
         if (ability is not RuleEffects.StaticCombatRule frame) return null;
         var mustAttack = frame.Changes is [RuleChange.MustAttack];
         var selectorSource = StaticRuleSubject.Write(frame.Affects);
-        if (selectorSource is null || frame.Characteristics.Count > 0)
+        if (selectorSource is null || frame.Characteristics.Count > 0 || frame.Changes.Any(change => change is RuleChange.CantActivate))
             return WriteDeclaration(frame, cardName);
-        if (frame.Affects is AttachedToSelector && frame.Affects != CreatureHost && frame.ActivationAlsoMana is null) return null;
-
-        if (frame.ActivationAlsoMana is { } alsoMana)
-            return AbilitySourceCall.Needing(
-                $"WithAbility(RuleEffects.AttachedCannotCrewOrActivate({selectorSource}, {(alsoMana ? "true" : "false")}))",
-                "Majik.Core.Effects", "Majik.Core.Targeting");
+        if (frame.Affects is AttachedToSelector && frame.Affects != CreatureHost) return null;
 
         if (mustAttack)
             return AbilitySourceCall.Needing($"WithAbility(RuleEffects.StaticMustAttack({selectorSource}))",
@@ -181,8 +176,6 @@ public sealed partial class StaticCombatRestrictionFamily : WholeLineFamily, IAb
         {
             if (family.Read(entity, line) is not { } reading) continue;
             var frame = Frame(reading)!;
-            // A joint rule with a standing activation registration needs the full definition build context.
-            if (frame is RuleEffects.StaticCombatRule { ActivationAlsoMana: not null }) continue;
             frame.Materialize(new FrameBuildContext(permanent, faceOrdinal: 0, effects)
             {
                 SourceParagraph = new FaceParagraph(line.Number, line.Text),

@@ -115,11 +115,16 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         // Its own combat is for the changes that end in cleanup, which wait for it (TurnChangePolicy).
         if (!sorceryWindow && !instantWindow && !groupTapWindow)
+        {
+            if (PermanentBanWorth.HasCombatWindow(ctx)
+                && ProposeActivation(ctx, PickActivatedAbility(ctx, banOnly: true)) is { } use)
+                return Task.FromResult<PriorityAction>(use);
             return Task.FromResult<PriorityAction>(
                 ctx.CurrentPhase is Majik.Core.StateMachine.StepStateType.DeclareAttackers
                     or Majik.Core.StateMachine.StepStateType.DeclareBlockers
                 && PickHighestPriorityCast(ctx, sorceryWindow: false, ownCombat: true) is { } trick
                 && !BotLifePolicy.Refuses(trick, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer) ? trick : PriorityAction.Pass);
+        }
 
         // 1. Land drop (sorcery-speed only) — CR 305.2 cap is enforced by
         //    PriorityLoop's LandDropTracker; we rely on the failed-proposal
@@ -163,19 +168,20 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         // 3. CR 602 activated-ability hook.
-        var fired = PickActivatedAbility(ctx, groupTapWindow);
-        if (fired != null
-            && !BotLifePolicy.Refuses(new PriorityAction.ActivateAbility(fired, Array.Empty<object>()), ctx.Self))
-        {
-            _lastAbilityProposed = fired.Id;
-            _station.Proposed(fired, ctx.Self);
-            _sacrificedByActivation = [.. TargetPoolDefaults.SacrificedByCosts(fired), .. TargetChoice.LostBeforeTargets(ctx, fired)];
-            var activation = new PriorityAction.ActivateAbility(fired, Array.Empty<object>());
-            _aim = TargetChoice.CommittedAim(ctx, activation, activation: true);
-            return Task.FromResult<PriorityAction>(activation);
-        }
+        return Task.FromResult<PriorityAction>(
+            ProposeActivation(ctx, PickActivatedAbility(ctx, groupTapWindow)) ?? PriorityAction.Pass);
+    }
 
-        return Task.FromResult(PriorityAction.Pass);
+    private PriorityAction.ActivateAbility? ProposeActivation(GameContext ctx, IActivatedAbility? fired)
+    {
+        if (fired is null) return null;
+        var activation = new PriorityAction.ActivateAbility(fired, []);
+        if (BotLifePolicy.Refuses(activation, ctx.Self)) return null;
+        _lastAbilityProposed = fired.Id;
+        _station.Proposed(fired, ctx.Self);
+        _sacrificedByActivation = [.. TargetPoolDefaults.SacrificedByCosts(fired), .. TargetChoice.LostBeforeTargets(ctx, fired)];
+        _aim = TargetChoice.CommittedAim(ctx, activation, activation: true);
+        return activation;
     }
 
     /// <summary>Maintain the per-turn failed-proposal + fired-ability memos.
@@ -595,7 +601,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return null;
     }
 
-    private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapOnly = false)
+    private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapOnly = false, bool banOnly = false)
     {
         var self = ctx.Self;
         var abilities = self.Zones.Battlefield.GetCards()
@@ -603,11 +609,13 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
             .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a));
-        if (!groupTapOnly && ActivationCheck.AdditionalCandidates(CoreBotPolicies.ActivationCheckList.Engine, self) is { } additional)
+        if (!groupTapOnly && !banOnly
+            && ActivationCheck.AdditionalCandidates(CoreBotPolicies.ActivationCheckList.Engine, self) is { } additional)
             abilities = abilities.Concat(additional);
+        if (banOnly) abilities = abilities.Where(PermanentBanWorth.BansThisTurn);
         if (groupTapOnly)
-            abilities = abilities.Where(static a => a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
-                && GroupTapPolicy.IsGroup(frame.Effect));
+            abilities = abilities.Where(static a => PermanentBanWorth.BansThisTurn(a)
+                || a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame } && GroupTapPolicy.IsGroup(frame.Effect));
         var checks = CoreBotPolicies.ActivationCheckList.Engine;
         var candidates = abilities
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id) || _station.Allows(a, self)

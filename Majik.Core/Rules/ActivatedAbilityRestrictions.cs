@@ -229,6 +229,7 @@ public static class ActivatedAbilityRestrictions
         if (ability == null) return false;
         // CR 712.6c-e. A retained reference to a hidden ability cannot activate it.
         if (ability.Source is Card source && !source.IsOnUpFace(ability)) return true;
+        if (PermanentIsRestricted(ability.Source, isManaAbility: true)) return true;
         var store = Current;
         lock (store.Gate)
         {
@@ -287,7 +288,7 @@ public static class ActivatedAbilityRestrictions
     {
         if (ability == null) return false;
         // CR 712.6c-e. A retained reference to a hidden ability cannot activate it.
-        if (ability.Source is Card source && !source.IsOnUpFace(ability)) return true;
+        if (!ability.Source.IsOnUpFace(ability) || PermanentIsRestricted(ability.Source)) return true;
         var store = Current;
         lock (store.Gate)
         {
@@ -373,6 +374,7 @@ public static class ActivatedAbilityRestrictions
         // Totem) also stops mana abilities, on the mana rail
         // (IsManaAbilityRestricted, CR 605.1a).
         if (ability is IManaAbility) return false;
+        if (PermanentIsRestricted(ability.Source)) return true;
 
         var store = Current;
         lock (store.Gate)
@@ -386,6 +388,9 @@ public static class ActivatedAbilityRestrictions
             return false;
         }
     }
+
+    private static bool PermanentIsRestricted(object source, bool isManaAbility = false) =>
+        source is Permanent { ActiveEffects: { } effects } permanent && effects.HasActivationRestriction(permanent, isManaAbility);
 
     /// <summary>Reset the active store. Test-only.</summary>
     public static void Clear()

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hold for Questioning	hash	c7517072b2f250ce	
+Hold for Questioning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Hold for Questioning	1	family:enchant-creature(creature or planeswalker)	Enchant creature or planeswalker
+Hold for Questioning	2	family:triggered(watched-event;When ~ enters^ tap enchanted permanent and investigate.)	When this Aura enters, tap enchanted permanent and investigate.
+Hold for Questioning	3	family:static-combat-restriction(declaration Enchanted permanent doesn't untap during its controller's untap step and its activated abilities can't be activated.)	Enchanted permanent doesn't untap during its controller's untap step and its activated abilities can't be activated.

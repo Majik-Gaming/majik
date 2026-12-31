@@ -720,7 +720,6 @@ public static partial class PartialTemplateBinds
         @"In Oketra's Name",
         @"In Thrall to the Pit",
         @"In the Presence of Ages",
-        @"Inaction Injunction",
         @"Incendiary Command",
         @"Incendiary Flow",
         @"Incinerating Blast",
