@@ -1,0 +1,5 @@
+card	line	proved by	text
+Probe	hash	d63066c2e965c434	
+Probe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Probe	1	family:kicker-keyword({1}{B})	Kicker {1}{B}
+Probe	2	family:spell-instruction(kicked;draw three cards%2C then discard two cards. If this spell was kicked%2C target player discards two cards)	Draw three cards, then discard two cards. If this spell was kicked, target player discards two cards.

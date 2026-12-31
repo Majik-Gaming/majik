@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mindlash Sliver	hash	ef9b480de6c2df17	
+Mindlash Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Sliver 1/1
+Mindlash Sliver	1	family:static-grant(All Slivers;;;{1}%2C Sacrifice this permanent: Each player discards a card.)	All Slivers have "{1}, Sacrifice this permanent: Each player discards a card."

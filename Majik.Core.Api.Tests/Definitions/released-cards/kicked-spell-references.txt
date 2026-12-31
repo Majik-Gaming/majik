@@ -1,0 +1,15 @@
+# Kicked spells can follow up on the player, creature, or group they already named.
+Aggressive Sabotage
+Blood Beckoning
+Fight with Fire
+Fires of Victory
+Gift of Growth
+Heroic Charge
+Hypnotic Cloud
+Jilt
+Joint Exploration
+Probe
+Savage Offensive
+Shell Shield
+Tolarian Geyser
+Urborg Repossession

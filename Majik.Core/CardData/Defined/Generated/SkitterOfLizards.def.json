@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SkitterOfLizards", "name": "Skitter of Lizards",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{1}{R}", "repeatable": true},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "CastCount", "fact": "Kicks", "linkedCardName": "Skitter of Lizards"},
+          "multiplier": 1
+        }
+      }
+    ]
+  }]}
+}

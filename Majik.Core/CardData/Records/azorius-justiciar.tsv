@@ -1,0 +1,4 @@
+card	line	proved by	text
+Azorius Justiciar	hash	c4bc31cc0c8e225e	
+Azorius Justiciar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Wizard 2/2
+Azorius Justiciar	1	family:triggered(watched-event;When ~ enters^ detain up to two target creatures your opponents control.)	When this creature enters, detain up to two target creatures your opponents control.

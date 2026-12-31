@@ -46,7 +46,7 @@ public sealed class ConstructedTriggerTests
         Check(row, card, record).Problems.Should().BeEmpty();
         var gate = ObjectFilter.SourceHasCounters(CounterType.Level, 4);
         var upperFlying = Assert.Single(card.AbilitiesOfEveryFace.OfType<ConditionalSelfGrant>(),
-            grant => grant.CounterFilter == gate && grant.Ability is KeywordAbility { Keyword: "Flying" });
+            grant => grant.ConditionFilter == gate && grant.Ability is KeywordAbility { Keyword: "Flying" });
         var withoutUpperFlying = card.AbilitiesOfEveryFace.Where(ability => ability != upperFlying).ToArray();
         Check(row, card, record, abilities: withoutUpperFlying).Problems.Should().ContainSingle()
             .Which.Should().Contain("LevelBand 4+").And.Contain("no installed Flying occurrence");
@@ -57,7 +57,7 @@ public sealed class ConstructedTriggerTests
     {
         var installed = Check(row, card, record);
         installed.Problems.Should().BeEmpty();
-        installed.Compared.Should().ContainKey("kicker mana");
+        installed.Compared.Should().ContainKey("kicker prices");
 
         var withoutKicker = card.AbilitiesOfEveryFace.Where(a => a is not KeywordAbility { Keyword: "Kicker" }).ToArray();
         Check(row, card, record, abilities: withoutKicker).Problems
@@ -69,7 +69,7 @@ public sealed class ConstructedTriggerTests
 
         card.SetPrintedKickerCost(ManaCost.Parse("{2}"));
         Check(row, card, record).Problems
-            .Should().ContainSingle().Which.Should().Contain("expected Kicker {3}, found {2}");
+            .Should().ContainSingle().Which.Should().Contain("The installed kicker prices differ from the definition");
     });
 
     [Fact]

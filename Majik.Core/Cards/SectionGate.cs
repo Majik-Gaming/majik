@@ -8,6 +8,8 @@ namespace Majik.Core.Cards;
 /// </summary>
 internal readonly record struct SectionGate(int Level, bool Solved)
 {
+    // CR 717.2a. The level changes when the Class ability resolves. Mana
+    // payment can remove the permanent, but cannot change its level in place.
     internal static SectionGate AtLevel(int level) => new(level, false);
 
     internal static SectionGate WhileSolved { get; } = new(1, true);

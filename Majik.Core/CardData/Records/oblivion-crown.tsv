@@ -1,0 +1,6 @@
+card	line	proved by	text
+Oblivion Crown	hash	2057a59a68de2cef	
+Oblivion Crown	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Oblivion Crown	1	family:flash(this)	Flash
+Oblivion Crown	2	family:enchant-creature(creature)	Enchant creature
+Oblivion Crown	3	family:static-grant(Enchanted creature;;;Discard a card: This creature gets +1/+1 until end of turn.)	Enchanted creature has "Discard a card: This creature gets +1/+1 until end of turn."

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prophetic Ravings	hash	80a13a3a069c8240	
+Prophetic Ravings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Prophetic Ravings	1	family:enchant-creature(creature)	Enchant creature
+Prophetic Ravings	2	family:static-grant(Enchanted creature;;haste;{T}%2C Discard a card: Draw a card.)	Enchanted creature has haste and "{T}, Discard a card: Draw a card."

@@ -1,0 +1,51 @@
+{
+  "version": 1, "classKey": "FiresOfVictory", "name": "Fires of Victory",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{2}{U}"}],
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Hand"
+        }}},
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Fires of Victory"
+        },
+        "amountPlacement": "EqualToAfterInstruction"
+      },
+      "targets": [{
+        "description": "target creature or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }],
+      "kicked": {
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {
+            "effect": {"$type": "WhereX",
+              "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+                "$type": "ZoneSelector", "filter": "OwnedByTheController", "zone": "Hand"
+              }}},
+              "then": {"$type": "DealDamage", "amount": "X",
+                "recipient": {"$type": "Target", "slot": 0},
+                "printedSource": "Fires of Victory"
+              },
+              "amountPlacement": "EqualToAfterInstruction"
+            },
+            "join": "Sentence"
+          }
+        ]},
+        "targets": [{
+          "description": "target creature or planeswalker",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Planeswalker"}
+          ]}}
+        }]
+      }
+    }
+  }]}
+}

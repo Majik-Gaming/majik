@@ -1,0 +1,5 @@
+card	line	proved by	text
+Midnight Covenant	hash	1e4945c71bffd33a	
+Midnight Covenant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Midnight Covenant	1	family:enchant-creature(creature)	Enchant creature
+Midnight Covenant	2	family:static-grant(Enchanted creature;;;{B}: This creature gets +1/+1 until end of turn.)	Enchanted creature has "{B}: This creature gets +1/+1 until end of turn."

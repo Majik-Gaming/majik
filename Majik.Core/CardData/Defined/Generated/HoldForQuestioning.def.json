@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "HoldForQuestioning", "name": "Hold for Questioning",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "CreatureOrPlaneswalker"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Tap", "who": {"$type": "AttachedHost", "attachment": "Enchanted",
+            "anyPermanent": true
+          }}},
+          {
+            "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true},
+            "join": "And"
+          }
+        ]}
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep", {"$type": "CantActivate", "excludesManaAbilities": false}]
+      }
+    ]
+  }]}
+}

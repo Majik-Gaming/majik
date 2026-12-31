@@ -1,0 +1,3 @@
+# Kicked permanents can do a different thing when they enter.
+Desolation Angel
+Desolation Giant

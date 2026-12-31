@@ -70,7 +70,6 @@ public class MissingCastWaysAreRefusedTests
     [InlineData("Spider-UK", "Web-slinging", 4859)]
     [InlineData("Hamlet Glutton", "Bargain", 4859)]
     [InlineData("A Little Chat", "Casualty", 4859)]
-    [InlineData("Everflowing Chalice", "Multikicker", 4859)]
     // #4868 — splice, refused until it is built (#4860).
     [InlineData("Goryo's Vengeance", "Splice", 4868)]
     public async Task ACardWhoseWayToCastIsNeverOffered_IsRefused_InARealGame(string name, string way, int item, bool targetsOpponent = false)

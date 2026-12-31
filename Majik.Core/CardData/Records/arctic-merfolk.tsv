@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arctic Merfolk	hash	16e1c02cbf80396b	
+Arctic Merfolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk 1/1
+Arctic Merfolk	1	family:kicker-keyword(Kicker—Return a creature you control to its owner's hand.)	Kicker—Return a creature you control to its owner's hand.
+Arctic Merfolk	2	family:kicked-entry-counters(1)	If this creature was kicked, it enters with a +1/+1 counter on it.

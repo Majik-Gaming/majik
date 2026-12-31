@@ -25,6 +25,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
 {
     private const string Observed = "observed";
+    private const string Original = "original";
 
     private const string Draws = "Whenever this creature deals combat damage to a player, draw a card.";
     private const string Counters = "Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.";
@@ -43,7 +44,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
     // A quote that names its granter is read on a card of that name (CR 201.5a).
     protected override CardEntity Host(LineReading node) => StaticGrantFamily.Parse(node.Parameters)!.Subject switch
     {
-        "Enchanted creature" => new() { Name = "Fixture Charm", TypeLine = "Enchantment — Aura" },
+        var subject when subject.StartsWith("Enchanted ", StringComparison.Ordinal) => new() { Name = "Fixture Charm", TypeLine = "Enchantment — Aura" },
         "Equipped creature" => new() { Name = "Fixture Blade", TypeLine = "Artifact — Equipment" },
         _ => new() { Name = GranterNamed(node) ?? "Fixture Overseer", TypeLine = "Creature — Bird" },
     };
@@ -58,12 +59,20 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
+        scene.Facts[Original] = node;
         for (var i = 0; i < 4; i++) scene.Game.Place(scene.You, "Forest", ZoneType.Library);
         DungeonGameBoard.Arrange(scene.Game);
     }
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
+        if (StaticGrantFamily.PartitionOf((LineReading)scene.Facts[Original]!) == StaticGrantFamily.InstructionActivation)
+        {
+            var original = (LineReading)scene.Facts[Original]!;
+            var abilities = omitLine ? [] : Family.DefineOn(Host(node), node) ?? [];
+            await GrantedInstructionGames.PlayFixture(scene, Host(original), StaticGrantFamily.Parse(original.Parameters)!, abilities);
+            return;
+        }
         if (StaticGrantFamily.IsAttached(StaticGrantFamily.Parse(node.Parameters)!.Subject))
         {
             await PlayAttached(node, scene, omitLine);
@@ -177,6 +186,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
+        if (StaticGrantFamily.PartitionOf(node) == StaticGrantFamily.InstructionActivation) return;
         var parts = StaticGrantFamily.Parse(node.Parameters)!;
         if (StaticGrantFamily.IsAttached(parts.Subject))
         {
@@ -212,7 +222,15 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
             node with { Parameters = string.Join(';', terms.Select((t, i) => i == at ? value : t)) };
         var attached = StaticGrantFamily.IsAttached(terms[0]);
         var activated = !StaticGrantFamily.IsTriggerQuote(terms[3]);
-        // A group has no quoted activation in this family, so that reading has no other subject.
+        if (StaticGrantFamily.PartitionOf(node) == StaticGrantFamily.InstructionActivation)
+        {
+            if (terms[0] != "Enchanted land" && terms[0] != "Enchanted artifact" && terms[0] != "Enchanted permanent")
+                yield return With(1, terms[1] == "+7/+7" ? "+6/+6" : "+7/+7");
+            yield return With(2, terms[2].Contains("reach", StringComparison.Ordinal) ? "menace" : "reach");
+            yield return With(3, terms[3] + " Activate only after a double rainbow.");
+            yield break;
+        }
+        // An attached copy remains an attached grant.
         if (!activated) yield return With(0, attached ? "Creatures you control" : "Goblin creatures you control");
         yield return With(1, terms[1] == "+7/+7" ? "+6/+6" : "+7/+7");
         yield return With(2, terms[2].Contains("reach", StringComparison.Ordinal) ? "menace" : "reach");

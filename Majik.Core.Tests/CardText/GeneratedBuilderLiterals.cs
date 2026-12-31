@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
@@ -35,7 +36,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(HarmonizeDef), nameof(HarmonizeDef.Cost), Rule.ManaCost),
         Constructor(typeof(EscapeDef), nameof(EscapeDef.Cost), Rule.ManaCost),
         Constructor(typeof(SuspendDef), nameof(SuspendDef.Mana), Rule.FixedManaCost),
-        Constructor(typeof(KickerDef), nameof(KickerDef.ManaText), Rule.ManaCost),
+        Constructor(typeof(KickerDef), nameof(KickerDef.ManaText), Rule.PrintedPrice),
         Constructor(typeof(KickedEntryCountersDef), nameof(KickedEntryCountersDef.GrantedKeyword), Rule.PlainKeyword),
         Constructor(typeof(TapManaDef), nameof(TapManaDef.Outputs), Rule.ManaSequence),
         Constructor(typeof(AlternateTapManaDef), nameof(AlternateTapManaDef.Output), Rule.ManaOutput),
@@ -172,7 +173,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
                 || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
             // A printed pronoun can refer back to the damage source named by its cost or trigger (CR 201.5).
             Rule.MarkedSource => value is SelfReference.Mark or "It" or "it" or "he" or "she" || SourceReference(literal, value)
-                || TokenSelfReference(literal, value),
+                || TokenSelfReference(literal, value) || BearerReference(literal, value),
             Rule.ExileDurationSource => value is SelfReference.Mark or "it"
                 || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
             Rule.ThisObject => value is "it" or "he" or "she" or "they" || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
@@ -230,27 +231,39 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         return IsTokenSelfReference(CardAt(literal), value, name?.Token.ValueText);
     }
 
-    // A granted ability calls the creature that receives it "this creature."
+    // CR 201.5: a static grant's quoted ability names its bearer with "this" and the bearer's noun.
+    internal static bool IsGrantedBearerReference(string value) =>
+        value.ToLowerInvariant() is "this creature" or "this land" or "this artifact" or "this permanent";
+
     private static bool BearerReference(LiteralExpressionSyntax literal, string value) =>
-        value == "this creature" && literal.Ancestors().OfType<InvocationExpressionSyntax>().Any(call =>
+        IsGrantedBearerReference(value) && literal.Ancestors().OfType<InvocationExpressionSyntax>().Any(call =>
             call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(ContinuousEffectDef.Of) } of
             && NamesType(of.Expression, typeof(ContinuousEffectDef))
             && call.ArgumentList.Arguments is [var affected, ..]
-            && IsBearerSelector(affected.Expression, literal)
+            && SelectsBearer(affected.Expression, value)
             && literal.Ancestors().OfType<InvocationExpressionSyntax>().TakeWhile(inner => inner != call).Any(inner =>
                 inner.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(AbilityChange.Add) } add
                 && NamesType(add.Expression, typeof(AbilityChange))));
 
-    private static bool IsBearerSelector(ExpressionSyntax expression, LiteralExpressionSyntax literal) => expression switch
+    private static bool SelectsBearer(ExpressionSyntax affected, string value) => affected switch
     {
         MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(Selector.AttachedTo) } attached =>
-            NamesType(attached.Expression, typeof(Selector)),
-        InvocationExpressionSyntax
-        {
-            Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(Selector.Permanents) } group
-        } => NamesType(group.Expression, typeof(Selector))
-            && literal.Ancestors().OfType<ObjectCreationExpressionSyntax>()
-                .Any(owner => NamesType(owner.Type, typeof(TriggeredAbilityDef))),
+            NamesType(attached.Expression, typeof(Selector))
+            && (value.Equals("this creature", StringComparison.OrdinalIgnoreCase)
+                || value.Equals("this permanent", StringComparison.OrdinalIgnoreCase)),
+        InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax selector } call
+            when NamesType(selector.Expression, typeof(Selector)) => selector.Name.Identifier.ValueText switch
+            {
+                nameof(Selector.Permanents) => true,
+                nameof(Selector.AttachedToMatching) => call.ArgumentList.Arguments is
+                    [{ Expression: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax filter,
+                        ArgumentList.Arguments: [{ Expression: MemberAccessExpressionSyntax type }] } }]
+                    && NamesType(filter.Expression, typeof(ObjectFilter)) && filter.Name.Identifier.ValueText == nameof(ObjectFilter.Is)
+                    && NamesType(type.Expression, typeof(CardType))
+                    && (value.Equals($"this {type.Name.Identifier.ValueText}", StringComparison.OrdinalIgnoreCase)
+                        || value.Equals("this permanent", StringComparison.OrdinalIgnoreCase)),
+                _ => false,
+            },
         _ => false,
     };
 

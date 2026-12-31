@@ -100,7 +100,7 @@ public sealed partial class SpellBesideLinesInAGameTests
             // CR 101.2: ThisSpellCannotBeCounteredInAGameTests counters the card every way.
             if (UncounterableSibling.Is(row, line)) continue;
             // CR 702.33a: the kicked paragraph's game casts the card both ways and pays the kicker.
-            if (line.Text.StartsWith("Kicker ", StringComparison.Ordinal)) continue;
+            if (FamilyRegistry.Reader<KickerKeywordFamily>().Read(row, line) is not null) continue;
             else if (OptionalCastPriceInAGameTests.PlaysPrice(row, line))
                 await OptionalCastPriceInAGameTests.PlayBuyback(name, seats, playersGame: true);
             else if (AlternativeCastPriceInAGameTests.PlaysPrice(row, line))

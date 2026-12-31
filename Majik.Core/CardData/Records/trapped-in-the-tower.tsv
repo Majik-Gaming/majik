@@ -1,0 +1,5 @@
+card	line	proved by	text
+Trapped in the Tower	hash	4ff53b607c5979ac	
+Trapped in the Tower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Trapped in the Tower	1	family:enchant-creature(creature without flying)	Enchant creature without flying
+Trapped in the Tower	2	family:static-combat-restriction(declaration Enchanted creature can't attack or block%2C and its activated abilities can't be activated.)	Enchanted creature can't attack or block, and its activated abilities can't be activated.

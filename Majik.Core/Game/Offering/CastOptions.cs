@@ -36,7 +36,7 @@ internal sealed record CastOption(
     internal bool PricedPermission { get; init; }
 
     internal bool SpendsOtherPermanents { get; init; }
-    internal bool HasOptionalPrice => Additional?.Any(cost => cost is OptionalCastPayment) == true;
+    internal bool HasOptionalPrice => Additional?.Any(cost => cost is OptionalCastPayment or KickerPayment) == true;
 
     // Keep the face and additional-cost kinds already used by replay. A
     // permission-backed cast at the mana cost or a newly offered alternative
@@ -267,6 +267,25 @@ internal static class CastOptions
 
     internal static IEnumerable<CastOption> ExtraVariants(CastOption option)
     {
+        if (option.Card is not Card { PrintedKickers.IsEmpty: false }
+            || option.Kind is SuspendKind or MorphKind or SplitHalfKind or FuseKind
+            || option.BackFace == true || option.Alternative is IFaceCastCost or FaceDownCastCost)
+            return OtherVariants(option);
+        return WithKickerVariants(option);
+    }
+
+    private static IEnumerable<CastOption> WithKickerVariants(CastOption option)
+    {
+        foreach (var extra in OtherVariants(option)) yield return extra;
+        foreach (var kicked in KickerVariants.Expand(option))
+        {
+            yield return kicked;
+            foreach (var extra in OtherVariants(kicked)) yield return extra;
+        }
+    }
+
+    private static IEnumerable<CastOption> OtherVariants(CastOption option)
+    {
         var offspring = OffspringVariants(option);
         if (option.Kind is SuspendKind or MorphKind
             || option.Card is not Card card || option.Alternative is FaceDownCastCost) return offspring;
@@ -470,18 +489,6 @@ internal static class CastOptions
         var option = new CastOption(id, card, permitted.Zone, own ? kind : way.Kind, mana, label, cost,
             Additional: null, way.BackFace) { ZonePermissionId = permitted.Id, PricedPermission = true };
         yield return option;
-
-        // CR 601.2b / 118.9d — kicker is announced with this cast too.
-        if (way.Kind == NormalKind && PrintedCastCosts.Kicker(card) is { } kicker)
-        {
-            yield return option with
-            {
-                Id = $"{id}-{KickedId}",
-                Kind = KickedKind,
-                Label = $"{label}, kicked (kicker {Braces(kicker.KickerCost)})",
-                Additional = [kicker],
-            };
-        }
     }
 
     /// <summary>
@@ -621,16 +628,6 @@ internal static class CastOptions
 
         yield return new CastOption(NormalId, card, ZoneType.Hand, NormalKind, printed,
             $"Cast {card.Name}", Alternative: null, Additional: null);
-
-        // CR 702.33a / 601.2b / 601.2f — kicker: an additional cost announced
-        // with the cast; its mana joins the mana cost in one payment. The
-        // option's cost is the total the mana prompt asks for: the mana cost
-        // plus the kicker, then cost increases, less cost reductions.
-        if (PrintedCastCosts.Kicker(card) is { } kicker)
-        {
-            yield return new CastOption(KickedId, card, ZoneType.Hand, KickedKind, printed,
-                $"Cast {card.Name} kicked (kicker {Braces(kicker.KickerCost)})", Alternative: null, Additional: [kicker]);
-        }
 
         // CR 702.74a / 118.9 — evoke: an alternative cost. A mana evoke is
         // one option; an evoke that exiles a card from hand is one option
@@ -783,17 +780,6 @@ internal static class CastOptions
                 var option = new CastOption(own ? id : $"{id}-{way.Id}", card, ZoneType.Graveyard, kind,
                     cost.AlternativeManaCost, label, cost, Additional: null, way.BackFace);
                 options.Add(option);
-                // CR 601.2b, 702.33a — kicker is announced with this cast too.
-                if (way.Kind == NormalKind && PrintedCastCosts.Kicker(card) is { } kicker)
-                {
-                    options.Add(option with
-                    {
-                        Id = $"{option.Id}-{KickedId}",
-                        Kind = KickedKind,
-                        Label = $"{label}, kicked (kicker {Braces(kicker.KickerCost)})",
-                        Additional = [kicker],
-                    });
-                }
             }
         }
         return options;

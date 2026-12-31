@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sinstriker's Will	hash	35f02f52618e8409	
+Sinstriker's Will	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Sinstriker's Will	1	family:enchant-creature(creature)	Enchant creature
+Sinstriker's Will	2	family:static-grant(Enchanted creature;;;{T}: This creature deals damage equal to its power to target attacking or blocking creature.)	Enchanted creature has "{T}: This creature deals damage equal to its power to target attacking or blocking creature."

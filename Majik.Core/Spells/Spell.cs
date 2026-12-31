@@ -429,33 +429,21 @@ public class Spell : ISpell, IHoldsObjects
     /// </summary>
     public bool WasCastFromGraveyard { get; set; }
 
-    /// <summary>
-    /// CR 702.33b — "kicked" runtime sentinel on the resolving spell.
-    /// Stamped <c>true</c> by <see cref="Majik.Core.Game.SpellCastFlow"/>
-    /// when the cast layered a paid
-    /// <see cref="Majik.Core.Costs.KickerAdditionalCost"/>. Read by
-    /// downstream rules / triggers that branch on the kicker decision
-    /// (Burst Lightning's deals-4-instead-of-2 toggle is the canonical
-    /// consumer; future kicker-bearing factories that key triggers on
-    /// "if [spell] was kicked" read off the resolving spell).
-    /// <see cref="Majik.Core.Cards.Card.WasKicked"/> mirrors the flag
-    /// on the underlying card for resolve-body reads that don't have
-    /// the spell reference handy.
-    ///
-    /// Defaults to <c>false</c> so hand-built test spells without an
-    /// explicit stamp are treated as non-kicked casts.
-    /// </summary>
-    public bool WasKicked { get; set; }
+    /// <summary>CR 702.33d. Whether at least one kicker was announced.</summary>
+    public bool WasKicked
+    {
+        get => Kicks.Total > 0;
+        set => Kicks = value ? (WasKicked ? Kicks : new(1)) : default;
+    }
 
-    /// <summary>
-    /// CR 702.32 — number of times Multikicker (or Kicker) was paid as this
-    /// spell was cast. Mirrors <see cref="Majik.Core.Cards.Card.TimesKicked"/>
-    /// on the resolving stack object so a resolution that scales on the kick
-    /// count (Everflowing Chalice — "a charge counter for each time it was
-    /// kicked", CR 702.33d) can read it off the spell handle. Plain Kicker
-    /// tops out at 1; defaults to 0 (not kicked).
-    /// </summary>
-    public int TimesKicked { get; set; }
+    /// <summary>CR 702.33d. The total number of kicker payments announced.</summary>
+    public int TimesKicked
+    {
+        get => Kicks.Total;
+        set => Kicks = new(value);
+    }
+
+    internal KickerChoices Kicks { get; set; }
 
     /// <summary>CR 702.157b, 707.10. Paid charges for each squad ability of this spell.</summary>
     internal ImmutableArray<SquadPayment> SquadPaid { get; init; } = [];

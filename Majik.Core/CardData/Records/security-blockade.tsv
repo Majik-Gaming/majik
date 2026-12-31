@@ -1,0 +1,6 @@
+card	line	proved by	text
+Security Blockade	hash	b810e2a46ad31555	
+Security Blockade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Security Blockade	1	family:enchant-creature(land)	Enchant land
+Security Blockade	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 2/2 white Knight creature token with vigilance.)	When this Aura enters, create a 2/2 white Knight creature token with vigilance.
+Security Blockade	3	family:static-grant(Enchanted land;;;{T}: Prevent the next 1 damage that would be dealt to you this turn.)	Enchanted land has "{T}: Prevent the next 1 damage that would be dealt to you this turn."

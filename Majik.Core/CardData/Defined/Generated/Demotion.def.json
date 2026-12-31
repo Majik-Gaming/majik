@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Demotion", "name": "Demotion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantBlock", {"$type": "CantActivate", "excludesManaAbilities": false}]
+      }
+    ]
+  }]}
+}

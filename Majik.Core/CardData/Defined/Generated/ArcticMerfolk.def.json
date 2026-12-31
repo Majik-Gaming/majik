@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ArcticMerfolk", "name": "Arctic Merfolk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "Return a creature you control to its owner's hand"},
+      {"$type": "KickedEntryCountersDef", "count": 1, "grantedKeyword": null,
+        "linkedCardName": "Arctic Merfolk"
+      }
+    ]
+  }]}
+}
