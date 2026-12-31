@@ -1,5 +1,6 @@
 using Majik.Bot;
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Events;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -16,6 +17,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("Library entry beside a replacement, an entry choice, or a second effect, and choices made by both bots.")]
 public sealed class TopBattlefieldInAGameTests
 {
     [Theory]
