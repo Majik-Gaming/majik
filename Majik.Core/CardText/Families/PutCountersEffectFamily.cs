@@ -125,7 +125,7 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         // CR 306.5: this loyalty instruction reads only for the printed planeswalker itself.
         if (counter == CounterType.Loyalty
             && (phrase.Card is not { } card || !LineText.IsA(card, nameof(CardType.Planeswalker)))) return null;
-        if (NamesSource(counter) && (subject == "it" || SelfReference.IsWholeReference(subject, phrase.Card))
+        if (NamesSource(counter) && (subject is "it" or "her" || SelfReference.IsWholeReference(subject, phrase.Card))
             && EffectPhrases.Subject(grammar, phrase, subject) is Affected.ThisObject { PrintedReference: not null } self)
             return new EffectDef.PutCounters(self, counter, count);
         var marker = CounterWords.Of(counter) is { Kind: CounterWordKind.Marker };

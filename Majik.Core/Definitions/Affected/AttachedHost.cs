@@ -24,7 +24,8 @@ public abstract partial record Affected
         internal override bool OnlyWhileACreature => Attachment == Definitions.Attachment.Equipped;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            $"new Affected.AttachedHost(Attachment.{Attachment})" + (AnyPermanent ? " { AnyPermanent = true }" : "");
+            $"new Affected.AttachedHost(Attachment.{Attachment})"
+                + (AnyPermanent ? " { AnyPermanent = true }" : "");
 
         internal override IEnumerable<Cards.Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game) =>
             Of(activation) is { } permanent ? [permanent] : [];

@@ -194,6 +194,13 @@ public static class RuleEffects
         return Created(ChangeFor(restriction), null, untilEndOfTurn, new RuleBinding(which));
     }
 
+    /// <summary>A rule imposed on a live selector by a resolving effect (CR 611.2c).</summary>
+    internal static DefinedEffect CantForTurn(CombatRestriction restriction, Selector which, Player controller) =>
+        new(Definition(which, ChangeFor(restriction), DurationDef.UntilEndOfTurn), Layer.Rules, null, controller)
+        {
+            Rule = SelectorBinding,
+        };
+
     /// <summary>CR 611.3 — the same restriction as a static ability of
     /// <paramref name="source"/>, while it is on the battlefield.</summary>
     public static DefinedStaticEffect StaticCant(

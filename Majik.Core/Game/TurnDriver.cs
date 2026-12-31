@@ -380,6 +380,7 @@ public sealed class TurnDriver
         activePlayer.Game?.ForgetUnreferencedObjects();
 
         activePlayer.Game?.ExpireGoads(activePlayer);
+        if (_previousTurnActivePlayer is not null) TurnState.ClosePreviousTurn(_players);
         // CR 119.3 — per-player life-loss counters reset at turn start.
         // Consulted by Spectacle alt-cost, Revolt, "if you lost life this
         // turn" triggers, etc. Reset before TurnState.Reset to keep

@@ -53,6 +53,9 @@ public enum Referent
 
     /// <summary>The object the discard made (CR 400.7, 701.9a).</summary>
     DiscardedCard,
+
+    /// <summary>A condition named the creature the source enchants (CR 303.4m).</summary>
+    EnchantedCreature,
 }
 
 /// <summary>What a triggered ability watches for (CR 603.1), as data.</summary>
@@ -201,12 +204,17 @@ public abstract partial record TriggerDef : IDefinitionData
     {
         public bool SaysWhen { get; init; }
         public bool OnlyBlocks { get; init; }
+        public Affected.AttachedHost? Host { get; init; }
+
+        /// <summary>Checked at the declaration only (CR 508.3a, 509.3a, 603.2).</summary>
+        public ConditionDef? While { get; init; }
 
         internal override string Words => OnlyBlocks ? "blocks" : "attacks or blocks";
 
-        internal override Referent Referent => Referent.Source;
+        internal override Referent Referent => Host is null ? Referent.Source : Referent.TriggeringPermanent;
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.AttacksOrBlocksSelf(OnlyBlocks);
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            Triggers.AttacksOrBlocksSelf(OnlyBlocks, While?.BindTriggerCheck(), Host is not null);
     }
 
     /// <summary>"When this creature enters or dies": one ability that triggers once for each of the two events
