@@ -31,6 +31,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     private const string Beside = "beside";
     private const string Theirs = "theirs";
     private const string SourceSubtype = "source subtype";
+    private const string PrintedGroupAbilities = "printed group abilities";
     private const string World = "world";
     private const string Played = "played";
     private const string AttachmentFailure = "attachment result";
@@ -128,6 +129,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var chooses = Choices(StaticBonusFamily.Parse(((LineReading)scene.Facts[Played]!).Parameters)!);
         foreach (var choice in chooses) definition.WithAbility(choice.Setter);
         var built = (Permanent)DefinitionBuild.Build(definition.Build(), scene.You);
+        if (parts.Group is not null) scene.Facts[PrintedGroupAbilities] = built.Abilities.Count;
         if (chooses.Count > 0) StaticBonusGroupWorld.Choose(game, scene.You);
         var card = chooses.Count > 0 ? game.Enter(scene.You, built) : game.Place(scene.You, built);
         using var scope = game.Game.EnterScope();
@@ -267,6 +269,9 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
 
     private static void CheckAnyGroup(StaticBonusFamily.Parts parts, Scene scene, Permanent source)
     {
+        // A source may receive its own grant on the battlefield. Count its own abilities before it enters.
+        ((int)scene.Facts[PrintedGroupAbilities]!).Should().Be(1 + Choices(parts).Count,
+            "the source has only the printed static ability and the fixture's entry choices");
         var world = (StaticBonusGroupWorld)scene.Facts[World]!;
         world.Source = source;
         world.Expect(true, "the group holds exactly what its words say");
