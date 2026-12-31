@@ -20,8 +20,11 @@ internal sealed partial class KickedSpellGame
         || words.Contains("those creatures also gain ", StringComparison.Ordinal)
         || words.Contains("they get +1/+1 until end of turn", StringComparison.Ordinal)
         || words.Contains("that creature also gains hexproof", StringComparison.Ordinal)
+        || words.EndsWith("that creature gains lifelink until end of turn", StringComparison.Ordinal)
         || words.StartsWith("untap target creature. It gets ", StringComparison.Ordinal)
         || words.EndsWith("to another target creature", StringComparison.Ordinal)
+        || words.EndsWith("destroy another target land", StringComparison.Ordinal)
+        || words.EndsWith("return another target nonland permanent to its owner's hand", StringComparison.Ordinal)
         || words.EndsWith("return another target permanent card from your graveyard to your hand", StringComparison.Ordinal);
 
     // Each board checks the printed result, with objects unique to each cast or copy.
@@ -40,17 +43,21 @@ internal sealed partial class KickedSpellGame
         var bonus = halves[1];
         var damage = bonus.Contains(" damage", StringComparison.Ordinal) ? Number(bonus, @"\d+(?= damage)") : 0;
         var discard = home.StartsWith("target player discards ", StringComparison.Ordinal);
-        var takesGrave = bonus.StartsWith("return another ", StringComparison.Ordinal);
+        var takesGrave = bonus.EndsWith("from your graveyard to your hand", StringComparison.Ordinal);
         var jilt = !takesGrave && bonus.EndsWith("another target creature", StringComparison.Ordinal);
+        var destroyLands = home == "destroy target land";
+        var bouncePermanents = home == "return target nonland permanent to its owner's hand";
+        var takesAnother = jilt || takesGrave || destroyLands || bouncePermanents;
         var gift = home.StartsWith("untap target creature.", StringComparison.Ordinal);
         var shield = home.StartsWith("target creature you control gets ", StringComparison.Ordinal);
-        var usingCreature = gift || shield;
+        var lifelink = bonus == "that creature gains lifelink until end of turn";
+        var usingCreature = gift || shield || lifelink;
         var priorLife = game.Players.ToDictionary(player => player, player => player.LifeTotal);
         var original = Arrange(caster);
         var copied = copy ? Arrange(you) : null;
 
         object[] Targets(Lane lane, bool payKicker) => discard ? [foe]
-            : jilt || takesGrave ? payKicker ? [lane.First, lane.Second] : [lane.First]
+            : takesAnother ? payKicker ? [lane.First, lane.Second] : [lane.First]
             : usingCreature ? [lane.First]
             : [];
 
@@ -73,7 +80,7 @@ internal sealed partial class KickedSpellGame
             }
 
             await Cast(kicked);
-            if ((jilt || takesGrave) && kicked)
+            if (takesAnother && kicked)
                 Assert.DoesNotContain(original.First, game.Script(caster).TargetRequestsSeen[^1].LegalCandidates);
             if (restInPeace && takesGrave) await game.EnterAsync(foe, ScenarioKit.GraveyardReplacement);
             else if (restInPeace) game.Place(foe, ScenarioKit.GraveyardReplacement);
@@ -89,7 +96,9 @@ internal sealed partial class KickedSpellGame
             if (takesGrave)
                 return new(seat, game.Place(seat, Giant, ZoneType.Graveyard), game.Place(seat, Ring, ZoneType.Graveyard),
                     game.Place(seat, Bears, ZoneType.Graveyard));
-            if (jilt)
+            if (destroyLands)
+                return new(seat, game.Place(foe, "Forest"), game.Place(foe, "Island"), game.Place(foe, "Swamp"));
+            if (jilt || bouncePermanents)
                 return new(seat, game.Place(foe, Giant), game.Place(foe, Bears), game.Place(foe, Courser));
             var first = (Permanent)game.Place(seat, Giant);
             var second = game.Place(seat, Bears);
@@ -121,6 +130,13 @@ internal sealed partial class KickedSpellGame
                         lane.Second.Zone);
                     Assert.Equal(priorLife[lane.Controller] + (moved ? 2 : 0), lane.Controller.LifeTotal);
                 }
+                else if (destroyLands || bouncePermanents)
+                {
+                    var destination = destroyLands ? restInPeace ? ZoneType.Exile : ZoneType.Graveyard : ZoneType.Hand;
+                    Assert.Equal(resolves ? destination : ZoneType.Battlefield, lane.First.Zone);
+                    Assert.Equal(resolves && kicked ? destination : ZoneType.Battlefield, lane.Second.Zone);
+                    Assert.Equal(ZoneType.Battlefield, lane.Bystander.Zone);
+                }
                 else if (jilt)
                 {
                     Assert.Equal(resolves ? ZoneType.Hand : ZoneType.Battlefield, lane.First.Zone);
@@ -147,6 +163,7 @@ internal sealed partial class KickedSpellGame
                     if (gift) Assert.Equal(!resolves, first.IsTapped);
                     Assert.Equal(resolves && kicked && bonus.Contains("trample", StringComparison.Ordinal), first.HasEffectiveKeyword("Trample"));
                     Assert.Equal(resolves && kicked && shield, first.HasEffectiveKeyword("Hexproof"));
+                    Assert.Equal(resolves && kicked && lifelink, first.HasEffectiveKeyword("Lifelink"));
                     Assert.Equal(resolves && home.Contains("first strike", StringComparison.Ordinal), first.HasEffectiveKeyword("First Strike"));
                     if (!ReferenceEquals(lane.Bystander.Controller, caster) && (!copy || lane.Bystander.Controller != you))
                         Assert.Equal(3, ((Permanent)lane.Bystander).GetEffectivePower());
