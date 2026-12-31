@@ -1,0 +1,4 @@
+card	line	proved by	text
+Coppercoat Vanguard	hash	72c23b20aa89ec68	
+Coppercoat Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/2
+Coppercoat Vanguard	1	family:static-bonus(group-clause Each other Human you control gets +1/+0 and has ward {1}.)	Each other Human you control gets +1/+0 and has ward {1}.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sidewinder Sliver	hash	3506bc44b6dd263a	
+Sidewinder Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Sliver 1/1
+Sidewinder Sliver	1	family:static-bonus(group-clause All Sliver creatures have flanking.)	All Sliver creatures have flanking.

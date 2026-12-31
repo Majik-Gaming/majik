@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blade of Selves	hash	256eebe0d5bd0b69	
+Blade of Selves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Blade of Selves	1	family:static-bonus(equipped myriad)	Equipped creature has myriad.
+Blade of Selves	2	family:equip({4})	Equip {4}

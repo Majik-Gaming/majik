@@ -96,10 +96,21 @@ public class DefinitionBuildTests
         ((Action)(() => DefinitionBuild.Build(With(new AbilityDef.Keyword("Flashback")), Alice)))
             .Should().Throw<NotSupportedException>().WithMessage("*Flashback*");
         ((Action)(() => DefinitionBuild.Build(
-            With(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Source, new LayerPart.Abilities(AbilityChange.AddKeywords("Exalted"))))), Alice)))
+            With(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Source, new LayerPart.Abilities(AbilityChange.AddKeywords("Dethrone"))))), Alice)))
             .Should().Throw<NotSupportedException>().WithMessage("*static*");
         ((Action)(() => DefinitionBuild.Build(With(new AbilityDef.Other("Anything")), Alice)))
             .Should().Throw<NotSupportedException>().WithMessage("*no frame*");
+    }
+
+    [Fact]
+    public void AStaticKeywordOnTheSourceBuildsItsOwnTrigger()
+    {
+        var ability = new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Source,
+            new LayerPart.Abilities(AbilityChange.AddKeywords("Exalted"))));
+        var definition = CardDefinition.Creature("Fixture Exalted", "{1}", 1, 1).WithAbility(ability).Build();
+        var card = _game.Place(Alice, (Permanent)DefinitionBuild.Build(definition, Alice));
+        card.Abilities.OfType<TriggeredAbility>().Should().ContainSingle(trigger =>
+            trigger.KeywordName == "Exalted" && trigger.Source == card);
     }
 
     [Fact]

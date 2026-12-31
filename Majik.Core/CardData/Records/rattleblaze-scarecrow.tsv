@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rattleblaze Scarecrow	hash	bcdd4cad3f3a909a	
+Rattleblaze Scarecrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Scarecrow 5/3
+Rattleblaze Scarecrow	1	family:conditional-self-static(last;;persist;you control a black creature;)	This creature has persist as long as you control a black creature.
+Rattleblaze Scarecrow	2	family:conditional-self-static(last;;haste;you control a red creature;)	This creature has haste as long as you control a red creature.

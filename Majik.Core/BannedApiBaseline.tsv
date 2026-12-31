@@ -245,7 +245,6 @@ non-static card lambda	CardData/Factories/BrasssBountyFactory.cs	2
 non-static card lambda	CardData/Factories/BraveTheElementsFactory.cs	2
 class test: Creature	CardData/Factories/BrazenBorrowerFactory.cs	1
 non-static card lambda	CardData/Factories/BrazenBorrowerFactory.cs	2
-non-static card lambda	CardData/Factories/BriaRiptideRogueFactory.cs	4
 non-static card lambda	CardData/Factories/BridgeFromBelowFactory.cs	5
 non-static card lambda	CardData/Factories/BrightglassGearhulkFactory.cs	1
 non-static card lambda	CardData/Factories/BrimazKingOfOreskosFactory.cs	2
@@ -354,7 +353,6 @@ PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/CollectiveB
 non-static card lambda	CardData/Factories/CollectiveBrutalityFactory.cs	6
 non-static card lambda	CardData/Factories/CollectiveDefianceFactory.cs	5
 non-static card lambda	CardData/Factories/ColossalSkyturtleFactory.cs	2
-non-static card lambda	CardData/Factories/CombatResearchFactory.cs	3
 non-static card lambda	CardData/Factories/ConcentrateFactory.cs	1
 non-static card lambda	CardData/Factories/ConclaveMentorFactory.cs	2
 class test: Enchantment	CardData/Factories/ConclaveTribunalFactory.cs	1
@@ -579,7 +577,6 @@ non-static card lambda	CardData/Factories/EphemerateFactory.cs	2
 non-static card lambda	CardData/Factories/EsperSentinelFactory.cs	3
 CardDef.Instant(string, string)	CardData/Factories/EssenceScatterFactory.cs	1
 non-static card lambda	CardData/Factories/EssenceScatterFactory.cs	2
-non-static card lambda	CardData/Factories/EtchedChampionFactory.cs	1
 non-static card lambda	CardData/Factories/EtchedOracleFactory.cs	1
 non-static card lambda	CardData/Factories/EternalWitnessFactory.cs	1
 non-static card lambda	CardData/Factories/EtherealArmorFactory.cs	1

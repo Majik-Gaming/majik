@@ -95,7 +95,10 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
                 permanent.GetEffectiveToughness().Should().BeGreaterThanOrEqualTo(Toughness);
             }
             // A keyword the line does not print is not the token's own: another permanent may still give one.
-            var own = permanent.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>().Select(a => a.Keyword).ToList();
+            var abilities = permanent.Abilities;
+            var grants = permanent.ActiveEffects?.GrantedAbilityObjects(permanent);
+            var own = abilities.OfType<Majik.Core.Abilities.KeywordAbility>()
+                .Where(ability => grants?.Contains(ability) != true).Select(ability => ability.Keyword).ToHashSet();
             foreach (var keyword in Checked)
                 if (!Keywords.Contains(keyword)) own.Should().NotContain(keyword);
                 else if (keyword != "Changeling") permanent.HasEffectiveKeyword(keyword).Should().BeTrue(keyword);

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Radagast, Wizard of Wilds	hash	b8dc23d5e33b2ce6	
+Radagast, Wizard of Wilds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{U} Legendary Creature — Avatar Wizard 3/5
+Radagast, Wizard of Wilds	1	family:printed-mana-ward(Ward {1})	Ward {1}
+Radagast, Wizard of Wilds	2	family:static-bonus(of Beasts_and_Birds_you_control ward {1})	Beasts and Birds you control have ward {1}.
+Radagast, Wizard of Wilds	3	ModalTriggeredInAGameTests.EveryModeDoesWhatItsWordsDo, family:modal-triggered(instructions;;Whenever you cast a spell with mana value 5 or greater%2C choose one — • Create a 3/3 green Beast creature token. • Create a 2/2 blue Bird creature token with flying.)	Whenever you cast a spell with mana value 5 or greater, choose one — • Create a 3/3 green Beast creature token. • Create a 2/2 blue Bird creature token with flying.

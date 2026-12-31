@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akroma's Memorial	hash	185755a41909396b	
+Akroma's Memorial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Legendary Artifact
+Akroma's Memorial	1	family:static-bonus(of creatures_you_control flying|first strike|vigilance|trample|haste|protection from black and from red)	Creatures you control have flying, first strike, vigilance, trample, haste, and protection from black and from red.

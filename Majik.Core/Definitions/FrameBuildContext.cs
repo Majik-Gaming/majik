@@ -558,20 +558,21 @@ public sealed class FrameBuildContext
                     continue;
                 if (part.Change is not AbilityChange.AddAbilities add
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
-                        && !(grantsToOthers && (a is TriggeredAbilityDef or NoMaximumHandSizeDef || IsGrantableTriggeredKeyword(a)
+                        && !(grantsToOthers && (a is TriggeredAbilityDef or NoMaximumHandSizeDef
                             || a is ActivatedAbilityDef activation && QuotedAbility.IsBattlefieldActivation(activation)))
-                        && !(ability.Effect.Affects == Selector.AttachedTo && IsAttachedObject(a))
+                        && !(!changesType && (grantsToOthers || onItself)
+                            && (IsTypedStaticGrant(a) || IsGrantableTriggeredKeyword(a)))
                         && !(onItself && (changesType ? a is ActivatedAbilityDef : a is TriggeredAbilityDef)))
-                    || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef or NoMaximumHandSizeDef
-                        || IsGrantableTriggeredKeyword(a)) > (grantsToOthers && ability.Effect.Affects is AttachedToSelector ? 2 : 1)
+                    || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef or NoMaximumHandSizeDef) >
+                        (grantsToOthers && ability.Effect.Affects is AttachedToSelector ? 2 : 1)
                     || add.Added.Count(a => a is TriggeredAbilityDef) > 1
                     || add.Added.Any(a => a is TriggeredAbilityDef { NamesGranter: true })
                         && add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef or NoMaximumHandSizeDef
-                            || IsGrantableTriggeredKeyword(a) || IsAttachedObject(a)) > 1)
+                            || IsGrantableTriggeredKeyword(a) || IsTypedStaticGrant(a)) > 1)
                     throw new NotSupportedException(
                         animatesGroup
                             ? $"{_card.Name}: a static animation can grant keyword markers and one fixed combat-damage draw trigger (CR 613.1f)."
-                            : $"{_card.Name}: only an added keyword that works from its marker alone, one quoted trigger or activation has a static ability frame here "
+                            : $"{_card.Name}: only a supported keyword or protection, one quoted trigger or activation has a static ability frame here "
                                 + "(CR 613.1f, #3842).");
             }
         }
@@ -620,14 +621,15 @@ public sealed class FrameBuildContext
         } frame && (!frame.Optional || frame.CanOfferOptionalDraw);
     }
 
-    // The typed group-grant definition and its games cover Evolve (CR 702.100d).
+    // CR 613.1f. Each granted trigger is registered for its own bearer. Flanking is counted
+    // from the live markers when the blocker is declared (CR 702.25b).
     private static bool IsGrantableTriggeredKeyword(AbilityDef ability) =>
         ability is AbilityDef.Keyword { Name: Evolve.Keyword, Value: null }
         || ability is AbilityDef.Keyword { Value: null } keyword
-            && keyword.Name.Equals("Exalted", StringComparison.OrdinalIgnoreCase);
+            && KeywordGrants.Has(CardText.Families.SliceInfo.Sentence(keyword.Name), KeywordGrants.Use.Static);
 
-    // Ward and protection given to the permanent an attachment is on: an object of its own beside the view's words.
-    private static bool IsAttachedObject(AbilityDef ability) => ability is ProtectionGrantDef
+    // Ward and protection need their own ability objects on the bearer.
+    private static bool IsTypedStaticGrant(AbilityDef ability) => ability is ProtectionGrantDef
         or AbilityDef.Keyword { Name: PrintedManaWardDef.WardKeyword, Value: > 0 };
 
     // Registers the effects together and removes them together, each needing the ability when one is given.

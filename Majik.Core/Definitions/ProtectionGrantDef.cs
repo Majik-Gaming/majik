@@ -29,5 +29,6 @@ public sealed record ProtectionGrantDef : AbilityDef
     private static ProtectionQuality? ReadQuality(string text) =>
         !string.IsNullOrWhiteSpace(text) && text == text.Trim() && text.Any(char.IsLetter)
         && ProtectionQuality.ParseOne(text) is { IsKnown: true } quality
-        && quality is not (ProtectionQuality.AnyColor or ProtectionQuality.Everything) ? quality : null;
+        && quality is not ProtectionQuality.Everything && (quality is not ProtectionQuality.AnyColor || text == "each color")
+            ? quality : null;
 }

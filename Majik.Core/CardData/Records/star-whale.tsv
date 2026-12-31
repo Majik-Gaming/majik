@@ -1,0 +1,6 @@
+card	line	proved by	text
+Star Whale	hash	c43e0f95ca62a8c4	
+Star Whale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U}{U} Creature — Alien Whale 8/8
+Star Whale	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Star Whale	2	family:static-bonus(other-creatures-you-control ward {2})	Other creatures you control have ward {2}.
+Star Whale	3	family:suspend-keyword(6—{1}{U})	Suspend 6—{1}{U}

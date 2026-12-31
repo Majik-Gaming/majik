@@ -1,0 +1,4 @@
+card	line	proved by	text
+Absolute Law	hash	799b0b2cfe2f02a4	
+Absolute Law	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Absolute Law	1	family:static-bonus(group-clause All creatures have protection from red.)	All creatures have protection from red.
