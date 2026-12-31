@@ -381,7 +381,17 @@ public readonly record struct TargetEffect(
         : request.Description.Contains("graveyard", StringComparison.OrdinalIgnoreCase) ? Unknown
         : new(PermanentAuraPolarity(card));
 
+    // CR 701.15b: with one opponent left, a goaded creature of theirs can only attack the Aura's controller.
     internal static TargetPolarity PermanentAuraPolarity(ICard aura) =>
+        GoadsItsHost(aura) && (aura.Controller ?? aura.Owner) is { Game: { } game } you
+            ? game.Players.Count(player => !player.HasLost && game.AreOpponents(you.Id, player.Id)) > 1
+                ? TargetPolarity.Harmful : TargetPolarity.Beneficial
+            : ReadPermanentAuraPolarity(aura);
+
+    private static bool GoadsItsHost(ICard aura) => aura is Card { Definition.Faces: [var face, ..] }
+        && face.Abilities.Any(static ability => ability is RuleEffects.GoadDesignation { Definition.Affects: AttachedToSelector });
+
+    private static TargetPolarity ReadPermanentAuraPolarity(ICard aura) =>
         AuraCache.GetOrAdd((aura.Name, false), static (key, card) =>
         {
             if (AttackProtectionPolicy.AttachedRule(card) is not null || WatchedDamageTargets.HarmsHost(card)) return TargetPolarity.Harmful;

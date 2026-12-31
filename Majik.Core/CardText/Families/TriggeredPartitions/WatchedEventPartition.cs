@@ -83,6 +83,8 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         var body = TriggerProduct.EffectWords(words, phrase.Card, trigger, condition);
         var on = TriggerProduct.EventOf(trigger);
         var read = own ?? (optionalGain ? GainLifeEffectFamily.ReadFixed(words, session, optional: true) : null)
+            ?? (optional && words.StartsWith(GoadKeywordCase.Word, StringComparison.Ordinal)
+                ? TriggerProduct.ReadExposed(body, session, trigger) : null)
             ?? on?.ReadSourceInstruction(words)
             ?? TriggerProduct.ReadOwnWords(body, session)
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(words, phrase.Card, body.Referent))

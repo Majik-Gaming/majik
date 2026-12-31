@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SlyInstigator", "name": "Sly Instigator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}, "TapSelf"],
+      "effect": {"$type": "KeywordAction",
+        "action": {"$type": "Goad", "block": "Unblockable"},
+        "subject": {"$type": "Target", "slot": 0}
+      },
+      "targets": [{
+        "description": "target creature an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]}}
+      }]
+    }]
+  }]}
+}

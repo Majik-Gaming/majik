@@ -448,7 +448,8 @@ internal static class TriggerProduct
         // CR 201.5, 603.4. A condition that explicitly names the original permanent can supply "it".
         // An event whose source is already gone supplies only its own departed-source reference.
         if (condition is (ConditionDef.SourceEnteredThisTurn { Subject: not "it" }
-                or ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" })
+                or ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" }
+                or ConditionDef.SourceSuspected)
             && trigger.Referent != Referent.DepartedSource && EventOf(trigger) is { } on
             && Asks(on, trigger, condition))
             return Referent.Source;
@@ -594,8 +595,10 @@ internal static class TriggerProduct
             return InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Trigger, InstructionOffers(frame.When));
         }
 
-        return legacy ?? (frame.Optional ? null : InstructionRows.Of(frame.Effect, frame.Targets,
-            InstructionHost.Trigger, InstructionOffers(frame.When)));
+        if (legacy is not null) return legacy;
+        var exposed = InstructionRows.Of(frame.Effect, frame.Targets,
+            InstructionHost.Trigger, InstructionOffers(frame.When));
+        return frame.Optional && exposed?.MayBeOptional(frame.Effect) != true ? null : exposed;
     }
 
     internal static EffectDef? ReadExposed(Phrase words, Grammar.Session session, TriggerDef trigger) =>

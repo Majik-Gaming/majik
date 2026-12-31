@@ -203,6 +203,8 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
         t.Alice.Venture.SetOutsideTheGame([Families.DungeonGameBoard.Halls(false), Families.DungeonGameBoard.Halls(true)]);
         var ctx = ContextOf(t);
         var agent = new DeterministicBotAgent();
+        // The fixture resolves effects directly, so an opponent's payment prompt needs an in-process answer.
+        t.Facade.ReplaceBobAgent(agent);
         var def = c.Kind == Kind.Spell ? DefinitionOf(card, t.Alice) : null;
         var ability = c.Kind == Kind.Spell ? null : card.Abilities[c.Ability];
         var requests = def?.TargetRequests ?? RequestsOf(ability!);

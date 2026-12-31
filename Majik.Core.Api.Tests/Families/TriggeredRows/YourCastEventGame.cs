@@ -55,7 +55,7 @@ internal sealed class YourCastEventGame : TriggerEventGame
         game.SetTurn(caster, StepStateType.PreCombatMain);
         if (OrdinalCastGame.IsOrdinal(head))
         {
-            await OrdinalCastGame.Cause(game, caster, other, head, watch);
+            await OrdinalCastGame.Cause(game, caster, other, source, head, watch);
             return;
         }
 

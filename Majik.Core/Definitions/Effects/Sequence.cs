@@ -35,6 +35,8 @@ public abstract partial record EffectDef
             return Steps.All(step => step.WantsTopReveal(game, source));
         }
 
+        internal override bool GoadsTarget(int slot) => Steps.Any(step => step.GoadsTarget(slot));
+
         internal override bool ActsOnNothing(Cards.ICard source, Game.GameContext game) =>
             Steps.All(step => step.ActsOnNothing(source, game));
 
