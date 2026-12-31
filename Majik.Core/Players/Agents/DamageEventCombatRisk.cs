@@ -14,21 +14,76 @@ internal static class DamageEventCombatRisk
     internal static bool CanMatter(Player seat) =>
         seat.Game?.Services.Triggers.HasCountedDamageListeners == true;
 
+    /// <summary>The attack beats the last opponent although each untapped blocker stops the largest attacker it could.</summary>
+    internal static bool WinsThroughBlocks(Player you, Player defender, IEnumerable<Permanent> attackers,
+        IReadOnlyList<Permanent> blockers, ContinuousEffectsService? effects)
+    {
+        var ordered = attackers.OrderByDescending(attacker => attacker.CombatDamagePower()).ToList();
+        var blocks = blockers.Sum(blocker => blocker.ActiveEffects is not { } layers ? 1
+            : (int)Math.Min(ordered.Count, layers.BlockingCapacity(blocker) ?? ordered.Count));
+        var open = 0;
+        var stopped = 0;
+        foreach (var attacker in ordered)
+            if (stopped < blocks && blockers.Any(blocker => BlockLegality.CanBlock(blocker, attacker, effects))) stopped++;
+            else open += attacker.CombatDamagePower();
+        return KillsLastOpponent(you, defender, open);
+    }
+
     internal static bool KillsLastOpponent(Player you, Player defender, int damage) =>
         damage >= defender.LifeTotal && defender.IsInGame && ContextOpponents.AreOpposed(you, defender)
         && you.Game is { } game && !ContextOpponents.Of(game.Players, you).Any(other => other != defender);
 
-    internal static bool KeepsAttackerHome(Player you, Permanent attacker, IReadOnlyList<Permanent> defenders)
+    /// <summary>Whether the triggers of this attacker and of those already sent could take the last life together: each
+    /// attacker deals its damage where it costs the most, and each defender blocks where it costs the most.</summary>
+    internal static bool KeepsAttackerHome(Player you, Permanent attacker, IReadOnlyList<Permanent> sent,
+        IReadOnlyList<Permanent> defenders)
     {
         if (!CanMatter(you)) return false;
-        var dealt = attacker.CombatDamagePower();
-        if (OnOpenAttack(you, attacker, dealt) >= you.LifeTotal) return true;
+        var loss = MostDealt(attacker);
+        foreach (var other in sent) loss += MostDealt(other);
         foreach (var blocker in defenders)
-            if (BlockLegality.CanBlock(blocker, attacker, null)
-                && ForHit(you, attacker, blocker, dealt) + ForHit(you, blocker, attacker,
-                    BlockKeywordForecast.BlockerDamage(blocker, attacker)) >= you.LifeTotal)
-                return true;
-        return false;
+        {
+            var most = MostTaken(blocker, attacker);
+            foreach (var other in sent) most = Math.Max(most, MostTaken(blocker, other));
+            loss += most;
+        }
+        return loss >= you.LifeTotal;
+
+        int MostDealt(Permanent dealer)
+        {
+            var dealt = dealer.CombatDamagePower();
+            var most = OnOpenAttack(you, dealer, dealt);
+            foreach (var blocker in defenders)
+                if (BlockLegality.CanBlock(blocker, dealer, null)) most = Math.Max(most, ForHit(you, dealer, blocker, dealt));
+            return most;
+        }
+
+        int MostTaken(Permanent blocker, Permanent blocked) => BlockLegality.CanBlock(blocker, blocked, null)
+            ? ForHit(you, blocker, blocked, BlockKeywordForecast.BlockerDamage(blocker, blocked)) : 0;
+    }
+
+    /// <summary>The triggers of this block would take the last life, or draw more cards than the library holds (CR 704.5a–b).</summary>
+    internal static bool BlockLoses(Player you, Permanent blocker, Permanent attacker) =>
+        CanMatter(you) && (ForBlock(you, blocker, attacker) >= you.LifeTotal || DrawsOut(you, blocker, attacker));
+
+    private static bool DrawsOut(Player you, Permanent blocker, Permanent attacker)
+    {
+        var taken = 0;
+        foreach (var ability in blocker.EffectiveAbilities)
+        {
+            if (ability is not TriggeredAbility { Controller: { } controller, Definition: { If: null, Optional: false } frame }
+                || !ReferenceEquals(you, controller)) continue;
+            var hit = frame.When switch
+            {
+                TriggerDef.DamageReceivedSelf => Dealt(you, attacker, blocker, attacker.CombatDamagePower()),
+                TriggerDef.DamageDealtSelf => Dealt(you, blocker, attacker, BlockKeywordForecast.BlockerDamage(blocker, attacker)),
+                _ => null,
+            };
+            if (hit is { Amount: > 0 and var amount })
+                taken += frame.Effect.CardsTakenFromLibrary(
+                    new LibraryTakeProbe(you, blocker, 0, null, [], DrawsOnly: true) { TriggeringAmount = amount }, you);
+        }
+        return taken > you.Zones.Library.Count && you.Replacements?.SavesFromEmptyLibrary(you) != true;
     }
 
     internal static int ForBlock(Player you, Permanent blocker, Permanent attacker) =>
@@ -37,12 +92,15 @@ internal static class DamageEventCombatRisk
 
     internal static int ForHit(Player you, Permanent source, Permanent recipient, int assigned)
     {
-        if (assigned <= 0 || !CanMatter(you) || DamageFunnel.IntentFor(recipient, assigned, source, combat: true) is not { } intent)
-            return 0;
-        var bus = you.Game?.Services.Replacements;
-        var dealt = bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: true)(intent) : intent;
-        if (dealt is not { Amount: > 0, Target: Permanent hit }) return 0;
+        if (!CanMatter(you) || Dealt(you, source, recipient, assigned) is not { Amount: > 0, Target: Permanent hit } dealt) return 0;
         return Loss(you, source, dealt.Amount, receiving: false) + Loss(you, hit, dealt.Amount, receiving: true);
+    }
+
+    private static DamageIntent? Dealt(Player you, Permanent source, Permanent recipient, int assigned)
+    {
+        if (assigned <= 0 || DamageFunnel.IntentFor(recipient, assigned, source, combat: true) is not { } intent) return null;
+        var bus = you.Game?.Services.Replacements;
+        return bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: true)(intent) : intent;
     }
 
     internal static int OnOpenAttack(Player you, Permanent source, int assigned) =>

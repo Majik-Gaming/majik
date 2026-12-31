@@ -356,6 +356,94 @@ public sealed class EventAmountGames
     }
 
     [Theory]
+    [InlineData(false, 1, true)]
+    [InlineData(true, 1, true)]
+    [InlineData(false, 2, false)]
+    [InlineData(true, 2, false)]
+    public async Task BothBotsSendJackalPupWhenTheAttackWinsThroughEveryBlock(bool desktop, int blockers, bool attacks)
+    {
+        using var game = Table(2);
+        var you = game.Alice;
+        var pup = (Permanent)game.Place(you, "Jackal Pup");
+        var giant = (Permanent)game.Place(you, "Hill Giant");
+        for (var i = 0; i < blockers; i++) game.Place(game.Bob, "Grizzly Bears");
+        you.LifeTotal = 1;
+        game.Bob.LifeTotal = 2;
+
+        var plan = await AttackOf(game, desktop, pup, giant);
+
+        Assert.Equal(attacks, plan.Attackers.Any(attack => attack.Attacker == pup));
+    }
+
+    [Theory]
+    [InlineData(false, 1, 2)]
+    [InlineData(true, 1, 2)]
+    [InlineData(false, 2, 1)]
+    [InlineData(true, 2, 1)]
+    public async Task BothBotsAddUpWhatTheirAttackersCouldCostTogether(bool desktop, int curs, int blockers)
+    {
+        using var game = Table(2);
+        var attackers = Enumerable.Range(0, curs).Select(_ => (Permanent)game.Place(game.Alice, "Filthy Cur")).ToArray();
+        for (var i = 0; i < 3 - blockers; i++) game.Place(game.Bob, "Raging Goblin");
+        for (var i = 0; i < blockers; i++) game.Place(game.Bob, "Grizzly Bears");
+        game.Alice.LifeTotal = 3;
+
+        var plan = await AttackOf(game, desktop, attackers);
+
+        Assert.Empty(plan.Attackers);
+    }
+
+    private static Task<CombatPlan> AttackOf(TestGame game, bool desktop, params Permanent[] attackers)
+    {
+        var you = game.Alice;
+        foreach (var attacker in attackers) attacker.ClearSummoningSickness();
+        game.SetTurn(you);
+        IPlayerAgent bot = desktop ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent();
+        var request = new AttackRequest(you, attackers, game.Players, game.Services.Effects, game.Services.AttackRestrictions);
+        return bot.DeclareAttackersAsync(game.Context(you).Declaring(request), request.Eligible);
+    }
+
+    // CR 704.5b: the draw is mandatory, and the attack alone is not lethal.
+    [Theory]
+    [InlineData(false, 2, false)]
+    [InlineData(true, 2, false)]
+    [InlineData(false, 3, true)]
+    [InlineData(true, 3, true)]
+    public async Task BothBotsDeclineABlockThatWouldDrawMoreThanTheirLibrary(bool desktop, int library, bool blocks)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Plains", library)]);
+        using var game = new TestGame(seat, seat);
+        var you = game.Alice;
+        var body = (Permanent)game.Place(you, "Body of Knowledge");
+        for (var i = 0; i < 6; i++) game.Place(you, "Plains", ZoneType.Hand);
+        var attacker = (Permanent)game.Place(game.Bob, "Hill Giant");
+        LiveAttack.Declare(game.Bob, you, attacker);
+        IPlayerAgent bot = desktop ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent();
+
+        var plan = await bot.DeclareBlockersAsync(game.Context(you), [attacker], [body]);
+
+        Assert.Equal(blocks, plan.Blockers.Count == 1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsAimBondAtTheOpponentItFinishes(bool desktop)
+    {
+        using var game = Table(3);
+        game.SetAgent(game.Alice, desktop ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
+        game.Place(game.Alice, "Sanguine Bond");
+        game.Place(game.Bob, "Shivan Dragon");
+        game.Carol.LifeTotal = 4;
+
+        LifeGainEventGame.Gain(game, game.Alice, 4);
+        await game.ResolveAsync();
+
+        Assert.Equal(20, game.Bob.LifeTotal);
+        Assert.True(game.Carol.HasLost);
+    }
+
+    [Theory]
     [InlineData("you have seven or more cards in hand", "you gain 7 life")]
     [InlineData("there are four or more card types among cards in your graveyard", "exile target creature an opponent controls")]
     public async Task DamageTriggerChecksItsConditionAtTheEventAndAtResolution(string condition, string words)
