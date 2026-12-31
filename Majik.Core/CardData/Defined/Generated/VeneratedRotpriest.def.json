@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "VeneratedRotpriest", "name": "Venerated Rotpriest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Druid"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Toxic", "value": 1},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "who": "APlayer", "spellOnly": true
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "Poison"},
+          "count": 1
+        },
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

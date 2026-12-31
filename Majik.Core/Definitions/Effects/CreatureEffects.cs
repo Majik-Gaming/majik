@@ -202,7 +202,8 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            if (!CreatureTokenEffectFamily.CanWrite(this) || Count.SourceIn(writer) is not { } count) return null;
+            if (!(CreatureTokenEffectFamily.CanWrite(this) || TappedTokenAfterTargetRow.IsTappedToken(this))
+                || Count.SourceIn(writer) is not { } count) return null;
             var colors = Colors switch
             {
                 [var one] => $"ManaColor.{one}",

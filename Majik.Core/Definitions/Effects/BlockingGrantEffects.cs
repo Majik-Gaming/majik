@@ -111,7 +111,7 @@ public abstract partial record EffectDef
         internal long Apply(EffectContext context, bool countOnCreatures = false)
         {
             var recipients = Who.Resolve(context);
-            if (Counter == CounterType.Poison && Who is Affected.TriggeringPlayer)
+            if (Counter == CounterType.Poison && (Who is Affected.TriggeringPlayer || recipients is [Players.Player]))
             {
                 var added = recipients is [Players.Player player] ? player.AddCounters(Counter, Count, context.Controller) : 0;
                 return countOnCreatures ? 0 : added;

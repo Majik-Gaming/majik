@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SpinalGraft", "name": "Spinal Graft",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 3}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "who": "APlayer", "enchantedCreature": true,
+          "saysWhen": true
+        },
+        "effect": {"$type": "Destroy",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "cantBeRegenerated": true
+        }
+      }
+    ]
+  }]}
+}

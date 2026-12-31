@@ -49,9 +49,13 @@ public abstract partial record EffectDef
         internal override string? CastInstructionOnStack(IReadOnlyList<Targeting.TargetSpec> targets) =>
             OptionalQuestion(targets);
 
-        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
-            Who is Affected.Target && targets is [var target]
-                ? $"return {target.Description} to {(target.Max > 1 ? "their owners' hands" : "its owner's hand")}" : null;
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => Who switch
+        {
+            Affected.Target when targets is [var target] =>
+                $"return {target.Description} to {(target.Max > 1 ? "their owners' hands" : "its owner's hand")}",
+            Affected.TriggeringPermanent { PrintedReference: { } noun } => $"return {noun} to its owner's hand",
+            _ => null,
+        };
 
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: false, Returns: true);
 

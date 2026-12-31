@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "LeylineOfCombustion", "name": "Leyline of Combustion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      "OpeningHandActionDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "players": "You", "together": true},
+        "effect": {"$type": "DealDamage", "amount": 2, "recipient": "TriggeringPlayer",
+          "printedSource": "this enchantment"
+        }
+      }
+    ]
+  }]}
+}

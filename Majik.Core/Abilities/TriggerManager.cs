@@ -1417,7 +1417,7 @@ public partial class TriggerManager
 
             // CR 603.2c-d. Deduplicate the cause, then announce each firing independently.
             for (var firing = 0; firing <= additional; firing++)
-                PublishOccurrence(match, zoneMatch);
+                PublishOccurrence(match, zoneMatch, occurrence);
         }
     }
 
@@ -1435,7 +1435,7 @@ public partial class TriggerManager
             && !discard.Together.FirstOccurrenceOf(match.Ability, batched.AcrossPlayers ? null : discard.Player);
     }
 
-    private void PublishOccurrence(TriggerMatch match, bool zoneMatch)
+    private void PublishOccurrence(TriggerMatch match, bool zoneMatch, int occurrence)
     {
         var ability = match.Ability;
         // CR 603.2 — two events may both have matched before either was counted.
@@ -1450,6 +1450,9 @@ public partial class TriggerManager
             if (match.Event is TargetsChosenEvent chosen
                 && trigger.Condition is not PermanentsBecomeTargetsCondition { KeepsTargetingEntry: false })
                 values = values with { TargetingEntry = chosen.TargetingEntry };
+            // CR 603.2c: each permanent that became a target is its own firing's "that creature".
+            if (values.Objects is { } named && trigger.Condition is PermanentsBecomeTargetsCondition)
+                values = values with { Object = named[occurrence], Objects = null };
             trigger.RestoreFiring(values);
             trigger.RestoreSourceObject(match.Source.Object);
             if (ability.Condition is BatchedTriggerCondition batch) batch.CaptureFiring?.Invoke(match.Event, trigger);

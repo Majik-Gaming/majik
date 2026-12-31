@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DaruSpiritualist", "name": "Daru Spiritualist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSubtype", "subtype": "Cleric"}
+        ]},
+        "who": "APlayer"
+      },
+      "effect": {"$type": "ModifyPt", "who": "TriggeringPermanent", "power": 0, "toughness": 2,
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

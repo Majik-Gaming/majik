@@ -37,6 +37,9 @@ public sealed record TargetChooser(Player Controller, object? Source = null, boo
     /// <summary>The source object when the ability entered the stack (CR 400.7, 707.10b).</summary>
     internal ObjectRef? SourceObject { get; init; }
 
+    /// <summary>"That creature": the object a triggered ability's event names (CR 400.7).</summary>
+    internal ObjectRef? EventObject { get; init; }
+
     internal int? EventAmount => (Self as TriggeredAbility)?.TriggeringAmount;
 
     internal static TargetChooser ForTrigger(TriggeredAbility trigger) =>
@@ -44,6 +47,7 @@ public sealed record TargetChooser(Player Controller, object? Source = null, boo
         {
             Self = trigger,
             SourceObject = trigger.SourceObject,
+            EventObject = trigger.TriggeringObject?.Object,
             ThatPlayer = trigger.TriggeringPlayer,
             DefendingPlayer = trigger.DefendingPlayer,
             TriggeringSpellManaValue = trigger.TriggeringSpellManaValue,
@@ -223,6 +227,8 @@ public static class TargetEvaluator
                   || o is Majik.Core.Spells.ISpell self && ReferenceEquals(self.Card, chooser.Source))) return false;
         if (spec.Rules.NotItsSource && (chooser.SourceObject is { } origin && o is Card card
             ? card.Ref == origin || BecameInAGraveyard(card, origin) : ReferenceEquals(o, chooser.Source))) return false;
+        if (spec.Rules.NotTheEventObject && chooser.EventObject is { } named && o is Card { } subject && subject.Ref == named)
+            return false;
         if (spec.EachOpponent && (o is not Permanent { IsPresentOnBattlefield: true, HasLeftTheGame: false } permanent
             || (permanent.Controller ?? permanent.Owner) is not { IsInGame: true } seat
             || !ReferenceEquals(seat.Game, chooser.Controller.Game)

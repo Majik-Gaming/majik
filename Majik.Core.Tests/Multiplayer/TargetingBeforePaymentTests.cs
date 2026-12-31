@@ -133,8 +133,9 @@ public sealed class TargetingBeforePaymentTests
         game.SetTurn(actor);
         var original = Assert.IsAssignableFrom<Creature>(game.Place(game.Alice, "Grizzly Bears"));
         var later = Assert.IsAssignableFrom<Creature>(game.Place(game.Alice, "Llanowar Elves"));
-        game.Place(game.Alice, PawpatchRecruitFactory.Create(game.Alice, game.Services.Triggers,
-            targeted => ReferenceEquals(targeted, original) ? later : original));
+        game.Place(game.Alice, "Pawpatch Recruit");
+        // One answer: the firing of the reversed activation must never ask for a second.
+        game.Script(game.Alice).QueueTargets([later]);
         var bombardment = game.Place(actor, "Goblin Bombardment");
         var ability = Assert.Single(bombardment.Abilities.OfType<IActivatedAbility>());
         game.Place(actor, "Grizzly Bears");
