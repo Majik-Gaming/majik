@@ -1,0 +1,5 @@
+card	line	proved by	text
+Warden of the Grove	hash	a95f94a3f8983a1e	
+Warden of the Grove	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Hydra 2/2
+Warden of the Grove	1	family:triggered(watched-event;At the beginning of your end step^ put a +1/+1 counter on ~.)	At the beginning of your end step, put a +1/+1 counter on this creature.
+Warden of the Grove	2	family:triggered(watched-event;Whenever another nontoken creature you control enters^ it endures X^ where X is the number of counters on ~.)	Whenever another nontoken creature you control enters, it endures X, where X is the number of counters on this creature.

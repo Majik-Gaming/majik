@@ -13,12 +13,28 @@ internal static class SupportCounters
     internal static EffectDef.PutCounters? Read(Phrase phrase, IGrammar grammar)
     {
         var number = phrase.Text.AsSpan(Prefix.Length);
-        if (!int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var count)
-            || !number.SequenceEqual(DefinitionLiterals.Number(count)) || TargetWording(count, IsPermanent(phrase)) is not { } wording
-            || grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = wording }) is not { } spec) return null;
+        var other = IsPermanent(phrase);
+        var spec = number.SequenceEqual("X")
+            ? phrase.Card?.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true ? AnnouncedTarget(other) : null
+            : FixedTarget(number, other, phrase, grammar);
+        if (spec is null) return null;
         return new(new Affected.Target(grammar.DeclareTarget(spec), Distributive: true),
             CounterType.PlusOnePlusOne, 1, IsSupport: true);
     }
+
+    private static TargetSpec? FixedTarget(ReadOnlySpan<char> number, bool other, Phrase phrase, IGrammar grammar) =>
+        int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var count)
+        && number.SequenceEqual(DefinitionLiterals.Number(count)) && TargetWording(count, other) is { } wording
+            ? grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = wording }) : null;
+
+    internal static bool IsAnnouncedTarget(TargetSpec target) =>
+        target.MaximumQuantity is QuantityDef.X && target == AnnouncedTarget(target.Rules.NotItsSource);
+
+    private static TargetSpec AnnouncedTarget(bool other) => TargetSpec.CreaturePermanent.UpTo(QuantityDef.AnnouncedX) with
+    {
+        Description = other ? "up to X other target creatures" : "up to X target creatures",
+        Rules = new(NotItsSource: other),
+    };
 
     internal static string Render(EffectDef.PutCounters put, IRenderer renderer)
     {
@@ -26,6 +42,7 @@ internal static class SupportCounters
             && put.Counter == CounterType.PlusOnePlusOne)
         {
             var target = renderer.Target(who.Slot);
+            if (IsAnnouncedTarget(target)) return Prefix + "X";
             if (TargetWording(target.Max, target.Rules.NotItsSource) == TargetPhraseFamily.Print(target))
                 return Prefix + DefinitionLiterals.Number(target.Max);
         }

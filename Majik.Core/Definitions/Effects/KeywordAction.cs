@@ -10,8 +10,15 @@ internal abstract partial record KeywordActionKind : IDefinitionData;
 public abstract partial record EffectDef
 {
     /// <summary>One occurrence of a keyword action (CR 701). The host supplies the controller and the subject's binding.</summary>
-    internal sealed record KeywordAction(KeywordActionKind Action, Affected? Subject = null, QuantityDef? Amount = null) : EffectDef
+    internal sealed record KeywordAction(KeywordActionKind Action, Affected? Subject = null, QuantityDef? Amount = null)
+        : EffectDef, IUnpaidArm
     {
+        Players.Agents.PaymentOffer? IUnpaidArm.OfferToAvoid(Players.Player payer, ValueObjects.ManaCost mana,
+            IReadOnlyList<Costs.ICost>? other, EffectContext context) =>
+            Action is KeywordActionKind.Blight { EachOpponent: false } && Amount is QuantityDef.Fixed { Value: var count }
+                ? Players.Agents.PaymentOffer.BlightUnless(payer, mana, count, context.SourceCard, other)
+                : null;
+
         internal override string? SelfWords => Subject?.SelfWords;
         internal override bool ReadsAnnouncedX => Amount is QuantityDef.X;
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sinkhole Surveyor	hash	f26fdd03fbba3167	
+Sinkhole Surveyor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Bird Scout 1/3
+Sinkhole Surveyor	1	family:combat-keyword(flying)	Flying
+Sinkhole Surveyor	2	family:triggered(watched-event;Whenever ~ attacks^ you lose 1 life and ~ endures 1.)	Whenever this creature attacks, you lose 1 life and this creature endures 1.

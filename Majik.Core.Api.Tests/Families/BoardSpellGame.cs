@@ -294,6 +294,9 @@ internal abstract partial class BoardSpellGame : SpellRowGame
             });
         }
         var board = Together(boards);
+        // CR 701.41a. A separately proved support paragraph has an optional target slot before the rider.
+        if (allLines[0].Text.Equals("Support X.", StringComparison.OrdinalIgnoreCase))
+            board = board with { Slots = [new TargetSlot([], null), .. ExplicitSlots(board)] };
         // CR 601.2c: for a row preceding a separately proved optional counter placement, choose zero for that other slot.
         if (lines is [(RevealedHandSpellGame, _)] && SpellParagraphsInAGameTests.HasOptionalCountersAfterReveal(row))
             board = board with { Slots = [.. ExplicitSlots(board), new TargetSlot([], null)] };

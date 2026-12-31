@@ -691,6 +691,12 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 await partition.PlayCard(game, table, name);
                 continue;
             }
+            if (AttackingSubtypeBolsterGame.Read(TriggeredLineProof.Line(line.Reading)) is { } bolster)
+            {
+                IsolatePrintedTrigger(game, line, lines);
+                await AttackingSubtypeBolsterGame.Play(game, table, name, bolster);
+                continue;
+            }
             if (TriggeredLineProof.IsAttackingSubtypeToken(line.Reading))
             {
                 var (subtype, token) = AttackingSubtypeTokenGame.Expectations(TriggeredLineProof.Line(line.Reading));

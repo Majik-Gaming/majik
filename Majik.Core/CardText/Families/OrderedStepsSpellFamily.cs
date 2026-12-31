@@ -49,7 +49,7 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
                 || ShuffleSelfWords.Is(step)))
             return spell.Targets.Count == 0 && steps.Joins is [EffectDef.StepJoin.Sentence]
                 && steps.Steps is [EffectDef.SearchForLands { Searchers: LibrarySearchers.You }, var last]
-                && ShuffleSelfWords.Is(last);
+                && (ShuffleSelfWords.Is(last) || last is EffectDef.KeywordAction { Action: KeywordActionKind.Bolster });
         // These joined X spells have their own games. The damage and draw announce distinct slots (CR 601.2c).
         if (steps.ReadsAnnouncedX && !steps.Steps.Any(TokenBatchCount.IsVariableCreation))
             return steps.Joins is [EffectDef.StepJoin.Sentence] && (spell.Targets is [_] && steps.Steps is

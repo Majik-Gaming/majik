@@ -49,6 +49,10 @@ public static class PaymentOfferPolicy
         var onlyDiscards = discards > 0 && discards == offer.OtherCosts.Count;
         var hand = offer.Payer.Zones.Hand.Count;
 
+        if (offer.BlightIfUnpaid is int blight)
+            return !hasOther && CheapestBlight(offer.Payer, blight, cost: false, fallback: 0) > mana + 1
+                && !ManaIsWantedForACard(offer.Payer, offer.Mana, mana);
+
         switch (offer.IfUnpaid)
         {
             case UnpaidConsequence.LoseGame:
@@ -69,6 +73,10 @@ public static class PaymentOfferPolicy
                 return !hasOther && mana <= 1;
 
             case UnpaidConsequence.LoseLife:
+                if (offer.OtherCosts is [MinusCounterOnCreatureAdditionalCost { Blights: true } blightPrice]
+                    && offer.AtStake is int avoided)
+                    return CheapestBlight(offer.Payer, blightPrice.Count, cost: true, fallback: double.PositiveInfinity)
+                        <= (offer.Payer.LifeTotal - avoided < 10 ? avoided * 2.0 : avoided);
                 // Life against hand: never more life than the loss it avoids;
                 // a discard while the hand can spare a card, or when the loss
                 // would take the bot below 10 life.
@@ -89,6 +97,9 @@ public static class PaymentOfferPolicy
                         || effect.Then is not { } benefit || !SacrificeGain.WorthOfferedPrice(effect.Price, benefit, context, sacrifice),
                     [TapUntappedPermanentsCost { Requirement.Resolving: true } tap] =>
                         TapCostPolicy.SpareForResolution(offer.Payer, tap.EligibleToTap(offer.Payer)).Count < tap.Requirement.Count,
+                    [MinusCounterOnCreatureAdditionalCost { Blights: true } offeredBlight] =>
+                        CheapestBlight(offer.Payer, offeredBlight.Count, cost: true, fallback: double.PositiveInfinity)
+                        > BlightReward(offer),
                     _ => true,
                 })) return false;
                 return offer.Intent.HasAny(BotIntent.Burn | BotIntent.Buff | BotIntent.Reanimate
@@ -96,6 +107,18 @@ public static class PaymentOfferPolicy
                     | BotIntent.Removal | BotIntent.Ramp | BotIntent.Heal)
                     && !ManaIsWantedForACard(offer.Payer, offer.Mana, mana);
         }
+    }
+
+    private static double CheapestBlight(Player payer, int count, bool cost, double fallback) =>
+        Keywords.CounterActions.BlightCandidates(payer, count, cost)
+            .Select(creature => BotPolicies.CounterActionPolicy.BlightLoss(creature, count)).DefaultIfEmpty(fallback).Min();
+
+    private static int BlightReward(PaymentOffer offer)
+    {
+        if (offer.Intent.HasAny(BotIntent.Token)) return 4;
+        if (offer.Intent.HasAny(BotIntent.Draw | BotIntent.Removal)) return 4;
+        if (offer.Intent.HasAny(BotIntent.CardAdvantage)) return 3;
+        return 2;
     }
 
     // Paying would leave the bot unable to cast a card in hand that costs at least as much mana and that it could cast

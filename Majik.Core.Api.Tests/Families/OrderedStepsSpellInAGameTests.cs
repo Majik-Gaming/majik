@@ -219,6 +219,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
         var printed = Family.LinesOf(name)[0].Text;
+        if (printed.Contains("Bolster ", StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var seats in new[] { 2, 4 }) await PlayBolsterSteps(name, printed, seats);
+            return;
+        }
         if (EarlierCreature().Match(printed) is { Success: true } earlier)
         {
             foreach (var seats in new[] { 2, 4 }) await GrantsToEarlierCreature(name, seats, earlier);

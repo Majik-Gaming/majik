@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aven Tactician	hash	718e13d958fd125f	
+Aven Tactician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Bird Soldier 2/3
+Aven Tactician	1	family:combat-keyword(flying)	Flying
+Aven Tactician	2	family:triggered(watched-event;When ~ enters^ bolster 1.)	When this creature enters, bolster 1.

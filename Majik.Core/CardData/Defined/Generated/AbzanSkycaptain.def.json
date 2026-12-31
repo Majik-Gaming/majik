@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AbzanSkycaptain", "name": "Abzan Skycaptain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Bolster", "amount": 2}
+      }
+    ]
+  }]}
+}

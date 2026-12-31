@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SandskitterOutrider", "name": "Sandskitter Outrider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Goblin", "Soldier"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Endure",
+          "subject": {"$type": "ThisObject", "printedReference": "it"},
+          "amount": 2
+        }
+      }
+    ]
+  }]}
+}

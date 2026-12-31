@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ChaosSpewer", "name": "Chaos Spewer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B/R}", "types": ["Creature"], "subtypes": ["Goblin", "Warlock"], "power": 5,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "otherwise": {"$type": "KeywordAction", "action": "Blight", "amount": 2}
+      }
+    }]
+  }]}
+}

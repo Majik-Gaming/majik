@@ -507,6 +507,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         if (reading.Rest is null && printed.Contains(GraveyardTargetPhrase.AnnouncedWords, StringComparison.Ordinal)
             && GraveyardTargetPhrase.DefinitionStart(printed) < 0)
             host = card ?? HostWithCastX(host);
+        if (printed.EndsWith(", support X.", StringComparison.Ordinal))
+            host = card ?? HostWithCastX(host);
         return FrameOf(printed, host) is { } frame
             && (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName == reading.Rest
             && ProofOf(frame) is { } proof && Render(frame) == WithoutReminderGap(printed)

@@ -166,6 +166,16 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
                 ct.ThrowIfCancellationRequested();
                 return As<TAnswer, ICard?>(Task.FromResult<ICard?>(creatures.Best()));
             }
+            if (decision is ChooseOne<ICard> { Options: CounterActionPolicy.Choices counterRecipients })
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, ICard?>(Task.FromResult<ICard?>(counterRecipients.Best()));
+            }
+            if (decision is YesNo { Endure: { } choice } endure)
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, bool>(Task.FromResult(CounterActionPolicy.PutCounters(endure.For, choice)));
+            }
             if (decision is ChooseOne<ICard> { Options: CreatureActionChoices.Discards discards } connive)
             {
                 ct.ThrowIfCancellationRequested();

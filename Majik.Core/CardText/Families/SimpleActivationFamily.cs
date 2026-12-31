@@ -69,7 +69,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
             || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost) || ActivationCostRows.Placement.Accepts(cost)
             || ActivationCostRows.Life.Accepts(cost) || PaysTokenBatchX(cost)
-            || ActivationCostRows.ExileSelf.Accepts(cost);
+            || ActivationCostRows.ExileSelf.Accepts(cost) || cost is CostDef.PutCounters { Blights: true };
 
     private protected override bool AcceptsCondition(ConditionDef condition) => true;
 
@@ -134,7 +134,11 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             return null;
         if (frame.Effect is EffectDef.WhereX { Amount: QuantityDef.SacrificedPower }
             && !ObjectAmountCosts.PaysOneCreature(frame.Costs)) return null;
-        if (frame.CostsLess is not null || frame.Costs.Any(cost => cost is CostDef.PutCounters || PaysTokenBatchX(cost)))
+        if (frame.CostsLess is not null || frame.Costs.Any(cost => cost is CostDef.PutCounters { Blights: false } || PaysTokenBatchX(cost)))
+            return null;
+        if (frame.Costs.Any(cost => cost is CostDef.PutCounters { Blights: true })
+            && (frame.Costs is not [CostDef.Mana, CostDef.TapSelf, CostDef.PutCounters { Blights: true }]
+                || !FixedOpponentDamage.HasShape(frame.Effect)))
             return null;
 
         // A required self-sacrifice removes the original incarnation; a choice of sacrifice does not.

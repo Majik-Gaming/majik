@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blighted Blackthorn	hash	d1d0c93d20ded7bf	
+Blighted Blackthorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Treefolk Warlock 3/7
+Blighted Blackthorn	1	family:triggered(watched-event;Whenever ~ enters or attacks^ you may blight 2. If you do^ you draw a card and lose 1 life.)	Whenever this creature enters or attacks, you may blight 2. If you do, you draw a card and lose 1 life.

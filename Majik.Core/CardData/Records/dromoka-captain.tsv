@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dromoka Captain	hash	a4449cafcc2d400a	
+Dromoka Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 1/1
+Dromoka Captain	1	family:combat-keyword(first strike)	First strike
+Dromoka Captain	2	family:triggered(watched-event;Whenever ~ attacks^ bolster 1.)	Whenever this creature attacks, bolster 1.

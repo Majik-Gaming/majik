@@ -68,6 +68,7 @@ public sealed record PaymentOffer(
     BotIntent Intent)
 {
     internal EffectContext? SacrificeBenefit { get; init; }
+    internal int? BlightIfUnpaid { get; init; }
     internal ManaSpendContext Spend { get; init; }
 
     /// <summary>The typed instruction and public inputs of the conditional payment, when known (CR 118.12).</summary>
@@ -93,6 +94,11 @@ public sealed record PaymentOffer(
     public static PaymentOffer LoseLifeUnless(Player payer, ManaCost mana, int life, ICard? source,
         IReadOnlyList<ICost>? otherCosts = null) =>
         Make(payer, mana, otherCosts, source, $"or lose {life} life", UnpaidConsequence.LoseLife, life, BotIntent.None);
+
+    internal static PaymentOffer BlightUnless(Player payer, ManaCost mana, int count, ICard? source,
+        IReadOnlyList<ICost>? otherCosts) =>
+        Make(payer, mana, otherCosts, source, $"or blight {count}", UnpaidConsequence.ForgoBenefit, null, BotIntent.CostToDecline)
+            with { BlightIfUnpaid = count };
 
     /// <summary>"Sacrifice ... unless you pay ..." (echo, Stasis, Gateway Plaza).</summary>
     public static PaymentOffer SacrificeUnless(Player payer, ManaCost mana, ICard permanent, ICard? source = null,
