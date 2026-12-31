@@ -194,6 +194,40 @@ public sealed class DamageCInAGameTests
         Assert.Equal(0, DamageFunnel.Deal(game.Alice, 1, first, combat: true));
     }
 
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task SoulParryCopyKeepsOrChangesTargetsWithinTheSameRequest(int seats, bool changeFirst)
+    {
+        using var game = Table.New(atLeast: seats);
+        using var scope = game.Game.EnterScope();
+        var copier = game.Players[^1];
+        var first = (Permanent)game.Place(copier, "Hill Giant");
+        var second = (Permanent)game.Place(copier, "Grizzly Bears");
+        var replacement = (Permanent)game.Place(copier, "Rumbling Baloth");
+        game.AddMana(game.Alice, "CW");
+        game.Script(game.Alice).QueueTargets([first, second]);
+        Assert.True(await game.CastAsync(game.Alice, InHand(game, "Soul Parry")));
+
+        await ScenarioKit.Cast(game, copier, "Twincast", "UU", game.Services.Stack.Top!);
+        game.Script(copier).QueueTargets(changeFirst ? [replacement] : []);
+        game.Script(copier).QueueTargets([]);
+        await CounterAbilityGame.ResolveTop(game);
+        Assert.True(Assert.IsType<Spell>(game.Services.Stack.Top).IsCopy);
+        await CounterAbilityGame.ResolveTop(game);
+
+        Assert.Equal(changeFirst ? 1 : 0, DamageFunnel.Deal(game.Alice, 1, first));
+        Assert.Equal(0, DamageFunnel.Deal(game.Alice, 1, second));
+        Assert.Equal(changeFirst ? 0 : 1, DamageFunnel.Deal(game.Alice, 1, replacement));
+
+        await game.ResolveAsync();
+        Assert.Equal(0, DamageFunnel.Deal(game.Alice, 1, first));
+        Assert.Equal(0, DamageFunnel.Deal(game.Alice, 1, second));
+        Assert.Equal(changeFirst ? 0 : 1, DamageFunnel.Deal(game.Alice, 1, replacement));
+    }
+
     private static async Task Cast(TestGame game, string name, string mana, params object[] targets)
     {
         game.AddMana(game.Alice, mana);
