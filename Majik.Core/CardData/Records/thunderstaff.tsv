@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunderstaff	hash	56d4085ff92d0a87	
+Thunderstaff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Thunderstaff	1	family:static-damage-prevention(As long as ~ is untapped%2C if a creature would deal combat damage to you%2C prevent 1 of that damage.)	As long as this artifact is untapped, if a creature would deal combat damage to you, prevent 1 of that damage.
+Thunderstaff	2	family:simple-activation(turn-change;{2}%2C {T}: Attacking creatures get +1/+0 until end of turn.)	{2}, {T}: Attacking creatures get +1/+0 until end of turn.

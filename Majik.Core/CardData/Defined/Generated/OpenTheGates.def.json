@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "OpenTheGates", "name": "Open the Gates",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "Or", "operands": [
+        {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        {"$type": "HasCardSubtype", "subtype": "Gate"}
+      ]},
+      "to": "IntoYourHand"
+    }}
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blessed Sanctuary	hash	e09b7f111637cfd4	
+Blessed Sanctuary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Enchantment
+Blessed Sanctuary	1	family:static-damage-prevention(Prevent all noncombat damage that would be dealt to you and creatures you control.)	Prevent all noncombat damage that would be dealt to you and creatures you control.
+Blessed Sanctuary	2	family:triggered(object-enters-yours;Whenever a nontoken creature you control enters^ create a 2/2 white Unicorn creature token.)	Whenever a nontoken creature you control enters, create a 2/2 white Unicorn creature token.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drill Bit	hash	a959d3163d308f6b	
+Drill Bit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Drill Bit	1	family:alternative-cast-price(Spectacle {B})	Spectacle {B}
+Drill Bit	2	family:spell-instruction(revealed-hand;target player reveals their hand. You choose a nonland card from it. That player discards that card)	Target player reveals their hand. You choose a nonland card from it. That player discards that card.

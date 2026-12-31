@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Hindervines", "name": "Hindervines",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+      "from": {
+        "kind": "Filtered",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "WithCounters", "kind": {"name": "+1/+1"}}}
+        ]}
+      },
+      "to": {"kind": "Any"},
+      "kind": "Combat"
+    }}}
+  }]}
+}

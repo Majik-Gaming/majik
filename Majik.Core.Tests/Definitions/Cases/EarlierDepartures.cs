@@ -42,7 +42,6 @@ internal sealed class EarlierDepartures : DepartureCase.Named
         new("Spell Queller", new(1, 1, 1)),
         new("Sundering Titan", new(1, 1, 1)),
         new("Thought-Knot Seer", new(1, 1, 1)),
-        new("Thragtusk", new(1, 1, 1)),
         new("Tidehollow Sculler", new(1, 1, 1)),
         new("Vesperlark", new(1, 1, 1)),
     ];

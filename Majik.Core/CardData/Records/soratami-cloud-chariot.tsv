@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soratami Cloud Chariot	hash	59d20d9c1dd12832	
+Soratami Cloud Chariot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Soratami Cloud Chariot	1	family:pump-activation(target;{2}: Target creature you control gains flying until end of turn.)	{2}: Target creature you control gains flying until end of turn.
+Soratami Cloud Chariot	2	family:simple-activation(prevent-combat-damage;{2}: Prevent all combat damage that would be dealt to and dealt by target creature you control this turn.)	{2}: Prevent all combat damage that would be dealt to and dealt by target creature you control this turn.

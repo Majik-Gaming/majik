@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ophidian Eye	hash	ca2cc93b335d1075	
+Ophidian Eye	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Ophidian Eye	1	family:flash(this)	Flash
+Ophidian Eye	2	family:enchant-creature(creature)	Enchant creature
+Ophidian Eye	3	family:triggered(watched-event;Whenever enchanted creature deals damage to an opponent^ you may draw a card.)	Whenever enchanted creature deals damage to an opponent, you may draw a card.

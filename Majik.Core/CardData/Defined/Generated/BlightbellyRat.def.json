@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "BlightbellyRat", "name": "Blightbelly Rat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Rat"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Toxic", "value": 1},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Proliferate"}
+      }
+    ]
+  }]}
+}

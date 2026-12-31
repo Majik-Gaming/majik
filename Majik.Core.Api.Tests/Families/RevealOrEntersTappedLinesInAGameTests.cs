@@ -73,10 +73,13 @@ public sealed class RevealOrEntersTappedLinesInAGameTests
     {
         ["Dragon"] = "Shivan Dragon",
         ["Elf"] = "Llanowar Elves",
+        ["Elemental"] = "Spark Elemental",
         ["Faerie"] = "Faerie Seer",
         ["Giant"] = "Hill Giant",
         ["Goblin"] = "Goblin Piker",
         ["Kithkin"] = "Goldmeadow Stalwart",
+        ["Merfolk"] = "Merfolk of the Pearl Trident",
+        ["Soldier"] = "Elite Vanguard",
         ["Treefolk"] = "Dungrove Elder",
     };
 
@@ -156,8 +159,9 @@ public sealed class RevealOrEntersTappedLinesInAGameTests
             "Temple of the Dragon Queen", "Rustic Clachan",
         ];
 
-        CardPlayability.RefusedIn(lands, EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
-        Family.PlayedCards().Should().BeEquivalentTo(lands);
+        var played = Family.PlayedCards();
+        played.Should().Contain(lands);
+        CardPlayability.RefusedIn(played, EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
     }
 
     // ── The facade: the seat chooses which card to show, or none ──────

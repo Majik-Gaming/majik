@@ -1,0 +1,5 @@
+card	line	proved by	text
+Meria, Scholar of Antiquity	hash	4e99970bb1acef7d	
+Meria, Scholar of Antiquity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Legendary Creature — Elf Artificer 3/3
+Meria, Scholar of Antiquity	1	family:material-for-mana(Tap an untapped nontoken artifact you control: Add {G}.)	Tap an untapped nontoken artifact you control: Add {G}.
+Meria, Scholar of Antiquity	2	family:simple-activation(exile-top-choose-play;Tap two untapped nontoken artifacts you control: Exile the top card of your library. You may play it this turn.)	Tap two untapped nontoken artifacts you control: Exile the top card of your library. You may play it this turn.

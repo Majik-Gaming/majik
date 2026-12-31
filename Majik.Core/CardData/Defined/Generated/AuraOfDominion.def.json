@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AuraOfDominion", "name": "Aura of Dominion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          {"$type": "TapPermanents", "noun": "creature", "count": 1}
+        ],
+        "effect": {"$type": "Untap", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}}
+      }
+    ]
+  }]}
+}

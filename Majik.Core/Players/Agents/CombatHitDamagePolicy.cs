@@ -30,12 +30,13 @@ internal static class CombatHitDamagePolicy
         foreach (var opponent in game.Players)
         {
             if (!opponent.IsInGame || !ContextOpponents.AreOpposed(controller, opponent)
-                || opponent == defender
-                || opponent.Replacements?.Lessens(new DamageIntent(source, amount, TargetPlayer: opponent)) == true) continue;
+                || opponent == defender) continue;
+            var arriving = StandingDamageForecast.Arriving(opponent.Replacements, opponent, amount, source) * strikes;
+            if (arriving <= 0) continue;
 
-            var harm = infect ? new OpponentThreat.Harm(0, amount * strikes) : new OpponentThreat.Harm(amount * strikes, 0);
+            var harm = infect ? new OpponentThreat.Harm(0, arriving) : new OpponentThreat.Harm(arriving, 0);
             // Eliminating a seat matters beyond the life lost. Infect applies here; toxic is specific to combat (CR 702.164c).
-            points += amount * strikes + (harm.Kills(opponent) ? 12 : 0);
+            points += arriving + (harm.Kills(opponent) ? 12 : 0);
         }
         return points;
     }

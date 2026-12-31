@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "SeedcradleWitch", "name": "Seedcradle Witch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G/W}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{G}{W}"}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+          "join": "Sentence", "subject": "ThatCreature"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

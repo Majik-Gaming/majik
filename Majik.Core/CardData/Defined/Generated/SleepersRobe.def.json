@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SleepersRobe", "name": "Sleeper's Robe",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Fear"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttachedCreatureHitsAPlayer", "attachment": "Enchanted", "damaged": "AnOpponent"},
+        "effect": {"$type": "Draw", "count": 1},
+        "optional": true
+      }
+    ]
+  }]}
+}

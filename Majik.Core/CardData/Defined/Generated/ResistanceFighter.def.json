@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ResistanceFighter", "name": "Resistance Fighter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+      "effect": {"$type": "PreventAllDamageThisTurn",
+        "damage": {"from": {"kind": "Target"}, "to": {"kind": "Any"}, "kind": "Combat"},
+        "wording": {"order": "Active"}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

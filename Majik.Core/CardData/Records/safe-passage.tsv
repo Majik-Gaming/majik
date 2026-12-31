@@ -1,0 +1,4 @@
+card	line	proved by	text
+Safe Passage	hash	e34d77f9a4cea109	
+Safe Passage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Safe Passage	1	family:spell-instruction(prevent-combat-damage;prevent all damage that would be dealt to you and creatures you control this turn)	Prevent all damage that would be dealt to you and creatures you control this turn.

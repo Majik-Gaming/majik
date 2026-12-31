@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	tap-host	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	tap-host	ControlChange	passed	SimpleActivationProofTests.AttachedHostUnderAnotherController	-
+simple-activation	tap-host	LastKnownInformation	passed	SimpleActivationProofTests.AttachedHostAfterItsSourceLeaves	-
+simple-activation	tap-host	ThreeSeats	passed	SimpleActivationProofTests.AttachedHostAtThreeSeats	-
+simple-activation	tap-host	Replacement	excluded	-	CR 614.1: no rule or counter replaces becoming tapped
+simple-activation	tap-host	Copy	passed	SimpleActivationProofTests.AttachedHostAsATokenCopy	-

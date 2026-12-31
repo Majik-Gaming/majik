@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glimpse of Freedom	hash	7286817654ca6ab5	
+Glimpse of Freedom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Glimpse of Freedom	1	family:draw-cards(1)	Draw a card.
+Glimpse of Freedom	2	family:escape-keyword({2}{U};5)	Escape—{2}{U}, Exile five other cards from your graveyard.

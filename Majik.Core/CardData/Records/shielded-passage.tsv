@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shielded Passage	hash	98b0992162f0ddf2	
+Shielded Passage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Shielded Passage	1	family:spell-instruction(prevent-combat-damage;prevent all damage that would be dealt to target creature this turn)	Prevent all damage that would be dealt to target creature this turn.

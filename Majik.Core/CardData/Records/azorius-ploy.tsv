@@ -1,0 +1,5 @@
+card	line	proved by	text
+Azorius Ploy	hash	3997abcc43faf8f4	
+Azorius Ploy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W}{U} Instant
+Azorius Ploy	1	family:spell-instruction(prevent-combat-damage;prevent all combat damage target creature would deal this turn)	Prevent all combat damage target creature would deal this turn.
+Azorius Ploy	2	family:spell-instruction(prevent-combat-damage;prevent all combat damage that would be dealt to target creature this turn)	Prevent all combat damage that would be dealt to target creature this turn.

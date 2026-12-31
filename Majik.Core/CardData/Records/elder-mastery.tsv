@@ -1,0 +1,6 @@
+card	line	proved by	text
+Elder Mastery	hash	d56287a958ae70d3	
+Elder Mastery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{B}{R} Enchantment — Aura
+Elder Mastery	1	family:enchant-creature(creature)	Enchant creature
+Elder Mastery	2	family:static-bonus(enchanted +3/+3 flying)	Enchanted creature gets +3/+3 and has flying.
+Elder Mastery	3	family:triggered(watched-event;Whenever enchanted creature deals damage to a player^ that player discards two cards.)	Whenever enchanted creature deals damage to a player, that player discards two cards.

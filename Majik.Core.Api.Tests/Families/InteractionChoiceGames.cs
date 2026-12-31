@@ -41,7 +41,7 @@ public sealed class InteractionChoiceGames
             if (how == "poison") you.AddPoisonCounters(9);
             else if (how is not ("harmless" or "own attack" or "first striker kills the blocker" or "first striker blocks"))
                 defending.LifeTotal = 2;
-            if (how == "already prevented") game.Services.Replacements.Register(new PreventAllCombatDamageShield());
+            if (how == "already prevented") game.Services.Replacements.Register(new TurnDamageShield());
             if (how == "can't be prevented") game.Services.Replacements.RegisterSuppressor(new DamageCantBePreventedThisTurn());
             var attacker = (Permanent)game.Place(attacking, how switch
             {

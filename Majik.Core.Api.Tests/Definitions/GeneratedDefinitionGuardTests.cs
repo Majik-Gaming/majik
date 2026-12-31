@@ -99,6 +99,8 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     private static bool IsStepOf(SpellDef paragraph, EffectDef step, int first)
     {
         if (first == 0 || paragraph.Targets.Count == 0) return paragraph.Effect == step;
+        // For a single target the definition can move the target slot without touching unrelated endpoint slots.
+        if (paragraph.Targets.Count == 1 && paragraph.Effect.AtJoinedTarget(first) == step) return true;
         var alone = paragraph.Effect.ToString()!;
         var shifted = Slot.Replace(alone, m => m.Groups[1].Value + (int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) + first));
         return shifted != alone && shifted == step.ToString();

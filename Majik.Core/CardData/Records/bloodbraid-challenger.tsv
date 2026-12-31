@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bloodbraid Challenger	hash	9c2b6b6d741ae299	
+Bloodbraid Challenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{G} Creature — Elf Berserker 4/3
+Bloodbraid Challenger	1	family:cascade(1)	Cascade
+Bloodbraid Challenger	2	family:combat-keyword(haste)	Haste
+Bloodbraid Challenger	3	family:escape-keyword({3}{R}{G};3)	Escape—{3}{R}{G}, Exile three other cards from your graveyard.

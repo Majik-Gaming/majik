@@ -195,7 +195,7 @@ public sealed partial class AttachedHitReturnInAGameTests
         }
         else
         {
-            if (combat == "prevented") game.Services.Replacements.Register(new PreventAllCombatDamageShield());
+            if (combat == "prevented") game.Services.Replacements.Register(new TurnDamageShield());
             await KeywordLines.Fight(game, you, [host]);
         }
 

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GenePollinator", "name": "Gene Pollinator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Insect"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "materialCost": {"$type": "TapPermanents", "noun": "permanent", "count": 1}
+    }]
+  }]}
+}

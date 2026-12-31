@@ -18,6 +18,7 @@ internal static class HandCards
         ["creature with total power and toughness 5 or less"] = ("Thalia, Heretic Cathar", "Hill Giant"),
         ["creature or Spacecraft"] = ("Grizzly Bears", "Forest"),
         ["Elemental creature"] = ("Fire Elemental", "Grizzly Bears"),
+        ["Hero creature"] = ("Amateur Hero", "Grizzly Bears"),
         ["planeswalker"] = ("Chandra, Torch of Defiance", "Grizzly Bears"),
         ["cheap creature"] = ("Grizzly Bears", "Serra Angel"),
         ["green creature"] = ("Grizzly Bears", "Walking Corpse"),

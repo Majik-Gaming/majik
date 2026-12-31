@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grasp of the Hieromancer	hash	138f0a985a46f54e	
+Grasp of the Hieromancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Grasp of the Hieromancer	1	family:enchant-creature(creature)	Enchant creature
+Grasp of the Hieromancer	2	family:static-grant(Enchanted creature;+1/+1;;Whenever this creature attacks%2C tap target creature defending player controls.)	Enchanted creature gets +1/+1 and has "Whenever this creature attacks, tap target creature defending player controls."

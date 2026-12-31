@@ -1,0 +1,4 @@
+card	line	proved by	text
+Horn of Deafening	hash	b39aef2a93d123a3	
+Horn of Deafening	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Horn of Deafening	1	family:simple-activation(prevent-combat-damage;{2}%2C {T}: Prevent all combat damage that would be dealt by target creature this turn.)	{2}, {T}: Prevent all combat damage that would be dealt by target creature this turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Light of Promise	hash	95313dfb3614c41a	
+Light of Promise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Light of Promise	1	family:enchant-creature(creature)	Enchant creature
+Light of Promise	2	family:static-grant(Enchanted creature;;;Whenever you gain life%2C put that many +1/+1 counters on this creature.)	Enchanted creature has "Whenever you gain life, put that many +1/+1 counters on this creature."

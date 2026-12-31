@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Sunscour", "name": "Sunscour",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Exile two white cards from your hand", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "ExileFromHand", "count": 2,
+        "filter": {"color": "White"},
+        "words": "exile two white cards from your hand"
+      }]
+    }}],
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "HasCardType", "type": "Creature"}
+    }}}}
+  }]}
+}

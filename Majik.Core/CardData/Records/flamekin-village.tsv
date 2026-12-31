@@ -1,0 +1,6 @@
+card	line	proved by	text
+Flamekin Village	hash	011215b0bb85ffe0	
+Flamekin Village	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Flamekin Village	1	family:reveal-or-enters-tapped(Elemental)	As this land enters, you may reveal an Elemental card from your hand. If you don't, this land enters tapped.
+Flamekin Village	2	family:tap-for-mana(R)	{T}: Add {R}.
+Flamekin Village	3	family:pump-activation(target;{R}%2C {T}: Target creature gains haste until end of turn.)	{R}, {T}: Target creature gains haste until end of turn.

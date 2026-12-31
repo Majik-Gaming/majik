@@ -154,5 +154,5 @@ public sealed partial class ArachnogenesisInAGameTests
     }
 
     private static int ShieldCount(GameServices services) =>
-        services.Replacements.Registered<DamageIntent>().OfType<PreventAllCombatDamageShield>().Count();
+        services.Replacements.Registered<DamageIntent>().OfType<TurnDamageShield>().Count();
 }

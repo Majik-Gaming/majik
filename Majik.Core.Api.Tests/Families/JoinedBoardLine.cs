@@ -72,6 +72,7 @@ internal sealed partial class JoinedBoardLine
         if (known.Any(part => part.Verb == "exile" && part.Who.Contains("graveyard", StringComparison.Ordinal))) return null;
         if (known.Any(part => part.Quoted is not null) && !known.Any(part => part.Graveyard)) return null;
         return known.Any(part => IsAction(part.Verb)) || known.Count(part => part.Aims) == 2
+            || known is [{ Verb: "change", Source: true }, { Verb: "change", Aims: true }]
             || known.Any(part => part.Graveyard || part.AGroup)
             || known.Any(part => part is { Verb: "tap" or "bounce" or "exile" or "change" or "return-self" })
                 && known.Any(part => part is { Verb: "scry" or "draw" or "gain" or "mark" or "return-self" or "create" or "skip" })

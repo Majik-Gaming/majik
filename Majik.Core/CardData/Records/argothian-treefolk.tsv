@@ -1,0 +1,4 @@
+card	line	proved by	text
+Argothian Treefolk	hash	f6fb297e685e273d	
+Argothian Treefolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Treefolk 3/5
+Argothian Treefolk	1	family:static-damage-prevention(Prevent all damage that would be dealt to ~ by artifact sources.)	Prevent all damage that would be dealt to this creature by artifact sources.

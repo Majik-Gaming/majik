@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "EtherswornShieldmage", "name": "Ethersworn Shieldmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Vedalken", "Wizard"],
+      "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PreventAllDamageThisTurn",
+          "damage": {
+            "from": {"kind": "Any"},
+            "to": {
+              "kind": "Filtered",
+              "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Artifact"}
+              ]}
+            }
+          },
+          "wording": {"order": "PassiveTurnLast"}
+        }
+      }
+    ]
+  }]}
+}

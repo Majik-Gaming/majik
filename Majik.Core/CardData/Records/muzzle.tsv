@@ -1,0 +1,5 @@
+card	line	proved by	text
+Muzzle	hash	e682d6dd0ed7265e	
+Muzzle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Muzzle	1	family:enchant-creature(creature)	Enchant creature
+Muzzle	2	family:static-damage-prevention(Prevent all damage that would be dealt by enchanted creature.)	Prevent all damage that would be dealt by enchanted creature.

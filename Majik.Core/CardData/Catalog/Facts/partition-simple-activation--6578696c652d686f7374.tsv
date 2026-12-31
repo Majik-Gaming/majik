@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	exile-host	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	exile-host	ControlChange	passed	SimpleActivationProofTests.AttachedHostUnderAnotherController	-
+simple-activation	exile-host	LastKnownInformation	passed	SimpleActivationProofTests.AttachedHostAfterItsSourceLeaves	-
+simple-activation	exile-host	ThreeSeats	passed	SimpleActivationProofTests.AttachedHostAtThreeSeats	-
+simple-activation	exile-host	Replacement	passed	AttachedHostActivationInAGameTests.TheHostsMoveCanBeReplaced	-
+simple-activation	exile-host	Copy	passed	SimpleActivationProofTests.AttachedHostAsATokenCopy	-

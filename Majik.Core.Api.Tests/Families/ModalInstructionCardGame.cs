@@ -28,6 +28,7 @@ internal static class ModalInstructionCardGame
             var occurrence = TriggerEventGame.All.FirstOrDefault(witness => witness.Id == row!.Id);
             Assert.True(occurrence is not null, $"No game for event {row!.Id}.");
             var head = line.Parts[0].Text.Split(", choose ", StringSplitOptions.None)[0];
+            if (frame.Word is { } word) head = head[(word.Length + " — ".Length)..];
             Assert.True(modal is { Min: 0 or 1, Max: 1 } && frame.If is null, $"No combined-mode or condition game for {name}.");
             for (var index = 0; index < modal.Modes.Count; index++)
             {

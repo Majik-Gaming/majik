@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	return-host	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	return-host	ControlChange	passed	SimpleActivationProofTests.AttachedHostUnderAnotherController	-
+simple-activation	return-host	LastKnownInformation	passed	SimpleActivationProofTests.AttachedHostAfterItsSourceLeaves	-
+simple-activation	return-host	ThreeSeats	passed	SimpleActivationProofTests.AttachedHostAtThreeSeats	-
+simple-activation	return-host	Replacement	passed	AttachedHostActivationInAGameTests.TheHostsMoveCanBeReplaced	-
+simple-activation	return-host	Copy	passed	SimpleActivationProofTests.AttachedHostAsATokenCopy	-

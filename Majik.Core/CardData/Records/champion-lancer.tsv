@@ -1,0 +1,4 @@
+card	line	proved by	text
+Champion Lancer	hash	49b3193022eace0d	
+Champion Lancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Human Knight 3/3
+Champion Lancer	1	family:static-damage-prevention(Prevent all damage that would be dealt to ~ by creatures.)	Prevent all damage that would be dealt to this creature by creatures.

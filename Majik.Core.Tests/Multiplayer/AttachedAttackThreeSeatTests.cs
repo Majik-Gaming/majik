@@ -56,6 +56,7 @@ public sealed class AttachedAttackThreeSeatTests
     }
     [Theory]
     [ThreeSeatCase("Captain America's Shield", 3, OpponentWordings.DefendingPlayer, false)]
+    [ThreeSeatCase("Grasp of the Hieromancer", 2, OpponentWordings.DefendingPlayer, false)]
     [ThreeSeatCase("Heart-Piercer Bow", 1, OpponentWordings.DefendingPlayer, true)]
     [ThreeSeatCase("Thunder Lasso", 3, OpponentWordings.DefendingPlayer, false)]
     public async Task TheHostAttackingTheThirdSeatOnlyOffersThatSeatsCreatures(string card, bool damage)

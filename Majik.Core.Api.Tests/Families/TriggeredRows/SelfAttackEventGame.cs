@@ -1,5 +1,7 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -24,6 +26,12 @@ internal class SelfAttackEventGame : TriggerEventGame
         source.ClearSummoningSickness();
         var foe = game.Players.Last(seat => seat != you);
         game.SetTurn(you);
+        if (source.Abilities.OfType<ActivatedAbility>().FirstOrDefault(ability =>
+                ability.Definition is ActivatedAbilityDef { Effect: EffectDef.BecomeCrewed }) is { } crew)
+        {
+            game.Place(you, "Craw Wurm");
+            game.Script(you).QueuePriorityAt(StepStateType.BeginningOfCombat, _ => new PriorityAction.ActivateAbility(crew, []));
+        }
         game.Script(you).QueueAttackers(new CombatPlan(
             [new AttackerDeclaration(source, foe), new AttackerDeclaration(other, foe)]));
         Action<int>? happened = null;

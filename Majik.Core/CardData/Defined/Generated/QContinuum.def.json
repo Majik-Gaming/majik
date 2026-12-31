@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "QContinuum", "name": "Q Continuum",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 2,
+        "filter": {"$type": "HasCardType", "type": "Land"}
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land", "untapped": true},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "Target creature gets +1/+1 and gains vigilance until end of turn.",
+              "targets": [{
+                "description": "target creature",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+              }],
+              "effect": {"$type": "Sequence", "steps": [
+                {"$type": "ModifyPt",
+                  "who": {"$type": "Target", "slot": 0},
+                  "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+                },
+                {"$type": "GrantKeywords",
+                  "who": {"$type": "Target", "slot": 0},
+                  "keywords": [{"name": "Vigilance"}],
+                  "duration": "UntilEndOfTurnDuration"
+                }
+              ]}
+            },
+            {
+              "text": "Surveil 1.", "targets": [],
+              "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+            }
+          ]
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{G}"]}
+    ]
+  }]}
+}

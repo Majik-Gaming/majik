@@ -13,7 +13,8 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>Plays the unrestricted enchant line of a creature Aura (CR 303.4a, 702.5a, 704.5m).
+/// <summary>Plays the enchant line of an unrestricted creature Aura or one whose host must be
+/// an opponent's creature (CR 303.4a, 702.5a, 704.5m).
 /// Its other lines have their own games in the whole-card proof.</summary>
 internal static class CreatureAuraEnchantGame
 {
@@ -21,10 +22,10 @@ internal static class CreatureAuraEnchantGame
 
     internal static bool Selects(CardEntity card)
     {
-        if (!HasOrdinaryDefinition(card)) return false;
+        if (!HasOrdinaryDefinition(card) && !HasOpponentDefinition(card)) return false;
         CardRecords.All.TryGetValue(card.Name, out var record);
         return PrintedLines.Of(card).Where(line => line.Number > 0).All(line =>
-            Family.Read(card, line) is { Parameters: "creature" }
+            Family.Read(card, line) is { Parameters: "creature" or "creature an opponent controls" }
             || record?.Lines.Any(proof => proof.Line == line.Number && proof.IsProved) == true
             || FamilyRegistry.LineFamilies.Any(family => family.Name != EnchantCreatureFamily.FamilyName
                 && family.WouldClaim(card, line) && !family.NotYet().ContainsKey(card.Name)));
@@ -35,6 +36,13 @@ internal static class CreatureAuraEnchantGame
         && NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces is [var face]
         && face.Abilities.OfType<EnchantCreatureFamily.EnchantCreatureDef>().Take(2).ToArray()
             is [{ Allowed: EnchantCreatureFamily.Host.Creature }];
+
+    private static bool HasOpponentDefinition(CardEntity card) =>
+        card.TypeLine.Contains("Aura", StringComparison.Ordinal)
+        && PrintedLines.Of(card).Any(line => Family.Read(card, line) is { Parameters: "creature an opponent controls" })
+        && NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces is [var face]
+        && face.Abilities.OfType<EnchantCreatureFamily.EnchantCreatureDef>().Take(2).ToArray()
+            is [{ Allowed: EnchantCreatureFamily.Host.CreatureAnOpponentControls }];
 
     // CR 303.4f, 704.5m: a game of an Aura's later ability starts with its attachment in place.
     internal static Permanent PlaceSource(TestGame game, Table table, string name)
@@ -52,10 +60,13 @@ internal static class CreatureAuraEnchantGame
         Table.Count();
         var aura = (Permanent)game.Alice.Zones.Library.GetCards().First();
         Assert.True(CardImplementation.IsPlayable(aura, out var refusal), refusal);
-        Assert.Single(aura.Abilities.OfType<KeywordAbility>(), ability => ability.Keyword == EnchantCreatureFamily.Keyword);
+        var opponentOnly = HasOpponentDefinition(card);
+        var words = opponentOnly ? "Enchant creature an opponent controls" : EnchantCreatureFamily.Keyword;
+        Assert.Single(aura.Abilities.OfType<KeywordAbility>(), ability => ability.Keyword == words);
         game.Services.Zones.MoveCard(aura, ZoneType.Library, ZoneType.Hand);
         var creatures = game.Players.Select(seat => (Permanent)game.Place(seat, StaticBonusLinesInAGameTests.Host)).ToArray();
         var host = creatures[^1];
+        var legalHosts = opponentOnly ? creatures.Skip(1).ToArray() : creatures;
         game.Place(game.Bob, "Forest");
         KeywordLines.Give(game, game.Alice, KeywordLines.Mana(card.ManaCost));
         if (PrintedLines.Of(card).Any(line => line.Text == "Flash"))
@@ -69,8 +80,8 @@ internal static class CreatureAuraEnchantGame
         });
 
         var offered = await KeywordLines.TargetsOffered(game, () => game.CastAsync(game.Alice, aura, host));
-        Assert.Equal(creatures.Length, offered.Count);
-        Assert.All(creatures, creature => Assert.Contains(creature, offered));
+        Assert.Equal(legalHosts.Length, offered.Count);
+        Assert.All(legalHosts, creature => Assert.Contains(creature, offered));
         Assert.Null(aura.AttachedTo);
 
         // Resolve the spell itself before waiting triggers go on the stack. Their games play those lines.
@@ -79,7 +90,8 @@ internal static class CreatureAuraEnchantGame
         Assert.Same(host, attachedOnEntry);
         Assert.Same(host, aura.AttachedTo);
 
-        ScenarioKit.Leave(game, host, ZoneType.Exile);
+        if (opponentOnly) host.ChangeController(game.Alice);
+        else ScenarioKit.Leave(game, host, ZoneType.Exile);
         game.CheckStateBasedActions();
         Assert.Equal(ZoneType.Graveyard, aura.Zone);
         Assert.Null(aura.AttachedTo);

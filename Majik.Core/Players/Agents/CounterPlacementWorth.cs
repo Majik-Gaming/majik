@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Services;
 
 namespace Majik.Core.Players.Agents;
@@ -54,6 +55,21 @@ internal static class CounterPlacementWorth
         if (SacrificeGain.ShrinksToDeath(permanent, placement.Count))
             return -Side(permanent, player) * SacrificeTradePolicy.Value(permanent);
         return Side(permanent, player) > 0 ? -ValueOfPlacement(permanent, player, placement.Count) : 0;
+    }
+
+    internal static int ForAttached(GameContext game, ICard source, EffectDef.PutCounters placement, Func<Permanent, bool>? givesUp)
+    {
+        if (placement.Who.FromSource(source) is not { } host || !host.IsEffectivelyCreature()
+            || givesUp?.Invoke(host) == true || !CanPut(host, game.Self, placement) || SacrificeSituation.IsDoomed(host)) return 0;
+        var shrinks = placement.Counter == CounterType.MinusOneMinusOne;
+        if (shrinks ? Side(host, game.Self) > 0 : Side(host, game.Self) < 0) return 0;
+        foreach (var entry in game.Stack.ObjectsTopFirst)
+            if (entry is ActivatedAbility { Definition: ActivatedAbilityDef frame } pending
+                && frame.Effect.CountersPlaced() is { Who: Affected.AttachedHost, Counter: var kind }
+                && kind == placement.Counter && Affected.AttachedHost.Of(pending) == host) return 0;
+
+        if (shrinks && SacrificeGain.ShrinksToDeath(host, placement.Count)) return SacrificeTradePolicy.Value(host);
+        return Math.Abs(ValueOfPlacement(host, game.Self, placement.Count));
     }
 
     private static int Side(Permanent permanent, Player player) =>

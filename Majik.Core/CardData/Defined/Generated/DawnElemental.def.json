@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "DawnElemental", "name": "Dawn Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}{W}{W}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "StaticDamagePreventionDef", "which": {"from": {"kind": "Any"}, "to": {"kind": "Self"}}}
+    ]
+  }]}
+}

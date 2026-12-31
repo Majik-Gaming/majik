@@ -37,11 +37,13 @@ internal static class ChosenSourceShieldWorth
         void Add(DamageSourceChoice source, int amount, bool combat)
         {
             if (amount <= 0) return;
-            if (you.Game?.Services.Replacements is { } bus && bus.Has<DamageIntent>()
-                && DamageFunnel.IntentFor(you, amount, source.Card, combat,
-                    DamageSourceInfo.Of(source.Card) with { Object = source.Object }) is { } intent
-                && (bus.CantBePrevented(intent) || bus.Lessens(intent))) return;
-            (hits ??= []).Add(new(source, amount));
+            if (you.Replacements is { } bus && DamageFunnel.IntentFor(you, amount, source.Card, combat,
+                    DamageSourceInfo.Of(source.Card) with { Object = source.Object }) is { } intent)
+            {
+                if (bus.CantBePrevented(intent)) return;
+                amount = bus.DamageArriving(intent);
+            }
+            if (amount > 0) (hits ??= []).Add(new(source, amount));
         }
     }
 

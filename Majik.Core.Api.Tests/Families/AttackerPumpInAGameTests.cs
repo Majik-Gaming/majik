@@ -131,7 +131,7 @@ public sealed class AttackerPumpInAGameTests(ITestOutputHelper output)
         PutSource(game, you, words);
         var a = Put(game, you, CardSubtype.Warrior);
         var b = Put(game, you, CardSubtype.Warrior);
-        game.Services.Replacements.Register(new PreventAllDamageToYouAndYourPermanentsShield(foe));
+        game.Services.Replacements.Register(TurnDamageShield.ToPlayerAndPermanents(foe));
         var script = game.Script(you);
         script.QueueAttackers(new CombatPlan([new(a, foe), new(b, foe)]));
         var seen = false;

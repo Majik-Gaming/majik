@@ -38,6 +38,8 @@ public class CopiedDefinitionCardsGuardTests
         var creature = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         creature.Tap();
         if (AuraEnchant.CanEnchant(aura, creature)) return creature;
+        var opposingCreature = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        if (AuraEnchant.CanEnchant(aura, opposingCreature)) return opposingCreature;
         var artifact = (Permanent)game.Place(game.Alice, "Sol Ring");
         if (AuraEnchant.CanEnchant(aura, artifact)) return artifact;
         var land = (Permanent)game.Place(game.Alice, "Forest");

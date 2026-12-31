@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gaseous Form	hash	171244e38c2739c9	
+Gaseous Form	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Gaseous Form	1	family:enchant-creature(creature)	Enchant creature
+Gaseous Form	2	family:static-damage-prevention(Prevent all combat damage that would be dealt to and dealt by enchanted creature.)	Prevent all combat damage that would be dealt to and dealt by enchanted creature.

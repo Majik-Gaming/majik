@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MarkOfAsylum", "name": "Mark of Asylum",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "StaticDamagePreventionDef", "which": {
+      "from": {"kind": "Any"},
+      "to": {
+        "kind": "Filtered",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}
+      },
+      "kind": "Noncombat"
+    }}]
+  }]}
+}

@@ -669,7 +669,7 @@ public static class TargetCollection
         var prompt = ReferenceEquals(live, req.LegalCandidates)
             ? req
             : req.WithCandidates(live) with { CandidatesSynthesized = ownPoolEmpty && live.Count > 0 };
-        prompt = prompt with { SourceIsSpell = who.SourceIsSpell };
+        prompt = prompt with { SourceIsSpell = who.SourceIsSpell, DamageForecastSource = who.Source as Card };
         if (prompt is CountedDamageTargetRequest damage)
             // The candidate pool has already read the target restriction. The prompt can now show the whole instruction.
             prompt = damage with

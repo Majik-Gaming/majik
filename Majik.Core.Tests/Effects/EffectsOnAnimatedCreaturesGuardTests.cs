@@ -124,7 +124,7 @@ public sealed class EffectsOnAnimatedCreaturesGuardTests(ITestOutputHelper outpu
         var intent = DamageFunnel.IntentFor(w.Animated, 3, w.Bear, combat: false);
         intent.Should().NotBeNull("damage to a creature passes through the replacement bus (CR 615)");
         intent!.TargetCreature.Should().BeSameAs(w.Animated);
-        new PreventAllDamageToCreatureShield(w.Animated).Applies(intent, Array.Empty<object>()).Should().BeTrue();
+        TurnDamageShield.ToPermanent(w.Animated).Applies(intent, Array.Empty<object>()).Should().BeTrue();
     }
 
     [Theory]

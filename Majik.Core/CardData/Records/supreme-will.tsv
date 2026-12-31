@@ -1,0 +1,4 @@
+card	line	proved by	text
+Supreme Will	hash	29e671aca39f63ec	
+Supreme Will	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Supreme Will	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Counter target spell unless its controller pays {3}|spell-instruction~Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order)	Choose one — • Counter target spell unless its controller pays {3}. • Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.

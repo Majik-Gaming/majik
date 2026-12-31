@@ -326,6 +326,8 @@ public static class ModeJudge
             || CountedDamageWorth.HoldsSpell(ctx, card, asSpell)
             || HoldPayableCounter.Holds(new(ctx, self, card, price.Alternative), asSpell, forecastX, pools))
             return new(index, Never);
+        // Rule 402.3: every player knows that a hand is empty. The mode can still fill a required slot.
+        if (DiscardWorth.HoldsSpell(asSpell, card, ctx, price.Alternative)) return new(index, 0);
         // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.
         var pricedSweep = canChooseSeveral && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
         var view = new View(ctx, self, mode.Targets, pools, pricedSweep,
@@ -438,6 +440,12 @@ public static class ModeJudge
                     : blink.ComesBackUnder(permanent, self)
                         && (entries ??= new(source)).Repeats(permanent, self, ctx.AllPlayers) ? 1
                     : -BoardWorth(permanent)).DefaultIfEmpty(0).Max();
+
+        /// <summary>The damage this shield would stop now, for the best candidate of its slot (CR 615.1).</summary>
+        internal double TurnDamageShield(EffectDef.PreventAllDamageThisTurn shield) =>
+            shield.JoinedTargetSlot is int slot && (uint)slot < (uint)pools.Count
+                ? pools[slot].Select(candidate => TurnDamageWorth.For(ctx, shield, source, candidate)).DefaultIfEmpty(0).Max()
+                : TurnDamageWorth.For(ctx, shield, source, null);
 
         /// <summary>What the shield saves now (CR 615.7): life on the scale of a gain, a creature on the scale of a
         /// removal, the game above both. Nothing while no damage is on its way.</summary>

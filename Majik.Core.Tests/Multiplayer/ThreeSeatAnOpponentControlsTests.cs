@@ -670,6 +670,23 @@ public partial class ThreeSeatAnOpponentControlsTests
     }
 
     [Fact]
+    [ThreeSeatProof("Thwart the Enemy", 1, An)]
+    public async Task ThwartTheEnemy_PreventsDamageFromBothOpponents()
+    {
+        using var scope = _game.Game.EnterScope();
+        var each = GiveEach("Grizzly Bears");
+        _game.AddMana(Alice, "2G");
+        var spell = _game.Place(Alice, "Thwart the Enemy", ZoneType.Hand);
+
+        (await _game.CastAsync(Alice, spell)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        DamageFunnel.Deal(Alice, 1, each[Bob]).Should().Be(0);
+        DamageFunnel.Deal(Alice, 1, each[Carol], combat: true).Should().Be(0);
+        DamageFunnel.Deal(Bob, 1, each[Alice], combat: true).Should().Be(1);
+    }
+
+    [Fact]
     [ThreeSeatProof("Plague Engineer", 3, An)]
     public async Task PlagueEngineer_ShrinksTheChosenTypeOfBothOpponents()
     {

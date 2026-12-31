@@ -52,11 +52,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var line = Line(original);
         // The source is every kind of permanent the line may call itself.
         var name = Host(original).Name;
-        var builder = line.Contains("Equipped creature phases out", StringComparison.Ordinal)
+        var attached = PrintedActivation.Of(line).AttachedOperation;
+        var builder = attached is { Equipment: true } || line.Contains("Equipped creature phases out", StringComparison.Ordinal)
             ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
             : line.Contains(": Attach this Equipment ", StringComparison.Ordinal)
                 ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
-            : line.Contains(": Enchanted creature ", StringComparison.Ordinal)
+            : attached is { Equipment: false } || line.Contains(": Enchanted creature ", StringComparison.Ordinal)
                 || line.Contains(": Attach this Aura ", StringComparison.Ordinal)
                 ? CardDefinition.Enchantment(name, "{1}").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
@@ -325,6 +326,16 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             var except = effect.IndexOf(", except ", StringComparison.Ordinal);
             yield return With(costs + (except < 0 ? effect.TrimEnd('.') + ", except it isn't legendary."
                 : effect[..except] + "."));
+        }
+        else if (PrintedActivation.Of(line).AttachedOperation is { Action: var attached }
+            && attached is AttachedHostObservation.Exile or AttachedHostObservation.Tap or AttachedHostObservation.Untap
+                or AttachedHostObservation.Return or AttachedHostObservation.ReturnBoth)
+        {
+            var subject = effect.Contains("equipped ", StringComparison.Ordinal) ? "equipped creature"
+                : effect.Contains("enchanted permanent", StringComparison.Ordinal) ? "enchanted permanent" : "enchanted creature";
+            yield return attached == AttachedHostObservation.Exile
+                ? With(costs + $": Tap {subject}.", TapHostRow.Partition)
+                : With(costs + $": Exile {subject}.", ExileHostRow.Partition);
         }
         else if (partition == UntapSourceRow.Partition)
             yield return With(costs + ": Untap target creature.", SimpleInstructionRows.UntapTarget);

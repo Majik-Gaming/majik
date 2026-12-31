@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Tanglesap", "name": "Tanglesap",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+      "from": {
+        "kind": "Filtered",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "Trample"}}
+        ]}
+      },
+      "to": {"kind": "Any"},
+      "kind": "Combat"
+    }}}
+  }]}
+}

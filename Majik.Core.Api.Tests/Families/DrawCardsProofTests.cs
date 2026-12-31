@@ -113,8 +113,13 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
         var optionalPrices = FamilyCards.PoolLines().Where(row => row.Lines.Count == 2
             && row.Lines.Any(line => OptionalCastPriceInAGameTests.PlaysPrice(row.Card, line))
             && row.Lines.Any(line => Family.Read(row.Card, line) is not null)).Select(row => row.Card.Name);
+        var otherPrices = FamilyCards.PoolLines().Where(row => row.Lines.Count == 2
+            && row.Lines.Any(line => AlternativeCastPriceInAGameTests.PlaysPrice(row.Card, line)
+                || FamilyRegistry.LineFamily(EscapeKeywordFamily.FamilyName).Reads(row.Card, line.RecordText)
+                    && NamedCardFactory.DeclaredDefinitionOf(row.Card.Name)?.Faces[0].Abilities.OfType<EscapeDef>().Any() == true)
+            && row.Lines.Any(line => Family.Read(row.Card, line) is not null)).Select(row => row.Card.Name);
         played.Should().BeEquivalentTo(Unlocked.Concat(Standalone).Concat(IndependentlyProved)
-            .Concat(composed).Union(paid).Union(convoked).Union(optionalPrices));
+            .Concat(composed).Union(paid).Union(convoked).Union(optionalPrices).Union(otherPrices));
         foreach (var partition in new[] { One, More })
             Proof().CardsIn(partition).Should().NotBeEmpty(partition);
         CardPlayability.RefusedIn(played, EmbeddedCardRepository.Shared).Should().BeEmpty();

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dawn Elemental	hash	b34407db4abd722f	
+Dawn Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W}{W}{W} Creature — Elemental 3/3
+Dawn Elemental	1	family:combat-keyword(flying)	Flying
+Dawn Elemental	2	family:static-damage-prevention(Prevent all damage that would be dealt to ~.)	Prevent all damage that would be dealt to this creature.

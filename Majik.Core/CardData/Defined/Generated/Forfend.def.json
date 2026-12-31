@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Forfend", "name": "Forfend",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn",
+      "damage": {
+        "from": {"kind": "Any"},
+        "to": {"kind": "Filtered", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      },
+      "wording": {"order": "PassiveTurnLast"}
+    }}
+  }]}
+}

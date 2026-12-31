@@ -3,8 +3,10 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -488,6 +490,7 @@ public class ThreeSeatTargetOpponentTests
     }
 
     [Theory]
+    [ThreeSeatCase("Brainbite", 1, Target, "2UB", "Grizzly Bears")]
     [ThreeSeatCase("Coercion", 1, Target, "2B", "Island")]
     [ThreeSeatCase("Despise", 1, Target, "B", "Grizzly Bears")]
     [ThreeSeatCase("Duress", 1, Target, "B", "Lightning Bolt")]
@@ -499,13 +502,76 @@ public class ThreeSeatTargetOpponentTests
     {
         var bobs = _game.Place(Bob, held, ZoneType.Hand);
         var carols = _game.Place(Carol, held, ZoneType.Hand);
-        if (spell is "Harsh Scrutiny" or "Thought Erasure") GiveLibrary(Alice, 1);
+        if (spell is "Brainbite" or "Harsh Scrutiny" or "Thought Erasure") GiveLibrary(Alice, 1);
 
         await CastAsync(spell, mana, Carol);
 
         BothOpponentsWereOffered();
         carols.Zone.Should().Be(ZoneType.Graveyard);
         bobs.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    [Theory]
+    [ThreeSeatCase("Auntie's Sentence", 1, Target, 0, "1B", 1, ModeArgument = 0)]
+    [ThreeSeatCase("Cerebral Confiscation", 1, Target, 0, "2B", 2, ModeArgument = 0)]
+    [ThreeSeatCase("Cerebral Confiscation", 1, Target, 1, "2B", 1, ModeArgument = 0)]
+    public async Task AModalDiscardAffectsOnlyTheChosenOpponent(string spell, int mode, string mana, int discarded)
+    {
+        var bobs = _game.Place(Bob, "Grizzly Bears", ZoneType.Hand);
+        var creature = _game.Place(Carol, "Grizzly Bears", ZoneType.Hand);
+        var land = _game.Place(Carol, "Forest", ZoneType.Hand);
+        _game.Script(Alice).QueueMode(mode);
+
+        await CastAsync(spell, mana, Carol);
+
+        BothOpponentsWereOffered();
+        Assert.Equal(ZoneType.Hand, bobs.Zone);
+        Assert.Equal(ZoneType.Graveyard, creature.Zone);
+        Assert.Equal(discarded == 2 ? ZoneType.Graveyard : ZoneType.Hand, land.Zone);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Second Sight", 1, Target, 1)]
+    public async Task SecondSightReordersOnlyTheChosenOpponentsLibrary()
+    {
+        GiveLibrary(Bob, 3);
+        GiveLibrary(Carol, 3);
+        var bobs = Bob.Zones.Library.CardsView.ToArray();
+        var carols = Carol.Zones.Library.CardsView.ToArray();
+        _game.Script(Alice).QueueMode(0);
+        _game.Script(Alice).QueueChoice(options =>
+        {
+            Assert.Equal(carols, options.Cast<ICard>());
+            return options.Reverse().ToArray();
+        });
+
+        await CastAsync("Second Sight", "2U", Carol);
+
+        BothOpponentsWereOffered();
+        Assert.Equal(bobs, Bob.Zones.Library.CardsView);
+        Assert.Equal(carols.Reverse(), Carol.Zones.Library.CardsView);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Bedeck // Bedazzle", 2, Target)]
+    public async Task BedazzleDestroysALandAndCanDamageTheThirdSeat()
+    {
+        var land = _game.Place(Bob, "Karakas");
+        var walker = await _game.EnterAsync(Bob, "Jace Beleren");
+        var card = _game.Place(Alice, "Bedeck // Bedazzle", ZoneType.Hand);
+        _game.AddMana(Alice, "4BR");
+        _game.Script(Alice).QueueTargets([land]);
+        _game.Script(Alice).QueueTargets([Carol]);
+        var right = new SplitCardCastCost(SplitCards.For(card)!, fused: false);
+
+        Assert.True(await _game.ActAsync(Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: right)));
+        _game.Script(Alice).TargetRequestsSeen[1].LegalCandidates.Should().BeEquivalentTo(new object[] { Bob, Carol, walker });
+        await _game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, land.Zone);
+        Assert.Equal(18, Carol.LifeTotal);
+        Assert.Equal(20, Alice.LifeTotal);
+        Assert.Equal(20, Bob.LifeTotal);
     }
 
     [Theory]

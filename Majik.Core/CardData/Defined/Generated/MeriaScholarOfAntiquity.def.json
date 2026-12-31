@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MeriaScholarOfAntiquity", "name": "Meria, Scholar of Antiquity",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}", "types": ["Creature"], "subtypes": ["Elf", "Artificer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{G}"], "tap": false,
+        "materialCost": {"$type": "TapPermanents", "noun": "nontoken artifact", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "nontoken artifacts", "count": 2}],
+        "effect": {"$type": "ExileTopForPlay", "count": 1,
+          "words": {"pronoun": true, "durationElsewhere": false}
+        }
+      }
+    ]
+  }]}
+}

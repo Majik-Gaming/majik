@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prahv, Spires of Order	hash	d07e15fabb2b4265	
+Prahv, Spires of Order	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Prahv, Spires of Order	1	family:tap-for-mana(C)	{T}: Add {C}.
+Prahv, Spires of Order	2	family:simple-activation(prevent-combat-damage;{4}{W}{U}%2C {T}: Prevent all damage a source of your choice would deal this turn.)	{4}{W}{U}, {T}: Prevent all damage a source of your choice would deal this turn.

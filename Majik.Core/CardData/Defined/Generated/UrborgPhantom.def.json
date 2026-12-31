@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "UrborgPhantom", "name": "Urborg Phantom",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Spirit", "Minion"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "CantBlock"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}],
+        "effect": {"$type": "PreventAllDamageThisTurn",
+          "damage": {"from": {"kind": "Self"}, "to": {"kind": "Self"}, "kind": "Combat", "eitherEnd": true},
+          "wording": {"order": "PassiveTurnLast", "from": "ThisCreature", "to": "ThisCreature"}
+        }
+      }
+    ]
+  }]}
+}

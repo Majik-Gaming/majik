@@ -3,6 +3,10 @@
   "definition": {"faces": [{
     "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
     "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{G}"}]}],
-    "spell": {"effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}}
+    "spell": {"effect": {"$type": "PreventAllDamageThisTurn", "damage": {
+      "from": {"kind": "Any"},
+      "to": {"kind": "Any"},
+      "kind": "Combat"
+    }}}
   }]}
 }

@@ -1,0 +1,43 @@
+{
+  "version": 1, "classKey": "TheorixCharm", "name": "Theorix Charm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Counter target noncreature spell unless its controller pays {2}.",
+          "targets": [{
+            "description": "target noncreature spell",
+            "filter": {"$type": "SpellSelector", "filter": {"$type": "Not", "a": {"$type": "HasCardType",
+              "type": "Creature"
+            }}}
+          }],
+          "effect": {"$type": "MayPay",
+            "price": {"$type": "Mana", "cost": "{2}"},
+            "otherwise": {"$type": "CounterSpell", "slot": 0},
+            "who": {"$type": "StackTargetController", "slot": 0},
+            "form": "Unless"
+          }
+        },
+        {
+          "text": "Target creature gets -2/-2 until end of turn.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": -2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+          }
+        },
+        {
+          "text": "Mill three cards, then draw a card.", "targets": [],
+          "effect": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "Mill", "who": "You", "count": 3}},
+            {"effect": {"$type": "Draw", "count": 1}, "join": "CommaThen"}
+          ]}
+        }
+      ]
+    }}
+  }]}
+}

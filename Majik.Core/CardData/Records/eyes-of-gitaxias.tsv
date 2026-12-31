@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eyes of Gitaxias	hash	a9818ec87e3a867c	
+Eyes of Gitaxias	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Eyes of Gitaxias	1	family:spell-instruction(keyword-action;incubate 3)	Incubate 3.
+Eyes of Gitaxias	2	family:draw-cards(1)	Draw a card.

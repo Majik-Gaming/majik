@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SigardasImprisonment", "name": "Sigarda's Imprisonment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantAttack", "CantBlock"]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}{W}"}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Exile", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}}},
+          {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Blood"}, "join": "Sentence"}
+        ]}
+      }
+    ]
+  }]}
+}

@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -55,9 +56,35 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
     internal async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch,
         Action? beforeResolution)
     {
-        var happened = watch();
         var actor = Actor(game, you, head);
         var other = actor == you ? game.Players.First(seat => seat != you) : you;
+        const string nontoken = "Whenever another nontoken ";
+        const string controlled = " you control enters";
+        var subtype = head.StartsWith(nontoken, StringComparison.Ordinal) && head.EndsWith(controlled, StringComparison.Ordinal)
+            && Enum.TryParse<CardSubtype>(head[nontoken.Length..^controlled.Length], out var kind) ? kind : (CardSubtype?)null;
+        if (subtype is { } excluded)
+        {
+            CheckOwnEntry(game, you, source, head);
+            using var scope = game.Game.EnterScope();
+            var pending = game.Services.Triggers.PendingCount;
+            await TokenFactory.CreateOnBattlefieldAsync(new TokenFactory.TokenSpec(1, 4, [excluded]), actor,
+                ResolutionContext.For(actor, null, game.Context(actor), chosenTargets: null));
+            Assert.DoesNotContain(game.Services.Triggers.QueuedSince(pending), firing => firing.Source == source);
+        }
+        var happened = watch();
+        if (head == "Whenever a land you control enters")
+        {
+            await game.EnterAsync(other, "Forest");
+            var lands = Enumerable.Range(0, 2).Select(_ => (Card)game.Place(actor, "Forest", ZoneType.Hand));
+            await ZoneService.PutOntoBattlefieldAsync(
+                [.. lands.Select(land => new ZoneMove(land, ZoneType.Battlefield, actor))],
+                ResolutionContext.For(actor, null, game.Context(actor), chosenTargets: null), game.Services.Zones);
+            beforeResolution?.Invoke();
+            await game.ResolveAsync();
+            happened(2);
+            return;
+        }
+
         foreach (var player in new[] { actor, actor, other })
         {
             using (game.Game.EnterScope())
@@ -69,8 +96,9 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
                         ResolutionContext.For(player, null, game.Context(player), chosenTargets: null));
                 else
                 {
-                    var held = head == AnotherDemon ? game.Place(player, DefinitionBuild.Build(
-                        CardDefinition.Creature("Fixture Demon", "", 1, 4).WithSubtype(CardSubtype.Demon).Build(), player), ZoneType.Hand)
+                    var watched = head == AnotherDemon ? CardSubtype.Demon : subtype;
+                    var held = watched is { } creatureKind ? game.Place(player, DefinitionBuild.Build(
+                        CardDefinition.Creature($"Fixture {creatureKind}", "", 1, 4).WithSubtype(creatureKind).Build(), player), ZoneType.Hand)
                         : Creature(game, player, ZoneType.Hand);
                     game.Services.Zones.MoveCard(held, ZoneType.Hand, ZoneType.Battlefield, player);
                 }
