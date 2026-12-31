@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -19,6 +20,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The edges of a static rule about attacking and blocking: which seat is counted, when the question is
 /// asked, what a requirement gives way to, and what a hypothetical read may leave behind.</summary>
+[OwnCardRows("a restriction against several requirements at once, and the words of a refusal")]
 public sealed class StaticCombatRuleEdgesInAGameTests
 {
     // CR 508.5, 702.26b. Each seat's lands are counted for attacks at that seat and at its planeswalkers.
