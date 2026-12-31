@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ravager's Mace	hash	3b92fbc5296b5692	
+Ravager's Mace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Artifact — Equipment
+Ravager's Mace	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Ravager's Mace	2	family:static-count-bonus(equipped +1/+0 menace; creature in your party)	Equipped creature gets +1/+0 for each creature in your party and has menace.
+Ravager's Mace	3	family:equip({2}{B}{R})	Equip {2}{B}{R}

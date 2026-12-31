@@ -46,6 +46,15 @@ internal sealed record World(string Label, Thing[]? Yours = null, Thing[]? Their
     public bool Lessons { get; init; }
     public bool Instants { get; init; }
     public int YourCardTypes { get; init; }
+    public int Casts { get; init; }
+    public int NoncreatureCasts { get; init; }
+    public int HistoricCasts { get; init; }
+    public int InstantCasts { get; init; }
+    public int Draws { get; init; }
+    public int OtherSeats { get; init; } = 1;
+    public int YourHand { get; init; } = 2;
+    public int TheirHand { get; init; } = 2;
+    public bool Blessing { get; init; }
 
     /// <summary>Who is the monarch: "you", "they" or nobody (CR 726.1).</summary>
     public string Monarch { get; init; } = "";
@@ -82,7 +91,7 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         Creature("Wolf"), Creature("Werewolf"), Creature("Bear"), Creature("Elk", 3), Creature("Ox", 4), Creature("Boar", 5),
         Land, Land with { Name = "Probe Tapped Land", Tapped = true }, Relic, Ship, Ashiok, Jace,
         .. new[] { "Island", "Swamp", "Mountain", "Forest" }.Select(type => new Thing($"Probe {type}", "land", type)),
-        Land with { Name = "Probe Snow Land", Mark = "snow" }, Relic with { Name = "Probe Blue Relic", Mark = "blue" },
+        Land with { Name = "Probe Snow Land", Mark = "snow" }, Land with { Name = "Probe Basic Land", Mark = "basic" }, Relic with { Name = "Probe Blue Relic", Mark = "blue" },
         new("Probe Ward", "enchantment"), Land with { Name = "Probe Enchanted Land", Mark = "enchanted" },
         Creature("Bird") with { Name = "Probe Flier", Mark = "flying" }, Creature("Knight"), Creature("Soldier"),
         .. new[] { 1, 3 }.Select(power => Creature("Cat", power)),
@@ -100,6 +109,35 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         new("you are the monarch") { Monarch = "you" },
         new("they are the monarch") { Monarch = "they" },
         new("four artifacts", [Relic, Relic, Relic, Relic]),
+        new("three artifacts on their side", Theirs: [Relic, Relic, Relic]),
+        new("two Islands apiece", [Land with { Subtypes = "Island" }, Land with { Subtypes = "Island" }],
+            [Land with { Subtypes = "Island" }, Land with { Subtypes = "Island" }]),
+        new("five opposing Islands", Theirs: [.. Enumerable.Repeat(Land with { Subtypes = "Island" }, 5)]),
+        new("five Islands split between seats", [.. Enumerable.Repeat(Land with { Subtypes = "Island" }, 2)],
+            [.. Enumerable.Repeat(Land with { Subtypes = "Island" }, 3)]),
+        new("two Wolves you control", [Creature("Wolf"), Creature("Wolf")]),
+        new("one Wolf you control", [Creature("Wolf")]),
+        new("two Bears defending", Theirs: [Creature("Bear"), Creature("Bear")]),
+        new("three Bears defending", Theirs: [Creature("Bear"), Creature("Bear"), Creature("Bear")]),
+        new("one creature on each side besides the pair", [Creature("Bear")], [Creature("Boar")]),
+        new("two Bears and a changeling", Theirs: [Creature("Bear"), Creature("Bear"), Creature("Shapeshifter") with { Mark = "changeling" }]),
+        new("three diverse creatures defending", Theirs: [Creature("Bear"), Creature("Bird"), Creature("Boar")]),
+        new("only the controller has no cards") { YourHand = 0 },
+        new("only the opponent has no cards") { TheirHand = 0 },
+        new("only the controller has one card") { YourHand = 1 },
+        new("only the controller has three cards") { YourHand = 3 },
+        new("only the controller has four cards") { YourHand = 4 },
+        new("only the controller has five cards") { YourHand = 5 },
+        new("only the controller has seven cards") { YourHand = 7 },
+        new("only the controller has six cards") { YourHand = 6 },
+        new("one creature cast") { Casts = 1 },
+        new("one noncreature cast") { Casts = 1, NoncreatureCasts = 1 },
+        new("one instant cast") { Casts = 1, NoncreatureCasts = 1, InstantCasts = 1 },
+        new("one historic creature cast") { Casts = 1, HistoricCasts = 1 },
+        new("two noncreature casts") { Casts = 2, NoncreatureCasts = 2 },
+        new("one draw") { Draws = 1 },
+        new("two draws") { Draws = 2 },
+        new("city's blessing") { Blessing = true },
         new("two other creatures", [Creature("Bear"), Creature("Elk", 3)]),
         new("three other creatures", [Creature("Bear"), Creature("Elk", 3), Creature("Cat", 1)]),
         .. new[] { 6, 7, 8 }.Select(n => new World($"{n} lands", [.. Enumerable.Repeat(Land, n)])),
@@ -156,7 +194,7 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
     private static readonly string[] Forms =
     [
         "attack-block-unless", "attack-unless", "attack-if", "block-unless", "block-if", "unblockable-while",
-        "unblockable-if",
+        "unblockable-if", "unblockable-unless", "attack-block-if",
     ];
 
     protected override CardEntity Host(LineReading node) => node.Rest is { } face
@@ -228,7 +266,6 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         {
             var mutant = node with { Parameters = parameters };
             if (Family.TryRender(mutant) is not { } line || !mutant.Equals(Reread(mutant, line))) continue;
-            // "if" and "as long as" say the same thing of a restriction (CR 611.3a): no mutant at all.
             if (SameRule(parameters, node.Parameters)) continue;
             if (Answers(parameters).SequenceEqual(original))
                 throw new InvalidOperationException(
@@ -239,10 +276,27 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
 
     private static bool SameRule(string one, string other) => Normal(one) == Normal(other);
 
-    private static string Normal(string parameters) => parameters.Replace("unblockable-if;", "unblockable-while;", StringComparison.Ordinal);
+    private static string Normal(string parameters)
+    {
+        // CR 611.3a: "if" and "as long as" say the same thing of a static restriction.
+        parameters = parameters.Replace("unblockable-if;", "unblockable-while;", StringComparison.Ordinal);
+        var split = parameters.IndexOf(';');
+        if (split < 0) return parameters;
+        var condition = parameters[(split + 1)..];
+        var form = parameters[..(split + 1)];
+        // The source is a creature when it declares an attack or block (CR 508.1a, 509.1a).
+        if (condition == "you control another creature") return form + "you control 2 creatures";
+        if (Several.Match(condition) is not { Success: true } several
+            || several.Groups[1].Value != "you control" || several.Groups[5].Value != "creature") return parameters;
+        var count = Array.IndexOf(Numbers, several.Groups[2].Success ? several.Groups[2].Value : several.Groups[3].Value);
+        return $"{form}you control {count + (several.Groups[4].Success ? 1 : 0)} creatures";
+    }
 
     private IEnumerable<string> Candidates(string parameters)
     {
+        if (parameters.StartsWith("pair;", StringComparison.Ordinal))
+            return [parameters.Replace("2 or greater", "3 or greater", StringComparison.Ordinal),
+                parameters.Replace("a snow land", "a basic land", StringComparison.Ordinal)];
         var conditions = Neighbours.Concat(PoolConditions()).Distinct(StringComparer.Ordinal).ToArray();
         var split = parameters.IndexOf(';');
         if (split < 0)
@@ -255,7 +309,7 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
     }
 
     internal IEnumerable<string> PoolConditions() =>
-        PoolReadings.Select(reading => reading.Parameters).Where(p => p.Contains(';'))
+        PoolReadings.Select(reading => reading.Parameters).Where(p => p.Contains(';') && !p.StartsWith("pair;", StringComparison.Ordinal))
             .Select(p => p[(p.IndexOf(';') + 1)..]).Distinct(StringComparer.Ordinal);
 
     private static string[] Answers(string parameters) =>
@@ -276,6 +330,11 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
     internal static (bool Attacks, bool Blocks, bool IsBlocked) Expected(string parameters, Thing host, World world)
     {
         if (parameters == "attack-block") return (false, false, true);
+        if (parameters.Split(';') is ["pair", var pair, var paired])
+        {
+            var threshold = int.Parse(pair.Split(' ')[3], CultureInfo.InvariantCulture);
+            return (true, true, !Holds(paired, host, world) || Enemy.Power < threshold);
+        }
         var split = parameters.IndexOf(';');
         var condition = parameters[(split + 1)..];
         var attacking = Holds(condition, host, world with { Attacking = false });
@@ -283,11 +342,13 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         return parameters[..split] switch
         {
             "attack-block-unless" => (attacking, blocking, true),
+            "attack-block-if" => (!attacking, !blocking, true),
             "attack-unless" => (attacking, true, true),
             "attack-if" => (!attacking, true, true),
             "block-unless" => (true, blocking, true),
             "block-if" => (true, !blocking, true),
             "unblockable-while" or "unblockable-if" => (true, true, !blocking),
+            "unblockable-unless" => (true, true, blocking),
             _ => throw new ArgumentOutOfRangeException(nameof(parameters)),
         };
     }
@@ -295,9 +356,10 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
     private static readonly string[] Numbers = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight"];
 
     private static readonly Regex PowerTest = new(@"^(?:its|her|his) power is (\d+) or (greater|less)$");
+    private static readonly Regex HandTest = new(@"^you have (\w+) or (more|fewer) cards in hand$");
     private static readonly Regex CounterTest = new(@"^it has (\w+) or more \+1/\+1 counters on it$");
     private static readonly Regex NoOther = new(@"^you control no other (\w+)s$");
-    private static readonly Regex Several = new(@"^you control (\w+) or more (\w+)s$");
+    private static readonly Regex Several = new(@"^((?:you|defending player) controls?) (?:at least (\w+)|(\w+) or more) (other )?(\w+)s$");
     private static readonly Regex One = new(
         @"^(you|defending player) controls? (another|an?) (untapped )?(.+?)(?: with power (\d+) or (greater|less))?$");
 
@@ -310,6 +372,26 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         switch (condition)
         {
             case "it's equipped": return world.Attached == "Equipment";
+            case "it's attacking": return world.Attacking;
+            case "it's enchanted or equipped": return world.Attached.Length != 0;
+            case "you've cast a creature spell this turn": return world.Casts > world.NoncreatureCasts;
+            case "you've cast a noncreature spell this turn": return world.NoncreatureCasts > 0;
+            case "you've cast an instant or sorcery spell this turn": return world.InstantCasts > 0;
+            case "you've cast another spell this turn": return world.Casts > 0;
+            case "you've cast a historic spell this turn": return world.HistoricCasts > 0;
+            case "you've cast two or more spells this turn": return world.Casts >= 2;
+            case "you've drawn two or more cards this turn": return world.Draws >= 2;
+            case "a player has no cards in hand": return world.YourHand == 0 || world.TheirHand == 0;
+            case "you have the city's blessing": return world.Blessing;
+            case "an enchantment is on the battlefield":
+                return world.Mine.Concat(world.Opponents).Concat(Also(world)).Concat(Veil(world.Mine)).Concat(Veil(world.Opponents))
+                    .Any(t => t.Is("enchantment"));
+            case "defending player controls the most creatures or is tied for the most":
+                return world.Opponents.Count(t => t.Is("creature")) >= world.Mine.Count(t => t.Is("creature")) + 1;
+            case "defending player controls three or more creatures that share a creature type":
+                var creatures = world.Opponents.Where(t => t.Is("creature")).ToArray();
+                return creatures.Count(t => t.Mark == "changeling") + creatures.Where(t => t.Mark != "changeling")
+                    .GroupBy(t => t.Subtypes).Select(g => g.Count()).DefaultIfEmpty().Max() >= 3;
             case "it's enchanted": return world.Attached == "Aura";
             case "it's attacking alone": return world.Attacking && !world.Mine.Any(t => t.Is("creature"));
             case "you have max speed": return world.Speed == 4;
@@ -321,6 +403,13 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
                 return world.Mine.Concat(world.Opponents).Any(t => t.Is("creature"));
         }
 
+        if (condition.StartsWith("you control more ", StringComparison.Ordinal))
+        {
+            var noun = condition.Split(' ')[3][..^1];
+            return world.Mine.Append(host).Count(t => t.Is(noun)) > world.Opponents.Count(t => t.Is(noun));
+        }
+        if (condition == "there are five or more Islands on the battlefield")
+            return world.Mine.Count(t => t.Is("Island")) + world.OtherSeats * world.Opponents.Count(t => t.Is("Island")) >= 5;
         if (OnTheBattlefield.Match(condition) is { Success: true } anywhere)
             return world.Mine.Concat(world.Opponents).Append(host).Any(t => t.Is(anywhere.Groups[1].Value));
         if (Graveyard.Match(condition) is { Success: true } graveyard)
@@ -336,13 +425,24 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         }
         if (PowerTest.Match(condition) is { Success: true } power)
             return Compare(host.Power, int.Parse(power.Groups[1].Value, CultureInfo.InvariantCulture), power.Groups[2].Value);
+        if (HandTest.Match(condition) is { Success: true } hand)
+        {
+            var size = Array.IndexOf(Numbers, hand.Groups[1].Value);
+            return hand.Groups[2].Value == "more" ? world.YourHand >= size : world.YourHand <= size;
+        }
         if (CounterTest.Match(condition) is { Success: true } counters)
             return world.Counters >= Array.IndexOf(Numbers, counters.Groups[1].Value);
         if (NoOther.Match(condition) is { Success: true } none)
             return !world.Mine.Concat(Also(world)).Concat(Veil(world.Opponents)).Any(t => t.Is(none.Groups[1].Value));
         if (Several.Match(condition) is { Success: true } several)
-            return world.Mine.Concat(Also(world)).Concat(Veil(world.Opponents)).Append(host)
-                .Count(t => t.Is(several.Groups[2].Value)) >= Array.IndexOf(Numbers, several.Groups[1].Value);
+        {
+            var owned = several.Groups[1].Value == "you control" ? world.Mine.Concat(Also(world)).Concat(Veil(world.Opponents))
+                : world.Opponents.Concat(Veil(world.Mine));
+            if (several.Groups[1].Value == "you control" && !several.Groups[4].Success) owned = owned.Append(host);
+            var noun = several.Groups[5].Value == "Wolve" ? "Wolf" : several.Groups[5].Value;
+            return owned.Count(t => Is(t, noun))
+                >= Array.IndexOf(Numbers, several.Groups[2].Success ? several.Groups[2].Value : several.Groups[3].Value);
+        }
         if (One.Match(condition) is not { Success: true } one)
             throw new ArgumentException($"No expectation is written for \"{condition}\".");
         // The defending player's permanents never include the attacker (CR 508.5).
@@ -385,6 +485,8 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
             "snow land" => thing.Is("land") && thing.Mark == "snow",
             "blue permanent" => thing.Mark == "blue",
             "enchanted permanent" => thing.Mark == "enchanted",
+            "artifact land" => thing.Is("artifact") && thing.Is("land"),
+            "basic land" => thing.Is("land") && thing.Mark == "basic",
             "1/1 creature" => thing.Is("creature") && thing.Power == 1,
             _ => thing.Is(noun),
         };
@@ -436,11 +538,27 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         // A change of speed is no layer input: what is asked next must not come from before it.
         effects.BumpGeneration();
 
+        var turn = game.Services.TurnState;
+        for (var i = 0; i < world.Casts; i++)
+            turn.RecordSpellCast(you, new HashSet<Core.ValueObjects.ManaColor>(), isNoncreatureSpell: i < world.NoncreatureCasts,
+                isInstantOrSorcery: i < world.InstantCasts, isHistoric: i < world.HistoricCasts);
+        for (var i = 0; i < world.Draws; i++) turn.RecordCardDrawn(you);
+        ConditionArrangement.SetHand(game, you, world.YourHand);
+        foreach (var other in others) ConditionArrangement.SetHand(game, other, world.TheirHand);
+        if (world.Blessing) you.GainCitysBlessing();
+
         var attacks = CanAttack(game, host);
         var enemy = Place(game, foe, blueBlocker ? Enemy with { Mark = "blue" } : Enemy, you);
         var blocks = CanBlock(game, host, enemy);
         if (world.Attacking)
-            LiveAttack.Declare(you, foe, [host, .. mine.Where(t => t.IsEffectivelyCreature())]);
+        {
+            // The proposed-attack tests above already check legal declarations. For the block fixtures
+            // put these creatures into combat without declaring them (CR 508.4c).
+            var combat = LiveAttack.Declare(you, foe, []);
+            combat.PutAttacking(host, Combat.AttackTarget.Player(foe));
+            foreach (var attacker in mine.Where(t => t.IsEffectivelyCreature()))
+                combat.PutAttacking(attacker, Combat.AttackTarget.Player(foe));
+        }
         var isBlocked = CanBlock(game, enemy, host);
         return (attacks, blocks, isBlocked);
     }
@@ -468,6 +586,8 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         };
         if (thing.Subtypes.Length > 0) builder.WithSubtype(Enum.Parse<CardSubtype>(thing.Subtypes));
         if (thing.Mark == "snow") builder.WithSupertype(CardSupertype.Snow);
+        if (thing.Mark == "basic") builder.WithSupertype(CardSupertype.Basic);
+        if (thing.Mark == "changeling") builder.WithKeyword("Changeling");
         if (thing.Mark == "flying") builder.WithKeyword("Flying");
         var permanent = (Permanent)game.Place(player, (Permanent)DefinitionBuild.Build(builder, player));
         // The Aura is the other side's, so its host's controller has no enchantment by it.

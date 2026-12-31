@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TomeAnima", "name": "Tome Anima",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "TurnCountAtLeast",
+        "count": {"fact": "CardsDrawn"},
+        "minimum": 2
+      }},
+      "changes": ["CantBeBlocked"]
+    }]
+  }]}
+}

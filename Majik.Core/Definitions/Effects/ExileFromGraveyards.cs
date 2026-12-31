@@ -70,6 +70,9 @@ public abstract partial record EffectDef
             }
             : probe;
 
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
+            view.GraveyardExile(What) + (Then?.ModeWorth(view) ?? 0);
+
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             What is GraveyardCards.Target && targets is [var target] ? "exile " + target.Description : null;
 

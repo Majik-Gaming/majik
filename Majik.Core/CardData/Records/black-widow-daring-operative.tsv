@@ -1,0 +1,6 @@
+card	line	proved by	text
+Black Widow, Daring Operative	hash	18f6d81262447d25	
+Black Widow, Daring Operative	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Legendary Creature — Human Spy Hero 3/4
+Black Widow, Daring Operative	1	family:combat-keyword(menace)	Menace
+Black Widow, Daring Operative	2	family:triggered(watched-event;When ~ enters^ mill three cards.)	When Black Widow enters, mill three cards.
+Black Widow, Daring Operative	3	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ each opponent loses life equal to the number of creature cards in your graveyard.)	Whenever Black Widow deals combat damage to a player, each opponent loses life equal to the number of creature cards in your graveyard.

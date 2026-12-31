@@ -89,10 +89,10 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         var card = (Permanent)game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition.Build(), scene.You));
         using var scope = game.Game.EnterScope();
 
-        var condition = ConditionalSelfStaticFamily.ReadCondition(parts.Condition, Host(printed))!;
+        var condition = ConditionalSelfStaticFamily.ReadCondition(parts.Condition, Host(printed));
         if (condition is ConditionDef.GraveyardCount graveyard)
             GraveyardCountArrangement.PrepareFalse(game, scene.You, graveyard);
-        var filter = condition.AsFilter();
+        var filter = condition?.AsFilter() ?? StaticDeclarationGame.SelfCondition(parts.Condition, Host(printed));
         var playerFact = StaticPlayerConditionGame.Handles(filter);
         if (playerFact) await StaticPlayerConditionGame.PrepareFalse(game, scene.You, filter);
         else StaticSourceConditionGame.PrepareFalse(game, card, filter);
@@ -106,9 +106,11 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
             game.MoveOntoBattlefield(scene.You, card);
         }
         else if (playerFact) undoPlayerFact = await StaticPlayerConditionGame.Enable(game, scene.You, card, filter);
-        else undo = ConditionArrangement.Satisfy(game, scene.You, card, filter);
+        else undo = parts.Combat.Length > 0
+            ? StaticDeclarationGame.EnableSelf(game, scene.You, card, filter)
+            : ConditionArrangement.Satisfy(game, scene.You, card, filter);
         game.CheckStateBasedActions();
-        var during = Read(card);
+        var during = filter is ObjectFilter.PowerCompared && parts.Size is null && parts.Keywords.IsEmpty ? before : Read(card);
         if (!omitLine) CheckCombat(game, card, parts.Combat, enabled: true);
         var triggers = card.Abilities.OfType<ITriggeredAbility>().Count();
         if (undoPlayerFact is not null) await undoPlayerFact();
@@ -121,13 +123,13 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         var drawn = 0;
         if (parts.Becomes is { } becomes)
         {
-            ConditionArrangement.Satisfy(game, scene.You, card, condition.AsFilter());
+            ConditionArrangement.Satisfy(game, scene.You, card, filter);
             game.CheckStateBasedActions();
             drawn = await PumpsItsDragons(game, scene.You, card, becomes.Type) ? 1 : 0;
         }
         else if (parts.Quote is { } quote)
         {
-            var takeAway = ConditionArrangement.Satisfy(game, scene.You, card, condition.AsFilter());
+            var takeAway = ConditionArrangement.Satisfy(game, scene.You, card, filter);
             game.CheckStateBasedActions();
             if (condition is ConditionDef.GraveyardCount
                 && Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(quote, host, out _) is { } graveyardTrigger)

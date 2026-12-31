@@ -125,15 +125,19 @@ jobs:
       shepherd: ${{ steps.passed.outputs.shepherd }}
       other: ${{ steps.passed.outputs.other }}
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: ${{ matrix.limit }}
     env:
-      JOB_LIMIT_MIN: 12
+      JOB_LIMIT_MIN: ${{ matrix.limit }}
     strategy:
       fail-fast: false
       matrix:
         include:
+          # Twice the median of ten green queue runs (6m34s on 2026-12-30),
+          # rounded up. The limit lets a slow runner finish.
           - leg: shepherd
+            limit: 14
           - leg: other
+            limit: 12
     permissions:
       contents: read
     steps:
@@ -838,6 +842,7 @@ jobs:
       guards-api-families-audit: ${{ steps.guards.outputs.guards-api-families-audit }}
       guards-api-families-products: ${{ steps.guards.outputs.guards-api-families-products }}
       guards-api-families-trigger-lines: ${{ steps.guards.outputs.guards-api-families-trigger-lines }}
+      guards-api-families-draw-and-spell-proofs: ${{ steps.guards.outputs.guards-api-families-draw-and-spell-proofs }}
       guards-api-families-other: ${{ steps.guards.outputs.guards-api-families-other }}
       guards-api-rest: ${{ steps.guards.outputs.guards-api-rest }}
       guards-core-cards: ${{ steps.guards.outputs.guards-core-cards }}
@@ -862,8 +867,10 @@ jobs:
         include:
           - leg: tests
             limit: 9
+          # Twice the median of ten green queue runs (5m27s on 2026-12-30),
+          # rounded up. The limit lets a slow runner finish.
           - leg: bot
-            limit: 9
+            limit: 11
           # The deck behaviour guards in three legs, by test time: as one they
           # took up to 18 of 20 min (2026-12-29) and were cut at the deadline
           # with no test failed. The line 0 proof grows with the pool, so each
@@ -895,6 +902,13 @@ jobs:
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard families-trigger-lines
+          # The draw and spell proofs and reader guards took 46–50% of summed
+          # test time in green queue runs 52884207973, 52886070571 and 52894065216
+          # (2026-12-30 ET). The old leg took 9m44s–14m10s including the build.
+          - leg: guards-api-families-draw-and-spell-proofs
+            limit: 20
+            build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+            guards: --project Majik.Core.Api.Tests --shard families-draw-and-spell-proofs
           - leg: guards-api-families-other
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
@@ -1191,7 +1205,7 @@ jobs:
           echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
           all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
           [ "$WINDOWS" != true ] || all_passed "$WINDOWS_RESULTS" 2
-          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 5 && all_passed "$API_RESULTS" 5 && all_passed "$BOT_SERVER_RESULTS" 15
+          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 5 && all_passed "$API_RESULTS" 5 && all_passed "$BOT_SERVER_RESULTS" 16
 
       - uses: actions/checkout@v7
         if: failure() || cancelled()

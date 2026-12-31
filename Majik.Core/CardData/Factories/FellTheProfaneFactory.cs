@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 /// - MDFC factory pair: <see cref="SinkIntoStuporFactory"/> /
 ///   <see cref="SoporificSpringsFactory"/> (PR #969).
 /// - Destroy creature-or-planeswalker target shape:
-///   <see cref="BitterTriumphFactory"/> (PR #997, minus the additional cost).
+///   Bitter Triumph (PR #997, minus the additional cost).
 /// </summary>
 [CardName("Fell the Profane")]
 public static class FellTheProfaneFactory

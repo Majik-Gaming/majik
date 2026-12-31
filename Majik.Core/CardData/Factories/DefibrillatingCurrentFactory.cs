@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Combines three already-supported shapes:
 /// - <b>Single "target creature or planeswalker" request</b> — same target
-///   shape + live candidate gatherer as <see cref="BitterTriumphFactory"/> /
+///   shape + live candidate gatherer as Bitter Triumph /
 ///   <see cref="CatharticPyreFactory"/>'s damage mode (every creature +
 ///   planeswalker on every battlefield; the bot ranks opponent permanents
 ///   highest via <see cref="BotIntent.Removal"/>).

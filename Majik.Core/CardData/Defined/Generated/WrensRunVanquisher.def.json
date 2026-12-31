@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "WrensRunVanquisher", "name": "Wren's Run Vanquisher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+        {"$type": "RevealCastCard", "subtype": "Elf"},
+        {"$type": "Mana", "cost": "{3}"}
+      ]}]},
+      {"$type": "Keyword", "name": "Deathtouch"}
+    ]
+  }]}
+}

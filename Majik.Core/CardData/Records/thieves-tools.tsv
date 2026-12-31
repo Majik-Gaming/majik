@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thieves' Tools	hash	3e9671f9102f8925	
+Thieves' Tools	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact — Equipment
+Thieves' Tools	1	family:triggered(watched-event;When ~ enters^ create a Treasure token.)	When this Equipment enters, create a Treasure token.
+Thieves' Tools	2	family:static-combat-restriction(declaration Equipped creature can't be blocked as long as its power is 3 or less.)	Equipped creature can't be blocked as long as its power is 3 or less.
+Thieves' Tools	3	family:equip({2})	Equip {2}

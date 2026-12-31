@@ -33,7 +33,11 @@ public sealed class PrintedSacrificeProof : WholeLineProof<PrintedSacrificeCostF
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var spell = MakeSpell(scene.Game, node, omitLine);
-        Assert.True(await scene.Game.CastAsync(scene.You, spell));
+        var refused = new Game.Offering.OfferDryRun(scene.Game.Context(scene.You), scene.Game.Services.Effects)
+            .WhyNotCast(spell, null, null);
+        Assert.Null(refused is null ? null : $"{node.Parameters}: {refused}");
+        var reversed = scene.Game.Record<Domain.DomainEvents.CastReversedEvent>();
+        Assert.True(await scene.Game.CastAsync(scene.You, spell), $"{node.Parameters}: {string.Join("; ", reversed.Select(item => item.Reason))}");
         await scene.Game.ResolveAsync();
     }
 
@@ -56,7 +60,7 @@ public sealed class PrintedSacrificeProof : WholeLineProof<PrintedSacrificeCostF
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
-        yield return node with { Parameters = node.Parameters + " or pay {2}" };
+        yield return node with { Parameters = node.Parameters + " or pay {X}" };
         yield return node with { Parameters = "any number of creatures" };
         yield return node with { Parameters = "any number of permanents" };
     }
@@ -164,7 +168,7 @@ public sealed partial class PrintedSacrificeProofTests
     }
 
     [Theory]
-    [InlineData("a permanent or pay {2}")]
+    [InlineData("any number of creatures or pay {2}")]
     [InlineData("any number of creatures")]
     public void ACostWithOtherPaymentRulesRemainsUnread(string noun)
     {

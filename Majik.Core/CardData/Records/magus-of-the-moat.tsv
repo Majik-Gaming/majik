@@ -1,0 +1,4 @@
+card	line	proved by	text
+Magus of the Moat	hash	44754a3056ee2e77	
+Magus of the Moat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Wizard 0/3
+Magus of the Moat	1	family:static-combat-restriction(declaration Creatures without flying can't attack.)	Creatures without flying can't attack.

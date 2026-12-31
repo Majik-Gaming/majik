@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "NoviceKnight", "name": "Novice Knight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Aura"}},
+          {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Equipment"}}
+        ]}},
+        "changes": ["AttacksAsThoughNoDefender"]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SqueakingPieSneak", "name": "Squeaking Pie Sneak",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "CastChoice", "options": [
+        {"$type": "RevealCastCard", "subtype": "Goblin"},
+        {"$type": "Mana", "cost": "{3}"}
+      ]}]},
+      {"$type": "Keyword", "name": "Fear"}
+    ]
+  }]}
+}

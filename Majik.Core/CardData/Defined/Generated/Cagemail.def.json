@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Cagemail", "name": "Cagemail",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantAttack"],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}]
+      }
+    ]
+  }]}
+}

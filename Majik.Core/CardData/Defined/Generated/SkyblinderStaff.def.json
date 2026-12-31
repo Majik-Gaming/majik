@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SkyblinderStaff", "name": "Skyblinder Staff",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": [{"$type": "ForbidsBlock", "affected": "Attacker",
+          "other": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "flying"}
+          ]}
+        }],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 0}}]
+      },
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

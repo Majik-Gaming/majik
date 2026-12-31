@@ -35,6 +35,21 @@ internal static class StaticRuleSubject
         return selector;
     }
 
+    internal static ZoneSelector? CombatGroup(string subject, bool singular)
+    {
+        if (subject.StartsWith("All ", StringComparison.Ordinal) || subject.StartsWith("all ", StringComparison.Ordinal))
+            subject = subject[4..];
+        if (singular)
+        {
+            var end = subject.IndexOf(" you control", StringComparison.Ordinal);
+            if (end <= 0) return null;
+            subject = subject.Insert(end, "s");
+        }
+        if (AffectedGroupFamily.ReadDeclarationGroup(subject, modifiers: true) is { } group) return group;
+        if (StaticClause.ReadGroupBonus(SliceInfo.Sentence(subject) + " get +0/+0.") is { } bonus) return bonus.Members;
+        return null;
+    }
+
     // The relative power belongs to the source of this static declaration rule (CR 509.1b, 613.11).
     private static string? WriteGroupFilter(ObjectFilter filter) =>
         filter is ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.LowerPowerThanSource }

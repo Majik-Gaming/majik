@@ -1,5 +1,5 @@
 card	line	proved by	text
 Demand Answers	hash	efd293ccdebbc5ee	
-Demand Answers	0	-	{1}{R} Instant
-Demand Answers	1	-	As an additional cost to cast this spell, sacrifice an artifact or discard a card.
-Demand Answers	2	-	Draw two cards.
+Demand Answers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Demand Answers	1	family:printed-sacrifice-cost(sacrifice an artifact or discard a card)	As an additional cost to cast this spell, sacrifice an artifact or discard a card.
+Demand Answers	2	family:draw-cards(2)	Draw two cards.

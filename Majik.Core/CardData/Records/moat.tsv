@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moat	hash	e4cc365272bb2103	
+Moat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment
+Moat	1	family:static-combat-restriction(declaration Creatures without flying can't attack.)	Creatures without flying can't attack.

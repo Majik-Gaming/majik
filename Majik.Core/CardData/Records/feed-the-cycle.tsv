@@ -1,0 +1,5 @@
+card	line	proved by	text
+Feed the Cycle	hash	09e8b761b77e0689	
+Feed the Cycle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Feed the Cycle	1	family:printed-sacrifice-cost(forage or pay {B})	As an additional cost to cast this spell, forage or pay {B}.
+Feed the Cycle	2	family:destroy-target(creature or planeswalker)	Destroy target creature or planeswalker.

@@ -56,11 +56,11 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     private const string Enchanted = "enchanted";
 
     private static readonly Regex Shape = new(
-        @"^(?<subject>Equipped|Enchanted) creature (?:gets (?<power>[+-]\d+)/(?<toughness>[+-]\d+)(?: and has (?<gets>[A-Za-z0-9 ,{}\-]+)| and can't (?<cant>block|be blocked|attack or block))?|has (?<has>[A-Za-z0-9 ,{}\-]+))\.$",
+        @"^(?<subject>Equipped|Enchanted) creature (?:gets (?<power>[+-]\d+)/(?<toughness>[+-]\d+)(?: and has (?<gets>[A-Za-z0-9 ,{}\-]+)| and can't (?<cant>[a-z ]+))?|has (?<has>[A-Za-z0-9 ,{}\-]+))\.$",
         RegexOptions.CultureInvariant);
 
     private static readonly Regex Parameters = new(
-        @"^(?<subject>equipped|enchanted|creatures-you-control|other-creatures-you-control|attacking-creatures-you-control)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[A-Za-z0-9 {}\-]+(?:\|[A-Za-z0-9 {}\-]+)*))?(?:; can't (?<cant>block|be blocked|attack or block))?$",
+        @"^(?<subject>equipped|enchanted|creatures-you-control|other-creatures-you-control|attacking-creatures-you-control)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[A-Za-z0-9 {}\-]+(?:\|[A-Za-z0-9 {}\-]+)*))?(?:; can't (?<cant>[a-z ]+))?$",
         RegexOptions.CultureInvariant);
 
     internal const string FamilyName = "static-bonus";
@@ -250,8 +250,12 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         return parts.Restriction is { } cant ? Seq.Of(ability, Restriction(parts.Subject, cant)!) : Seq.Of(ability);
     }
 
-    private static AbilityDef? Restriction(string subject, string clause) => StaticCombatRestrictionFamily.FrameFor(
-        subject == Equipped ? "Equipped creature" : "Enchanted creature", clause);
+    // Keep the original split-bonus definitions and citations. Other combat clauses share one frame.
+    private static AbilityDef? Restriction(string subject, string clause) =>
+        StaticClause.ReadCombatRule("can't " + clause) is [RuleChange.CantBeBlocked]
+            or [RuleChange.CantBlock] or [RuleChange.CantAttack, RuleChange.CantBlock]
+        && (subject != Equipped || clause == "be blocked") ? StaticCombatRestrictionFamily.FrameFor(
+        subject == Equipped ? "Equipped creature" : "Enchanted creature", clause) : null;
 
     // A named factory can install the same printed static ability alongside its other abilities.
     internal static void Bind(FrameBuildContext context, (int Power, int Toughness) change, IEnumerable<string> keywords) =>

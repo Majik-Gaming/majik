@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bouncing Beebles	hash	33a445eeacf04066	
+Bouncing Beebles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Beeble 2/2
+Bouncing Beebles	1	family:conditional-combat-restriction(unblockable-while;defending player controls an artifact)	This creature can't be blocked as long as defending player controls an artifact.

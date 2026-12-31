@@ -1,0 +1,5 @@
+card	line	proved by	text
+Morkrut Behemoth	hash	10e8656e55f04a60	
+Morkrut Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Zombie Giant 7/6
+Morkrut Behemoth	1	family:printed-sacrifice-cost(sacrifice a creature or pay {1}{B})	As an additional cost to cast this spell, sacrifice a creature or pay {1}{B}.
+Morkrut Behemoth	2	family:combat-keyword(menace)	Menace

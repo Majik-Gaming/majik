@@ -24,6 +24,10 @@ public sealed class LibraryActivationThreeSeatTests
     public async Task Whetstone_EachOfTheThreeMillsTwo() => await EachMills("Whetstone", 2);
 
     [Fact]
+    [ThreeSeatProof("Vantress Gargoyle", 4, OpponentWordings.EachPlayer)]
+    public async Task VantressGargoyle_EachOfTheThreeMillsACard() => await EachMills("Vantress Gargoyle", 1);
+
+    [Fact]
     [ThreeSeatProof("Grim Bauble", 1, OpponentWordings.AnOpponent)]
     public async Task GrimBauble_ShrinksOnlyTheThirdSeatsCreature()
     {
