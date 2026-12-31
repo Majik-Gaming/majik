@@ -144,6 +144,11 @@ public sealed partial record DamageMatch(DamageEndpoint From, DamageEndpoint To,
             ObjectFilter.And(var a, var b) => MatchesSourceFilter(a, intent, source, bindings) && MatchesSourceFilter(b, intent, source, bindings),
             ObjectFilter.Or(var a, var b) => MatchesSourceFilter(a, intent, source, bindings) || MatchesSourceFilter(b, intent, source, bindings),
             ObjectFilter.Not(var inner) => !MatchesSourceFilter(inner, intent, source, bindings),
+            // CR 509.1h: an attacker remains blocked even if the packet is assigned past its blockers.
+            ObjectFilter.IsBlockedNow when intent.Proposal is { Attacker: { } attacker } proposal && sourceObject == attacker =>
+                proposal.WasBlocked ?? (proposal.Blocker is not null),
+            ObjectFilter.IsUnblockedNow when intent.Proposal is { Attacker: { } attacker } proposal && sourceObject == attacker =>
+                !(proposal.WasBlocked ?? (proposal.Blocker is not null)),
             _ when last is not null => MatchesLastPermanent(filter, last, intent.SourceIsCreature),
             _ when sourceObject is Permanent { IsPresentOnBattlefield: true } permanent =>
                 LiveDefinition.Matches(filter, new LiveScope(bindings.Anchor, bindings.You, permanent.ActiveEffects)

@@ -106,8 +106,9 @@ internal static class DamageEventCombatRisk
     /// <summary>The loss for damage that is only assigned: every replacement counts, one that doubles it too (CR 614-616).</summary>
     internal static int ForHit(Player you, Permanent source, Permanent recipient, int assigned, DamageProposal? pair = null)
     {
-        if (!CanMatter(you) || Dealt(you, source, recipient, assigned, pair) is not { Amount: > 0, Target: Permanent hit } dealt) return 0;
-        return Loss(you, source, dealt.Amount, receiving: false) + Loss(you, hit, dealt.Amount, receiving: true);
+        if (!CanMatter(you) || Dealt(you, source, recipient, assigned, pair) is not { Amount: > 0 } dealt) return 0;
+        return Loss(you, source, dealt.Amount, receiving: false)
+            + (dealt.Target is Permanent target ? Loss(you, target, dealt.Amount, receiving: true) : 0);
     }
 
     private static DamageIntent? Dealt(Player you, Permanent source, Permanent recipient, int assigned, DamageProposal? pair)

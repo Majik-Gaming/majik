@@ -249,16 +249,23 @@ internal static class BlockCombatEval
         var remaining = attackers.Concat(blockers).ToDictionary(c => c, c =>
             (boosted is not null && boosted.TryGetValue(c, out var stats) ? stats.Toughness : c.GetEffectiveToughness() + (combat?.SizeDelta(c).Toughness ?? 0))
             - c.MarkedDamage);
-        var blockChanges = BlockKeywordForecast.ForPlan(plan.Blockers, standing);
+        var defenderForTriggers = defendingPlayer ?? (plan.Blockers.Count > 0 ? plan.Blockers[0].Blocker.Controller : null);
+        var blockChanges = defenderForTriggers?.Replacements?.HasDamageRedirection() == true
+            ? BlockKeywordForecast.ForPlanWithRedirection(defenderForTriggers, attackers, plan, standing, out _)
+            : BlockKeywordForecast.ForPlan(plan.Blockers, standing);
         if (blockChanges is not null)
             foreach (var (creature, change) in blockChanges)
-                if (remaining.TryGetValue(creature, out var toughness))
+            {
+                if (!remaining.TryGetValue(creature, out var toughness))
                 {
-                    remaining[creature] = (int)Math.Clamp((long)toughness + change.Toughness - change.Counters - change.Marked,
-                        int.MinValue, int.MaxValue);
-                    if (change.Deathtouch && !Has(creature, "Indestructible"))
-                        remaining[creature] = Math.Min(0, remaining[creature]);
+                    if (change.Marked == 0 && change.Counters == 0 && !change.Deathtouch) continue;
+                    toughness = creature.GetEffectiveToughness() + (combat?.SizeDelta(creature).Toughness ?? 0) - creature.MarkedDamage;
                 }
+                remaining[creature] = (int)Math.Clamp((long)toughness + change.Toughness - change.Counters - change.Marked,
+                    int.MinValue, int.MaxValue);
+                if (change.Deathtouch && !Has(creature, "Indestructible"))
+                    remaining[creature] = Math.Min(0, remaining[creature]);
+            }
         var through = 0;
         var initialCombat = combat;
         StaticPlayerPolicy.DamageFacts? earlyPlayerDamage = null;
@@ -377,8 +384,13 @@ internal static class BlockCombatEval
                             : blockersByAttacker.Contains(source) ? standing!(source, recipient, damage, source, recipient)
                             : standing!(source, recipient, damage, recipient, source);
                         RecordCreature(hit);
+                        if (hit is { Target: Player player, Amount: > 0 } && player == defenderForTriggers)
+                        {
+                            through += hit.Amount;
+                            recordThrough?.Invoke(source, hit.Amount);
+                        }
                     }
-                    if (actual > 0) recordDamage?.Invoke(source, recipient, actual);
+                    if (hit is { Target: { } target, Amount: > 0 }) recordDamage?.Invoke(source, target, hit.Amount);
                     if (first && earlyPlayerDamage is not null)
                         earlyPlayerDamage.Add(source.Controller, hit.Target as Player, hit.Amount, Has(source, "Lifelink"),
                             Has(source, "Infect"), toxic: CombatAbilities.GetToxic(source));
@@ -392,7 +404,8 @@ internal static class BlockCombatEval
                         var combatState = CombatStatus.Of(source);
                         var defender = combatState?.IsAttacking(source) == true ? combatState.DefenderOf(source) : defendingPlayer;
                         var hit = standing is not null && defender is not null
-                            ? standing(source, defender, power, source, null) : (defender, power);
+                            ? standing(source, defender, power, source, null,
+                                blockersByAttacker.Contains(source) || combatState?.IsBlocked(source) == true) : (defender, power);
                         if (standing is not null) RecordCreature(hit);
                         if (hit.Item2 > 0 && hit.Item1 is { } target) recordDamage?.Invoke(source, target, hit.Item2);
                         if (first) earlyPlayerDamage?.Add(source.Controller, hit.Item1 as Player, hit.Item2, Has(source, "Lifelink"),

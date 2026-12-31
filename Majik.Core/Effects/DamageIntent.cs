@@ -157,7 +157,8 @@ public sealed record DamageIntent(
 }
 
 /// <summary>The relations needed to preview a proposed block or targeted spell (CR 509.1, 601.2c).</summary>
-internal sealed record DamageProposal(Permanent? Attacker = null, Permanent? Blocker = null, object? SpellTarget = null);
+internal sealed record DamageProposal(Permanent? Attacker = null, Permanent? Blocker = null, object? SpellTarget = null,
+    bool? WasBlocked = null);
 
 internal sealed class ForecastDamageGroup(DamageValidity validity, DamageProposal proposal) : DamageGroup(validity)
 {
