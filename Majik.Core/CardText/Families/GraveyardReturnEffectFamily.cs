@@ -1,4 +1,5 @@
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -36,12 +37,51 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
         Form = ProofForm.PerCardGames,
     };
 
+    private const string ReturnItEntering = "return it to the battlefield ";
+    private const string OwnersControl = "under its owner's control";
+    private const string TappedWord = "tapped ";
+    private const string With = " with ";
+    private const string OnIt = " counter on it";
+
+    // CR 400.7e, 603.6c: what a creature's own death trigger does with the card it became.
+    private static ReturnTo? ReadOwnReturn(string text)
+    {
+        if (text == ReturnIt) return new ReturnTo.Hand();
+        if (!text.StartsWith(ReturnItEntering, StringComparison.Ordinal)) return null;
+        var words = text[ReturnItEntering.Length..];
+        var tapped = words.StartsWith(TappedWord, StringComparison.Ordinal);
+        if (tapped) words = words[TappedWord.Length..];
+        if (!words.StartsWith(OwnersControl, StringComparison.Ordinal)) return null;
+        words = words[OwnersControl.Length..];
+        CounterType? counter = null;
+        if (words.Length > 0)
+        {
+            if (!words.StartsWith(With, StringComparison.Ordinal) || !words.EndsWith(OnIt, StringComparison.Ordinal)
+                || words.Length <= With.Length + OnIt.Length
+                || words[With.Length..^OnIt.Length].Split(' ') is not [var article, var word]
+                || CounterWords.Of(word) is not { } kind || article != CounterWords.Article(word)) return null;
+            counter = kind.Counter;
+        }
+
+        return new ReturnTo.Battlefield(tapped) { UnderOwnersControl = true, WithCounter = counter };
+    }
+
+    private static string? PrintOwnReturn(ReturnTo to) => to switch
+    {
+        ReturnTo.Hand => ReturnIt,
+        ReturnTo.Battlefield { UnderOwnersControl: true, WithCounter: null } back =>
+            ReturnItEntering + (back.Tapped ? TappedWord : "") + OwnersControl,
+        ReturnTo.Battlefield { UnderOwnersControl: true, WithCounter: { } counter } back when CounterWords.Of(counter) is { Word: var word } =>
+            ReturnItEntering + (back.Tapped ? TappedWord : "") + OwnersControl + With + CounterWords.Article(word) + " " + word + OnIt,
+        _ => null,
+    };
+
     public EffectDef.ReturnFromGraveyard? Read(Phrase phrase, IGrammar grammar)
     {
         var printed = phrase.Text;
         var text = SliceInfo.Lower(printed);
-        if (text == ReturnIt && phrase.Referent == Referent.DepartedSource)
-            return new(new Affected.DepartedSource(), new ReturnTo.Hand());
+        if (phrase.Referent == Referent.DepartedSource && ReadOwnReturn(text) is { } own)
+            return new(new Affected.DepartedSource(), own);
         if (text == OpponentChoice && phrase.AsStep)
             return new(Nonlands, new ReturnTo.Hand()) { OpponentChoosesOne = true };
         var verb = text.StartsWith(Put, StringComparison.Ordinal) ? Put : Verb;
@@ -72,8 +112,8 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
 
     public string Render(EffectDef.ReturnFromGraveyard node, IRenderer renderer)
     {
-        if (node is { Who: Affected.DepartedSource, To: ReturnTo.Hand, MayReturn: false })
-            return ReturnIt;
+        if (node is { Who: Affected.DepartedSource, MayReturn: false } && PrintOwnReturn(node.To) is { } own)
+            return own;
         if (node is { OpponentChoosesOne: true, To: ReturnTo.Hand, MayReturn: false } && node.Who == Nonlands)
             return OpponentChoice;
         if (node.Who is not Affected.Target { JoinedSource: null } target

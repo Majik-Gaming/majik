@@ -13,7 +13,7 @@ internal sealed class TurnChangeActivationRow : TurnChangeInstructionRow
     internal override string Id => Partition;
     internal override bool HasTriggerRoute => false;
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.ModifyPt), InstructionHost.Activation,
-        ["until end of turn, "], "until end of turn", [typeof(EffectDef.GrantKeywords), typeof(EffectDef.Sequence), typeof(EffectDef.WhereX)])
+        ["until end of turn, "], "until end of turn", [typeof(EffectDef.GrantKeywords), typeof(EffectDef.Sequence), typeof(EffectDef.WhereX), typeof(EffectDef.GrantQuotedThisTurn)])
     { CountedCandidate = CountedTurnChangeFamily.Candidate };
 
     internal override InstructionHost JoinedHosts => InstructionHost.Activation;

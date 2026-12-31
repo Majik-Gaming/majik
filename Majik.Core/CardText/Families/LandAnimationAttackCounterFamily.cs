@@ -40,7 +40,7 @@ public sealed class LandAnimationAttackCounterFamily : WholeLineFamily, IAbility
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         FrameOf(reading) is { } plain ? Seq.Of<AbilityDef>(WithEffect(plain,
-            new EffectDef.Sequence(Seq.Of<EffectDef>(plain.Effect, new EffectDef.GrantTriggeredThisTurn(CounterAttack))))) : null;
+            new EffectDef.Sequence(Seq.Of<EffectDef>(plain.Effect, new EffectDef.GrantQuotedThisTurn(CounterAttack, new Affected.ThisObject()))))) : null;
 
     private static ActivatedAbilityDef? FrameOf(LineReading reading) =>
         reading is { Family: FamilyName, Self: null, Rest: null } ? ReadPlain(reading.Parameters + ".") : null;
@@ -54,10 +54,10 @@ public sealed class LandAnimationAttackCounterFamily : WholeLineFamily, IAbility
     private static string Render(ActivatedAbilityDef plain) =>
         FixedAnimationFamily.Render(plain)[..^Retention.Length] + Quote + AfterQuote;
 
-    private static (ActivatedAbilityDef Plain, EffectDef.GrantTriggeredThisTurn Grant)? ReadAbility(AbilityDef ability)
+    private static (ActivatedAbilityDef Plain, EffectDef.GrantQuotedThisTurn Grant)? ReadAbility(AbilityDef ability)
     {
         if (ability is not ActivatedAbilityDef
-            { CostsLess: null, Effect: EffectDef.Sequence { Steps: [EffectDef.AnimateSelf body, EffectDef.GrantTriggeredThisTurn grant] } } frame
+            { CostsLess: null, Effect: EffectDef.Sequence { Steps: [EffectDef.AnimateSelf body, EffectDef.GrantQuotedThisTurn grant] } } frame
             || grant.Ability != CounterAttack)
             return null;
         var plain = WithEffect(frame, body);

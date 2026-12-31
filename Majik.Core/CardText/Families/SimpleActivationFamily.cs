@@ -76,6 +76,10 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     private protected override bool AcceptsCondition(ConditionDef condition) => true;
 
+    // A turn change that gives a quoted ability reads the quote (CR 113.2c); no other instruction of this family does.
+    private protected override bool ReadsQuote(EffectDef effect) =>
+        effect is EffectDef.GrantQuotedThisTurn or EffectDef.Sequence { Steps: [.., EffectDef.GrantQuotedThisTurn] };
+
     internal static bool PaysTokenBatchX(CostDef cost) =>
         cost is CostDef.Mana mana && mana.Cost.Contains("{X}", StringComparison.Ordinal) && ManaCostFamily.IsCost(mana.Cost);
 

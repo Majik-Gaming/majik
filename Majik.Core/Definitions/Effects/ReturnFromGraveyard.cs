@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -65,8 +66,10 @@ public abstract partial record EffectDef
                 ReturnTo.LibraryTop => "new ReturnTo.LibraryTop()",
                 _ => "new ReturnTo.Hand()",
             };
-            if (To is ReturnTo.Battlefield { UnderOwnersControl: true })
-                to += " { UnderOwnersControl = true }";
+            if (To is ReturnTo.Battlefield { UnderOwnersControl: true } entry)
+                to += entry.WithCounter is { } counter
+                    ? $" {{ UnderOwnersControl = true, WithCounter = {writer.Using("Majik.Core.Counters", PutCountersEffectFamily.SourceOf(counter))} }}"
+                    : " { UnderOwnersControl = true }";
             var choice = OpponentChoosesOne ? " { OpponentChoosesOne = true }" : MayReturn ? " { MayReturn = true }" : "";
             return $"new EffectDef.ReturnFromGraveyard({who}, {to}){choice}";
         }
@@ -142,7 +145,10 @@ public abstract partial record EffectDef
             (moves ??= new(picks.Count)).Add(to switch
             {
                 ReturnTo.Battlefield battlefield => new ZoneMove(card, ZoneType.Battlefield,
-                    battlefield.UnderOwnersControl ? owner : you, battlefield.Tapped),
+                    battlefield.UnderOwnersControl ? owner : you, battlefield.Tapped)
+                {
+                    EntersWith = battlefield.WithCounter is { } counter ? (counter, 1) : null,
+                },
                 _ when place is not null => new ZoneMove(card, ZoneType.Library, owner) { LibraryIndex = place.Index(context) },
                 _ => new ZoneMove(card, ZoneType.Hand, owner),
             });

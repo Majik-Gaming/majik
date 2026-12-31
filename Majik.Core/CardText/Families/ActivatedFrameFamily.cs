@@ -73,7 +73,10 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
     {
         var text = phrase.Text;
         if (!ReadReduction(ref text, out var reduction)) return null;
-        if (Printed().Match(text) is not { Success: true } m) return null;
+        var shape = Unquoted(text);
+        if (Printed().Match(shape) is not { Success: true } m) return null;
+        // The words are cut from the line itself at the places the shape matched them.
+        string Words(Group group) => text.Substring(group.Index, group.Length);
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         var boast = word == Keywords.BoastAbility.Keyword;
         var maxSpeed = word == Keywords.SpeedRules.MaxSpeed;
@@ -81,7 +84,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         var timing = TimingDef.AnyTime;
         if (rider.Success)
         {
-            if (boast || ActivationRestrictionText.ReadSentence(rider.Value, phrase.Card) is not { } restriction) return null;
+            if (boast || ActivationRestrictionText.ReadSentence(Words(rider), phrase.Card) is not { } restriction) return null;
             timing = restriction;
         }
 
@@ -90,7 +93,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         if (!boast && !maxSpeed && word is not null && IsRulesWord(word) && !LabelWords.Contains(word)
             && !(timing.If is not null && ConditionWords.Contains(word))) return null;
         var costs = new List<CostDef>();
-        foreach (var part in SplitCosts(m.Groups["cost"].Value, phrase.Card?.Name))
+        foreach (var part in SplitCosts(Words(m.Groups["cost"]), phrase.Card?.Name))
         {
             var cost = allowEnergy && part.StartsWith("Pay {E}", StringComparison.Ordinal) ? FixedManaActivation.ReadResource(part)
                 : grammar.Read<CostDef>(NodeKind.Cost, phrase with { Text = part });
@@ -99,7 +102,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         }
 
         if (costs.Contains(CostDef.ExileSelf.FromGraveyard) && !fromGraveyard) return null;
-        var instruction = m.Groups["effect"].Value;
+        var instruction = Words(m.Groups["effect"]);
         var effect = (instruction.StartsWith("When you next cast ", StringComparison.Ordinal)
                 ? CopyNextInstantOrSorceryRow.ReadActivated(SliceInfo.Lower(instruction))
                 : null)
@@ -111,6 +114,19 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
             Boast = boast, MaxSpeed = maxSpeed, CostsLess = reduction,
             ActivatedFrom = fromGraveyard ? Zones.ZoneType.Graveyard : null,
         };
+    }
+
+    /// <summary>The line with the words of each quoted ability (CR 113.2c) blanked, so a colon or a period of the quote is
+    /// no part of the frame around it. A line that ends with a quoted sentence is closed by the quote's own period.</summary>
+    private static string Unquoted(string text)
+    {
+        if (!text.Contains('"')) return text;
+        var shape = text.ToCharArray();
+        var quoted = false;
+        for (var i = 0; i < shape.Length; i++)
+            if (shape[i] == '"') quoted = !quoted;
+            else if (quoted) shape[i] = 'x';
+        return new string(shape) + (text.EndsWith(".\"", StringComparison.Ordinal) ? "." : "");
     }
 
     internal static bool ReadReduction(ref string text, out ActivationCostReduction? reduction)
@@ -164,7 +180,8 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         var instruction = node.Effect is EffectDef.CopyNextInstantOrSorcery copy
             ? CopyNextInstantOrSorceryRow.Print(copy.UsesIt, copy.Joined)
             : renderEffect(node.Effect, renderer);
-        return $"{(word is null ? "" : word + " — ")}{costs}: {SliceInfo.Sentence(instruction)}.{(restriction.Length == 0 ? "" : " ")}{restriction}{reduction}";
+        var end = instruction.EndsWith(".\"", StringComparison.Ordinal) ? "" : ".";
+        return $"{(word is null ? "" : word + " — ")}{costs}: {SliceInfo.Sentence(instruction)}{end}{(restriction.Length == 0 ? "" : " ")}{restriction}{reduction}";
     }
 
     // These counts have activation games. A noun read for another purpose has no claim here until a game pays its reduced cost.

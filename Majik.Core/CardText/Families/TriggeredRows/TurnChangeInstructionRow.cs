@@ -13,7 +13,8 @@ internal abstract class TurnChangeInstructionRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) =>
         effect is EffectDef.ModifyPt or EffectDef.GrantKeywords or EffectDef.WhereX { AmountPlacement: not null }
-            or EffectDef.Sequence { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] };
+            or EffectDef.Sequence { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] }
+            or EffectDef.GrantQuotedThisTurn or EffectDef.Sequence { Steps: [.., EffectDef.GrantQuotedThisTurn] };
 
     // A follow-up with its own pronoun belongs to the joined row, even if both changes affect one target.
     internal override bool Matches(EffectDef effect) =>
@@ -40,8 +41,11 @@ internal abstract class TurnChangeInstructionRow : TriggerInstructionRow
 
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
-        if (TurnChangeRows.Of(effect, anySlot: true)?.Who is not Affected.TriggeringPermanent { PrintedReference: { } words })
-            return renderer.Render(NodeKind.Effect, effect);
+        var change = TurnChangeRows.Of(effect, anySlot: true);
+        if (change?.Who is not Affected.TriggeringPermanent { PrintedReference: { } words })
+            // A quoted ability is read with the duration in front of it (the quote ends the sentence), so it prints there.
+            return (change?.Quoted is null ? null : TurnChangeRows.RenderWithLeadingDuration(effect, renderer))
+                ?? renderer.Render(NodeKind.Effect, effect);
         // The pronoun family writes "it"; the noun is this row's to write.
         var printed = renderer.Render(NodeKind.Effect, effect.ChangeAbout(new Affected.TriggeringPermanent()));
         return words + printed["it".Length..];

@@ -49,7 +49,9 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
         effect is EffectDef.ReturnFromGraveyard { Who: Affected.ArrivedAfterDeparture, MayReturn: false, OpponentChoosesOne: false }
             ? targets.Count == 0
         : effect is EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource or Affected.GraveyardSource }
-            ? effect is EffectDef.ReturnFromGraveyard { To: ReturnTo.Hand, MayReturn: false } && targets.Count == 0
+            ? effect is EffectDef.ReturnFromGraveyard { MayReturn: false } own && targets.Count == 0
+                && (own.To is ReturnTo.Hand
+                    || own is { Who: Affected.DepartedSource, To: ReturnTo.Battlefield { UnderOwnersControl: true } })
             : targets is [{ Max: 1 or 2 } slot] && (slot.Min == 0 || slot.Min == slot.Max)
         && slot is { Rules: { DistinctFromRequest: null, ControlledByRequest: null }, Filter:
             ZoneSelector { Zone: ZoneType.Graveyard } or GraveyardManaValueSelector { Basis.Zone: ZoneType.Graveyard }
